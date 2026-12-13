@@ -17,7 +17,7 @@
 
 ## قبل أن تبدأ
 
-1. **اقرأ `docs/TASKS/INDEX.md`** — ابحث عن مهمتك/ميزتك بالمعرّف واقرأ رمز الحالة: `open` · `in-progress` · `built` · `reviewed` · `awaiting-owner` · `closed` · `dropped`.
+1. **اقرأ `docs/TASKS/INDEX.md`** — ابحث عن مهمتك/ميزتك بالمعرّف واقرأ رمز الحالة: `open` · `in-progress` · `built` · `reviewed` · `awaiting-owner` · `closed` · `dropped`. **حقل الحالة في رأس السجل التاريخي لا يُقرأ كحالة** (`docs/TASKS/README.md` §2).
 2. **إن كانت `in-progress` أو `built` أو `awaiting-owner`** ⇒ اقرأ ملف التتبع كاملاً وجولته الأخيرة قبل أول سطر — لا تبدأ من الصفر.
 3. **لا تكتب في أي ملف تحت `docs/**`** — الـOrchestrator وحده يكتب؛ أعِد في تقريرك: الملفات التي لمستها · القرارات · المخاطر · الدليل (`docs/GOVERNANCE/EVIDENCE.md`).
 4. **لا تلمس ملفاً خارج النطاق** — ولو بدا ناقصاً أو خاطئاً؛ أبلِغ عنه.
