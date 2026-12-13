@@ -45,7 +45,7 @@
 | الملف / المنطقة | اقرأ | ماذا تأخذ منه |
 |---|---|---|
 | `Screens/**` — أي `frm*.cs` / `frm*.Designer.cs` | `docs/MangeSubaggentsAndTracProgress.md` → ثم `FEATURES/F-001-pilot-required-field/LOG.md` | حالة الشاشة في موجة التعميم · النمط المعتمد (`WireEnterAsTab(scope, primaryButton)` · `RequiredFieldHelper`) · العيوب المعروفة في هذا الصنف |
-| `Screens/Products/Forms/frmProductMaster.cs` (+`Designer`) | `FEATURES/F-001` (الكل) + `TASK-002` | **الشاشة التجريبية المعتمدة** — كل نمط معتمد أُثبت فيها أولاً؛ لا تُعاد تصميمها، وطابِقها |
+| `SalesSystem/SalesSystem.Desktop/Screens/Products/Forms/frmCRUDCProductMaster.cs` (+`Designer`) | `FEATURES/F-001` (الكل) + `TASK-002` | **الشاشة التجريبية المعتمدة** — كل نمط معتمد أُثبت فيها أولاً؛ لا تُعاد تصميمها، وطابِقها |
 | `Helpers/KeyboardHelper.cs` | `FEATURES/F-001/LOG.md` (`PILOT-10`…`PILOT-16`) | `IsTextInputFocused` · `WireEnterAsTab(scope, primaryButton)` · إعلان `Enter` في `PreviewKeyDown` · `NavigationOptions` (`RULE-N191`…`N194`) |
 | `Helpers/RequiredFieldHelper.cs` · `Global Classes/clsInputFeedback.cs` | `FEATURES/F-001` (`BRIEF` + `DECISIONS` + `LOG`) | ترتيب `Attach` بعد `WireFocusHighlight` · `BlocksEnterNavigation` · ومضة الرفض (لا لون محلي) |
 | `Helpers/ThemePalette.cs` · `Helpers/GreenThemeHelper.cs` · `Helpers/ThemeHelper.cs` | `TASK-002` | المفاتيح الحيّة · `RetiredDefaults` · `ButtonKeyFor` · **قاعدة تغيير اللوحة من ملف واحد** (`RULE-N188`…`N190`) |

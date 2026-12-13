@@ -7,9 +7,9 @@
 |---|---|---|---|---|
 | **المالك** | يقرر، يوافق، يختبر يدوياً | `docs/TASKS/INDEX.md` + ملف المهمة | الموافقة (نص + تاريخ) في ملف المهمة | لا يكتب كوداً عبر الوكلاء دون نطاق محدد |
 | **Orchestrator** | يقيس · يقسّم · يفوّض · يبني · يراجع · يوثّق · يدفع | القانون + الـPlaybook + ملف المهمة | `AGENTS.md` · `docs/**` · سجل الوكلاء | كتابة شاشة/خدمة بيده · `dotnet test` · تشغيل التطبيق |
-| **ui-agent** | شاشات WinForms (Stage A) | §2.12 · §2.19 · §2.21 · §2.27 · §2.36 | `Screens/**` · `Services/Mock/**` · عقد `I*DesktopService` · فرع Mock في `Program.cs` | `Business/**` · `DataAccess/**` · `Models/**` · `Services/Direct/**` · `Helpers/**` خارج الشاشة المفردة |
+| **ui-agent** | شاشات WinForms (Stage A) | §2.12 · §2.19 · §2.21 · §2.27 · §2.36 | `Screens/**` · `Services/Mock/**` · عقد `I*DesktopService` · **أسطر تسجيل DI المصرّح بها في `Program.cs` فقط** | `Business/**` · `DataAccess/**` · `Models/**` · `Services/Direct/**` · `Helpers/**` خارج شريحة مشتركة صريحة |
 | **backend-architect** | BLL · DTO · `Direct*` | §2.6 · §2.9 · §2.14 · §2.37 | `Business/**` · `DTO/**` · `Common/**` · `Services/Interfaces/**` · `Services/Direct/**` | شاشات · منطق داخل `Direct*` |
-| **database-engineer** | كيانات · تهيئة EF · ترحيلات | §2.1 · §2.7 · §2.10 + `SCHEMA-FREEZE.md` | `Models/**` · `DataAccess/Configurations/**` · `Migrations/**` · `Seeders/**` | تعديل هيكل قائم بلا موافقة مكتوبة |
+| **database-engineer** | كيانات · تهيئة EF (**والترحيل ليس عمله**) | §2.1 · §2.7 · §2.10 + `SCHEMA-FREEZE.md` + `RULE-N216` | `Models/**` · `DataAccess/Configurations/**` · `Seeders/**` | **`Migrations/**` ممنوعة عليه تماماً** — يولّدها ويشغّلها المالك وحده (`RULE-N216`) · تعديل هيكل قائم بلا موافقة مكتوبة |
 | **implement-agent** | تنفيذ محلي أو دفعة S (≤ 8 ملفات) | الملفات المسمّاة في الـBrief | الملفات المسمّاة حصراً | أي ملف خارج القائمة · تغيير سلوك |
 | **fast-agent** | إصلاح جراحي (خطأ بناء/`using`/تشويه عربي) | رسالة الخطأ + الملف | ملف أو ملفان مسمّيان | إعادة تنسيق · تغيير منطق |
 | **printing** | طباعة وPDF | `Printing/**` + `LiveTafqeetHelper` | `Printing/**` · `Services/Printing/**` | منطق مالي جديد |
@@ -25,3 +25,5 @@
 3. **الدور لا يبني ولا يشغّل.** البناء حق الـOrchestrator (`RULE-N159`).
 4. **الدور لا يدّعي.** كل ادعاء في تقريره يمرّ من `EVIDENCE.md`.
 5. **الدور الذي يفشل مرتين في نفس الملف** ⇒ يتوقف ويُبلّغ؛ الـOrchestrator يُصغّر الشريحة (`RULE-N161`).
+6. **لا دور يمسّ `DataAccess/Migrations/**`** ولا يشغّل `dotnet ef migrations add` / `database update` — **الترحيل عمل المالك وحده** (`RULE-N216`)، والوكيل يسلّم جدول التغيير الحرفي ويُصرّح بأن الميزة لا تعمل قبله.
+7. **`Helpers/**` بيت مشترك:** لا تعديل عليه إلا ضمن **شريحة مشتركة صريحة** يملكها وكيل واحد مع الشاشات المستهلكة (`RULE-N171`)؛ وممنوع «إصلاح» السلوك المشترك شاشةً بشاشة.
