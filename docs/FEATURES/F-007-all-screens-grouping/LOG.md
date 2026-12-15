@@ -99,3 +99,19 @@
 2. `R-0`: يُفحص معها قصّ الكروم (+22 في `F-006` مقابل 34) — إن ظهر، موجة معايرة صغيرة قبل `W1`.
 3. بعد الشهادة: `W1` (4 ماسترات) حسب `PLAN.md` و`D-11`.
 
+## الجولة 5 — 2026-12-15 — سجل تجميع كل الشاشات (`UI-GROUPING-REGISTER.md`)
+
+| البند | القيمة |
+|---|---|
+| الطلب | «review all system screens و register all what grouping or not — file.md» |
+| الوكلاء | **4 × `explore` أُطلقت وتوقفت** — `OpenCode Go usage limit reached (weekly, resets in 1d 17h)` |
+| البديل | القياس بالأمر على الملفات: `glob` · `grep` (عناوين الصناديق · الاحتواء · `ClientSize` · `new GroupBox`) |
+| الملف | `docs/FEATURES/F-007-all-screens-grouping/UI-GROUPING-REGISTER.md` |
+| النماذج المقيسة | **87** (كان 85 في 2026-11-20) — الجديد: `frmFindSupplier` · `frmShowSupplierCard` |
+| النتيجة | **51 مُجمَّعة بالكامل · 9 جزئياً · 15 غير مُجمَّعة · 12 مُعفاة** — والمطابقة `87` ✅ |
+| تصحيح قاعدة | `frmCRUDUserMaster` = **غير مُجمَّعة** (1 صندوق فقط: `gbFilter`) — ورد في الطلب أنها «مُجمَّعة بالكامل» |
+| قياس إضافي | `frmInventoryFifo` عرضها تغيّر 951 → 1173 · `new GroupBox(` في `Helpers/` = 0 (لا تجميع وقت التشغيل) · `ctrlCrudToolbar` = 0 مستخدم |
+| تأكيدات اليوم | `pnlSummary` = 48 في `frmCRUDCSupplierMaster` · مرساة `Top` في `frmListCashBoxTransactions` · 32 في `frmCRUDUserMaster` |
+| الكود | **صفر تغيير** — لا بناء نُفِّذ ولا شاشة فُتحت (`RULE-N196` §16 من السجل) |
+| البوابة التالية | شهادة `F-006` البصرية + `R-0` ⇒ ثم `W1` (الماسرات الست «غير المُجمَّعة» + الثلاث الجزئية) |
+
