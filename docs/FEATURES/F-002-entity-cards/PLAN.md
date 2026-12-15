@@ -84,9 +84,9 @@ public event Action<int>? DataBack;  // يُطلق عند «إغلاق» بمع�
 | الموجة | الوكلاء | الملفات | البناء |
 |---|---|---|---|
 | **1** | 3 × `ui-agent` — Users · Customers · Suppliers | 14 ملفاً لكل وحدة (قائمة مغلقة) | `dotnet build` ⇒ 0 أخطاء |
-| **2** | 3 × `ui-agent` — Products · Categories · Units · + 1 × `fast-agent` (تسجيل DI لموجة 1) | كما أعلاه | 0 أخطاء |
-| **3** | 2 × `ui-agent` — Warehouses · CashBoxes · + 1 × `fast-agent` (تسجيل DI لموجة 2) | كما أعلاه | 0 أخطاء |
-| **4** | 1 × `fast-agent` (تسجيل DI لموجة 3) · 1 × `code-reviewer` (مراجعة واحدة على الشريحة المكتملة) · 1 × `test-engineer` (قائمة اختبار عربي) | — | 0 أخطاء |
+| **2** | 3 × `ui-agent` — Products · Categories · Units · + 1 × `implement-agent` (المسار السريع — تسجيل DI لموجة 1) | كما أعلاه | 0 أخطاء |
+| **3** | 2 × `ui-agent` — Warehouses · CashBoxes · + 1 × `implement-agent` (المسار السريع — تسجيل DI لموجة 2) | كما أعلاه | 0 أخطاء |
+| **4** | 1 × `implement-agent` (المسار السريع — تسجيل DI لموجة 3) · 1 × `code-reviewer` (مراجعة واحدة على الشريحة المكتملة) · 1 × `implement-agent` (قائمة اختبار عربي) | — | 0 أخطاء |
 
 **`Program.cs` مالك واحد في كل موجة** — لا يكتبه وكيل وحدة (`RULE-N158`).
 
