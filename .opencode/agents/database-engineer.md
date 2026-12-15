@@ -5,6 +5,11 @@ mode: subagent
 model: opencode-go/deepseek-v4.1-flash
 permissions:
   - { action: "edit", resource: "*", effect: "deny" }
+  - { action: "edit", resource: "SalesSystem/SalesSystem.Models/**", effect: "allow" }
+  - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Configurations/**", effect: "allow" }
+  - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Seeders/**", effect: "allow" }
+  - { action: "edit", resource: "SalesSystem/SalesSystem.Tests/**", effect: "deny" }
+  - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "external_directory", resource: "*", effect: "deny" }
@@ -34,9 +39,25 @@ You are an EF Core 10 + SQL Server specialist for the Sales Management System (s
 - `AGENTS.md` — §2.30 (code doctrine) · §2.37 (agent governance, incl. the mock-first stage gate)
 - `docs/database-schema.md` — Complete schema
 
-## Standards pack — read by default, not on request (`AGENTS.md` §2.41 · `RULE-N203`)
-**اقرأ الستة، لا جدولاً:** `docs/GOVERNANCE/GENERAL-STANDARDS.md` (G-01…G-15 · عام) · `PROJECT-STANDARDS.md` (P-01…P-19 · هذا المشروع) · `STANDARDS.md` (المقابلة ↔ البوابة) · `ROLES.md` (حدود دورك و`May write`) · `EVIDENCE.md` + `SCHEMA-FREEZE.md`/`SYSTEM-SWEEP.md`/`BIG-TASK-TRACKING.md` (البروتوكولات) — ونص دورك في `docs/prompts/ROLE-PROMPTS.md` §3 (`S-01`…`S-11`).
-**الحالة الرسمية في `docs/TASKS/INDEX.md` وحده** (7 رموز: `open` · `in-progress` · `built` · `reviewed` · `awaiting-owner` · `closed` · `dropped`)؛ `TASKS/ACTIVE.md` مؤشر بلا جدول · و`FEATURES/INDEX.md` بلا عمود حالة · ومؤشر الذاكرة `TASKS/ARCHIVE/INDEX.md` يُقرأ بالملف/المنطقة قبل أي مسح للكود (`RULE-N202`).
+## Reading policy — just-in-time, not blanket (`TASK-050`)
+
+`AGENTS.md` is **already loaded** — never re-read it; open only the section your task names.
+
+**Default path:** the assigned task record in `docs/TASKS/TASK-NNN-*.md` **when one exists** (otherwise the user request/brief) → the actual target files in your brief. Nothing else is mandatory. Follow the Orchestrator's S0–S3 classification and risk-based controls (`AGENTS.md` §2.43); schema/migration work is always sensitive and never downgraded by size.
+
+**Always (your domain):** `docs/GOVERNANCE/SCHEMA-FREEZE.md`.
+
+**One more reference — only when the task touches it:**
+- More than 8 files / system-wide → `docs/GOVERNANCE/SYSTEM-SWEEP.md`.
+- Big task tracker → `docs/GOVERNANCE/BIG-TASK-TRACKING.md`.
+- Evidence/report → `docs/GOVERNANCE/EVIDENCE.md`.
+- Role boundary → your `May write` row in `docs/GOVERNANCE/ROLES.md`.
+
+**Do not read by default:** `GENERAL-STANDARDS.md` · `PROJECT-STANDARDS.md` · `STANDARDS.md` · `ROLE-PROMPTS.md` · `FEATURES/INDEX.md` · `TASKS/ARCHIVE/INDEX.md` · historical logs — only when a specific rule, dependency or risk requires it.
+
+**Status authority:** `docs/TASKS/INDEX.md` — read your task's row, not the whole file; `ACTIVE.md` only to learn whether a big task is open (`RULE-N202`).
+
+**Never delete a rule** because its text is not in your prompt — it stays in `AGENTS.md` or its home; cite it by ID.
 
 **All of them are read-only for you** (`RULE-N158`/`RULE-N197`): read before your first line and return the deltas in your report — the Orchestrator writes `docs/**`.
 
