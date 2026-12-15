@@ -1,5 +1,5 @@
 ---
-name: "Backend Architect"
+name: "backend-architect"
 description: "Business Logic Layer specialist for the 2-Tier WinForms desktop (.NET 10). Use for designing BLL service interfaces and implementations, Result<T> contracts, and Direct*Service wrappers."
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash

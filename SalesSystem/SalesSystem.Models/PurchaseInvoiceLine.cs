@@ -18,6 +18,11 @@ public class PurchaseInvoiceLine : Entity
     public decimal DiscountAmount { get; private set; }
     public decimal AdditionalFeesAmount { get; private set; }
 
+    /// <summary>
+    /// تاريخ انتهاء الدفعة الناتجة — `RULE-N217` (date NULL · إلزامي فقط عندما Product.TrackExpiry = true).
+    /// </summary>
+    public DateTime? ExpiryDate { get; private set; }
+
     // Navigation properties
     public virtual PurchaseInvoice? PurchaseInvoice { get; private set; }
     public virtual Product? Product { get; private set; }
@@ -31,7 +36,8 @@ public class PurchaseInvoiceLine : Entity
         decimal quantity,
         decimal unitPrice,
         DiscountType discountType = DiscountType.Amount,
-        decimal? discountRate = null)
+        decimal? discountRate = null,
+        DateTime? expiryDate = null)
     {
         if (productId <= 0)
             throw new DomainException("المنتج مطلوب.");
@@ -53,11 +59,17 @@ public class PurchaseInvoiceLine : Entity
             LandedUnitCost = unitPrice,
             DiscountType = discountType,
             DiscountRate = discountType == DiscountType.Percentage ? discountRate : null,
+            ExpiryDate = expiryDate
         };
 
         item.RecalculateLineTotal();
         return item;
     }
+
+    /// <summary>
+    /// Sets the batch expiry date carried to the generated batch — `RULE-N217`.
+    /// </summary>
+    public void SetExpiryDate(DateTime? expiryDate) => ExpiryDate = expiryDate;
 
     public void RecalculateLineTotal()
     {

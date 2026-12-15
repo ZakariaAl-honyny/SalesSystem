@@ -104,5 +104,13 @@ public static class DateTimeExtensions
     /// <returns>true إذا كان اليوم سبت.</returns>
     public static bool IsSaturday(this DateTime date)
         => date.DayOfWeek == DayOfWeek.Saturday;
+
+    /// <summary>
+    /// يحوّل تاريخاً اختيارياً إلى <see cref="DateOnly"/> بلا وقت، أو <c>null</c>.
+    /// البيت الواحد لتحويل <c>DateTime? → DateOnly?</c> (RULE-N169/N172) — يُستهلك في مسارات الدفعات
+    /// لأن <c>InventoryBatch.ExpiryDate</c> من نوع <c>DateOnly?</c> بينما سطور المستندات <c>DateTime?</c>.
+    /// </summary>
+    public static DateOnly? ToDateOnlyOrNull(this DateTime? value)
+        => value.HasValue ? DateOnly.FromDateTime(value.Value) : null;
 }
 

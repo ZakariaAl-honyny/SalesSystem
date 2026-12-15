@@ -7,6 +7,7 @@ using SalesSystem.DTO.Requests;
 using SalesSystem.Common.Enums;
 using SalesSystem.Models;
 using SalesSystem.Common.Exceptions;
+using SalesSystem.Common.Helpers;
 namespace SalesSystem.Business.Services;
 
 public class SalesReturnService : ISalesReturnService
@@ -167,13 +168,23 @@ public class SalesReturnService : ISalesReturnService
                 // Update Stock
                 foreach (var item in sr.Lines)
                 {
-                    await _inventoryService.IncreaseStockAsync(
-                        item.SalesInvoiceLine != null ? item.SalesInvoiceLine.ProductId : 0,
+                    var productId = item.SalesInvoiceLine != null ? item.SalesInvoiceLine.ProductId : 0;
+                    if (productId <= 0 || item.Quantity <= 0) continue;
+
+                    var increaseResult = await _inventoryService.IncreaseStockAsync(
+                        productId,
                         sr.WarehouseId,
                         item.Quantity,
                         unitCost: item.Amount / (item.Quantity > 0 ? item.Quantity : 1),
                         userId: userId,
                         ct: ct);
+
+                    if (!increaseResult.IsSuccess)
+                    {
+                        _logger.LogWarning("Stock increase failed for sales return post {Id}, Product {ProductId}: {Error}",
+                            sr.Id, productId, increaseResult.Error);
+                        return Result<SalesReturnDto>.Failure(increaseResult.Error ?? "تعذر تحديث رصيد المخزون");
+                    }
                 }
 
                 // ─── FIFO Return to Batch ────────────────────────────────────────
@@ -194,6 +205,12 @@ public class SalesReturnService : ISalesReturnService
                             "Warehouse {WarehouseId} — creating return batch with default cost",
                             productId, sr.WarehouseId);
 
+                        // RULE-N217: the return batch inherits the expiry carried by the original
+                        // sales line — a return restores goods already sold, so the date is inherited
+                        // when known and stays null when the original sale had none. No required-date
+                        // refusal here: that law governs entry documents (purchase · opening · adjustment).
+                        var expiry = item.SalesInvoiceLine?.ExpiryDate.ToDateOnlyOrNull();
+
                         // Create a return batch via AddPurchaseBatchesAsync (no reference batch available)
                         var unitCost = item.Quantity > 0 ? item.Amount / item.Quantity : 0;
                         var fallbackResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
@@ -202,7 +219,7 @@ public class SalesReturnService : ISalesReturnService
                             item.Quantity,
                             unitCost,
                             batchNo: $"SR-{sr.Id}-{item.Id}",
-                            expiryDate: null,
+                            expiryDate: expiry,
                             purchaseInvoiceId: null,
                             isOpeningBatch: false,
                             ct: ct);
@@ -211,6 +228,8 @@ public class SalesReturnService : ISalesReturnService
                         {
                             _logger.LogWarning("Fallback batch creation failed for sales return item {ItemId}: {Error}",
                                 item.Id, fallbackResult.Error);
+                            return Result<SalesReturnDto>.Failure(
+                                fallbackResult.Error ?? "تعذر إنشاء دفعة المرتجع");
                         }
 
                         continue;
@@ -229,6 +248,8 @@ public class SalesReturnService : ISalesReturnService
                     {
                         _logger.LogWarning("ReturnToBatchAsync failed for sales return item {ItemId}: {Error}",
                             item.Id, returnResult.Error);
+                        return Result<SalesReturnDto>.Failure(
+                            returnResult.Error ?? "تعذر إرجاع الكمية إلى دفعة المخزون");
                     }
                 }
 
@@ -298,6 +319,24 @@ public class SalesReturnService : ISalesReturnService
         if (sr.Status == InvoiceStatus.Cancelled)
             return Result<SalesReturnDto>.Failure("مرتجع المبيعات ملغى بالفعل", ErrorCodes.InvalidOperation);
 
+        // ─── Stock sufficiency check BEFORE the transaction (RULE-N210) ─────────
+        // Cancelling a posted return takes the goods out of the warehouse again, so the
+        // quantity being deducted must exist. A return never justifies negative stock,
+        // and the refusal must reach the user as Arabic text — not as a stock CHECK error.
+        if (sr.Status == InvoiceStatus.Posted)
+        {
+            foreach (var item in sr.Lines)
+            {
+                var productId = item.SalesInvoiceLine != null ? item.SalesInvoiceLine.ProductId : 0;
+                if (productId <= 0 || item.Quantity <= 0) continue;
+
+                var validation = await _inventoryService.ValidateStockAsync(
+                    productId, sr.WarehouseId, item.Quantity, allowNegativeStock: false, ct);
+                if (!validation.IsSuccess)
+                    return Result<SalesReturnDto>.Failure(validation.Error!);
+            }
+        }
+
         return await _uow.ExecuteTransactionAsync<Result<SalesReturnDto>>(async () =>
         {
             try
@@ -307,13 +346,23 @@ public class SalesReturnService : ISalesReturnService
                     // Reverse Stock
                     foreach (var item in sr.Lines)
                     {
-                        await _inventoryService.DecreaseStockAsync(
-                            item.SalesInvoiceLine != null ? item.SalesInvoiceLine.ProductId : 0,
+                        var productId = item.SalesInvoiceLine != null ? item.SalesInvoiceLine.ProductId : 0;
+                        if (productId <= 0 || item.Quantity <= 0) continue;
+
+                        var stockResult = await _inventoryService.DecreaseStockAsync(
+                            productId,
                             sr.WarehouseId,
                             item.Quantity,
                             unitCost: item.Amount / (item.Quantity > 0 ? item.Quantity : 1),
                             userId: userId,
                             ct: ct);
+
+                        if (!stockResult.IsSuccess)
+                        {
+                            _logger.LogWarning("Stock decrease failed for sales return cancel {Id}, Product {ProductId}: {Error}",
+                                sr.Id, productId, stockResult.Error);
+                            return Result<SalesReturnDto>.Failure(stockResult.Error!);
+                        }
                     }
 
                     // Compute actual totalCost from product costs (same as in PostAsync)
@@ -351,6 +400,8 @@ public class SalesReturnService : ISalesReturnService
                         {
                             _logger.LogWarning("Batch deduction for sales return cancel {Id}, Product {ProductId}: {Error}",
                                 sr.Id, productId, deductResult.Error);
+                            return Result<SalesReturnDto>.Failure(
+                                deductResult.Error ?? "تعذر استهلاك دفعات المخزون");
                         }
                     }
 

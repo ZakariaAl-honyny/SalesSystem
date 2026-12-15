@@ -17,6 +17,10 @@ public record InventoryAdjustmentDto(
     List<InventoryAdjustmentLineDto>? Lines
 );
 
+/// <summary>
+/// سطر تسوية مخزون — <paramref name="ExpiryDate"/> تاريخ انتهاء الدفعة الناتجة عن السطر (`RULE-N217`،
+/// <c>date NULL</c>؛ <c>null</c> لصنف لا ينتهي أو لمسار خصم).
+/// </summary>
 public record InventoryAdjustmentLineDto(
     int Id,
     int InventoryAdjustmentId,
@@ -24,5 +28,6 @@ public record InventoryAdjustmentLineDto(
     string? ProductUnitName,
     decimal ExpectedQuantity,
     decimal ActualQuantity,
-    decimal UnitCost
+    decimal UnitCost,
+    DateTime? ExpiryDate = null
 );

@@ -7,6 +7,7 @@ using SalesSystem.DTO.Responses;
 using SalesSystem.Models;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
+using SalesSystem.Common.Helpers;
 
 namespace SalesSystem.Business.Services;
 
@@ -14,17 +15,20 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 {
     private readonly IUnitOfWork _uow;
     private readonly IInventoryService _inventoryService;
+    private readonly IFifoAllocationService _fifoAllocationService;
     private readonly IDocumentSequenceService _sequenceService;
     private readonly ILogger<InventoryAdjustmentService> _logger;
 
     public InventoryAdjustmentService(
         IUnitOfWork uow,
         IInventoryService inventoryService,
+        IFifoAllocationService fifoAllocationService,
         IDocumentSequenceService sequenceService,
         ILogger<InventoryAdjustmentService> logger)
     {
         _uow = uow;
         _inventoryService = inventoryService;
+        _fifoAllocationService = fifoAllocationService;
         _sequenceService = sequenceService;
         _logger = logger;
     }
@@ -111,7 +115,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 request.ProductUnitId,
                 request.ExpectedQuantity,
                 request.ActualQuantity,
-                request.UnitCost);
+                request.UnitCost,
+                request.ExpiryDate);
 
             adjustment.AddLine(line);
             await _uow.SaveChangesAsync(ct);
@@ -139,48 +144,78 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         if (adjustment == null)
             return Result.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
+        // RULE-N209: رقم الدفعة في BuildBatchNo مبني على line.Id — سطر غير محفوظ (Id = 0) يجعل كل سطور
+        // المستند تحمل الرقم نفسه، فيُخصم عند الإلغاء من دفعة سطر آخر. الرفض قبل فتح المعاملة.
+        if (adjustment.Lines.Any(l => l.Id <= 0))
+            return Result.Failure("لا يمكن ترحيل تسوية تحتوي سطوراً غير محفوظة — أعد حفظ المستند");
+
         return await _uow.ExecuteTransactionAsync<Result>(async () =>
         {
             try
             {
                 adjustment.Post();
 
-                // Update stock levels based on adjustment type and line differences
+                var isOpening = adjustment.AdjustmentType == InventoryAdjustmentType.Opening;
+
+                // RULE-N207: كل كتابة على WarehouseStocks/InventoryBatches بالوحدة الأساسية.
+                // الزيادة تُجمَّع لكل صنف لأن WarehouseStocks عليه فهرس فريد (WarehouseId, ProductId)
+                // وسطران لنفس الصنف في نفس المستند يُنشئان صفين قبل الحفظ ⇒ مخالفة الفهرس.
+                var increaseTotals = new Dictionary<int, decimal>();
+                var batchNumbers = new Dictionary<int, string>();
+
                 foreach (var line in adjustment.Lines)
                 {
                     var productUnit = await _uow.ProductUnits.GetByIdAsync(line.ProductUnitId, ct);
                     if (productUnit == null)
                     {
-                        _logger.LogWarning("ProductUnit {ProductUnitId} not found for adjustment line", line.ProductUnitId);
+                        _logger.LogWarning("ProductUnit {ProductUnitId} not found for adjustment line {LineId}", line.ProductUnitId, line.Id);
                         continue;
                     }
 
+                    // RULE-N207: معامل غير صالح ⇒ رفض عربي بلا أي كتابة
+                    if (productUnit.Factor <= 0)
+                        return Result.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
+
                     var productId = productUnit.ProductId;
-                    var diff = line.ActualQuantity - line.ExpectedQuantity;
+                    var factor = productUnit.Factor;
+                    var baseUnitCost = Math.Round(line.UnitCost / factor, 2, MidpointRounding.AwayFromZero);
+                    // TASK-053 (RULE-N169): البيت الواحد للفرق الموقّع — موجب = زيادة، سالب = نقص، صفر = لا حركة
+                    var delta = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
 
-                    switch (adjustment.AdjustmentType)
+                    if (delta > 0)
                     {
-                        case InventoryAdjustmentType.Addition:
-                            if (line.ActualQuantity > 0)
-                                await _inventoryService.IncreaseStockAsync(
-                                    productId, adjustment.WarehouseId, line.ActualQuantity, line.UnitCost, userId, ct);
-                            break;
+                        // RULE-N217: صنف «ينتهي؟ = نعم» يستلزم تاريخ انتهاء قبل أي كتابة — لكل مسارات الزيادة
+                        var expiryCheck = await EnsureExpiryForIncreaseAsync(productId, line, ct);
+                        if (!expiryCheck.IsSuccess)
+                            return expiryCheck;
 
-                        case InventoryAdjustmentType.Deduction:
-                            if (line.ActualQuantity > 0)
-                                await _inventoryService.DecreaseStockAsync(
-                                    productId, adjustment.WarehouseId, line.ActualQuantity, line.UnitCost, userId, ct);
-                            break;
+                        var baseQuantity = ToBase(delta, factor);
+                        var batchNo = BuildBatchNo(adjustment, line.Id);
+                        var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
+                            productId, adjustment.WarehouseId, baseQuantity, baseUnitCost,
+                            batchNo, line.ExpiryDate.ToDateOnlyOrNull(), null, isOpeningBatch: isOpening, ct: ct);
+                        if (!batchResult.IsSuccess)
+                            return Result.Failure(batchResult.Error ?? "تعذر إنشاء دفعة المخزون", batchResult.ErrorCode);
 
-                        case InventoryAdjustmentType.Correction:
-                            if (diff > 0)
-                                await _inventoryService.IncreaseStockAsync(
-                                    productId, adjustment.WarehouseId, Math.Abs(diff), line.UnitCost, userId, ct);
-                            else if (diff < 0)
-                                await _inventoryService.DecreaseStockAsync(
-                                    productId, adjustment.WarehouseId, Math.Abs(diff), line.UnitCost, userId, ct);
-                            break;
+                        batchNumbers[line.Id] = batchNo;
+                        increaseTotals[productId] = increaseTotals.GetValueOrDefault(productId) + baseQuantity;
                     }
+                    else if (delta < 0)
+                    {
+                        var decreaseResult = await _inventoryService.DecreaseStockAsync(
+                            productId, adjustment.WarehouseId, ToBase(Math.Abs(delta), factor), baseUnitCost, userId, ct);
+                        if (!decreaseResult.IsSuccess)
+                            return Result.Failure(decreaseResult.Error ?? "تعذر خصم الكمية من المخزون", decreaseResult.ErrorCode);
+                    }
+                }
+
+                // RULE-N207: رصيد المخزن بالوحدة الأساسية — مرة واحدة لكل (مخزن، صنف) بعد تجميع السطور
+                foreach (var (productId, totalBaseQuantity) in increaseTotals)
+                {
+                    var stockResult = await _inventoryService.IncreaseStockAsync(
+                        productId, adjustment.WarehouseId, totalBaseQuantity, unitCost: null, userId: userId, ct: ct);
+                    if (!stockResult.IsSuccess)
+                        return Result.Failure(stockResult.Error ?? "تعذر تحديث رصيد المخزون", stockResult.ErrorCode);
                 }
 
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
@@ -189,31 +224,31 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 {
                     var adjInvTx = InventoryTransaction.Create(
                         adjTxSeq.Value.ToString("D6"),
-                        InventoryTransactionType.Adjustment,
+                        isOpening ? InventoryTransactionType.OpeningBalance : InventoryTransactionType.Adjustment,
                         adjustment.WarehouseId,
                         InventoryReferenceType.Adjustment,
                         adjustment.Id,
-                        $"تسوية مخزون - رقم {adjustment.AdjustmentNo}");
+                        isOpening ? $"رصيد افتتاحي - رقم {adjustment.AdjustmentNo}" : $"تسوية مخزون - رقم {adjustment.AdjustmentNo}");
+
+                    // RULE-N169: لا حفظ وسيط — السطر يُسنَد لأبيه في الذاكرة وEF يُصلح المفتاح عند الحفظ النهائي
+                    await _uow.InventoryTransactions.AddAsync(adjInvTx, ct);
+
                     foreach (var line in adjustment.Lines)
                     {
                         var productUnit = await _uow.ProductUnits.GetByIdAsync(line.ProductUnitId, ct);
                         if (productUnit == null) continue;
-                        var qty = adjustment.AdjustmentType switch
-                        {
-                            InventoryAdjustmentType.Addition => line.ActualQuantity,
-                            InventoryAdjustmentType.Deduction => -line.ActualQuantity,
-                            InventoryAdjustmentType.Correction => line.ActualQuantity - line.ExpectedQuantity,
-                            _ => 0
-                        };
+                        // TASK-053: الكمية المحرَّكة فعلاً = |الفرق الموقّع| (لا ActualQuantity)
+                        var qty = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
                         if (qty == 0) continue;
+                        // RULE-N207: السطر يحفظ الكمية والتكلفة كما أدخلها المستخدم + رقم الدفعة الناتج
+                        // RULE-N217: تاريخ الانتهاء يُنسخ من السطر ليطابق سجل الحركة الدفعةَ الناتجة
                         adjInvTx.AddLine(InventoryTransactionLine.Create(
                             adjInvTx.Id,
                             line.ProductUnitId,
                             Math.Abs(qty),
                             line.UnitCost,
-                            null, null, adjustment.WarehouseId));
+                            batchNumbers.GetValueOrDefault(line.Id), line.ExpiryDate.ToDateOnlyOrNull(), adjustment.WarehouseId));
                     }
-                    await _uow.InventoryTransactions.AddAsync(adjInvTx, ct);
                 }
 
                 await _uow.SaveChangesAsync(ct);
@@ -248,78 +283,87 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 // ─── Reverse Stock Changes (if Posted) ───────────────────────────
                 if (adjustment.Status == InventoryCountStatus.Posted)
                 {
+                    var batchNumbers = new Dictionary<int, string>();
+
+                    // RULE-N207: إعادة الرصيد تُجمَّع لكل صنف (فهرس WarehouseStocks فريد)
+                    var reverseIncreaseTotals = new Dictionary<int, decimal>();
+
                     foreach (var line in adjustment.Lines)
                     {
                         var productUnit = await _uow.ProductUnits.GetByIdAsync(line.ProductUnitId, ct);
                         if (productUnit == null)
                         {
-                            _logger.LogWarning("ProductUnit {ProductUnitId} not found for adjustment cancel line", line.ProductUnitId);
+                            _logger.LogWarning("ProductUnit {ProductUnitId} not found for adjustment cancel line {LineId}", line.ProductUnitId, line.Id);
                             continue;
                         }
 
+                        // RULE-N207: معامل غير صالح ⇒ رفض عربي بلا أي كتابة
+                        if (productUnit.Factor <= 0)
+                            return Result.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
+
                         var productId = productUnit.ProductId;
-                        var diff = line.ActualQuantity - line.ExpectedQuantity;
+                        var factor = productUnit.Factor;
+                        var baseUnitCost = Math.Round(line.UnitCost / factor, 2, MidpointRounding.AwayFromZero);
+                        // TASK-053: الإلغاء يعكس الفرق الموقّع نفسه الذي حرّكه الترحيل (RULE-N206)
+                        var delta = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
 
-                        switch (adjustment.AdjustmentType)
+                        if (delta > 0)
                         {
-                            case InventoryAdjustmentType.Addition:
-                                // Reverse: decrease what was added
-                                if (line.ActualQuantity > 0)
-                                    await _inventoryService.DecreaseStockAsync(
-                                        productId, adjustment.WarehouseId, line.ActualQuantity, line.UnitCost, null, ct);
-                                break;
-
-                            case InventoryAdjustmentType.Deduction:
-                                // Reverse: increase what was deducted
-                                if (line.ActualQuantity > 0)
-                                    await _inventoryService.IncreaseStockAsync(
-                                        productId, adjustment.WarehouseId, line.ActualQuantity, line.UnitCost, null, ct);
-                                break;
-
-                            case InventoryAdjustmentType.Correction:
-                                // Reverse: go the opposite direction
-                                if (diff > 0)
-                                    await _inventoryService.DecreaseStockAsync(
-                                        productId, adjustment.WarehouseId, Math.Abs(diff), line.UnitCost, null, ct);
-                                else if (diff < 0)
-                                    await _inventoryService.IncreaseStockAsync(
-                                        productId, adjustment.WarehouseId, Math.Abs(diff), line.UnitCost, null, ct);
-                                break;
+                            // Reverse: decrease what was added — and its batch (RULE-N206)
+                            var batchNo = BuildBatchNo(adjustment, line.Id);
+                            var reverseResult = await ReverseIncreaseAsync(
+                                productId, adjustment.WarehouseId, ToBase(delta, factor), baseUnitCost, batchNo, ct);
+                            if (!reverseResult.IsSuccess)
+                                return reverseResult;
+                            batchNumbers[line.Id] = batchNo;
+                        }
+                        else if (delta < 0)
+                        {
+                            // Reverse: increase what was deducted (لا دفعة أُنشئت عند الترحيل — العيب 7 مؤجَّل)
+                            reverseIncreaseTotals[productId] =
+                                reverseIncreaseTotals.GetValueOrDefault(productId) + ToBase(Math.Abs(delta), factor);
                         }
                     }
 
+                    foreach (var (productId, totalBaseQuantity) in reverseIncreaseTotals)
+                    {
+                        var stockResult = await _inventoryService.IncreaseStockAsync(
+                            productId, adjustment.WarehouseId, totalBaseQuantity, unitCost: null, userId: null, ct: ct);
+                        if (!stockResult.IsSuccess)
+                            return Result.Failure(stockResult.Error ?? "تعذر تحديث رصيد المخزون", stockResult.ErrorCode);
+                    }
+
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
+                    var isOpening = adjustment.AdjustmentType == InventoryAdjustmentType.Opening;
                     var adjCancelTxSeq = await _sequenceService.GetNextIntAsync("InventoryTransaction", ct);
                     if (adjCancelTxSeq.IsSuccess)
                     {
                         var adjCancelInvTx = InventoryTransaction.Create(
                             adjCancelTxSeq.Value.ToString("D6"),
-                            InventoryTransactionType.Adjustment,
+                            isOpening ? InventoryTransactionType.OpeningBalance : InventoryTransactionType.Adjustment,
                             adjustment.WarehouseId,
                             InventoryReferenceType.Adjustment,
                             adjustment.Id,
-                            $"إلغاء تسوية مخزون - رقم {adjustment.AdjustmentNo}",
+                            isOpening ? $"إلغاء رصيد افتتاحي - رقم {adjustment.AdjustmentNo}" : $"إلغاء تسوية مخزون - رقم {adjustment.AdjustmentNo}",
                             null);
+
+                        // RULE-N169: لا حفظ وسيط — السطر يُسنَد لأبيه في الذاكرة وEF يُصلح المفتاح عند الحفظ النهائي
+                        await _uow.InventoryTransactions.AddAsync(adjCancelInvTx, ct);
+
                         foreach (var line in adjustment.Lines)
                         {
                             var productUnit = await _uow.ProductUnits.GetByIdAsync(line.ProductUnitId, ct);
                             if (productUnit == null) continue;
-                            var qty = adjustment.AdjustmentType switch
-                            {
-                                InventoryAdjustmentType.Addition => -line.ActualQuantity,
-                                InventoryAdjustmentType.Deduction => line.ActualQuantity,
-                                InventoryAdjustmentType.Correction => -(line.ActualQuantity - line.ExpectedQuantity),
-                                _ => 0
-                            };
+                            // TASK-053: الكمية المعكوسة = |الفرق الموقّع|
+                            var qty = -InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
                             if (qty == 0) continue;
                             adjCancelInvTx.AddLine(InventoryTransactionLine.Create(
                                 adjCancelInvTx.Id,
                                 line.ProductUnitId,
                                 Math.Abs(qty),
                                 line.UnitCost,
-                                null, null, adjustment.WarehouseId));
+                                batchNumbers.GetValueOrDefault(line.Id), null, adjustment.WarehouseId));
                         }
-                        await _uow.InventoryTransactions.AddAsync(adjCancelInvTx, ct);
                     }
                 }
 
@@ -344,6 +388,69 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
     // ─── Private Helpers ─────────────────────────────────
 
+    /// <summary>
+    /// رقم الدفعة الحتمي لكل سطر: <c>OPN-{الرقم}-{السطر}</c> للرصيد الافتتاحي و<c>ADJ-{الرقم}-{السطر}</c> خلافه.
+    /// حتمي وفريد لكل سطر، فيُقرأ به عند الإلغاء بلا اعتماد على الرقم التلقائي (RULE-N209/RULE-N210).
+    /// </summary>
+    private static string BuildBatchNo(InventoryAdjustment adjustment, int lineId)
+        => adjustment.AdjustmentType == InventoryAdjustmentType.Opening
+            ? $"OPN-{adjustment.AdjustmentNo}-{lineId}"
+            : $"ADJ-{adjustment.AdjustmentNo}-{lineId}";
+
+    /// <summary>
+    /// الكمية بالوحدة الأساسية بتقريب واحد (<c>decimal(18,3)</c>) — يُستهلك الناتج نفسه في الدفعة وفي
+    /// رصيد المخزن، فلا يختلف مجموع السطور عن <c>WarehouseStocks</c> (RULE-N206/RULE-N207).
+    /// </summary>
+    private static decimal ToBase(decimal input, decimal factor)
+        => Math.Round(input * factor, 3, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// حكم `RULE-N217` لمسار **الزيادة** وحده — لكل نوع حين يكون الفرق الموقّع موجباً (<c>delta &gt; 0</c>):
+    /// الصنف يُقرأ من <c>ProductUnits.ProductId</c> ← <c>Products</c> (لا تخمين)، ويُرفض الترحيل
+    /// برسالة عربية عندما <c>TrackExpiry = true</c> بلا تاريخ. مسارات الخصم لا تُستدعي هذا الحكم.
+    /// </summary>
+    private async Task<Result> EnsureExpiryForIncreaseAsync(
+        int productId, InventoryAdjustmentLine line, CancellationToken ct)
+    {
+        var product = await _uow.Products.GetByIdAsync(productId, ct);
+        if (product is not { TrackExpiry: true } || line.ExpiryDate != null)
+            return Result.Success();
+
+        _logger.LogWarning("Adjustment post refused — product {ProductId} tracks expiry but line {LineId} has no expiry date",
+            productId, line.Id);
+        return Result.Failure($"تاريخ انتهاء الصلاحية مطلوب للصنف «{product.Name}» — الصنف مسجّل أنه ينتهي");
+    }
+
+    /// <summary>
+    /// يعكس زيادة مخزون (RULE-N206): تُبحث الدفعة **أولاً** وتُرفض إن غابت (فشل سريع قبل أي كتابة)،
+    /// ثم يُخصم رصيد المخزن ثم تُخصم الدفعة. الدفعة المستهلكة جزئياً ترفض الإلغاء برسالة عربية.
+    /// </summary>
+    private async Task<Result> ReverseIncreaseAsync(
+        int productId, short warehouseId, decimal baseQuantity, decimal baseUnitCost,
+        string batchNo, CancellationToken ct)
+    {
+        var batch = await _uow.InventoryBatches.FirstOrDefaultAsync(
+            b => b.BatchNo == batchNo && b.ProductId == productId && b.WarehouseId == warehouseId, ct);
+        if (batch == null)
+            return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
+
+        var decreaseResult = await _inventoryService.DecreaseStockAsync(
+            productId, warehouseId, baseQuantity, baseUnitCost, null, ct);
+        if (!decreaseResult.IsSuccess)
+            return Result.Failure(decreaseResult.Error ?? "تعذر خصم الكمية من المخزون", decreaseResult.ErrorCode);
+
+        try
+        {
+            batch.Deduct(baseQuantity);
+        }
+        catch (DomainException)
+        {
+            return Result.Failure("لا يمكن إلغاء المستند بعد استهلاك كميته من المخزون");
+        }
+
+        return Result.Success();
+    }
+
     private static InventoryAdjustmentDto MapToDto(InventoryAdjustment adjustment)
     {
         return new InventoryAdjustmentDto(
@@ -367,7 +474,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 null,
                 l.ExpectedQuantity,
                 l.ActualQuantity,
-                l.UnitCost
+                l.UnitCost,
+                l.ExpiryDate
             )).ToList()
         );
     }
@@ -377,6 +485,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         InventoryAdjustmentType.Addition => "إضافة",
         InventoryAdjustmentType.Deduction => "خصم",
         InventoryAdjustmentType.Correction => "تصحيح",
+        InventoryAdjustmentType.Opening => "رصيد افتتاحي",
         _ => null
     };
 

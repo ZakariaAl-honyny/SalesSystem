@@ -54,7 +54,8 @@ public record PurchaseInvoiceLineDto(int Id, int ProductId, string ProductName,
     byte DiscountType,
     decimal? DiscountRate,
     decimal DiscountAmount,
-    decimal AdditionalFeesAmount)
+    decimal AdditionalFeesAmount,
+    DateTime? ExpiryDate = null)
 {
     // Backward-compatible properties
     public string? ProductCode => null;

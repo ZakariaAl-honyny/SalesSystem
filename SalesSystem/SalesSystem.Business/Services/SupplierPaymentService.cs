@@ -7,6 +7,7 @@ using SalesSystem.DTO.Requests;
 using SalesSystem.Models;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
+using SalesSystem.Common.Helpers;
 
 namespace SalesSystem.Business.Services;
 
@@ -85,8 +86,8 @@ public class SupplierPaymentService : ISupplierPaymentService
             if (!string.IsNullOrEmpty(search) && int.TryParse(search, out var parsedNo))
                 searchPaymentNo = parsedNo;
 
-            var fromDate = from.HasValue ? DateOnly.FromDateTime(from.Value) : (DateOnly?)null;
-            var toDate = to.HasValue ? DateOnly.FromDateTime(to.Value) : (DateOnly?)null;
+            var fromDate = from.ToDateOnlyOrNull();
+            var toDate = to.ToDateOnlyOrNull();
             var (items, totalCount) = await _uow.SupplierPayments.GetPagedAsync(
                 predicate: p =>
                     (string.IsNullOrEmpty(search) ||
@@ -153,10 +154,12 @@ public class SupplierPaymentService : ISupplierPaymentService
                         payment.Update(
                             amount: request.Amount,
                             paymentMethod: (PaymentMethod)request.PaymentMethod,
-                            paymentDate: request.PaymentDate.HasValue
-                                ? DateOnly.FromDateTime(request.PaymentDate.Value)
-                                : null,
+                            paymentDate: request.PaymentDate.ToDateOnlyOrNull(),
                             notes: request.Notes);
+
+                        // Persist inside the transaction before returning Success: ExecuteTransactionAsync commits
+                        // the unit of work only — it never calls SaveChangesAsync (RULE-N213).
+                        await _uow.SaveChangesAsync(ct);
 
                         _logger.LogInformation(
                             "Supplier payment {Id} amount changed from {OldAmount} to {NewAmount} by User {UserId}",
@@ -171,9 +174,7 @@ public class SupplierPaymentService : ISupplierPaymentService
                     payment.Update(
                         amount: request.Amount,
                         paymentMethod: (PaymentMethod)request.PaymentMethod,
-                        paymentDate: request.PaymentDate.HasValue
-                            ? DateOnly.FromDateTime(request.PaymentDate.Value)
-                            : null,
+                        paymentDate: request.PaymentDate.ToDateOnlyOrNull(),
                         notes: request.Notes);
                     await _uow.SaveChangesAsync(ct);
                 }
@@ -189,9 +190,7 @@ public class SupplierPaymentService : ISupplierPaymentService
                 payment.Update(
                     amount: request.Amount,
                     paymentMethod: (PaymentMethod)request.PaymentMethod,
-                    paymentDate: request.PaymentDate.HasValue
-                        ? DateOnly.FromDateTime(request.PaymentDate.Value)
-                        : null,
+                    paymentDate: request.PaymentDate.ToDateOnlyOrNull(),
                     notes: request.Notes);
                 await _uow.SaveChangesAsync(ct);
             }

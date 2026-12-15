@@ -83,6 +83,8 @@ public class InventoryAdjustmentLineConfiguration : IEntityTypeConfiguration<Inv
             .HasPrecision(18, 2)
             .IsRequired();
 
+        builder.Property(l => l.ExpiryDate).HasColumnType("date");
+
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CHK_InvAdjLines_ExpectedQuantity_NonNegative",

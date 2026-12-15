@@ -57,6 +57,13 @@ public partial class ctrlLineEntryPanel : UserControl
     /// <summary>حالة إظهار حقل «الانتهاء» (يُقرأ منها ولو كان المكوّن نفسه مخفياً).</summary>
     private bool _showExpiry;
 
+    /// <summary>
+    /// هل صنف اللوحة الحالي مسجَّل «ينتهي؟ = نعم» (<c>Product.TrackExpiry</c> — <c>RULE-N217</c>)؟
+    /// يُعاد حسابه عند تثبيت صنف (<see cref="FillPanel"/>) وعند تحميل سطر للتعديل (<see cref="BeginEdit"/>)
+    /// وعند الحفظ (<see cref="EnsureExpiry"/>) — فلا يبقى حكماً قديماً من صنف سابق.
+    /// </summary>
+    private bool _tracksExpiryProduct;
+
     public ctrlLineEntryPanel()
     {
         InitializeComponent();
@@ -107,8 +114,8 @@ public partial class ctrlLineEntryPanel : UserControl
     public Action? TotalsChanged { get; set; }
 
     /// <summary>
-    /// إظهار حقل «الانتهاء» — شاشة فاتورة البيع تُظهره للأصناف التي تُتبَّع بالصلاحية،
-    /// وشاشات المشتريات والمرتجعين لا تمسّه فيبقى مخفياً (الافتراضي).
+    /// إظهار حقل «الانتهاء» **فرضاً** بغض النظر عن الصنف (تجاوز صريح) — الشاشة التي لا تحتاجه
+    /// لا تمسّه (الافتراضي <c>false</c>)، فيظهر الحقل للصنف «ينتهي؟ = نعم» عبر <see cref="TracksExpiry"/>.
     /// </summary>
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -118,10 +125,17 @@ public partial class ctrlLineEntryPanel : UserControl
         set
         {
             _showExpiry = value;
-            lblExpiryCaption.Visible = value;
-            dtpExpiry.Visible = value;
+            ApplyExpiryVisibility();
         }
     }
+
+    /// <summary>
+    /// هل الصنف يُتبَّع بالصلاحية؟ المصدر <c>Product.TrackExpiry</c> — يُسند من الحاضن.
+    /// <c>null</c> = لا سياسة: يبقى السلوك القديم (الحقل يظهر فقط عند <see cref="ShowExpiry"/>).
+    /// </summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Func<int, bool>? TracksExpiry { get; set; }
 
     /// <summary>
     /// فحص إضافي قبل تثبيت السطر (كفاية المخزون…) يستقبل <b>السطر المرشَّح</b> كاملاً.
@@ -163,6 +177,19 @@ public partial class ctrlLineEntryPanel : UserControl
         GreenThemeHelper.Apply(this);
     }
 
+    /// <summary>حكم الإظهار الواحد: تجاوز الحاضن الصريح <b>أو</b> صنف مسجَّل «ينتهي؟ = نعم».</summary>
+    private bool ShouldShowExpiry => _showExpiry || _tracksExpiryProduct;
+
+    /// <summary>
+    /// البيت الواحد لظهور حقل «الانتهاء» (<c>RULE-N169</c>): العنوان والتقويم معاً — يُستدعى بعد كل
+    /// تغيير في <see cref="_showExpiry"/> أو <see cref="_tracksExpiryProduct"/>.
+    /// </summary>
+    private void ApplyExpiryVisibility()
+    {
+        lblExpiryCaption.Visible = ShouldShowExpiry;
+        dtpExpiry.Visible = ShouldShowExpiry;
+    }
+
     // ── العقد العام ──────────────────────────────────────────────────────────
 
     /// <summary>يعيد المؤشر إلى الباركود مع تحديد ما فيه — نهاية كل سطر وبدايته.</summary>
@@ -191,6 +218,10 @@ public partial class ctrlLineEntryPanel : UserControl
         txtDiscount.Text = line.DiscountAmount.ToString("0.###");
         dtpExpiry.Checked = line.ExpiryDate.HasValue;
         if (line.ExpiryDate.HasValue) dtpExpiry.Value = line.ExpiryDate.Value;
+
+        // تعديل سطر لصنف «ينتهي؟ = نعم» ⇒ يُظهر حقل الانتهاء بتاريخه المحفوظ (RULE-N217).
+        _tracksExpiryProduct = TracksExpiry?.Invoke(line.ProductId) == true;
+        ApplyExpiryVisibility();
 
         btnAddLine.Text = UpdateButtonText;
         btnCancelLine.Enabled = true;
@@ -228,6 +259,10 @@ public partial class ctrlLineEntryPanel : UserControl
 
         _productId = 0;
         _editingLineKey = null;
+
+        // سطر جديد = لا صنف ⇒ لا سياسة انتهاء؛ والحقل يظهر فقط إن فرضه الحاضن (ShowExpiry).
+        _tracksExpiryProduct = false;
+        ApplyExpiryVisibility();
 
         btnAddLine.Text = AddButtonText;
         btnCancelLine.Enabled = false;
@@ -307,6 +342,7 @@ public partial class ctrlLineEntryPanel : UserControl
         if (barcodeChanged && !await ResolveTypedBarcodeAsync(typedBarcode)) return;
 
         if (!EnsureUnitSelected()) return;
+        if (!EnsureExpiry()) return;
         if (!EnsureQuantity()) return;
         if (!EnsurePrice()) return;
         if (!EnsureDiscount()) return;
@@ -569,6 +605,10 @@ public partial class ctrlLineEntryPanel : UserControl
         _productId = productId;
         lblProductName.Text = productName;
 
+        // سياسة الصلاحية من الصنف المُثبَّت الآن — نقطة واحدة لكل مسارات الحلّ (باركود · منتقي) — RULE-N217.
+        _tracksExpiryProduct = TracksExpiry?.Invoke(productId) == true;
+        ApplyExpiryVisibility();
+
         string unitBarcode = UnitBarcode(unitToSelect);
         txtItemCode.Text = unitBarcode.Length > 0 ? unitBarcode : productName;
 
@@ -783,6 +823,29 @@ public partial class ctrlLineEntryPanel : UserControl
 
         clsDialogs.Warning("اختر وحدة الصنف.");
         cmbUnit.Focus();
+        return false;
+    }
+
+    /// <summary>
+    /// <c>RULE-N217</c>: تاريخ الانتهاء إلزامي **فقط** للصنف المسجَّل «ينتهي؟ = نعم» — والحكم
+    /// يُقرأ من الصنف الحالي هنا (لا من تعبئة سابقة) فلا يمرّ صنف إنتهاؤه مطلوب.
+    /// </summary>
+    private bool EnsureExpiry()
+    {
+        // الصنف الحالي: المعبَّأ، وإلا صنف السطر المحمَّل للتعديل (اللوحة تُصفّر _productId في BeginEdit).
+        int currentProductId = _productId > 0
+            ? _productId
+            : (_editingLineKey is { } key
+                ? Lines?.FirstOrDefault(l => l.LineKey == key)?.ProductId ?? 0
+                : 0);
+        _tracksExpiryProduct = TracksExpiry?.Invoke(currentProductId) == true;
+        ApplyExpiryVisibility();
+
+        if (!_tracksExpiryProduct) return true;
+        if (dtpExpiry.Checked) return true;
+
+        clsDialogs.Warning("تاريخ انتهاء الصلاحية مطلوب لهذا الصنف — الصنف مسجّل أنه ينتهي.");
+        dtpExpiry.Focus();
         return false;
     }
 

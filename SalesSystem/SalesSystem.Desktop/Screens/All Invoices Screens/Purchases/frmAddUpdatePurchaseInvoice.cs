@@ -47,6 +47,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
     private PurchaseInvoiceDto? _invoice;
     private BindingList<InvoiceLineItem> _lines = new();
+
+    /// <summary>
+    /// «هل الصنف ينتهي؟» لكل معرّف صنف مرّ على هذه الشاشة (<c>RULE-N217</c>) — يُملأ من مسارات حلّ
+    /// الصنف الثلاثة (الباركود · المنتقي · تحميل مسودة) بنداء **واحد لكل صنف**، لأن
+    /// <c>BarcodeResolutionDto</c> لا يحمل <c>TrackExpiry</c>.
+    /// </summary>
+    private readonly Dictionary<int, bool> _trackExpiryByProduct = new();
     private bool _isUpdating = false;
     private bool _tafqeetAttached = false;
 
@@ -93,6 +100,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             (await _productApi.GetProductUnitsAsync(id)).Value ?? Array.Empty<ProductUnitDto>();
         ctrlLineEntry.PickProductAsync = PickProductAsync;
         ctrlLineEntry.TotalsChanged = CalculateTotals;
+
+        // RULE-N217 — «هل الصنف ينتهي؟» حكم الحاضن: تاريخ الصلاحية إلزامي في **فاتورة الشراء** وحدها
+        // (المرتجع لا يُنشئ دفعة إدخال فلا يُطالَب بتاريخ — RULE-N167: الواجهة لا تكذب)، والقيمة تُقرأ
+        // من كاش يُملأ عند حلّ الصنف، فلا نداء خدمة عند كل تلامس مع اللوحة.
+        ctrlLineEntry.TracksExpiry = productId =>
+            _documentMode == PurchaseDocumentMode.Purchase
+            && _trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry)
+            && tracksExpiry;
 
         // في فاتورة الشراء سعر اللوحة هو التكلفة نفسها: تُزامن دائماً وإلا رفض الحفظ (UnitCost <= 0)
         // أو رُحّل السعر القديم صامتاً بعد تعديل سطر مسودة (مراجعة TASK-014 — الحاجز #1/#2).
@@ -465,6 +480,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 else clsDialogs.Error(full.Error ?? "تعذر تحميل تفاصيل الفاتورة.");
 
                 BindInvoice();
+
+                // RULE-N217 — مسودة محفوظة: «هل الصنف ينتهي؟» لسطورها يُقرأ مرة واحدة لكل صنف (نداء
+                // واحد لكل معرّف، تتابعاً بلا Task.WhenAll) حتى يُعدَّل السطر وتاريخه ظاهر ومطالَب به.
+                foreach (int productId in _lines.Select(l => l.ProductId).Distinct())
+                    await CacheTrackExpiryAsync(productId);
             }
             else ResetForm();
 
@@ -568,7 +588,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                     Quantity = item.Quantity,
                     UnitCost = item.UnitPrice,
                     UnitPrice = item.UnitPrice,    // ما يُرسل عند الحفظ هو سعر الوحدة — فيُعرض هو لا التكلفة المستقرّة
-                    DiscountAmount = item.DiscountAmount
+                    DiscountAmount = item.DiscountAmount,
+                    // RULE-N217 — تاريخ انتهاء السطر المحفوظ يُستعاد كما هو، فيُعرض في الشبكة ويُعاد
+                    // إرساله عند إعادة الحفظ (لا يُفقد بين فتح مسودة وحفظها).
+                    ExpiryDate = item.ExpiryDate
                 });
             }
         }
@@ -686,6 +709,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         dgvItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColName", HeaderText = "اسم المنتج", DataPropertyName = "ProductName", Width = 250, ReadOnly = true });
         // عمود الوحدة: اللوحة تتيح اختيار وحدة الصنف، وبدون هذا العمود يبقى الاختيار غير مرئي في الشبكة.
         dgvItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColUnit", HeaderText = "الوحدة", DataPropertyName = "UnitName", Width = 90, ReadOnly = true });
+        // RULE-N217 — تاريخ انتهاء صلاحية السطر: يُعرض لكل سطر، ويُطالَب به فقط لأصناف «ينتهي؟ = نعم».
+        dgvItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColExpiry", HeaderText = "الانتهاء", DataPropertyName = "ExpiryDate", Width = 100, ReadOnly = true });
         dgvItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColQty", HeaderText = "الكمية", DataPropertyName = "Quantity", Width = 80 });
         // عمود التكلفة: يُعرض من UnitCost، والاشتراك في المُنشئ يُزامن UnitCost = UnitPrice عند كل
         // تأكيد سطر — فما تراه في الشبكة هو نفسه ما يُرسل في الطلب (لا صفر ولا سعر قديم).
@@ -707,6 +732,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // النقر المزدوج يحمّل السطر في اللوحة (نمط frmAddUpdateSalesInvoice) — لا تحرير داخل الخلية.
         dgvItems.CellDoubleClick += DgvItems_CellDoubleClick;
 
+        // RULE-N217 — تاريخ الانتهاء يُعرض yyyy/MM/dd و«—» عند غيابه: **نفس آلية شاشة البيع**
+        // (CellFormatting) لا أسلوب خلية محلي، فلا يختلف العرض بين الشاشتين (RULE-N169).
+        dgvItems.CellFormatting += DgvItems_CellFormatting;
+
         // RULE-N153 — Enter داخل شبكة السطور تنقّل ولا ينفّذ الزر الأساسي أبداً:
         // AcceptButton يُفرَّغ عند دخول الشبكة ويُعاد عند مغادرتها.
         dgvItems.Enter += (_, _) => _SyncAcceptButton();
@@ -726,6 +755,23 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         ctrlLineEntry.BeginEdit(_lines[e.RowIndex]);
     }
 
+    /// <summary>صيغة عرض تاريخ الانتهاء — نفس صيغة شاشة البيع حرفياً.</summary>
+    private const string ExpiryDateFormat = "yyyy/MM/dd";
+
+    /// <summary>
+    /// عرض عمود «الانتهاء»: <c>yyyy/MM/dd</c> و«—» عند سطر بلا تاريخ — آلية <c>CellFormatting</c>
+    /// نفسها المستخدمة في <c>frmAddUpdateSalesInvoice</c>، والقيمة تُقرأ من نموذج السطر لا من نص الخلية.
+    /// </summary>
+    private void DgvItems_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.RowIndex >= _lines.Count) return;
+        if (dgvItems.Columns[e.ColumnIndex].Name != "ColExpiry") return;
+
+        DateTime? expiry = _lines[e.RowIndex].ExpiryDate;
+        e.Value = expiry.HasValue ? expiry.Value.ToString(ExpiryDateFormat) : "—";
+        e.FormattingApplied = true;
+    }
+
     // ── الربط مع لوحة «إضافة صنف» (المكوّن المشترك) ─────────────────────────
 
     /// <summary>
@@ -741,7 +787,26 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         if (string.IsNullOrWhiteSpace(barcode)) return null;
 
         var result = await _productApi.ResolveBarcodeAsync(barcode.Trim());
-        return result.IsSuccess ? result.Value : null;
+        if (!result.IsSuccess || result.Value is null) return null;
+
+        // RULE-N217 — حلّ الباركود لا يحمل TrackExpiry، فيُقرأ الصنف مرة واحدة لكل معرّف (ولا مرة
+        // لكل سطر) قبل أن تسأل اللوحة عن إظهار حقل «الانتهاء» والمطالبة به.
+        await CacheTrackExpiryAsync(result.Value.ProductId);
+
+        return result.Value;
+    }
+
+    /// <summary>
+    /// يحفظ «هل الصنف ينتهي؟» لمعرّف صنف **مرة واحدة** — لا نداء متكرّر لنفس الصنف ولا
+    /// <c>Task.WhenAll</c>. يُستهلك من مسار الباركود ومسار تحميل المسودة (RULE-N169: بيت واحد للحكم).
+    /// </summary>
+    private async Task CacheTrackExpiryAsync(int productId)
+    {
+        if (productId <= 0 || _trackExpiryByProduct.ContainsKey(productId)) return;
+
+        var result = await _productApi.GetByIdAsync(productId);
+        if (result.IsSuccess && result.Value is not null)
+            _trackExpiryByProduct[productId] = result.Value.TrackExpiry;
     }
 
     /// <summary>
@@ -755,6 +820,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is null)
             return Task.FromResult<PickedProduct?>(null);
+
+        // RULE-N217 — المنتقي يُعيد ProductDto كاملاً ⇒ «هل الصنف ينتهي؟» يُحفظ مباشرة بلا نداء إضافي.
+        _trackExpiryByProduct[dialog.SelectedProduct.Id] = dialog.SelectedProduct.TrackExpiry;
 
         return Task.FromResult<PickedProduct?>(
             new PickedProduct(dialog.SelectedProduct, dialog.SelectedUnit));
@@ -1040,9 +1108,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 .Select(l => l.DiscountAmount > 0m
                     ? new CreatePurchaseInvoiceLineRequest(
                         l.ProductId, l.ProductUnitId, l.Quantity, l.UnitCost,
-                        SalesSystem.DTO.Enums.DiscountType.Amount, l.DiscountAmount)
+                        SalesSystem.DTO.Enums.DiscountType.Amount, l.DiscountAmount, l.ExpiryDate)
                     : new CreatePurchaseInvoiceLineRequest(
-                        l.ProductId, l.ProductUnitId, l.Quantity, l.UnitCost))
+                        l.ProductId, l.ProductUnitId, l.Quantity, l.UnitCost,
+                        ExpiryDate: l.ExpiryDate))
                 .ToList();
             var request = new CreatePurchaseInvoiceRequest(
                 _SelectedWarehouseId,

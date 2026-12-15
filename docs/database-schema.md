@@ -37,6 +37,7 @@
 >
 > - **الناتج المتوقع: 33** — أي رقم آخر = الملف خاطئ ويُصحَّح، لا العكس.
 > - لا `Migrations/` ولا `ModelSnapshot` في المستودع (المالك يدير الترحيلات) ⇒ **ممنوع** الاستشهاد بعدد جداول «من الـsnapshot».
+> - **الترحيل عمل المالك وحده (`RULE-N216`، قراره 2026-11-23):** لا وكيل يكتب/يعدّل/يشغّل أي ملف في `Migrations/**` ولا `dotnet ef …`. الوكيل يحدّث `Models/**` + `Configurations/**` ويسلّم جدول التغيير الحرفي (الجدول · العمود · النوع · Nullability)، والمالك يولّد الترحيل ويشغّله. **وكل عمود جديد لا وجود له في القاعدة حتى يطبّقه المالك** ⇒ لا يُوصف أي مسار يعتمد عليه بأنه «جاهز للاستخدام» قبله.
 
 ---
 
@@ -313,7 +314,6 @@
 | `ImagePath` | `nvarchar(500)` | NULL |
 | `IsActive` | `bit` | NOT NULL |
 | `LocationInStore` | `nvarchar(100)` | NULL |
-| `MinSalePrice` | `decimal(18,2)` | NOT NULL |
 | `Name` | `nvarchar(200)` | NOT NULL |
 | `ReorderLevel` | `decimal(18,3)` | NOT NULL |
 | `TrackExpiry` | `bit` | NOT NULL |
@@ -398,6 +398,17 @@
 
 ## Module 5: المخزون
 
+> **قواعد المخزون الملزمة (`RULE-N206`…`N212` في `AGENTS.md` §2.7 — والمرجع الكامل `docs/Inventory.md` §12):**
+> 1. **الثابت الذهبي:** لكل `(WarehouseId, ProductId)` ⇒ `WarehouseStocks.Quantity == SUM(InventoryBatches.QuantityRemaining)`؛ أي اختلاف عيب في الكود.
+> 2. **الوحدة الأساسية في التخزين:** `WarehouseStocks` و`InventoryBatches` بالوحدة الأساسية فقط — `BaseQuantity = InputQuantity × ProductUnits.Factor`، `BaseUnitCost = round(InputUnitCost ÷ Factor, 2)`؛ و`InventoryTransactionLines` تحفظ الكمية/التكلفة **كما أدخلها المستخدم**.
+> 3. **`InventoryAdjustments.AdjustmentType`** يأخذ `InventoryAdjustmentType`: `Addition=1 · Deduction=2 · Correction=3 · Opening=4` — و`Opening` هي «بضاعة أول المدة» وتُنتج حركة `OpeningBalance=10`.
+> 4. **`InventoryTransactions.MovementType`** يأخذ `InventoryTransactionType` وحده (12 قيمة) — لا تعداد ثانٍ (`RULE-N172`).
+> 5. **`InventoryAdjustmentLines.ExpiryDate` (`date NULL`) — أُضيف 2026-11-23 بموافقة المالك** (كان البند المؤجَّل رقم 8 في `docs/Inventory.md` §12.5): الدفعة الناتجة عن رصيد افتتاحي/تسوية تحمل تاريخ الانتهاء **من سطر المستند**، وعند `TrackExpiry = true` يكون التاريخ **إلزامياً** وإلا رُفض الترحيل عربياً (`RULE-N217`). **`BatchNo` يبقى غير مخزَّن على السطر** — يُولَّد معلومياً في الخدمة بصيغة `OPN-/ADJ-<رقم المستند>-<رقم السطر>`.
+> 6. **ترتيب الخصم (`RULE-N210`):** `ValidateStockAsync` **قبل** المعاملة ← `WarehouseStocks` ← `InventoryBatches` (FIFO/FEFO) ← `InventoryTransactions` + `Lines` ← حفظ واحد. المرشِّح `QuantityRemaining > 0` وحده؛ FEFO عند `EnableFefo` **و** وجود `ExpiryDate` (تصاعدياً ثم `Id`) وإلا FIFO بـ`Id`. و`InventoryTransactionLines.BatchNo` عند البيع = أزواج `batchId:qty` مفصولة بفواصل. **وكمية سطر البيع بالوحدة الأساسية أصلاً فلا تُضرب في `Factor`** — الضرب في `Factor` يخص الإدخال وحده.
+> 7. **`SalesInvoiceLines.UnitCost`/`ProfitAmount` = 0 اليوم** (`SetUnitCost`/`SetProfitAmount` صفر مستهلك — عيب مفتوح `docs/Inventory.md` §12.5 بند 10 · `RULE-N211`) ⇒ **لا تُبنَ تقارير ربح على هذين العمودين قبل إصلاحه**؛ والمصدر الصحيح المؤقت هو `InventoryBatchAllocation.UnitCost` من استهلاك الدفعات.
+> 8. **الزيادة على رصيد غير موجود تُنشئه بالكمية لا بصفر (`RULE-N212` — ✅ مُصلَح في `TASK-035`):** كان `IncreaseStockAsync` ينشئ الصف بـ`Create(…, 0)` ولا ينادي `IncreaseQuantity` ⇒ أول إدخال لأي (مخزن، صنف) = **0**. صار `Create(…, quantity)`. **وبعده يجب أن يُرجع الاستعلام (1) صفر صفوف.**
+> 9. **المعاملة تتراجع عند `Result.Failure` (`RULE-N213` — `TASK-039`) وسجل الحركة يُربَط بأبيه (`RULE-N214` — `TASK-038`):** بلا أي تغيير في الهيكل — `InventoryTransactionId` يُسنَد من الـnavigation عند الحفظ، ولذلك يبقى العمود `NOT NULL` كما هو.
+
 ### 5.1 WarehouseStocks
 **المفتاح:** `int IDENTITY` · **الفئة:** `AuditableEntity` · **الأعمدة:** 8
 
@@ -480,16 +491,19 @@
 | `WarehouseId` | `smallint` | NOT NULL |
 
 ### 5.6 InventoryAdjustmentLines
-**المفتاح:** `int IDENTITY` · **الفئة:** `Entity` · **الأعمدة:** 6
+**المفتاح:** `int IDENTITY` · **الفئة:** `Entity` · **الأعمدة:** 7
 
 | العمود | النوع | Nullability |
 |---|---|---|
 | `Id` | `int` | NOT NULL |
 | `ActualQuantity` | `decimal(18,3)` | NOT NULL |
 | `ExpectedQuantity` | `decimal(18,3)` | NOT NULL |
+| `ExpiryDate` | `date` | NULL |
 | `InventoryAdjustmentId` | `int` | NOT NULL |
 | `ProductUnitId` | `int` | NOT NULL |
 | `UnitCost` | `decimal(18,2)` | NOT NULL |
+
+> **`ExpiryDate` جديد (2026-11-23):** زيادة آمنة `NULL` بموافقة مالك مكتوبة — تحمل تاريخ انتهاء الدفعة الناتجة عن الرصيد الافتتاحي/التسوية (`RULE-N217`). الصفوف القائمة تبقى `NULL`. **الترحيل يولّده ويشغّله المالك وحده** (`RULE-N216`).
 
 ## Module 6: المبيعات
 
@@ -642,7 +656,7 @@
 | `WarehouseId` | `smallint` | NOT NULL |
 
 ### 7.2 PurchaseInvoiceLines
-**المفتاح:** `int IDENTITY` · **الفئة:** `Entity` · **الأعمدة:** 12
+**المفتاح:** `int IDENTITY` · **الفئة:** `Entity` · **الأعمدة:** 13
 
 | العمود | النوع | Nullability |
 |---|---|---|
@@ -651,6 +665,7 @@
 | `DiscountAmount` | `decimal(18,2)` | NOT NULL |
 | `DiscountRate` | `decimal(18,2)` | NULL |
 | `DiscountType` | `tinyint` | NOT NULL |
+| `ExpiryDate` | `date` | NULL |
 | `LandedUnitCost` | `decimal(18,2)` | NOT NULL |
 | `LineTotal` | `decimal(18,2)` | NOT NULL |
 | `ProductId` | `int` | NOT NULL |
@@ -658,6 +673,8 @@
 | `PurchaseInvoiceId` | `int` | NOT NULL |
 | `Quantity` | `decimal(18,3)` | NOT NULL |
 | `UnitPrice` | `decimal(18,2)` | NOT NULL |
+
+> **`ExpiryDate` جديد (2026-11-23):** زيادة آمنة `NULL` بموافقة مالك مكتوبة — تمرّ إلى `InventoryBatches.ExpiryDate` عند الترحيل، وإلزامية عندما `Products.TrackExpiry = 1` (`RULE-N217`). قبل هذا العمود كان `PurchaseService` يمرّر `expiryDate: null` فرضاً فتبقى **كل** دفعات الشراء بلا تاريخ (فلا FEFO). **الترحيل يولّده ويشغّله المالك وحده** (`RULE-N216`).
 
 ### 7.3 PurchaseReturns
 **المفتاح:** `int IDENTITY` · **الفئة:** `DocumentEntity` · **الأعمدة:** 19
@@ -770,16 +787,15 @@
 |---|---|
 | `InvoiceStatus` | Draft=1 · Posted=2 · Cancelled=3 |
 | `PaymentType` | Cash=1 · Credit=2 · Mixed=3 |
-| `InventoryTransactionType` | Purchase=1 · PurchaseReturn=2 · Sale=3 · SaleReturn=4 · TransferOut=5 · TransferIn=6 · Count=7 · Adjustment=8 · Damage=9 · OpeningBalance=10 · InternalIssue=11 · InternalReceipt=12 |
-| `MovementType` | PurchaseIn=1 · SaleOut=2 · SaleReturnIn=3 · PurchaseReturnOut=4 · TransferOut=5 · TransferIn=6 · Adjustment=7 |
-| `StockAdjustmentType` | Addition=1 · Deduction=2 · Correction=3 |
-| `AdjustmentType` | Opening=1 · Increase=2 · Shortage=3 · Damage=4 |
+| `InventoryTransactionType` | Purchase=1 · PurchaseReturn=2 · Sale=3 · SaleReturn=4 · TransferOut=5 · TransferIn=6 · Count=7 · Adjustment=8 · Damage=9 · OpeningBalance=10 · InternalIssue=11 · InternalReceipt=12 — **التعداد الوحيد لحركة المخزون** (هو نوع `InventoryTransactions.MovementType`) |
+| `InventoryAdjustmentType` | Addition=1 · Deduction=2 · Correction=3 · **Opening=4** — هو نوع `InventoryAdjustments.AdjustmentType` (أُضيف `Opening=4` في 2026-11-23 — `TASK-033`، **إضافة فقط بلا إعادة ترقيم**) |
+| `InventoryReferenceType` | PurchaseInvoice=1 · SalesInvoice=2 · PurchaseReturn=3 · SalesReturn=4 · Transfer=5 · Count=6 · Adjustment=7 — نوع `InventoryTransactions.ReferenceType` |
 | `PaymentMethod` | Cash=1 · Cheque=2 · BankTransfer=3 · CreditCard=4 |
-| `ChequeStatus` | Pending=1 · Cleared=2 · Bounced=3 · Cancelled=4 |
 | `DiscountType` | Amount=0 · Percentage=1 |
-| `SettingsType` | String=1 · Integer=2 · Decimal=3 · Boolean=4 |
-| `UserRole` | Admin=1 · Manager=2 · Accountant=3 · Treasurer=4 · Cashier=5 · WarehouseSupervisor=6 · SalesEmployee=7 · Observer=8 — **وسم جلسة فقط** (§2.13 في `AGENTS.md`)، لا نظام صلاحيات |
+| `UserRole` | Admin=1 · Manager=2 · **`3` محجوزة ولا يُعاد ترقيمها** · Treasurer=4 · Cashier=5 · WarehouseSupervisor=6 · SalesEmployee=7 · Observer=8 — **وسم جلسة فقط** (§2.13 في `AGENTS.md`)، لا نظام صلاحيات |
 | `LogLevel` | Info=1 · Warning=2 · Error=3 · Critical=4 |
+
+> **تصحيحات على الجدول أعلاه (مقيسة 2026-11-23 — `RULE-N195`):** **حُذف** `MovementType` من الكود نهائياً (كان ترقيمه متعارضاً مع `InventoryTransactionType` على العمود نفسه — `TASK-033`) · **حُذف** `StockAdjustmentType` (اسم غير معلن؛ المُعلن `InventoryAdjustmentType`) · **صُحّح** `AdjustmentType` القديم (`Opening=1 · Increase=2 · Shortage=3 · Damage=4`) لأنه لا يطابق الكود · **حُذف** `ChequeStatus` و`SettingsType` (لا تعداد معلن؛ عمود `SystemSettings.SettingType` يبقى `tinyint` بلا تعداد) · **أُزيل** `Accountant=3` من `UserRole` مع إبقاء القيمة محجوزة. **ولا تعداد `MovementType` ثانٍ** (`RULE-N172`).
 
 **الأعمدة `Status` (tinyint) في كل الكيانات المستندية:** `1=Draft` · `2=Posted` · `3=Cancelled` — لا حذف نهائي لمستند مرحّل.
 
@@ -919,6 +935,8 @@ WHERE pu.SalePrice = 0;
 | 4 | 2026-11-18 | **إزالة سطح الضريبة:** 7 أعمدة (`SalesInvoices.TaxAmount` · `PurchaseInvoices.TaxAmount` · `SalesReturns.ReturnedTaxAmount` · `PurchaseReturns.ReturnedTaxAmount` · `Customers.TaxNumber` · `Suppliers.TaxNumber` · `CompanySettings.TaxNumber`) + `NetTotal = SubTotal − DiscountAmount + OtherCharges` | **إزالة** (لا `DROP` على القاعدة الحيّة) | «remove each and every Tax columns form MVP v1 from database shema and project code» | ✅ **الكود مُزال** — بناء 0 Errors · صفر ترحيل · ⏸ الإسقاط للمالك (`TASK-019`) |
 | 5 | 2026-11-18 | **إزالة جدول `ProductPrices` ومصدر السعر يصير `ProductUnits`** ⇒ **V1 = 33 جدولاً** | **إزالة** (لا `DROP` على القاعدة الحيّة — فحص §7.1 أولاً) | «remove each and everything about ProductPrices table code from all system because we have ProductUnits is enugh» | ✅ **الكود مُزال** — 6 ملفات محذوفة · 16 معدّلة · بناء `--no-incremental` = 0 Errors · `ToTable` = **33** · ⏸ الإسقاط للمالك (`TASK-021`) |
 | 6 | 2026-11-20 | **إزالة `Products.Barcode` — الباركود على وحدة الصنف وحدها:** حُذف العمود من `Product`/`ProductConfiguration` ومن هذا المخطط (16 عموداً)، وحُذف حقل `Barcode` من `CreateProductRequest`/`UpdateProductRequest`، وحُذف عمود «الباركود» من شبكات الأصناف؛ وكل مسار مسح (`GetByBarcodeAsync` · `ResolveBarcodeAsync` · `BarcodeLookupService`) يقرأ **`ProductUnits.Barcode`**، و`ProductDto.Barcode` صار مُشتقاً (الوحدة الأساسية) | **إزالة** (لا `DROP` على القاعدة الحيّة) | «remove the Barcode for Product the Barcode for per procuct unit @docs/database-schema.md update code and database schema now by using many subagents» + اختياره «حذف عمود الباركود من شبكات الأصناف» | ✅ **الكود مُزال** — بناء 0 Errors · صفر ترحيل من الوكلاء · SQL التعبئة الرجعية + `DROP` جاهز في `TASK-031` للمالك (`RULE-N198`) |
+| 7 | 2026-11-23 | **توحيد تعداد حركة المخزون + `Opening=4` (صفر تغيير هيكلي):** حُذف تعداد `MovementType` المكرّر من `DTO/Enums` (كان ترقيمه متعارضاً مع `InventoryTransactionType` على نفس العمود `tinyint`)، وأُضيف `InventoryAdjustmentType.Opening = 4` كعضو **جديد فقط** بلا إعادة ترقيم، وصار ترحيل «بضاعة أول المدة» يكتب `MovementType = 10` بدل `8` | **كود فقط — لا عمود ولا جدول ولا فهرس ولا `CHECK` جديد، وصفر ترحيل** (العمودان `tinyint` يقبلان القيمتين أصلاً، ولا قيد على `AdjustmentType`) | «the TASK-01 frist and after you finished stop and give me summery» + «we work on backend and UI» | ✅ **منفَّذ في الكود (`TASK-033`)** — بناء **0 Errors** · مراجعة واحدة · ⏳ بانتظار اختبار المالك. **لا `DROP` ولا `ALTER` على القاعدة الحيّة** |
+| 8 | 2026-11-23 | **تاريخ انتهاء الدفعة على سطر المستند:** `PurchaseInvoiceLines.ExpiryDate` (`date NULL`) و`InventoryAdjustmentLines.ExpiryDate` (`date NULL`) — عمودان **اختياريان** يُغذّيان `InventoryBatches.ExpiryDate` عند الترحيل، وإلزاميان عندما `Products.TrackExpiry = 1` (`RULE-N217`) | **إضافة فقط (زيادة آمنة)** — صفوف قائمة تبقى `NULL`، ولا `DROP` ولا `ALTER COLUMN` ولا إعادة تسمية، ولا فهرس جديد | «we must set ExpiryDate for each and every Batch of any Product depending on if this product expired or not … and any screen needs to set ExpiryDate» + إجابته «نعم — أضف العمودين» + «I will create and do everything about migration you just update code» | ✅ **موافقة مسجَّلة · الكود يُنفَّذ (`TASK-046`)** · ⏸ **الترحيل للمالك وحده** (`RULE-N216`): الكيان + التهيئة فقط من الوكلاء |
 
 > **ملاحظة إلزامية على أي مراجعة:** المصدر الواقعي هو **الكيانات والتهيئات في المستودع** (`Models/**` + `Configurations/**`) — **لا يوجد snapshot**. أي مراجعة تفترض عموداً غير معلن هناك مراجعة على أساس خاطئ.
 

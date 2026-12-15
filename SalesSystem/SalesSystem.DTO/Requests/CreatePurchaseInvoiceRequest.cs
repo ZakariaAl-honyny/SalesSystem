@@ -29,4 +29,5 @@ public record CreatePurchaseInvoiceLineRequest(
     decimal Quantity,
     decimal UnitPrice,
     DiscountType? DiscountType = null,
-    decimal? DiscountRate = null);
+    decimal? DiscountRate = null,
+    DateTime? ExpiryDate = null);

@@ -67,6 +67,7 @@ public class PurchaseInvoiceLineConfiguration : IEntityTypeConfiguration<Purchas
         builder.Property(pii => pii.DiscountRate).HasPrecision(18, 2);
         builder.Property(pii => pii.DiscountAmount).HasPrecision(18, 2).HasDefaultValue(0);
         builder.Property(pii => pii.AdditionalFeesAmount).HasPrecision(18, 2).HasDefaultValue(0);
+        builder.Property(pii => pii.ExpiryDate).HasColumnType("date");
 
         builder.HasOne(pii => pii.Product)
             .WithMany()

@@ -33,6 +33,11 @@ public class InventoryAdjustmentLine : Entity
     /// </summary>
     public decimal UnitCost { get; private set; }
 
+    /// <summary>
+    /// تاريخ انتهاء الدفعة الناتجة — `RULE-N217` (date NULL · إلزامي فقط عندما Product.TrackExpiry = true).
+    /// </summary>
+    public DateTime? ExpiryDate { get; private set; }
+
     // Navigation properties
     public virtual InventoryAdjustment? InventoryAdjustment { get; private set; }
     public virtual ProductUnit? ProductUnit { get; private set; }
@@ -44,7 +49,8 @@ public class InventoryAdjustmentLine : Entity
         int productUnitId,
         decimal expectedQuantity,
         decimal actualQuantity,
-        decimal unitCost)
+        decimal unitCost,
+        DateTime? expiryDate = null)
     {
         if (inventoryAdjustmentId <= 0)
             throw new DomainException("رقم التسوية مطلوب.");
@@ -63,7 +69,13 @@ public class InventoryAdjustmentLine : Entity
             ProductUnitId = productUnitId,
             ExpectedQuantity = expectedQuantity,
             ActualQuantity = actualQuantity,
-            UnitCost = unitCost
+            UnitCost = unitCost,
+            ExpiryDate = expiryDate
         };
     }
+
+    /// <summary>
+    /// Sets the batch expiry date carried to the generated batch — `RULE-N217`.
+    /// </summary>
+    public void SetExpiryDate(DateTime? expiryDate) => ExpiryDate = expiryDate;
 }

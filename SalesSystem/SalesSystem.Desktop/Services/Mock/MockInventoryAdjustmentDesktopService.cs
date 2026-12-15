@@ -1,7 +1,9 @@
+using SalesSystem.Common.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
+using InventoryTxType = SalesSystem.Common.Enums.InventoryTransactionType;
 
 namespace SalesSystem.Desktop.Services.Mock;
 
@@ -10,17 +12,24 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </summary>
 /// <remarks>
 /// RULE-N167 — تكافؤ الرفض: تسوية بلا أصناف · بند بكمية صفر أو سالبة · خصم يتجاوز الرصيد المتاح ·
-/// إلغاء تسوية مرحّلة سبق بيع كميتها المضافة (سحب لا يجعل الرصيد سالباً — <see cref="MockStockLedger.ShortageMessage"/>).
+/// معامل تحويل وحدة غير صالح · إلغاء زيادة دفعتُها الأصلية غير موجودة أو سبق استهلاكها.
 /// «الرصيد المتاح» في وضع التجربة = مجموع <c>QuantityRemaining</c> لدفعات الصنف في مخزن التسوية
 /// (<c>MockInventoryData.Batches</c>) — وهو البديل الوحيد لجدول <c>WarehouseStocks</c> في هذه الطبقة.
+/// <para>
+/// <b>تكافؤ الوحدة الأساسية (<c>RULE-N207</c> / <c>BR-200</c>):</b> كل سطر يُحوَّل إلى الوحدة الأساسية
+/// (<c>BaseQuantity = round(InputQuantity × Factor, 3)</c> و<c>BaseUnitCost = round(UnitCost ÷ Factor, 2)</c>)
+/// من <c>MockData.ProductUnits.ConversionFactor</c> لوحدة السطر نفسها — <b>قبل</b> أي كتابة على الرصيد،
+/// والزيادة تُنشئ <b>دفعة لكل سطر</b> عبر <see cref="MockStockLedger.RecordIncreaseBatches"/> —
+/// تماماً كما يفعل <c>InventoryAdjustmentService.PostAsync</c> في المرحلة ب.
+/// </para>
 /// </remarks>
 public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktopService
 {
-    /// <summary>نمط التسوية «إضافة» (AdjustmentType).</summary>
-    private const byte AdditionType = 1;
+    /// <summary>نص رفض معامل الوحدة غير الصالح — مطابق لرسالة BLL (<c>RULE-N207</c>).</summary>
+    private const string InvalidFactorMessage = "معامل تحويل الوحدة غير صالح — راجع وحدات الصنف";
 
-    /// <summary>نمط التسوية «خصم» (AdjustmentType).</summary>
-    private const byte DeductionType = 2;
+    /// <summary>نمط التسوية «رصيد افتتاحي» (AdjustmentType = 4) — يصطبغ برقم الدفعة <c>OPN-…</c>.</summary>
+    private const byte OpeningType = 4;
 
     public Task<Result<IReadOnlyList<InventoryAdjustmentDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
@@ -53,6 +62,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
                 1 => "إضافة",
                 2 => "خصم",
                 3 => "تصحيح",
+                4 => "رصيد افتتاحي",
                 _ => "غير محدد"
             };
 
@@ -100,19 +110,29 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
             if (lines.Count == 0)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("لا يمكن حفظ التسوية بدون أصناف"));
 
-            // RULE-N167 — كمية كل بند أكبر من صفر (ولا تُقبل كمية سالبة).
-            if (lines.Any(l => _EffectiveQuantity(existing.AdjustmentType, l.ExpectedQuantity, l.ActualQuantity) <= 0m))
+            // RULE-N167 + TASK-053 — كمية الحركة (الفرق الموقّع) لا تساوي صفراً؛ السالب نقص صالح.
+            if (lines.Any(l => InventoryAdjustmentQuantity.SignedDelta(l.ExpectedQuantity, l.ActualQuantity) == 0m))
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية يجب أن تكون أكبر من صفر"));
 
-            // RULE-N167 + §2.7 — لا خصم يتجاوز الرصيد المتاح في مخزن التسوية.
-            // كل الأثر (خارج/داخل) يُحسب ويُتحقق منه **قبل** أي كتابة على الرصيد — فلا حركة جزئية عند الرفض.
-            var (inboundQuantities, outboundQuantities) = _StockEffectOf(existing);
+            // RULE-N207 — التحويل إلى الوحدة الأساسية **قبل** أي كتابة: معامل غير صالح ⇒ رفض عربي
+            // بلا رصيد ولا دفعة (لا حركة جزئية عند الرفض).
+            if (!_TryBuildBaseEffects(existing, out var effects, out var conversionError))
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(conversionError));
 
-            if (_HasStockShortage(existing))
+            // RULE-N217 — صنف «ينتهي؟ = نعم» بلا تاريخ في مسار الزيادة ⇒ رفض عربي قبل أي كتابة (تكافؤ BLL).
+            if (!_TryValidateIncreaseExpiry(effects, out var expiryError))
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(expiryError));
+
+            // RULE-N207 — تجميع الزيادة/الخصم لكل (مخزن، صنف) قبل أي كتابة: كتابة واحدة لكل صنف
+            // (نفس دلالة الفهرس الفريد (WarehouseId, ProductId) في المرحلة ب — فلا حركة جزئية عند الرفض).
+            var (inboundTotals, outboundTotals) = _Aggregate(effects);
+
+            // RULE-N167 + §2.7 — لا خصم يتجاوز الرصيد المتاح في مخزن التسوية (بالوحدة الأساسية).
+            if (outboundTotals.Any(pair => pair.Value > _AvailableStock(pair.Key, existing.WarehouseId)))
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية المخصومة أكبر من الرصيد المتاح"));
 
             // RULE-N167 + §2.7 — تحقّق ثانٍ من رصيد الصنف نفسه قبل الكتابة (لا رصيد سالب).
-            if (!MockStockLedger.HasSufficientStock(outboundQuantities))
+            if (!MockStockLedger.HasSufficientStock(outboundTotals))
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية المخصومة أكبر من الرصيد المتاح"));
 
             var index = MockInventoryData.Adjustments.IndexOf(existing);
@@ -125,8 +145,18 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
 
             // الأثر المخزني: MockStockLedger هو البيت الوحيد الذي يكتب CurrentStock (RULE-N171) —
             // خارج = −1 (خصم) ثم داخل = +1 (إضافة)، والسطور المتوازنة في التسوية الواحدة تُطبَّق مرة واحدة.
-            MockStockLedger.Apply(outboundQuantities, -1);
-            MockStockLedger.Apply(inboundQuantities, +1);
+            var movementType = existing.AdjustmentType == OpeningType
+                ? InventoryTxType.OpeningBalance
+                : InventoryTxType.Adjustment;
+
+            // RULE-N206 — دفعة لكل سطر زيادة بالوحدة الأساسية، قبل زيادة الرصيد (ترتيب المرحلة ب).
+            MockStockLedger.RecordIncreaseBatches(_InboundBatchesOf(existing, effects, existing.WarehouseId));
+
+            // RULE-N206 — الخصم يستهلك الدفعات FIFO **ويسجّل** الدفعات التي أُخذت منها الكمية لهذا المستند،
+            // فيُعيدها الإلغاء إلى دفعاتها نفسها (MockStockLedger هو البيت الواحد للسجل والكتابة).
+            MockStockLedger.ApplyAndRecordConsumption(
+                existing.Id, outboundTotals, -1, movementType, existing.WarehouseId, existing.AdjustmentNo);
+            MockStockLedger.Apply(inboundTotals, +1, movementType, existing.WarehouseId, existing.AdjustmentNo);
 
             MockInventoryData.Adjustments[index] = posted;
             return Task.FromResult(Result<InventoryAdjustmentDto>.Success(posted));
@@ -152,16 +182,54 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
             // والملغاة سبق رفضها أعلاه. ولا حذف نهائي — الإلغاء حالة لا حذف.
             if (existing.Status == 2)
             {
-                var (inboundQuantities, outboundQuantities) = _StockEffectOf(existing);
+                // RULE-N207 — نفس تحويل الوحدة الأساسية قبل أي كتابة (معامل غير صالح ⇒ رفض بلا كتابة).
+                if (!_TryBuildBaseEffects(existing, out var effects, out var conversionError))
+                    return Task.FromResult(Result.Failure(conversionError));
+
+                var (inboundTotals, outboundTotals) = _Aggregate(effects);
+
+                // RULE-N206 — إلغاء الزيادة يقرأ **دفعة المستند نفسها**: غيابها أو استهلاك كميتها ⇒ رفض
+                // عربي قبل أي كتابة (لا نجاح كاذب يخصم رصيداً بلا دفعة — نفس حكم المرحلة ب).
+                var increaseBatches = _InboundBatchesOf(existing, effects, existing.WarehouseId);
+
+                // RULE-N206 — إلغاء الخصم يعيد الكمية إلى **الدفعات التي أُخذت منها** عند الترحيل؛ غياب سجل
+                // الاستهلاك (مستند رُحّل قبل تسجيله أو بيانات مزروعة) ⇒ رفض عربي قبل أي كتابة (اختيار الرفض
+                // الآمن: الكميات المأخوذة من كل دفعة غير قابلة للاسترجاع بثقة، فلا يكسر الإلغاء الثابت الذهبي).
+                if (outboundTotals.Count > 0)
+                {
+                    var consumptionCheck = MockStockLedger.ValidateConsumedBatches(existing.Id);
+                    if (!consumptionCheck.IsSuccess)
+                        return Task.FromResult(consumptionCheck);
+                }
 
                 // RULE-N167 + §2.7 — سحب ما سبق إضافته عند الترحيل لا يجعل الرصيد سالباً إن بيعت الكمية بعده؛
                 // والتحقق **قبل** أي كتابة على الرصيد (لا حركة جزئية عند الرفض)، بنفس نص الرفض الموحّد.
-                if (!MockStockLedger.HasSufficientStock(inboundQuantities))
+                if (!MockStockLedger.HasSufficientStock(inboundTotals))
                     return Task.FromResult(Result.Failure(MockStockLedger.ShortageMessage));
 
+                // فحص الدفعات قبل الكتابة (بلا تعديل): يُغلق كل دفعة زيادة عند صفرها.
+                var closeBatches = MockStockLedger.ReverseIncreaseBatches(increaseBatches);
+                if (!closeBatches.IsSuccess)
+                    return Task.FromResult(closeBatches);
+
                 // عكس الإشارة: ما خُصم عند الترحيل يعود +1، وما أُضيف يُسحب −1 (MockStockLedger وحده يكتب الرصيد).
-                MockStockLedger.Apply(outboundQuantities, +1);
-                MockStockLedger.Apply(inboundQuantities, -1);
+                // consumesBatches: false — دفعة الزيادة أُغلقت للتوّ، فلو استهلك الخصم FIFO لخُصمت الكمية مرتين.
+                var cancelMovementType = existing.AdjustmentType == OpeningType
+                    ? InventoryTxType.OpeningBalance
+                    : InventoryTxType.Adjustment;
+
+                MockStockLedger.Apply(outboundTotals, +1, cancelMovementType, existing.WarehouseId, existing.AdjustmentNo);
+                MockStockLedger.Apply(inboundTotals, -1, cancelMovementType, existing.WarehouseId, existing.AdjustmentNo,
+                    consumeBatches: false);
+
+                // RULE-N206 — إعادة الكمية التي خصمها الترحيل إلى **نفس الدفعات** المسجّلة في سجل المستند:
+                // يبقى CurrentStock == SUM(QuantityRemaining) بعد الإلغاء، والدفعة المغلقة تُفتح تلقائياً.
+                if (outboundTotals.Count > 0)
+                {
+                    var restoreBatches = MockStockLedger.RestoreConsumedBatches(existing.Id);
+                    if (!restoreBatches.IsSuccess)
+                        return Task.FromResult(restoreBatches);
+                }
             }
 
             var index = MockInventoryData.Adjustments.IndexOf(existing);
@@ -190,8 +258,8 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
             if (existing.Status != 1)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("لا يمكن إضافة أصناف لتسوية غير مسودة"));
 
-            // RULE-N167 — كمية البند أكبر من صفر (ولا تُقبل كمية سالبة) حسب نوع التسوية.
-            if (_EffectiveQuantity(existing.AdjustmentType, request.ExpectedQuantity, request.ActualQuantity) <= 0m)
+            // RULE-N167 + TASK-053 — كمية الحركة (الفرق الموقّع) لا تساوي صفراً؛ السالب نقص صالح.
+            if (InventoryAdjustmentQuantity.SignedDelta(request.ExpectedQuantity, request.ActualQuantity) == 0m)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية يجب أن تكون أكبر من صفر"));
 
             var nextLineId = MockInventoryData.Adjustments
@@ -210,7 +278,8 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
                 ProductUnitName: $"{productName} — {productUnit?.UnitName ?? "وحدة"}",
                 ExpectedQuantity: request.ExpectedQuantity,
                 ActualQuantity: request.ActualQuantity,
-                UnitCost: request.UnitCost);
+                UnitCost: request.UnitCost,
+                ExpiryDate: request.ExpiryDate);
             // TODO: ProductName / ProductId / UnitName removed from InventoryAdjustmentLineDto.
 
             var lines = existing.Lines is { Count: > 0 }
@@ -229,62 +298,143 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
     }
 
     /// <summary>
-    /// RULE-N167 — الكمية الفعّالة للبند حسب نوع التسوية:
-    /// خصم = المتوقع − الفعلي · إضافة = الفعلي − المتوقع · تصحيح = الفرق المطلق.
+    /// سطر تسوية محوَّل إلى الوحدة الأساسية — البيت الواحد للتحويل (<c>RULE-N207</c> / <c>BR-200</c>):
+    /// <c>SignedBaseQuantity = round(الكمية الفعّالة × Factor, 3)</c> بإشارتها (+ زيادة / − نقص)،
+    /// و<c>BaseUnitCost = round(UnitCost ÷ Factor, 2)</c>. <c>Factor</c> من وحدة السطر نفسها
+    /// (<c>ProductUnitId</c> ← <c>MockData.ProductUnits.ConversionFactor</c>) لا من ثابت مخمَّن.
     /// </summary>
-    private static decimal _EffectiveQuantity(byte adjustmentType, decimal expectedQuantity, decimal actualQuantity)
-        => adjustmentType switch
-        {
-            DeductionType => expectedQuantity - actualQuantity,
-            AdditionType => actualQuantity - expectedQuantity,
-            _ => Math.Abs(actualQuantity - expectedQuantity)
-        };
+    private readonly record struct _BaseLineEffect(
+        int LineId,
+        int ProductId,
+        decimal SignedBaseQuantity,
+        decimal BaseUnitCost,
+        DateOnly? ExpiryDate);
 
     /// <summary>
-    /// RULE-N172 — أثر التسوية على الرصيد في مكان واحد، يستهلكه <c>PostAsync</c> و<c>CancelAsync</c>:
-    /// قاموس «داخل» (زيادة) وقاموس «خارج» (نقص) لكل صنف. الإشارة: إضافة = + · خصم = − ·
-    /// تصحيح = إشارة الفرق (الفعلي − المتوقع). والتجميع عبر
-    /// <see cref="MockStockLedger.QuantitiesByProduct"/> — لا تجميع ثانٍ هنا (RULE-N169).
+    /// <c>RULE-N207</c> — يحوّل كل بنود التسوية إلى الوحدة الأساسية <b>قبل</b> أي كتابة، ويجمع بنود المستند
+    /// في قائمة واحدة يستهلكها <c>PostAsync</c> و<c>CancelAsync</c> (لا تحويل ثانٍ في أي منهما — <c>RULE-N172</c>).
+    /// بند وحدته غير موجودة يُتخطّى (مثل مسار BLL)، ومعامل <c>&lt;= 0</c> يوقف كل شيء برسالة عربية بلا كتابة.
     /// </summary>
-    private static (Dictionary<int, decimal> Inbound, Dictionary<int, decimal> Outbound) _StockEffectOf(
-        InventoryAdjustmentDto adjustment)
+    private static bool _TryBuildBaseEffects(
+        InventoryAdjustmentDto adjustment,
+        out List<_BaseLineEffect> effects,
+        out string error)
+    {
+        effects = new List<_BaseLineEffect>();
+        error = string.Empty;
+
+        foreach (var line in adjustment.Lines ?? new List<InventoryAdjustmentLineDto>())
+        {
+            var productUnit = MockData.ProductUnits.FirstOrDefault(pu => pu.Id == line.ProductUnitId);
+            if (productUnit is null)
+                continue;
+
+            decimal factor = productUnit.ConversionFactor;
+            if (factor <= 0m)
+            {
+                error = InvalidFactorMessage;
+                return false;
+            }
+
+            // TASK-053 (RULE-N169): البيت الواحد للفرق الموقّع — موجب = زيادة، سالب = نقص، صفر = لا حركة
+            decimal signedInput = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
+
+            effects.Add(new _BaseLineEffect(
+                LineId: line.Id,
+                ProductId: productUnit.ProductId,
+                SignedBaseQuantity: Math.Round(signedInput * factor, 3, MidpointRounding.AwayFromZero),
+                BaseUnitCost: Math.Round(line.UnitCost / factor, 2, MidpointRounding.AwayFromZero),
+                ExpiryDate: line.ExpiryDate.ToDateOnlyOrNull()));
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// <c>RULE-N217</c> — حكم مسار <b>الزيادة</b> وحده لكل الأنواع حين يكون الفرق الموقّع موجباً (<c>delta &gt; 0</c>):
+    /// الصنف يُقرأ من <see cref="MockData.Products"/> بمعرّفه الحقيقي (لا باسم السطر)، ويُرفض الترحيل برسالة
+    /// عربية مطابقة لرسالة BLL (<c>InventoryAdjustmentService.EnsureExpiryForIncreaseAsync</c>) عندما
+    /// <c>TrackExpiry = true</c> بلا تاريخ انتهاء. مسارات النقص و«لا ينتهي» لا تُرفض. الحكم **قبل أي كتابة**
+    /// على الرصيد أو الدفعات فلا حركة جزئية عند الرفض.
+    /// </summary>
+    private static bool _TryValidateIncreaseExpiry(
+        IReadOnlyList<_BaseLineEffect> effects,
+        out string error)
+    {
+        error = string.Empty;
+
+        foreach (var effect in effects)
+        {
+            if (effect.SignedBaseQuantity <= 0m || effect.ExpiryDate != null)
+                continue;
+
+            var product = MockData.Products.FirstOrDefault(p => p.Id == effect.ProductId);
+            if (product is not { TrackExpiry: true })
+                continue;
+
+            error = $"تاريخ انتهاء الصلاحية مطلوب للصنف «{product.Name}» — الصنف مسجّل أنه ينتهي";
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// <c>RULE-N207</c> — تجميع أثر التسوية لكل صنف قبل أي كتابة (كتابة واحدة لكل صنف): قاموس «داخل» (زيادة)
+    /// وقاموس «خارج» (نقص) بالوحدة الأساسية. والتجميع عبر
+    /// <see cref="MockStockLedger.QuantitiesByProduct"/> — لا تجميع ثانٍ هنا (<c>RULE-N169</c>).
+    /// </summary>
+    private static (Dictionary<int, decimal> Inbound, Dictionary<int, decimal> Outbound) _Aggregate(
+        IReadOnlyList<_BaseLineEffect> effects)
     {
         var inbound = new List<(int ProductId, decimal Quantity)>();
         var outbound = new List<(int ProductId, decimal Quantity)>();
 
-        foreach (var line in adjustment.Lines ?? new List<InventoryAdjustmentLineDto>())
+        foreach (var effect in effects)
         {
-            if (_ProductIdOf(line.ProductUnitId) is not int productId) continue;
-
-            decimal signedQuantity = adjustment.AdjustmentType switch
-            {
-                AdditionType => _EffectiveQuantity(AdditionType, line.ExpectedQuantity, line.ActualQuantity),
-                DeductionType => -_EffectiveQuantity(DeductionType, line.ExpectedQuantity, line.ActualQuantity),
-                _ => line.ActualQuantity - line.ExpectedQuantity
-            };
-
-            if (signedQuantity > 0m)
-                inbound.Add((productId, signedQuantity));
-            else if (signedQuantity < 0m)
-                outbound.Add((productId, -signedQuantity));
+            if (effect.SignedBaseQuantity > 0m)
+                inbound.Add((effect.ProductId, effect.SignedBaseQuantity));
+            else if (effect.SignedBaseQuantity < 0m)
+                outbound.Add((effect.ProductId, -effect.SignedBaseQuantity));
         }
 
         return (MockStockLedger.QuantitiesByProduct(inbound), MockStockLedger.QuantitiesByProduct(outbound));
     }
 
     /// <summary>
-    /// RULE-N167 — هل يتجاوز مجموع النقص لكل صنف (خصم · أو تصحيح خافض) رصيده المتاح في مخزن التسوية؟
+    /// <c>RULE-N206</c> — دفعة لكل سطر زيادة بالوحدة الأساسية، برقم حتمي من المستند نفسه
+    /// (<c>OPN-{الرقم}-{السطر}</c> للرصيد الافتتاحي و<c>ADJ-…</c> خلافه) — مطابق لـ
+    /// <c>InventoryAdjustmentService.BuildBatchNo</c> في المرحلة ب، فيُقرأ به عند الإلغاء بلا تخمين.
     /// </summary>
-    private static bool _HasStockShortage(InventoryAdjustmentDto adjustment)
+    private static List<MockStockLedger.InboundBatch> _InboundBatchesOf(
+        InventoryAdjustmentDto adjustment,
+        IReadOnlyList<_BaseLineEffect> effects,
+        short warehouseId)
     {
-        var (_, outbound) = _StockEffectOf(adjustment);
+        var batches = new List<MockStockLedger.InboundBatch>();
 
-        return outbound.Any(pair => pair.Value > _AvailableStock(pair.Key, adjustment.WarehouseId));
+        foreach (var effect in effects)
+        {
+            if (effect.SignedBaseQuantity <= 0m)
+                continue;
+
+            batches.Add(new MockStockLedger.InboundBatch(
+                ProductId: effect.ProductId,
+                WarehouseId: warehouseId,
+                BatchNo: _BatchNoOf(adjustment, effect.LineId),
+                BaseQuantity: effect.SignedBaseQuantity,
+                BaseUnitCost: effect.BaseUnitCost,
+                ExpiryDate: effect.ExpiryDate));
+        }
+
+        return batches;
     }
 
-    /// <summary>معرّف الصنف من معرّف وحدة الصنف (البنود تحمل وحدة لا صنفاً).</summary>
-    private static int? _ProductIdOf(int productUnitId)
-        => MockData.ProductUnits.FirstOrDefault(pu => pu.Id == productUnitId)?.ProductId;
+    /// <summary>رقم الدفعة الحتمي لسطر — نفس اصطلاح المرحلة ب (<c>BuildBatchNo</c>).</summary>
+    private static string _BatchNoOf(InventoryAdjustmentDto adjustment, int lineId)
+        => adjustment.AdjustmentType == OpeningType
+            ? $"OPN-{adjustment.AdjustmentNo}-{lineId}"
+            : $"ADJ-{adjustment.AdjustmentNo}-{lineId}";
 
     /// <summary>الرصيد المتاح = مجموع الكمية المتبقية من دفعات الصنف في المخزن المحدد.</summary>
     private static decimal _AvailableStock(int productId, short warehouseId)

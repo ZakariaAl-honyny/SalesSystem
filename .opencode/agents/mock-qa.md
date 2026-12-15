@@ -1,5 +1,5 @@
 ---
-name: "Mock QA Auditor"
+name: "mock-qa"
 description: "Mock coverage and UI/UX QA certifier. Verifies that every module has Mock*DesktopService + MockData seeds + mock DI registration + Arabic parity refusals, keeps docs/MOCK-COVERAGE.md true, and produces the owner's Arabic UI & UX review runbook. Read-only: never edits, never builds, never runs tests."
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash

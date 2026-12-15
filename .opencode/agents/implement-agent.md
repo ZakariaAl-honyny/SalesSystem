@@ -1,5 +1,5 @@
 ---
-name: "Implement Agent"
+name: "implement-agent"
 description: "Writes production-quality C# code for the WinForms N-Layer system. Use for implementing features, services, forms, business logic, and printing/PDF layouts (QuestPDF A4 + thermal receipts)."
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash

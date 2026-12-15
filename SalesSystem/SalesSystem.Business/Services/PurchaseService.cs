@@ -9,6 +9,7 @@ using SalesSystem.DTO.Requests;
 using SalesSystem.Common.Enums;
 using SalesSystem.Models;
 using SalesSystem.Common.Exceptions;
+using SalesSystem.Common.Helpers;
 
 namespace SalesSystem.Business.Services;
 
@@ -100,7 +101,7 @@ public class PurchaseService : IPurchaseService
 
     public async Task<Result<PurchaseInvoiceDto>> CreateAsync(CreatePurchaseInvoiceRequest request, int userId, CancellationToken ct)
     {
-        return await _uow.ExecuteTransactionAsync<Result<PurchaseInvoiceDto>>(async () =>
+        var createResult = await _uow.ExecuteTransactionAsync<Result<PurchaseInvoiceDto>>(async () =>
         {
             try
             {
@@ -160,7 +161,8 @@ public class PurchaseService : IPurchaseService
                         item.ProductId,
                         item.ProductUnitId,
                         item.Quantity,
-                        item.UnitPrice
+                        item.UnitPrice,
+                        expiryDate: item.ExpiryDate
                     );
                     invoice.AddItem(invoiceItem);
                 }
@@ -172,17 +174,6 @@ public class PurchaseService : IPurchaseService
 
                 _logger.LogInformation("تم إنشاء فاتورة شراء كمسودة: المعرف {Id} بواسطة المستخدم {UserId}", invoice.Id, userId);
 
-                // Auto-post if setting is enabled
-                var autoPost = await _systemSettingsRepo.GetBoolAsync("PurchaseAutoPost", true, ct);
-                if (autoPost)
-                {
-                    _logger.LogInformation("Auto-posting purchase invoice {Id} via PurchaseAutoPost setting", invoice.Id);
-                    var postResult = await PostAsync(invoice.Id, userId, ct);
-                    if (postResult.IsSuccess)
-                        return postResult;
-                    _logger.LogWarning("Auto-post failed for purchase invoice {Id}: {Error} — returning draft", invoice.Id, postResult.Error);
-                }
-
                 return await GetByIdAsync(invoice.Id, ct);
             }
             catch (DomainException ex)
@@ -191,6 +182,23 @@ public class PurchaseService : IPurchaseService
                 return Result<PurchaseInvoiceDto>.Failure(ex.Message);
             }
         }, ct);
+
+        if (!createResult.IsSuccess || createResult.Value is null)
+            return createResult;
+
+        // RULE-N213 / §2.3 — the auto-post runs its OWN transaction; never nest one inside another.
+        var autoPost = await _systemSettingsRepo.GetBoolAsync("PurchaseAutoPost", true, ct);
+        if (autoPost)
+        {
+            _logger.LogInformation("Auto-posting purchase invoice {Id} via PurchaseAutoPost setting", createResult.Value.Id);
+            var postResult = await PostAsync(createResult.Value.Id, userId, ct);
+            if (postResult.IsSuccess)
+                return postResult;
+            _logger.LogWarning("Auto-post failed for purchase invoice {Id}: {Error} — returning draft", createResult.Value.Id, postResult.Error);
+            return createResult;   // the draft is committed and stays valid
+        }
+
+        return createResult;
     }
 
     public async Task<Result<PurchaseInvoiceDto>> CreateAndPostAsync(CreatePurchaseInvoiceRequest request, int userId, CancellationToken ct)
@@ -249,7 +257,8 @@ public class PurchaseService : IPurchaseService
                     item.ProductId,
                     item.ProductUnitId,
                     item.Quantity,
-                    item.UnitPrice
+                    item.UnitPrice,
+                    expiryDate: item.ExpiryDate
                 );
                 invoice.AddItem(invoiceItem);
             }
@@ -327,7 +336,8 @@ public class PurchaseService : IPurchaseService
                     item.ProductId,
                     item.ProductUnitId,
                     item.Quantity,
-                    item.UnitPrice
+                    item.UnitPrice,
+                    expiryDate: item.ExpiryDate
                 );
                 invoice.AddItem(invoiceItem);
             }
@@ -367,6 +377,21 @@ public class PurchaseService : IPurchaseService
         {
             try
             {
+                // ─── RULE-N217 — تاريخ الدفعة إلزامي عندما يكون «الصنف ينتهي؟» = نعم ───
+                // الرفض داخل المعاملة (RULE-N213): لا تُكتب دفعة ولا تُحرَّك كمية عند الفشل.
+                foreach (var line in invoice.Items)
+                {
+                    var lineProduct = line.Product ?? await _uow.Products.GetByIdAsync(line.ProductId, ct);
+                    if (lineProduct is { TrackExpiry: true } && line.ExpiryDate == null)
+                    {
+                        _logger.LogWarning(
+                            "Purchase post refused — product {ProductId} tracks expiry but line {LineId} has no expiry date",
+                            line.ProductId, line.Id);
+                        return Result<PurchaseInvoiceDto>.Failure(
+                            $"تاريخ انتهاء الصلاحية مطلوب للصنف «{lineProduct.Name}» — الصنف مسجّل أنه ينتهي");
+                    }
+                }
+
                 invoice.Post();
                 await _uow.SaveChangesAsync();
 
@@ -422,7 +447,8 @@ public class PurchaseService : IPurchaseService
                         var item = itemsList[i];
                         var landedUnitCost = landedCosts.GetValueOrDefault(i, item.UnitPrice);
                         invTx.AddLine(InventoryTransactionLine.Create(
-                            invTx.Id, item.ProductUnitId, item.Quantity, landedUnitCost, null, null, (short)invoice.WarehouseId));
+                            invTx.Id, item.ProductUnitId, item.Quantity, landedUnitCost,
+                            batchNo: null, expiryDate: item.ExpiryDate.ToDateOnlyOrNull(), warehouseId: (short)invoice.WarehouseId));
                     }
                     await _uow.InventoryTransactions.AddAsync(invTx, ct);
                 }
@@ -465,13 +491,14 @@ public class PurchaseService : IPurchaseService
                 {
                     var item = itemsList[i];
                     var landedUnitCost = landedCosts.GetValueOrDefault(i, item.UnitPrice);
+                    var expiry = item.ExpiryDate.ToDateOnlyOrNull();
                     var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
                         item.ProductId,
                         invoice.WarehouseId,
                         item.Quantity,
                         landedUnitCost,
                         batchNo: null,
-                        expiryDate: null,
+                        expiryDate: expiry,
                         purchaseInvoiceId: invoice.Id,
                         isOpeningBatch: false,
                         ct: ct);
@@ -667,7 +694,8 @@ public class PurchaseService : IPurchaseService
                 (byte)it.DiscountType,
                 it.DiscountRate,
                 it.DiscountAmount,
-                it.AdditionalFeesAmount
+                it.AdditionalFeesAmount,
+                it.ExpiryDate
             )).ToList()
         );
     }

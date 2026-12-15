@@ -1,5 +1,5 @@
 ---
-name: "Database Engineer"
+name: "database-engineer"
 description: "EF Core 10 + SQL Server specialist. Use for entities, Fluent API configurations, indexes, and seed data. Never writes or runs migrations — the owner alone does (RULE-N216)."
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash

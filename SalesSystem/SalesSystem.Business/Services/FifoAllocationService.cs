@@ -59,7 +59,8 @@ public class FifoAllocationService : IFifoAllocationService
                 warehouseId,
                 quantity,
                 unitCost,
-                purchaseInvoiceId);
+                purchaseInvoiceId,
+                expiryDate: expiryDate);
 
             await _uow.InventoryBatches.AddAsync(batch, ct);
 

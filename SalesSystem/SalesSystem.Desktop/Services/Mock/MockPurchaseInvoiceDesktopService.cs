@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using SalesSystem.Common.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -206,7 +207,26 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             if (existing.Status == 3)
                 return Task.FromResult(Result.Failure("لا يمكن ترحيل فاتورة ملغية"));
 
+            // RULE-N217 — صنف «ينتهي؟ = نعم» بلا تاريخ على سطره ⇒ رفض عربي قبل أي كتابة
+            // (نفس نص PurchaseService.PostAsync — تكافؤ RULE-N167: لا رصيد ولا دفعة عند الرفض).
+            foreach (var line in existing.Items ?? Array.Empty<PurchaseInvoiceLineDto>())
+            {
+                if (line.ExpiryDate != null)
+                    continue;
+
+                var product = MockData.Products.FirstOrDefault(p => p.Id == line.ProductId);
+                if (product is not { TrackExpiry: true })
+                    continue;
+
+                return Task.FromResult(Result.Failure(
+                    $"تاريخ انتهاء الصلاحية مطلوب للصنف «{product.Name}» — الصنف مسجّل أنه ينتهي"));
+            }
+
             var index = MockPurchasesData.Purchases.IndexOf(existing);
+
+            // RULE-N206 + RULE-N217 — دفعة لكل سطر شراء تحمل تاريخ انتهاء سطره (تكافئ AddPurchaseBatchesAsync).
+            // تُسجَّل قبل زيادة الرصيد — نفس ترتيب مسار التسوية (RULE-N210).
+            MockStockLedger.RecordIncreaseBatches(BuildInboundBatches(existing));
 
             // الترحيل هو النقطة الوحيدة التي تُحرّك المخزون (Draft → Posted): إضافة الكميات المشتراة
             // الحركة تحمل سياقها الحقيقي: نوع «شراء» + مخزن الفاتورة + رقمها + تاريخها (RULE-N167)
@@ -288,8 +308,35 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 LandedUnitCost: line.UnitPrice,
                 DiscountType: (byte)(line.DiscountType ?? 0), DiscountRate: line.DiscountRate,
                 DiscountAmount: lineDiscount,
-                AdditionalFeesAmount: 0m);
+                AdditionalFeesAmount: 0m,
+                ExpiryDate: line.ExpiryDate);
         }).ToList();
+    }
+
+    /// <summary>
+    /// RULE-N206 + RULE-N217 — دفعات فاتورة الشراء عند الترحيل: دفعة لكل سطر بالوحدة الأساسية وبتاريخ
+    /// انتهاء سطره، برقم حتمي من الفاتورة (<c>PUR-{رقم الفاتورة}-{رقم السطر}</c>) — البيت الواحد لإنشاء
+    /// الدفعات <see cref="MockStockLedger.RecordIncreaseBatches"/>.
+    /// </summary>
+    private static List<MockStockLedger.InboundBatch> BuildInboundBatches(PurchaseInvoiceDto invoice)
+    {
+        var batches = new List<MockStockLedger.InboundBatch>();
+
+        foreach (var line in invoice.Items ?? Array.Empty<PurchaseInvoiceLineDto>())
+        {
+            if (line.Quantity <= 0m)
+                continue;
+
+            batches.Add(new MockStockLedger.InboundBatch(
+                ProductId: line.ProductId,
+                WarehouseId: (short)invoice.WarehouseId,
+                BatchNo: $"PUR-{invoice.InvoiceNo}-{line.Id}",
+                BaseQuantity: line.Quantity,
+                BaseUnitCost: line.LandedUnitCost,
+                ExpiryDate: line.ExpiryDate.ToDateOnlyOrNull()));
+        }
+
+        return batches;
     }
 
     /// <summary>NetTotal = SubTotal − InvoiceDiscount + OtherCharges (AGENTS §2.2).</summary>

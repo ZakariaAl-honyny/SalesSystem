@@ -4,6 +4,8 @@ using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Products.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
+using SalesSystem.Common.Enums;
+using SalesSystem.Common.Helpers;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
 using Serilog;
@@ -28,6 +30,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 /// تُرسل السطور عند الحفظ عبر <c>AddLineAsync</c> — وهو المسار الوحيد للبنود في العقد القائم
 /// (نفس نمط <c>frmOpeningStock</c>) لأن <c>CreateInventoryAdjustmentRequest</c> لا يحمل بنوداً.
 /// </para>
+/// <para>
+/// <b>تاريخ انتهاء الدفعة (`RULE-N217` + `TASK-053`/`TASK-055`):</b> يُدخَل للسطر الذي فرقه موجب
+/// (<c>actual − expected &gt; 0</c> — عبر البيت الواحد <see cref="InventoryAdjustmentQuantity.SignedDelta"/>)
+/// عبر <c>lblExpiryCaption</c> + <c>dtpExpiry</c> (مربع اختيار فارغ = بلا تاريخ)، ويظهر في عمود
+/// «الانتهاء» ويُرسل مع <c>AddInventoryAdjustmentLineRequest.ExpiryDate</c>. الحقل يُتاح في مكان واحد فقط
+/// (<c>_ApplyExpiryFieldState</c>) لكل صنف مسجّل «ينتهي؟ = نعم» — بلا اعتماد على نوع التسوية لأن
+/// الإشارة تُعرف بعد إدخال الكميتين. حارس الإلزام عند إضافة السطر يعرض رسالة عربية، والقرار النهائي في الخدمة.
+/// </para>
 /// </summary>
 public partial class frmAddUpdateInventoryAdjustment : Form
 {
@@ -50,6 +60,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>اسم الصنف المختار كما يُعرض في حقل الاختيار ثم في عمود «المنتج/الوحدة».</summary>
     private string _pickedProductName = string.Empty;
 
+    /// <summary>
+    /// «الصنف ينتهي؟» للصنف المختار حالياً (<c>Product.TrackExpiry</c>) — يأتي مع <c>ProductDto</c> من منتقي
+    /// الأصناف نفسه فلا نداء إضافي (RULE-N217: تاريخ الانتهاء مطلوب للصنف المسجّل أنه ينتهي فقط).
+    /// </summary>
+    private bool _pickedProductTracksExpiry;
+
     public frmAddUpdateInventoryAdjustment(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -70,6 +86,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             new RequiredField(cmbWarehouse, "يرجى اختيار المستودع", () => _adjustmentId is null),
             new RequiredField(cmbAdjustmentType, "يرجى اختيار نوع التسوية", () => _adjustmentId is null),
             new RequiredField(txtReason, "سبب التعديل مطلوب", () => _adjustmentId is null));
+
+        // RULE-N217 (`TASK-055`) — إتاحة حقل الانتهاء تتبع «الصنف ينتهي؟» وحده لا نوع التسوية
+        // (القرار نفسه في مكان واحد: `_ApplyExpiryFieldState`، ويُعاد تطبيقه عند اختيار الصنف).
 
         // RULE-N43 — مظهر واضح للأزرار المعطّلة (زر «ترحيل» يُعطَّل بعد الترحيل، وأزرار البنود تُعطَّل على مستند غير مسودة).
         KeyboardHelper.WireButtonDisabledVisual(btnSaveDraft, btnPost, btnClose, btnPickProduct, btnAddLine);
@@ -144,6 +163,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         toolTip1.SetToolTip(txtEntryExpected, "الكمية المسجّلة في النظام قبل التسوية");
         toolTip1.SetToolTip(txtEntryActual, "الكمية الفعلية بعد الجرد");
         toolTip1.SetToolTip(txtEntryUnitCost, "تكلفة الوحدة — تُستخدم في قيمة الفرق");
+        toolTip1.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية الدفعة — مطلوب لسطور الزيادة عندما يكون الصنف مسجّلاً «ينتهي؟ = نعم»");
         toolTip1.SetToolTip(cmbWarehouse, "المستودع الذي تُطبَّق عليه التسوية");
         toolTip1.SetToolTip(cmbAdjustmentType, "نوع التسوية: إضافة/خصم/تصحيح");
         toolTip1.SetToolTip(txtReason, "سبب التعديل — مطلوب للترحيل");
@@ -192,6 +212,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _linesTable.Columns.Add("ExpectedQuantity", typeof(decimal));
         _linesTable.Columns.Add("ActualQuantity", typeof(decimal));
         _linesTable.Columns.Add("UnitCost", typeof(decimal));
+        _linesTable.Columns.Add("ExpiryDate", typeof(DateTime));   // RULE-N217 — تاريخ انتهاء الدفعة للسطر (فرق موجب فقط)
         _linesTable.Columns.Add("Difference", typeof(decimal));
 
         _linesView = new DataView(_linesTable);
@@ -207,19 +228,23 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         dgvLines.Columns.Add(_MakeColumn("ExpectedQuantity", "الكمية المتوقعة", 15, 100));
         dgvLines.Columns.Add(_MakeColumn("ActualQuantity", "الكمية الفعلية", 15, 100));
         dgvLines.Columns.Add(_MakeColumn("UnitCost", "تكلفة الوحدة", 12, 100));
+        dgvLines.Columns.Add(_MakeColumn("ExpiryDate", "الانتهاء", 12, 90));
         dgvLines.Columns.Add(_MakeColumn("Difference", "الفرق", 12, 100));
 
         // RULE-N179 — تنسيق الأعمدة من البيت الواحد (RULE-N169): كمية 3 / مبلغ 2 حسب إعدادات التنسيق الحيّة.
         GridFormatHelper.ApplyColumns(dgvLines, GridFormatKind.Quantity,
             "ExpectedQuantity", "ActualQuantity", "Difference");
         GridFormatHelper.ApplyColumn(dgvLines, "UnitCost", GridFormatKind.Money);
+        GridFormatHelper.ApplyColumn(dgvLines, "ExpiryDate", GridFormatKind.DateDayMonthYear);   // RULE-N217
+        if (dgvLines.Columns["ExpiryDate"] is { } expiryColumn) expiryColumn.DefaultCellStyle.NullValue = "—";   // سطر بلا تاريخ (فرق سالب/صنف لا ينتهي)
 
         dgvLines.DataSource = _linesView;
     }
 
     /// <summary>يضيف سطراً واحداً إلى جدول البنود — الفرق يُحسب مرة واحدة هنا (RULE-N172).</summary>
+    /// <param name="expiryDate">تاريخ انتهاء الدفعة — يُملأ للسطر الذي فرقه موجب فقط، ويبقى <c>null</c> للفرق السالب (<c>RULE-N217</c>).</param>
     private void _AddLineRow(int lineId, int productUnitId, string productUnitName,
-        decimal expectedQuantity, decimal actualQuantity, decimal unitCost)
+        decimal expectedQuantity, decimal actualQuantity, decimal unitCost, DateTime? expiryDate = null)
     {
         var row = _linesTable.NewRow();
 
@@ -229,7 +254,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         row["ExpectedQuantity"] = expectedQuantity;
         row["ActualQuantity"] = actualQuantity;
         row["UnitCost"] = unitCost;
-        row["Difference"] = Math.Round(actualQuantity - expectedQuantity, 3);
+        row["ExpiryDate"] = expiryDate.HasValue ? expiryDate.Value.Date : (object)DBNull.Value;
+        row["Difference"] = Math.Round(InventoryAdjustmentQuantity.SignedDelta(expectedQuantity, actualQuantity), 3);
 
         _linesTable.Rows.Add(row);
     }
@@ -280,7 +306,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                     line.ProductUnitName ?? "",
                     line.ExpectedQuantity,
                     line.ActualQuantity,
-                    line.UnitCost);
+                    line.UnitCost,
+                    line.ExpiryDate);   // RULE-N217 — يُستعاد تاريخ الدفعة فيظهر في الشبكة ويُرسل كما هو
             }
         }
 
@@ -315,6 +342,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             new(1, "إضافة"),
             new(2, "خصم"),
             new(3, "تصحيح"),
+            new(4, "رصيد افتتاحي"),
         };
         cmbAdjustmentType.DisplayMember = "Value";
         cmbAdjustmentType.ValueMember = "Key";
@@ -369,8 +397,25 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         btnSaveDraft.Enabled = canEditLines;
         btnPost.Enabled = _isDraft && _adjustmentId.HasValue;
 
+        _ApplyExpiryFieldState();                // RULE-N217 — إتاحة تاريخ الانتهاء تتبع «الصنف ينتهي؟» وحده
         AcceptButton = _PrimaryActionButton();   // RULE-N147 — الزر الافتراضي يتبع حالة المستند
         _UpdateModeHeader();
+    }
+
+    /// <summary>
+    /// RULE-N217 (`TASK-053`/`TASK-055`) — الموضع **الوحيد** الذي يقرّر إتاحة حقل تاريخ الانتهاء:
+    /// يُتاح لكل صنف مسجّل «ينتهي؟ = نعم» — بلا اعتماد على نوع التسوية، لأن اتجاه الحركة
+    /// (<c>actual − expected</c>) لا يُعرف إلا بعد إدخال الكميتين، والحكم على السطر في موضع الإضافة.
+    /// </summary>
+    private void _ApplyExpiryFieldState()
+    {
+        bool canEnterExpiry = _pickedProductTracksExpiry;
+
+        lblExpiryCaption.Enabled = canEnterExpiry;
+        dtpExpiry.Enabled = canEnterExpiry;
+
+        if (!canEnterExpiry)
+            dtpExpiry.Checked = false;
     }
 
     /// <summary>RULE-N44 — مؤشر الوضع: جديد / مسودة رقم … / حالة أخرى للقراءة فقط.</summary>
@@ -445,9 +490,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
             _pickedUnit = unit;
             _pickedProductName = $"{product.Name} — {unit.UnitName}";
+            _pickedProductTracksExpiry = product.TrackExpiry;   // RULE-N217 — «ينتهي؟» من نفس كائن المنتقي (بلا نداء إضافي)
 
             txtEntryProduct.Text = _pickedProductName;
             txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
+            _ApplyExpiryFieldState();                            // الحقل يُتاح فقط لصنف مسجّل «ينتهي؟ = نعم»
             txtEntryExpected.Focus();
         }
         catch (Exception ex)
@@ -544,7 +591,25 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             return;
         }
 
-        _AddLineRow(0, pickedUnit.Id, _pickedProductName, expectedQuantity, actualQuantity, unitCost);
+        // RULE-N217 (`TASK-055`): تاريخ الانتهاء يُطلب للسطر الذي فرقه موجب (زيادة) وللصنف المسجّل «ينتهي؟ = نعم» —
+        // بغض النظر عن نوع التسوية، والقانون من البيت الواحد InventoryAdjustmentQuantity.SignedDelta.
+        DateTime? expiryDate = null;
+        bool isIncrease = InventoryAdjustmentQuantity.SignedDelta(expectedQuantity, actualQuantity) > 0m;
+
+        if (isIncrease)
+        {
+            if (_pickedProductTracksExpiry && !dtpExpiry.Checked)
+            {
+                clsDialogs.Warning("تاريخ انتهاء الصلاحية مطلوب لهذا الصنف — الصنف مسجّل أنه ينتهي.");
+                dtpExpiry.Focus();
+                return;
+            }
+
+            if (dtpExpiry.Checked)
+                expiryDate = dtpExpiry.Value.Date;
+        }
+
+        _AddLineRow(0, pickedUnit.Id, _pickedProductName, expectedQuantity, actualQuantity, unitCost, expiryDate);
 
         _ResetEntry();
         _UpdateTotals();
@@ -556,11 +621,16 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     {
         _pickedUnit = null;
         _pickedProductName = string.Empty;
+        _pickedProductTracksExpiry = false;
 
         txtEntryProduct.Text = string.Empty;
         txtEntryExpected.Clear();
         txtEntryActual.Clear();
         txtEntryUnitCost.Clear();
+
+        // RULE-N217 — تاريخ الانتهاء لكل سطر: يُفرَّغ مع بقية حقول الإدخال ويُعطَّل حتى يُختار صنف مسجّل «ينتهي؟ = نعم»
+        dtpExpiry.Checked = false;
+        _ApplyExpiryFieldState();
 
         errorProvider.SetError(txtEntryExpected, "");
         errorProvider.SetError(txtEntryActual, "");
@@ -686,17 +756,28 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     {
         if (_adjustmentId is not int adjustmentId) return false;
 
+        // RULE-N217 (`TASK-055`) — تاريخ الانتهاء يُرسل للسطر الذي فرقه موجب فقط (حسب إشارة فرق السطر نفسه
+        // من البيت الواحد SignedDelta)؛ الفرق السالب لا يُنشئ دفعة فلا يحمل تاريخاً — بلا اعتماد على نوع التسوية.
         foreach (DataRow row in _linesTable.Rows)
         {
             if (row.RowState == DataRowState.Deleted) continue;
             if (row["LineId"] is int lineId && lineId > 0) continue;
 
+            decimal rowExpected = row["ExpectedQuantity"] is decimal expected ? expected : 0m;
+            decimal rowActual = row["ActualQuantity"] is decimal actual ? actual : 0m;
+            bool rowIsIncrease = InventoryAdjustmentQuantity.SignedDelta(rowExpected, rowActual) > 0m;
+
+            DateTime? expiryDate = null;
+            if (rowIsIncrease && row["ExpiryDate"] is DateTime lineExpiry)
+                expiryDate = lineExpiry;
+
             var request = new AddInventoryAdjustmentLineRequest(
                 InventoryAdjustmentId: adjustmentId,
                 ProductUnitId: row["ProductUnitId"] is int productUnitId ? productUnitId : 0,
-                ExpectedQuantity: row["ExpectedQuantity"] is decimal expected ? expected : 0m,
-                ActualQuantity: row["ActualQuantity"] is decimal actual ? actual : 0m,
-                UnitCost: row["UnitCost"] is decimal unitCost ? unitCost : 0m);
+                ExpectedQuantity: rowExpected,
+                ActualQuantity: rowActual,
+                UnitCost: row["UnitCost"] is decimal unitCost ? unitCost : 0m,
+                ExpiryDate: expiryDate);
 
             var result = await AdjustmentService.AddLineAsync(adjustmentId, request);
 

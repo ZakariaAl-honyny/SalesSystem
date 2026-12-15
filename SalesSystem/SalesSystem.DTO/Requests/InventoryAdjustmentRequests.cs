@@ -6,10 +6,15 @@ public record CreateInventoryAdjustmentRequest(
     string? Reason = null
 );
 
+/// <summary>
+/// بند تسوية/رصيد افتتاحي — <paramref name="ExpiryDate"/> تاريخ انتهاء الدفعة الناتجة (`RULE-N217`):
+/// إلزامي فقط عندما <c>Product.TrackExpiry = true</c>، ويُتجاهل في مسارات الخصم.
+/// </summary>
 public record AddInventoryAdjustmentLineRequest(
     int InventoryAdjustmentId,
     int ProductUnitId,
     decimal ExpectedQuantity,
     decimal ActualQuantity,
-    decimal UnitCost
+    decimal UnitCost,
+    DateTime? ExpiryDate = null
 );

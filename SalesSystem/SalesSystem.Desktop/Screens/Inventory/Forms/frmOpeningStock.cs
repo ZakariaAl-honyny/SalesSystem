@@ -43,6 +43,18 @@ public partial class frmOpeningStock : Form
     /// <summary>كاش وحدات الأصناف: <c>ProductId</c> ⇒ وحداته.</summary>
     private readonly Dictionary<int, List<ProductUnitDto>> _productUnitsCache = [];
 
+    /// <summary>
+    /// كاش «الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) — استدعاء واحد لكل صنف في جلسة الشاشة،
+    /// فلا يتكرر <c>GetByIdAsync</c> عند إعادة تحميل السطر للتعديل (<c>RULE-N217</c>).
+    /// </summary>
+    private readonly Dictionary<int, bool> _productTracksExpiryCache = [];
+
+    /// <summary>
+    /// هل الصنف المحمَّل في لوحة الإدخال مسجَّل «ينتهي؟ = نعم»؟ — يحكم ظهور حقل الانتهاء وإلزامه
+    /// (<c>RULE-N217</c>). يُحسب في موضع واحد لكل صنف يُحمَّل.
+    /// </summary>
+    private bool _productTracksExpiry;
+
     /// <summary>الصنف المحمَّل في لوحة الإدخال للتعديل (0 = إضافة سطر جديد).</summary>
     private int _editingProductId;
 
@@ -140,6 +152,7 @@ public partial class frmOpeningStock : Form
 
         // RULE-N134/N179 — تنسيق الأعمدة وقت التشغيل من البيت الواحد (يتبع إعدادات التنسيق الحيّة).
         GridFormatHelper.ApplyColumn(dgvLines, "colQuantity", GridFormatKind.Quantity);
+        GridFormatHelper.ApplyColumn(dgvLines, "colBaseQuantity", GridFormatKind.Quantity);
         GridFormatHelper.ApplyColumns(dgvLines, GridFormatKind.Money, "colUnitCost", "colTotalCost");
 
         GreenThemeHelper.Apply(this); // ← الأخير دائماً (RULE-N50)
@@ -203,6 +216,11 @@ public partial class frmOpeningStock : Form
     /// <summary>
     /// جدول أسطر المستند — أسماء الأعمدة تطابق <c>DataPropertyName</c> في المصمّم،
     /// والقراءة منها لا من خلايا الشبكة (<c>RULE-N179</c>).
+    /// <para>
+    /// <c>Factor</c> و<c>ProductUnitId</c> عمودان داخليان بلا عمود في الشبكة (<c>RULE-N207</c>)،
+    /// و<c>BaseQuantity</c> هو المشتق المعروض: الكمية بالوحدة الأساسية (<c>RULE-N208</c>)،
+    /// و<c>ExpiryDate</c> تاريخ انتهاء دفعة السطر ويُرسل مع طلب السطر إلى الباك-إند (<c>RULE-N217</c>).
+    /// </para>
     /// </summary>
     private void _SetupLinesData()
     {
@@ -213,34 +231,47 @@ public partial class frmOpeningStock : Form
         _dtLines.Columns.Add("ProductName", typeof(string));
         _dtLines.Columns.Add("UnitName", typeof(string));
         _dtLines.Columns.Add("Quantity", typeof(decimal));
+        _dtLines.Columns.Add("Factor", typeof(decimal));         // معامل الوحدة — لا يظهر في الشبكة
+        _dtLines.Columns.Add("BaseQuantity", typeof(decimal));   // الكمية × المعامل — يُحسب في _UpdateTotals
+        _dtLines.Columns.Add("ExpiryDate", typeof(DateTime));    // تاريخ انتهاء دفعة السطر — RULE-N217 (DBNull = بلا تاريخ)
         _dtLines.Columns.Add("UnitCost", typeof(decimal));
         _dtLines.Columns.Add("TotalCost", typeof(decimal));
 
         dgvLines.DataSource = new DataView(_dtLines);
     }
 
-    /// <summary>إعادة حساب الأسطر (الترقيم + إجمالي السطر) وشريط الإجماليات وشريط الوضع.</summary>
+    /// <summary>
+    /// إعادة حساب الأسطر (الترقيم + الكمية بالوحدة الأساسية + إجمالي السطر) وشريط الإجماليات وشريط الوضع.
+    /// <para>
+    /// <b><c>RULE-N207</c>:</b> <c>BaseQuantity = Quantity × Factor</c> — وبه تُجمع
+    /// «إجمالي الكمية» لأن الوحدات المدخلة مختلفة (كرتون/باكت/حبة) فلا تُجمع كما هي؛
+    /// والمالي يبقى بالوحدات المدخلة (<c>TotalCost</c> = الكمية × تكلفة الوحدة) كما في السند.
+    /// </para>
+    /// </summary>
     private void _UpdateTotals()
     {
-        decimal totalQuantity = 0m;
+        decimal totalBaseQuantity = 0m;
         decimal totalCost = 0m;
         int rowNumber = 0;
 
         foreach (DataRow row in _dtLines.Rows)
         {
             decimal quantity = _DecimalOf(row, "Quantity");
+            decimal factor = _DecimalOf(row, "Factor");
             decimal unitCost = _DecimalOf(row, "UnitCost");
+            decimal baseQuantity = quantity * factor;
             decimal lineTotal = quantity * unitCost;
 
             row["RowNum"] = ++rowNumber;
+            row["BaseQuantity"] = baseQuantity;
             row["TotalCost"] = lineTotal;
 
-            totalQuantity += quantity;
+            totalBaseQuantity += baseQuantity;
             totalCost += lineTotal;
         }
 
         lblItemCountValue.Text = clsFormat.Number(_dtLines.Rows.Count);
-        lblTotalQtyValue.Text = clsFormat.Quantity(totalQuantity);
+        lblTotalQtyValue.Text = clsFormat.Quantity(totalBaseQuantity);
         txtTotalCost.Text = clsFormat.Money(totalCost);
         lblTafqitValue.Text = totalCost > 0m ? ArabicNumberToWords.ToWords(totalCost) : string.Empty;
 
@@ -463,6 +494,12 @@ public partial class frmOpeningStock : Form
     /// </summary>
     private async Task _LoadProductForEntryAsync(ProductDto product, int? preferredUnitId)
     {
+        // RULE-N217 — «الصنف ينتهي؟» يصل مع نفس ProductDto المحمَّل (بلا استدعاء خدمة إضافي):
+        // يُكاش ليستهلكه تحميل السطر للتعديل، ويُحدَّد منه ظهور حقل الانتهاء وإلزامه.
+        _productTracksExpiryCache[product.Id] = product.TrackExpiry;
+        _productTracksExpiry = product.TrackExpiry;
+        ApplyExpiryPolicy();
+
         var existing = _FindLineRow(product.Id);
 
         if (existing != null)
@@ -510,6 +547,7 @@ public partial class frmOpeningStock : Form
 
         txtQuantity.Text = "1";
         txtUnitCost.Clear();
+        dtpExpiry.Checked = false;   // RULE-N217 — لا تاريخ موروث من سطر سابق
         _RecalculateLineTotal();
 
         txtQuantity.Focus();
@@ -530,6 +568,34 @@ public partial class frmOpeningStock : Form
         var units = result.Value.ToList();
         _productUnitsCache[productId] = units;
         return units;
+    }
+
+    // ═════════════════════════════════════════════════════════════════
+    //  تاريخ انتهاء الصلاحية لكل سطر (RULE-N217)
+    // ═════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// «الصنف ينتهي؟» بمعرّفه — من الكاش، فإن غاب يُسأل مرة واحدة ويُخزَّن
+    /// (مسار تعديل سطر محفوظ لا يملك <see cref="ProductDto"/> جاهزاً).
+    /// </summary>
+    private async Task<bool> _TracksExpiryOfAsync(int productId)
+    {
+        if (_productTracksExpiryCache.TryGetValue(productId, out bool cached)) return cached;
+
+        var result = await ProductApi.GetByIdAsync(productId);
+        bool tracksExpiry = result.IsSuccess && result.Value?.TrackExpiry == true;
+
+        _productTracksExpiryCache[productId] = tracksExpiry;
+        return tracksExpiry;
+    }
+
+    /// <summary>
+    /// <c>RULE-N217</c> — حقل الانتهاء يظهر ويُلزَم فقط للصنف المسجّل «ينتهي؟ = نعم»؛
+    /// وغيره لا تاريخ له فلا يُرسل شيء إلى الباك-إند (الدفعة تبقى <c>NULL</c>).
+    /// </summary>
+    private void ApplyExpiryPolicy()
+    {
+        lblExpiryCaption.Visible = dtpExpiry.Visible = _productTracksExpiry;
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -634,10 +700,33 @@ public partial class frmOpeningStock : Form
     /// <summary>
     /// إضافة سطر جديد أو تحديث السطر المحمَّل، ثم — طلب المالك — تفريغ لوحة الإدخال وإعادة المؤشر
     /// إلى حقل الباركود (إدخال سريع متتابع).
+    /// <para>
+    /// <b><c>RULE-N207</c>:</b> يُقرأ <c>ProductUnitDto.ConversionFactor</c> من نفس كائن الوحدة الذي يملأ
+    /// <c>cmbUnit</c> (بلا استدعاء خدمة إضافي) ويُخزَّن في عمود <c>Factor</c> الداخلي، ومنه تُشتق الكمية
+    /// بالوحدة الأساسية (<c>RULE-N208</c>). ومعامل غير صالح (<c>&lt;= 0</c>) يمنع إضافة السطر لأن الباك-إند
+    /// يرفضه ويرفض كل المستند معه.
+    /// </para>
     /// </summary>
     private void _AddOrUpdateLine()
     {
         if (!_ValidateEntryFields()) return;
+
+        // RULE-N217 — الحارس الوحيد لقاعدة الإلزام (نفس قانون الباك-إند عند الترحيل):
+        // الصنف المسجّل «ينتهي؟ = نعم» لا يُضاف سطره بلا تاريخ انتهاء.
+        if (_productTracksExpiry && !dtpExpiry.Checked)
+        {
+            clsDialogs.Warning("تاريخ انتهاء الصلاحية مطلوب لهذا الصنف — الصنف مسجّل أنه ينتهي.");
+            dtpExpiry.Focus();
+            return;
+        }
+
+        decimal factor = (cmbUnit.SelectedItem as ProductUnitDto)?.ConversionFactor ?? 0m;
+        if (factor <= 0m)
+        {
+            clsDialogs.Warning("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
+            cmbUnit.Focus();
+            return;
+        }
 
         int productId = (int)cmbUnit.Tag!;
         int productUnitId = (int)cmbUnit.SelectedValue!;
@@ -648,16 +737,15 @@ public partial class frmOpeningStock : Form
 
         if (row == null)
         {
-            _dtLines.Rows.Add(
-                0,                                                    // RowNum — يُرقَّم في _UpdateTotals
-                productId,
-                productUnitId,
-                txtBarcode.Text.Trim(),
-                lblProductName.Text,
-                cmbUnit.Text,
-                quantity,
-                unitCost,
-                0m);                                                  // TotalCost — يُحسب في _UpdateTotals
+            // الإضافة **بالاسم** لا بالترتيب: أعمدة الجدول تتغيّر بإضافة أعمدة مشتقة (Factor/BaseQuantity)،
+            // فالإضافة الموضعية القديمة كانت ستكتب القيم في أعمدة خاطئة بصمت.
+            row = _dtLines.NewRow();
+            row["RowNum"] = 0;                       // يُرقَّم في _UpdateTotals
+            row["ProductId"] = productId;
+            row["Barcode"] = txtBarcode.Text.Trim();
+            row["ProductName"] = lblProductName.Text;
+            row["TotalCost"] = 0m;                   // يُحسب في _UpdateTotals
+            _dtLines.Rows.Add(row);
         }
         else
         {
@@ -665,12 +753,18 @@ public partial class frmOpeningStock : Form
             // في حقل الباركود بلا Enter، فلا يُكتب فوق باركود وحدة السطر المحمَّل (يتغيّر فقط عبر
             // بحث باركود ناجح أو تغيير الوحدة أو منتقي الأصناف — وكلها تُعيد تحميل/مزامنة السطر).
             row["ProductId"] = productId;
-            row["ProductUnitId"] = productUnitId;
             row["ProductName"] = lblProductName.Text;
-            row["UnitName"] = cmbUnit.Text;
-            row["Quantity"] = quantity;
-            row["UnitCost"] = unitCost;
         }
+
+        row["ProductUnitId"] = productUnitId;
+        row["UnitName"] = cmbUnit.Text;
+        row["Quantity"] = quantity;
+        row["Factor"] = factor;
+        row["UnitCost"] = unitCost;
+
+        // RULE-N217 — تاريخ انتهاء دفعة السطر (بلا جزء وقت): مؤشَّر ⇒ التاريخ · غير مؤشَّر ⇒ NULL.
+        // شرط «الصنف ينتهي؟» معه حتى لا يتسرّب تاريخ حقل مخفي إلى سطر صنف لا ينتهي (نفس القاعدة، تفشل مغلقة).
+        row["ExpiryDate"] = _productTracksExpiry && dtpExpiry.Checked ? dtpExpiry.Value.Date : (DateTime?)null;
 
         _EndLineEdit();
         _UpdateTotals();
@@ -699,6 +793,10 @@ public partial class frmOpeningStock : Form
         txtQuantity.Text = "1";
         txtUnitCost.Clear();
         lblLineTotal.Text = clsFormat.Money(0m);
+
+        _productTracksExpiry = false;   // RULE-N217 — لا صنف محمَّل ⇒ حقل الانتهاء مخفي ومُفرَّغ
+        dtpExpiry.Checked = false;
+        ApplyExpiryPolicy();
 
         liveTip.Hide(pnlEntry);   // تفقيط حيّ — إخفاء التلميح عند بدء سطر جديد
     }
@@ -775,6 +873,10 @@ public partial class frmOpeningStock : Form
         int productId = row.Field<int>("ProductId");
         var units = await _GetUnitsAsync(productId);
 
+        // RULE-N217 — إعادة تقييم «ينتهي؟» للصنف المحمَّل (من الكاش عادةً) قبل استعادة تاريخ السطر.
+        _productTracksExpiry = await _TracksExpiryOfAsync(productId);
+        ApplyExpiryPolicy();
+
         _editingProductId = productId;
         _baseUnitBarcode = _BaseBarcodeOf(units);
 
@@ -794,6 +896,18 @@ public partial class frmOpeningStock : Form
 
         txtQuantity.Text = _DecimalOf(row, "Quantity").ToString("G");
         txtUnitCost.Text = _DecimalOf(row, "UnitCost").ToString("G");
+
+        // RULE-N217 — استعادة تاريخ انتهاء السطر المحفوظ (DBNull = بلا تاريخ ⇒ المربع غير مؤشَّر)
+        if (row["ExpiryDate"] is DateTime savedExpiry)
+        {
+            dtpExpiry.Value = savedExpiry;
+            dtpExpiry.Checked = true;
+        }
+        else
+        {
+            dtpExpiry.Checked = false;
+        }
+
         _RecalculateLineTotal();
 
         btnAddLine.Text = UpdateLineText;
@@ -1007,7 +1121,7 @@ public partial class frmOpeningStock : Form
 
             var createRequest = new CreateInventoryAdjustmentRequest(
                 WarehouseId: warehouseId,
-                AdjustmentType: 1); // Opening
+                AdjustmentType: (byte)SalesSystem.Common.Enums.InventoryAdjustmentType.Opening);
 
             var createResult = await AdjustmentApi.CreateAsync(createRequest);
             if (!createResult.IsSuccess || createResult.Value == null)
@@ -1038,7 +1152,8 @@ public partial class frmOpeningStock : Form
                     ProductUnitId: productUnitId,
                     ExpectedQuantity: 0m,
                     ActualQuantity: quantity,
-                    UnitCost: unitCost);
+                    UnitCost: unitCost,
+                    ExpiryDate: row["ExpiryDate"] as DateTime?);   // RULE-N217 — DBNull ⇒ null
 
                 var lineResult = await AdjustmentApi.AddLineAsync(adjustmentId, lineRequest);
                 if (lineResult.IsSuccess)
