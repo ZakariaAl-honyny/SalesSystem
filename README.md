@@ -27,6 +27,25 @@ in the same process and talks to SQL Server itself.
 
 ---
 
+## أين أذهب؟
+
+| الملف/المجلد | الغرض |
+|---|---|
+| `docs/team/README.md` | نظام الفريق والأدوار (خريطة EMP-001…EMP-009) |
+| `docs/team/WORKFLOW.md` | دورة المهام والتفويض |
+| `docs/team/TASK-CARD-TEMPLATE.md` | قالب بطاقة المهمة |
+| `docs/team/EMPLOYEE-REGISTER.csv` | سجل الموظفين |
+| `docs/team/ROLES-REGISTER.md` | سجل الأدوار |
+| `docs/product/` | وثائق تحليل المنتج (EMP-002) |
+| `docs/design/` | وثائق تصميم الواجهة (EMP-003) |
+| `docs/qa/` | تقارير ووثائق ضمان الجودة (EMP-006) |
+| `docs/reports/` | تقارير المهام والتسليم (EMP-008) |
+| `docs/archive/README.md` | الأرشيف ومنع الحذف |
+| `docs/TASKS/` | سجلات المهام |
+| `AGENTS.md` | القانون |
+
+---
+
 ## Architecture — N-Layer, 2-Tier
 
 Seven projects, one solution:

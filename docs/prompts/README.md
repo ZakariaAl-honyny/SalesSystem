@@ -18,6 +18,14 @@
 | `S-09` | — (محذوف) | أمن — **مدموج (`TASK-052`)** في `S-08` كـ«Security Pass» مُشغَّل بالمخاطر · **الملف حُذف** | **محذوف** | — |
 | `S-10` | — (محذوف) | قائمة اختبار يدوي — **متقاعد (`TASK-051`)**: يكتبها المنفّذ في تقريره + `P-004` | **محذوف** | — |
 | `S-11` | `.opencode/agents/mock-qa.md` | شهادة تغطية Mock | فعّال | لا شيء |
+| `S-12` | `.opencode/agents/product-analyst.md` | محلل المنتج (EMP-002) | فعّال | `docs/product/**` |
+| `S-13` | `.opencode/agents/ui-ux-designer.md` | مصمم الواجهة (EMP-003) | فعّال | `docs/design/**` |
+| `S-14` | `.opencode/agents/archive-documentation-officer.md` | أمين الأرشيف (EMP-007) | فعّال | `docs/archive/**` · `docs/CHANGELOG.md` |
+| `S-15` | `.opencode/agents/task-coordinator.md` | منسق المهام (EMP-008) | فعّال | `docs/TASKS/**` · `docs/reports/**` |
+| `S-16` | `.opencode/agents/employee-improvement-reviewer.md` | مراجع الأدوار (EMP-009) | فعّال | `docs/team/**` |
+| `S-17` | `.opencode/agents/agent-maintainer.md` | مطوّر وصيانة الوكلاء والموظفين (EMP-010) | فعّال | `.opencode/agents/**` · `docs/team/**` · `docs/prompts/README.md` · `docs/prompts/ROLE-PROMPTS.md` · أوامر Git العادية فقط |
+
+> **ملاحظة (نظام الشركة المصغّرة — 2026-12-17):** أدوار الفريق معلنة في `.opencode/agents/` (`S-12`…`S-17`)، وخريطة `EMP-001`…`EMP-010` وتفاصيل النظام في `docs/team/README.md` وجسر التوافق في `AGENTS.md` §2.44.
 
 ## 2. أوامر التشغيل (Playbooks)
 
@@ -25,7 +33,7 @@
 |---|---|---|
 | `O-01` | `docs/prompts/ORCHESTRATOR.md` | قانون التقسيم + قوالب الـBrief + البوابات + خريطة السيناريوهات |
 | `O-02` | `docs/prompts/UI-ROLLOUT-PROMPT.md` | موجة تعميم واجهة |
-| `O-03` | `docs/prompts/ROLE-PROMPTS.md` | **نصوص أدوار العمل** — **7 أدوار فعّالة** + 4 نصوص متقاعدة محفوظة للمرجع + القالب العشري + القواعد الخمس (طبقة عامة قابلة للنقل؛ النسخة المرتبطة بهذا المشروع في `.opencode/agents/` — `S-01`…`S-11` حيث المحذوف معلَّم) — `RULE-N203` |
+| `O-03` | `docs/prompts/ROLE-PROMPTS.md` | **نصوص أدوار العمل** — **7 أدوار فعّالة** + 4 نصوص متقاعدة محفوظة للمرجع + القالب العشري + القواعد الخمس (طبقة عامة قابلة للنقل؛ النسخة المرتبطة بهذا المشروع في `.opencode/agents/` — `S-01`…`S-11` حيث المحذوف معلَّم) — `RULE-N203` · **وأدوار الفريق (`S-12`…`S-17`) في `.opencode/agents/` وخريطة `EMP-001`…`EMP-010` في `docs/team/README.md` و§5.1 بـ`ROLE-PROMPTS.md`** |
 
 ## 3. أوامر جاهزة للنسخ (Prompts — ملف واحد لكل مهمة)
 
@@ -57,3 +65,5 @@
 | 2026-12-13 | v1.5 — **تنظيف (`TASK-051`)**: حُذف `fast-agent.md` و`test-engineer.md` و14 مهارة `speckit` و`chatgpt.md`؛ القائمة اليدوية يكتبها المنفّذ + `P-004`. صفر أثر على كود المنتج. |
 | 2026-12-14 | v1.7 — **سياسة التنفيذ التكيفي (`TASK-054` · `AGENTS.md` §2.43):** `S-01` يبدأ بالتصنيف S0–S3؛ S0 بلا Brief/وكيل/سجل، S1 brief مختصر بلا سجل إلزامي، S2/S3 Brief كامل ومراجعة متناسبة؛ حوكمة Git/الترحيلات/Stage A–B محفوظة. |
 | 2026-12-14 | v1.6 — **الإغلاق (`TASK-052`)**: `S-07` (`printing`) دُمج في `S-05` كمسار طباعة · `S-09` (`security-auditor`) دُمج في `S-08` كـ«Security Pass» مُشغَّل بالمخاطر · بقاء `S-11` (`mock-qa`) شرطياً (`RULE-N175`) ⇒ **6 أدوار + شهادة**. الملفان حُذفا بعد نقل كل واجباتهما. |
+| 2026-12-17 | v1.8 — نظام الشركة المصغّرة: تسجيل S-12…S-16 وربط EMP… (docs/team) مع تقييد المدير edit/shell؛ الحوكمة القائمة محفوظة. |
+| 2026-12-17 | v1.9 — إضافة S-17 (`agent-maintainer` / EMP-010): صلاحية تعديل الوكلاء والسجلات وسجل الأوامر + أوامر Git العادية فقط للمدير وEMP-010 بموافقة المالك؛ تحديث خريطة EMP-001…EMP-010. |

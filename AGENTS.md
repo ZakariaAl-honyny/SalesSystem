@@ -1110,6 +1110,41 @@ The **Orchestrator** is the only agent that partitions work; an agent never dele
 
 ---
 
+### 2.44 نظام الشركة المصغّرة — جسر التوافق (Team System Bridge) — 2026-12-17
+
+**قرار المالك (2026-12-17):** أُعتمد نظام «شركة مصغّرة» من عشرة موظفين (EMP-001…EMP-010) يعمل كطبقة تنسيق وتوثيق **فوق** الحوكمة القائمة — ليس بديلاً عنها ولا معدّلاً لها. هذا القسم هو **جسر التوافق** بين النظام الجديد والقانون القائم، وتفاصيله التشغيلية في `docs/team/` (التي أُنشئت مع هذا القسم).
+
+**خريطة الموظفين → ملفات الوكلاء ونطاقات الكتابة:**
+
+| الموظف | الاسم/الدور | ملف الوكيل | صلاحية الكتابة |
+|---|---|---|---|
+| `EMP-001` | Orchestrator (المدير) — **قراءة للملفات (`edit deny`) + أوامر Git العادية فقط بموافقة المالك** | `.opencode/agents/orchestrator.md` | **لا كتابة ملفات**؛ أوامر `git status/diff/log/show/add/commit/push` فقط + استدعاء `agent-maintainer` — يفوّض ويحكم |
+| `EMP-002` | محلل المنتج (product-analyst) | `.opencode/agents/product-analyst.md` | `docs/product/**` |
+| `EMP-003` | مصمم الواجهة (ui-ux-designer) | `.opencode/agents/ui-ux-designer.md` | `docs/design/**` |
+| `EMP-004` | مطوّر سطح المكتب (desktop-developer) = `ui-agent` | `.opencode/agents/ui-agent.md` | `Screens/**` · `Services/Mock/**` (كما هو قائماً) |
+| `EMP-005` | مهندس الباك-إند وقاعدة البيانات = `backend-architect` + `database-engineer` | `.opencode/agents/backend-architect.md` · `.opencode/agents/database-engineer.md` | كما هو قائماً (بلا ترحيلات) |
+| `EMP-006` | مهندس ضمان الجودة = `code-reviewer` + `mock-qa` — **مراجعة قراءة فقط** | `.opencode/agents/code-reviewer.md` · `.opencode/agents/mock-qa.md` | لا شيء (تقرير فقط — بلا اختبارات آلية) |
+| `EMP-007` | أمين الأرشيف والتوثيق (archive-documentation-officer) | `.opencode/agents/archive-documentation-officer.md` | `docs/archive/**` · `docs/CHANGELOG.md` |
+| `EMP-008` | منسق المهام (task-coordinator) | `.opencode/agents/task-coordinator.md` | `docs/TASKS/**` · `docs/reports/**` |
+| `EMP-009` | مراجع الأدوار والتحسين (employee-improvement-reviewer) | `.opencode/agents/employee-improvement-reviewer.md` | `docs/team/**` |
+| `EMP-010` | مطوّر وصيانة الوكلاء والموظفين (agent-maintainer) | `.opencode/agents/agent-maintainer.md` | `.opencode/agents/**` · `docs/team/**` · `docs/prompts/README.md` · `docs/prompts/ROLE-PROMPTS.md` · أوامر Git العادية فقط |
+
+**الأثر على الـOrchestrator (EMP-001):** الكتابة على الملفات ممنوعة (`edit deny`)، ويُسمح له بأوامر Git العادية فقط (`git status/diff/log/show/add/commit/push`) **بموافقة مالك مكتوبة** وباستدعاء `agent-maintainer`، ولا يشغّل `dotnet build/run/test` ولا `dotnet ef`. هذا **يلغي/يقيّد أي تعليم أقدم** يطالبه بالكتابة المباشرة في `docs/**` أو تشغيل `dotnet build` بنفسه: كتابة الوثائق والسجلات وتعديل الوكلاء/الصلاحيات تُنفَّذ عبر `agent-maintainer` (EMP-010) أو الكتّاب المختصين (`task-coordinator` EMP-008 · `archive-documentation-officer` EMP-007 · `employee-improvement-reviewer` EMP-009) حسب الجدول؛ **وأوامر البناء تُطلب من المالك أو من المتخصص المسؤول** ولا ينفّذها المدير.
+
+**الملفات والأدوار الجديدة:** ستة وكلاء جدد (`product-analyst` · `ui-ux-designer` · `archive-documentation-officer` · `task-coordinator` · `employee-improvement-reviewer` · `agent-maintainer`) مسجّلون `S-12`…`S-17` في `docs/prompts/README.md`، مع خريطة EMP في `docs/team/README.md` ونصوص الأدوار في `docs/prompts/ROLE-PROMPTS.md` §5.1. المجلدات الجديدة: `docs/team/` · `docs/product/` · `docs/design/` · `docs/qa/` · `docs/reports/` · `docs/archive/README.md`.
+
+**الحوكمة القائمة محفوظة بالكامل — هذا الجسر لا يلغيها:** `RULE-N115`/`RULE-N117` (لا اختبارات آلية من الوكلاء — الاختبار للمالك وحده) · `RULE-N216` (الترحيلات ملك المالك وحده ولا `dotnet ef` ولا مسّ `Migrations/**`) · `RULE-N158`/`RULE-N197` (كاتب واحد لكل ملف وسجل لكل مهمة عند وجوده) · `RULE-N203` (نص الدور ملف مسجَّل) · منع الحذف النهائي · موافقة المالك على المهام الحساسة · بوابة Stage A/B عند انطباقها · قواعد المنتج والمعمارية في هذا الملف.
+
+**بروتوكول بطاقة المهمة والحالات:** قالب بطاقة المهمة في `docs/team/TASK-CARD-TEMPLATE.md`، وبطاقات المهام تعيش في `docs/TASKS/` القائم (`docs/tasks` = `docs/TASKS` على Windows — المجلد واحد). ربط الحالات الجديد بالحالات القائمة: `OPEN` ↔ `open` · `PLANNED` ↔ `open` (مخططة) · `IN_PROGRESS` ↔ `in-progress` · `NEEDS_REVIEW` ↔ `built` · `CHANGES_REQUESTED` ↔ `reviewed` (بطلب تعديل) · `AWAITING_OWNER_APPROVAL` ↔ `awaiting-owner` · `DONE` ↔ `closed`.
+
+**منع الحذف:** ممنوع حذف أي ملف أو سجل — القديم يُؤرشف في `docs/archive/` أو `docs/TASKS/ARCHIVE/` ويُفهرس، ولا يُمسح. **الموافقة النهائية للمالك** على كل عمل حساس أو تغيير سلوك أو إغلاق.
+
+**إنشاء الموظفين وتحسين الأدوار:** أي موظف جديد أو تعديل جوهري في دور قائم يتطلب **موافقة مالك مكتوبة** قبل التنفيذ، ثم تسجيله في `docs/team/EMPLOYEE-REGISTER.csv` + `docs/team/ROLES-REGISTER.md` + ملف تعريف العامل + سجل الأوامر `docs/prompts/README.md` (`RULE-N203`)؛ الكتابة على ملفات الوكلاء والصلاحيات والسجلات تُنفَّذ عبر `agent-maintainer` (EMP-010). مراجعة الأدوار الدورية من `employee-improvement-reviewer` (EMP-009) مقترحات مكتوبة فقط ولا تعدّل أدواراً بلا موافقة.
+
+**الأسبقية عند التعارض:** هذا الجسر يحكم **سير عمل الفريق وتوزيع الكتابة** حيث يخالف تعليمات تنسيق أقدم؛ أما **قواعد المنتج والمعمارية والمالية والأمنية في `AGENTS.md` فتبقى ملزمة** ولا يخفّفها أي بند في نظام الشركة المصغّرة. وعند أي غموض أو عائق: **توقّف وأبلِغ المالك** ولا تجتهد في تجاوز قانون.
+
+---
+
 ## 3. Enums
 
 > **مقيس 2026-11-20 (`RULE-N195`):** **16** تعداداً في المستودع، مأخوذة حرفياً من ملفات الإعلان — لا من الذاكرة. لا يُضاف تعداد غير معلن هنا، ولا يبقى هنا تعداد محذوف.

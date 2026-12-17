@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## Team System — Mini-Company Layer (2026-12-17)
+
+- Added 5 new agents: `product-analyst` (EMP-002), `ui-ux-designer` (EMP-003), `archive-documentation-officer` (EMP-007), `task-coordinator` (EMP-008), `employee-improvement-reviewer` (EMP-009).
+- Added `agent-maintainer` (EMP-010, `S-17`): maintains `.opencode/agents/**`, `docs/team/**`, and the prompt registry after written owner approval, with normal Git commands only.
+- Mapped EMP-001/EMP-004/EMP-005/EMP-006 to existing agents (`orchestrator`, `ui-agent`, `backend-architect` + `database-engineer`, `code-reviewer` + `mock-qa`).
+- Created `docs/team/` plus `docs/product/`, `docs/design/`, `docs/qa/`, `docs/reports/` and `docs/archive/README.md`.
+- Orchestrator (EMP-001): file edits remain denied; allowed normal Git commands (`status/diff/log/show/add/commit/push`) with owner approval and delegation to `agent-maintainer`; build/run/test/EF remain forbidden.
+- Registered the compatibility bridge in `AGENTS.md` §2.44; existing governance stays binding (no agent tests, migrations owner-only, no deletion, owner approval).
+- No product code changed and no files deleted.
+
+---
+
 ## v6.0.0 — Code doctrine & naming cleanup
 
 - Removed every API/HTTP reference from docs and code naming (`I*ApiService` → `I*DesktopService`).

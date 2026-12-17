@@ -263,8 +263,44 @@ Report back     — الحكم · الجدول · الفجوات ومالكوه�
 
 ---
 
+## 5.1 أدوار الشركة المصغّرة (Team System — EMP-001…EMP-010)
+
+> **أُضيفت 2026-12-17 بموافقة المالك** — طبقة فوق الحوكمة القائمة (الجسر في `AGENTS.md` §2.44، والتفاصيل في `docs/team/README.md`). القواعد القائمة محفوظة: لا اختبارات آلية من الوكلاء (`RULE-N115`/`RULE-N117`) · الترحيلات للمالك وحده (`RULE-N216`) · كاتب واحد لكل ملف (`RULE-N158`) · منع الحذف · موافقة المالك على الحساس.
+
+| الموظف | الاسم/الدور | ملف الوكيل | صلاحية الكتابة |
+|---|---|---|---|
+| `EMP-001` | Orchestrator (المدير) — **قراءة للملفات (`edit` مرفوض) + أوامر Git العادية فقط بموافقة المالك** | `.opencode/agents/orchestrator.md` | لا كتابة ملفات — يفوّض ويحكم؛ يستدعي `agent-maintainer` |
+| `EMP-002` | محلل المنتج (product-analyst) | `.opencode/agents/product-analyst.md` | `docs/product/**` |
+| `EMP-003` | مصمم الواجهة (ui-ux-designer) | `.opencode/agents/ui-ux-designer.md` | `docs/design/**` |
+| `EMP-004` | مطوّر سطح المكتب (desktop-developer) = `ui-agent` | `.opencode/agents/ui-agent.md` | كما هو قائماً (`Screens/**` · `Services/Mock/**`) |
+| `EMP-005` | مهندس الباك-إند وقاعدة البيانات = `backend-architect` + `database-engineer` | `.opencode/agents/backend-architect.md` · `.opencode/agents/database-engineer.md` | كما هو قائماً (بلا ترحيلات) |
+| `EMP-006` | مهندس ضمان الجودة = `code-reviewer` + `mock-qa` — **قراءة فقط** | `.opencode/agents/code-reviewer.md` · `.opencode/agents/mock-qa.md` | لا شيء (تقرير فقط) |
+| `EMP-007` | أمين الأرشيف والتوثيق (archive-documentation-officer) | `.opencode/agents/archive-documentation-officer.md` | `docs/archive/**` · `docs/CHANGELOG.md` |
+| `EMP-008` | منسق المهام (task-coordinator) | `.opencode/agents/task-coordinator.md` | `docs/TASKS/**` · `docs/reports/**` |
+| `EMP-009` | مراجع الأدوار والتحسين (employee-improvement-reviewer) | `.opencode/agents/employee-improvement-reviewer.md` | `docs/team/**` |
+| `EMP-010` | مطوّر وصيانة الوكلاء والموظفين (agent-maintainer) | `.opencode/agents/agent-maintainer.md` | `.opencode/agents/**` · `docs/team/**` · `docs/prompts/README.md` · `docs/prompts/ROLE-PROMPTS.md` · أوامر Git العادية فقط |
+
+**قالب الأدوار الخمسة الجديدة (`EMP-002` · `EMP-003` · `EMP-007` · `EMP-008` · `EMP-009`) — عشرة أسطر:**
+
+```text
+Role            — <اسم الدور> (EMP-00x)
+Mission         — <جملة واحدة: ماذا يُنتج هذا الدور داخل docs المخصّصة له>
+Must read       — AGENTS.md (الجسر §2.44) · docs/team/README.md · بطاقة المهمة في docs/TASKS/ · ملف موضوعه
+May write       — <المسارات المغلقة المذكورة في الجدول أعلاه فقط — docs-only>
+Out of scope    — كود المنتج (SalesSystem/**) · ملفات وكيل آخر · قاعدة البيانات · الترحيلات
+Never           — لا حذف (أرشفة فقط) · لا موافقة نيابة عن المالك · لا أوامر shell · لا اختبارات آلية · لا ترحيلات · توقّف وأبلِغ عند أي عائق أو غموض
+Definition of done — مُخرَج مكتوب مكتمل في مساره المسمّى + تحديث السجل/الفهرس المطلوب عند وجوده
+Evidence        — الملفات · المواضع · مراجع ما قُرئ — بلا ادعاء بلا دليل
+Validation      — لا بناء · لا تشغيل · لا اختبارات آلية (الاختبار والبناء مسؤولية المالك/المتخصص)
+Report back     — الملفات · ما تغيّر · المخاطر · البنود المفتوحة · ما يحتاج موافقة المالك صراحةً
+```
+
+---
+
 ## 6. سجل التحديث
 
 | التاريخ | التغيير |
 |---|---|
 | 2026-11-16 | v1.0 — 11 نص دور + القالب العشري + القواعد الخمس، مرتّبة كطبقة عامة قابلة للنقل مقابل النسخ المرتبطة في `.opencode/agents/`. |
+| 2026-12-17 | v1.1 — إضافة §5.1 أدوار الشركة المصغّرة وخريطة EMP-001…EMP-009 (docs/team). |
+| 2026-12-17 | v1.2 — إضافة EMP-010 (`agent-maintainer`) وتحديث خريطة EMP للعشرة وتحديث وصف EMP-001 (قراءة ملفات + أوامر Git العادية فقط). |
