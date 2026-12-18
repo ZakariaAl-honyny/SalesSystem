@@ -33,6 +33,9 @@ public partial class frmCRUDCProductUnitMaster : Form
     private DataTable _unitsTable = new();
     private DataView _unitsView = new();
 
+    /// <summary>آخر قائمة وحدات نشطة محمّلة — تُستهلك لإرجاع قائمة الإضافة إلى النشط فقط.</summary>
+    private IReadOnlyList<UnitDto> _activeUnits = Array.Empty<UnitDto>();
+
     /// <summary>null = إضافة وحدة جديدة، &gt; 0 = تعديل وحدة قائمة.</summary>
     private int? _editId;
 
@@ -196,26 +199,18 @@ public partial class frmCRUDCProductUnitMaster : Form
         GreenThemeHelper.Apply(this); // الثيم الأخضر آخر سطر دائماً (RULE-N50)
     }
 
-    private async Task _LoadUnitLookupAsync()
+    private async Task _LoadUnitLookupAsync(bool includeInactive = false)
     {
         try
         {
-            var result = await UnitService.GetAllAsync(includeInactive: false);
+            var result = await UnitService.GetAllAsync(includeInactive: includeInactive);
 
             if (result.IsSuccess && result.Value != null)
             {
-                _isBinding = true;
-                try
-                {
-                    cmbUnit.DisplayMember = "Name";
-                    cmbUnit.ValueMember = "Id";
-                    cmbUnit.DataSource = result.Value.ToList();
-                    cmbUnit.SelectedIndex = -1;
-                }
-                finally
-                {
-                    _isBinding = false;
-                }
+                if (!includeInactive)
+                    _activeUnits = result.Value.ToList();
+
+                _BindUnitLookup(result.Value);
             }
             else
             {
@@ -226,6 +221,22 @@ public partial class frmCRUDCProductUnitMaster : Form
         {
             Log.Error(ex, "خطأ أثناء تحميل قائمة الوحدات");
             clsDialogs.Error("تعذر تحميل قائمة الوحدات. يرجى إعادة المحاولة.");
+        }
+    }
+
+    private void _BindUnitLookup(IEnumerable<UnitDto> units)
+    {
+        _isBinding = true;
+        try
+        {
+            cmbUnit.DisplayMember = "Name";
+            cmbUnit.ValueMember = "Id";
+            cmbUnit.DataSource = units.ToList();
+            cmbUnit.SelectedIndex = -1;
+        }
+        finally
+        {
+            _isBinding = false;
         }
     }
 
@@ -243,15 +254,21 @@ public partial class frmCRUDCProductUnitMaster : Form
         table.Columns.Add("CostPrice", typeof(decimal));
         table.Columns.Add("MaxDiscountAmount", typeof(decimal));
         table.Columns.Add("IsBaseUnit", typeof(bool));
+        table.Columns.Add("CreatedByUserName", typeof(string));
+        table.Columns.Add("UpdatedByUserName", typeof(string));
 
         try
         {
             var result = await ProductService.GetProductUnitsAsync(_productId);
 
-            _unitsById.Clear();
-
             if (result.IsSuccess && result.Value != null)
             {
+                // الخريطة لا تُمسّ إلا بعد نجاح التحميل. لو فُشّل التحميل وبقيت الخريطة فارغة،
+                // لقرأ فحص «الوحدة الأساسية» (_IsBaseUnitSelected) وفحص التكرار (_ValidateRangeRules)
+                // خريطة فارغة، فيُفعَّل «حذف» على الوحدة الأساسية ويمرّ الحذف النهائي من الحارس.
+                // فشل التحميل يُبقي خريطة الوحدات السابقة سليمة كما هي.
+                _unitsById.Clear();
+
                 foreach (var unit in result.Value.OrderByDescending(u => u.IsBaseUnit).ThenBy(u => u.UnitName))
                 {
                     _unitsById[unit.Id] = unit;
@@ -264,8 +281,34 @@ public partial class frmCRUDCProductUnitMaster : Form
                         unit.WholesalePrice ?? 0m,
                         unit.CostPrice,
                         unit.MaxDiscountAmount ?? 0m,
-                        unit.IsBaseUnit);
+                        unit.IsBaseUnit,
+                        unit.CreatedByUserName ?? "",
+                        unit.UpdatedByUserName ?? "");
                 }
+
+                // إعادة بناء الشبكة وإعادة ربطها تُنفَّذ في مسار النجاح وحده (RULE-N205):
+                // فشل التحميل يُبقي صفوف الشبكة السابقة والتحديد السابق كما هوما.
+                _unitsTable = table;
+                _unitsView = new DataView(_unitsTable);
+
+                _isBinding = true;
+                try
+                {
+                    dgvUnits.DataSource = _unitsView;
+                    dgvUnits.ClearSelection();
+                }
+                finally
+                {
+                    _isBinding = false;
+                }
+
+                _ApplyGridHeaders();
+                _ApplyFilter();
+                _ApplyRowColoring();
+
+                // الحفاظ على الوحدة المحددة إن كانت لا تزال موجودة
+                if (_editId is int keepId && _unitsById.ContainsKey(keepId))
+                    _SelectGridRow(keepId);
             }
             else
             {
@@ -276,30 +319,6 @@ public partial class frmCRUDCProductUnitMaster : Form
         {
             Log.Error(ex, "خطأ أثناء تحميل وحدات الصنف {ProductId}", _productId);
             clsDialogs.Error("تعذر تحميل وحدات الصنف. يرجى إعادة المحاولة.");
-        }
-        finally
-        {
-            _unitsTable = table;
-            _unitsView = new DataView(_unitsTable);
-
-            _isBinding = true;
-            try
-            {
-                dgvUnits.DataSource = _unitsView;
-                dgvUnits.ClearSelection();
-            }
-            finally
-            {
-                _isBinding = false;
-            }
-
-            _ApplyGridHeaders();
-            _ApplyFilter();
-            _ApplyRowColoring();
-
-            // الحفاظ على الوحدة المحددة إن كانت لا تزال موجودة
-            if (_editId is int keepId && _unitsById.ContainsKey(keepId))
-                _SelectGridRow(keepId);
         }
     }
 
@@ -323,6 +342,8 @@ public partial class frmCRUDCProductUnitMaster : Form
                 "CostPrice" => "سعر التكلفة",
                 "MaxDiscountAmount" => "أقصى خصم",
                 "IsBaseUnit" => "الوحدة الأساسية",
+                "CreatedByUserName" => "أنشأه",
+                "UpdatedByUserName" => "آخر تعديل",
                 _ => column.HeaderText
             };
         }
@@ -390,7 +411,7 @@ public partial class frmCRUDCProductUnitMaster : Form
     /// </summary>
     private void _ApplyFilter()
     {
-        if (_unitsView is null) return;
+        if (_unitsView?.Table is null) return;
 
         string text = txtFilterValue.Text.Trim();
 
@@ -537,13 +558,17 @@ public partial class frmCRUDCProductUnitMaster : Form
         }
     }
 
-    private Task _FillFormAsync(int productUnitId)
+    private async Task _FillFormAsync(int productUnitId)
     {
         if (!_unitsById.TryGetValue(productUnitId, out var unit))
-            return Task.CompletedTask;
+            return;
 
         _editId = unit.Id;
         _mode = EntryMode.Editing;   // RULE-N151: اختيار سجل من الشبكة = وضع التعديل
+
+        // وحدة السجل قد تكون معطّلة فلا تظهر في قائمة الإضافة (النشط فقط) — نُحمّل القائمة كاملة عند التعديل.
+        if (!cmbUnit.Items.OfType<UnitDto>().Any(u => u.Id == unit.UnitId))
+            await _LoadUnitLookupAsync(includeInactive: true);
 
         _isBinding = true;
         try
@@ -571,7 +596,7 @@ public partial class frmCRUDCProductUnitMaster : Form
 
         // بعد تعبئة الحقول: تفعيلها + ضبط الأزرار + تحديث شريط الوضع (آلة حالة واحدة).
         _ApplyModeState();
-        return Task.CompletedTask;
+        return;
     }
 
     // ── Actions state (RULE-N43 / RULE-N44 / RULE-N150) ───────────────────────
@@ -717,6 +742,10 @@ public partial class frmCRUDCProductUnitMaster : Form
     /// </summary>
     private void _StartNewEntry()
     {
+        // قائمة الإضافة نشطة فقط — حتى لو كانت قائمة التعديل قد حمّلت وحدات معطّلة.
+        if (_activeUnits.Count > 0)
+            _BindUnitLookup(_activeUnits);
+
         _ResetForm();
 
         _mode = EntryMode.Adding;

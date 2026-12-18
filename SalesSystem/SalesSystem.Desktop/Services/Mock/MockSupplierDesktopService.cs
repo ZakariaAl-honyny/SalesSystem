@@ -8,9 +8,25 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// محاكاة خدمة الموردين — تعيد بيانات من MockSuppliersData.
+/// <para>
+/// أسماء المنفّذ تُختم هنا كما تختمها القاعدة الحقيقية في
+/// <c>SalesDbContext.StampAuditUserNames</c>: <c>CreatedByUserName</c> عند الإضافة،
+/// و<c>UpdatedByUserName</c> عند التعديل — من جلبة الواجهة عبر
+/// <see cref="SalesSystem.Common.ICurrentUserProvider"/> (نفس مصدر الـBLL/EF).
+/// </para>
 /// </summary>
 public class MockSupplierDesktopService : ISupplierDesktopService
 {
+    /// <summary>المستند المرحّل فقط (Draft = 1, Posted = 2, Cancelled = 3) — نفس شرط PartyBalanceCalculator.</summary>
+    private const byte Posted = 2;
+
+    private readonly SalesSystem.Common.ICurrentUserProvider _currentUser;
+
+    public MockSupplierDesktopService(SalesSystem.Common.ICurrentUserProvider currentUser)
+    {
+        _currentUser = currentUser;
+    }
+
     public Task<Result<IReadOnlyList<SupplierDto>>> GetAllAsync(string? search = null, bool includeInactive = false, CancellationToken ct = default)
     {
         IEnumerable<SupplierDto> query = MockSuppliersData.Suppliers;
@@ -28,7 +44,12 @@ public class MockSupplierDesktopService : ISupplierDesktopService
                 (sup.Email != null && sup.Email.Contains(s, StringComparison.OrdinalIgnoreCase)));
         }
 
-        return Task.FromResult(Result<IReadOnlyList<SupplierDto>>.Success(query.ToList().AsReadOnly()));
+        var rows = query
+            .Select(s => s with { CurrentBalance = _CurrentBalanceOf(s.Id) })
+            .ToList()
+            .AsReadOnly();
+
+        return Task.FromResult(Result<IReadOnlyList<SupplierDto>>.Success(rows));
     }
 
     public Task<Result<SupplierDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -36,7 +57,30 @@ public class MockSupplierDesktopService : ISupplierDesktopService
         var supplier = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == id);
         return supplier is null
             ? Task.FromResult(Result<SupplierDto>.Failure("المورد غير موجود"))
-            : Task.FromResult(Result<SupplierDto>.Success(supplier));
+            : Task.FromResult(Result<SupplierDto>.Success(
+                supplier with { CurrentBalance = _CurrentBalanceOf(supplier.Id) }));
+    }
+
+    /// <summary>
+    /// رصيد المورد من المستندات المرحّلة — نفس معادلة <c>PartyBalanceCalculator.GetSupplierBalancesAsync</c>
+    /// و<c>MockReportDesktopService.GetSupplierBalancesAsync</c> (RULE-N169/N172):
+    /// <c>Σ Posted PurchaseInvoices (NetTotal − PaidAmount) − Σ Posted PurchaseReturns net − Σ Posted SupplierPayments.Amount</c>.
+    /// </summary>
+    private static decimal _CurrentBalanceOf(int supplierId)
+    {
+        var unpaidPurchases = MockPurchasesData.Purchases
+            .Where(p => p.Status == Posted && p.SupplierId == supplierId)
+            .Sum(p => p.NetTotal - p.PaidAmount);
+
+        var returns = MockReturnsData.PurchaseReturns
+            .Where(r => r.Status == Posted && r.SupplierId == supplierId)
+            .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount);
+
+        var payments = MockSupplierPaymentsData.Payments
+            .Where(p => p.Status == Posted && p.SupplierId == supplierId)
+            .Sum(p => p.Amount);
+
+        return Math.Round(unpaidPurchases - returns - payments, 2, MidpointRounding.AwayFromZero);
     }
 
     // ── تكافؤ الرفض مع الـBLL (RULE-N167): المقارنة النصية في البيت الواحد StringExtensions.SameText ──
@@ -59,7 +103,8 @@ public class MockSupplierDesktopService : ISupplierDesktopService
             Id: nextId, Name: r.Name, Phone: r.Phone, Email: r.Email,
             Address: r.Address, Notes: r.Notes,
             CreditLimit: r.CreditLimit, IsActive: true,
-            CategoryId: r.CategoryId);
+            CategoryId: r.CategoryId,
+            CreatedByUserName: _currentUser.UserName);
 
         MockSuppliersData.Suppliers.Add(supplier);
         return Task.FromResult(Result<SupplierDto>.Success(supplier));
@@ -86,7 +131,10 @@ public class MockSupplierDesktopService : ISupplierDesktopService
             Notes = r.Notes,
             CreditLimit = r.CreditLimit,
             IsActive = r.IsActive,
-            CategoryId = r.CategoryId
+            CategoryId = r.CategoryId,
+            CurrentBalance = _CurrentBalanceOf(id),
+            // CreatedByUserName يبقى كما هو (لا يُعاد كتابته أبداً في التعديل)
+            UpdatedByUserName = _currentUser.UserName
         };
 
         var index = MockSuppliersData.Suppliers.IndexOf(existing);

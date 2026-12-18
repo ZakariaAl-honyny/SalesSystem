@@ -648,6 +648,9 @@ public partial class frmCRUDCExpensesMaster : Form
         DocumentNumberHelper.ShowStored(txtExpenseNo, expense.ExpenseNo);
         dtpDate.Value = expense.ExpenseDate;
         _SelectCashBox(expense.CashBoxId);
+        // سقف الحقل من المصمّم لا يكفي لمبلغ محفوظ أكبر: نوسّعه قبل الإسناد بدل قصّه بصمت.
+        if (numAmount.Maximum < expense.Amount)
+            numAmount.Maximum = expense.Amount;
         numAmount.Value = NumericInputHelper.Clamp(numAmount, expense.Amount);
         txtNotes.Text = expense.Notes ?? string.Empty;
 
@@ -1141,17 +1144,11 @@ public partial class frmCRUDCExpensesMaster : Form
 
     // ── قائمة السياق (RULE-N23) ─────────────────────────────────────────────────
 
-    /// <summary>RULE-N23: العناصر تستدعي نفس أزرار الشاشة — لا منطق مكرر.</summary>
+    /// <summary>RULE-N23: «عرض في المحرر» يحمّل السطر المحدد في المحرر فقط — لا يعدّل ولا يحفظ.</summary>
     private async void cmsView_Click(object? sender, EventArgs e)
     {
         try
         {
-            if (btnEdit.Enabled)
-            {
-                btnEdit.PerformClick();
-                return;
-            }
-
             await _LoadSelectedRowAsync();
         }
         catch (Exception ex)

@@ -23,11 +23,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(CancellationToken ct = default)
+    public async Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         try
         {
-            var result = await _bll.GetAllAsync(ct);
+            var result = await _bll.GetAllAsync(includeInactive, ct);
             return result.IsSuccess
                 ? Result<IReadOnlyList<CashBoxDto>>.Success(
                     result.Value?.ToList() ?? new List<CashBoxDto>())

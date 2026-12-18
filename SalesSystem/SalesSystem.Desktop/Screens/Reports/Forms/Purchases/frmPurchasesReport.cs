@@ -65,7 +65,7 @@ public partial class frmPurchasesReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            // نهاية اليوم شاملة: ReportRepository.cs:50,59 يطبّع الحد بنفسه إلى to.Date.AddDays(1).AddTicks(-1)، فالقيمة نهاية آخر لحظة في اليوم مطابقة له ولا تُسقط اليوم الأخير.
+            // نهاية اليوم شاملة: ReportRepository.GetPurchasesReportAsync يقارن InvoiceDate بـ DateOnly شاملةً (InvoiceDate <= DateOnly(to.Date))، فقيمة EndOfDay لا تُسقط اليوم الأخير.
             var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetPurchasesAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
 
             if (result.IsSuccess)

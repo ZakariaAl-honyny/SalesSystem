@@ -81,7 +81,8 @@ namespace SalesSystem.Desktop.GlobalClasses
         public static bool IsDateRangeValid(DateTime from, DateTime to)
             => from.Date <= to.Date;
 
-        /// <summary>آخر لحظة في اليوم المحدد — الحد الأعلى الشامل لأي مدى زمني (لا يُسقط اليوم الأخير ولا ثانيته).</summary>
-        public static DateTime EndOfDay(DateTime date) => date.Date.AddDays(1).AddTicks(-1);
+        /// <summary>آخر لحظة في اليوم المحدد — الحد الأعلى الشامل لأي مدى زمني (لا يُسقط اليوم الأخير ولا ثانيته). ويحمي <see cref="DateTime.MaxValue"/> من Overflow بنفس نمط <c>ReportDateRange.EndExclusive</c>.</summary>
+        public static DateTime EndOfDay(DateTime date)
+            => date.Date >= DateTime.MaxValue.Date ? DateTime.MaxValue : date.Date.AddDays(1).AddTicks(-1);
     }
 }

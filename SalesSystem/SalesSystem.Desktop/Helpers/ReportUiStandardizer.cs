@@ -47,7 +47,8 @@
 //   7) اختيارياً لكل تقرير: ApplyReferenceLook(form) — ومعها وحدها — تنسخ مظهر
 //      شاشة المستند المرجعية frmAddUpdateSalesInvoice فوق الهيكل: أزرار Tahoma 10
 //      عريض وارتفاع 36 بألوان الثيم، عنوان Tahoma 16 عريض موسّط، شبكات بفواصل
-//      أفقية فقط، وشريط ملخص وصندوق تصفية بلون صناديق المجموعات، ثم تُغلِّف كتل
+//      أفقية فقط، وشريط ملخص وصندوق تصفية بخط Tahoma 10 عريض (خلفية الأسطح ملك
+//      GreenThemeHelper.Walk وحده — RULE-N171)، ثم تُغلِّف كتل
 //      الشاشة الثلاث في صناديق مجموعة معنونة (gbToolbar «أوامر التقرير» ·
 //      gbGrid «بيانات التقرير» · gbSummary «الإجماليات») على الترتيب الرأسي الثابت
 //      نفسه — وهو معيار §2.34 (RULE-N135…N137). التقرير الذي لا يستدعيها يبقى
@@ -290,6 +291,7 @@ public static class ReportUiStandardizer
             StyleActionButtons(form);            // أزرار الإجراءات بلوحة الثيم الأخضر (RULE-N50…N54)
             WireRefreshShortcut(form);           // F5 — موصول مرة واحدة هنا فقط
             WireCloseAndExportShortcuts(form);   // Esc / Ctrl+E — نداء واحد
+            ClearCloseAsAcceptButton(form);      // Enter لا يُغلق التقرير — Esc/CancelButton يبقيان
             EnforceReportGridRules(form);        // RULE-N22 — شبكات التقارير للعرض فقط
         }
         catch (Exception ex)
@@ -493,14 +495,15 @@ public static class ReportUiStandardizer
 
     /// <summary>
     /// (4) شريط الملخص (<c>pnlSummary</c> + تسميات <c>flpSummary</c>) وصندوق التصفية
-    /// (<c>gbFilter</c>): خلفية صناديق المجموعات وخط Tahoma 10 عريض بلون النص المميّز.
+    /// (<c>gbFilter</c>): خط Tahoma 10 عريض بلون النص المميّز. الخلفية السطحية ليست
+    /// مسؤولية هذه الأداة — مالكها الوحيد <c>GreenThemeHelper.Walk</c> (RULE-N171).
     /// لا يُنشئ ولا يُعيد تسمية أي عنصر (RULE-N113) — ضبط عناصر قائمة فقط.
     /// </summary>
     private static void ApplyReferenceStrips(Control root)
     {
         if (FindChildByName(root, ShellSummaryControlName) is Control summary && !summary.IsDisposed)
         {
-            summary.BackColor = GreenThemeHelper.GroupBackground;
+            // خلفية شريط الملخص ملك GreenThemeHelper.Walk وحده (لون خلفية الشاشة) — RULE-N171.
             summary.Padding = new Padding(0);
 
             if (FindChildByName(summary, SummaryFlowControlName) is Control flow && !flow.IsDisposed)
@@ -521,7 +524,7 @@ public static class ReportUiStandardizer
         {
             filterGroup.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             filterGroup.ForeColor = GreenThemeHelper.TextStrong;
-            filterGroup.BackColor = GreenThemeHelper.GroupBackground;
+            // خلفية gbFilter ملك GreenThemeHelper.Walk وحده (لون خلفية الشاشة) — RULE-N171.
         }
     }
 
@@ -662,7 +665,8 @@ public static class ReportUiStandardizer
             RightToLeft = RightToLeft.Yes,
             TabStop = false,
             Font = new Font("Tahoma", 10F, FontStyle.Bold),
-            BackColor = GreenThemeHelper.GroupBackground,   // RULE-N54 — من الثيم وحده
+            // الخلفية لا تُفرض هنا: صندوق يُنشأ وقت التشغيل يرث لون خلفية الشاشة من أبيه،
+            // ومالك تلوين الأسطح الوحيد هو GreenThemeHelper.Walk (RULE-N171).
             ForeColor = GreenThemeHelper.TextStrong,
             Padding = new Padding(8, 2, 8, 4),              // مضغوط: لا يأكل العنوان الصف
             Margin = new Padding(0)
@@ -1010,7 +1014,7 @@ public static class ReportUiStandardizer
     {
         Name = name,
         Dock = DockStyle.Fill,
-        FlowDirection = FlowDirection.RightToLeft,
+        FlowDirection = FlowDirection.LeftToRight,
         WrapContents = wrapContents,
         Padding = padding,
         Margin = new Padding(0)
@@ -1467,7 +1471,7 @@ public static class ReportUiStandardizer
         {
             Name = FilterFlowControlName,
             Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.RightToLeft,
+            FlowDirection = FlowDirection.LeftToRight,
             WrapContents = true,
             Margin = new Padding(0)
         };
@@ -1874,6 +1878,29 @@ public static class ReportUiStandardizer
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر تنفيذ تصدير التقرير من اختصار Ctrl+E");
+        }
+    }
+
+    /// <summary>
+    /// يُزيل <c>AcceptButton</c> إذا كان هو زر الإغلاق نفسه: بعض مصمّمات التقارير تضبط
+    /// <c>AcceptButton = btnClose</c> فيُغلق <c>Enter</c> داخل حقول التاريخ/القوائم التقرير فوراً.
+    /// التقارير شاشات قراءة فلا إجراء «قبول» فيها؛ الإغلاق يبقى على <c>Esc</c> و<see cref="Form.CancelButton"/>
+    /// (كلاهما يُوصَّل أعلاه) — والإزالة مركزية هنا لكل تقارير <see cref="ApplyForm"/> بلا مسّ أي مصمّم.
+    /// </summary>
+    private static void ClearCloseAsAcceptButton(Form form)
+    {
+        try
+        {
+            if (form.AcceptButton is not Button accept) return;
+
+            bool isCloseButton = ReferenceEquals(accept, form.CancelButton)
+                || ReferenceEquals(accept, FindCloseButton(form));
+
+            if (isCloseButton) form.AcceptButton = null;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "تعذر إزالة زر الإغلاق من AcceptButton في تقرير: {Form}", form.GetType().Name);
         }
     }
 

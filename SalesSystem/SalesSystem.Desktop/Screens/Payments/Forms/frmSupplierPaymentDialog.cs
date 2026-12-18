@@ -39,7 +39,8 @@ public partial class frmSupplierPaymentDialog : Form
         InitializeComponent();
 
         // RULE-N95 — الستة من KeyboardHelper معاً في المُنشئ.
-        KeyboardHelper.WireEnterAsTab(this);                                        // RULE-N40
+        // RULE-N191/N193: نطاق معلومات السند بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter داخل الحقول.
+        KeyboardHelper.WireEnterAsTab(gbPaymentInfo, _PrimaryActionButton);         // RULE-N40
         KeyboardHelper.WireSelectAllOnFocus(this);                                  // RULE-N41
         KeyboardHelper.WireFocusHighlight(this, ThemePalette.DefaultFor(ThemePalette.SelectionRowColor));  // RULE-N46
         KeyboardHelper.WireArrowNavigation(this);                                   // RULE-N45
@@ -49,13 +50,16 @@ public partial class frmSupplierPaymentDialog : Form
             (Keys.F4, () => { if (btnSave.Enabled) btnSave.PerformClick(); }),
             (Keys.F5, () => _ = _RefreshAsync()),
             (Keys.Escape, () => btnCancel.PerformClick()));
-        KeyboardHelper.WireModeEnter(this, () => btnSave);
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
 
         // RULE-N97 — التفقيط الحيّ كتلميح على حقل المبلغ.
         LiveTafqeetHelper.Attach(liveTip, (numAmount, "المبلغ المدفوع", LiveTafqeetHelper.ReadMode.Money));
 
         _SetupToolTips();
     }
+
+    /// <summary>RULE-N147: الزر الأساسي لهذا الحوار — حفظ السند.</summary>
+    private Button? _PrimaryActionButton() => btnSave;
 
     // ── الثيم والتلميحات ────────────────────────────────────────────────────────
 
@@ -364,7 +368,8 @@ public partial class frmSupplierPaymentDialog : Form
             {
                 // R-1: الباك-إند يُرحّل السند فور الإنشاء (payment.Post) — الرسالة تعكس ذلك.
                 clsDialogs.Success("تم حفظ وترحيل سند الصرف بنجاح");
-                EventBus.Publish(new SupplierPaymentChangedMessage(res.Value.Id));
+                if (res.Value is not null)
+                    EventBus.Publish(new SupplierPaymentChangedMessage(res.Value.Id));
                 DialogResult = DialogResult.OK;
                 Close();
             }

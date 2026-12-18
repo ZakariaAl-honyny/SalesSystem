@@ -25,6 +25,8 @@ public partial class frmReturnsReport : Form, IExportableReport
         dgvReport.DataSource = _bindingSource;
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -63,11 +65,12 @@ public partial class frmReturnsReport : Form, IExportableReport
 
     private void UpdateSummary(List<ReturnsReportDto> list)
     {
-        if (list.Count == 0) { lblRecordsCount.Text = "لا توجد بيانات"; return; }
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
 
         // RULE-N179 — العدد والمبلغ من بيتهما الواحد clsFormat، والإجمالي المالي جزء من شريط الإجماليات
         var total = list.Sum(x => x.Amount);
-        lblRecordsCount.Text = $"عدد المرتجعات: {clsFormat.Number(list.Count)} | الإجمالي: {clsFormat.Money(total)}";
+        lblSummary.Text = $"عدد المرتجعات: {clsFormat.Number(list.Count)} | الإجمالي: {clsFormat.Money(total)}";
     }
 
     private void FormatGrid()

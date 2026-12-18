@@ -11,7 +11,7 @@ namespace SalesSystem.Business.Interfaces.Services;
 public interface ICashBoxService
 {
     // Cash Box CRUD
-    Task<Result<List<CashBoxDto>>> GetAllAsync(CancellationToken ct = default);
+    Task<Result<List<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default);
     Task<Result<CashBoxDto>> GetByIdAsync(int id, CancellationToken ct = default);
     Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest request, int userId, CancellationToken ct = default);
     Task<Result<CashBoxDto>> UpdateAsync(int id, UpdateCashBoxRequest request, int userId, CancellationToken ct = default);

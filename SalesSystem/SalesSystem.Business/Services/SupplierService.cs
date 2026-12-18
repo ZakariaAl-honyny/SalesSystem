@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -30,7 +31,8 @@ public class SupplierService : ISupplierService
         if (supplier == null)
             return Result<SupplierDto>.Failure("المورد غير موجود", ErrorCodes.NotFound);
 
-        return Result<SupplierDto>.Success(MapToDto(supplier));
+        var balances = await PartyBalanceCalculator.GetSupplierBalancesAsync(_uow, new[] { supplier.Id }, ct);
+        return Result<SupplierDto>.Success(MapToDto(supplier, balances.GetValueOrDefault(supplier.Id, 0m)));
     }
 
     public async Task<Result<PagedResult<SupplierDto>>> GetAllAsync(string? search, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default)
@@ -46,7 +48,9 @@ public class SupplierService : ISupplierService
         var (items, total) = await _uow.Suppliers.GetPagedAsync(
             predicate, q => q.OrderByDescending(s => s.Id), page, pageSize, ct, includeInactive);
 
-        var dtos = items.Select(MapToDto).ToList();
+        var balances = await PartyBalanceCalculator.GetSupplierBalancesAsync(
+            _uow, items.Select(s => s.Id).ToList(), ct);
+        var dtos = items.Select(s => MapToDto(s, balances.GetValueOrDefault(s.Id, 0m))).ToList();
         return Result<PagedResult<SupplierDto>>.Success(PagedResult<SupplierDto>.Create(dtos, total, page, pageSize));
     }
 
@@ -70,7 +74,7 @@ public class SupplierService : ISupplierService
 
                 _logger.LogInformation("Supplier created: {SupplierName} (ID: {SupplierId})", supplier.Name, supplier.Id);
 
-                return Result<SupplierDto>.Success(MapToDto(supplier));
+                return Result<SupplierDto>.Success(MapToDto(supplier, 0m));
             }
             catch (DomainException ex)
             {
@@ -122,7 +126,8 @@ public class SupplierService : ISupplierService
 
                     _logger.LogInformation("Supplier updated: {SupplierName} (ID: {SupplierId})", supplier.Name, supplier.Id);
 
-                    return Result<SupplierDto>.Success(MapToDto(supplier));
+                    var balances = await PartyBalanceCalculator.GetSupplierBalancesAsync(_uow, new[] { supplier.Id }, ct);
+                    return Result<SupplierDto>.Success(MapToDto(supplier, balances.GetValueOrDefault(supplier.Id, 0m)));
                 }
                 catch (DomainException ex)
                 {
@@ -223,7 +228,7 @@ public class SupplierService : ISupplierService
         }, ct);
     }
 
-    private static SupplierDto MapToDto(Supplier s)
+    private static SupplierDto MapToDto(Supplier s, decimal currentBalance)
     {
         return new SupplierDto(
             s.Id,
@@ -234,7 +239,10 @@ public class SupplierService : ISupplierService
             s.Notes,
             s.CreditLimit,
             s.IsActive,
-            CategoryId: s.CategoryId
+            CategoryId: s.CategoryId,
+            CreatedByUserName: s.CreatedByUserName,
+            UpdatedByUserName: s.UpdatedByUserName,
+            CurrentBalance: currentBalance
         );
     }
 }

@@ -13,6 +13,7 @@ using SalesSystem.Desktop.Services.Interfaces;
 
 using DtoDiscountType = SalesSystem.DTO.Enums.DiscountType;
 using DtoPaymentType = SalesSystem.DTO.Enums.PaymentType;
+using InvoiceStatus = SalesSystem.Common.Enums.InvoiceStatus;
 
 namespace SalesSystem.Desktop.Screens.POS.Forms;
 
@@ -355,7 +356,8 @@ public partial class frmPOS : Form
         var customersResult = await CustomerApi.GetAllAsync();
         var customers = new List<CustomerDto> { new(0, "عميل نقدي", null, null, null, 0m, true, 0) };
         if (customersResult.IsSuccess && customersResult.Value is not null)
-            customers.AddRange(customersResult.Value.Where(c => c.IsActive));
+            customers.AddRange(customersResult.Value.Where(c =>
+                c.IsActive && !string.Equals(c.Name?.Trim(), DocumentTextHelper.CashCustomerName, StringComparison.Ordinal)));
 
         BeginUpdate();
         try
@@ -631,7 +633,7 @@ public partial class frmPOS : Form
                 return;
             }
 
-            await AddProductToCartAsync(productResult.Value, code);
+            await AddProductToCartAsync(productResult.Value, code, result.Value.ProductUnitId);
         }
         catch (Exception ex)
         {
@@ -651,7 +653,7 @@ public partial class frmPOS : Form
     /// <paramref name="scannedBarcode"/> هو الكود الممسوح فعلاً (باركود وحدة من <c>ProductUnits.Barcode</c>)
     /// ويُحفظ بباركود السطر نفسه؛ ولا يُستبدل أبداً بباركود الصنف المشتقّ من الوحدة الأساسية.
     /// </summary>
-    private async Task AddProductToCartAsync(ProductDto product, string? scannedBarcode)
+    private async Task AddProductToCartAsync(ProductDto product, string? scannedBarcode, int? resolvedProductUnitId = null)
     {
         var (units, unitsError) = await GetUnitsAsync(product.Id);
         if (unitsError is not null)
@@ -667,8 +669,9 @@ public partial class frmPOS : Form
             return;
         }
 
-        var unit = units.FirstOrDefault(u => !string.IsNullOrWhiteSpace(scannedBarcode)
-                                             && string.Equals(u.Barcode, scannedBarcode, StringComparison.Ordinal))
+        var unit = (resolvedProductUnitId is int unitId ? units.FirstOrDefault(u => u.Id == unitId) : null)
+                   ?? units.FirstOrDefault(u => !string.IsNullOrWhiteSpace(scannedBarcode)
+                                                && string.Equals(u.Barcode, scannedBarcode, StringComparison.OrdinalIgnoreCase))
                    ?? units.FirstOrDefault(u => u.IsBaseUnit)
                    ?? units[0];
 
@@ -823,6 +826,9 @@ public partial class frmPOS : Form
             numQty.Value = 1m;
             numUnitPrice.Value = 0m;
             numLineDiscount.Value = 0m;
+            // بيع جديد يعود إلى الإعدادات الافتراضية: نقدي + «عميل نقدي» (لا يورّث آجل/عميل من بيع سابق)
+            rbtnCash.Checked = true;
+            if (cbCustomer.Items.Count > 0) cbCustomer.SelectedIndex = 0;
         }
         finally
         {
@@ -1241,6 +1247,8 @@ public partial class frmPOS : Form
 
     private void btnNew_Click(object? sender, EventArgs e)
     {
+        if (_isBusy) return;                      // حفظ جارٍ — لا تفريغ للسلة المُرسَلة للخدمة
+
         // مسودة لم تُرحَّل: تحذير واضح قبل بدء بيع جديد — ولا يُحذف شيء من هذه الشاشة
         if (_pendingInvoiceId is int pendingDraft)
         {
@@ -1267,6 +1275,8 @@ public partial class frmPOS : Form
 
     private void btnClose_Click(object? sender, EventArgs e)
     {
+        if (_isBusy) return;                      // حفظ جارٍ — لا إغلاق أثناء انتظار الخدمة
+
         if (_cart.Count > 0 &&
             !clsDialogs.Confirm("توجد سلة غير محفوظة. هل تريد إغلاق الشاشة؟"))
         {
@@ -1370,6 +1380,19 @@ public partial class frmPOS : Form
             }
 
             var created = createResult.Value;
+
+            // AutoPostInvoices قد تُرحّل الفاتورة أثناء CreateAsync — فتُعاد مرحّلة ولا يُنادى PostAsync
+            // مرة أخرى (RULE-N167: لا رفض مضلِّل ولا مسودة معلّقة لفاتورة مرحّلة).
+            if (created.Status == (byte)InvoiceStatus.Posted)
+            {
+                _pendingInvoiceId = null;
+                PublishInvoiceChanged(created.Id);                        // تحديث لوحة التحكم
+                clsDialogs.Success($"تم حفظ وترحيل الفاتورة رقم {created.InvoiceNo} بنجاح.");
+                ClearCart();                                               // RULE-N85 — الشاشة تبقى مفتوحة
+                UpdateInvoiceInfoLabel();
+                return;
+            }
+
             _pendingInvoiceId = created.Id;                                // لم تُرحَّل بعد — نحمي من إعادة الإنشاء
 
             var postResult = await SalesApi.PostAsync(created.Id);

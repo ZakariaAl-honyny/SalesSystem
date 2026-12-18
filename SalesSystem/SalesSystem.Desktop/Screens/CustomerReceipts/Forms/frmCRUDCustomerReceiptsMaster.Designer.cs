@@ -71,6 +71,14 @@ partial class frmCRUDCustomerReceiptsMaster
         pnlGrid = new Panel();
         lblEmptyState = new Label();
         dgvMain = new DataGridView();
+        colReceiptNo = new DataGridViewTextBoxColumn();
+        colDate = new DataGridViewTextBoxColumn();
+        colCustomer = new DataGridViewTextBoxColumn();
+        colAmount = new DataGridViewTextBoxColumn();
+        colPaymentMethod = new DataGridViewTextBoxColumn();
+        colCashBox = new DataGridViewTextBoxColumn();
+        colStatus = new DataGridViewTextBoxColumn();
+        colNotes = new DataGridViewTextBoxColumn();
         pnlSummary = new Panel();
         lblSummary = new Label();
         errorProvider = new ErrorProvider(components);
@@ -156,7 +164,7 @@ partial class frmCRUDCustomerReceiptsMaster
         // 
         // gbDocument
         // 
-        gbDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbDocument.Controls.Add(lblReceiptNo);
         gbDocument.Controls.Add(txtReceiptNo);
         gbDocument.Controls.Add(lblDate);
@@ -252,7 +260,7 @@ partial class frmCRUDCustomerReceiptsMaster
         // 
         // gbAmount
         // 
-        gbAmount.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbAmount.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbAmount.Controls.Add(lblAmount);
         gbAmount.Controls.Add(numAmount);
         gbAmount.Controls.Add(lblAmountValue);
@@ -348,7 +356,7 @@ partial class frmCRUDCustomerReceiptsMaster
         // 
         // pnlButtons
         // 
-        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlButtons.Controls.Add(btnNew);
         pnlButtons.Controls.Add(btnSave);
         pnlButtons.Controls.Add(btnPost);
@@ -758,6 +766,63 @@ partial class frmCRUDCustomerReceiptsMaster
         dgvMain.TabIndex = 0;
         dgvMain.CellClick += dgvMain_CellClick;
         dgvMain.CellDoubleClick += dgvMain_CellDoubleClick;
+        dgvMain.Columns.AddRange(new DataGridViewColumn[] { colReceiptNo, colDate, colCustomer, colAmount, colPaymentMethod, colCashBox, colStatus, colNotes });
+        // 
+        // colReceiptNo
+        // 
+        colReceiptNo.DataPropertyName = "ReceiptNo";
+        colReceiptNo.HeaderText = "رقم السند";
+        colReceiptNo.Name = "colReceiptNo";
+        colReceiptNo.ReadOnly = true;
+        // 
+        // colDate
+        // 
+        colDate.DataPropertyName = "ReceiptDate";
+        colDate.HeaderText = "التاريخ";
+        colDate.Name = "colDate";
+        colDate.ReadOnly = true;
+        // 
+        // colCustomer
+        // 
+        colCustomer.DataPropertyName = "CustomerName";
+        colCustomer.HeaderText = "العميل";
+        colCustomer.Name = "colCustomer";
+        colCustomer.ReadOnly = true;
+        // 
+        // colAmount
+        // 
+        colAmount.DataPropertyName = "Amount";
+        colAmount.HeaderText = "المبلغ";
+        colAmount.Name = "colAmount";
+        colAmount.ReadOnly = true;
+        // 
+        // colPaymentMethod
+        // 
+        colPaymentMethod.DataPropertyName = "PaymentMethodName";
+        colPaymentMethod.HeaderText = "طريقة الدفع";
+        colPaymentMethod.Name = "colPaymentMethod";
+        colPaymentMethod.ReadOnly = true;
+        // 
+        // colCashBox
+        // 
+        colCashBox.DataPropertyName = "CashBoxName";
+        colCashBox.HeaderText = "الصندوق";
+        colCashBox.Name = "colCashBox";
+        colCashBox.ReadOnly = true;
+        // 
+        // colStatus
+        // 
+        colStatus.DataPropertyName = "StatusName";
+        colStatus.HeaderText = "الحالة";
+        colStatus.Name = "colStatus";
+        colStatus.ReadOnly = true;
+        // 
+        // colNotes
+        // 
+        colNotes.DataPropertyName = "Notes";
+        colNotes.HeaderText = "ملاحظات";
+        colNotes.Name = "colNotes";
+        colNotes.ReadOnly = true;
         // 
         // pnlSummary
         // 

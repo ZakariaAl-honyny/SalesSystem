@@ -152,7 +152,8 @@ public partial class frmMain : Form
 
         foreach (Form openForm in Application.OpenForms)
         {
-            if (!string.Equals(openForm.Name, screenName, StringComparison.Ordinal))
+            // m1 — النوع الفعلي لا مجرد الاسم: يمنع إنشاء نسخة Transient مكرّرة قبل الفحص (RULE-N133).
+            if (openForm is not T)
                 continue;
 
             // النافذة مفتوحة: إعادة تنشيطها بدل تكرارها
@@ -271,7 +272,7 @@ public partial class frmMain : Form
         => OpenScreen<frmListPurchases>();
 
     private void msbtnPurchaseInvoice_Click(object sender, EventArgs e)
-        => OpenScreen<frmAddUpdatePurchaseInvoice>();
+        => OpenPurchaseDocument(PurchaseDocumentMode.Purchase);
 
     private void msbtnPurchaseReturn_Click(object sender, EventArgs e)
         => OpenPurchaseDocument(PurchaseDocumentMode.PurchaseReturn);
@@ -317,7 +318,7 @@ public partial class frmMain : Form
         => OpenScreen<frmListSales>();
 
     private void msbtnSalesInvoice_Click(object sender, EventArgs e)
-        => OpenScreen<frmAddUpdateSalesInvoice>();
+        => OpenSalesDocument(SalesDocumentMode.Sale);
 
     private void msbtnSalesReturn_Click(object sender, EventArgs e)
         => OpenSalesDocument(SalesDocumentMode.SaleReturn);

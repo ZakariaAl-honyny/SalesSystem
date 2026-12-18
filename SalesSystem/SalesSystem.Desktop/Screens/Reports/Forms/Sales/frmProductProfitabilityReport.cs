@@ -24,6 +24,8 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
         InitializeComponent();
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -63,16 +65,25 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
 
     private void UpdateSummary(List<SalesByProductDto> list)
     {
-        if (list.Count == 0) { lblRecordsCount.Text = "لا توجد بيانات"; return; }
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
         var sales = list.Sum(x => x.TotalAmount);
         var profit = list.Sum(x => x.TotalProfit);
         // RULE-N179 — كل مبلغ من البيت الواحد clsFormat
-        lblRecordsCount.Text = $"إجمالي المبيعات: {clsFormat.Money(sales)} | صافي الربح: {clsFormat.Money(profit)}";
+        lblSummary.Text = $"إجمالي المبيعات: {clsFormat.Money(sales)} | صافي الربح: {clsFormat.Money(profit)}";
     }
 
     private void FormatGrid()
     {
         if (dgvReport.Columns.Count == 0) return;
+
+        // المعرّفات التقنية لا تُعرض في تقرير عربي (RULE-N28) — نفس نمط frmPurchasesByProductReport.
+        var hides = new[] { "ProductId" };
+        foreach (var h in hides)
+        {
+            if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
+        }
+
         SetHeader("ProductName", "المنتج"); SetHeader("Quantity", "الكمية"); SetHeader("TotalAmount", "المبيعات");
         SetHeader("TotalCost", "التكلفة"); SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "نسبة الربح");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "Quantity");

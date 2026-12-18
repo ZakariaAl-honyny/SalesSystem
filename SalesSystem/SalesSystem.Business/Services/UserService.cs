@@ -196,6 +196,8 @@ public class UserService : IUserService
                 return Result.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
             user.Restore();
+            // إعادة التنشيط تفتح الحساب وتصفّر محاولات الدخول الفاشلة (RULE-N37)
+            user.Unlock();
             await _uow.SaveChangesAsync(ct);
 
             _logger.LogInformation("User reactivated: {UserName} (ID: {Id})", user.UserName, id);
@@ -270,7 +272,9 @@ public class UserService : IUserService
             IsActive: user.IsActive,
             LastLoginAt: user.LastLoginAt,
             LoginAttempts: user.LoginAttempts,
-            DefaultCashBoxId: null
+            DefaultCashBoxId: null,
+            CreatedByUserName: user.CreatedByUserName,
+            UpdatedByUserName: user.UpdatedByUserName
         );
     }
 }

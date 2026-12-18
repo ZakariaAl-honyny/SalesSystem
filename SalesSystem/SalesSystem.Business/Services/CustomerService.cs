@@ -32,7 +32,8 @@ public class CustomerService : ICustomerService
         if (customer == null)
             return Result<CustomerDto>.Failure("العميل غير موجود", ErrorCodes.NotFound);
 
-        return Result<CustomerDto>.Success(MapToDto(customer));
+        var balances = await PartyBalanceCalculator.GetCustomerBalancesAsync(_uow, new[] { customer.Id }, ct);
+        return Result<CustomerDto>.Success(MapToDto(customer, balances.GetValueOrDefault(customer.Id, 0m)));
     }
 
     public async Task<Result<PagedResult<CustomerDto>>> GetAllAsync(string? search, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default)
@@ -48,7 +49,9 @@ public class CustomerService : ICustomerService
         var (items, total) = await _uow.Customers.GetPagedAsync(
             predicate, q => q.OrderByDescending(c => c.Id), page, pageSize, ct, includeInactive);
 
-        var dtos = items.Select(MapToDto).ToList();
+        var balances = await PartyBalanceCalculator.GetCustomerBalancesAsync(
+            _uow, items.Select(c => c.Id).ToList(), ct);
+        var dtos = items.Select(c => MapToDto(c, balances.GetValueOrDefault(c.Id, 0m))).ToList();
         return Result<PagedResult<CustomerDto>>.Success(PagedResult<CustomerDto>.Create(dtos, total, page, pageSize));
     }
 
@@ -71,7 +74,7 @@ public class CustomerService : ICustomerService
 
                 _logger.LogInformation("Customer created: {CustomerName} (ID: {CustomerId})", customer.Name, customer.Id);
 
-                return Result<CustomerDto>.Success(MapToDto(customer));
+                return Result<CustomerDto>.Success(MapToDto(customer, 0m));
             }
             catch (DomainException ex)
             {
@@ -119,7 +122,8 @@ public class CustomerService : ICustomerService
 
                 _logger.LogInformation("Customer updated: {CustomerName} (ID: {CustomerId})", customer.Name, customer.Id);
 
-                return Result<CustomerDto>.Success(MapToDto(customer));
+                var balances = await PartyBalanceCalculator.GetCustomerBalancesAsync(_uow, new[] { customer.Id }, ct);
+                return Result<CustomerDto>.Success(MapToDto(customer, balances.GetValueOrDefault(customer.Id, 0m)));
             }
             catch (DomainException ex)
             {
@@ -284,7 +288,7 @@ public class CustomerService : ICustomerService
         }
     }
 
-    private static CustomerDto MapToDto(Customer c)
+    private static CustomerDto MapToDto(Customer c, decimal currentBalance)
     {
         return new CustomerDto(
             c.Id,
@@ -296,6 +300,7 @@ public class CustomerService : ICustomerService
             c.IsActive,
             CategoryId: c.CategoryId,
             Notes: c.Notes,
+            CurrentBalance: currentBalance,
             CreatedByUserName: c.CreatedByUserName,
             UpdatedByUserName: c.UpdatedByUserName
         );

@@ -94,7 +94,7 @@ public partial class frmLowStockReport : Form, IExportableReport
 
         // الأعمدة المخفية: المعرّف · «كود المنتج» (يعيده الـDTO بقيمة null دائماً) · العمودان
         // الخامان المكرّران لنفس كمية «Quantity»/«ReorderLevel» المحسوبين · معامل التحويل (رقم تقني).
-        var hides = new[] { "ProductId", "ProductCode", "CurrentRetailQty", "ReorderLevelRetailQty", "ConversionFactor" };
+        var hides = new[] { "ProductId", "ProductCode", "CurrentRetailQty", "ReorderLevelRetailQty", "ConversionFactor", "UnitName" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;

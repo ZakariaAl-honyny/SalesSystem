@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.DTO.Responses;
 using SalesSystem.Desktop.Services.Interfaces;
@@ -143,6 +144,9 @@ public partial class frmListInventoryAdjustments : Form
 
     private void _SetupGridColumns()
     {
+        // RULE-N22/N179 — الأعمدة معلنة أدناه؛ AutoGenerateColumns يمنع ظهور الأعمدة الداخلية
+        // (CreatedAtKey / Status) كأعمدة إضافية في الشبكة ويكون آمناً على إعادة التهيئة (F5).
+        dgvAdjustments.AutoGenerateColumns = false;
         dgvAdjustments.Columns.Clear();
 
         dgvAdjustments.Columns.Add(_MakeColumn("Id", "رقم التسوية", 5, 60));
@@ -184,7 +188,9 @@ public partial class frmListInventoryAdjustments : Form
                         a.StatusName ?? "",
                         a.Reason ?? "",
                         a.CreatedAt,
-                        clsFormat.DateToLong(a.CreatedAt),
+                        // مفتاح النطاق الزمني يُخزَّن بصيغة ثابتة قابلة للمقارنة النصية مع DateRangeText
+                        // (yyyy-MM-dd …) بدل نص العرض المحلي dd/MM/yyyy — وإلا أُقصيت كل النتائج.
+                        a.CreatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                         a.Status);
                 }
             }

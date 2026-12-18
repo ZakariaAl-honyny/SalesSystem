@@ -25,6 +25,8 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         dgvReport.DataSource = _bindingSource;
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -47,19 +49,27 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            // نهاية اليوم شاملة: ReportRepository.cs:295-296 يقارن CreatedAt (طابع زمني كامل) بـ to.Value.Date.AddDays(1).AddTicks(-1)، فتمرير .Date وحدها يُسقط حركات اليوم الأخير.
+            // نهاية اليوم شاملة: ReportRepository.GetWarehouseMovementsAsync يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير.
             var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetWarehouseMovementsAsync(null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();
                 _bindingSource.DataSource = list;
-                lblRecordsCount.Text = clsFormat.Number(list.Count);
+                UpdateSummary(list);
                 FormatGrid();
             }
             else { clsDialogs.Error(result.Error!); }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل حركات المستودع"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
         finally { ShowLoading(false); }
+    }
+
+    private void UpdateSummary(List<WarehouseMovementReportDto> list)
+    {
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
+        var totalChange = list.Sum(x => x.QuantityChange);
+        lblSummary.Text = $"عدد الحركات: {clsFormat.Number(list.Count)} | إجمالي التغيير: {clsFormat.Quantity(totalChange)}";
     }
 
     private void FormatGrid()

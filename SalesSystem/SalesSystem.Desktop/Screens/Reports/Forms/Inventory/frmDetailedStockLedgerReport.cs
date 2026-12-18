@@ -25,6 +25,8 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
         dgvReport.DataSource = _bindingSource;
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -47,7 +49,7 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            // نهاية اليوم شاملة: ReportRepository.cs:376-377 يقارن CreatedAt (طابع زمني كامل) بـ to.Value.Date.AddDays(1).AddTicks(-1)، فتمرير .Date وحدها يُسقط حركات اليوم الأخير.
+            // نهاية اليوم شاملة: ReportRepository.GetDetailedStockLedgerAsync يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير.
             var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetDetailedStockLedgerAsync(null, null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
             if (result.IsSuccess && result.Value != null)
             {
@@ -65,6 +67,9 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
     private void UpdateSummary(List<DetailedStockLedgerDto> list)
     {
         lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
+        var netChange = list.Sum(x => x.QuantityChange);
+        lblSummary.Text = $"عدد الحركات: {clsFormat.Number(list.Count)} | صافي التغيير: {clsFormat.Quantity(netChange)}";
     }
 
     private void FormatGrid()

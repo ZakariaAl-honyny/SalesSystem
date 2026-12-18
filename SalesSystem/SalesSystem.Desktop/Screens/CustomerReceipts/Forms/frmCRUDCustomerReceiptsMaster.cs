@@ -639,6 +639,9 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         dtpDate.Value = receipt.ReceiptDate.Date;
         _SelectCustomer(receipt.CustomerId);
         _SelectCashBox(receipt.CashBoxId);
+        // سقف الحقل من المصمّم لا يكفي لمبلغ محفوظ أكبر: نوسّعه قبل الإسناد بدل قصّه بصمت.
+        if (numAmount.Maximum < receipt.Amount)
+            numAmount.Maximum = receipt.Amount;
         numAmount.Value = NumericInputHelper.Clamp(numAmount, receipt.Amount);
         txtNotes.Text = receipt.Notes ?? string.Empty;
         lblPaymentMethodValue.Text = string.IsNullOrWhiteSpace(receipt.PaymentMethodName) ? "—" : receipt.PaymentMethodName;

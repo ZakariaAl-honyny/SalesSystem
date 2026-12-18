@@ -2,6 +2,7 @@ using ClosedXML.Excel;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Common.Helpers;
 using SalesSystem.DTO;
+using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.GlobalClasses;
@@ -42,6 +43,9 @@ public partial class frmImportProductsExcel : Form
     /// </summary>
     private bool _openingStockBlocked;
 
+    /// <summary>يمنع تكرار الاعتماد/اختيار الملف/توليد الباركود أثناء عملية جارية (RULE-N25).</summary>
+    private bool _isBusy;
+
     public frmImportProductsExcel(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -70,6 +74,9 @@ public partial class frmImportProductsExcel : Form
         // و**قبل** GreenThemeHelper.Apply في ApplyUiTheme أدناه.
         RequiredFieldHelper.Attach(this, errorProvider,
             new RequiredField(txtFilePath, "يجب اختيار ملف إكسل أولاً"));
+
+        // RULE-N25 — لا إغلاق للشاشة أثناء عملية استيراد جارية (الزر معطّل أيضاً).
+        FormClosing += frmImportProductsExcel_FormClosing;
 
         ApplyUiTheme(); // RULE-N50
     }
@@ -120,13 +127,13 @@ public partial class frmImportProductsExcel : Form
 
         dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "الحالة", DataPropertyName = "Status", Width = 120, ReadOnly = true });
         dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "RowNo", HeaderText = "الصف", DataPropertyName = "RowNo", Width = 60, ReadOnly = true });
-        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "اسم الصنف", DataPropertyName = "Name", Width = 200 });
-        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Barcode", HeaderText = "باركود الوحدة الأساسية", DataPropertyName = "Barcode", Width = 150 });
-        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Qty", HeaderText = "رصيد افتتاحي", DataPropertyName = "Qty", Width = 100 });
-        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Cost", HeaderText = "سعر التكلفة", DataPropertyName = "Cost", Width = 100 });
-        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "سعر البيع", DataPropertyName = "Price", Width = 100 });
-        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Unit", HeaderText = "الوحدة", DataPropertyName = "Unit", Width = 80 });
-        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Category", HeaderText = "التصنيف", DataPropertyName = "Category", Width = 140 });
+        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "اسم الصنف", DataPropertyName = "Name", Width = 200, ReadOnly = true });
+        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Barcode", HeaderText = "باركود الوحدة الأساسية", DataPropertyName = "Barcode", Width = 150, ReadOnly = true });
+        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Qty", HeaderText = "رصيد افتتاحي", DataPropertyName = "Qty", Width = 100, ReadOnly = true });
+        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Cost", HeaderText = "سعر التكلفة", DataPropertyName = "Cost", Width = 100, ReadOnly = true });
+        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Price", HeaderText = "سعر البيع", DataPropertyName = "Price", Width = 100, ReadOnly = true });
+        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Unit", HeaderText = "الوحدة", DataPropertyName = "Unit", Width = 80, ReadOnly = true });
+        dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Category", HeaderText = "التصنيف", DataPropertyName = "Category", Width = 140, ReadOnly = true });
         dgvPreview.Columns.Add(new DataGridViewTextBoxColumn { Name = "Message", HeaderText = "ملاحظات", DataPropertyName = "Message", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, ReadOnly = true });
 
         _dtPreview.Columns.Add("Status", typeof(string));
@@ -154,6 +161,8 @@ public partial class frmImportProductsExcel : Form
 
     private async void btnSelectFile_Click(object sender, EventArgs e)
     {
+        if (_isBusy) return;
+
         using var ofd = new OpenFileDialog { Filter = "Excel Files|*.xlsx", Title = "اختر ملف المنتجات" };
         if (ofd.ShowDialog() != DialogResult.OK) return;
 
@@ -168,7 +177,18 @@ public partial class frmImportProductsExcel : Form
             }
 
             txtFilePath.Text = ofd.SafeFileName;
-            _ProcessExcelFile(ofd.FileName);
+            if (!_ProcessExcelFile(ofd.FileName))
+            {
+                // فشل قراءة الملف (أو ملف فارغ): لا تُترك معاينة/مسار قديم ولا يُسمح بالاعتماد (stop flow).
+                txtFilePath.Clear();
+                _dtPreview.Clear();
+                _openingStockBlocked = false;
+                _ApplyGridColors();
+                _ApplyPreviewFilter();
+                btnSave.Enabled = false;
+                _SyncPrimaryAction();
+                return;
+            }
 
             // مسار «المعاينة»: حكم الباركود من البيت الواحد بعد قراءة الملف — الباركود ملكُ الوحدة الأساسية
             // لا الصنف، فيُسأل عنه كل صف قبل أن يظهر «مقبولاً».
@@ -214,7 +234,11 @@ public partial class frmImportProductsExcel : Form
         return true;
     }
 
-    private void _ProcessExcelFile(string filePath)
+    /// <summary>
+    /// يقرأ ملف Excel ويبني صفوف المعاينة ويتحقق منها. يُرجع <c>false</c> عند فشل القراءة
+    /// أو الملف الفارغ، فيُوقف المستدعي التدفّق ويمسح المسار/المعاينة ولا يُفعّل «اعتماد وحفظ».
+    /// </summary>
+    private bool _ProcessExcelFile(string filePath)
     {
         Cursor = Cursors.WaitCursor;
 
@@ -233,7 +257,7 @@ public partial class frmImportProductsExcel : Form
                 _ApplyPreviewFilter();
                 _UpdateOpeningStockBlock(announce: true);
                 clsDialogs.Warning("الملف فارغ — لا توجد صفوف لاستيرادها.", "لا بيانات");
-                return;
+                return false;
             }
 
             var rows = usedRange.RowsUsed().Skip(1); // skip header
@@ -241,7 +265,6 @@ public partial class frmImportProductsExcel : Form
             foreach (var row in rows)
             {
                 var name = row.Cell(1).GetString().Trim();
-                if (string.IsNullOrEmpty(name)) continue;
 
                 var qty = row.Cell(2).TryGetValue<decimal>(out var q) ? q : 0m;
                 var cost = row.Cell(3).TryGetValue<decimal>(out var c) ? c : 0m;
@@ -262,18 +285,21 @@ public partial class frmImportProductsExcel : Form
                 dr["Category"] = category;
                 _dtPreview.Rows.Add(dr);
 
-                // تحقق واحد لكل صف من نفس المكان (يُستهلك أيضاً عند التعديل اليدوي في المعاينة).
+                // تحقق واحد لكل صف من نفس المكان.
                 _ValidatePreviewRow(dr);
             }
 
             _ApplyGridColors();
             _ApplyPreviewFilter(); // يُحدّث الإجماليات وحالة «لا توجد بيانات»
             _UpdateOpeningStockBlock(announce: true);
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "خطأ في قراءة ملف Excel");
+            _dtPreview.Clear();   // لا تُترك صفوف قديمة من ملف سابق
             clsDialogs.Error("تعذر قراءة الملف. تأكد من أن الملف غير مفتوح في تطبيق آخر.");
+            return false;
         }
         finally
         {
@@ -281,7 +307,7 @@ public partial class frmImportProductsExcel : Form
         }
     }
 
-    // ── تحقق صف المعاينة (بيت واحد يُستهلك عند القراءة والتعديل اليدوي) ─────────
+    // ── تحقق صف المعاينة (بيت واحد يُستهلك عند القراءة) ──────────────────────────
 
     /// <summary>
     /// يضع حالة الصف وسببه: يتحقق من الاسم والباركود المكرر داخل الملف والرصيد الافتتاحي والأسعار والتصنيف والوحدة.
@@ -293,8 +319,7 @@ public partial class frmImportProductsExcel : Form
     /// </para>
     /// </summary>
     /// <param name="dr">صف المعاينة.</param>
-    /// <param name="manualEdit">عند التعديل اليدوي في الشبكة تبقى عبارة «تم التعديل يدوياً» عند القبول.</param>
-    private void _ValidatePreviewRow(DataRow dr, bool manualEdit = false)
+    private void _ValidatePreviewRow(DataRow dr)
     {
         int rowNo = dr["RowNo"] == DBNull.Value ? 0 : Convert.ToInt32(dr["RowNo"]);
         string rowPrefix = rowNo > 0 ? $"الصف {rowNo}: " : string.Empty;
@@ -308,7 +333,7 @@ public partial class frmImportProductsExcel : Form
         decimal price = dr["Price"] == DBNull.Value ? 0m : Convert.ToDecimal(dr["Price"]);
 
         string status = "مقبول";
-        string message = manualEdit ? "تم التعديل يدوياً" : string.Empty;
+        string message = string.Empty;
 
         if (string.IsNullOrEmpty(name))
         {
@@ -360,10 +385,14 @@ public partial class frmImportProductsExcel : Form
     /// الحكم الوحيد على باركود الصف: الباركود لم يعد على الصنف بل على وحدته
     /// (<c>ProductUnits.Barcode</c> — الفهرس الفريد <c>IX_ProductUnits_Barcode</c>)، فتُسأل خدمة الأصناف
     /// عبر <see cref="IProductDesktopService.ResolveBarcodeAsync"/>: النجاح يعني أن **وحدة ما** تملكه
-    /// (أساسية أو مشتقة) فيُرفض الصف، والفشل («الباركود غير موجود») يعني أنه حرّ فيمضي.
+    /// (أساسية أو مشتقة) فيُرفض الصف، وفشلٌ رمزه <see cref="ErrorCodes.NotFound"/> وحده يعني أنه حرّ فيمضي.
+    /// أي فشل آخر عطلُ خدمة لا حرّية باركود: الصف يُرفض ولا يُرسَل (وإلا أُنشئ صنف ثم فشلت وحدته فبقي صنفاً بلا وحدة).
     /// </summary>
     /// <param name="barcode">الباركود المكتوب في الملف (قد يكون فارغاً).</param>
-    /// <returns><c>null</c> إذا كان الباركود حرّاً أو فارغاً، أو رسالة الرفض العربية إذا كان مملوكاً.</returns>
+    /// <returns>
+    /// <c>null</c> إذا كان الباركود حرّاً (<see cref="ErrorCodes.NotFound"/>) أو فارغاً،
+    /// أو رسالة الرفض العربية إذا كان مملوكاً لوحدة أخرى أو تعذر التحقق منه (عطل خدمة).
+    /// </returns>
     private async Task<string?> _BarcodeRefusalAsync(string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode)) return null;
@@ -371,8 +400,18 @@ public partial class frmImportProductsExcel : Form
         var resolved = await _serviceProvider.GetRequiredService<IProductDesktopService>()
             .ResolveBarcodeAsync(barcode.Trim());
 
-        // فشل الحل = «الباركود غير موجود» ⇒ حرّ. الحارس النهائي يبقى فهرس الوحدة الفريد عند الإضافة.
-        if (!resolved.IsSuccess) return null;
+        if (!resolved.IsSuccess)
+        {
+            // «الباركود غير موجود» هو الإشارة الوحيدة إلى أن الكود حرّ (ProductUnitService.ResolveBarcodeAsync).
+            // أي رمز آخر (INVALID_OPERATION… إلخ) = عطل خدمة: لا يجوز تفسيره بحرّية الباركود.
+            if (resolved.ErrorCode == ErrorCodes.NotFound) return null;
+
+            string fault = string.IsNullOrWhiteSpace(resolved.Error)
+                ? "تعذر التحقق من الباركود (عطل غير معروف في خدمة الأصناف)"
+                : resolved.Error;
+
+            return $"تعذر التحقق من باركود الوحدة الأساسية «{barcode.Trim()}»: {fault} — لم يُعتمد الصف، أعد المحاولة";
+        }
 
         string owner = resolved.Value?.ProductName ?? "صنف مسجّل";
 
@@ -501,6 +540,8 @@ public partial class frmImportProductsExcel : Form
     /// </summary>
     private async void btnGenerateBarcodes_Click(object sender, EventArgs e)
     {
+        if (_isBusy) return;
+
         Cursor = Cursors.WaitCursor;
         btnGenerateBarcodes.Enabled = false;
 
@@ -563,6 +604,8 @@ public partial class frmImportProductsExcel : Form
 
     private async void btnSave_Click(object sender, EventArgs e)
     {
+        if (_isBusy) return;
+
         // RULE-N180…N183 — المتطلب الوحيد في الشاشة: ملف مختار. لا اعتماد بلا ملف،
         // والحكم في البيت الواحد RequiredFieldHelper (أيقونة ✗ + ومضة رفض + التركيز على أول ناقص).
         if (!RequiredFieldHelper.Validate(this))
@@ -579,7 +622,11 @@ public partial class frmImportProductsExcel : Form
         }
 
         Cursor = Cursors.WaitCursor;
+        _isBusy = true;
         btnSave.Enabled = false;
+        btnSelectFile.Enabled = false;
+        btnClose.Enabled = false;
+        btnGenerateBarcodes.Enabled = false;
 
         try
         {
@@ -693,7 +740,7 @@ public partial class frmImportProductsExcel : Form
             if (skippedCount > 0)
                 message.AppendLine($"{skippedCount} صفاً لم يُرسل لأنه غير صالح (سبب الرفض في عمود «ملاحظات»).");
 
-            if (successCount > 0)
+            if (successCount > 0 || incompleteCount > 0)
                 clsDialogs.Info(message.ToString().TrimEnd(), "نتيجة الاستيراد");
             else
                 clsDialogs.Warning(message.ToString().TrimEnd(), "تعذر الاستيراد");
@@ -701,7 +748,8 @@ public partial class frmImportProductsExcel : Form
             _ApplyGridColors();
             _ApplyPreviewFilter();
 
-            if (successCount > 0)
+            // أي إنشاء فعلي (كامل أو ناقص) يغيّر قائمة الأصناف ⇒ يُبلَّغ عبر ناقل الأحداث.
+            if (successCount > 0 || incompleteCount > 0)
             {
                 var eventBus = _serviceProvider.GetRequiredService<IEventBus>();
                 eventBus.Publish(new ProductChangedMessage(0));
@@ -718,9 +766,19 @@ public partial class frmImportProductsExcel : Form
         finally
         {
             // الزر يبقى معطّلاً إن كان الملف يحمل رصيداً افتتاحياً (الاستيراد موقوف).
+            _isBusy = false;
             btnSave.Enabled = !_openingStockBlocked;
+            btnSelectFile.Enabled = true;
+            btnClose.Enabled = true;
+            btnGenerateBarcodes.Enabled = true;
             Cursor = Cursors.Default;
         }
+    }
+
+    /// <summary>RULE-N25 — لا إغلاق للشاشة أثناء اعتماد/استيراد جارٍ.</summary>
+    private void frmImportProductsExcel_FormClosing(object? sender, FormClosingEventArgs e)
+    {
+        if (_isBusy) e.Cancel = true;
     }
 
     /// <summary>
@@ -770,27 +828,6 @@ public partial class frmImportProductsExcel : Form
         {
             Cursor = Cursors.Default;
         }
-    }
-
-    /// <summary>تحقق سريع عند تحرير صف في المعاينة (شبكة العرض مقروءة، والمعالج يبقى تحوطاً).</summary>
-    private void dgvPreview_CellValueChanged(object sender, DataGridViewCellEventArgs e)
-    {
-        if (e.RowIndex < 0) return;
-
-        var row = dgvPreview.Rows[e.RowIndex];
-        if (row.DataBoundItem is not DataRowView view) return;
-
-        var dr = view.Row;
-
-        // التحقق من البيت الواحد: لا تُقبل خلية معدّلة يدوياً إن كان الصف مرفوضاً لسبب آخر
-        // (تصنيف/وحدة/رصيد افتتاحي/سعر سالب) — نفس قواعد قراءة الملف.
-        // أما الباركود فحكمه غير المتزامن في _ValidateBarcodesAsync ويُعاد على كل صفوف المعاينة
-        // عند الاعتماد، فالصف لا يُرسَل بباركود مملوك لوحدة أخرى.
-        _ValidatePreviewRow(dr, manualEdit: true);
-
-        _ApplyGridColors();
-        _ApplyPreviewFilter();
-        _UpdateOpeningStockBlock();
     }
 
     private void btnClose_Click(object sender, EventArgs e)

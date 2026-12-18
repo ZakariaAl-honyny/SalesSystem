@@ -77,7 +77,9 @@ public partial class frmInventoryBarcode : Form
         // ترتيب الاستدعاء إلزامي: **بعد** WireFocusHighlight و**قبل** GreenThemeHelper.Apply (RULE-N183).
         RequiredFieldHelper.Attach(this, errorProvider,
             new(cmbProduct, "يرجى اختيار الصنف أولاً", () => _products.Count > 0),
-            new(txtBarcode, "أدخل أو امسح الباركود أولاً"));
+            // الشرط: لا يُطلب نص الباركود ما دامت حالة الملصق تحمل باركوداً صالحاً (_labelBarcode من
+            // مسح ناجح أو اختيار صنف) — حقل txtBarcode يُفرَّغ بعد كل مسح ناجح فلا يمنع ذلك الطباعة.
+            new(txtBarcode, "أدخل أو امسح الباركود أولاً", () => string.IsNullOrWhiteSpace(_labelBarcode)));
 
         // RULE-N147 — Enter يُبرز زر الإجراء الحالي (زر إجراء واحد في الشاشة: «طباعة الملصقات»).
         AcceptButton = _PrimaryActionButton();

@@ -93,7 +93,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            // نهاية اليوم شاملة: ReportRepository.cs:196 يقارن CreatedAt (طابع زمني كامل) بـ to.Value.Date.AddDays(1).AddTicks(-1)، فتمرير .Date وحدها يُسقط حركات اليوم الأخير (MockReportDesktopService.cs:259-260 يقارن بالتاريخ فقط فلا يتأثر).
+            // نهاية اليوم شاملة: ReportRepository.GetProductMovementsReportAsync يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير (المحاكاة تقارن التاريخ <= to.Date فلا تتأثر).
             var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetMovementsAsync(productId, null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess)
             {
@@ -186,6 +186,10 @@ public partial class frmProductMovementReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
+        // «قبل» عمود محسوب يدوياً بلا DataPropertyName — لا يُسمح بفرزه من رأس العمود
+        // (فرزه كان يزيح صفوفه عن ترتيب المصدر فيقرأ التصدير قيمة سطر آخر).
+        colBefore.SortMode = DataGridViewColumnSortMode.NotSortable;
+
         // كميات: التغير · «قبل» (غير مرتبط بالبيانات، يملؤه LoadReportAsync) · بعد
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "colQtyChange", "colBefore", "colAfter");
 
@@ -195,7 +199,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
 
     private async Task ExportToExcelAsync()
     {
-        if (_bindingSource.DataSource is not List<ProductMovementReportDto> data || data.Count == 0)
+        if (dgvReport.Rows.Count == 0)
         {
             clsDialogs.Warning("لا توجد بيانات للتصدير");
             return;
@@ -203,9 +207,11 @@ public partial class frmProductMovementReport : Form, IExportableReport
 
         try
         {
-            // عمود «قبل» غير مرتبط بالبيانات — يُملأ كقيمة رقمية قبل التصدير حتى لا يخرج فارغاً
-            for (int i = 0; i < data.Count && i < dgvReport.Rows.Count; i++)
-                dgvReport.Rows[i].Cells["colBefore"].Value = data[i].QuantityAfter - data[i].QuantityChange;
+            // عمود «قبل» غير مرتبط بالبيانات — يُملأ من DataBoundItem لكل صف (لا بفهرس data)
+            // حتى تبقى القيمة صحيحة حتى لو غُيّر ترتيب عرض الشبكة.
+            for (int i = 0; i < dgvReport.Rows.Count; i++)
+                if (dgvReport.Rows[i].DataBoundItem is ProductMovementReportDto item)
+                    dgvReport.Rows[i].Cells["colBefore"].Value = item.QuantityAfter - item.QuantityChange;
 
             var dialog = new SaveFileDialog
             {

@@ -9,11 +9,35 @@ public class InvoiceLineItem : INotifyPropertyChanged
     private int _productId;
     public int ProductId { get => _productId; set { _productId = value; OnPropertyChanged(nameof(ProductId)); } }
 
-    public string? ProductCode { get; set; }
-    public string? ProductName { get; set; }
+    private string? _productCode;
+    public string? ProductCode
+    {
+        get => _productCode;
+        set { _productCode = value; OnPropertyChanged(nameof(ProductCode)); }
+    }
+
+    private string? _productName;
+    public string? ProductName
+    {
+        get => _productName;
+        set { _productName = value; OnPropertyChanged(nameof(ProductName)); }
+    }
+
     public string? Barcode { get; set; }
-    public string? UnitName { get; set; }
-    public int ProductUnitId { get; set; }
+
+    private string? _unitName;
+    public string? UnitName
+    {
+        get => _unitName;
+        set { _unitName = value; OnPropertyChanged(nameof(UnitName)); }
+    }
+
+    private int _productUnitId;
+    public int ProductUnitId
+    {
+        get => _productUnitId;
+        set { _productUnitId = value; OnPropertyChanged(nameof(ProductUnitId)); }
+    }
 
     /// <summary>
     /// معامل التحويل إلى الوحدة الأساسية (1 للوحدة الأساسية، 12 لكرتونة من 12 حبة...).
@@ -52,7 +76,12 @@ public class InvoiceLineItem : INotifyPropertyChanged
     /// <summary>
     /// تاريخ انتهاء صلاحية السطر — null يعني "بدون تاريخ انتهاء".
     /// </summary>
-    public DateTime? ExpiryDate { get; set; }
+    private DateTime? _expiryDate;
+    public DateTime? ExpiryDate
+    {
+        get => _expiryDate;
+        set { _expiryDate = value; OnPropertyChanged(nameof(ExpiryDate)); }
+    }
 
     /// <summary>
     /// إجمالي السطر — نفس صيغة الكيان/الخادم: (الكمية × سعر الوحدة) - خصم السطر.

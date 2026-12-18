@@ -11,6 +11,14 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </summary>
 public class MockUserDesktopService : IUserDesktopService
 {
+    // TASK-007 — الختم يأتي من المستخدم الفعّال في الجلسة، تماماً كما يفعل SalesDbContext.
+    private readonly SalesSystem.Common.ICurrentUserProvider _currentUser;
+
+    public MockUserDesktopService(SalesSystem.Common.ICurrentUserProvider currentUser)
+    {
+        _currentUser = currentUser;
+    }
+
     public Task<Result<IReadOnlyList<UserDto>>> GetAllAsync(CancellationToken ct = default)
     {
         return Task.FromResult(Result<IReadOnlyList<UserDto>>.Success(
@@ -49,7 +57,8 @@ public class MockUserDesktopService : IUserDesktopService
                 IsActive: true,
                 LastLoginAt: null,
                 LoginAttempts: 0,
-                DefaultCashBoxId: request.DefaultCashBoxId);
+                DefaultCashBoxId: request.DefaultCashBoxId,
+                CreatedByUserName: _currentUser.UserName);
 
             MockSecurityData.Users.Add(user);
 
@@ -77,7 +86,8 @@ public class MockUserDesktopService : IUserDesktopService
             var updated = existing with
             {
                 IsLocked = request.IsLocked ?? existing.IsLocked,
-                IsActive = request.IsActive ?? existing.IsActive
+                IsActive = request.IsActive ?? existing.IsActive,
+                UpdatedByUserName = _currentUser.UserName
             };
 
             MockSecurityData.ReplaceUser(existing, updated);
@@ -109,9 +119,7 @@ public class MockUserDesktopService : IUserDesktopService
 
             MockSecurityData.ReplaceUser(existing, existing with { IsActive = false });
 
-            // الحساب المعطّل لا يحتفظ بكلمة مرور: يُزال سطره من المخزن التجريبي.
-            MockSecurityData.RemovePassword(existing.Id);
-
+            // التعطيل (SoftDelete) لا يمسّ كلمة المرور المخزَّنة — نفس سلوك UserService.DeleteAsync.
             return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
@@ -129,7 +137,10 @@ public class MockUserDesktopService : IUserDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure("المستخدم غير موجود"));
 
-            MockSecurityData.ReplaceUser(existing, existing with { IsActive = true });
+            // إعادة التنشيط تُرجع الحساب نشطاً وتفتح القفل وتصفّر محاولات الدخول مع إبقاء كلمة المرور
+            // — نفس UserService.ReactivateAsync (Restore + Unlock).
+            MockSecurityData.ReplaceUser(existing,
+                existing with { IsActive = true, IsLocked = false, LoginAttempts = 0 });
 
             return Task.FromResult(Result.Success());
         }

@@ -8,7 +8,7 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface ICashBoxDesktopService
 {
-    Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(CancellationToken ct = default);
+    Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default);
     Task<Result<CashBoxDto>> GetByIdAsync(int id, CancellationToken ct = default);
     Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest request, CancellationToken ct = default);
     Task<Result<CashBoxDto>> UpdateAsync(int id, UpdateCashBoxRequest request, CancellationToken ct = default);

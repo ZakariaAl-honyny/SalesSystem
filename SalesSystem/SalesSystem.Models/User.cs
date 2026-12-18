@@ -198,12 +198,13 @@ public class User : ActivatableEntity
     }
 
     /// <summary>
-    /// Restores a soft-deleted user.
+    /// Restores a soft-deleted user and resets login attempts.
     /// </summary>
     public override void Restore()
     {
         IsActive = true;
         IsLocked = false;
+        LoginAttempts = 0;
         base.Restore();
     }
 

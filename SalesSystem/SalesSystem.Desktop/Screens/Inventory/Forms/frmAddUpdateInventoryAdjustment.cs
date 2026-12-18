@@ -227,6 +227,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     {
         _CreateLinesTable();
 
+        // RULE-N22/N179 — الأعمدة معلنة أدناه؛ AutoGenerateColumns يمنع ظهور LineId/ProductUnitId الداخليين.
+        dgvLines.AutoGenerateColumns = false;
         dgvLines.Columns.Clear();
 
         dgvLines.Columns.Add(_MakeColumn("ProductUnitName", "المنتج/الوحدة", 25, 200));

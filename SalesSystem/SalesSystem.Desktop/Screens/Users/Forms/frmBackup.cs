@@ -222,11 +222,11 @@ public partial class frmBackup : Form
         foreach (var rangeButton in new[] { btnRangeToday, btnRangeMonth, btnRange30 })
         {
             rangeButton.BackColor = GreenThemeHelper.ActionInfoBackground;
-            rangeButton.ForeColor = Color.White;
+            rangeButton.ForeColor = GreenThemeHelper.HeaderForeground;
         }
 
         btnClearFilters.BackColor = GreenThemeHelper.ActionNeutralBackground; // RULE-N148
-        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.ForeColor = GreenThemeHelper.HeaderForeground;
 
         GreenThemeHelper.ApplyHeader(lblMode);
         lblSubtitle.BackColor = GreenThemeHelper.HeaderBackground;

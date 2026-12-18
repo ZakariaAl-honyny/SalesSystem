@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
@@ -140,6 +141,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
 
         private void _SetupGridColumns()
         {
+            // الأعمدة معلنة أدناه + MovementDateKey عمود مفتاح داخلي للتصفية الزمنية (لا يُعرض) —
+            // AutoGenerateColumns يمنع ظهوره كعمود إضافي في الشبكة.
+            dgvMovements.AutoGenerateColumns = false;
             dgvMovements.Columns.Clear();
 
             var columns = new[]
@@ -184,6 +188,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         {
             _movementsTable = new DataTable();
             _movementsTable.Columns.Add("MovementDate", typeof(DateTime));
+            // مفتاح النطاق الزمني بصيغة ثابتة قابلة للمقارنة النصية مع DateRangeText
+            // (yyyy-MM-dd …) — المقارنة على DateTime مع #yyyy-MM-dd# تستبعد حركات اليوم الأخير بعد منتصف الليل.
+            _movementsTable.Columns.Add("MovementDateKey", typeof(string));
             _movementsTable.Columns.Add("WarehouseName", typeof(string));
             _movementsTable.Columns.Add("MovementType", typeof(string));
             _movementsTable.Columns.Add("QuantityChange", typeof(decimal));
@@ -198,6 +205,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
                 {
                     _movementsTable.Rows.Add(
                         m.Date,
+                        m.Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                         m.WarehouseName ?? string.Empty,
                         m.MovementType ?? string.Empty,
                         m.QuantityChange,
@@ -309,8 +317,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             else if (cbStatus.SelectedIndex == 2)
                 parts.Add("QuantityChange < 0");
 
-            // 3) النطاق الزمني — النطاق المعكوس يُبادَل طرفاه بدل إسقاط النتائج.
-            parts.Add(RowFilterHelper.DateRange("MovementDate", dtpFrom.Value, dtpTo.Value));
+            // 3) النطاق الزمني — على مفتاح التاريخ النصي الثابت (يشمل كل ساعات اليوم الأخير)؛
+            //    النطاق المعكوس يُبادَل طرفاه بدل إسقاط النتائج.
+            parts.Add(RowFilterHelper.DateRangeText("MovementDateKey", dtpFrom.Value, dtpTo.Value, exclusiveEnd: true));
 
             // 4) الحركات التي انتهى الرصيد بعدها إلى صفر أو أقل.
             if (chkOnlyOutOfStock.Checked)

@@ -28,6 +28,8 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
         InitializeComponent();
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -68,7 +70,8 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
 
     private void UpdateSummary(List<SalesByCustomerDto> list)
     {
-        if (list.Count == 0) { lblRecordsCount.Text = "لا توجد بيانات"; return; }
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
 
         // عقد البيانات SalesByCustomerDto لا يحمل حقل ربح لكل عميل، فالمعروض هو
         // «المستحق» (DueAmount) منقولاً بصدق — لا ربحاً محسوباً بمعادلة محلية
@@ -76,12 +79,20 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
         var sales = list.Sum(x => x.TotalAmount);
         var due = list.Sum(x => x.DueAmount);
         // RULE-N179 — كل مبلغ من البيت الواحد clsFormat
-        lblRecordsCount.Text = $"إجمالي المبيعات: {clsFormat.Money(sales)} | المستحق: {clsFormat.Money(due)}";
+        lblSummary.Text = $"إجمالي المبيعات: {clsFormat.Money(sales)} | المستحق: {clsFormat.Money(due)}";
     }
 
     private void FormatGrid()
     {
         if (dgvReport.Columns.Count == 0) return;
+
+        // المعرّفات التقنية لا تُعرض في تقرير عربي (RULE-N28) — نفس نمط frmPurchasesByProductReport.
+        var hides = new[] { "CustomerId" };
+        foreach (var h in hides)
+        {
+            if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
+        }
+
         SetHeader("CustomerName", "العميل"); SetHeader("TotalAmount", "المبيعات"); SetHeader("PaidAmount", "المدفوع");
         SetHeader("DueAmount", "المستحق"); SetHeader("InvoiceCount", "عدد الفواتير");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalAmount", "PaidAmount", "DueAmount");

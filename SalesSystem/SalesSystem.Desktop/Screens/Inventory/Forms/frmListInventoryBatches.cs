@@ -20,6 +20,9 @@ public partial class frmListInventoryBatches : Form
     /// <summary>لون تظليل الحقل النشط (RULE-N46).</summary>
     private static Color FocusColor => ThemePalette.DefaultFor(ThemePalette.SelectionRowColor);
 
+    /// <summary>خط حالة الصلاحية في الشبكة — ثابت (لا يُنشأ Font لكل خلية؛ نفس نمط frmInventoryFifo).</summary>
+    private static readonly Font BoldGridFont = new("Tahoma", 10F, FontStyle.Bold);
+
     /// <summary>عدد الأيام التي تُعدّ الدفعة بعده «قاربت الانتهاء».</summary>
     private const int ExpiryAlertDays = 30;
 
@@ -42,6 +45,9 @@ public partial class frmListInventoryBatches : Form
 
     /// <summary>يمنع تحميلين متزامنين (تغيير المنتج أثناء التحميل).</summary>
     private bool _isLoading;
+
+    /// <summary>تغيّر اختيار أثناء تحميل جارٍ ⇒ يُعاد التحميل فور انتهائه بدل إسقاط الاختيار صامتاً.</summary>
+    private bool _pendingReload;
 
     /// <summary>
     /// نطاق تاريخ الانتهاء لا يُطبَّق إلا بعد أن يلمسه المستخدم؛
@@ -257,7 +263,10 @@ public partial class frmListInventoryBatches : Form
     private async Task _RefreshListAsync()
     {
         if (_isLoading)
+        {
+            _pendingReload = true;
             return;
+        }
 
         _isLoading = true;
         Cursor = dgvBatches.Cursor = Cursors.WaitCursor;
@@ -328,6 +337,12 @@ public partial class frmListInventoryBatches : Form
             _isLoading = false;
             if (!IsDisposed)
                 Cursor = dgvBatches.Cursor = Cursors.Default;
+
+            if (_pendingReload && !IsDisposed)
+            {
+                _pendingReload = false;
+                _ = _RefreshListAsync();
+            }
         }
     }
 
@@ -614,7 +629,7 @@ public partial class frmListInventoryBatches : Form
             e.CellStyle.ForeColor = _IsExpired(expiry)
                 ? GreenThemeHelper.StatusDanger
                 : GreenThemeHelper.TextStrong;
-            e.CellStyle.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            e.CellStyle.Font = BoldGridFont;
         }
     }
 

@@ -24,6 +24,9 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
     // يمنع إعادة التحميل أثناء تعبئة قائمة العملاء (SelectedIndexChanged الناتج عن التعبئة).
     private bool _suppressCustomerReload;
 
+    // رقم جيل التحميل: يمنع نتائج نداء قديم من الكتابة فوق أحدث اختيار أو إخفاء مؤشر التحميل (RULE-N25).
+    private int _loadGeneration;
+
     public frmCustomerBalanceReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -101,11 +104,16 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
 
     private async Task LoadReportAsync()
     {
+        int generation = ++_loadGeneration;
+
         try
         {
             ShowLoading(true);
             int? customerId = GetSelectedCustomerId();
             var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetCustomerBalancesAsync(customerId);
+
+            // اختيار أحدث سبق هذا النداء ⇒ تُهمل النتيجة القديمة ولا تمسّ الشبكة (RULE-N25).
+            if (generation != _loadGeneration) return;
 
             if (result.IsSuccess)
             {
@@ -121,12 +129,15 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
         }
         catch (Exception ex)
         {
+            if (generation != _loadGeneration) return;
+
             Log.Error(ex, "حدث خطأ في تحميل تقرير أرصدة العملاء");
             clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير. تم تسجيل التفاصيل للدعم الفني.");
         }
         finally
         {
-            ShowLoading(false);
+            // مؤشر التحميل يملكه أحدث نداء وحده؛ النداء الأقدم لا يخفيه قبل اكتمال الأحدث.
+            if (generation == _loadGeneration) ShowLoading(false);
         }
     }
 

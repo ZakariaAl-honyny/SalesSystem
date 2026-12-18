@@ -153,6 +153,9 @@ public partial class frmOpeningStock : Form
         // RULE-N134/N179 — تنسيق الأعمدة وقت التشغيل من البيت الواحد (يتبع إعدادات التنسيق الحيّة).
         GridFormatHelper.ApplyColumn(dgvLines, "colQuantity", GridFormatKind.Quantity);
         GridFormatHelper.ApplyColumn(dgvLines, "colBaseQuantity", GridFormatKind.Quantity);
+        GridFormatHelper.ApplyColumn(dgvLines, "colExpiry", GridFormatKind.DateDayMonthYear);
+        if (dgvLines.Columns["colExpiry"] is { } expiryColumn)
+            expiryColumn.DefaultCellStyle.NullValue = "—";
         GridFormatHelper.ApplyColumns(dgvLines, GridFormatKind.Money, "colUnitCost", "colTotalCost");
 
         GreenThemeHelper.Apply(this); // ← الأخير دائماً (RULE-N50)
@@ -237,8 +240,35 @@ public partial class frmOpeningStock : Form
         _dtLines.Columns.Add("UnitCost", typeof(decimal));
         _dtLines.Columns.Add("TotalCost", typeof(decimal));
 
+        // RULE-N134/N179 — الأعمدة معلنة صراحةً (AutoGenerateColumns = false) بأسماء تطابق ما ينسّقه
+        // ApplyUiTheme عبر GridFormatHelper؛ والأعمدة الداخلية (ProductId/ProductUnitId/Factor) بلا عمود فلا تظهر.
+        dgvLines.AutoGenerateColumns = false;
+        dgvLines.Columns.Clear();
+        dgvLines.Columns.Add(_MakeLineColumn("colRowNum", "RowNum", "م", 4, 45));
+        dgvLines.Columns.Add(_MakeLineColumn("colBarcode", "Barcode", "الباركود", 12, 110));
+        dgvLines.Columns.Add(_MakeLineColumn("colProductName", "ProductName", "الصنف", 22, 180));
+        dgvLines.Columns.Add(_MakeLineColumn("colUnit", "UnitName", "الوحدة", 8, 90));
+        dgvLines.Columns.Add(_MakeLineColumn("colQuantity", "Quantity", "الكمية", 8, 80));
+        dgvLines.Columns.Add(_MakeLineColumn("colBaseQuantity", "BaseQuantity", "الكمية الأساسية", 10, 95));
+        dgvLines.Columns.Add(_MakeLineColumn("colExpiry", "ExpiryDate", "الانتهاء", 10, 95));
+        dgvLines.Columns.Add(_MakeLineColumn("colUnitCost", "UnitCost", "تكلفة الوحدة", 9, 95));
+        dgvLines.Columns.Add(_MakeLineColumn("colTotalCost", "TotalCost", "الإجمالي", 10, 100));
+
         dgvLines.DataSource = new DataView(_dtLines);
     }
+
+    /// <summary>عمود قراءة فقط للشبكة: اسم العمود + الخاصية المنطقية + العنوان العربي.</summary>
+    private static DataGridViewTextBoxColumn _MakeLineColumn(
+        string name, string propertyName, string header, int fill, int min)
+        => new()
+        {
+            Name = name,
+            HeaderText = header,
+            DataPropertyName = propertyName,
+            MinimumWidth = min,
+            FillWeight = fill,
+            ReadOnly = true,
+        };
 
     /// <summary>
     /// إعادة حساب الأسطر (الترقيم + الكمية بالوحدة الأساسية + إجمالي السطر) وشريط الإجماليات وشريط الوضع.
@@ -583,10 +613,15 @@ public partial class frmOpeningStock : Form
         if (_productTracksExpiryCache.TryGetValue(productId, out bool cached)) return cached;
 
         var result = await ProductApi.GetByIdAsync(productId);
-        bool tracksExpiry = result.IsSuccess && result.Value?.TrackExpiry == true;
+        if (!result.IsSuccess || result.Value is null)
+        {
+            // فشل القراءة لا يُكاش: كاش «لا ينتهي» خاطئ يُسقط إلزام تاريخ الانتهاء طوال الجلسة (RULE-N217).
+            Log.Warning("تعذر قراءة بيانات الصنف {ProductId} لتحديد إلزام تاريخ الانتهاء: {Error}", productId, result.Error);
+            return false;
+        }
 
-        _productTracksExpiryCache[productId] = tracksExpiry;
-        return tracksExpiry;
+        _productTracksExpiryCache[productId] = result.Value.TrackExpiry;
+        return result.Value.TrackExpiry;
     }
 
     /// <summary>
@@ -1114,6 +1149,9 @@ public partial class frmOpeningStock : Form
         _UpdateButtonsState();
         Cursor = Cursors.WaitCursor;
 
+        // معرّف المسودة المُنشأة في هذه المحاولة — يُلغى بصمت عند أي فشل لاحق (لا مسودات معلّقة على إعادة المحاولة).
+        int? createdAdjustmentId = null;
+
         try
         {
             // نوع القراءة فقط (WarehouseDto.Id = short) — حكم «فارغ» يملكه RequiredFieldHelper وحده (RULE-N172).
@@ -1131,6 +1169,7 @@ public partial class frmOpeningStock : Form
             }
 
             int adjustmentId = createResult.Value.Id;
+            createdAdjustmentId = adjustmentId;
             int successCount = 0;
             int failedCount = 0;
 
@@ -1164,13 +1203,15 @@ public partial class frmOpeningStock : Form
 
             if (successCount == 0)
             {
+                await _CancelDraftQuietlyAsync(adjustmentId);
                 clsDialogs.Error("فشل إضافة جميع المنتجات. تحقق من البيانات.");
                 return;
             }
 
             if (failedCount > 0)
             {
-                // لا ترحيل بمستند ناقص: تبقى التسوية مسودة ويُبلَّغ المستخدم بالعدد الحقيقي.
+                // لا ترحيل بمستند ناقص: تُلغى المسودة الفارغة/الناقصة ويُبلَّغ المستخدم بالعدد الحقيقي.
+                await _CancelDraftQuietlyAsync(adjustmentId);
                 clsDialogs.Error(
                     $"تعذر إضافة {clsFormat.Number(failedCount)} من {clsFormat.Number(lineCount)} صنفاً، ولم يُرحَّل المستند. راجع بيانات الأصناف المتعذرة وأعد المحاولة.");
                 return;
@@ -1179,9 +1220,12 @@ public partial class frmOpeningStock : Form
             var postResult = await AdjustmentApi.PostAsync(adjustmentId);
             if (!postResult.IsSuccess)
             {
+                await _CancelDraftQuietlyAsync(adjustmentId);
                 clsDialogs.Error(postResult.Error ?? "حدث خطأ أثناء ترحيل التسوية.");
                 return;
             }
+
+            createdAdjustmentId = null;   // رُحِّل المستند فعلاً — لا إلغاء بعده
 
             string documentNo = string.IsNullOrWhiteSpace(postResult.Value?.AdjustmentNo)
                 ? string.Empty
@@ -1196,6 +1240,13 @@ public partial class frmOpeningStock : Form
         catch (Exception ex)
         {
             Log.Error(ex, "حدث خطأ أثناء حفظ الكميات الافتتاحية");
+
+            if (createdAdjustmentId is int orphanId)
+            {
+                createdAdjustmentId = null;
+                await _CancelDraftQuietlyAsync(orphanId);
+            }
+
             clsDialogs.Error("حدث خطأ أثناء الحفظ. تم تسجيل التفاصيل.");
         }
         finally
@@ -1203,6 +1254,25 @@ public partial class frmOpeningStock : Form
             Cursor = Cursors.Default;
             _isSaving = false;
             _UpdateButtonsState();
+        }
+    }
+
+    /// <summary>
+    /// إلغاء مسودة أُنشئت في محاولة ترحيل فاشلة — بلا رسالة ولا إسقاط للشاشة
+    /// (نفس نمط <c>frmAddUpdateInventoryAdjustment._CancelDraftQuietlyAsync</c>) فلا تبقى مسودة يتيمة عند إعادة المحاولة.
+    /// </summary>
+    private async Task _CancelDraftQuietlyAsync(int adjustmentId)
+    {
+        try
+        {
+            var result = await AdjustmentApi.CancelAsync(adjustmentId);
+
+            if (!result.IsSuccess)
+                Log.Warning("تعذر إلغاء مسودة تسوية رقم {AdjustmentId}: {Error}", adjustmentId, result.Error);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر إلغاء مسودة تسوية رقم {AdjustmentId}", adjustmentId);
         }
     }
 }

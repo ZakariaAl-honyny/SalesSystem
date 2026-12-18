@@ -203,6 +203,8 @@ public partial class frmCRUDCustomerMaster : Form
         table.Columns.Add("CreditLimit", typeof(decimal));
         table.Columns.Add("CurrentBalance", typeof(decimal));
         table.Columns.Add("IsActive", typeof(bool));
+        table.Columns.Add("CreatedByUserName", typeof(string));
+        table.Columns.Add("UpdatedByUserName", typeof(string));
 
         try
         {
@@ -225,7 +227,9 @@ public partial class frmCRUDCustomerMaster : Form
                         c.Email ?? "",
                         c.CreditLimit,
                         c.CurrentBalance,
-                        c.IsActive);
+                        c.IsActive,
+                        c.CreatedByUserName ?? "",
+                        c.UpdatedByUserName ?? "");
                 }
             }
             else
@@ -266,6 +270,8 @@ public partial class frmCRUDCustomerMaster : Form
                 "Email" => "البريد",
                 "CreditLimit" => "حد الائتمان",
                 "IsActive" => "نشط",
+                "CreatedByUserName" => "أنشأه",
+                "UpdatedByUserName" => "آخر تعديل",
                 _ => column.HeaderText
             };
         }
@@ -1089,7 +1095,14 @@ public partial class frmCRUDCustomerMaster : Form
                 // مع إعادة تعبئة الحقول من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي).
                 _editId = id;
                 await _FillFormAsync(id);
-                _SelectGridRow(id);
+                if (!_SelectGridRow(id))
+                {
+                    // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.
+                    cbStatus.SelectedIndex = 0;
+                    chkShowInactive.Checked = true;
+                    _ApplyFilter();
+                    _SelectGridRow(id);
+                }
                 _ApplyModeState();   // السجل نشط بعد إعادة التنشيط → زر إعادة التنشيط معطّل
             }
             else
@@ -1112,7 +1125,7 @@ public partial class frmCRUDCustomerMaster : Form
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private void _SelectGridRow(int customerId)
+    private bool _SelectGridRow(int customerId)
     {
         foreach (DataGridViewRow row in dgvCustomers.Rows)
         {
@@ -1123,8 +1136,10 @@ public partial class frmCRUDCustomerMaster : Form
 
                 // RULE-N94: يبقى السطر المتأثر مرئياً بعد التحديث التلقائي.
                 if (row.Visible) dgvCustomers.FirstDisplayedScrollingRowIndex = row.Index;
-                break;
+                return true;
             }
         }
+
+        return false;
     }
 }

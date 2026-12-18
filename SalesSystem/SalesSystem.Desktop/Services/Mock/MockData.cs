@@ -41,8 +41,13 @@ internal static class MockData
         new CustomerDto(6, "محلات البدر للمواد الغذائية", "775556667", "albadr@food.com",
             "إب - شارع الحرية", 3000000m, true, null, "جملة", 0m),
         new CustomerDto(7, "سالم أحمد باوزير", "770001112", null,
-            "الحديدة - شارع الصيادلة", 0m, false, null, "معطل", 0m)
+            "الحديدة - شارع الصيادلة", 0m, false, null, "معطل", 0m),
+        // 8 عميل نقدي — يقابل العميل النقدي الافتراضي المزروع في القاعدة (DefaultCashCustomerId)
+        new CustomerDto(8, "عميل نقدي", null, null, null, 0m, true, null, "بيع نقدي", 0m)
     };
+
+    /// <summary>معرّف العميل النقدي الافتراضي في بيانات التجربة (يقابل DefaultCashCustomerId في BLL).</summary>
+    public const int DefaultCashCustomerId = 8;
 
     // ═══════════════════════════════════════════════
     // المخازن — Warehouses

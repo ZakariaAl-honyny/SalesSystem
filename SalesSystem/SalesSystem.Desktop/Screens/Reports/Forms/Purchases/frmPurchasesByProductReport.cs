@@ -24,6 +24,8 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
         InitializeComponent();
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -62,9 +64,10 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
 
     private void UpdateSummary(List<PurchasesByProductDto> list)
     {
-        if (list.Count == 0) { lblRecordsCount.Text = "لا توجد بيانات"; return; }
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
         var total = list.Sum(x => x.TotalCost);
-        lblRecordsCount.Text = $"عدد المنتجات: {clsFormat.Number(list.Count)} | التكلفة الإجمالية: {clsFormat.Money(total)}";
+        lblSummary.Text = $"عدد المنتجات: {clsFormat.Number(list.Count)} | التكلفة الإجمالية: {clsFormat.Money(total)}";
     }
 
     private void FormatGrid()

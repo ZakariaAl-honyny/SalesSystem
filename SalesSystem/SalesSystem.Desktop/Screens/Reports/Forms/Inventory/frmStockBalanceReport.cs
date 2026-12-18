@@ -54,9 +54,10 @@ public partial class frmStockBalanceReport : Form, IExportableReport
 
     private void UpdateSummary(List<StockBalanceReportDto> list)
     {
-        if (list.Count == 0) { lblRecordsCount.Text = "لا توجد بيانات"; return; }
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
         var value = list.Sum(x => x.TotalValue);
-        lblRecordsCount.Text = $"عدد الأصناف: {clsFormat.Number(list.Count)} | القيمة الإجمالية: {clsFormat.Money(value)}";
+        lblSummary.Text = $"عدد الأصناف: {clsFormat.Number(list.Count)} | القيمة الإجمالية: {clsFormat.Money(value)}";
     }
 
     private void FormatGrid()

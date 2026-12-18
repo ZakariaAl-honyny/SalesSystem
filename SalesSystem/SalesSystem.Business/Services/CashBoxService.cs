@@ -31,11 +31,15 @@ public class CashBoxService : ICashBoxService
     // Cash Box CRUD
     // ═══════════════════════════════════════════════════════════
 
-    public async Task<Result<List<CashBoxDto>>> GetAllAsync(CancellationToken ct)
+    public async Task<Result<List<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         try
         {
-            var boxes = await _uow.CashBoxes.ToListAsync(ct: ct);
+            var boxes = await _uow.CashBoxes.ToListAsync(
+                predicate: null,
+                queryConfig: null,
+                ct: ct,
+                ignoreQueryFilters: includeInactive);
             var dtos = boxes.Select(MapToDto).ToList();
             return Result<List<CashBoxDto>>.Success(dtos);
         }

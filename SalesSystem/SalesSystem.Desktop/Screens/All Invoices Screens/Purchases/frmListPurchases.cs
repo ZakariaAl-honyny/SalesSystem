@@ -50,7 +50,8 @@ public partial class frmListPurchases : Form
         _defaultTo = today;
 
         // RULE-N40 / RULE-N45 / RULE-N46 — تنقل وتحديد وتظليل الحقل النشط.
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/N193: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter بزر «جديد».
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
         KeyboardHelper.WireArrowNavigation(this);
@@ -71,8 +72,8 @@ public partial class frmListPurchases : Form
 
         // RULE-N147 — Enter = الزر الأساسي للشاشة («فاتورة مشتريات»): هذه شاشة قوائم/مستندات
         // بلا آلة حالة إدخال (RULE-N101)، فالأساسي ثابت ولا يتغير.
-        KeyboardHelper.WireModeEnter(this, () => btnAdd);
-        AcceptButton = btnAdd;
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
+        AcceptButton = _PrimaryActionButton();
 
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
@@ -95,6 +96,9 @@ public partial class frmListPurchases : Form
 
         cbStatus.SelectedIndex = 0;   // الافتراضي: «الكل» (بلا تغيير)
     }
+
+    /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «فاتورة مشتريات» جديدة (ثابت، بلا آلة إدخال — RULE-N101).</summary>
+    private Button? _PrimaryActionButton() => btnAdd;
 
     /// <summary>RULE-N47: اختصارات موحّدة — F2 جديد · F3 عرض/تعديل · F4 ترحيل · Delete إلغاء · F5 تحديث · Esc مسح التصفية.</summary>
     private void _WireShortcuts()
@@ -524,8 +528,26 @@ public partial class frmListPurchases : Form
 
     private void _OpenForm(Form form)
     {
+        // clsGlobal._OpenForm يفتح النموذج غير نمطي (Show) ⇒ إعادة القراءة تجري عند إغلاقه،
+        // لا فور فتحه (كانت القائمة تُصفَّر قبل أن يتمكّن المستخدم من الحفظ فتبقى بيانات قديمة حتى F5).
+        form.FormClosed -= _OnEditorClosed;
+        form.FormClosed += _OnEditorClosed;
+
         clsGlobal._OpenForm(form);
-        _ReloadForm();
+
+        // نسخة مفتوحة أُعيد تنشيطها بدل فتح هذه ⇒ لا إغلاق قادم لها، فتُحدَّث القائمة الآن.
+        if (!form.Visible)
+            _ReloadForm();
+    }
+
+    /// <summary>إعادة قراءة القائمة بعد إغلاق المحرر حتى لا تعرض الشاشة بيانات قديمة.</summary>
+    private void _OnEditorClosed(object? sender, FormClosedEventArgs e)
+    {
+        if (sender is Form form)
+            form.FormClosed -= _OnEditorClosed;
+
+        if (!IsDisposed)
+            _ReloadForm();
     }
 
     private async void _PostSelectedAsync()

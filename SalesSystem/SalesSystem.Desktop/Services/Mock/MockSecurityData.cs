@@ -8,7 +8,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <para>
 /// كلمات المرور ليست مخزَّنة في <see cref="Users"/> (لا يوجد هاش في الوضع التجريبي)،
 /// بل في مخزن واحد داخلي هنا (<see cref="Passwords"/>) — البيت الوحيد لكلمة مرور كل مستخدم،
-/// يستهلكه <c>MockUserDesktopService</c> (إنشاء/تعديل/إعادة تعيين/تعطيل) و<c>MockAuthDesktopService</c>
+/// يستهلكه <c>MockUserDesktopService</c> (إنشاء/تعديل/إعادة تعيين) و<c>MockAuthDesktopService</c>
 /// (الدخول وتغيير كلمة المرور) معاً (<c>RULE-N169</c>/<c>RULE-N171</c>): فكلمة المرور المكتوبة في
 /// <c>frmUserMaster</c> هي بعينها التي يُقبل بها الدخول، ومسار الرفض «كلمة المرور غير صحيحة»
 /// يبقى قابلاً للاختبار (<c>RULE-N167</c>).
@@ -33,7 +33,8 @@ internal static class MockSecurityData
             MustChangePassword: false,
             IsLocked: false, IsActive: true,
             LastLoginAt: new DateTime(2026, 9, 1, 8, 30, 0),
-            LoginAttempts: 0, DefaultCashBoxId: 1),
+            LoginAttempts: 0, DefaultCashBoxId: 1,
+            CreatedByUserName: "النظام"),
 
         // 2. كاشير — أحمد علي عبده
         new UserDto(
@@ -41,7 +42,8 @@ internal static class MockSecurityData
             MustChangePassword: false,
             IsLocked: false, IsActive: true,
             LastLoginAt: new DateTime(2026, 9, 1, 8, 0, 0),
-            LoginAttempts: 0, DefaultCashBoxId: 2),
+            LoginAttempts: 0, DefaultCashBoxId: 2,
+            CreatedByUserName: "مدير النظام", UpdatedByUserName: "مدير النظام"),
 
         // 3. محاسب — سامي عبدالملك الجوفي
         new UserDto(
@@ -49,7 +51,8 @@ internal static class MockSecurityData
             MustChangePassword: false,
             IsLocked: false, IsActive: true,
             LastLoginAt: new DateTime(2026, 8, 31, 14, 15, 0),
-            LoginAttempts: 0, DefaultCashBoxId: 1),
+            LoginAttempts: 0, DefaultCashBoxId: 1,
+            CreatedByUserName: "مدير النظام", UpdatedByUserName: "أحمد علي عبده"),
 
         // 4. مشرف مخازن — خالد صالح القاضي
         new UserDto(
@@ -57,7 +60,8 @@ internal static class MockSecurityData
             MustChangePassword: true,
             IsLocked: false, IsActive: true,
             LastLoginAt: null,
-            LoginAttempts: 0, DefaultCashBoxId: null),
+            LoginAttempts: 0, DefaultCashBoxId: null,
+            CreatedByUserName: "مدير النظام"),
 
         // 5. مستخدم تجريبي مقفل — locked_test
         new UserDto(
@@ -65,7 +69,8 @@ internal static class MockSecurityData
             MustChangePassword: false,
             IsLocked: true, IsActive: true,
             LastLoginAt: new DateTime(2026, 8, 30, 10, 0, 0),
-            LoginAttempts: 5, DefaultCashBoxId: null),
+            LoginAttempts: 5, DefaultCashBoxId: null,
+            CreatedByUserName: "مدير النظام", UpdatedByUserName: "مدير النظام"),
 
         // 6. مستخدم تجريبي معطّل — inactive_test
         //    موجود ليصبح رفض «الحساب معطّل» قابلاً للاختبار من شاشة الدخول (RULE-N167):
@@ -75,7 +80,8 @@ internal static class MockSecurityData
             MustChangePassword: false,
             IsLocked: false, IsActive: false,
             LastLoginAt: new DateTime(2026, 8, 25, 9, 0, 0),
-            LoginAttempts: 0, DefaultCashBoxId: null),
+            LoginAttempts: 0, DefaultCashBoxId: null,
+            CreatedByUserName: "مدير النظام"),
     };
 
     // ═══════════════════════════════════════════════
@@ -127,15 +133,6 @@ internal static class MockSecurityData
         if (userId > 0) Passwords[userId] = effective;
 
         return effective;
-    }
-
-    /// <summary>
-    /// يزيل كلمة مرور مستخدم (يُستهلك عند تعطيل الحساب)، فيعود القراءة إلى
-    /// الافتراضية عند أول كتابة جديدة له.
-    /// </summary>
-    internal static void RemovePassword(int userId)
-    {
-        if (userId > 0) Passwords.Remove(userId);
     }
 
     /// <summary>

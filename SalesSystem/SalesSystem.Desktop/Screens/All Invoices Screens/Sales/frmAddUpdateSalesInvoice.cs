@@ -520,15 +520,22 @@ public partial class frmAddUpdateSalesInvoice : Form
             _isUpdating = true;
             try
             {
-                // الرأس من الفاتورة المختارة (0 = عميل نقدي ⇒ لا تغيير)
-                if (invoice.CustomerId > 0 && cmbCustomer.Items.Count > 0)
-                    cmbCustomer.SelectedValue = invoice.CustomerId;
+                // الرأس من الفاتورة المختارة (0 = عميل نقدي ⇒ العميل النقدي الافتراضي)
+                if (cmbCustomer.Items.Count > 0)
+                {
+                    if (invoice.CustomerId > 0)
+                        cmbCustomer.SelectedValue = invoice.CustomerId;
+                    else
+                        SelectDefaultCashCustomer();
+                }
                 if (cmbWarehouse.Items.Count > 0)
                     cmbWarehouse.SelectedValue = Convert.ToInt16(invoice.WarehouseId);   // WarehouseDto.Id = short
 
                 // ── مرجع الفاتورة الأصلية (F-10-1): معرّف الفاتورة والعميل وخريطة كل سطر لبنده الأصلي ──
                 _sourceInvoiceId = invoice.Id;
-                _sourceCustomerId = invoice.CustomerId > 0 ? invoice.CustomerId : null;
+                _sourceCustomerId = invoice.CustomerId > 0
+                    ? invoice.CustomerId
+                    : (cmbCustomer.SelectedValue is int pickedCustomerId && pickedCustomerId > 0 ? pickedCustomerId : null);
                 _sourceLines.Clear();
 
                 _lines.Clear();
@@ -855,6 +862,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         dtpDate.Value = _invoice.InvoiceDate;
         if (_invoice.CustomerId > 0)
             cmbCustomer.SelectedValue = _invoice.CustomerId;
+        else
+            SelectDefaultCashCustomer();   // بيع نقدي بلا عميل محدَّد ⇒ العميل النقدي الافتراضي (BLL DefaultCashCustomerId)
         cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
         if (_invoice.CashBoxId is int cashBoxId && cashBoxId > 0)
             cmbCashBox.SelectedValue = cashBoxId;
@@ -926,6 +935,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         dtpDate.Value = _returnDoc.ReturnDate;
         if (_returnDoc.CustomerId > 0 && cmbCustomer.Items.Count > 0)
             cmbCustomer.SelectedValue = _returnDoc.CustomerId;
+        else
+            SelectDefaultCashCustomer();
         if (cmbWarehouse.Items.Count > 0)
             cmbWarehouse.SelectedValue = Convert.ToInt16(_returnDoc.WarehouseId);
         txtNotes.Text = _returnDoc.Notes ?? string.Empty;
@@ -1509,8 +1520,13 @@ public partial class frmAddUpdateSalesInvoice : Form
             {
                 try
                 {
-                    if (cmbCustomer.DataSource != null && _invoice.CustomerId > 0)
-                        cmbCustomer.SelectedValue = _invoice.CustomerId;
+                    if (cmbCustomer.DataSource != null)
+                    {
+                        if (_invoice.CustomerId > 0)
+                            cmbCustomer.SelectedValue = _invoice.CustomerId;
+                        else
+                            SelectDefaultCashCustomer();
+                    }
                     if (cmbWarehouse.DataSource != null && _invoice.WarehouseId > 0)
                         cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
                     if (cmbCashBox.DataSource != null && _invoice.CashBoxId is int cbId && cbId > 0)
@@ -3280,7 +3296,11 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
             else
             {
-                clsDialogs.Success(isUpdate ? "تم تعديل الفاتورة بنجاح" : "تم الحفظ كمسودة بنجاح");
+                // AutoPostInvoices قد تُرحّل الفاتورة أثناء CreateAsync — الرسالة تعكس الحالة الفعلية
+                bool autoPosted = _invoice != null && _invoice.Status == (byte)InvoiceStatus.Posted;
+                clsDialogs.Success(isUpdate
+                    ? (autoPosted ? "تم تعديل وترحيل الفاتورة بنجاح" : "تم تعديل الفاتورة بنجاح")
+                    : (autoPosted ? "تم حفظ الفاتورة وترحيلها بنجاح" : "تم الحفظ كمسودة بنجاح"));
             }
 
             // Update UI — stay open for further editing
@@ -3502,7 +3522,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 if (!postResult.IsSuccess)
                 {
                     clsDialogs.Warning(
-                        $"أُنشئ المرتجع كمسودة برقم {_createdReturnId} وتعذر ترحيله. " +
+                        $"أُنشئ المرتجع كمسودة برقم {_returnDoc?.ReturnNo ?? _createdReturnId} وتعذر ترحيله. " +
                         "أعد الضغط على «ترحيل» لترحيل نفس المسودة.",
                         "لم يُرحَّل المرتجع");
                     return;

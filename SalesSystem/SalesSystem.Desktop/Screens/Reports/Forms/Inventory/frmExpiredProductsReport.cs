@@ -45,13 +45,21 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
             {
                 var list = result.Value.ToList();
                 _bindingSource.DataSource = list;
-                lblRecordsCount.Text = clsFormat.Number(list.Count);
+                UpdateSummary(list);
                 FormatGrid();
             }
             else { clsDialogs.Error(result.Error!); }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل المنتجات منتهية الصلاحية"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
         finally { ShowLoading(false); }
+    }
+
+    private void UpdateSummary(List<ExpiredProductDto> list)
+    {
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
+        var totalStock = list.Sum(x => x.CurrentStock);
+        lblSummary.Text = $"عدد المنتجات منتهية الصلاحية: {clsFormat.Number(list.Count)} | إجمالي الكمية: {clsFormat.Quantity(totalStock)}";
     }
 
     private void FormatGrid()

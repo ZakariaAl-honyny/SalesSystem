@@ -67,8 +67,10 @@ public partial class frmFormatingSetting : Form
     {
         _serviceProvider = serviceProvider;
 
-        // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط (اللون الحيّ من اللوحة القابلة للتخصيص)
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N40…N46 + RULE-N191/N193 — تنقل وتحديد وتظليل الحقل النشط (اللون الحيّ من اللوحة القابلة للتخصيص)
+        // الواجهة ثنائية الوسيط: Enter داخل أي حقل يمشي بترتيب العرض ولا ينقر «حفظ وتطبيق»؛
+        // والزر الأساسي يُركَّز فقط بعد آخر حقل بلا نقر (RULE-N191) فالحفظ يبقى بنقرة الزر وحدها.
+        KeyboardHelper.WireEnterAsTab(this, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, ThemePalette.DefaultFor(ThemePalette.SelectionRowColor));
         KeyboardHelper.WireArrowNavigation(this);
@@ -223,6 +225,7 @@ public partial class frmFormatingSetting : Form
             }
 
             _BindControls();
+            _SyncBaselineToDisplayedValues();
             _UpdatePreview();
             _ApplyState();
         }
@@ -638,6 +641,23 @@ public partial class frmFormatingSetting : Form
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// يوائم الأساس مع القيم المعروضة فعلاً بعد <c>_BindControls</c>: الخدمة قد تحفظ تمثيلاً
+    /// مكافئاً («نعم» بدل <c>true</c>) فتظهر «تغييرات غير محفوظة» وهمية عند الفتح. الأساس هو ما
+    /// تعرضه العناصر فعلاً، فتُقارن المسودّة بما تراه العين لا بالتمثيل الخام (RULE-N43).
+    /// </summary>
+    private void _SyncBaselineToDisplayedValues()
+    {
+        _baseline.Clear();
+
+        foreach (var definition in clsFormat.Definitions)
+        {
+            _baseline[definition.Key] = _draft.TryGetValue(definition.Key, out var value)
+                ? value
+                : definition.DefaultValue;
+        }
+    }
 
     /// <summary>عدد الإعدادات التي تختلف مسودّتها عن قيمتها المحفوظة (مقارنة نصية ترتيبية).</summary>
     private int _ChangedCount()

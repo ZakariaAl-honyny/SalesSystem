@@ -24,9 +24,13 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
         _currentUser = currentUser;
     }
 
-    public Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(CancellationToken ct = default)
+    public Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         IEnumerable<CashBoxDto> query = MockData.CashBoxes;
+
+        if (!includeInactive)
+            query = query.Where(c => c.IsActive);
+
         return Task.FromResult(Result<IReadOnlyList<CashBoxDto>>.Success(query.ToList().AsReadOnly()));
     }
 

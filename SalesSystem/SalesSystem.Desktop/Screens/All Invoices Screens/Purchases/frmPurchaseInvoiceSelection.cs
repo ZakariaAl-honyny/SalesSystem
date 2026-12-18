@@ -79,10 +79,14 @@ public partial class frmPurchaseInvoiceSelection : Form
 
     // ── التهيئة ────────────────────────────────────────────────────────────────
 
+    /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «اختيار» (يبقى على زرّه ولا يُستدعى تلقائياً من حقول التصفية).</summary>
+    private Button? _PrimaryActionButton() => btnSelect;
+
     /// <summary>RULE-N40…RULE-N47 + RULE-N95: الستة كاملة + ↓ من البحث إلى القائمة (منتقي).</summary>
     private void _InitializeKeyboard()
     {
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/N193: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter باختيار فاتورة غير مقصودة.
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);   // RULE-N46 + RULE-N54b — لون الحقل النشط حيّاً
         KeyboardHelper.WireArrowNavigation(this);              // RULE-N45
@@ -252,6 +256,10 @@ public partial class frmPurchaseInvoiceSelection : Form
                     _ => Color.Empty
                 };
             }
+
+            // إبقاء حارس التعبئة فعّالاً أثناء استعادة التحديد حتى لا يُطلق SelectionChanged نداء تفاصيل مكرراً
+            // (RULE-N169: نداء واحد بعد استقرار التحديد في نهاية هذا المعالج).
+            _RestoreSelection(keepSelectionId);
         }
         finally
         {
@@ -264,7 +272,6 @@ public partial class frmPurchaseInvoiceSelection : Form
         if (lblNoData.Visible)
             lblNoData.BringToFront();
 
-        _RestoreSelection(keepSelectionId);
         _UpdateActionButtons();
         _UpdateClearFiltersState();
         _LoadInvoiceDetailsAsync(_GetSelectedInvoice()?.Id);   // تفاصيل واحدة بعد استقرار التحديد
@@ -507,10 +514,10 @@ public partial class frmPurchaseInvoiceSelection : Form
             return;
         }
 
-        // لا مرتجع من فاتورة ملغاة — الرفض عند الاختيار فقط حتى يرى المستخدم سبب المنع.
-        if (invoice.Status == 3)
+        // لا مرتجع إلا من فاتورة شراء مُرحَّلة (Posted = 2 — RULE-019): لا مسودة ولا ملغاة.
+        if (invoice.Status != 2)
         {
-            clsDialogs.Warning("لا يمكن إنشاء مرتجع من فاتورة ملغاة. اختر فاتورة مُرحَّلة.");
+            clsDialogs.Warning("لا يمكن إنشاء مرتجع إلا من فاتورة شراء مُرحَّلة. اختر فاتورة مُرحَّلة.");
             return;
         }
 

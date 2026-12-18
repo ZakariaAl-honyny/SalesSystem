@@ -812,7 +812,14 @@ public partial class frmCRUDCategoryMaster : Form
                 // من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي بلا إعادة فتح الشاشة).
                 _editId = id;
                 _FillForm(id);
-                _SelectGridRow(id);
+                if (!_SelectGridRow(id))
+                {
+                    // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.
+                    cbStatus.SelectedIndex = 0;
+                    chkShowInactive.Checked = true;
+                    _ApplyFilter();
+                    _SelectGridRow(id);
+                }
                 _ApplyModeState();   // السجل نشط بعد إعادة التنشيط → زر إعادة التنشيط معطّل
 
                 clsDialogs.Success("تم إعادة تنشيط المجموعة بنجاح.");
@@ -840,7 +847,7 @@ public partial class frmCRUDCategoryMaster : Form
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private void _SelectGridRow(int categoryId)
+    private bool _SelectGridRow(int categoryId)
     {
         foreach (DataGridViewRow row in dgvCategories.Rows)
         {
@@ -848,9 +855,11 @@ public partial class frmCRUDCategoryMaster : Form
             {
                 row.Selected = true;
                 if (GridRowHelper.Cell(row, "Name") is { } nameCell) dgvCategories.CurrentCell = nameCell;
-                break;
+                return true;
             }
         }
+
+        return false;
     }
 
     // ── Context Menu / Double click (RULE-N23) ────────────────────────────────

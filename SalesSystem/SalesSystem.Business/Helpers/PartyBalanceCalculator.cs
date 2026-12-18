@@ -59,6 +59,39 @@ public static class PartyBalanceCalculator
         return result.ToDictionary(kv => kv.Key, kv => FinancialRounding.Money(kv.Value));
     }
 
+    /// <summary>رصيد مورد واحد من المستندات المرحّلة (D-04/D-07).</summary>
+    public static async Task<decimal> GetSupplierBalanceAsync(IUnitOfWork uow, int supplierId, CancellationToken ct = default)
+    {
+        var balances = await GetSupplierBalancesAsync(uow, new[] { supplierId }, ct);
+        return balances.GetValueOrDefault(supplierId, 0m);
+    }
+
+    /// <summary>أرصدة مجموعة موردين بثلاث استعلامات فقط — مصدر الرصيد الموحّد لشاشات الموردين (D-04).</summary>
+    public static async Task<Dictionary<int, decimal>> GetSupplierBalancesAsync(
+        IUnitOfWork uow, IReadOnlyCollection<int> supplierIds, CancellationToken ct = default)
+    {
+        var ids = supplierIds?.Distinct().ToList() ?? new List<int>();
+        var result = ids.ToDictionary(id => id, _ => 0m);
+        if (ids.Count == 0)
+            return result;
+
+        var invoices = await uow.PurchaseInvoices.ToListAsync(
+            i => ids.Contains(i.SupplierId) && i.Status == InvoiceStatus.Posted, null, ct);
+        var returns = await uow.PurchaseReturns.ToListAsync(
+            r => ids.Contains(r.SupplierId) && r.Status == InvoiceStatus.Posted, null, ct);
+        var payments = await uow.SupplierPayments.ToListAsync(
+            p => ids.Contains(p.SupplierId) && p.Status == InvoiceStatus.Posted, null, ct);
+
+        foreach (var invoice in invoices)
+            result[invoice.SupplierId] = result.GetValueOrDefault(invoice.SupplierId) + (invoice.NetTotal - invoice.PaidAmount);
+        foreach (var purchaseReturn in returns)
+            result[purchaseReturn.SupplierId] = result.GetValueOrDefault(purchaseReturn.SupplierId) - PurchaseReturnNetAmount(purchaseReturn);
+        foreach (var payment in payments)
+            result[payment.SupplierId] = result.GetValueOrDefault(payment.SupplierId) - payment.Amount;
+
+        return result.ToDictionary(kv => kv.Key, kv => FinancialRounding.Money(kv.Value));
+    }
+
     /// <summary>
     /// تقرير التقادم الموحّد (أرصدة + شرائح) لطرفي «العملاء» و«الموردين» — المصدر الوحيد لقاعدة التقادم:
     /// يستخدم نفس معادلة الرصيد الموحّدة ويوزّع الرصيد الحقيقي على الفواتير المرحّلة من الأقدم إلى الأحدث

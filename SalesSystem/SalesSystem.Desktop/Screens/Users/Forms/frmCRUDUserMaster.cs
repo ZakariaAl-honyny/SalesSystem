@@ -205,6 +205,8 @@ public partial class frmCRUDUserMaster : Form
         table.Columns.Add("IsLocked", typeof(bool));
         table.Columns.Add("IsActive", typeof(bool));
         table.Columns.Add("MustChangePassword", typeof(bool));   // عمود تصفية فقط (غير معروض في الشبكة)
+        table.Columns.Add("CreatedByUserName", typeof(string));
+        table.Columns.Add("UpdatedByUserName", typeof(string));
 
         try
         {
@@ -223,7 +225,9 @@ public partial class frmCRUDUserMaster : Form
                         u.UserName,
                         u.IsLocked,
                         u.IsActive,
-                        u.MustChangePassword);
+                        u.MustChangePassword,
+                        u.CreatedByUserName ?? "",
+                        u.UpdatedByUserName ?? "");
                 }
             }
             else
@@ -261,9 +265,16 @@ public partial class frmCRUDUserMaster : Form
                 "UserName" => "اسم المستخدم",
                 "IsLocked" => "مقفل",
                 "IsActive" => "نشط",
+                "MustChangePassword" => "ملزم بتغيير كلمة المرور",
+                "CreatedByUserName" => "أنشأه",
+                "UpdatedByUserName" => "آخر تعديل",
                 _ => column.HeaderText
             };
         }
+
+        // عمود التصفية الداخلي MustChangePassword لا يُعرض في الشبكة (يبقى في DataTable للتصفية والملخص).
+        if (dgvUsers.Columns["MustChangePassword"] is { } mustChangePasswordColumn)
+            mustChangePasswordColumn.Visible = false;
     }
 
     private void _ApplyRowColoring()

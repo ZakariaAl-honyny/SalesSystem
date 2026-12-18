@@ -53,6 +53,13 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             gbCart = new GroupBox();
             pnlCart = new Panel();
             dgvCart = new DataGridView();
+            colLineNo = new DataGridViewTextBoxColumn();
+            colProduct = new DataGridViewTextBoxColumn();
+            colBarcode = new DataGridViewTextBoxColumn();
+            colQuantity = new DataGridViewTextBoxColumn();
+            colUnitPrice = new DataGridViewTextBoxColumn();
+            colDiscount = new DataGridViewTextBoxColumn();
+            colTotal = new DataGridViewTextBoxColumn();
             pnlProducts = new Panel();
             flpProducts = new FlowLayoutPanel();
             pnlLine = new Panel();
@@ -653,6 +660,70 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             dgvCart.SelectionMode = DataGridViewSelectionMode.CellSelect;
             dgvCart.Size = new Size(930, 366);
             dgvCart.TabIndex = 0;
+            dgvCart.Columns.AddRange(new DataGridViewColumn[] { colLineNo, colProduct, colBarcode, colQuantity, colUnitPrice, colDiscount, colTotal });
+            // 
+            // colLineNo
+            // 
+            colLineNo.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colLineNo.DataPropertyName = "LineNo";
+            colLineNo.FillWeight = 6F;
+            colLineNo.HeaderText = "م";
+            colLineNo.Name = "colLineNo";
+            colLineNo.ReadOnly = true;
+            // 
+            // colProduct
+            // 
+            colProduct.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colProduct.DataPropertyName = "Name";
+            colProduct.FillWeight = 28F;
+            colProduct.HeaderText = "الصنف";
+            colProduct.Name = "colProduct";
+            colProduct.ReadOnly = true;
+            // 
+            // colBarcode
+            // 
+            colBarcode.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colBarcode.DataPropertyName = "Barcode";
+            colBarcode.FillWeight = 16F;
+            colBarcode.HeaderText = "الباركود";
+            colBarcode.Name = "colBarcode";
+            colBarcode.ReadOnly = true;
+            // 
+            // colQuantity
+            // 
+            colQuantity.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colQuantity.DataPropertyName = "Quantity";
+            colQuantity.FillWeight = 12F;
+            colQuantity.HeaderText = "الكمية";
+            colQuantity.Name = "colQuantity";
+            colQuantity.ReadOnly = false;
+            // 
+            // colUnitPrice
+            // 
+            colUnitPrice.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colUnitPrice.DataPropertyName = "UnitPrice";
+            colUnitPrice.FillWeight = 14F;
+            colUnitPrice.HeaderText = "سعر الوحدة";
+            colUnitPrice.Name = "colUnitPrice";
+            colUnitPrice.ReadOnly = false;
+            // 
+            // colDiscount
+            // 
+            colDiscount.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colDiscount.DataPropertyName = "Discount";
+            colDiscount.FillWeight = 12F;
+            colDiscount.HeaderText = "الخصم";
+            colDiscount.Name = "colDiscount";
+            colDiscount.ReadOnly = false;
+            // 
+            // colTotal
+            // 
+            colTotal.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colTotal.DataPropertyName = "LineTotal";
+            colTotal.FillWeight = 14F;
+            colTotal.HeaderText = "الإجمالي";
+            colTotal.Name = "colTotal";
+            colTotal.ReadOnly = true;
             // 
             // pnlProducts
             // 

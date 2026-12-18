@@ -24,6 +24,8 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
     private const string NotFoundError = "مرتجع المشتريات غير موجود";
     private const string ZeroQuantityError = "الكمية يجب أن تكون أكبر من صفر";
     private const string OverPurchasedError = "كمية الإرجاع أكبر من الكمية المشتراة";
+    private const string OriginalInvoiceNotPostedError =
+        "لا يمكن إنشاء مرتجع على فاتورة شراء غير مرحّلة — يجب أن تكون الفاتورة الأصلية مرحّلة";
 
     /// <summary>نص واحد مشترك لأي رفض بسبب نقص المخزون (بيت الأثر الواحد — RULE-N169).</summary>
     private const string InsufficientStockMessage = MockStockLedger.ShortageMessage;
@@ -84,6 +86,14 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
     {
         try
         {
+            // RULE-N167 — الفاتورة الأصلية (عند الربط بها) يجب أن تكون مرحّلة — نفس رفض PurchaseReturnService.CreateAsync.
+            if (r.PurchaseInvoiceId is int linkedInvoiceId)
+            {
+                var originalInvoice = MockPurchasesData.Purchases.FirstOrDefault(p => p.Id == linkedInvoiceId);
+                if (originalInvoice is not null && originalInvoice.Status != (byte)InvoiceStatus.Posted)
+                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(OriginalInvoiceNotPostedError));
+            }
+
             // RULE-N167 — الرفض نفسه الذي سيرفضه الباك-إند: كمية صفر/سالبة · إرجاع أكبر من المشترى.
             foreach (var line in r.Items)
             {

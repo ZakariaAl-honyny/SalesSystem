@@ -505,9 +505,15 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 // بلا سطور يجعل إعادة الحفظ تُسقط أصنافها (فقد بيانات)، وكذلك تُقرأ الحالة الحقيقية
                 // فلا يُعدَّل مستند رُحّل من شاشة أخرى.
                 var full = await _purchaseApi.GetByIdAsync(_invoice.Id);
-                if (full.IsSuccess && full.Value is not null) _invoice = full.Value;
-                else clsDialogs.Error(full.Error ?? "تعذر تحميل تفاصيل الفاتورة.");
+                if (!full.IsSuccess || full.Value is null)
+                {
+                    // لا نكمل برأس وحده: ذلك يُظهر حقولاً ناقصة ويسمح بحفظ يُسقط سطور الفاتورة.
+                    clsDialogs.Error(full.Error ?? "تعذر تحميل تفاصيل الفاتورة.");
+                    Close();
+                    return;
+                }
 
+                _invoice = full.Value;
                 BindInvoice();
 
                 // RULE-N217 — مسودة محفوظة: «هل الصنف ينتهي؟» لسطورها يُقرأ مرة واحدة لكل صنف (نداء
@@ -582,6 +588,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             else
             {
                 Log.Warning("تعذر تحميل قائمة الصناديق: {Error}", cashBoxRes.Error);
+                clsDialogs.Error(cashBoxRes.Error ?? "تعذر تحميل قائمة الصناديق.");
             }
 
             // الأصناف لم تعد مصدر باركود: باركود السطر من وحدته (ProductUnits.Barcode — TASK-031)،
@@ -781,11 +788,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // RULE-N169: الدلالة تُعلَن (مبلغ مالي) والنمط يأتي من clsFormat الحيّ عبر البيت الواحد — لا "N2" مكتوبة هنا.
         GridFormatHelper.ApplyColumns(dgvItems, GridFormatKind.Money, "ColTotal");
 
-        // RULE-N22 — شبكة عرض: لا صف إدخال، ولا تحرير، واختيار بمستوى الخلية/الصف المفرد.
+        // RULE-N22 — شبكة عرض: لا صف إدخال، ولا تحرير، واختيار بمستوى السطر الكامل.
         dgvItems.AllowUserToAddRows = false;
         dgvItems.ReadOnly = true;
-        dgvItems.SelectionMode = DataGridViewSelectionMode.CellSelect;
-        dgvItems.EditMode = DataGridViewEditMode.EditOnEnter;
+        dgvItems.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
 
         dgvItems.DataSource = _lines;
 
@@ -1229,15 +1235,43 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 // المعرّف من التحديث أو من الخدمة عند الإنشاء — بلا فكّ مرجعي أعمى لقيمة قد تكون null.
                 int invoiceId = existingId ?? result.Value?.Id ?? 0;
 
+                // AutoPost (PurchaseAutoPost) قد يكون رحّل الفاتورة أثناء الإنشاء — نحدّث نسخة المحرر
+                // من قيمة الخدمة فلا نكرّر PostAsync على فاتورة مرحّلة (RULE-N167).
+                if (result.Value is not null)
+                    _invoice = result.Value;
+
                 if (post && invoiceId > 0)
                 {
-                    var postRes = await _purchaseApi.PostAsync(invoiceId);
-                    if (postRes.IsSuccess)
+                    bool alreadyPosted = _invoice is not null && _invoice.Status != (byte)InvoiceStatus.Draft;
+
+                    if (alreadyPosted)
                     {
-                        clsDialogs.Success("تم الترحيل بنجاح");
+                        clsDialogs.Success(existingId.HasValue
+                            ? "تم تعديل وترحيل فاتورة المشتريات بنجاح"
+                            : "تم إنشاء وترحيل فاتورة المشتريات بنجاح");
                         foreach (var item in items) _eventBus.Publish(new StockChangedMessage(item.ProductId));
                     }
-                    else clsDialogs.Error("تم الحفظ ولكن فشل الترحيل: " + (postRes.Error ?? "خطأ غير معروف"));
+                    else
+                    {
+                        var postRes = await _purchaseApi.PostAsync(invoiceId);
+                        if (postRes.IsSuccess)
+                        {
+                            clsDialogs.Success("تم الترحيل بنجاح");
+                            foreach (var item in items) _eventBus.Publish(new StockChangedMessage(item.ProductId));
+
+                            var fresh = await _purchaseApi.GetByIdAsync(invoiceId);
+                            if (fresh.IsSuccess && fresh.Value is not null) _invoice = fresh.Value;
+                        }
+                        else
+                        {
+                            // فشل الترحيل بعد نجاح الحفظ: نُبقي الشاشة مفتوحة على المستند المحفوظ (المعرّف محفوظ) لإعادة المحاولة.
+                            clsDialogs.Error("تم الحفظ ولكن فشل الترحيل: " + (postRes.Error ?? "خطأ غير معروف"));
+                            _eventBus.Publish(new PurchaseInvoiceChangedMessage(invoiceId));
+                            _UpdateModeHeader();
+                            UpdateUIState();
+                            return;
+                        }
+                    }
                 }
                 else if (post)
                 {

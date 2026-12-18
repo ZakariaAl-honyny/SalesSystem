@@ -27,6 +27,10 @@ public partial class frmSalesByProductReport : Form, IExportableReport
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
+
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
+
         this.Load += async (s, e) => await LoadReportAsync();
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
@@ -86,6 +90,14 @@ public partial class frmSalesByProductReport : Form, IExportableReport
     private void FormatGrid()
     {
         if (dgvReport.Columns.Count == 0) return;
+
+        // المعرّفات التقنية لا تُعرض في تقرير عربي (RULE-N28) — نفس نمط frmPurchasesByProductReport.
+        var hides = new[] { "ProductId" };
+        foreach (var h in hides)
+        {
+            if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
+        }
+
         SetHeader("ProductName", "اسم المنتج"); SetHeader("Quantity", "الكمية"); SetHeader("TotalAmount", "إجمالي المبيعات");
         SetHeader("TotalCost", "التكلفة"); SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "نسبة الربح");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "Quantity");

@@ -19,6 +19,9 @@ public partial class frmInventoryReport : Form, IExportableReport
 
     private IReadOnlyList<WarehouseDto> _warehouses = new List<WarehouseDto>();
 
+    // يمنع إعادة التحميل أثناء تعبئة قائمة المستودعات (SelectedIndexChanged الناتج عن التعبئة).
+    private bool _suppressWarehouseReload;
+
     public frmInventoryReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -29,6 +32,10 @@ public partial class frmInventoryReport : Form, IExportableReport
         dgvReport.AllowUserToAddRows = false;
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvReport.AutoGenerateColumns = true;
+
+        // RULE-N59 — تصفية المستودع فورية: اختيار المستودع يعيد تحميل التقرير.
+        cmbWarehouse.SelectedIndexChanged += cmbWarehouse_SelectedIndexChanged;
+
         this.Load += async (s, e) =>
         {
             await LoadWarehousesAsync();
@@ -60,13 +67,21 @@ public partial class frmInventoryReport : Form, IExportableReport
             if (whResult.IsSuccess)
             {
                 _warehouses = whResult.Value;
-                cmbWarehouse.Items.Clear();
-                cmbWarehouse.Items.Add(new ComboBoxItem { Text = "جميع المستودعات", Value = null });
-                foreach (var wh in _warehouses)
+                _suppressWarehouseReload = true;
+                try
                 {
-                    cmbWarehouse.Items.Add(new ComboBoxItem { Text = wh.Name, Value = wh.Id });
+                    cmbWarehouse.Items.Clear();
+                    cmbWarehouse.Items.Add(new ComboBoxItem { Text = "جميع المستودعات", Value = null });
+                    foreach (var wh in _warehouses)
+                    {
+                        cmbWarehouse.Items.Add(new ComboBoxItem { Text = wh.Name, Value = wh.Id });
+                    }
+                    cmbWarehouse.SelectedIndex = 0;
                 }
-                cmbWarehouse.SelectedIndex = 0;
+                finally
+                {
+                    _suppressWarehouseReload = false;
+                }
             }
             else
             {
@@ -111,11 +126,23 @@ public partial class frmInventoryReport : Form, IExportableReport
         }
     }
 
+    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_suppressWarehouseReload) return;
+        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
+    }
+
     private int? GetSelectedWarehouseId()
     {
-        if (cmbWarehouse.SelectedItem is ComboBoxItem item)
+        if (cmbWarehouse.SelectedItem is ComboBoxItem item && item.Value is not null)
         {
-            return item.Value as int?;
+            // WarehouseDto.Id نوعه short (يُعبَّأ boxed short) — و«as int?» كان يعيد null دائماً فيُتجاهل الفلتر.
+            return item.Value switch
+            {
+                short sid => sid,
+                int iid => iid,
+                _ => null
+            };
         }
         return null;
     }

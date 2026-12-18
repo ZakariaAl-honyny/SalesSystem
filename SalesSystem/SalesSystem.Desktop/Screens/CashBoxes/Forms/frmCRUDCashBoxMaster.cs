@@ -27,6 +27,9 @@ public partial class frmCRUDCashBoxMaster : Form
     private DataTable _cashBoxesTable = new();
     private DataView _cashBoxesView = new();
 
+    /// <summary>هل آخر تحميل ناجح ضمّ السجلات المعطّلة (حسب أدوات التصفية لحظة التحميل)؟</summary>
+    private bool _loadedIncludeInactive;
+
     /// <summary>null = إضافة صندوق جديد، &gt; 0 = تعديل صندوق قائم.</summary>
     private int? _editId;
 
@@ -194,6 +197,9 @@ public partial class frmCRUDCashBoxMaster : Form
 
     private async Task _LoadCashBoxesAsync()
     {
+        // includeInactive يُمرَّر من الخدمة وفق «إظهار غير النشط» أو تصفية «معطّل» (حتى لا تُفرغ الشبكة).
+        bool includeInactive = chkShowInactive.Checked || cbStatus.SelectedIndex == 2;
+
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
         table.Columns.Add("Name", typeof(string));
@@ -202,12 +208,13 @@ public partial class frmCRUDCashBoxMaster : Form
 
         try
         {
-            var result = await CashBoxService.GetAllAsync();
+            var result = await CashBoxService.GetAllAsync(includeInactive);
 
             if (result.IsSuccess && result.Value != null)
             {
                 // لا تُفرَّغ الذاكرة عند فشل التحميل: المحرر قد يمسك سجلاً محدداً (RULE-N92).
                 _cashBoxesById.Clear();
+                _loadedIncludeInactive = includeInactive;
 
                 foreach (var c in result.Value)
                 {
@@ -269,11 +276,47 @@ public partial class frmCRUDCashBoxMaster : Form
 
     private void txtSearch_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
+    private async void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _ApplyFilterWithInactiveReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تحديث عرض الصناديق");
+            clsDialogs.Error("تعذر تحديث عرض الصناديق. يرجى إعادة المحاولة.");
+        }
+    }
 
     private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
+    private async void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _ApplyFilterWithInactiveReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تحديث عرض الصناديق");
+            clsDialogs.Error("تعذر تحديث عرض الصناديق. يرجى إعادة المحاولة.");
+        }
+    }
+
+    /// <summary>
+    /// إن طلبت أدوات التصفية السجلات المعطّلة ولم تكن محمَّلة تُعاد القراءة من الخدمة
+    /// بـ<c>includeInactive</c>، وإلا تُطبَّق التصفية الفورية على المحمَّل (RULE-N59).
+    /// </summary>
+    private async Task _ApplyFilterWithInactiveReloadAsync()
+    {
+        bool needsInactive = chkShowInactive.Checked || cbStatus.SelectedIndex == 2;
+
+        if (needsInactive && !_loadedIncludeInactive)
+            await _LoadCashBoxesAsync();
+        else
+            _ApplyFilter();
+    }
 
     /// <summary>Enter يطبّق التصفية فوراً · Esc يمسح كل أدوات التصفية (RULE-N59).</summary>
     private void txtSearch_KeyDown(object? sender, KeyEventArgs e)

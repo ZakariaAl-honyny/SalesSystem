@@ -4,6 +4,7 @@ using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using Serilog;
+using InvoiceStatus = SalesSystem.Common.Enums.InvoiceStatus;
 
 namespace SalesSystem.Desktop.Screens.Sales.Forms;
 
@@ -561,9 +562,12 @@ public partial class frmSalesInvoiceSelection : Form
             }
         }
 
-        if (invoice.Status == 3)
+        if (invoice.Status != (byte)InvoiceStatus.Posted)
         {
-            clsDialogs.Warning($"لا يمكن إنشاء مرتجع من فاتورة ملغاة (فاتورة رقم {invoice.InvoiceNo}). اختر فاتورة مُرحَّلة أو مسودة.");
+            var reason = invoice.Status == (byte)InvoiceStatus.Cancelled
+                ? $"لا يمكن إنشاء مرتجع من فاتورة ملغاة (فاتورة رقم {invoice.InvoiceNo})."
+                : $"لا يمكن إنشاء مرتجع من فاتورة غير مُرحَّلة (فاتورة رقم {invoice.InvoiceNo}). يجب اختيار فاتورة مُرحَّلة.";
+            clsDialogs.Warning(reason);
             return;
         }
 

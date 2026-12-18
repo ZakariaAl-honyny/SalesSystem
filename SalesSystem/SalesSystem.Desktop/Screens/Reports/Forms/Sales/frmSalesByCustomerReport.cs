@@ -24,6 +24,8 @@ public partial class frmSalesByCustomerReport : Form, IExportableReport
         InitializeComponent();
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -61,15 +63,24 @@ public partial class frmSalesByCustomerReport : Form, IExportableReport
 
     private void UpdateSummary(List<SalesByCustomerDto> list)
     {
-        if (list.Count == 0) { lblRecordsCount.Text = "لا توجد بيانات"; return; }
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
         var total = list.Sum(x => x.TotalAmount);
         // RULE-N179 — كل عدد ومبلغ من البيت الواحد clsFormat
-        lblRecordsCount.Text = $"عدد العملاء: {clsFormat.Number(list.Count)} | الإجمالي: {clsFormat.Money(total)}";
+        lblSummary.Text = $"عدد العملاء: {clsFormat.Number(list.Count)} | الإجمالي: {clsFormat.Money(total)}";
     }
 
     private void FormatGrid()
     {
         if (dgvReport.Columns.Count == 0) return;
+
+        // المعرّفات التقنية لا تُعرض في تقرير عربي (RULE-N28) — نفس نمط frmPurchasesByProductReport.
+        var hides = new[] { "CustomerId" };
+        foreach (var h in hides)
+        {
+            if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
+        }
+
         SetHeader("CustomerName", "اسم العميل"); SetHeader("InvoiceCount", "عدد الفواتير"); SetHeader("TotalAmount", "الإجمالي");
         SetHeader("PaidAmount", "المدفوع"); SetHeader("DueAmount", "المتبقي");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalAmount", "PaidAmount", "DueAmount");

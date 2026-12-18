@@ -47,6 +47,9 @@ public partial class frmChangeSystemColorsSettings : Form
     /// <summary>يمنع إعادة الدخول إلى التصفية/الملخص أثناء البناء البرمجي.</summary>
     private bool _isBinding;
 
+    /// <summary>يمنع تكرار الحفظ/الاستعادة/التحديث من نقرة ثانية أو <c>Enter</c> أثناء تنفيذ العملية (RULE-N25).</summary>
+    private bool _isBusy;
+
     /// <summary>صحيح بعد الموافقة على الإغلاق — يمنع سؤالاً ثانياً ومنع رسائل الحقول أثناء الإغلاق.</summary>
     private bool _isClosing;
 
@@ -66,22 +69,31 @@ public partial class frmChangeSystemColorsSettings : Form
     {
         _serviceProvider = serviceProvider;
 
-        // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط (اللون من اللوحة القابلة للتخصيص)
-        KeyboardHelper.WireEnterAsTab(this);
+        // حقل HEX يقبل الكتابة واللصق اليدوي: Enter يقرأ القيمة فوراً، وLeave يثبّتها قبل مغادرة الحقل.
+        // التحليل نفسه في ThemePalette.TryParseColorText وحده (RULE-N169…N172) — لا تحليل هنا.
+        // يُوصَّل KeyDown **قبل** WireEnterAsTab (RULE-N193): فيُعلَن Enter مفتاحَ إدخال ويُستهلك
+        // هنا لإتمام قيمة HEX أولاً، فلا ينقر Enter زر «حفظ وتطبيق» قبل _CommitHexText ولا يضيع اللون.
+        txtHex.KeyDown += txtHex_KeyDown;
+        txtHex.Leave += txtHex_Leave;
+
+        // RULE-N40…N46 + RULE-N191/N193 — تنقل وتحديد وتظليل الحقل النشط (اللون من اللوحة القابلة للتخصيص)
+        // الواجهة ثنائية الوسيط: Enter داخل أي حقل يمشي بترتيب العرض ولا ينفّذ «حفظ وتطبيق»؛
+        // والزر الأساسي يُركَّز فقط بعد آخر حقل بلا نقر (RULE-N191).
+        KeyboardHelper.WireEnterAsTab(this, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, ThemePalette.DefaultFor(ThemePalette.SelectionRowColor));
         KeyboardHelper.WireArrowNavigation(this);
 
         // RULE-N43 — مظهر التعطيل الموحّد لأزرار الحالة
-        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnReset, btnPickColor, btnBestSuggestion, btnClearFilters);
+        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnReset, btnRefresh, btnPickColor, btnBestSuggestion, btnClearFilters);
 
         // RULE-N47 — الاختصارات الموحّدة: F2 اختيار اللون · Ctrl+B أفضل اقتراح · Ctrl+V لصق قيمة اللون
-        //                  · F5 تحديث · Esc إغلاق
+        //                  · F5 تحديث (يمرّ بمسار btnRefresh نفسه: تأكيد إهمال المسودّة + حارس الانشغال) · Esc إغلاق
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnPickColor.PerformClick()),
             (Keys.Control | Keys.B, () => btnBestSuggestion.PerformClick()),
             (Keys.Control | Keys.V, () => _PasteColor()),
-            (Keys.F5, () => { _ = _LoadAsync(); }),
+            (Keys.F5, () => btnRefresh.PerformClick()),
             (Keys.Escape, Close));
 
         // RULE-N147 / RULE-N153 — Enter = «حفظ وتطبيق» خارج الشبكة فقط
@@ -91,11 +103,6 @@ public partial class frmChangeSystemColorsSettings : Form
         // ويُعاد عند مغادرتها؛ القاعدة نفسها في _PrimaryActionButton بلا نسخة ثانية.
         dgvColors.Enter += (_, _) => AcceptButton = _PrimaryActionButton();
         dgvColors.Leave += (_, _) => AcceptButton = _PrimaryActionButton();
-
-        // حقل HEX يقبل الكتابة واللصق اليدوي: Enter يقرأ القيمة فوراً، وLeave يثبّتها قبل مغادرة الحقل.
-        // التحليل نفسه في ThemePalette.TryParseColorText وحده (RULE-N169…N172) — لا تحليل هنا.
-        txtHex.KeyDown += txtHex_KeyDown;
-        txtHex.Leave += txtHex_Leave;
 
         ApplyUiTheme();
 
@@ -224,6 +231,8 @@ public partial class frmChangeSystemColorsSettings : Form
         finally
         {
             Cursor = Cursors.Default;
+            // RULE-N43 — بعد النجاح أو الفشل تُشتق حالة الأزرار من البيانات الحالية (لا حالة عالقة).
+            _ApplyModeState();
         }
     }
 
@@ -867,7 +876,14 @@ public partial class frmChangeSystemColorsSettings : Form
 
     private async void btnSave_Click(object? sender, EventArgs e)
     {
+        if (_isBusy) return;
+
+        // لا شيء لحفظه: لا نداء خدمة ولا رسالة «تم الحفظ» بلا تعريفات أو بمسودّة مطابقة للمحفوظ (RULE-N43).
+        if (_definitions.Count == 0 || !_HasUnsavedChanges()) return;
+
         Cursor = Cursors.WaitCursor;
+        _isBusy = true;
+        _ApplyModeState();
         try
         {
             var colors = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -901,18 +917,24 @@ public partial class frmChangeSystemColorsSettings : Form
         }
         finally
         {
+            _isBusy = false;
             Cursor = Cursors.Default;
+            _ApplyModeState();
         }
     }
 
     private async void btnReset_Click(object? sender, EventArgs e)
     {
+        if (_isBusy) return;
+
         if (!clsDialogs.Confirm("هل تريد استعادة الألوان الافتراضية؟", "تأكيد الاستعادة"))
         {
             return;
         }
 
         Cursor = Cursors.WaitCursor;
+        _isBusy = true;
+        _ApplyModeState();
         try
         {
             var result = await DesktopService.ResetToDefaultsAsync();
@@ -939,13 +961,24 @@ public partial class frmChangeSystemColorsSettings : Form
         }
         finally
         {
+            _isBusy = false;
             Cursor = Cursors.Default;
+            _ApplyModeState();
         }
     }
 
-    /// <summary>«تحديث» (F5): إعادة تحميل كاملة + مسح التصفية والتحديد (RULE-N148).</summary>
+    /// <summary>
+    /// «تحديث» (F5): إعادة تحميل كاملة + مسح التصفية والتحديد (RULE-N148).
+    /// عملية جارية ⇒ تُهمل؛ ومسودّة غير محفوظة ⇒ تأكيد صريح قبل إهمالها (لا فقدان صامت — RULE-N25).
+    /// </summary>
     private async void btnRefresh_Click(object? sender, EventArgs e)
     {
+        if (_isBusy) return;
+
+        if (!_ConfirmDiscardDraft("التحديث")) return;
+
+        _isBusy = true;
+        _ApplyModeState();
         try
         {
             _selectedKey = null;
@@ -958,6 +991,22 @@ public partial class frmChangeSystemColorsSettings : Form
             Log.Error(ex, "خطأ أثناء تحديث شاشة ألوان النظام");
             clsDialogs.Error("تعذر تحديث البيانات. يرجى إعادة المحاولة.");
         }
+        finally
+        {
+            _isBusy = false;
+            Cursor = Cursors.Default;
+            _ApplyModeState();
+        }
+    }
+
+    /// <summary>تأكيد إهمال التغييرات غير المحفوظة — لا سؤال حين لا يوجد تغيير.</summary>
+    private bool _ConfirmDiscardDraft(string action)
+    {
+        if (!_HasUnsavedChanges()) return true;
+
+        return clsDialogs.Confirm(
+            $"توجد ألوان معدَّلة لم تُحفظ — هل تريد إهمالها ومتابعة {action}؟",
+            "تغييرات غير محفوظة");
     }
 
     private void btnClose_Click(object? sender, EventArgs e) => Close();
@@ -973,14 +1022,15 @@ public partial class frmChangeSystemColorsSettings : Form
     {
         bool hasChanges = _HasUnsavedChanges();
         bool hasSelection = _FindDefinition(_selectedKey) is not null;
+        bool hasDefinitions = _definitions.Count > 0;
 
-        btnSave.Enabled = hasChanges;
-        btnReset.Enabled = true;
-        btnRefresh.Enabled = true;
+        btnSave.Enabled = !_isBusy && hasDefinitions && hasChanges;
+        btnReset.Enabled = !_isBusy && hasDefinitions;
+        btnRefresh.Enabled = !_isBusy;
         btnClose.Enabled = true;
         btnFooterClose.Enabled = true;
-        btnPickColor.Enabled = hasSelection;
-        btnBestSuggestion.Enabled = hasSelection && _HasBestSuggestion();
+        btnPickColor.Enabled = !_isBusy && hasSelection;
+        btnBestSuggestion.Enabled = !_isBusy && hasSelection && _HasBestSuggestion();
 
         lblMode.Text = hasChanges ? $"{Title} — تغييرات غير محفوظة" : Title;
 

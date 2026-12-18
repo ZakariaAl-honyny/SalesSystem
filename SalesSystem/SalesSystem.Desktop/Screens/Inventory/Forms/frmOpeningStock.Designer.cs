@@ -833,15 +833,7 @@ partial class frmOpeningStock
     private GroupBox gbItems;
     private Label lblProductsHeader;
     private DataGridView dgvLines;
-    private DataGridViewTextBoxColumn colRowNum;
-    private DataGridViewTextBoxColumn colBarcode;
-    private DataGridViewTextBoxColumn colProductName;
-    private DataGridViewTextBoxColumn colUnit;
-    private DataGridViewTextBoxColumn colQuantity;
-    private DataGridViewTextBoxColumn colBaseQuantity;
-    private DataGridViewTextBoxColumn colExpiry;
-    private DataGridViewTextBoxColumn colUnitCost;
-    private DataGridViewTextBoxColumn colTotalCost;
+    // أعمدة dgvLines تُبنى في _SetupLinesData (AutoGenerateColumns = false) بأسماء col* المطلوبة لـ GridFormatHelper.
     private ContextMenuStrip cmsLines;
     private ToolStripMenuItem miEditLine;
     private ToolStripMenuItem miRemoveLine;

@@ -24,6 +24,8 @@ public partial class frmDailySalesReport : Form, IExportableReport
         InitializeComponent();
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -46,7 +48,7 @@ public partial class frmDailySalesReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            // نهاية اليوم شاملة: SalesReportService.cs:167 يقارن InvoiceDate (طابع زمني كامل) بـ to مباشرةً بلا تطبيع، فتمرير .Date وحدها يُسقط فواتير اليوم الأخير.
+            // نهاية اليوم شاملة: SalesReportService.GetDailySalesSummaryAsync يطبّع الحد الأعلى عبر ReportDateRange.EndExclusive(to) = to.Date.AddDays(1) ويقارن InvoiceDate < الحد، فقيمة EndOfDay تطابقه ولا تُسقط اليوم الأخير.
             var result = await _serviceProvider.GetRequiredService<ISalesReportDesktopService>().GetDailySalesSummaryAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess && result.Value != null)
             {
@@ -62,11 +64,12 @@ public partial class frmDailySalesReport : Form, IExportableReport
 
     private void UpdateSummary(List<DailySalesSummaryDto> list)
     {
-        if (list.Count == 0) { lblRecordsCount.Text = "لا توجد بيانات"; return; }
+        lblRecordsCount.Text = clsFormat.Number(list.Count);
+        if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
         var total = list.Sum(x => x.TotalAmount);
         var net = list.Sum(x => x.NetAmount);
         // RULE-N179 — كل عدد ومبلغ من البيت الواحد clsFormat
-        lblRecordsCount.Text = $"عدد الأيام: {clsFormat.Number(list.Count)} | الإجمالي: {clsFormat.Money(total)} | الصافي: {clsFormat.Money(net)}";
+        lblSummary.Text = $"عدد الأيام: {clsFormat.Number(list.Count)} | الإجمالي: {clsFormat.Money(total)} | الصافي: {clsFormat.Money(net)}";
     }
 
     private void FormatGrid()

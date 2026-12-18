@@ -99,8 +99,9 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             var nextInvoiceNo = r.InvoiceNo is int enteredInvoiceNo && enteredInvoiceNo > 0
                 ? enteredInvoiceNo
                 : (MockData.Invoices.Count == 0 ? 1001 : MockData.Invoices.Max(i => i.InvoiceNo) + 1);
-            var customerName = MockData.Customers.FirstOrDefault(c => c.Id == r.CustomerId)?.Name
-                ?? (r.CustomerId == 0 ? "عميل نقدي" : null);
+            var customerId = ResolveCustomerId(r);
+            var customerName = MockData.Customers.FirstOrDefault(c => c.Id == customerId)?.Name
+                ?? (customerId == MockData.DefaultCashCustomerId ? "عميل نقدي" : null);
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)r.WarehouseId);
             var cashBoxName = r.CashBoxId.HasValue
                 ? MockData.CashBoxes.FirstOrDefault(c => c.Id == r.CashBoxId.Value)?.Name
@@ -115,7 +116,7 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             decimal remaining = MockInvoiceMath.Money(netTotal - r.PaidAmount);
 
             var invoice = new SalesInvoiceDto(
-                Id: nextId, InvoiceNo: nextInvoiceNo, CustomerId: r.CustomerId,
+                Id: nextId, InvoiceNo: nextInvoiceNo, CustomerId: customerId,
                 CustomerName: customerName, WarehouseId: r.WarehouseId,
                 WarehouseName: warehouse?.Name ?? "مخزن غير معروف",
                 InvoiceDate: r.InvoiceDate ?? DateTime.Today,
@@ -157,8 +158,9 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             if (validationError is not null)
                 return Task.FromResult(Result<SalesInvoiceDto>.Failure(validationError));
 
-            var customerName = MockData.Customers.FirstOrDefault(c => c.Id == r.CustomerId)?.Name
-                ?? (r.CustomerId == 0 ? "عميل نقدي" : null);
+            var customerId = ResolveCustomerId(r);
+            var customerName = MockData.Customers.FirstOrDefault(c => c.Id == customerId)?.Name
+                ?? (customerId == MockData.DefaultCashCustomerId ? "عميل نقدي" : null);
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)r.WarehouseId);
             var cashBoxName = r.CashBoxId.HasValue
                 ? MockData.CashBoxes.FirstOrDefault(c => c.Id == r.CashBoxId.Value)?.Name
@@ -174,7 +176,7 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
 
             var updated = existing with
             {
-                CustomerId = r.CustomerId,
+                CustomerId = customerId,
                 CustomerName = customerName,
                 WarehouseId = r.WarehouseId,
                 WarehouseName = warehouse?.Name ?? existing.WarehouseName,
@@ -326,6 +328,11 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
         if (r.Items is null || r.Items.Count == 0)
             return EmptyLinesMessage;
 
+        // العميل مطلوب في البيع الآجل — والبيع النقدي بلا عميل يُسنَد للعميل النقدي الافتراضي
+        // (نفس SalesInvoice.Create وSalesService.CreateAsync — RULE-N167).
+        if (r.CustomerId <= 0 && (PaymentType)r.PaymentType != PaymentType.Cash)
+            return "العميل مطلوب.";
+
         if (r.Items.Any(line => line.Quantity <= 0m))
             return ZeroQuantityMessage;
 
@@ -361,6 +368,13 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
 
         return null;
     }
+
+    /// <summary>
+    /// يحلّ معرّف العميل: البيع النقدي بلا عميل (CustomerId ≤ 0) يُسنَد إلى العميل النقدي الافتراضي —
+    /// نفس سلوك SalesService.CreateAsync مع DefaultCashCustomerId (RULE-N167).
+    /// </summary>
+    private static int ResolveCustomerId(CreateSalesInvoiceRequest r)
+        => r.CustomerId > 0 ? r.CustomerId : MockData.DefaultCashCustomerId;
 
     /// <summary>مجاميع كميات هذه الفاتورة لكل صنف — تُستهلك في الترحيل والإلغاء.</summary>
     private static Dictionary<int, decimal> QuantitiesOf(SalesInvoiceDto invoice)

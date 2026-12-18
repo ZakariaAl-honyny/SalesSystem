@@ -53,7 +53,8 @@ public partial class frmListSupplierPayments : Form
         _defaultTo = dtpTo.Value.Date;
 
         // RULE-N40 / N41 / N46 / N45 — التنقل والتحديد وتظليل الحقل النشط وأسهم RTL
-        KeyboardHelper.WireEnterAsTab(this);                                              // RULE-N40
+        // RULE-N191/N193: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter بفتح سند جديد.
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);                     // RULE-N40
         KeyboardHelper.WireSelectAllOnFocus(this);                                        // RULE-N41
         KeyboardHelper.WireFocusHighlight(this, FocusColor);                              // RULE-N46
         KeyboardHelper.WireArrowNavigation(this);                                         // RULE-N45
@@ -68,14 +69,17 @@ public partial class frmListSupplierPayments : Form
             (Keys.Escape, _GlobalEscape));
 
         // RULE-N147 — Enter = الزر الأساسي لهذه الشاشة: زر «صرف جديد» (لا وضع إدخال في شاشة قائمة — RULE-N101).
-        KeyboardHelper.WireModeEnter(this, () => btnAddNew);
-        AcceptButton = btnAddNew;
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
+        AcceptButton = _PrimaryActionButton();
 
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
     private ISupplierPaymentDesktopService PaymentApi
         => _serviceProvider.GetRequiredService<ISupplierPaymentDesktopService>();
+
+    /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «صرف جديد» (ثابت، بلا آلة إدخال — RULE-N101).</summary>
+    private Button? _PrimaryActionButton() => btnAddNew;
 
     /// <summary>الثيم الأخضر (RULE-N50…RULE-N53) — يُستدعى أخيراً بعد ThemeHelper ليردّ الألوان.</summary>
     private void ApplyGreenTheme()
@@ -156,6 +160,8 @@ public partial class frmListSupplierPayments : Form
         table.Columns.Add("SupplierName", typeof(string));
         table.Columns.Add("Amount", typeof(decimal));
         table.Columns.Add("PaymentDate", typeof(string));
+        // مفتاح تاريخ ثابت ISO للتصفية النصية فقط — لا يُعرض ولا يتأثر بإعدادات تنسيق التاريخ (m11).
+        table.Columns.Add("PaymentDateKey", typeof(string));
         table.Columns.Add("PaymentMethod", typeof(string));
         table.Columns.Add("ReferenceNo", typeof(string));
         table.Columns.Add("StatusName", typeof(string));
@@ -171,30 +177,37 @@ public partial class frmListSupplierPayments : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            var table = _CreateEmptyTable();
-
             var result = await PaymentApi.GetAllAsync();
 
-            if (result.IsSuccess && result.Value != null)
+            if (!result.IsSuccess)
             {
-                foreach (var p in result.Value)
-                {
-                    var row = table.NewRow();
-                    row["Id"] = p.Id;
-                    row["SupplierName"] = p.SupplierName ?? string.Empty;
-                    row["Amount"] = p.Amount;
-                    row["PaymentDate"] = p.PaymentDate.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
-                    row["PaymentMethod"] = p.PaymentTypeDisplay;
-                    row["ReferenceNo"] = p.PaymentNo ?? string.Empty;
-                    // R-1: حالة السند من العقد الجديد (StatusName) وإلا من البيت الواحد لنص الحالة.
-                    row["StatusName"] = p.StatusName ?? DocumentTextHelper.StatusText(p.Status);
-                    row["Notes"] = p.Notes ?? string.Empty;
-                    table.Rows.Add(row);
-                }
-            }
-            else if (!result.IsSuccess)
-            {
+                // فشل القراءة لا يمسح البيانات المعروضة حالياً.
                 clsDialogs.Error(result.Error ?? "حدث خطأ في تحميل مدفوعات الموردين");
+                return;
+            }
+
+            if (result.Value is null)
+            {
+                clsDialogs.Error("تعذر تحميل مدفوعات الموردين.");
+                return;
+            }
+
+            var table = _CreateEmptyTable();
+
+            foreach (var p in result.Value)
+            {
+                var row = table.NewRow();
+                row["Id"] = p.Id;
+                row["SupplierName"] = p.SupplierName ?? string.Empty;
+                row["Amount"] = p.Amount;
+                row["PaymentDate"] = clsFormat.DateToShort(p.PaymentDate.ToDateTime(TimeOnly.MinValue));
+                row["PaymentDateKey"] = p.PaymentDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                row["PaymentMethod"] = p.PaymentTypeDisplay;
+                row["ReferenceNo"] = p.PaymentNo ?? string.Empty;
+                // R-1: حالة السند من العقد الجديد (StatusName) وإلا من البيت الواحد لنص الحالة.
+                row["StatusName"] = p.StatusName ?? DocumentTextHelper.StatusText(p.Status);
+                row["Notes"] = p.Notes ?? string.Empty;
+                table.Rows.Add(row);
             }
 
             _supplierTable = table;
@@ -251,14 +264,14 @@ public partial class frmListSupplierPayments : Form
             });
         }
 
-        // (3) النطاق الزمني — التاريخ مخزّن نصياً بصيغة yyyy/MM/dd (قابل للمقارنة النصية).
+        // (3) النطاق الزمني — مفتاح التاريخ ISO المخزّن نصياً (yyyy-MM-dd) قابل للمقارنة النصية المستقرة.
         DateTime from = dtpFrom.Value.Date;
         DateTime to = dtpTo.Value.Date;
         if (from > to)
             (from, to) = (to, from);
 
-        clauses.Add($"PaymentDate >= '{from.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture)}'" +
-                    $" AND PaymentDate <= '{to.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture)}'");
+        clauses.Add($"PaymentDateKey >= '{from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'" +
+                    $" AND PaymentDateKey <= '{to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'");
 
         try
         {

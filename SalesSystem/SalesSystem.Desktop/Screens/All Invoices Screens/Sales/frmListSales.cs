@@ -221,7 +221,7 @@ public partial class frmListSales : Form
         dtpTo.Value = _defaultTo;
     }
 
-    /// <summary>يمسح كل أدوات التصفية ويعيد الشبكة إلى حالتها الافتراضية بلا إعادة تحميل (RULE-N59).</summary>
+    /// <summary>يمسح كل أدوات التصفية ويعيد الشبكة إلى حالتها الافتراضية (RULE-N59).</summary>
     private void _ClearAllFilters()
     {
         _isInitializing = true;
@@ -234,7 +234,8 @@ public partial class frmListSales : Form
             _isInitializing = false;
         }
 
-        _ApplyFilters();
+        // النطاق والحالة يُطبَّقان في استعلام الخدمة (لا تصفية محلية) ⇒ إعادة القراءة بالإعدادات الافتراضية
+        _RefreshSalesList();
     }
 
     /// <summary>RULE-N148/RULE-N43: زر «مسح التصفية» مفعّل فقط عند وجود تصفية نشطة.</summary>
@@ -279,7 +280,7 @@ public partial class frmListSales : Form
         {
             byte? status = cbStatus.SelectedValue as byte?;
 
-            var result = await _salesApi.GetAllAsync(null, from, to.AddDays(1), status, ct);
+            var result = await _salesApi.GetAllAsync(null, from, to, status, ct);
 
             if (ct.IsCancellationRequested)
                 return;
@@ -317,7 +318,11 @@ public partial class frmListSales : Form
         if (ct.IsCancellationRequested || IsDisposed)
             return;
 
-        _allInvoices = succeeded ? loaded : new List<SalesInvoiceDto>();
+        // فشل القراءة لا يمسح القائمة المعروضة — تبقى البيانات السابقة والشبكة كما هي
+        if (!succeeded)
+            return;
+
+        _allInvoices = loaded;
         _ApplyFilters();
     }
 

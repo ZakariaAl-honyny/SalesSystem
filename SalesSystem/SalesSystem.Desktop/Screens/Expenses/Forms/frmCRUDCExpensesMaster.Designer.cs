@@ -76,6 +76,13 @@ partial class frmCRUDCExpensesMaster
         btnToggleFilters = new Button();
         pnlGrid = new Panel();
         dgvMain = new DataGridView();
+        colId = new DataGridViewTextBoxColumn();
+        colExpenseNo = new DataGridViewTextBoxColumn();
+        colExpenseDate = new DataGridViewTextBoxColumn();
+        colCashBoxName = new DataGridViewTextBoxColumn();
+        colAmount = new DataGridViewTextBoxColumn();
+        colNotes = new DataGridViewTextBoxColumn();
+        colStatusName = new DataGridViewTextBoxColumn();
         lblEmpty = new Label();
         pnlSummary = new Panel();
         lblSummary = new Label();
@@ -169,7 +176,7 @@ partial class frmCRUDCExpensesMaster
         // 
         // gbDocument
         // 
-        gbDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbDocument.Controls.Add(lblExpenseNo);
         gbDocument.Controls.Add(txtExpenseNo);
         gbDocument.Controls.Add(lblDate);
@@ -381,7 +388,7 @@ partial class frmCRUDCExpensesMaster
         // 
         // pnlButtons
         // 
-        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlButtons.Controls.Add(btnNew);
         pnlButtons.Controls.Add(btnSave);
         pnlButtons.Controls.Add(btnEdit);
@@ -800,6 +807,57 @@ partial class frmCRUDCExpensesMaster
         dgvMain.TabIndex = 0;
         dgvMain.CellClick += dgvMain_CellClick;
         dgvMain.DoubleClick += dgvMain_DoubleClick;
+        dgvMain.Columns.AddRange(new DataGridViewColumn[] { colId, colExpenseNo, colExpenseDate, colCashBoxName, colAmount, colNotes, colStatusName });
+        // 
+        // colId
+        // 
+        colId.DataPropertyName = "Id";
+        colId.HeaderText = "المعرّف";
+        colId.Name = "colId";
+        colId.ReadOnly = true;
+        colId.Visible = false;
+        // 
+        // colExpenseNo
+        // 
+        colExpenseNo.DataPropertyName = "ExpenseNo";
+        colExpenseNo.HeaderText = "رقم المصروف";
+        colExpenseNo.Name = "colExpenseNo";
+        colExpenseNo.ReadOnly = true;
+        // 
+        // colExpenseDate
+        // 
+        colExpenseDate.DataPropertyName = "ExpenseDate";
+        colExpenseDate.HeaderText = "التاريخ";
+        colExpenseDate.Name = "colExpenseDate";
+        colExpenseDate.ReadOnly = true;
+        // 
+        // colCashBoxName
+        // 
+        colCashBoxName.DataPropertyName = "CashBoxName";
+        colCashBoxName.HeaderText = "الصندوق";
+        colCashBoxName.Name = "colCashBoxName";
+        colCashBoxName.ReadOnly = true;
+        // 
+        // colAmount
+        // 
+        colAmount.DataPropertyName = "Amount";
+        colAmount.HeaderText = "المبلغ";
+        colAmount.Name = "colAmount";
+        colAmount.ReadOnly = true;
+        // 
+        // colNotes
+        // 
+        colNotes.DataPropertyName = "Notes";
+        colNotes.HeaderText = "ملاحظات";
+        colNotes.Name = "colNotes";
+        colNotes.ReadOnly = true;
+        // 
+        // colStatusName
+        // 
+        colStatusName.DataPropertyName = "StatusName";
+        colStatusName.HeaderText = "الحالة";
+        colStatusName.Name = "colStatusName";
+        colStatusName.ReadOnly = true;
         // 
         // lblEmpty
         // 

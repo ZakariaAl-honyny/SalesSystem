@@ -300,6 +300,10 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
         if (invoice is null)
             return InvoiceNotFoundMessage;
 
+        // تكافؤ الرفض مع SalesReturnService.CreateAsync: لا مرتجع على فاتورة أصلية غير مرحّلة (RULE-N167)
+        if (invoice.Status != 2)
+            return "لا يمكن إنشاء مرتجع على فاتورة بيع غير مرحّلة — يجب أن تكون الفاتورة الأصلية مرحّلة";
+
         // العميل يُشتق من الفاتورة الأصلية إن وصل null/0 (الخدمة: customerId <= 0 ⇒ invoice.CustomerId)
         customerId = r.CustomerId.GetValueOrDefault();
         if (customerId <= 0) customerId = invoice.CustomerId;

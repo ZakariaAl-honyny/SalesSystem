@@ -308,6 +308,14 @@ public partial class frmCRUDCProductMaster : Form
                         p.CreatedByUserName ?? "",
                         p.UpdatedByUserName ?? "");
                 }
+
+                // إعادة بناء الجدول والعرض داخل فرع النجاح فقط: عند فشل التحميل تبقى صفوف الشبكة السابقة كما هي.
+                _productsTable = table;
+                _productsView = new DataView(_productsTable);
+                dgvProducts.DataSource = _productsView;
+                _ApplyGridHeaders();
+                _ApplyFilter();
+                _ApplyRowColoring();
             }
             else
             {
@@ -318,15 +326,6 @@ public partial class frmCRUDCProductMaster : Form
         {
             Log.Error(ex, "خطأ أثناء تحميل قائمة الأصناف");
             clsDialogs.Error("تعذر تحميل قائمة الأصناف. يرجى إعادة المحاولة.");
-        }
-        finally
-        {
-            _productsTable = table;
-            _productsView = new DataView(_productsTable);
-            dgvProducts.DataSource = _productsView;
-            _ApplyGridHeaders();
-            _ApplyFilter();
-            _ApplyRowColoring();
         }
     }
 
@@ -444,7 +443,7 @@ public partial class frmCRUDCProductMaster : Form
 
     private void _ApplyFilter()
     {
-        if (_productsView is null) return;
+        if (_productsView?.Table is null) return;
 
         string text = txtSearch.Text.Trim();
 
@@ -613,6 +612,10 @@ public partial class frmCRUDCProductMaster : Form
         catch (Exception ex)
         {
             Log.Error(ex, "خطأ أثناء إنشاء الوحدة الأساسية للصنف {ProductId}", productId);
+
+            // نفس تنبيه فرع فشل الخدمة: الصنف محفوظ، لكن السعر/التكلفة/الخصم المُدخل لم يُحفظ.
+            clsDialogs.Warning(
+                "تم حفظ الصنف، لكن تعذر إنشاء وحدته الرئيسية فلم يُحفظ سعر البيع/التكلفة/الخصم المُدخل.\nأعد إدخالها من زر «الوحدات والأسعار».");
         }
     }
 
@@ -1002,7 +1005,7 @@ public partial class frmCRUDCProductMaster : Form
         if (edit)
         {
             string editName = txtName.Text.Trim();
-            if (!clsDialogs.Confirm($"هل أنت متأكد من تعديل الصنف \"{editName}\"؟"))
+            if (!clsDialogs.ConfirmEdit($"هل أنت متأكد من تعديل الصنف \"{editName}\"؟"))
                 return;
         }
 
@@ -1033,13 +1036,16 @@ public partial class frmCRUDCProductMaster : Form
                     ? current.IsActive
                     : true;
 
+                // الحفاظ على مسار صورة الصنف القائم (إن وُجد سجل محمَّل) بدل محوه صامتاً بتعديل حقول أخرى.
+                string? imagePath = current?.ImagePath;
+
                 var request = new UpdateProductRequest(
                     name,
                     categoryId,
                     description,
                     numReorderLevel.Value,
                     chkTrackExpiry.Checked,
-                    null,
+                    imagePath,
                     ForeignName: foreignName,
                     LocationInStore: locationInStore,
                     ExpiryAlertDays: expiryAlertDays,
@@ -1210,7 +1216,13 @@ public partial class frmCRUDCProductMaster : Form
                 // من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي).
                 _editId = id;
                 await _FillFormAsync(id);
-                _SelectGridRow(id);
+                if (!_SelectGridRow(id))
+                {
+                    // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.
+                    chkShowInactive.Checked = true;
+                    _ApplyFilter();
+                    _SelectGridRow(id);
+                }
                 _ApplyModeState();   // السجل نشط بعد إعادة التنشيط → زر إعادة التنشيط معطّل
 
                 clsDialogs.Success("تم إعادة تنشيط الصنف بنجاح.");
@@ -1324,7 +1336,7 @@ public partial class frmCRUDCProductMaster : Form
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private void _SelectGridRow(int productId)
+    private bool _SelectGridRow(int productId)
     {
         foreach (DataGridViewRow row in dgvProducts.Rows)
         {
@@ -1332,9 +1344,11 @@ public partial class frmCRUDCProductMaster : Form
             {
                 row.Selected = true;
                 if (GridRowHelper.Cell(row, "Name") is { } nameCell) dgvProducts.CurrentCell = nameCell;
-                break;
+                return true;
             }
         }
+
+        return false;
     }
 
     // ── Barcode Scanner ───────────────────────────────────────────────────────
@@ -1400,6 +1414,16 @@ public partial class frmCRUDCProductMaster : Form
                 Cursor = Cursors.WaitCursor;
                 await _FillFormAsync(res.ProductId);
                 _SelectGridRow(res.ProductId);
+                txtMainUnitBarcode.Focus();
+                return;
+            }
+
+            // «الباركود غير موجود» هو الإشارة الوحيدة إلى أن الكود حرّ (ProductUnitService.ResolveBarcodeAsync).
+            // أي رمز آخر (INVALID_OPERATION… إلخ) = عطل خدمة: لا يجوز تفسيره بحرّية الباركود —
+            // تظهر رسالة الخدمة العربية ويبقى التركيز في حقل الباركود دون الانتقال لاسم الصنف.
+            if (resolved.ErrorCode != ErrorCodes.NotFound)
+            {
+                clsDialogs.Error(resolved.Error ?? "تعذر البحث عن الباركود. يرجى إعادة المحاولة.");
                 txtMainUnitBarcode.Focus();
                 return;
             }

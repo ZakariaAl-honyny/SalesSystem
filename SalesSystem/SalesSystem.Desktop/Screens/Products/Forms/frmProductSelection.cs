@@ -209,11 +209,8 @@ public partial class frmProductSelection : Form
                 _productsTable = productsTable;
                 _productsView = new DataView(_productsTable);
                 dgvProducts.DataSource = _productsView;
-                lblRecordsCount.Text = $"النتائج: {clsFormat.Number(_productsView.Count)}";
-                _UpdateClearFiltersState();
-
-                // RULE-N22: إشعار «لا توجد بيانات» داخل الشاشة بدل نافذة منبثقة.
-                lblNoData.Visible = _productsView.Count == 0;
+                // إعادة تطبيق نص البحث القائم بعد التحديث (RULE-N59) + العدّ وإشعار «لا توجد بيانات».
+                _ApplyFilter();
 
                 // الشبكة ظهرت بالكميات الرقمية الخام، ثم يُرسم التفكيك الهرمي فوقها فلا يتأخر فتح الشاشة
                 // (BR-200…BR-204 · RULE-N169 — الخوارزمية في QuantityBreakdownHelper وحده).
