@@ -9,6 +9,7 @@ permissions:
   - { action: "edit", resource: "SalesSystem/SalesSystem.Tests/**", effect: "deny" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
+  - { action: "shell", resource: "dotnet build *", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "external_directory", resource: "*", effect: "deny" }
   - { action: "filesystem_read_file", resource: "*", effect: "deny" }
