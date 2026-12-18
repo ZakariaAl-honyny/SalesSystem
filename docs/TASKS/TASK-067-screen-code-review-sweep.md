@@ -89,6 +89,16 @@
 | 2026-12-18 | الموجة B1 (4 مجموعات) | `code-reviewer` (EMP-006) | المخزون 1B/6M/9m · البيع/POS 1B/7M/4m · المشتريات/سندات/مصروفات/دفعات 2B/7M/12m · الماسترات/النظام 0B/4M/11m (+2 أمنية) | تفاصيل الإغلاق والمؤجَّل في §3/§5 |
 | 2026-12-18 | الموجة B2 (مجموعتان) | `code-reviewer` (EMP-006) | تقارير الواجهة (18) 0B/3M/9m · الإعدادات/المالية/الصندوق/العملاء والموردون/الاستيراد/المنتقيات 0B/6M/6m | تفاصيل الإغلاق والمؤجَّل في §3/§5 |
 
+### 10.1 ملحق مراجعة `frmMain` (إضافة — 2026-12-18)
+
+| البند | المحتوى |
+|---|---|
+| المراجعة المستقلة | `code-reviewer` (قراءة فقط) على `frmMain.cs` + `frmMain.Designer.cs` (و`Program.cs` كدليل): **0 Blocker · 1 Major · 10 Minor** + Security Pass **0/0/1** |
+| تأكيدات المراجعة | **صفر** عنصر قائمة أو إحالة إلى `msbtnChartOfAccounts`/`msbtnJournalEntries`/`msbtnEmployees`/`msbtnInventory` أو أي شاشة محاسبية/موظفين مُزالة · كل معالجات القائمة تُحيل إلى نماذج موجودة ومسجَّلة في DI |
+| الإصلاحات المنفَّذة (`ui-agent`) | تصحيح تعليق MVP الخاطئ (النسخ الاحتياطي ظاهر) · حذف 3 عناصر ميتة مخفية (`msbtnSettings` · `msbtnCompanySettings` · `msbtnUpdateCheck`) + معالجاتها الفارغة + مدخلات المصمّم · توحيد `OpenSalesDocument`/`OpenPurchaseDocument` في helper واحد · استعادة `Normal`+`BringToFront` عند رفض مستند جديد · معالجة نتيجة `_OpenForm` الفارغة (`null`) برسالة عربية · حذف `errorProvider1` غير المستخدم · حذف `using` غير مستخدم · تصحيح تعليق مصمّم مضلّل · حذف `WireEnterAsTab` بلا أثر (no-op) في هيكل MDI · إضافة `SessionManager.Clear()` عند تسجيل الخروج |
+| المؤجَّل (قرار/اختبار المالك) | موضع «المدفوعات» تحت المبيعات أم الخزينة · اختبار سلوك `AutoSize` عند استعادة نافذة MDI · فحص تسجيل الخروج يدوياً |
+| البناء النهائي بعد إصلاحات `frmMain` | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 85 Warning(s)** (كما ورد في تشغيل incremental كامل — فرق عن 73 Warning(s) في §4 غير مُعاد قياسه من EMP-008) |
+
 ## 11. سجل التسليم (يُحدَّث من تقرير الموظف)
 | البند | المحتوى |
 |---|---|
@@ -97,7 +107,11 @@
 | ما تم التحقق منه (بالأمر/المخرج) | البناء: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 73 Warning(s)** (exit 0) |
 | ما لم يُتحقق منه | **اختبار المالك اليدوي** (بما فيه Mock QA) · **اعتماد المالك** · مراجعة EMP-008 لمحتوى الإصلاحات (سُجِّلت من إبلاغ EMP-001) |
 | المخاطر / العوائق المفتوحة | 11 Minor مؤجَّلة/موثَّقة غير حاجزة (§5) · قرارا مالك: `m9` · `Security S1` · `appsettings.json` (`UseMockData=true`) ليس جزءاً من commit المصدر إلا بقرار المالك |
-| رابط/مرجع تقرير QA (إن وُجد) | مراجعات `code-reviewer` (B1 + B2) |
+| ملحق `frmMain` — المراجعة | `code-reviewer` مستقل على `frmMain.cs` + `frmMain.Designer.cs` (بـ`Program.cs` دليل): **0 Blocker · 1 Major · 10 Minor** + Security Pass **0/0/1** · تأكيد صفر إحالات لشاشات/عناصر محاسبية أو موظفين مُزالة، وكل معالجات القائمة لنماذج موجودة ومسجَّلة في DI |
+| ملحق `frmMain` — الإصلاحات | عبر `ui-agent`: تصحيح تعليق MVP (النسخ الاحتياطي ظاهر) · حذف `msbtnSettings`/`msbtnCompanySettings`/`msbtnUpdateCheck` ومعالجاتها ومدخلات المصمّم · توحيد `OpenSalesDocument`/`OpenPurchaseDocument` · استعادة `Normal`+`BringToFront` عند رفض الجديد · معالجة `_OpenForm == null` برسالة عربية · حذف `errorProvider1` و`using` غير المستخدم · تصحيح تعليق مصمّم · حذف `WireEnterAsTab` بلا أثر في هيكل MDI · `SessionManager.Clear()` عند الخروج |
+| ملحق `frmMain` — البناء | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 85 Warning(s)** (تقرير المنفّذ — تشغيل incremental كامل) |
+| ملحق `frmMain` — المؤجَّل | موضع «المدفوعات» (المبيعات أم الخزينة) · اختبار `AutoSize` عند استعادة MDI · فحص تسجيل الخروج — كلها قرار/اختبار المالك |
+| رابط/مرجع تقرير QA (إن وُجد) | مراجعات `code-reviewer` (B1 + B2 + ملحق `frmMain`) |
 | مرجع تقرير EMP-008 ذي الصلة | `docs/reports/TASK-056-formula-review-register.md` §4/§8 |
 
 ## 12. ملاحظات وروابط

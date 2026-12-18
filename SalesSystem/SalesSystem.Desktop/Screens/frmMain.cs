@@ -3,7 +3,6 @@ using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Services;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.Models;
-using SalesSystem.Desktop.Products.Forms;
 using SalesSystem.Desktop.Screens.CustomerReceipts.Forms;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -48,12 +47,12 @@ public partial class frmMain : Form
         _serviceProvider = serviceProvider;
         InitializeComponent();
 
-        KeyboardHelper.WireEnterAsTab(this);
+        // هيكل MDI للتنقّل بلا حقول إدخال — لا توصيل لوحة مفاتيح (RULE-N40 يستثني الشاشات الهيكلية)
 
         this.RightToLeft = RightToLeft.Yes;
         this.RightToLeftLayout = true;
 
-        // حالة القوائم في مكان واحد: إخفاء المؤجل إلى V2
+        // حالة القوائم في مكان واحد — MVP: لا عناصر V2 في القائمة (النسخ الاحتياطي ظاهر)
         ApplyMenuState();
 
         ApplyUiTheme();   // RULE-N50 — آخر خطوة في تهيئة المظهر
@@ -81,24 +80,13 @@ public partial class frmMain : Form
     }
 
     /// <summary>
-    /// MVP (محل واحد / مستخدم واحد / فرع واحد): إخفاء عناصر القوائم المؤجلة إلى V2.
-    /// </summary>
-    private void ApplyMvpMenuVisibility()
-    {
-        // ── الإعدادات ───────────────────────────────────────────────────────
-        // الإعدادات العامة وإعدادات الشركة أُزيلتا — تبقى شاشتا النسخ الاحتياطي والتحديث فقط
-        // (شاشتا النسخ الاحتياطي والتحديث مخفيتان في MVP — انظر msbtnUpdateCheck أدناه)
-        msbtnSettings.Visible = false;
-        msbtnCompanySettings.Visible = false;
-        msbtnUpdateCheck.Visible = false; // V2
-    }
-
-    /// <summary>
     /// حالة عناصر القائمة في مكان واحد — تُستدعى من المُنشئ وبعد التحميل، وهي آمنة للتكرار.
+    /// MVP (محل واحد / مستخدم واحد / فرع واحد): عناصر V2 (الإعدادات العامة · إعدادات الشركة · التحديث)
+    /// أُزيلت من القائمة نهائياً، والنسخ الاحتياطي ظاهر في MVP — فلا إخفاء وقت التشغيل.
     /// </summary>
     private void ApplyMenuState()
     {
-        ApplyMvpMenuVisibility();   // V2 — إخفاء
+        // لا عناصر V2 في القائمة: أُزيلت من المصمّم (RULE-N102)
     }
 
     /// <summary>
@@ -164,7 +152,12 @@ public partial class frmMain : Form
 
         try
         {
-            clsGlobal._OpenForm(_serviceProvider.GetRequiredService<T>());
+            var screen = _serviceProvider.GetRequiredService<T>();
+            if (clsGlobal._OpenForm(screen) is null)
+            {
+                screen.Dispose();
+                clsDialogs.Error("تعذر فتح الشاشة المطلوبة. يرجى المحاولة مرة أخرى.");
+            }
         }
         catch (Exception ex)
         {
@@ -180,35 +173,60 @@ public partial class frmMain : Form
     /// غير محفوظة بلا تأكيد عربي — والرفض يُبقي النافذة كما هي.
     /// </summary>
     private void OpenSalesDocument(SalesDocumentMode mode)
+        => OpenDocument<frmAddUpdateSalesInvoice, SalesDocumentMode>(
+            mode,
+            static (form, m) => form.TryStartNewDocument(m),
+            static (form, m) => form.StartNewDocument(m));
+
+    /// <summary>
+    /// مسار واحد لفتح شاشتَي المستند (البيع والشراء) — تُعاد تنشيط النسخة المفتوحة
+    /// وتُبدأ منها وثيقة جديدة بعد تأكيد (RULE-N133)، وإن فشل الفتح يُتخلّص من النموذج برسالة عربية.
+    /// </summary>
+    private void OpenDocument<TForm, TMode>(
+        TMode mode,
+        Func<TForm, TMode, bool> tryStartNew,
+        Action<TForm, TMode> startNew)
+        where TForm : Form
     {
         try
         {
             foreach (Form openForm in Application.OpenForms)
             {
-                if (openForm is not frmAddUpdateSalesInvoice existing)
+                if (openForm is not TForm existing)
                     continue;
 
-                if (!existing.TryStartNewDocument(mode))
+                if (!tryStartNew(existing, mode))
                 {
                     // المستخدم رفض بدء مستند جديد: تبقى النافذة كما هي بلا فقدان غير المحفوظ.
-                    existing.Activate();
+                    ActivateDocumentWindow(existing);
                     return;
                 }
 
-                existing.WindowState = FormWindowState.Normal;
-                existing.Activate();
+                ActivateDocumentWindow(existing);
                 return;
             }
 
-            var editor = _serviceProvider.GetRequiredService<frmAddUpdateSalesInvoice>();
-            editor.StartNewDocument(mode);
-            clsGlobal._OpenForm(editor);
+            var editor = _serviceProvider.GetRequiredService<TForm>();
+            startNew(editor, mode);
+            if (clsGlobal._OpenForm(editor) is null)
+            {
+                editor.Dispose();
+                clsDialogs.Error("تعذر فتح الشاشة المطلوبة. يرجى المحاولة مرة أخرى.");
+            }
         }
         catch (Exception ex)
         {
             Log.Error(ex, "تعذر فتح شاشة المستند {Mode}", mode);
             clsDialogs.Error("تعذر فتح الشاشة المطلوبة. يرجى المحاولة مرة أخرى.");
         }
+    }
+
+    /// <summary>إعادة النافذة المفتوحة إلى المقدمة بحالة طبيعية — مطابق لسلوك <see cref="clsGlobal"/>.</summary>
+    private static void ActivateDocumentWindow(Form window)
+    {
+        window.WindowState = FormWindowState.Normal;
+        window.Activate();
+        window.BringToFront();
     }
 
     // ── لوحة التحكم (Dashboard) ───────────────────────────────────────────────
@@ -282,35 +300,10 @@ public partial class frmMain : Form
     /// تُعاد تنشيط النسخة المفتوحة وتُبدأ منها وثيقة جديدة بعد تأكيد (RULE-N133) بدل فتح نافذة ثانية.
     /// </summary>
     private void OpenPurchaseDocument(PurchaseDocumentMode mode)
-    {
-        try
-        {
-            foreach (Form openForm in Application.OpenForms)
-            {
-                if (openForm is not frmAddUpdatePurchaseInvoice existing)
-                    continue;
-
-                if (!existing.TryStartNewDocument(mode))
-                {
-                    existing.Activate();      // المستخدم رفض: تبقى النافذة كما هي
-                    return;
-                }
-
-                existing.WindowState = FormWindowState.Normal;
-                existing.Activate();
-                return;
-            }
-
-            var editor = _serviceProvider.GetRequiredService<frmAddUpdatePurchaseInvoice>();
-            editor.StartNewDocument(mode);
-            clsGlobal._OpenForm(editor);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "تعذر فتح شاشة مستند الشراء {Mode}", mode);
-            clsDialogs.Error("تعذر فتح الشاشة المطلوبة. يرجى المحاولة مرة أخرى.");
-        }
-    }
+        => OpenDocument<frmAddUpdatePurchaseInvoice, PurchaseDocumentMode>(
+            mode,
+            static (form, m) => form.TryStartNewDocument(m),
+            static (form, m) => form.StartNewDocument(m));
 
     // ── المبيعات (Sales) ─────────────────────────────────────────────────────
 
@@ -449,8 +442,6 @@ public partial class frmMain : Form
         => OpenScreen<frmCalculator>();
 
     // ── الإعدادات (Settings) ──────────────────────────────────────────────────
-    // الإعدادات العامة وإعدادات الشركة أُزيلتا من الواجهة — المعالجات تبقى فارغة
-    // فقط لأنهما مرتبطتان في ملف الـ Designer.
 
     /// <summary>
     /// يفتح شاشة «ألوان النظام» من الحاوية (RULE-N02) عبر النمط المعتمد
@@ -467,19 +458,6 @@ public partial class frmMain : Form
     private void msbtnFormatSettings_Click(object sender, EventArgs e)
         => OpenScreen<frmFormatingSetting>();
 
-    private void msbtnSettings_Click(object sender, EventArgs e)
-    {
-        // أُزيلت شاشة الإعدادات العامة (Settings فقط: نسخ احتياطي + تحديث)
-    }
-
-    private void msbtnCompanySettings_Click(object sender, EventArgs e)
-    {
-        // أُزيلت شاشة إعدادات الشركة
-    }
-
-    private void msbtnUpdateCheck_Click(object sender, EventArgs e)
-        { /* V2: update-check removed */ }
-
     private void msbtnBackup_Click(object sender, EventArgs e)
         => OpenScreen<frmBackup>();
 
@@ -489,6 +467,7 @@ public partial class frmMain : Form
     {
         try
         {
+            SessionManager.Clear();
             _sessionService.SignOut();
             Application.Restart();
         }

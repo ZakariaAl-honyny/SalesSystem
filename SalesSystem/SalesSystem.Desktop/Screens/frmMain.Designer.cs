@@ -31,10 +31,11 @@ namespace SalesSystem.Desktop.Screens
             // ── المنتجات ────────────────────────────────────────────────────────────────────────────────
             msBasis = new ToolStripMenuItem();
             msbtnManageProducts = new ToolStripMenuItem();
-            msbtnManageCustomers = new ToolStripMenuItem();
-            msbtnManageSuppliers = new ToolStripMenuItem();
             msbtnManageCategories = new ToolStripMenuItem();
             msbtnManageUnits = new ToolStripMenuItem();
+            // ── العملاء والموردون ───────────────────────────────────────────────────────────────────────
+            msbtnManageCustomers = new ToolStripMenuItem();
+            msbtnManageSuppliers = new ToolStripMenuItem();
             // ── المخزون ──────────────────────────────────────────────────────────────────────────────
             msStore = new ToolStripMenuItem();
             msbtnManageWarehouses = new ToolStripMenuItem();
@@ -105,9 +106,6 @@ namespace SalesSystem.Desktop.Screens
             msSettings = new ToolStripMenuItem();
             msbtnSystemColors = new ToolStripMenuItem();
             msbtnFormatSettings = new ToolStripMenuItem();
-            msbtnSettings = new ToolStripMenuItem();
-            msbtnCompanySettings = new ToolStripMenuItem();
-            msbtnUpdateCheck = new ToolStripMenuItem();
             msbtnBackup = new ToolStripMenuItem();
             // ── إعدادات الحساب ────────────────────────────────────────────────────────────────────────
             msAccoutSettings = new ToolStripMenuItem();
@@ -125,9 +123,7 @@ namespace SalesSystem.Desktop.Screens
             msTools = new ToolStripMenuItem();
             msbtnCalculator = new ToolStripMenuItem();
 
-            errorProvider1 = new ErrorProvider(components);
             msMainMenu.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)errorProvider1).BeginInit();
             SuspendLayout();
 
             // 
@@ -745,7 +741,7 @@ namespace SalesSystem.Desktop.Screens
             // msSettings
             // 
             msSettings.DropDownItems.AddRange(new ToolStripItem[] {
-                msbtnSystemColors, msbtnFormatSettings, msbtnSettings, msbtnCompanySettings, msbtnUpdateCheck, msbtnBackup
+                msbtnSystemColors, msbtnFormatSettings, msbtnBackup
             });
             msSettings.Name = "msSettings";
             msSettings.Size = new Size(120, 33);
@@ -764,27 +760,6 @@ namespace SalesSystem.Desktop.Screens
             msbtnFormatSettings.Size = new Size(300, 38);
             msbtnFormatSettings.Text = "إعدادات التنسيق";
             msbtnFormatSettings.Click += msbtnFormatSettings_Click;
-            // 
-            // msbtnSettings
-            // 
-            msbtnSettings.Name = "msbtnSettings";
-            msbtnSettings.Size = new Size(300, 38);
-            msbtnSettings.Text = "الإعدادات";
-            msbtnSettings.Click += msbtnSettings_Click;
-            // 
-            // msbtnCompanySettings
-            // 
-            msbtnCompanySettings.Name = "msbtnCompanySettings";
-            msbtnCompanySettings.Size = new Size(300, 38);
-            msbtnCompanySettings.Text = "إعدادات الشركة";
-            msbtnCompanySettings.Click += msbtnCompanySettings_Click;
-            // 
-            // msbtnUpdateCheck
-            // 
-            msbtnUpdateCheck.Name = "msbtnUpdateCheck";
-            msbtnUpdateCheck.Size = new Size(300, 38);
-            msbtnUpdateCheck.Text = "التحديث";
-            msbtnUpdateCheck.Click += msbtnUpdateCheck_Click;
             // 
             // msbtnBackup
             // 
@@ -808,11 +783,6 @@ namespace SalesSystem.Desktop.Screens
             msbtnLogout.Size = new Size(300, 38);
             msbtnLogout.Text = "تسجيل الخروج";
             msbtnLogout.Click += msbtnLogout_Click;
-            // 
-            // errorProvider1
-            // 
-            errorProvider1.ContainerControl = this;
-            errorProvider1.RightToLeft = true;
             // 
             // frmMain
             // 
@@ -838,7 +808,6 @@ namespace SalesSystem.Desktop.Screens
 
             msMainMenu.ResumeLayout(false);
             msMainMenu.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)errorProvider1).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -853,10 +822,11 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msbtnPOS;
         private ToolStripMenuItem msBasis;
         private ToolStripMenuItem msbtnManageProducts;
-        private ToolStripMenuItem msbtnManageCustomers;
-        private ToolStripMenuItem msbtnManageSuppliers;
         private ToolStripMenuItem msbtnManageCategories;
         private ToolStripMenuItem msbtnManageUnits;
+        // العملاء والموردون
+        private ToolStripMenuItem msbtnManageCustomers;
+        private ToolStripMenuItem msbtnManageSuppliers;
         private ToolStripMenuItem msStore;
         private ToolStripMenuItem msbtnManageWarehouses;
         private ToolStripMenuItem msbtnInventoryMovement;
@@ -931,12 +901,8 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msSettings;
         private ToolStripMenuItem msbtnSystemColors;
         private ToolStripMenuItem msbtnFormatSettings;
-        private ToolStripMenuItem msbtnSettings;
-        private ToolStripMenuItem msbtnCompanySettings;
-        private ToolStripMenuItem msbtnUpdateCheck;
         private ToolStripMenuItem msbtnBackup;
         private ToolStripMenuItem msAccoutSettings;
         private ToolStripMenuItem msbtnLogout;
-        private ErrorProvider errorProvider1;
     }
 }
