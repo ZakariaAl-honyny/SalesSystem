@@ -133,7 +133,7 @@ public class PurchaseReturn : DocumentEntity
 
     public void RecalculateTotals()
     {
-        TotalAmount = _lines.Sum(l => l.Amount);
+        TotalAmount = Math.Round(_lines.Sum(l => l.Amount), 2, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>
@@ -143,8 +143,12 @@ public class PurchaseReturn : DocumentEntity
     /// </summary>
     public void SetProportionalAmounts(decimal discountPortion, decimal chargesPortion)
     {
-        ReturnedDiscountAmount = discountPortion;
-        ReturnedChargeAmount = chargesPortion;
+        if (discountPortion < 0)
+            throw new DomainException("الخصم المتناسب للمرتجع لا يمكن أن يكون سالباً.");
+        if (chargesPortion < 0)
+            throw new DomainException("الرسوم المتناسبة للمرتجع لا يمكن أن تكون سالبة.");
+        ReturnedDiscountAmount = Math.Round(discountPortion, 2, MidpointRounding.AwayFromZero);
+        ReturnedChargeAmount = Math.Round(chargesPortion, 2, MidpointRounding.AwayFromZero);
     }
 
     public void SetDiscount(DiscountType type, decimal? rate)

@@ -47,7 +47,7 @@ public class ProductCostService : IProductCostService
             if (totalQuantity == 0)
                 return Result<decimal>.Success(0m);
 
-            var averageCost = Math.Round(totalCost / totalQuantity, 2);
+            var averageCost = Math.Round(totalCost / totalQuantity, 2, MidpointRounding.AwayFromZero);
 
             _logger.LogDebug(
                 "Weighted average cost for product {ProductId}: {AverageCost} " +
@@ -94,7 +94,7 @@ public class ProductCostService : IProductCostService
                     break;
 
                 var consumed = Math.Min(batch.QuantityRemaining, remaining);
-                var totalCost = Math.Round(consumed * batch.UnitCost, 2);
+                var totalCost = Math.Round(consumed * batch.UnitCost, 2, MidpointRounding.AwayFromZero);
 
                 layers.Add(new FifoLayerDto(
                     BatchId: batch.Id,

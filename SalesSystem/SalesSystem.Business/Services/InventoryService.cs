@@ -1,5 +1,6 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Repositories;
 using SalesSystem.Business.Interfaces.Services;
@@ -79,7 +80,7 @@ public class InventoryService : IInventoryService
 
         if (stock == null)
         {
-            stock = WarehouseStock.Create((short)warehouseId, productId, 0);
+            stock = WarehouseStock.Create((short)warehouseId, productId, quantity);
             await _uow.WarehouseStocks.AddAsync(stock, ct);
         }
         else
@@ -124,16 +125,22 @@ public class InventoryService : IInventoryService
             s.WarehouseId == warehouseId &&
             (string.IsNullOrWhiteSpace(search) || s.Product!.Name.Contains(search));
 
-        var items = await _uow.WarehouseStocks.ToListAsync(predicate, null, ct, false, "Product");
+        var items = await _uow.WarehouseStocks.ToListAsync(
+            predicate, null, ct, false, "Warehouse", "Product.Units.Unit");
+
+        // F-08-8: تعبئة UnitName/AvgCost من البيانات الفعلية — الوحدة الأساسية للصنف
+        // ومتوسط التكلفة المرجّح من دفعات نفس (المخزن، الصنف) ذات رصيد متبقٍ.
+        var avgCosts = await GetAverageCostsAsync(
+            items.Select(s => ((short)s.WarehouseId, s.ProductId)), ct);
 
         var dtos = items.Select(s => new WarehouseStockDto(
             s.WarehouseId,
             s.Warehouse?.Name,
             s.ProductId,
             s.Product?.Name ?? "غير معروف",
-            null,
+            GetBaseUnitName(s.Product),
             s.Quantity,
-            0m // AvgCost no longer stored on WarehouseStock
+            avgCosts.GetValueOrDefault(((short)s.WarehouseId, s.ProductId))
         ));
 
         return Result<IEnumerable<WarehouseStockDto>>.Success(dtos);
@@ -151,88 +158,69 @@ public class InventoryService : IInventoryService
             predicate,
             q => q.OrderBy(s => s.Warehouse!.Name).ThenBy(s => s.Product!.Name)
                   .Skip((page - 1) * pageSize).Take(pageSize),
-            ct, false, "Warehouse", "Product");
+            ct, false, "Warehouse", "Product.Units.Unit");
+
+        // F-08-8: تعبئة UnitName/AvgCost من البيانات الفعلية (دفعات نفس المخزن/الصنف).
+        var avgCosts = await GetAverageCostsAsync(
+            items.Select(s => ((short)s.WarehouseId, s.ProductId)), ct);
 
         var dtos = items.Select(s => new WarehouseStockDto(
             s.WarehouseId,
             s.Warehouse?.Name,
             s.ProductId,
             s.Product?.Name ?? "غير معروف",
-            null,
+            GetBaseUnitName(s.Product),
             s.Quantity,
-            0m
+            avgCosts.GetValueOrDefault(((short)s.WarehouseId, s.ProductId))
         )).ToList();
 
         return Result<PagedResult<WarehouseStockDto>>.Success(
             PagedResult<WarehouseStockDto>.Create(dtos, totalItems, page, pageSize));
     }
 
+    private static string? GetBaseUnitName(Product? product)
+        => product?.Units?.FirstOrDefault(u => u.IsBaseUnit)?.Unit?.Name;
+
+    /// <summary>
+    /// متوسط التكلفة المرجّح للوحدة الأساسية من دفعات كل (مخزن، صنف) ذات رصيد متبقٍ.
+    /// </summary>
+    private async Task<Dictionary<(short WarehouseId, int ProductId), decimal>> GetAverageCostsAsync(
+        IEnumerable<(short WarehouseId, int ProductId)> keys, CancellationToken ct)
+    {
+        var keyList = keys.Distinct().ToList();
+        var result = new Dictionary<(short WarehouseId, int ProductId), decimal>();
+        if (keyList.Count == 0)
+            return result;
+
+        var productIds = keyList.Select(k => k.ProductId).Distinct().ToList();
+        var batches = await _uow.InventoryBatches.ToListAsync(
+            b => productIds.Contains(b.ProductId) && b.QuantityRemaining > 0, null, ct);
+
+        foreach (var group in batches.GroupBy(b => (b.WarehouseId, b.ProductId)))
+        {
+            var totalQuantity = group.Sum(b => b.QuantityRemaining);
+            if (totalQuantity <= 0) continue;
+            var totalValue = group.Sum(b => b.QuantityRemaining * b.UnitCost);
+            result[group.Key] = FinancialRounding.Money(totalValue / totalQuantity);
+        }
+
+        return result;
+    }
+
     #endregion
 
     #region Inventory Transaction (immutable — written once, no Status)
 
-    public async Task<Result<InventoryTransactionDto>> CreateTransactionAsync(
+    public Task<Result<InventoryTransactionDto>> CreateTransactionAsync(
         CreateInventoryTransactionRequest request, int userId, CancellationToken ct)
     {
-        if (request.Lines == null || request.Lines.Count == 0)
-            return Result<InventoryTransactionDto>.Failure("يجب إضافة أصناف للمعاملة");
-
-        var movementType = (InventoryTransactionType)request.MovementType;
-
-        // Auto-generate TransactionNo if not provided
-        var transactionNo = request.TransactionNo;
-        if (string.IsNullOrWhiteSpace(transactionNo))
-        {
-            var seqResult = await _sequenceService.GetNextIntAsync("InventoryTransaction", ct);
-            if (!seqResult.IsSuccess)
-                return Result<InventoryTransactionDto>.Failure("فشل في توليد رقم المعاملة");
-            transactionNo = seqResult.Value.ToString("D6");
-        }
-
-        var tx = InventoryTransaction.Create(
-            transactionNo,
-            movementType,
-            request.WarehouseId,
-            request.ReferenceType.HasValue ? (InventoryReferenceType?)request.ReferenceType.Value : null,
-            request.ReferenceId,
-            request.Notes);
-
-        // Process lines
-        foreach (var lineReq in request.Lines)
-        {
-            var line = InventoryTransactionLine.Create(
-                tx.Id,
-                lineReq.ProductUnitId,
-                lineReq.Quantity,
-                lineReq.UnitCost,
-                lineReq.BatchNo,
-                lineReq.ExpiryDate,
-                lineReq.WarehouseId);
-            tx.AddLine(line);
-
-            // Update stock immediately (transaction is immutable — no Draft/Posted lifecycle)
-            var warehouseId = lineReq.WarehouseId ?? request.WarehouseId;
-            var productUnit = await _uow.ProductUnits.GetByIdAsync(lineReq.ProductUnitId, ct);
-            if (productUnit == null)
-                return Result<InventoryTransactionDto>.Failure($"وحدة المنتج {lineReq.ProductUnitId} غير موجودة");
-
-            if (IsOutgoingMovement(movementType))
-            {
-                await DecreaseStockAsync(productUnit.ProductId, warehouseId, lineReq.Quantity, lineReq.UnitCost, userId, ct);
-            }
-            else
-            {
-                await IncreaseStockAsync(productUnit.ProductId, warehouseId, lineReq.Quantity, lineReq.UnitCost, userId, ct);
-            }
-        }
-
-        await _uow.InventoryTransactions.AddAsync(tx, ct);
-        await _uow.SaveChangesAsync(ct);
-
-        _logger.LogInformation("Inventory Transaction created: #{No}, Type: {Type}",
-            tx.TransactionNo, tx.MovementType);
-
-        return await GetTransactionByIdAsync(tx.Id, ct);
+        // F-11-3 — بقرار EMP-001 المؤقت (RULE-N209): المستند هو السبب الوحيد لحركة المخزون،
+        // والحركة اليدوية المباشرة تُرفض بأمان قبل أي كتابة على WarehouseStocks/InventoryBatches.
+        // المسارات المعتمدة بدلاً منها: تسوية/رصيد افتتاحي أو فاتورة بيع/شراء أو مرتجع.
+        _logger.LogWarning(
+            "Direct inventory transaction rejected (F-11-3/RULE-N209) by User {UserId}", userId);
+        return Task.FromResult(Result<InventoryTransactionDto>.Failure(
+            "الحركة المخزنية المباشرة غير مدعومة — استخدم مستند تسوية مخزون أو فاتورة/مرتجع"));
     }
 
     /// <summary>
@@ -324,17 +312,6 @@ public class InventoryService : IInventoryService
             )).ToList()
         );
     }
-
-    private static bool IsOutgoingMovement(InventoryTransactionType type) => type switch
-    {
-        InventoryTransactionType.Sale => true,
-        InventoryTransactionType.PurchaseReturn => true,
-        InventoryTransactionType.TransferOut => true,
-        InventoryTransactionType.Damage => true,
-        InventoryTransactionType.Adjustment => true,
-        InventoryTransactionType.InternalIssue => true,
-        _ => false
-    };
 
     #endregion
 }

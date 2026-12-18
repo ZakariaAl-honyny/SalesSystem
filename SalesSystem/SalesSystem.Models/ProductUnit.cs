@@ -119,11 +119,26 @@ public class ProductUnit : AuditableEntity
     // ─── Domain Methods ───────────────────────────
 
     /// <summary>
-    /// Converts quantity in THIS unit to base unit quantity.
+    /// Converts quantity in THIS unit to base unit quantity (`RULE-N207`).
     /// ALWAYS use this before touching stock calculations.
     /// </summary>
     public decimal ToBaseUnitQuantity(decimal quantity)
-        => quantity * Factor;
+    {
+        if (Factor <= 0)
+            throw new DomainException("معامل تحويل الوحدة يجب أن يكون أكبر من صفر.");
+        return Math.Round(quantity * Factor, 3, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>
+    /// Converts a cost per THIS unit to a cost per BASE unit (`RULE-N207`):
+    /// BaseUnitCost = round(InputUnitCost ÷ Factor, 2, AwayFromZero).
+    /// </summary>
+    public decimal ToBaseUnitCost(decimal inputUnitCost)
+    {
+        if (Factor <= 0)
+            throw new DomainException("معامل تحويل الوحدة يجب أن يكون أكبر من صفر.");
+        return Math.Round(inputUnitCost / Factor, 2, MidpointRounding.AwayFromZero);
+    }
 
     /// <summary>
     /// Converts a base unit quantity to THIS unit's quantity.

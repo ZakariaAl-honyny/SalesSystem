@@ -54,7 +54,7 @@ public class PurchaseService : IPurchaseService
     {
         var invoice = await _uow.PurchaseInvoices.FirstOrDefaultAsync(
             i => i.Id == id, ct,
-            "Supplier", "Warehouse", "Items.Product", "Items.ProductUnit");
+            "Supplier", "Warehouse", "Items.Product", "Items.ProductUnit.Unit");
 
         if (invoice == null)
             return Result<PurchaseInvoiceDto>.Failure("فاتورة المشتريات غير موجودة", ErrorCodes.NotFound);
@@ -89,7 +89,7 @@ public class PurchaseService : IPurchaseService
                  item.Product != null &&
                  item.Product.Name.ToLower().Contains(searchLower)));
 
-        var includes = new[] { "Supplier", "Warehouse", "Items.Product", "Items.ProductUnit" };
+        var includes = new[] { "Supplier", "Warehouse", "Items.Product", "Items.ProductUnit.Unit" };
 
         var (items, total) = await _uow.PurchaseInvoices.GetPagedAsync(
             predicate, q => q.OrderByDescending(i => i.InvoiceDate), page, pageSize, ct, includeInactive, includes);
@@ -144,24 +144,36 @@ public class PurchaseService : IPurchaseService
                     supplierId = await _systemSettingsRepo.GetIntAsync("DefaultCashSupplierId", 1, ct);
                     _logger.LogInformation("Auto-assigned DefaultCashSupplierId={SupplierId} for cash purchase", supplierId);
                 }
+                // F-08-2: تمرير نوع الخصم ونسبته والمرفق — وF-09-2: خصم النسبة بلا مبلغ ثابت معه.
+                var discountType = request.DiscountType.HasValue
+                    ? (DiscountType)request.DiscountType.Value
+                    : DiscountType.Amount;
                 var invoice = PurchaseInvoice.Create(
                     supplierId: supplierId,
                     warehouseId: (short)warehouseId,
                     invoiceNo: invoiceNo,
                     invoiceDate: invoiceDate,
                     paymentType: (PaymentType)request.PaymentType,
-                    discountAmount: request.DiscountAmount,
+                    discountAmount: discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
                     otherCharges: request.OtherCharges,
-                    notes: request.Notes
+                    notes: request.Notes,
+                    discountType: discountType,
+                    discountRate: request.DiscountRate,
+                    attachmentPath: request.AttachmentPath
                 );
 
                 foreach (var item in request.Items)
                 {
+                    var lineDiscountType = item.DiscountType.HasValue
+                        ? (DiscountType)item.DiscountType.Value
+                        : DiscountType.Amount;
                     var invoiceItem = PurchaseInvoiceLine.Create(
                         item.ProductId,
                         item.ProductUnitId,
                         item.Quantity,
                         item.UnitPrice,
+                        lineDiscountType,
+                        item.DiscountRate,
                         expiryDate: item.ExpiryDate
                     );
                     invoice.AddItem(invoiceItem);
@@ -180,6 +192,11 @@ public class PurchaseService : IPurchaseService
             {
                 _logger.LogWarning(ex, "خطأ في المجال أثناء إنشاء فاتورة الشراء: {Message}", ex.Message);
                 return Result<PurchaseInvoiceDto>.Failure(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "حدث خطأ أثناء إنشاء فاتورة الشراء");
+                return Result<PurchaseInvoiceDto>.Failure("حدث خطأ أثناء حفظ مسودة فاتورة الشراء");
             }
         }, ct);
 
@@ -240,24 +257,36 @@ public class PurchaseService : IPurchaseService
                 _logger.LogInformation("Auto-assigned DefaultCashSupplierId={SupplierId} for cash purchase", supplierId);
             }
 
+            // F-08-2: تمرير نوع الخصم ونسبته والمرفق — وF-09-2: خصم النسبة بلا مبلغ ثابت معه.
+            var discountType = request.DiscountType.HasValue
+                ? (DiscountType)request.DiscountType.Value
+                : DiscountType.Amount;
             var invoice = PurchaseInvoice.Create(
                 supplierId: supplierId,
                 warehouseId: (short)warehouseId,
                 invoiceNo: invoiceNo,
                 invoiceDate: invoiceDate,
                 paymentType: (PaymentType)request.PaymentType,
-                discountAmount: request.DiscountAmount,
+                discountAmount: discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
                 otherCharges: request.OtherCharges,
-                notes: request.Notes
+                notes: request.Notes,
+                discountType: discountType,
+                discountRate: request.DiscountRate,
+                attachmentPath: request.AttachmentPath
             );
 
             foreach (var item in request.Items)
             {
+                var lineDiscountType = item.DiscountType.HasValue
+                    ? (DiscountType)item.DiscountType.Value
+                    : DiscountType.Amount;
                 var invoiceItem = PurchaseInvoiceLine.Create(
                     item.ProductId,
                     item.ProductUnitId,
                     item.Quantity,
                     item.UnitPrice,
+                    lineDiscountType,
+                    item.DiscountRate,
                     expiryDate: item.ExpiryDate
                 );
                 invoice.AddItem(invoiceItem);
@@ -324,7 +353,16 @@ public class PurchaseService : IPurchaseService
 
         try
         {
-            invoice.UpdateTotals(request.DiscountAmount, request.OtherCharges);
+            var discountType = request.DiscountType.HasValue
+                ? (DiscountType)request.DiscountType.Value
+                : (DiscountType?)null;
+            invoice.UpdateTotals(
+                discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
+                request.OtherCharges,
+                discountType,
+                request.DiscountRate);
+            if (request.AttachmentPath != null)
+                invoice.SetAttachment(request.AttachmentPath);
             invoice.SetPaidAmount(request.PaidAmount);
 
             // Re-create items (simplest way for draft)
@@ -332,11 +370,16 @@ public class PurchaseService : IPurchaseService
             invoice.Items.Clear();
             foreach (var item in request.Items)
             {
+                var lineDiscountType = item.DiscountType.HasValue
+                    ? (DiscountType)item.DiscountType.Value
+                    : DiscountType.Amount;
                 var invoiceItem = PurchaseInvoiceLine.Create(
                     item.ProductId,
                     item.ProductUnitId,
                     item.Quantity,
                     item.UnitPrice,
+                    lineDiscountType,
+                    item.DiscountRate,
                     expiryDate: item.ExpiryDate
                 );
                 invoice.AddItem(invoiceItem);
@@ -377,10 +420,16 @@ public class PurchaseService : IPurchaseService
         {
             try
             {
+                var itemsList = invoice.Items.ToList();
+                var lineUnits = new ProductUnit[itemsList.Count];
+                var lineBaseQuantities = new decimal[itemsList.Count];
+
                 // ─── RULE-N217 — تاريخ الدفعة إلزامي عندما يكون «الصنف ينتهي؟» = نعم ───
+                // ─── D-03/RULE-N207 — Factor لكل سطر (رفض <= 0) قبل أي كتابة ───
                 // الرفض داخل المعاملة (RULE-N213): لا تُكتب دفعة ولا تُحرَّك كمية عند الفشل.
-                foreach (var line in invoice.Items)
+                for (int i = 0; i < itemsList.Count; i++)
                 {
+                    var line = itemsList[i];
                     var lineProduct = line.Product ?? await _uow.Products.GetByIdAsync(line.ProductId, ct);
                     if (lineProduct is { TrackExpiry: true } && line.ExpiryDate == null)
                     {
@@ -390,6 +439,15 @@ public class PurchaseService : IPurchaseService
                         return Result<PurchaseInvoiceDto>.Failure(
                             $"تاريخ انتهاء الصلاحية مطلوب للصنف «{lineProduct.Name}» — الصنف مسجّل أنه ينتهي");
                     }
+
+                    var unit = line.ProductUnit ?? await _uow.ProductUnits.GetByIdAsync(line.ProductUnitId, ct);
+                    if (unit == null)
+                        return Result<PurchaseInvoiceDto>.Failure($"وحدة الصنف «{lineProduct?.Name ?? line.ProductId.ToString()}» غير موجودة");
+                    if (unit.Factor <= 0)
+                        return Result<PurchaseInvoiceDto>.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
+
+                    lineUnits[i] = unit;
+                    lineBaseQuantities[i] = unit.ToBaseUnitQuantity(line.Quantity);
                 }
 
                 invoice.Post();
@@ -397,7 +455,6 @@ public class PurchaseService : IPurchaseService
 
                 // ─── Compute Landed Costs ─────────────────────────────────────
                 // توزيع المصاريف الإضافية (نقل، جمارك، إلخ) بشكل تناسبي على البنود
-                var itemsList = invoice.Items.ToList();
                 var allocationLines = itemsList.Select((item, index) => new AllocationLine
                 {
                     Index = index,
@@ -411,16 +468,31 @@ public class PurchaseService : IPurchaseService
                     invoice.OtherCharges,
                     invoice.SubTotal);
 
-                // ─── Update Stock ────────────────────────────────────────────────
+                // F-06-1: ضبط LandedUnitCost/AdditionalFeesAmount لكل سطر (تكلفة الوحدة المُدخلة بعد التوزيع)
+                // D-03/F-11-2: تكلفة الوحدة الأساسية = تكلفة الوحدة المُدخلة ÷ Factor (تقريب 2 AwayFromZero)
+                var lineLandedCosts = new decimal[itemsList.Count];
+                var lineBaseCosts = new decimal[itemsList.Count];
                 for (int i = 0; i < itemsList.Count; i++)
                 {
                     var item = itemsList[i];
-                    var landedUnitCost = landedCosts.GetValueOrDefault(i, item.UnitPrice);
+                    var landedUnitCost = FinancialRounding.Money(landedCosts.GetValueOrDefault(i, item.UnitPrice));
+                    var additionalShare = FinancialRounding.Money((landedUnitCost - item.UnitPrice) * item.Quantity);
+                    item.SetLandedUnitCost(landedUnitCost);
+                    item.SetAdditionalFeesAmount(Math.Max(0m, additionalShare));
+
+                    lineLandedCosts[i] = landedUnitCost;
+                    lineBaseCosts[i] = lineUnits[i].ToBaseUnitCost(landedUnitCost);
+                }
+
+                // ─── Update Stock (بالوحدة الأساسية — D-03/RULE-N207) ───────────
+                for (int i = 0; i < itemsList.Count; i++)
+                {
+                    var item = itemsList[i];
                     var stockResult = await _inventoryService.IncreaseStockAsync(
                         item.ProductId,
                         invoice.WarehouseId,
-                        item.Quantity,
-                        unitCost: landedUnitCost,
+                        lineBaseQuantities[i],
+                        unitCost: lineBaseCosts[i],
                         userId: userId,
                         ct: ct);
 
@@ -445,9 +517,9 @@ public class PurchaseService : IPurchaseService
                     for (int i = 0; i < itemsList.Count; i++)
                     {
                         var item = itemsList[i];
-                        var landedUnitCost = landedCosts.GetValueOrDefault(i, item.UnitPrice);
+                        // RULE-N207: السطر يحفظ كمية المستخدم وتكلفة الوحدة المُدخلة (landed) + ProductUnitId
                         invTx.AddLine(InventoryTransactionLine.Create(
-                            invTx.Id, item.ProductUnitId, item.Quantity, landedUnitCost,
+                            invTx.Id, item.ProductUnitId, item.Quantity, lineLandedCosts[i],
                             batchNo: null, expiryDate: item.ExpiryDate.ToDateOnlyOrNull(), warehouseId: (short)invoice.WarehouseId));
                     }
                     await _uow.InventoryTransactions.AddAsync(invTx, ct);
@@ -461,13 +533,12 @@ public class PurchaseService : IPurchaseService
 
                     try
                     {
-                        var landedUnitCost = landedCosts.GetValueOrDefault(i, item.UnitPrice);
                         var baseUnit = item.Product.GetBaseUnit();
                         var result = await _pricingService.UpdateFromPurchaseAsync(
                             new UpdatePricingRequest(
                                 ProductUnitId: baseUnit.Id,
-                                NewPurchaseCost: landedUnitCost,
-                                NewQuantityPurchased: item.Quantity,
+                                NewPurchaseCost: lineBaseCosts[i],
+                                NewQuantityPurchased: lineBaseQuantities[i],
                                 NewSalesPrice: null,
                                 InvoiceId: invoice.Id,
                                 ChangedBy: userId
@@ -486,21 +557,21 @@ public class PurchaseService : IPurchaseService
                     }
                 }
 
-                // ─── FIFO Batch Creation ──────────────────────────────────────────
+                // ─── FIFO Batch Creation (بالوحدة الأساسية + PurchaseInvoiceLineId — F-08-5) ───
                 for (int i = 0; i < itemsList.Count; i++)
                 {
                     var item = itemsList[i];
-                    var landedUnitCost = landedCosts.GetValueOrDefault(i, item.UnitPrice);
                     var expiry = item.ExpiryDate.ToDateOnlyOrNull();
                     var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
                         item.ProductId,
                         invoice.WarehouseId,
-                        item.Quantity,
-                        landedUnitCost,
+                        lineBaseQuantities[i],
+                        lineBaseCosts[i],
                         batchNo: null,
                         expiryDate: expiry,
                         purchaseInvoiceId: invoice.Id,
                         isOpeningBatch: false,
+                        purchaseInvoiceLineId: item.Id,
                         ct: ct);
 
                     if (!batchResult.IsSuccess)
@@ -535,13 +606,18 @@ public class PurchaseService : IPurchaseService
                 _logger.LogWarning(ex, "خطأ في المجال أثناء ترحيل فاتورة الشراء {Id}: {Message}", id, ex.Message);
                 return Result<PurchaseInvoiceDto>.Failure(ex.Message);
             }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "حدث خطأ أثناء ترحيل فاتورة الشراء {Id}", id);
+                return Result<PurchaseInvoiceDto>.Failure("حدث خطأ أثناء ترحيل فاتورة الشراء");
+            }
         }, ct);
     }
 
     public async Task<Result<PurchaseInvoiceDto>> CancelAsync(int id, int userId, CancellationToken ct)
     {
         var invoice = await _uow.PurchaseInvoices.FirstOrDefaultAsync(
-            i => i.Id == id, ct, "Items.Product");
+            i => i.Id == id, ct, "Items.Product", "Items.ProductUnit");
 
         if (invoice == null)
             return Result<PurchaseInvoiceDto>.Failure("الفاتورة غير موجودة", ErrorCodes.NotFound);
@@ -563,19 +639,50 @@ public class PurchaseService : IPurchaseService
             return Result<PurchaseInvoiceDto>.Failure("لا يمكن إلغاء فاتورة تم سداد جزء من قيمتها. استخدم مرتجع بدلاً من الإلغاء.",
                 ErrorCodes.InvalidOperation);
 
+        // ── D-05 (F-07-2): لا يُلغى مستند استُهلكت أي دفعة مرتبطة به جزئياً/كلياً — البديل مرتجع شراء
+        var batches = await _uow.InventoryBatches.ToListAsync(
+            b => b.PurchaseInvoiceId == id, null, ct);
+        if (invoice.Status == InvoiceStatus.Posted)
+        {
+            var consumedBatch = batches.FirstOrDefault(b => b.QuantityRemaining < b.QuantityReceived - 0.0001m);
+            if (consumedBatch != null)
+            {
+                _logger.LogWarning(
+                    "Purchase cancel refused — batch {BatchNo} linked to invoice {Id} is consumed ({Remaining}/{Received})",
+                    consumedBatch.BatchNo, id, consumedBatch.QuantityRemaining, consumedBatch.QuantityReceived);
+                return Result<PurchaseInvoiceDto>.Failure(
+                    "لا يمكن إلغاء الفاتورة بعد استهلاك جزء من دفعاتها — استخدم مرتجع شراء");
+            }
+        }
+
+        // ── D-03: Factor لكل سطر قبل أي كتابة
+        var itemsList = invoice.Items.ToList();
+        var lineBaseQuantities = new decimal[itemsList.Count];
+        for (int i = 0; i < itemsList.Count; i++)
+        {
+            var item = itemsList[i];
+            var unit = item.ProductUnit ?? await _uow.ProductUnits.GetByIdAsync(item.ProductUnitId, ct);
+            if (unit == null)
+                return Result<PurchaseInvoiceDto>.Failure($"وحدة الصنف «{item.Product?.Name ?? item.ProductId.ToString()}» غير موجودة");
+            if (unit.Factor <= 0)
+                return Result<PurchaseInvoiceDto>.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
+            lineBaseQuantities[i] = unit.ToBaseUnitQuantity(item.Quantity);
+        }
+
         return await _uow.ExecuteTransactionAsync<Result<PurchaseInvoiceDto>>(async () =>
         {
             try
             {
                 if (invoice.Status == InvoiceStatus.Posted)
                 {
-                    // Reverse Stock
-                    foreach (var item in invoice.Items)
+                    // Reverse Stock (بالوحدة الأساسية — D-03/RULE-N207)
+                    for (int i = 0; i < itemsList.Count; i++)
                     {
+                        var item = itemsList[i];
                         var stockResult = await _inventoryService.DecreaseStockAsync(
                             item.ProductId,
                             invoice.WarehouseId,
-                            item.Quantity,
+                            lineBaseQuantities[i],
                             unitCost: item.UnitPrice,
                             userId: userId,
                             ct: ct);
@@ -598,7 +705,7 @@ public class PurchaseService : IPurchaseService
                             InventoryReferenceType.PurchaseInvoice,
                             invoice.Id,
                             $"إلغاء شراء - فاتورة رقم {invoice.InvoiceNo}");
-                        foreach (var item in invoice.Items)
+                        foreach (var item in itemsList)
                         {
                             invTx.AddLine(InventoryTransactionLine.Create(
                                 invTx.Id, item.ProductUnitId, item.Quantity, item.UnitPrice, null, null, (short)invoice.WarehouseId));
@@ -607,27 +714,11 @@ public class PurchaseService : IPurchaseService
                     }
 
                     // ─── FIFO Batch Cleanup ───────────────────────────────────────────
-                    // Deduct remaining batch quantities for batches linked to this purchase invoice
-                    var batches = await _uow.InventoryBatches.ToListAsync(
-                        b => b.PurchaseInvoiceId == id, ct: ct);
-
+                    // D-05: الحارس أعلاه يضمن أن كل دفعة مرتبطة غير مستهلكة ⇒ خصم كامل رصيدها يطابق
+                    // الكمية الأساسية المعكوسة من الرصيد (RULE-N206).
                     foreach (var batch in batches)
                     {
-                        if (batch.QuantityRemaining <= 0m || batch.IsClosed)
-                        {
-                            _logger.LogInformation(
-                                "الدفعة {BatchNo} (المنتج {ProductId}) مستهلكة بالكامل — تخطي أثناء إلغاء الفاتورة {Id}",
-                                batch.BatchNo, batch.ProductId, id);
-                            continue;
-                        }
-
-                        if (batch.QuantityRemaining < batch.QuantityReceived - 0.0001m)
-                        {
-                            _logger.LogWarning(
-                                "الدفعة {BatchNo} (المنتج {ProductId}) استُهلكت جزئياً قبل الإلغاء — الكمية المتبقية {Remaining:N3} من {Received:N3}",
-                                batch.BatchNo, batch.ProductId, batch.QuantityRemaining, batch.QuantityReceived);
-                        }
-
+                        if (batch.QuantityRemaining <= 0m) continue;
                         batch.Deduct(batch.QuantityRemaining);
                     }
 
@@ -653,6 +744,11 @@ public class PurchaseService : IPurchaseService
             {
                 _logger.LogWarning(ex, "خطأ في المجال أثناء إلغاء فاتورة الشراء {Id}: {Message}", id, ex.Message);
                 return Result<PurchaseInvoiceDto>.Failure(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "حدث خطأ أثناء إلغاء فاتورة الشراء {Id}", id);
+                return Result<PurchaseInvoiceDto>.Failure("حدث خطأ أثناء إلغاء فاتورة الشراء");
             }
         }, ct);
     }

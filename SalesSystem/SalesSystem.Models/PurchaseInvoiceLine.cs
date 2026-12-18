@@ -49,6 +49,8 @@ public class PurchaseInvoiceLine : Entity
             throw new DomainException("سعر الوحدة لا يمكن أن يكون سالباً.");
         if (discountType == DiscountType.Percentage && (discountRate is null or < 0 or > 100))
             throw new DomainException("نسبة الخصم يجب أن تكون بين 0 و 100.");
+        if (discountType == DiscountType.Amount && discountRate is < 0)
+            throw new DomainException("مبلغ الخصم لا يمكن أن يكون سالباً.");
 
         var item = new PurchaseInvoiceLine
         {
@@ -58,7 +60,8 @@ public class PurchaseInvoiceLine : Entity
             UnitPrice = unitPrice,
             LandedUnitCost = unitPrice,
             DiscountType = discountType,
-            DiscountRate = discountType == DiscountType.Percentage ? discountRate : null,
+            // عقد الحقل: Amount ⇒ مبلغ الخصم · Percentage ⇒ نسبة الخصم
+            DiscountRate = discountRate,
             ExpiryDate = expiryDate
         };
 
@@ -75,14 +78,32 @@ public class PurchaseInvoiceLine : Entity
     {
         var grossTotal = Quantity * UnitPrice;
 
-        DiscountAmount = DiscountType switch
+        switch (DiscountType)
         {
-            DiscountType.Amount => DiscountRate ?? 0,
-            DiscountType.Percentage => grossTotal * (DiscountRate ?? 0) / 100m,
-            _ => 0
-        };
+            case DiscountType.Percentage:
+            {
+                var rate = DiscountRate ?? 0;
+                if (rate < 0 || rate > 100)
+                    throw new DomainException("نسبة الخصم يجب أن تكون بين 0 و 100.");
+                DiscountAmount = Math.Round(grossTotal * rate / 100m, 2, MidpointRounding.AwayFromZero);
+                break;
+            }
+            case DiscountType.Amount:
+            {
+                var amount = DiscountRate ?? 0;
+                if (amount < 0)
+                    throw new DomainException("مبلغ الخصم لا يمكن أن يكون سالباً.");
+                if (amount > grossTotal)
+                    throw new DomainException("مبلغ الخصم لا يمكن أن يتجاوز إجمالي السطر.");
+                DiscountAmount = Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+                break;
+            }
+            default:
+                DiscountAmount = 0;
+                break;
+        }
 
-        LineTotal = grossTotal - DiscountAmount;
+        LineTotal = Math.Round(grossTotal - DiscountAmount, 2, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>
@@ -102,9 +123,11 @@ public class PurchaseInvoiceLine : Entity
     {
         if (type == DiscountType.Percentage && (rate is null or < 0 or > 100))
             throw new DomainException("نسبة الخصم يجب أن تكون بين 0 و 100.");
+        if (type == DiscountType.Amount && rate is < 0)
+            throw new DomainException("مبلغ الخصم لا يمكن أن يكون سالباً.");
 
         DiscountType = type;
-        DiscountRate = type == DiscountType.Percentage ? rate : null;
+        DiscountRate = rate;
         RecalculateLineTotal();
     }
 

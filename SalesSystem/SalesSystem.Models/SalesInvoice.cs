@@ -59,10 +59,8 @@ public class SalesInvoice : DocumentEntity
             throw new DomainException("الخصم لا يمكن أن يكون سالباً.");
         if (otherCharges < 0)
             throw new DomainException("المصاريف الإضافية لا يمكن أن تكون سالبة.");
-        if (discountType == DiscountType.Percentage && (!discountRate.HasValue || discountRate.Value <= 0))
-            throw new DomainException("نسبة الخصم يجب أن تكون أكبر من صفر عند اختيار الخصم بالنسبة المئوية.");
-        if (discountType == DiscountType.Percentage && discountAmount != 0)
-            throw new DomainException("لا يمكن تحديد خصم بقيمة ثابتة ونسبة مئوية معاً.");
+        if (discountType == DiscountType.Percentage && (!discountRate.HasValue || discountRate.Value < 0 || discountRate.Value > 100))
+            throw new DomainException("نسبة الخصم يجب أن تكون بين 0 و 100.");
 
         var invoice = new SalesInvoice
         {
@@ -74,6 +72,7 @@ public class SalesInvoice : DocumentEntity
             PaymentType = paymentType,
             DiscountType = discountType,
             DiscountRate = discountType == DiscountType.Percentage ? discountRate : null,
+            // خصم النسبة يُحسب من الإجمالي الفرعي في RecalculateTotals — تُطبَّع القيمة الواردة إلى 0
             DiscountAmount = discountType == DiscountType.Percentage ? 0 : discountAmount,
             OtherCharges = otherCharges,
             Notes = notes,
@@ -110,13 +109,25 @@ public class SalesInvoice : DocumentEntity
         SubTotal = Items.Sum(i => i.LineTotal);
 
         // Compute discount based on type
-        if (DiscountType == DiscountType.Percentage && DiscountRate.HasValue && DiscountRate.Value > 0)
+        if (DiscountType == DiscountType.Percentage)
         {
-            DiscountAmount = SubTotal * DiscountRate.Value / 100m;
+            var rate = DiscountRate ?? 0;
+            if (rate < 0 || rate > 100)
+                throw new DomainException("نسبة الخصم يجب أن تكون بين 0 و 100.");
+            DiscountAmount = Math.Round(SubTotal * rate / 100m, 2, MidpointRounding.AwayFromZero);
+        }
+        else
+        {
+            DiscountAmount = Math.Round(DiscountAmount, 2, MidpointRounding.AwayFromZero);
         }
 
-        NetTotal = SubTotal - DiscountAmount + OtherCharges;
-        RemainingAmount = NetTotal - PaidAmount;
+        if (SubTotal > 0 && DiscountAmount > SubTotal)
+            throw new DomainException("الخصم لا يمكن أن يتجاوز الإجمالي الفرعي للفاتورة.");
+
+        NetTotal = Math.Round(SubTotal - DiscountAmount + OtherCharges, 2, MidpointRounding.AwayFromZero);
+        if (NetTotal < 0)
+            throw new DomainException("الإجمالي الصافي للفاتورة لا يمكن أن يكون سالباً.");
+        RemainingAmount = Math.Round(NetTotal - PaidAmount, 2, MidpointRounding.AwayFromZero);
     }
 
     public void SetPaidAmount(decimal amount)
@@ -183,13 +194,8 @@ public class SalesInvoice : DocumentEntity
     /// </summary>
     public void SetDiscount(DiscountType type, decimal? rate)
     {
-        if (type == DiscountType.Percentage)
-        {
-            if (!rate.HasValue || rate.Value <= 0)
-                throw new DomainException("نسبة الخصم يجب أن تكون أكبر من صفر.");
-            if (rate.Value > 100)
-                throw new DomainException("نسبة الخصم لا يمكن أن تتجاوز 100%.");
-        }
+        if (type == DiscountType.Percentage && (!rate.HasValue || rate.Value < 0 || rate.Value > 100))
+            throw new DomainException("نسبة الخصم يجب أن تكون بين 0 و 100.");
 
         DiscountType = type;
         DiscountRate = type == DiscountType.Percentage ? rate : null;
@@ -212,8 +218,8 @@ public class SalesInvoice : DocumentEntity
 
         if (discountType.HasValue)
         {
-            if (discountType.Value == DiscountType.Percentage && (!discountRate.HasValue || discountRate.Value <= 0))
-                throw new DomainException("نسبة الخصم يجب أن تكون أكبر من صفر عند اختيار الخصم بالنسبة المئوية.");
+            if (discountType.Value == DiscountType.Percentage && (!discountRate.HasValue || discountRate.Value < 0 || discountRate.Value > 100))
+                throw new DomainException("نسبة الخصم يجب أن تكون بين 0 و 100.");
 
             DiscountType = discountType.Value;
             DiscountRate = discountType.Value == DiscountType.Percentage ? discountRate : null;

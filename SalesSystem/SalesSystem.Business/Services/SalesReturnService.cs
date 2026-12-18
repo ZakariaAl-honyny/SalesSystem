@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -55,7 +56,7 @@ public class SalesReturnService : ISalesReturnService
             (!customerId.HasValue || r.CustomerId == customerId.Value) &&
             (includeInactive || r.Status != InvoiceStatus.Cancelled);
 
-        var includes = new[] { "Customer", "Warehouse" };
+        var includes = new[] { "Customer", "Warehouse", "Lines.SalesInvoiceLine.Product" };
 
         var (items, total) = await _uow.SalesReturns.GetPagedAsync(
             predicate, q => q.OrderByDescending(r => r.ReturnDate), page, pageSize, ct, includeInactive, includes);
@@ -66,23 +67,46 @@ public class SalesReturnService : ISalesReturnService
 
     public async Task<Result<SalesReturnDto>> CreateAsync(CreateSalesReturnRequest request, int userId, CancellationToken ct)
     {
-        // 1. Validation
-        if (request.SalesInvoiceId <= 0)
+        // ── D-06 (F-10-1/2/4): المرجع الأصلي مطلوب، العميل يُشتق من الفاتورة، والمبلغ من سطر الفاتورة ──
+        if (request.SalesInvoiceId is null or <= 0)
             return Result<SalesReturnDto>.Failure("فاتورة المبيعات الأصلية مطلوبة");
+        if (request.Items == null || request.Items.Count == 0)
+            return Result<SalesReturnDto>.Failure("يجب إضافة أصناف للمرتجع");
 
         var invoice = await _uow.SalesInvoices.FirstOrDefaultAsync(
-            i => i.Id == request.SalesInvoiceId, ct, "Items");
+            i => i.Id == request.SalesInvoiceId.Value, ct, "Items");
 
         if (invoice == null) return Result<SalesReturnDto>.Failure("الفاتورة الأصلية غير موجودة");
 
+        // S-2 (Major #3): لا يُنشأ مرتجع على فاتورة أصلية غير مرحّلة
+        if (invoice.Status != InvoiceStatus.Posted)
+            return Result<SalesReturnDto>.Failure(
+                "لا يمكن إنشاء مرتجع على فاتورة بيع غير مرحّلة — يجب أن تكون الفاتورة الأصلية مرحّلة");
+
+        var customerId = request.CustomerId.GetValueOrDefault();
+        if (customerId <= 0) customerId = invoice.CustomerId;
+
+        // مجموع الكميات المرتجعة غير الملغاة لنفس سطر الفاتورة (تراكمي)
+        var alreadyReturned = await GetReturnedQuantitiesPerLineAsync(invoice.Id, null, ct);
+        var requestedPerLine = new Dictionary<int, decimal>();
+
         foreach (var item in request.Items)
         {
+            if (item.SalesInvoiceLineId <= 0)
+                return Result<SalesReturnDto>.Failure("بند الفاتورة الأصلية مطلوب");
+            if (item.Quantity <= 0)
+                return Result<SalesReturnDto>.Failure("الكمية يجب أن تكون أكبر من الصفر");
+
             var originalLine = invoice.Items.FirstOrDefault(it => it.Id == item.SalesInvoiceLineId);
             if (originalLine == null)
-                return Result<SalesReturnDto>.Failure($"المنتج غير موجود في الفاتورة الأصلية");
+                return Result<SalesReturnDto>.Failure("المنتج غير موجود في الفاتورة الأصلية");
 
-            if (item.Quantity > originalLine.Quantity)
-                return Result<SalesReturnDto>.Failure($"الكمية المرتجعة للمنتج أكبر من الكمية المباعة ({originalLine.Quantity})");
+            var newTotal = requestedPerLine.GetValueOrDefault(item.SalesInvoiceLineId) + item.Quantity;
+            if (alreadyReturned.GetValueOrDefault(item.SalesInvoiceLineId) + newTotal > originalLine.Quantity + 0.0001m)
+                return Result<SalesReturnDto>.Failure(
+                    $"الكمية المرتجعة للمنتج أكبر من الكمية المباعة ({originalLine.Quantity})");
+
+            requestedPerLine[item.SalesInvoiceLineId] = newTotal;
         }
 
         // 2. Transaction
@@ -95,8 +119,8 @@ public class SalesReturnService : ISalesReturnService
 
                 var salesReturn = SalesReturn.Create(
                     returnNo: returnNoResult.Value,
-                    salesInvoiceId: request.SalesInvoiceId ?? 0,
-                    customerId: request.CustomerId ?? 0,
+                    salesInvoiceId: invoice.Id,
+                    customerId: customerId,
                     warehouseId: request.WarehouseId,
                     returnDate: request.ReturnDate,
                     notes: request.Notes,
@@ -105,10 +129,14 @@ public class SalesReturnService : ISalesReturnService
 
                 foreach (var item in request.Items)
                 {
+                    var originalLine = invoice.Items.First(it => it.Id == item.SalesInvoiceLineId);
+                    // F-10-4 (D-06): المبلغ من سطر الفاتورة الأصلي — يُتجاهل مبلغ العميل
+                    var amount = FinancialRounding.Money(
+                        (originalLine.LineTotal / originalLine.Quantity) * item.Quantity);
                     var line = SalesReturnLine.Create(
                         item.SalesInvoiceLineId,
                         item.Quantity,
-                        item.Amount);
+                        amount);
                     salesReturn.AddLine(line);
                 }
 
@@ -133,49 +161,115 @@ public class SalesReturnService : ISalesReturnService
     }
 
     public async Task<Result<SalesReturnDto>> PostAsync(int id, PostSalesReturnRequest request, int userId, CancellationToken ct)
-    {
-        // Overload with request params — forward to main PostAsync
-        return await PostAsync(id, userId, ct);
-    }
+        => await PostCoreAsync(id, request, userId, ct);
 
     public async Task<Result<SalesReturnDto>> PostAsync(int id, int userId, CancellationToken ct)
+        => await PostCoreAsync(id, null, userId, ct);
+
+    private async Task<Result<SalesReturnDto>> PostCoreAsync(
+        int id, PostSalesReturnRequest? request, int userId, CancellationToken ct)
     {
         var sr = await _uow.SalesReturns.FirstOrDefaultAsync(
-            r => r.Id == id, ct, "Lines.SalesInvoiceLine.Product", "SalesInvoice", "Customer", "Customer");
+            r => r.Id == id, ct, "Lines.SalesInvoiceLine.Product", "SalesInvoice", "Customer");
 
         if (sr == null) return Result<SalesReturnDto>.Failure("مرتجع المبيعات غير موجود");
         if (sr.Status != InvoiceStatus.Draft) return Result<SalesReturnDto>.Failure("يمكن فقط ترحيل المرتجعات المسودة");
+        if (sr.SalesInvoice == null || sr.SalesInvoiceId <= 0)
+            return Result<SalesReturnDto>.Failure("فاتورة المبيعات الأصلية غير موجودة");
+        if (!sr.Lines.Any())
+            return Result<SalesReturnDto>.Failure("لا يمكن ترحيل مرتجع بدون أصناف");
+        if (sr.Lines.Any(l => l.Id <= 0))
+            return Result<SalesReturnDto>.Failure("لا يمكن ترحيل مرتجع يحتوي سطوراً غير محفوظة — أعد حفظ المستند");
+
+        var invoice = sr.SalesInvoice;
+
+        // S-2 (Major #3): لا يُرحَّل مرتجع على فاتورة أصلية غير مرحّلة — رفض قبل أي كتابة مخزنية/نقدية
+        if (invoice.Status != InvoiceStatus.Posted)
+            return Result<SalesReturnDto>.Failure(
+                "لا يمكن ترحيل مرتجع على فاتورة بيع أصلية غير مرحّلة — يجب ترحيل الفاتورة الأصلية أولاً");
+
+        var linesList = sr.Lines.ToList();
+        var lineBaseQuantities = new decimal[linesList.Count];
+        var lineBaseCosts = new decimal[linesList.Count];
+
+        var alreadyReturned = await GetReturnedQuantitiesPerLineAsync(sr.SalesInvoiceId, sr.Id, ct);
+        // Minor #10: تجميع كميات السطور التي تشير لنفس SalesInvoiceLineId داخل نفس المستند قبل المقارنة
+        var requestedPerLine = new Dictionary<int, decimal>();
+
+        for (int i = 0; i < linesList.Count; i++)
+        {
+            var line = linesList[i];
+            var originalLine = line.SalesInvoiceLine;
+            if (line.SalesInvoiceLineId <= 0 || originalLine == null)
+                return Result<SalesReturnDto>.Failure("المنتج غير موجود في الفاتورة الأصلية");
+
+            // D-06: تحقق المجموع التراكمي للمرتجعات لنفس سطر الفاتورة
+            var newTotal = requestedPerLine.GetValueOrDefault(line.SalesInvoiceLineId) + line.Quantity;
+            if (alreadyReturned.GetValueOrDefault(line.SalesInvoiceLineId) + newTotal > originalLine.Quantity + 0.0001m)
+                return Result<SalesReturnDto>.Failure(
+                    $"الكمية المرتجعة للمنتج أكبر من الكمية المباعة ({originalLine.Quantity})");
+            requestedPerLine[line.SalesInvoiceLineId] = newTotal;
+
+            // D-03/D-06: المخزون بالوحدة الأساسية من وحدة سطر الفاتورة الأصلية
+            var unit = await _uow.ProductUnits.GetByIdAsync(originalLine.ProductUnitId, ct);
+            if (unit == null)
+                return Result<SalesReturnDto>.Failure("وحدة الصنف في الفاتورة الأصلية غير موجودة");
+            if (unit.Factor <= 0)
+                return Result<SalesReturnDto>.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
+
+            lineBaseQuantities[i] = unit.ToBaseUnitQuantity(line.Quantity);
+
+            // F-10-5 (D-06): تكلفة الأساس من originalLine.UnitCost (تكلفة الوحدة المُدخلة) ÷ Factor
+            // أو متوسط ProductCostService إن كانت 0
+            if (originalLine.UnitCost > 0)
+            {
+                lineBaseCosts[i] = unit.ToBaseUnitCost(originalLine.UnitCost);
+            }
+            else
+            {
+                var costResult = await _productCostService.GetAverageCostAsync(originalLine.ProductId, ct);
+                lineBaseCosts[i] = costResult.IsSuccess ? costResult.Value : 0m;
+            }
+        }
+
+        // ── D-02 (F-10-3): نسبة من المصدر + تقريب، ثم RefundAmount = max(0, TotalAmount − ReturnedDiscount + ReturnedCharge)
+        var ratio = invoice.SubTotal > 0 ? sr.TotalAmount / invoice.SubTotal : 0m;
+        sr.SetProportionalAmounts(
+            FinancialRounding.Money(invoice.DiscountAmount * ratio),
+            FinancialRounding.Money(invoice.OtherCharges * ratio));
+        var refundAmount = Math.Max(0m, FinancialRounding.Money(
+            sr.TotalAmount - sr.ReturnedDiscountAmount + sr.ReturnedChargeAmount));
+        sr.SetRefundAmount(refundAmount);
+
+        if (request?.RefundAmount is decimal requestedRefund && requestedRefund != refundAmount)
+        {
+            _logger.LogWarning(
+                "PostSalesReturnRequest.RefundAmount {Requested} ignored for return {ReturnId} — computed refund {Computed} is authoritative (D-02)",
+                requestedRefund, sr.Id, refundAmount);
+        }
 
         return await _uow.ExecuteTransactionAsync<Result<SalesReturnDto>>(async () =>
         {
             try
             {
-                // ---- Proportional calculation from original invoice ----
-                if (sr.SalesInvoice != null)
-                {
-                    var invoice = sr.SalesInvoice;
-                    var ratio = invoice.SubTotal > 0
-                        ? sr.TotalAmount / invoice.SubTotal
-                        : 0;
-                    sr.SetProportionalAmounts(
-                        invoice.DiscountAmount * ratio,
-                        invoice.OtherCharges * ratio);
-                }
-
                 sr.Post();
                 await _uow.SaveChangesAsync(ct);
 
-                // Update Stock
-                foreach (var item in sr.Lines)
+                // Stock increase + return batch per line — base unit, original expiry & cost (RULE-N206)
+                for (int i = 0; i < linesList.Count; i++)
                 {
-                    var productId = item.SalesInvoiceLine != null ? item.SalesInvoiceLine.ProductId : 0;
-                    if (productId <= 0 || item.Quantity <= 0) continue;
+                    var line = linesList[i];
+                    var originalLine = line.SalesInvoiceLine!;
+                    var productId = originalLine.ProductId;
+                    var baseQuantity = lineBaseQuantities[i];
+                    var baseUnitCost = lineBaseCosts[i];
+                    if (productId <= 0 || baseQuantity <= 0) continue;
 
                     var increaseResult = await _inventoryService.IncreaseStockAsync(
                         productId,
                         sr.WarehouseId,
-                        item.Quantity,
-                        unitCost: item.Amount / (item.Quantity > 0 ? item.Quantity : 1),
+                        baseQuantity,
+                        unitCost: baseUnitCost,
                         userId: userId,
                         ct: ct);
 
@@ -185,71 +279,25 @@ public class SalesReturnService : ISalesReturnService
                             sr.Id, productId, increaseResult.Error);
                         return Result<SalesReturnDto>.Failure(increaseResult.Error ?? "تعذر تحديث رصيد المخزون");
                     }
-                }
 
-                // ─── FIFO Return to Batch ────────────────────────────────────────
-                // For each returned item, find a reference batch for cost metadata,
-                // then create a new return batch via ReturnToBatchAsync.
-                foreach (var item in sr.Lines)
-                {
-                    var productId = item.SalesInvoiceLine?.ProductId ?? 0;
-                    if (productId <= 0 || item.Quantity <= 0) continue;
+                    var returnBatchNo = BuildReturnBatchNo(sr, line);
+                    var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
+                        productId,
+                        sr.WarehouseId,
+                        baseQuantity,
+                        baseUnitCost,
+                        batchNo: returnBatchNo,
+                        expiryDate: originalLine.ExpiryDate.ToDateOnlyOrNull(),
+                        purchaseInvoiceId: null,
+                        isOpeningBatch: false,
+                        ct: ct);
 
-                    var breakdownResult = await _fifoAllocationService.GetBatchBreakdownAsync(
-                        productId, sr.WarehouseId, ct);
-
-                    if (!breakdownResult.IsSuccess || breakdownResult.Value == null || breakdownResult.Value.Count == 0)
+                    if (!batchResult.IsSuccess)
                     {
-                        _logger.LogWarning(
-                            "No reference batch found for sales return Product {ProductId}, " +
-                            "Warehouse {WarehouseId} — creating return batch with default cost",
-                            productId, sr.WarehouseId);
-
-                        // RULE-N217: the return batch inherits the expiry carried by the original
-                        // sales line — a return restores goods already sold, so the date is inherited
-                        // when known and stays null when the original sale had none. No required-date
-                        // refusal here: that law governs entry documents (purchase · opening · adjustment).
-                        var expiry = item.SalesInvoiceLine?.ExpiryDate.ToDateOnlyOrNull();
-
-                        // Create a return batch via AddPurchaseBatchesAsync (no reference batch available)
-                        var unitCost = item.Quantity > 0 ? item.Amount / item.Quantity : 0;
-                        var fallbackResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
-                            productId,
-                            sr.WarehouseId,
-                            item.Quantity,
-                            unitCost,
-                            batchNo: $"SR-{sr.Id}-{item.Id}",
-                            expiryDate: expiry,
-                            purchaseInvoiceId: null,
-                            isOpeningBatch: false,
-                            ct: ct);
-
-                        if (!fallbackResult.IsSuccess)
-                        {
-                            _logger.LogWarning("Fallback batch creation failed for sales return item {ItemId}: {Error}",
-                                item.Id, fallbackResult.Error);
-                            return Result<SalesReturnDto>.Failure(
-                                fallbackResult.Error ?? "تعذر إنشاء دفعة المرتجع");
-                        }
-
-                        continue;
-                    }
-
-                    // Use the most recent batch as the reference for cost/expiry metadata
-                    var referenceBatch = breakdownResult.Value.OrderByDescending(b => b.ReceivedDate).First();
-                    var returnResult = await _fifoAllocationService.ReturnToBatchAsync(
-                        referenceBatch.BatchId,
-                        item.Quantity,
-                        item.Id,
-                        userId,
-                        ct);
-
-                    if (!returnResult.IsSuccess)
-                    {
-                        _logger.LogWarning("ReturnToBatchAsync failed for sales return item {ItemId}: {Error}",
-                            item.Id, returnResult.Error);
+                        _logger.LogWarning("Return batch creation failed for sales return item {ItemId}: {Error}",
+                            line.Id, batchResult.Error);
                         return Result<SalesReturnDto>.Failure(
-                            returnResult.Error ?? "تعذر إرجاع الكمية إلى دفعة المخزون");
+                            batchResult.Error ?? "تعذر إنشاء دفعة المرتجع");
                     }
                 }
 
@@ -264,32 +312,22 @@ public class SalesReturnService : ISalesReturnService
                         InventoryReferenceType.SalesReturn,
                         sr.Id,
                         $"مرتجع مبيعات - رقم {sr.ReturnNo}");
-                    foreach (var item in sr.Lines)
+                    for (int i = 0; i < linesList.Count; i++)
                     {
-                        var productId = item.SalesInvoiceLine?.ProductId ?? 0;
-                        var productUnitId = item.SalesInvoiceLine?.ProductUnitId ?? 0;
-                        if (productId <= 0 || productUnitId <= 0) continue;
+                        var line = linesList[i];
+                        var originalLine = line.SalesInvoiceLine;
+                        if (originalLine == null) continue;
+                        // RULE-N207: السطر يحفظ كمية المستخدم وتكلفته + ProductUnitId ورقم دفعة المرتجع
                         srInvTx.AddLine(InventoryTransactionLine.Create(
                             srInvTx.Id,
-                            productUnitId,
-                            item.Quantity,
-                            item.Amount / (item.Quantity > 0 ? item.Quantity : 1),
-                            null, null, sr.WarehouseId));
+                            originalLine.ProductUnitId,
+                            line.Quantity,
+                            FinancialRounding.Money(line.Amount / line.Quantity),
+                            BuildReturnBatchNo(sr, line),
+                            originalLine.ExpiryDate.ToDateOnlyOrNull(),
+                            sr.WarehouseId));
                     }
                     await _uow.InventoryTransactions.AddAsync(srInvTx, ct);
-                }
-
-                // Compute actual totalCost from product costs (FIX: was sr.TotalAmount)
-                decimal totalCost = 0;
-                foreach (var item in sr.Lines)
-                {
-                    var productId = item.SalesInvoiceLine?.ProductId ?? 0;
-                    if (productId > 0 && item.Quantity > 0)
-                    {
-                        var costResult = await _productCostService.GetAverageCostAsync(productId, ct);
-                        if (costResult.IsSuccess)
-                            totalCost += item.Quantity * costResult.Value;
-                    }
                 }
 
                 await _uow.SaveChangesAsync(ct);
@@ -319,19 +357,38 @@ public class SalesReturnService : ISalesReturnService
         if (sr.Status == InvoiceStatus.Cancelled)
             return Result<SalesReturnDto>.Failure("مرتجع المبيعات ملغى بالفعل", ErrorCodes.InvalidOperation);
 
+        var linesList = sr.Lines.ToList();
+        var lineBaseQuantities = new decimal[linesList.Count];
+
+        // D-03/D-06: كل الكميات بالوحدة الأساسية من وحدة سطر الفاتورة الأصلية
+        for (int i = 0; i < linesList.Count; i++)
+        {
+            var line = linesList[i];
+            var originalLine = line.SalesInvoiceLine;
+            if (originalLine == null)
+                return Result<SalesReturnDto>.Failure("سطر الفاتورة الأصلية للمرتجع غير موجود");
+
+            var unit = await _uow.ProductUnits.GetByIdAsync(originalLine.ProductUnitId, ct);
+            if (unit == null)
+                return Result<SalesReturnDto>.Failure("وحدة الصنف في الفاتورة الأصلية غير موجودة");
+            if (unit.Factor <= 0)
+                return Result<SalesReturnDto>.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
+
+            lineBaseQuantities[i] = unit.ToBaseUnitQuantity(line.Quantity);
+        }
+
         // ─── Stock sufficiency check BEFORE the transaction (RULE-N210) ─────────
         // Cancelling a posted return takes the goods out of the warehouse again, so the
-        // quantity being deducted must exist. A return never justifies negative stock,
-        // and the refusal must reach the user as Arabic text — not as a stock CHECK error.
+        // quantity being deducted must exist (بالوحدة الأساسية).
         if (sr.Status == InvoiceStatus.Posted)
         {
-            foreach (var item in sr.Lines)
+            for (int i = 0; i < linesList.Count; i++)
             {
-                var productId = item.SalesInvoiceLine != null ? item.SalesInvoiceLine.ProductId : 0;
-                if (productId <= 0 || item.Quantity <= 0) continue;
+                var originalLine = linesList[i].SalesInvoiceLine!;
+                if (originalLine.ProductId <= 0 || lineBaseQuantities[i] <= 0) continue;
 
                 var validation = await _inventoryService.ValidateStockAsync(
-                    productId, sr.WarehouseId, item.Quantity, allowNegativeStock: false, ct);
+                    originalLine.ProductId, sr.WarehouseId, lineBaseQuantities[i], allowNegativeStock: false, ct);
                 if (!validation.IsSuccess)
                     return Result<SalesReturnDto>.Failure(validation.Error!);
             }
@@ -343,17 +400,30 @@ public class SalesReturnService : ISalesReturnService
             {
                 if (sr.Status == InvoiceStatus.Posted)
                 {
-                    // Reverse Stock
-                    foreach (var item in sr.Lines)
+                    // Reverse Stock + the deterministic return batch (بالوحدة الأساسية — D-06)
+                    for (int i = 0; i < linesList.Count; i++)
                     {
-                        var productId = item.SalesInvoiceLine != null ? item.SalesInvoiceLine.ProductId : 0;
-                        if (productId <= 0 || item.Quantity <= 0) continue;
+                        var line = linesList[i];
+                        var originalLine = line.SalesInvoiceLine!;
+                        var productId = originalLine.ProductId;
+                        var baseQuantity = lineBaseQuantities[i];
+                        if (productId <= 0 || baseQuantity <= 0) continue;
+
+                        // D-06: اعكس حركة الدفعة التي أنشأها الترحيل (BatchNo حتمي) — حفاظاً على RULE-N206
+                        // التحقق قبل أي كتابة (فشل سريع)
+                        var returnBatchNo = BuildReturnBatchNo(sr, line);
+                        var returnBatch = await _uow.InventoryBatches.FirstOrDefaultAsync(
+                            b => b.BatchNo == returnBatchNo && b.ProductId == productId && b.WarehouseId == sr.WarehouseId, ct);
+                        if (returnBatch == null)
+                            return Result<SalesReturnDto>.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
+                        if (returnBatch.QuantityRemaining < baseQuantity - 0.0001m)
+                            return Result<SalesReturnDto>.Failure("لا يمكن إلغاء المرتجع بعد استهلاك كميته من المخزون");
 
                         var stockResult = await _inventoryService.DecreaseStockAsync(
                             productId,
                             sr.WarehouseId,
-                            item.Quantity,
-                            unitCost: item.Amount / (item.Quantity > 0 ? item.Quantity : 1),
+                            baseQuantity,
+                            unitCost: FinancialRounding.Money(line.Amount / line.Quantity),
                             userId: userId,
                             ct: ct);
 
@@ -363,46 +433,8 @@ public class SalesReturnService : ISalesReturnService
                                 sr.Id, productId, stockResult.Error);
                             return Result<SalesReturnDto>.Failure(stockResult.Error!);
                         }
-                    }
 
-                    // Compute actual totalCost from product costs (same as in PostAsync)
-                    decimal totalCost = 0;
-                    foreach (var item in sr.Lines)
-                    {
-                        var productId = item.SalesInvoiceLine?.ProductId ?? 0;
-                        if (productId > 0 && item.Quantity > 0)
-                        {
-                            var costResult = await _productCostService.GetAverageCostAsync(productId, ct);
-                            if (costResult.IsSuccess)
-                                totalCost += item.Quantity * costResult.Value;
-                        }
-                    }
-
-                    // ─── FIFO Batch Reversal Warning ────────────────────────────────
-                    // ReturnToBatchAsync creates new immutable batch records during Post.
-                    // These batches are consumed (deducted) here on cancel.
-                    // Batch records are immutable by design — we use DeductFromBatchesAsync
-                    // to consume the return batches that were created during post.
-                    foreach (var item in sr.Lines)
-                    {
-                        var productId = item.SalesInvoiceLine?.ProductId ?? 0;
-                        if (productId <= 0 || item.Quantity <= 0) continue;
-
-                        var deductResult = await _fifoAllocationService.DeductFromBatchesAsync(
-                            productId,
-                            sr.WarehouseId,
-                            item.Quantity,
-                            SalesInvoiceLineId: item.SalesInvoiceLineId,
-                            createdByUserId: userId,
-                            ct: ct);
-
-                        if (!deductResult.IsSuccess)
-                        {
-                            _logger.LogWarning("Batch deduction for sales return cancel {Id}, Product {ProductId}: {Error}",
-                                sr.Id, productId, deductResult.Error);
-                            return Result<SalesReturnDto>.Failure(
-                                deductResult.Error ?? "تعذر استهلاك دفعات المخزون");
-                        }
+                        returnBatch.Deduct(baseQuantity);
                     }
 
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
@@ -416,17 +448,19 @@ public class SalesReturnService : ISalesReturnService
                             InventoryReferenceType.SalesReturn,
                             sr.Id,
                             $"إلغاء مرتجع مبيعات - رقم {sr.ReturnNo}");
-                        foreach (var item in sr.Lines)
+                        for (int i = 0; i < linesList.Count; i++)
                         {
-                            var productId = item.SalesInvoiceLine?.ProductId ?? 0;
-                            var productUnitId = item.SalesInvoiceLine?.ProductUnitId ?? 0;
-                            if (productId <= 0 || productUnitId <= 0) continue;
+                            var line = linesList[i];
+                            var originalLine = line.SalesInvoiceLine;
+                            if (originalLine == null) continue;
                             srCancelInvTx.AddLine(InventoryTransactionLine.Create(
                                 srCancelInvTx.Id,
-                                productUnitId,
-                                item.Quantity,
-                                item.Amount / (item.Quantity > 0 ? item.Quantity : 1),
-                                null, null, sr.WarehouseId));
+                                originalLine.ProductUnitId,
+                                line.Quantity,
+                                FinancialRounding.Money(line.Amount / line.Quantity),
+                                BuildReturnBatchNo(sr, line),
+                                originalLine.ExpiryDate.ToDateOnlyOrNull(),
+                                sr.WarehouseId));
                         }
                         await _uow.InventoryTransactions.AddAsync(srCancelInvTx, ct);
                     }
@@ -451,6 +485,34 @@ public class SalesReturnService : ISalesReturnService
         }, ct);
     }
 
+    private static string BuildReturnBatchNo(SalesReturn salesReturn, SalesReturnLine line)
+        => $"SR-{salesReturn.Id}-{line.Id}";
+
+    /// <summary>
+    /// مجموع الكميات المرتجعة (غير الملغاة) لكل سطر فاتورة أصلية — D-06.
+    /// </summary>
+    private async Task<Dictionary<int, decimal>> GetReturnedQuantitiesPerLineAsync(
+        int salesInvoiceId, int? excludeReturnId, CancellationToken ct)
+    {
+        var returns = await _uow.SalesReturns.ToListAsync(
+            r => r.SalesInvoiceId == salesInvoiceId
+                 && r.Status != InvoiceStatus.Cancelled
+                 && (!excludeReturnId.HasValue || r.Id != excludeReturnId.Value),
+            null, ct, false, "Lines");
+
+        var totals = new Dictionary<int, decimal>();
+        foreach (var salesReturn in returns)
+        {
+            foreach (var line in salesReturn.Lines)
+            {
+                totals[line.SalesInvoiceLineId] =
+                    totals.GetValueOrDefault(line.SalesInvoiceLineId) + line.Quantity;
+            }
+        }
+
+        return totals;
+    }
+
     private static SalesReturnDto MapToDto(SalesReturn r)
     {
         return new SalesReturnDto(
@@ -463,7 +525,7 @@ public class SalesReturnService : ISalesReturnService
             r.SalesInvoiceId,
             r.ReturnDate,
             r.Lines?.Sum(l => l.Amount) ?? 0m,
-            r.ReturnedDiscountAmount,
+            0m, // DiscountAmount — F-10-8: المرتجع لا يحمل خصم ترويسة؛ خصم المرتجع في ReturnedDiscountAmount
             r.TotalAmount,
             r.ReturnedDiscountAmount,
             r.ReturnedChargeAmount,
@@ -479,7 +541,7 @@ public class SalesReturnService : ISalesReturnService
                 it.SalesInvoiceLine?.ProductUnitId ?? 0,
                 it.SalesInvoiceLine?.Product?.Name ?? "غير معروف",
                 it.Quantity,
-                it.Amount,
+                it.Quantity > 0 ? FinancialRounding.Money(it.Amount / it.Quantity) : 0m,
                 0,
                 it.Amount,
                 1

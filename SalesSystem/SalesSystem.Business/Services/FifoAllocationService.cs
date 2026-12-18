@@ -41,7 +41,8 @@ public class FifoAllocationService : IFifoAllocationService
         DateOnly? expiryDate,
         int? purchaseInvoiceId,
         bool isOpeningBatch,
-        CancellationToken ct)
+        int? purchaseInvoiceLineId = null,
+        CancellationToken ct = default)
     {
         if (quantity <= 0)
             return Result<List<InventoryBatch>>.Failure("الكمية يجب أن تكون أكبر من الصفر");
@@ -60,6 +61,7 @@ public class FifoAllocationService : IFifoAllocationService
                 quantity,
                 unitCost,
                 purchaseInvoiceId,
+                purchaseInvoiceLineId: purchaseInvoiceLineId,
                 expiryDate: expiryDate);
 
             await _uow.InventoryBatches.AddAsync(batch, ct);
@@ -318,7 +320,7 @@ public class FifoAllocationService : IFifoAllocationService
             if (totalQuantity == 0)
                 return Result<decimal>.Success(0m);
 
-            var avgCost = Math.Round(totalValue / totalQuantity, 2);
+            var avgCost = Math.Round(totalValue / totalQuantity, 2, MidpointRounding.AwayFromZero);
 
             return Result<decimal>.Success(avgCost);
         }

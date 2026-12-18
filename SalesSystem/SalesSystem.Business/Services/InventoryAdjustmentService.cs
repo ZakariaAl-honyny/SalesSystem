@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Globalization;
+using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -177,8 +178,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                         return Result.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
 
                     var productId = productUnit.ProductId;
-                    var factor = productUnit.Factor;
-                    var baseUnitCost = Math.Round(line.UnitCost / factor, 2, MidpointRounding.AwayFromZero);
+                    // D-03/RULE-N207: تكلفة الوحدة الأساسية = تكلفة المُدخلة ÷ Factor (البيت الواحد ProductUnit)
+                    var baseUnitCost = productUnit.ToBaseUnitCost(line.UnitCost);
                     // TASK-053 (RULE-N169): البيت الواحد للفرق الموقّع — موجب = زيادة، سالب = نقص، صفر = لا حركة
                     var delta = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
 
@@ -189,7 +190,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                         if (!expiryCheck.IsSuccess)
                             return expiryCheck;
 
-                        var baseQuantity = ToBase(delta, factor);
+                        var baseQuantity = productUnit.ToBaseUnitQuantity(delta);
                         var batchNo = BuildBatchNo(adjustment, line.Id);
                         var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
                             productId, adjustment.WarehouseId, baseQuantity, baseUnitCost,
@@ -202,10 +203,27 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     }
                     else if (delta < 0)
                     {
+                        var baseQuantity = productUnit.ToBaseUnitQuantity(Math.Abs(delta));
                         var decreaseResult = await _inventoryService.DecreaseStockAsync(
-                            productId, adjustment.WarehouseId, ToBase(Math.Abs(delta), factor), baseUnitCost, userId, ct);
+                            productId, adjustment.WarehouseId, baseQuantity, baseUnitCost, userId, ct);
                         if (!decreaseResult.IsSuccess)
                             return Result.Failure(decreaseResult.Error ?? "تعذر خصم الكمية من المخزون", decreaseResult.ErrorCode);
+
+                        // F-07-1 (RULE-N206/N210): خصم الدفعات FIFO/FEFO بنفس الكمية الأساسية داخل المعاملة
+                        var fifoResult = await _fifoAllocationService.DeductFromBatchesAsync(
+                            productId, adjustment.WarehouseId, baseQuantity,
+                            SalesInvoiceLineId: null, createdByUserId: userId, ct: ct);
+                        if (!fifoResult.IsSuccess)
+                            return Result.Failure(
+                                fifoResult.Error ?? "تعذر خصم الكميات من دفعات المخزون", fifoResult.ErrorCode);
+
+                        var allocations = fifoResult.Value ?? new List<InventoryBatchAllocation>();
+                        if (allocations.Count > 0)
+                        {
+                            // نفس ترميز البيع: batchId:qty — يُستخدم لاستعادة الدفعات نفسها عند الإلغاء
+                            batchNumbers[line.Id] = string.Join(",", allocations.Select(a =>
+                                $"{a.BatchId}:{a.Quantity.ToString(CultureInfo.InvariantCulture)}"));
+                        }
                     }
                 }
 
@@ -288,6 +306,27 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     // RULE-N207: إعادة الرصيد تُجمَّع لكل صنف (فهرس WarehouseStocks فريد)
                     var reverseIncreaseTotals = new Dictionary<int, decimal>();
 
+                    // F-07-1: توزيعات الدفعات المسجَّلة عند الترحيل (BatchNo = batchId:qty) لاستعادة الدفعات نفسها
+                    var postedAllocationsByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<string>>();
+                    var originalInvTx = await _uow.InventoryTransactions.FirstOrDefaultAsync(
+                        t => t.ReferenceType == InventoryReferenceType.Adjustment && t.ReferenceId == adjustment.Id,
+                        ct, "Lines");
+                    if (originalInvTx != null)
+                    {
+                        foreach (var txLine in originalInvTx.Lines)
+                        {
+                            if (string.IsNullOrWhiteSpace(txLine.BatchNo) || !txLine.BatchNo.Contains(':'))
+                                continue;
+                            var key = (txLine.ProductUnitId, txLine.Quantity);
+                            if (!postedAllocationsByKey.TryGetValue(key, out var queue))
+                            {
+                                queue = new Queue<string>();
+                                postedAllocationsByKey[key] = queue;
+                            }
+                            queue.Enqueue(txLine.BatchNo);
+                        }
+                    }
+
                     foreach (var line in adjustment.Lines)
                     {
                         var productUnit = await _uow.ProductUnits.GetByIdAsync(line.ProductUnitId, ct);
@@ -302,8 +341,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                             return Result.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
 
                         var productId = productUnit.ProductId;
-                        var factor = productUnit.Factor;
-                        var baseUnitCost = Math.Round(line.UnitCost / factor, 2, MidpointRounding.AwayFromZero);
+                        // D-03/RULE-N207: تكلفة الوحدة الأساسية = تكلفة المُدخلة ÷ Factor (البيت الواحد ProductUnit)
+                        var baseUnitCost = productUnit.ToBaseUnitCost(line.UnitCost);
                         // TASK-053: الإلغاء يعكس الفرق الموقّع نفسه الذي حرّكه الترحيل (RULE-N206)
                         var delta = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
 
@@ -312,16 +351,37 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                             // Reverse: decrease what was added — and its batch (RULE-N206)
                             var batchNo = BuildBatchNo(adjustment, line.Id);
                             var reverseResult = await ReverseIncreaseAsync(
-                                productId, adjustment.WarehouseId, ToBase(delta, factor), baseUnitCost, batchNo, ct);
+                                productId, adjustment.WarehouseId, productUnit.ToBaseUnitQuantity(delta), baseUnitCost, batchNo, ct);
                             if (!reverseResult.IsSuccess)
                                 return reverseResult;
                             batchNumbers[line.Id] = batchNo;
                         }
                         else if (delta < 0)
                         {
-                            // Reverse: increase what was deducted (لا دفعة أُنشئت عند الترحيل — العيب 7 مؤجَّل)
+                            // F-07-1: عكس النقص — إعادة الكمية الأساسية للرصيد واستعادة الدفعات نفسها (RULE-N206)
+                            var baseQuantity = productUnit.ToBaseUnitQuantity(Math.Abs(delta));
                             reverseIncreaseTotals[productId] =
-                                reverseIncreaseTotals.GetValueOrDefault(productId) + ToBase(Math.Abs(delta), factor);
+                                reverseIncreaseTotals.GetValueOrDefault(productId) + baseQuantity;
+
+                            var allocationKey = (line.ProductUnitId, Math.Abs(delta));
+                            if (postedAllocationsByKey.TryGetValue(allocationKey, out var allocatedQueue) && allocatedQueue.Count > 0)
+                            {
+                                var batchPairs = allocatedQueue.Dequeue();
+                                var restoreResult = await RestoreBatchesFromAllocationPairsAsync(batchPairs, ct);
+                                if (!restoreResult.IsSuccess)
+                                    return restoreResult;
+                            }
+                            else
+                            {
+                                // مستند سُجّل قبل الإصلاح بلا توزيع دفعات — أنشئ دفعة مطابقة للكمية/التاريخ/التكلفة
+                                var fallbackBatchNo = $"ADJ-CNL-{adjustment.AdjustmentNo}-{line.Id}";
+                                var fallbackResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
+                                    productId, adjustment.WarehouseId, baseQuantity, baseUnitCost,
+                                    fallbackBatchNo, line.ExpiryDate.ToDateOnlyOrNull(), null, isOpeningBatch: false, ct: ct);
+                                if (!fallbackResult.IsSuccess)
+                                    return Result.Failure(fallbackResult.Error ?? "تعذر إنشاء دفعة المخزون", fallbackResult.ErrorCode);
+                                batchNumbers[line.Id] = fallbackBatchNo;
+                            }
                         }
                     }
 
@@ -398,11 +458,28 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
             : $"ADJ-{adjustment.AdjustmentNo}-{lineId}";
 
     /// <summary>
-    /// الكمية بالوحدة الأساسية بتقريب واحد (<c>decimal(18,3)</c>) — يُستهلك الناتج نفسه في الدفعة وفي
-    /// رصيد المخزن، فلا يختلف مجموع السطور عن <c>WarehouseStocks</c> (RULE-N206/RULE-N207).
+    /// F-07-1: استعادة الدفعات التي خُصمت عند ترحيل تسوية النقص من ترميز <c>batchId:qty</c>.
     /// </summary>
-    private static decimal ToBase(decimal input, decimal factor)
-        => Math.Round(input * factor, 3, MidpointRounding.AwayFromZero);
+    private async Task<Result> RestoreBatchesFromAllocationPairsAsync(string batchPairs, CancellationToken ct)
+    {
+        foreach (var pair in batchPairs.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = pair.Split(':');
+            if (parts.Length != 2
+                || !int.TryParse(parts[0], out var batchId)
+                || !decimal.TryParse(parts[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var batchQuantity)
+                || batchQuantity <= 0)
+                continue;
+
+            var batch = await _uow.InventoryBatches.GetByIdAsync(batchId, ct);
+            if (batch == null)
+                return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
+
+            batch.IncreaseRemaining(batchQuantity);
+        }
+
+        return Result.Success();
+    }
 
     /// <summary>
     /// حكم `RULE-N217` لمسار **الزيادة** وحده — لكل نوع حين يكون الفرق الموقّع موجباً (<c>delta &gt; 0</c>):

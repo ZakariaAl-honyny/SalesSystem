@@ -23,7 +23,8 @@ public interface IFifoAllocationService
         DateOnly? expiryDate,
         int? purchaseInvoiceId,
         bool isOpeningBatch,
-        CancellationToken ct);
+        int? purchaseInvoiceLineId = null,
+        CancellationToken ct = default);
 
     /// <summary>
     /// Deducts quantity from the earliest batches using FIFO (or FEFO if any batch has an ExpiryDate).

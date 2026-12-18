@@ -73,8 +73,8 @@ public class InventoryBatch : AuditableEntity
     /// <summary>
     /// Indicates whether this batch is closed for further mutations.
     /// Set to true when QuantityRemaining reaches zero (fully consumed).
-    /// Once closed, no further Deduct, IncreaseRemaining, UpdateExpiry, or UpdateBatchNo
-    /// operations are allowed.
+    /// Once closed, no further Deduct, UpdateExpiry, or UpdateBatchNo
+    /// operations are allowed — IncreaseRemaining reopens the batch.
     /// </summary>
     public bool IsClosed { get; private set; }
 
@@ -158,17 +158,17 @@ public class InventoryBatch : AuditableEntity
     }
 
     /// <summary>
-    /// Increases the remaining quantity. Used for returns or adjustments.
+    /// Increases the remaining quantity. Used for returns, adjustments, or cancelling a sale.
+    /// A fully consumed (closed) batch is reopened — cancelling a sale that consumed the
+    /// batch entirely must not throw (`F-07-3`).
     /// </summary>
     public void IncreaseRemaining(decimal quantity)
     {
-        IsClosedGuard();
         if (quantity <= 0)
             throw new DomainException("كمية الإضافة يجب أن تكون أكبر من صفر.");
         QuantityRemaining += quantity;
         // Reopening the batch — clear IsClosed flag
-        if (IsClosed && QuantityRemaining > 0)
-            IsClosed = false;
+        IsClosed = false;
         UpdateTimestamp();
     }
 
