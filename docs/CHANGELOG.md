@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-18 — أرشفة 6 شاشات ميتة بملفاتها قبل الإزالة (TASK-057)
+
+- **السبب:** إزالة الكود الميت من الواجهة بأمر المالك 2026-12-18 (بطاقة `TASK-057` — المرحلة أ: الأرشفة المسبقة عبر `EMP-007`).
+- **القيد:** أرشفة 6 شاشات ميتة بملفاتها (18 ملفاً) قبل إزالتها من المشروع — `TASK-057` — أمر المالك 2026-12-18.
+- **مسار الأرشيف:** `docs/archive/dead-code-2026-12-18/` — 18 ملفاً بمسار يحاكي الأصل تحت `SalesSystem.Desktop/Screens/...` (الأصل باقٍ في مكانه؛ لا حذف من `EMP-007`).
+- **الشاشات المؤرشفة (`.cs` + `.Designer.cs` + `.resx` لكل منها):**
+  - `frmSupplierStatement` — `SalesSystem.Desktop/Screens/Purchases/Forms/`
+  - `frmPurchaseItem` — `SalesSystem.Desktop/Screens/Purchases/Forms/`
+  - `frmPurchaseItemInfo` — `SalesSystem.Desktop/Screens/Purchases/Forms/`
+  - `frmPurchaseDiscount` — `SalesSystem.Desktop/Screens/Purchases/Forms/`
+  - `frmPurchaseOtherDetails` — `SalesSystem.Desktop/Screens/Purchases/Forms/`
+  - `frmPurchaseInvoicePrint` — `SalesSystem.Desktop/Screens/All Invoices Screens/Purchases/`
+- **الفهرس:** `docs/archive/ARCHIVE-INDEX.md` (صف جديد) · `docs/archive/README.md` §8.
+- **ما لم يُنفَّذ:** لم تُحذف أي شاشة/سطر/ملف من `SalesSystem/**` في هذه المرحلة (الإزالة مسؤولية `EMP-004` بعد تأكيد انتهاء الأرشفة).
+
+---
+
 ## Team System — Mini-Company Layer (2026-12-17)
 
 - Added 5 new agents: `product-analyst` (EMP-002), `ui-ux-designer` (EMP-003), `archive-documentation-officer` (EMP-007), `task-coordinator` (EMP-008), `employee-improvement-reviewer` (EMP-009).

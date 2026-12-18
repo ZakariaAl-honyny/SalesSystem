@@ -347,7 +347,7 @@ partial class frmStocktakingPrintAdjustment
         lblCardFooter.Name = "lblCardFooter";
         lblCardFooter.Size = new Size(398, 108);
         lblCardFooter.TabIndex = 3;
-        lblCardFooter.Text = "توقيع أمين المخزن: ....................    توقيع المحاسب: ....................\r\nتوقيع مدير المخزون: ....................\r\n\r\nشكراً لتعاملكم معنا";
+        lblCardFooter.Text = "توقيع أمين المخزن: ....................    توقيع المسؤول: ....................\r\nتوقيع مدير المخزون: ....................\r\n\r\nشكراً لتعاملكم معنا";
         lblCardFooter.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // pnlFooter

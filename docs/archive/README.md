@@ -54,3 +54,14 @@ docs/archive/
 - أعمال الأرشيف تُنفَّذ ضمن بطاقات مهام (`docs/TASKS/`) أو تكليف موثق من EMP-001/المالك؛ الموظف الأساسي `EMP-007`، والملفات المسموحة المغلقة في البطاقة هي الحد الأقصى.
 - عند استلام بطاقة: يقرأ EMP-007 البطاقة + بروفايله + `ROLES-REGISTER.md` + `WORKFLOW.md` + `docs/archive/README.md`، ينشئ النسخة الأرشيفية + قيد CHANGELOG داخل نطاقه، ثم يعيد تقرير تسليم (ما أُنجز · الملفات · ما تم التحقق منه · ما لم يُتحقق منه · المخاطر/الملاحظات).
 - أي طلب حذف أو حاجة لملف خارج نطاقه ⇒ توقف وارفض الحذف وصعّد إلى EMP-001 ثم المالك.
+
+## 8. حزم الأرشيف (Archive Packs)
+
+### 2026-12-18 — `dead-code-2026-12-18` (أرشفة 6 شاشات ميتة — TASK-057)
+
+- **التاريخ:** 2026-12-18
+- **السبب:** إزالة الكود الميت من الواجهة (`TASK-057` — المرحلة أ: الأرشفة المسبقة) بأمر المالك 2026-12-18.
+- **العدد:** **18 ملفاً** (6 شاشات × `.cs` + `.Designer.cs` + `.resx`) — نسخ كاملة من الأصل قبل أي إزالة.
+- **المسار:** `docs/archive/dead-code-2026-12-18/<المسار النسبي نفسه بعد SalesSystem/>` — الأصل باقٍ في مكانه ولم يُحذف أي ملف.
+- **الشاشات:** `frmSupplierStatement` · `frmPurchaseItem` · `frmPurchaseItemInfo` · `frmPurchaseDiscount` · `frmPurchaseOtherDetails` (تحت `Screens/Purchases/Forms/`) · `frmPurchaseInvoicePrint` (تحت `Screens/All Invoices Screens/Purchases/`).
+- **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` · القيد: `docs/CHANGELOG.md` (2026-12-18).

@@ -162,7 +162,7 @@ static class Program
 
                     // DataAccess (2-Tier Direct)
                     services.AddDbContext<SalesDbContext>(options =>
-                        options.UseSqlServer(context.Configuration.GetConnectionString("DefaultConnection")));
+                        options.UseSqlServer(SalesSystem.DataAccess.Persistence.ConnectionStringProvider.Resolve(context.Configuration)));
                     services.AddScoped<IUnitOfWork, UnitOfWork>();
                     // الذاكرة المؤقتة + مستودع إعدادات النظام: تحتاجهما خدمات الباك-إند (ProductService ·
                     // CashBoxService · SalesService · StoreSettingsService …) ومسار تحميل الألوان/التنسيق عند الإقلاع.
@@ -270,6 +270,8 @@ static class Program
                     services.AddTransient<frmShowCustomerCard>();
                     services.AddTransient<frmFindCustomer>();
                     services.AddTransient<frmCRUDCSupplierMaster>();
+                    services.AddTransient<frmShowSupplierCard>();   // F-002 — بطاقة المورد
+                    services.AddTransient<frmFindSupplier>();       // F-002 — منتقي المورد
                     services.AddTransient<frmInventoryList>();
                     services.AddTransient<frmListPayments>();
                     // reports (31 screens — RULE-N70/N71) — one screen = one report
@@ -358,17 +360,10 @@ static class Program
                     services.AddTransient<frmStocktakingPrintCard>();
                     services.AddTransient<frmInventoryFifo>();
                     services.AddTransient<frmInventoryBarcode>();
-                    // المشتريات — حوارات سطور/خصم/تفاصيل وطباعة الفاتورة
-                    services.AddTransient<frmPurchaseInvoicePrint>();
-                    services.AddTransient<frmPurchaseItem>();
-                    services.AddTransient<frmPurchaseItemInfo>();
-                    services.AddTransient<frmPurchaseDiscount>();
-                    services.AddTransient<frmPurchaseOtherDetails>();
                     // العملاء والموردون — اختيار وكشف حساب
                     services.AddTransient<frmCustomerSelection>();
                     services.AddTransient<frmCustomerStatement>();
                     services.AddTransient<frmSupplierSelection>();
-                    services.AddTransient<frmSupplierStatement>();
                     // الأدوات
                     services.AddTransient<frmCalculator>();
                 })
