@@ -427,7 +427,14 @@ public class PurchaseService : IPurchaseService
                 // ─── InventoryTransaction audit trail for stock increase ───────
                 var invTxSeq = await _documentSequenceService.ReserveAsync(
                     DocumentSequenceKeys.InventoryTransaction, null, ct);
-                if (invTxSeq.IsSuccess)
+                if (!invTxSeq.IsSuccess)
+                {
+                    _logger.LogWarning("فشل حجز رقم حركة المخزون لفاتورة الشراء {Id}: {Error}",
+                        invoice.Id, invTxSeq.Error);
+                    return Result<PurchaseInvoiceDto>.Failure(
+                        "تعذر حجز رقم حركة المخزون — أعد المحاولة", invTxSeq.ErrorCode);
+                }
+                else
                 {
                     var invTx = InventoryTransaction.Create(
                         invTxSeq.Value.ToString(CultureInfo.InvariantCulture),
@@ -619,7 +626,14 @@ public class PurchaseService : IPurchaseService
                     // InventoryTransaction audit trail for stock decrease (cancellation)
                     var cancelInvTxSeq = await _documentSequenceService.ReserveAsync(
                         DocumentSequenceKeys.InventoryTransaction, null, ct);
-                    if (cancelInvTxSeq.IsSuccess)
+                    if (!cancelInvTxSeq.IsSuccess)
+                    {
+                        _logger.LogWarning("فشل حجز رقم حركة المخزون لإلغاء فاتورة الشراء {Id}: {Error}",
+                            invoice.Id, cancelInvTxSeq.Error);
+                        return Result<PurchaseInvoiceDto>.Failure(
+                            "تعذر حجز رقم حركة المخزون — أعد المحاولة", cancelInvTxSeq.ErrorCode);
+                    }
+                    else
                     {
                         var invTx = InventoryTransaction.Create(
                             cancelInvTxSeq.Value.ToString(CultureInfo.InvariantCulture),

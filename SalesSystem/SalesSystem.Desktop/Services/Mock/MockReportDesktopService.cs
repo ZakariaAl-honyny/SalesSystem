@@ -213,7 +213,7 @@ public class MockReportDesktopService : IReportDesktopService
                         GroupName: null,
                         CurrentBalance: balance,
                         CreditLimit: Money(c.CreditLimit),
-                        BalanceStatus: CustomerBalanceReportDto.ResolveBalanceStatus(balance, c.CreditLimit));
+                        BalanceStatus: CustomerFinancialBalanceDto.ResolveBalanceStatus(balance, Money(c.CreditLimit)));
                 })
                 .ToList();
 

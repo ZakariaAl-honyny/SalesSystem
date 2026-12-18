@@ -248,7 +248,14 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
                 var adjTxSeq = await _sequenceService.ReserveAsync(
                     DocumentSequenceKeys.InventoryTransaction, null, ct);
-                if (adjTxSeq.IsSuccess)
+                if (!adjTxSeq.IsSuccess)
+                {
+                    _logger.LogWarning("Failed to reserve inventory transaction number for adjustment post {Id}: {Error}",
+                        adjustment.Id, adjTxSeq.Error);
+                    return Result.Failure(
+                        "تعذر حجز رقم حركة المخزون — أعد المحاولة", adjTxSeq.ErrorCode);
+                }
+                else
                 {
                     var adjInvTx = InventoryTransaction.Create(
                         adjTxSeq.Value.ToString(CultureInfo.InvariantCulture),
@@ -433,7 +440,14 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     var isOpening = adjustment.AdjustmentType == InventoryAdjustmentType.Opening;
                     var adjCancelTxSeq = await _sequenceService.ReserveAsync(
                         DocumentSequenceKeys.InventoryTransaction, null, ct);
-                    if (adjCancelTxSeq.IsSuccess)
+                    if (!adjCancelTxSeq.IsSuccess)
+                    {
+                        _logger.LogWarning("Failed to reserve inventory transaction number for adjustment cancel {Id}: {Error}",
+                            adjustment.Id, adjCancelTxSeq.Error);
+                        return Result.Failure(
+                            "تعذر حجز رقم حركة المخزون — أعد المحاولة", adjCancelTxSeq.ErrorCode);
+                    }
+                    else
                     {
                         var adjCancelInvTx = InventoryTransaction.Create(
                             adjCancelTxSeq.Value.ToString(CultureInfo.InvariantCulture),

@@ -494,7 +494,14 @@ public class SalesService : ISalesService
                 // 3b. Create InventoryTransaction audit trail for stock decrease (with batch allocation info in BatchNo)
                 var invTxSeq = await _documentSequenceService.ReserveAsync(
                     DocumentSequenceKeys.InventoryTransaction, null, ct);
-                if (invTxSeq.IsSuccess)
+                if (!invTxSeq.IsSuccess)
+                {
+                    _logger.LogWarning("Failed to reserve inventory transaction number for sales invoice post {Id}: {Error}",
+                        invoice.Id, invTxSeq.Error);
+                    return Result<SalesInvoiceDto>.Failure(
+                        "تعذر حجز رقم حركة المخزون — أعد المحاولة", invTxSeq.ErrorCode);
+                }
+                else
                 {
                     var invTx = InventoryTransaction.Create(
                         invTxSeq.Value.ToString(CultureInfo.InvariantCulture),
@@ -656,7 +663,14 @@ public class SalesService : ISalesService
                     // 3b. Create InventoryTransaction audit trail for stock reversal (cancellation)
                     var cancelInvTxSeq = await _documentSequenceService.ReserveAsync(
                         DocumentSequenceKeys.InventoryTransaction, null, ct);
-                    if (cancelInvTxSeq.IsSuccess)
+                    if (!cancelInvTxSeq.IsSuccess)
+                    {
+                        _logger.LogWarning("Failed to reserve inventory transaction number for sales invoice cancel {Id}: {Error}",
+                            invoice.Id, cancelInvTxSeq.Error);
+                        return Result<SalesInvoiceDto>.Failure(
+                            "تعذر حجز رقم حركة المخزون — أعد المحاولة", cancelInvTxSeq.ErrorCode);
+                    }
+                    else
                     {
                         var invTx = InventoryTransaction.Create(
                             cancelInvTxSeq.Value.ToString(CultureInfo.InvariantCulture),
