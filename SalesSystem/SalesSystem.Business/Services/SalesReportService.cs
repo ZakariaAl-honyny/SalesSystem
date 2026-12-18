@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -23,13 +24,16 @@ public class SalesReportService : ISalesReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<SalesByCustomerDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting sales by customer from {From} to {To}", from, to);
 
+            var fromDate = ReportDateRange.StartDate(from);
+            var toExclusive = ReportDateRange.EndExclusive(to);
+
             var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= from && si.InvoiceDate <= to,
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
                 q => q.Include(si => si.Customer),
                 ct);
 
@@ -59,15 +63,18 @@ public class SalesReportService : ISalesReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<SalesByProductDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting sales by product from {From} to {To}", from, to);
 
+            var fromDate = ReportDateRange.StartDate(from);
+            var toExclusive = ReportDateRange.EndExclusive(to);
+
             var invoiceItems = await _uow.SalesInvoiceLines.ToListAsync(
                 item => item.SalesInvoice!.Status == InvoiceStatus.Posted
-                     && item.SalesInvoice!.InvoiceDate >= from
-                     && item.SalesInvoice!.InvoiceDate <= to,
+                     && item.SalesInvoice!.InvoiceDate >= fromDate
+                     && item.SalesInvoice!.InvoiceDate < toExclusive,
                 q => q.Include(item => item.SalesInvoice!).Include(item => item.Product),
                 ct);
 
@@ -76,11 +83,14 @@ public class SalesReportService : ISalesReportService
                 .AsEnumerable()
                 .Select(g =>
                 {
-                    var totalAmount = g.Sum(item => item.LineTotal);
-                    var totalCost = 0m;
-                    var totalProfit = 0m;
+                    var totalAmount = FinancialRounding.Money(g.Sum(item => item.LineTotal));
+                    // F-17/F-18 (D-01): التكلفة من سطور الفواتير المرحّلة (الكمية × UnitCost) والربح = الإجمالي − التكلفة
+                    var totalCost = FinancialRounding.Money(g.Sum(item => item.Quantity * item.UnitCost));
+                    var totalProfit = FinancialRounding.Money(totalAmount - totalCost);
                     var quantity = g.Sum(item => item.Quantity);
-                    var profitMargin = totalAmount > 0 ? Math.Round(totalProfit / totalAmount * 100, 2) : 0;
+                    var profitMargin = totalAmount > 0
+                        ? Math.Round(totalProfit / totalAmount * 100, 2, MidpointRounding.AwayFromZero)
+                        : 0;
 
                     return new SalesByProductDto(
                         g.Key.ProductId,
@@ -108,15 +118,18 @@ public class SalesReportService : ISalesReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<SalesByCategoryDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting sales by category from {From} to {To}", from, to);
 
+            var fromDate = ReportDateRange.StartDate(from);
+            var toExclusive = ReportDateRange.EndExclusive(to);
+
             var invoiceItems = await _uow.SalesInvoiceLines.ToListAsync(
                 item => item.SalesInvoice!.Status == InvoiceStatus.Posted
-                     && item.SalesInvoice!.InvoiceDate >= from
-                     && item.SalesInvoice!.InvoiceDate <= to,
+                     && item.SalesInvoice!.InvoiceDate >= fromDate
+                     && item.SalesInvoice!.InvoiceDate < toExclusive,
                 q => q.Include(item => item.SalesInvoice!)
                       .Include(item => item.Product)
                       .ThenInclude(p => p!.ProductCategory),
@@ -158,23 +171,27 @@ public class SalesReportService : ISalesReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<DailySalesSummaryDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting daily sales summary from {From} to {To}", from, to);
 
+            var fromDate = ReportDateRange.StartDate(from);
+            var toExclusive = ReportDateRange.EndExclusive(to);
+
             var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= from && si.InvoiceDate <= to,
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
                 ct: ct);
 
+            // F-19 (D-07-4): الخصم يُطرح مرة واحدة — الإجمالي قبل الخصم = NetTotal + DiscountAmount، الصافي = NetTotal
             var grouped = invoices
                 .GroupBy(si => si.InvoiceDate.Date)
                 .Select(g => new DailySalesSummaryDto(
                     g.Key,
                     g.Count(),
-                    g.Sum(si => si.NetTotal),
-                    g.Sum(si => si.DiscountAmount),
-                    g.Sum(si => si.NetTotal - si.DiscountAmount)
+                    FinancialRounding.Money(g.Sum(si => si.NetTotal + si.DiscountAmount)),
+                    FinancialRounding.Money(g.Sum(si => si.DiscountAmount)),
+                    FinancialRounding.Money(g.Sum(si => si.NetTotal))
                 ))
                 .OrderBy(dto => dto.Date)
                 .ToList();
@@ -192,23 +209,28 @@ public class SalesReportService : ISalesReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<SalesTrendDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting sales trends from {From} to {To} grouped by {GroupBy}", from, to, groupBy);
 
+            var fromDate = ReportDateRange.StartDate(from);
+            var toExclusive = ReportDateRange.EndExclusive(to);
+
             var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= from && si.InvoiceDate <= to,
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
                 ct: ct);
 
-            // Get items for cost calculation
+            // Get items for cost calculation — F-18: التكلفة الفعلية من السطور (الكمية × UnitCost) بدل 0 ثابت
             var invoiceIds = invoices.Select(i => i.Id).ToList();
             var items = await _uow.SalesInvoiceLines.ToListAsync(
                 item => invoiceIds.Contains(item.SalesInvoiceId),
                 ct: ct);
             var itemCostsByInvoice = items
                 .GroupBy(item => item.SalesInvoiceId)
-                .ToDictionary(g => g.Key, g => 0m);
+                .ToDictionary(
+                    g => g.Key,
+                    g => FinancialRounding.Money(g.Sum(item => item.Quantity * item.UnitCost)));
 
             Func<DateTime, string> keySelector = groupBy?.ToLower() switch
             {
@@ -222,10 +244,12 @@ public class SalesReportService : ISalesReportService
                 .GroupBy(si => keySelector(si.InvoiceDate))
                 .Select(g =>
                 {
-                    var totalSales = g.Sum(si => si.NetTotal);
-                    var totalCost = g.Sum(si => itemCostsByInvoice.GetValueOrDefault(si.Id, 0));
-                    var totalProfit = totalSales - totalCost;
-                    var profitMargin = totalSales > 0 ? Math.Round(totalProfit / totalSales * 100, 2) : 0;
+                    var totalSales = FinancialRounding.Money(g.Sum(si => si.NetTotal));
+                    var totalCost = FinancialRounding.Money(g.Sum(si => itemCostsByInvoice.GetValueOrDefault(si.Id, 0m)));
+                    var totalProfit = FinancialRounding.Money(totalSales - totalCost);
+                    var profitMargin = totalSales > 0
+                        ? Math.Round(totalProfit / totalSales * 100, 2, MidpointRounding.AwayFromZero)
+                        : 0;
 
                     return new SalesTrendDto(g.Key, totalSales, totalCost, totalProfit, profitMargin);
                 })
@@ -245,13 +269,16 @@ public class SalesReportService : ISalesReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<SalesByUserDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting sales by user from {From} to {To}", from, to);
 
+            var fromDate = ReportDateRange.StartDate(from);
+            var toExclusive = ReportDateRange.EndExclusive(to);
+
             var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= from && si.InvoiceDate <= to,
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
                 ct: ct);
 
             var grouped = invoices

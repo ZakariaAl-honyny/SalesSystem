@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.Common.Enums;
@@ -265,11 +266,10 @@ public class CashBoxService : ICashBoxService
     // ═══════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Computes the cash box balance from operational documents:
-    /// + Cash sales settled into the box (Posted invoices with CashBoxId, PaymentType == Cash)
-    /// + Customer receipts linked to the box (Posted status)
-    /// - Supplier payments linked to the box (Posted status)
-    /// - Expenses linked to the box (Posted status)
+    /// D-07-2 (F-03): رصيد الصندوق من المصدر النقدي الموحّد <see cref="CashMovementCalculator"/> —
+    /// كل حركات النقد المدفوعة فعلاً حتى تاريخ اليوم (مبيعات/مختلط PaidAmount · سندات قبض · مردودات مرتجع بيع ·
+    /// دفعات موردين · فواتير شراء مدفوعة من الصندوق · مصروفات · استرداد مرتجع شراء).
+    /// يتطابق مع <c>CashBoxReportService.GetCashBoxSummaryAsync</c> لنفس الصندوق/التاريخ.
     /// </summary>
     public async Task<Result<decimal>> GetBalanceAsync(int cashBoxId, CancellationToken ct)
     {
@@ -279,37 +279,12 @@ public class CashBoxService : ICashBoxService
             if (box == null)
                 return Result<decimal>.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
-            // + Cash sales: Posted invoices where CashBoxId matches and PaymentType == Cash
-            var cashSales = await _uow.SalesInvoices.ToListAsync(
-                si => si.CashBoxId == cashBoxId
-                   && si.Status == InvoiceStatus.Posted
-                   && si.PaymentType == PaymentType.Cash,
-                ct: ct);
-            var cashSalesTotal = cashSales.Sum(si => si.PaidAmount);
-
-            // + Customer receipts: Posted receipts where CashBoxId matches
-            var customerReceipts = await _uow.CustomerReceipts.ToListAsync(
-                cr => cr.CashBoxId == cashBoxId && cr.Status == InvoiceStatus.Posted,
-                ct: ct);
-            var receiptsTotal = customerReceipts.Sum(cr => cr.Amount);
-
-            // - Supplier payments: Posted payments where CashBoxId matches
-            var supplierPayments = await _uow.SupplierPayments.ToListAsync(
-                sp => sp.CashBoxId == cashBoxId && sp.Status == InvoiceStatus.Posted,
-                ct: ct);
-            var paymentsTotal = supplierPayments.Sum(sp => sp.Amount);
-
-            // - Expenses: Posted expenses where CashBoxId matches
-            var expenses = await _uow.Expenses.ToListAsync(
-                e => e.CashBoxId == cashBoxId && e.Status == InvoiceStatus.Posted,
-                ct: ct);
-            var expensesTotal = expenses.Sum(e => e.Amount);
-
-            var balance = cashSalesTotal + receiptsTotal - paymentsTotal - expensesTotal;
+            var summary = await CashMovementCalculator.ComputeAsync(_uow, cashBoxId, from: null, to: DateTime.Today, ct: ct);
+            var balance = summary.ClosingBalance;
 
             _logger.LogInformation(
-                "CashBox {Id} balance computed: {Balance} (Sales: {Sales}, Receipts: {Receipts}, Payments: {Payments}, Expenses: {Expenses})",
-                cashBoxId, balance, cashSalesTotal, receiptsTotal, paymentsTotal, expensesTotal);
+                "CashBox {Id} balance computed: {Balance} (Income: {Income}, Expense: {Expense})",
+                cashBoxId, balance, summary.TotalIncome, summary.TotalExpense);
 
             return Result<decimal>.Success(balance);
         }
@@ -348,7 +323,9 @@ public class CashBoxService : ICashBoxService
             box.Id,
             box.Name,
             box.Description,
-            box.IsActive
+            box.IsActive,
+            box.CreatedByUserName,
+            box.UpdatedByUserName
         );
     }
 }

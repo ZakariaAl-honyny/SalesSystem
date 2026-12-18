@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.Common.Enums;
@@ -33,7 +34,7 @@ public class CashBoxReportService : ICashBoxReportService
     {
         try
         {
-            var effectiveDate = asOfDate ?? DateTime.UtcNow.Date;
+            var effectiveDate = (asOfDate ?? DateTime.Today).Date;
             _logger.LogInformation("Generating cash box summary as of {Date}", effectiveDate);
 
             // Get all cash boxes (including inactive for historical reporting)
@@ -50,53 +51,20 @@ public class CashBoxReportService : ICashBoxReportService
             {
                 var boxId = box.Id;
 
-                // + Cash sales: Posted invoices where CashBoxId matches, PaymentType == Cash, up to effectiveDate
-                var cashSales = await _uow.SalesInvoices.ToListAsync(
-                    si => si.CashBoxId == boxId
-                       && si.Status == InvoiceStatus.Posted
-                       && si.PaymentType == PaymentType.Cash
-                       && si.InvoiceDate <= effectiveDate,
-                    ct: ct);
-                var cashSalesTotal = cashSales.Sum(si => si.PaidAmount);
-
-                // + Customer receipts: Posted receipts where CashBoxId matches, up to effectiveDate
-                var customerReceipts = await _uow.CustomerReceipts.ToListAsync(
-                    cr => cr.CashBoxId == boxId
-                       && cr.Status == InvoiceStatus.Posted
-                       && cr.ReceiptDate <= effectiveDate,
-                    ct: ct);
-                var receiptsTotal = customerReceipts.Sum(cr => cr.Amount);
-
-                // - Supplier payments: Posted payments where CashBoxId matches, up to effectiveDate
-                var supplierPayments = await _uow.SupplierPayments.ToListAsync(
-                    sp => sp.CashBoxId == boxId
-                       && sp.Status == InvoiceStatus.Posted
-                       && sp.PaymentDate <= DateOnly.FromDateTime(effectiveDate),
-                    ct: ct);
-                var paymentsTotal = supplierPayments.Sum(sp => sp.Amount);
-
-                // - Expenses: Posted expenses where CashBoxId matches, up to effectiveDate
-                var expenses = await _uow.Expenses.ToListAsync(
-                    e => e.CashBoxId == boxId
-                       && e.Status == InvoiceStatus.Posted
-                       && e.ExpenseDate <= effectiveDate,
-                    ct: ct);
-                var expensesTotal = expenses.Sum(e => e.Amount);
-
-                var totalIncome = cashSalesTotal + receiptsTotal;
-                var totalExpense = paymentsTotal + expensesTotal;
-                var netBalance = totalIncome - totalExpense;
+                // D-07-2 (F-03): مصدر حركة نقدية موحّد — كل الحركات حتى نهاية asOfDate (حد اليوم كامل)
+                var summary = await CashMovementCalculator.ComputeAsync(
+                    _uow, boxId, from: null, to: effectiveDate, ct: ct);
 
                 results.Add(new CashBoxSummaryDto(
                     CashBoxId: boxId,
                     CashBoxName: box.Name,
-                    TotalIncome: totalIncome,
-                    TotalExpense: totalExpense,
-                    NetBalance: netBalance));
+                    TotalIncome: summary.TotalIncome,
+                    TotalExpense: summary.TotalExpense,
+                    NetBalance: summary.ClosingBalance));
 
                 _logger.LogDebug(
                     "CashBox {Id} ({Name}): Income={Income}, Expense={Expense}, Balance={Balance}",
-                    boxId, box.Name, totalIncome, totalExpense, netBalance);
+                    boxId, box.Name, summary.TotalIncome, summary.TotalExpense, summary.ClosingBalance);
             }
 
             _logger.LogInformation("Cash box summary generated: {Count} boxes", results.Count);

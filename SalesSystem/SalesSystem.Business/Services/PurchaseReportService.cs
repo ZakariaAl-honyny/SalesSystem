@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -23,13 +24,16 @@ public class PurchaseReportService : IPurchaseReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<PurchasesBySupplierDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting purchases by supplier from {From} to {To}", from, to);
 
+            var fromDateOnly = ReportDateRange.ToDateOnly(from);
+            var toDateOnly = ReportDateRange.ToDateOnly(to);
+
             var invoices = await _uow.PurchaseInvoices.ToListAsync(
-                pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= DateOnly.FromDateTime(from) && pi.InvoiceDate <= DateOnly.FromDateTime(to),
+                pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= fromDateOnly && pi.InvoiceDate <= toDateOnly,
                 q => q.Include(pi => pi.Supplier),
                 ct);
 
@@ -59,15 +63,18 @@ public class PurchaseReportService : IPurchaseReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<PurchasesByProductDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting purchases by product from {From} to {To}", from, to);
 
+            var fromDateOnly = ReportDateRange.ToDateOnly(from);
+            var toDateOnly = ReportDateRange.ToDateOnly(to);
+
             var invoiceItems = await _uow.PurchaseInvoiceLines.ToListAsync(
                 item => item.PurchaseInvoice!.Status == InvoiceStatus.Posted
-                     && item.PurchaseInvoice!.InvoiceDate >= DateOnly.FromDateTime(from)
-                     && item.PurchaseInvoice!.InvoiceDate <= DateOnly.FromDateTime(to),
+                     && item.PurchaseInvoice!.InvoiceDate >= fromDateOnly
+                     && item.PurchaseInvoice!.InvoiceDate <= toDateOnly,
                 q => q.Include(item => item.PurchaseInvoice).Include(item => item.Product),
                 ct);
 
@@ -95,14 +102,28 @@ public class PurchaseReportService : IPurchaseReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<List<PurchaseTrendDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Getting purchase trends from {From} to {To} grouped by {GroupBy}", from, to, groupBy);
 
+            var fromDateOnly = ReportDateRange.ToDateOnly(from);
+            var toDateOnly = ReportDateRange.ToDateOnly(to);
+
             var invoices = await _uow.PurchaseInvoices.ToListAsync(
-                pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= DateOnly.FromDateTime(from) && pi.InvoiceDate <= DateOnly.FromDateTime(to),
+                pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= fromDateOnly && pi.InvoiceDate <= toDateOnly,
                 ct: ct);
+
+            // F-20: التكلفة الفعلية للفترة = Σ (كمية سطور الشراء × LandedUnitCost) بدل تكرار NetTotal
+            var invoiceIds = invoices.Select(pi => pi.Id).ToList();
+            var items = await _uow.PurchaseInvoiceLines.ToListAsync(
+                item => invoiceIds.Contains(item.PurchaseInvoiceId),
+                ct: ct);
+            var costByInvoice = items
+                .GroupBy(item => item.PurchaseInvoiceId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => FinancialRounding.Money(g.Sum(line => line.Quantity * line.LandedUnitCost)));
 
             Func<DateOnly, string> keySelector = groupBy?.ToLower() switch
             {
@@ -116,8 +137,8 @@ public class PurchaseReportService : IPurchaseReportService
                 .GroupBy(pi => keySelector(pi.InvoiceDate))
                 .Select(g => new PurchaseTrendDto(
                     g.Key,
-                    g.Sum(pi => pi.NetTotal),
-                    g.Sum(pi => pi.NetTotal) // Using NetTotal as TotalCost for purchases
+                    FinancialRounding.Money(g.Sum(pi => pi.NetTotal)),
+                    FinancialRounding.Money(g.Sum(pi => costByInvoice.GetValueOrDefault(pi.Id, 0m)))
                 ))
                 .OrderBy(dto => dto.Period)
                 .ToList();

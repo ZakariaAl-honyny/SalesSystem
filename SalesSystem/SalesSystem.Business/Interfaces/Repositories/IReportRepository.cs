@@ -17,7 +17,7 @@ public interface IReportRepository
     // Supplier Balances
     Task<IEnumerable<SupplierBalanceReportDto>> GetSupplierBalancesReportAsync(int? supplierId, CancellationToken ct);
     // Product Movements
-    Task<IEnumerable<ProductMovementReportDto>> GetProductMovementsReportAsync(int productId, DateTime? from, DateTime? to, CancellationToken ct);
+    Task<IEnumerable<ProductMovementReportDto>> GetProductMovementsReportAsync(int? productId, DateTime? from, DateTime? to, CancellationToken ct);
     // Stock Balance Report (v4.6.9+ Phase 26)
     Task<List<StockBalanceReportDto>> GetStockBalanceReportAsync(int? warehouseId, CancellationToken ct);
     // Warehouse Movement Report (v4.6.9+ Phase 26)
@@ -36,10 +36,4 @@ public interface IReportRepository
     /// Combined sales/purchase returns report.
     /// </summary>
     Task<List<ReturnsReportDto>> GetReturnsReportAsync(string? returnType, DateTime? from, DateTime? to, int? productId, CancellationToken ct);
-
-    // ─── Aging Report ───────────────────────────────────────────────────
-    /// <summary>
-    /// Customer/supplier aging report — balance aging buckets (Current, 1-30, 31-60, 61-90, 90+).
-    /// </summary>
-    Task<List<AgingReportDto>> GetAgingReportAsync(string partyType, int? partyId, CancellationToken ct);
 }

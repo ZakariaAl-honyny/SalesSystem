@@ -271,8 +271,26 @@ public record CustomerFinancialBalanceDto(
     decimal TotalReturns,
     decimal TotalPayments,
     decimal TotalCredit,
-    decimal CurrentBalance
-);
+    decimal CurrentBalance,
+    // حقول اختيارية مضافة بأمان (F-08 — لا تكسر بناء 8 وسائط القائم):
+    string? Phone = null,
+    string? GroupName = null,
+    decimal CreditLimit = 0m
+)
+{
+    /// <summary>
+    /// حالة الرصيد الموحّدة (RULE-N169): تجاوز الحد عند رصيد > 0 وحد > 0 وتجاوز الحد؛
+    /// وإلا مدين/دائن/متوازن. المصدر الواحد لهذا المعنى في البيت الواحد — يستهلكه DirectReportService وCustomerService.
+    /// </summary>
+    public string BalanceStatus => ResolveBalanceStatus(CurrentBalance, CreditLimit);
+
+    public static string ResolveBalanceStatus(decimal currentBalance, decimal creditLimit)
+        => currentBalance > 0m && creditLimit > 0m && currentBalance > creditLimit
+            ? "تجاوز الحد الائتماني"
+            : currentBalance > 0m ? "مدين"
+            : currentBalance < 0m ? "دائن"
+            : "متوازن";
+}
 
 public record SupplierBalanceReportDto(
     int SupplierId,

@@ -131,6 +131,11 @@ public class ExpenseService : IExpenseService
             if (expense == null)
                 return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
+            // F-31: لا يُعدَّل مصروف غير مسودة (مرحّل أو ملغي) — المسودات فقط
+            if (expense.Status != InvoiceStatus.Draft)
+                return Result<ExpenseDto>.Failure(
+                    "لا يمكن تعديل مصروف غير مسودة — يمكن تعديل المصروفات المسودة فقط");
+
             expense.Update(
                 request.ExpenseDate,
                 request.CashBoxId,
@@ -226,8 +231,6 @@ public class ExpenseService : IExpenseService
                 if (expense == null)
                     return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
-                bool wasPosted = expense.Status == InvoiceStatus.Posted;
-
                 // Cancel the expense entity
                 expense.Cancel();
                 await _uow.SaveChangesAsync(ct);
@@ -265,7 +268,9 @@ public class ExpenseService : IExpenseService
             expense.Notes,
             (byte)expense.Status,
             GetStatusName(expense.Status),
-            expense.Status != InvoiceStatus.Cancelled
+            expense.Status != InvoiceStatus.Cancelled,
+            expense.CreatedByUserName,
+            expense.UpdatedByUserName
         );
     }
 

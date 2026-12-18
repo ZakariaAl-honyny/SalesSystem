@@ -19,7 +19,7 @@ public interface IReportService
     /// Get supplier balances report
     Task<Result<IEnumerable<SupplierBalanceReportDto>>> GetSupplierBalancesReportAsync(int? supplierId, CancellationToken ct);
     /// Get product movements report for a specific product
-    Task<Result<IEnumerable<ProductMovementReportDto>>> GetProductMovementsReportAsync(int productId, DateTime? from, DateTime? to, CancellationToken ct);
+    Task<Result<IEnumerable<ProductMovementReportDto>>> GetProductMovementsReportAsync(int? productId, DateTime? from, DateTime? to, CancellationToken ct);
     /// Get low stock products (below reorder level)
     Task<Result<IEnumerable<LowStockReportDto>>> GetLowStockReportAsync(int? warehouseId, CancellationToken ct);
     /// Get dashboard summary statistics

@@ -25,7 +25,16 @@ public class SupplierPaymentApplicationService : ISupplierPaymentApplicationServ
         try
         {
             List<SupplierPaymentApplication> applications;
-            if (supplierPaymentId.HasValue)
+            if (supplierPaymentId.HasValue && purchaseInvoiceId.HasValue)
+            {
+                // F-34: عند تمرير الشرطين يُفلتر بهما معاً بدل تجاهل purchaseInvoiceId صامتاً
+                applications = await _uow.SupplierPaymentApplications
+                    .ToListAsync(
+                        a => a.SupplierPaymentId == supplierPaymentId.Value
+                          && a.PurchaseInvoiceId == purchaseInvoiceId.Value,
+                        ct: ct);
+            }
+            else if (supplierPaymentId.HasValue)
             {
                 applications = await _uow.SupplierPaymentApplications
                     .ToListAsync(a => a.SupplierPaymentId == supplierPaymentId.Value, ct: ct);

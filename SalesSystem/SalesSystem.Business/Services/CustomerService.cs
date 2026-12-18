@@ -1,5 +1,6 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -219,13 +220,21 @@ public class CustomerService : ICustomerService
                 q => q.OrderByDescending(c => c.Id),
                 page, pageSize, ct);
 
+            // F-06 (D-07-3): الرصيد الحقيقي من المستندات المرحّلة عبر البيت الواحد PartyBalanceCalculator
+            var balances = await PartyBalanceCalculator.GetCustomerBalancesAsync(
+                _uow, items.Select(c => c.Id).ToList(), ct);
+
             var dtos = items.Select(c =>
             {
+                var balance = balances.GetValueOrDefault(c.Id, 0m);
                 return new CustomerBalanceReportDto(
-                    c.Id, c.Name, c.Phone, null,
+                    c.Id,
+                    c.Name,
+                    c.Phone,
+                    GroupName: null, // لا يوجد حقل مجموعة نصي في MVP — CategoryId تصنيف حر بلا جدول هدف
+                    CurrentBalance: balance,
                     CreditLimit: c.CreditLimit,
-                    CurrentBalance: 0,
-                    BalanceStatus: c.CreditLimit > 0 ? "له حد ائتماني" : "بدون حد ائتماني"
+                    BalanceStatus: CustomerFinancialBalanceDto.ResolveBalanceStatus(balance, c.CreditLimit)
                 );
             }).ToList();
 
@@ -248,12 +257,21 @@ public class CustomerService : ICustomerService
                 q => q.OrderByDescending(c => c.Id),
                 page, pageSize, ct, false);
 
+            // F-06 (D-07-3): الرصيد الحقيقي وشريحة التقادم من الفواتير المرحّلة غير المسددة — بلا قيم 0 ثابتة
+            var today = DateTime.Today;
+            var aging = await PartyBalanceCalculator.GetCustomerAgingAsync(
+                _uow, items.Select(c => c.Id).ToList(), today, ct);
+
             var dtos = items.Select(c =>
             {
-                var agingBucket = c.CreditLimit > 0 ? "له حد ائتماني" : "بدون حد ائتماني";
+                if (!aging.TryGetValue(c.Id, out var info))
+                    info = new CustomerAgingInfo(0m, PartyBalanceCalculator.NoOutstandingBucket);
+
                 return new CustomerAgingReportDto(
-                    c.Id, c.Name, c.Phone, 0,
-                    agingBucket, DateTime.UtcNow);
+                    c.Id, c.Name, c.Phone,
+                    info.CurrentBalance,
+                    info.AgingBucket,
+                    today);
             }).ToList();
 
             return Result<PagedResult<CustomerAgingReportDto>>.Success(
@@ -277,7 +295,9 @@ public class CustomerService : ICustomerService
             c.CreditLimit,
             c.IsActive,
             CategoryId: c.CategoryId,
-            Notes: c.Notes
+            Notes: c.Notes,
+            CreatedByUserName: c.CreatedByUserName,
+            UpdatedByUserName: c.UpdatedByUserName
         );
     }
 }

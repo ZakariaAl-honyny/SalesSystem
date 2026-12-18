@@ -6,6 +6,7 @@ using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO;
 using System.Data;
+using System.Globalization;
 using System.Text;
 
 namespace SalesSystem.DataAccess.Services;
@@ -38,10 +39,11 @@ public class ReportExportService : IReportExportService
 
             ct.ThrowIfCancellationRequested();
 
-            var dataTable = data.ToDataTable(columnHeaders);
+            var dataTable = BuildExcelDataTable(data, columnHeaders);
 
             using var workbook = new ClosedXML.Excel.XLWorkbook();
-            var worksheet = workbook.Worksheets.Add(reportName);
+            // Minor #8c: اسم الورقة مُنقّى ومقتطع إلى 31 حرفاً (حد Excel) — لا يُمرَّر مدخل المستخدم خاماً
+            var worksheet = workbook.Worksheets.Add(SanitizeSheetName(reportName));
 
             // Set RTL direction for Arabic support
             worksheet.RightToLeft = true;
@@ -198,309 +200,198 @@ public class ReportExportService : IReportExportService
     }
 
     /// <summary>
-    /// Unified export endpoint that routes by report type.
-    /// Maps report types to appropriate data-fetching logic,
-    /// converts results to a DataTable, and delegates to the
-    /// existing ExportToExcelAsync / ExportToPdfAsync methods.
+    /// نقطة التصدير الموحّدة (F-24/F-25): بناة التقارير السابقة كانت تُخرج أعمدة/صفوف فلاتر فقط
+    /// بلا أي صف بيانات حقيقي، و«الأرباح والخسائر» كانت تكتب خمسة صفوف صفرية ثابتة.
+    /// طبقة DataAccess لا تستدعي Business، فيُرفض الطلب برسالة عربية واضحة بدل توليد ملف فارغ/مضلل.
+    /// (لا مستدعٍ لـ ExportAsync في المستودع — الشاشات تُصدّر شبكتها من شاشة التقرير عبر ExportHelper.)
     /// </summary>
-    public async Task<Result<ReportExportResult>> ExportAsync(
+    public Task<Result<ReportExportResult>> ExportAsync(
         string reportType,
         string format,
         Dictionary<string, string>? filters = null,
         string? reportName = null,
         CancellationToken ct = default)
     {
-        try
-        {
-            ct.ThrowIfCancellationRequested();
+        if (ct.IsCancellationRequested)
+            return Task.FromResult(Result<ReportExportResult>.Failure("تم إلغاء عملية التصدير"));
 
-            var name = reportName ?? reportType;
-            _logger.LogInformation("Exporting report '{ReportType}' to {Format}", reportType, format);
+        _logger.LogWarning(
+            "Unified export rejected: report type '{ReportType}' has no bound data source (format: {Format})",
+            reportType, format);
 
-            // Build a DataTable from the requested report type.
-            // Each case creates an appropriate DataTable schema and
-            // applies any filter values passed in the request.
-            DataTable dataTable;
-
-            switch (reportType.ToLower())
-            {
-                case "salesbycustomer":
-                    dataTable = BuildSalesByCustomerTable(filters);
-                    break;
-                case "salesbyproduct":
-                    dataTable = BuildSalesByProductTable(filters);
-                    break;
-                case "salesbycategory":
-                    dataTable = BuildSalesByCategoryTable(filters);
-                    break;
-                case "inventory":
-                case "stockbalance":
-                    dataTable = BuildInventoryTable(filters);
-                    break;
-                case "lowstock":
-                    dataTable = BuildLowStockTable(filters);
-                    break;
-                case "profitandloss":
-                case "incomestatement":
-                    dataTable = BuildProfitAndLossTable(filters);
-                    break;
-                case "customerbalances":
-                case "customeraging":
-                    dataTable = BuildCustomerBalancesTable(filters);
-                    break;
-                case "supplierbalances":
-                    dataTable = BuildSupplierBalancesTable(filters);
-                    break;
-                case "cashflow":
-                    dataTable = BuildCashFlowTable(filters);
-                    break;
-                case "salesbysupplier":
-                case "purchasesbysupplier":
-                case "purchasesbyproduct":
-                case "dailyclosure":
-                case "cashboxsummary":
-                case "useractivity":
-                case "loginhistory":
-                case "accountstatement":
-                case "profitbycustomer":
-                case "returns":
-                case "productprofitability":
-                case "detailedstockledger":
-                case "warehousemovement":
-                case "expiredproducts":
-                    dataTable = BuildGenericTable(reportType, filters);
-                    break;
-                default:
-                    _logger.LogWarning("Unsupported report type requested: {ReportType}", reportType);
-                    return Result<ReportExportResult>.Failure(
-                        $"نوع التقرير '{reportType}' غير مدعوم في نقطة التصدير الموحدة. استخدم نقاط النهاية المحددة للتقرير.");
-            }
-
-            var title = reportName ?? GetArabicReportName(reportType);
-
-            if (format.Equals("pdf", StringComparison.OrdinalIgnoreCase))
-            {
-                return await ExportToPdfAsync(name, dataTable, title, ct);
-            }
-            else if (format.Equals("excel", StringComparison.OrdinalIgnoreCase))
-            {
-                var columnHeaders = BuildColumnHeaders(dataTable);
-                // Convert DataTable to List<Dictionary<string,object>> for the generic Excel export
-                var rows = new List<Dictionary<string, object?>>();
-                foreach (DataRow row in dataTable.Rows)
-                {
-                    var dict = new Dictionary<string, object?>();
-                    foreach (DataColumn col in dataTable.Columns)
-                    {
-                        dict[col.ColumnName] = row[col];
-                    }
-                    rows.Add(dict);
-                }
-                return await ExportToExcelAsync(name, rows, columnHeaders, ct);
-            }
-            else
-            {
-                return Result<ReportExportResult>.Failure("صيغة التصدير غير مدعومة. استخدم Excel أو PDF");
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogWarning("Export cancelled for {ReportType}", reportType);
-            return Result<ReportExportResult>.Failure("تم إلغاء عملية التصدير");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error exporting report {ReportType}", reportType);
-            return Result<ReportExportResult>.Failure("حدث خطأ أثناء تصدير التقرير");
-        }
+        return Task.FromResult(Result<ReportExportResult>.Failure(
+            "تصدير هذا التقرير غير متاح — استخدم شاشة التقرير"));
     }
 
     // ══════════════════════════════════════════════════════
-    //  DataTable builders for each report type
+    //  Excel DataTable helpers
     // ══════════════════════════════════════════════════════
 
-    private static DataTable BuildSalesByCustomerTable(Dictionary<string, string>? filters)
+    /// <summary>
+    /// F-24: يبني جدول Excel من البيانات. صفوف <see cref="Dictionary{TKey, TValue}"/> تُبنى من مفاتيحها
+    /// مباشرة — لأن <c>ToDataTable</c> كان يعكس خصائص <c>Dictionary</c> (Keys/Values/Count) بدل مفاتيح الصف.
+    /// بقية الأنواع تمرّ عبر <see cref="ReportDataTableHelper.ToDataTable{T}"/>.
+    /// </summary>
+    private static DataTable BuildExcelDataTable<T>(List<T> data, Dictionary<string, string>? columnHeaders)
     {
-        var dt = new DataTable("SalesByCustomer");
-        dt.Columns.Add("اسم العميل", typeof(string));
-        dt.Columns.Add("عدد الفواتير", typeof(int));
-        dt.Columns.Add("إجمالي المبيعات", typeof(decimal));
-        dt.Columns.Add("إجمالي الخصم", typeof(decimal));
-        dt.Columns.Add("صافي المبيعات", typeof(decimal));
-        dt.Columns.Add("التكلفة", typeof(decimal));
-        dt.Columns.Add("الربح", typeof(decimal));
-        dt.Columns.Add("نسبة الربح", typeof(string));
-        TryAddFilterRow(dt, filters, "بداية الفترة", "من");
-        TryAddFilterRow(dt, filters, "نهاية الفترة", "إلى");
-        return dt;
-    }
-
-    private static DataTable BuildSalesByProductTable(Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable("SalesByProduct");
-        dt.Columns.Add("اسم المنتج", typeof(string));
-        dt.Columns.Add("الكمية المباعة", typeof(decimal));
-        dt.Columns.Add("الإجمالي", typeof(decimal));
-        dt.Columns.Add("متوسط السعر", typeof(decimal));
-        dt.Columns.Add("التكلفة الإجمالية", typeof(decimal));
-        dt.Columns.Add("الربح", typeof(decimal));
-        TryAddFilterRow(dt, filters, "بداية الفترة", "من");
-        TryAddFilterRow(dt, filters, "نهاية الفترة", "إلى");
-        return dt;
-    }
-
-    private static DataTable BuildSalesByCategoryTable(Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable("SalesByCategory");
-        dt.Columns.Add("التصنيف", typeof(string));
-        dt.Columns.Add("عدد المنتجات", typeof(int));
-        dt.Columns.Add("الكمية المباعة", typeof(decimal));
-        dt.Columns.Add("إجمالي المبيعات", typeof(decimal));
-        dt.Columns.Add("نسبة المساهمة", typeof(string));
-        TryAddFilterRow(dt, filters, "بداية الفترة", "من");
-        TryAddFilterRow(dt, filters, "نهاية الفترة", "إلى");
-        return dt;
-    }
-
-    private static DataTable BuildInventoryTable(Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable("Inventory");
-        dt.Columns.Add("المنتج", typeof(string));
-        dt.Columns.Add("الوحدة الأساسية", typeof(string));
-        dt.Columns.Add("المستودع", typeof(string));
-        dt.Columns.Add("الكمية الحالية", typeof(decimal));
-        dt.Columns.Add("تكلفة الوحدة", typeof(decimal));
-        dt.Columns.Add("إجمالي التكلفة", typeof(decimal));
-        dt.Columns.Add("آخر حركة", typeof(string));
-        TryAddFilterRow(dt, filters, "المستودع", "warehouse");
-        return dt;
-    }
-
-    private static DataTable BuildLowStockTable(Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable("LowStock");
-        dt.Columns.Add("المنتج", typeof(string));
-        dt.Columns.Add("المستودع", typeof(string));
-        dt.Columns.Add("الكمية الحالية", typeof(decimal));
-        dt.Columns.Add("حد الطلب", typeof(decimal));
-        dt.Columns.Add("النقص", typeof(decimal));
-        TryAddFilterRow(dt, filters, "المستودع", "warehouse");
-        return dt;
-    }
-
-    private static DataTable BuildProfitAndLossTable(Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable("ProfitAndLoss");
-        dt.Columns.Add("البيان", typeof(string));
-        dt.Columns.Add("القيمة", typeof(decimal));
-        TryAddFilterRow(dt, filters, "بداية الفترة", "من");
-        TryAddFilterRow(dt, filters, "نهاية الفترة", "إلى");
-        dt.Rows.Add("إيرادات المبيعات", 0m);
-        dt.Rows.Add("تكلفة المبيعات", 0m);
-        dt.Rows.Add("إجمالي الربح", 0m);
-        dt.Rows.Add("المصروفات", 0m);
-        dt.Rows.Add("صافي الربح", 0m);
-        return dt;
-    }
-
-    private static DataTable BuildCustomerBalancesTable(Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable("CustomerBalances");
-        dt.Columns.Add("اسم العميل", typeof(string));
-        dt.Columns.Add("رقم الهاتف", typeof(string));
-        dt.Columns.Add("الرصيد الحالي", typeof(decimal));
-        dt.Columns.Add("الحد الائتماني", typeof(decimal));
-        dt.Columns.Add("حالة الرصيد", typeof(string));
-        TryAddFilterRow(dt, filters, "التصنيف", "category");
-        return dt;
-    }
-
-    private static DataTable BuildSupplierBalancesTable(Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable("SupplierBalances");
-        dt.Columns.Add("اسم المورد", typeof(string));
-        dt.Columns.Add("رقم الهاتف", typeof(string));
-        dt.Columns.Add("الرصيد الحالي", typeof(decimal));
-        dt.Columns.Add("حالة الرصيد", typeof(string));
-        TryAddFilterRow(dt, filters, "التصنيف", "category");
-        return dt;
-    }
-
-    private static DataTable BuildCashFlowTable(Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable("CashFlow");
-        dt.Columns.Add("البيان", typeof(string));
-        dt.Columns.Add("المبلغ", typeof(decimal));
-        dt.Columns.Add("التاريخ", typeof(string));
-        dt.Columns.Add("المرجع", typeof(string));
-        TryAddFilterRow(dt, filters, "بداية الفترة", "من");
-        TryAddFilterRow(dt, filters, "نهاية الفترة", "إلى");
-        return dt;
-    }
-
-    private static DataTable BuildGenericTable(string reportType, Dictionary<string, string>? filters)
-    {
-        var dt = new DataTable(reportType);
-        dt.Columns.Add("البيان", typeof(string));
-        dt.Columns.Add("القيمة", typeof(string));
-        if (filters != null)
+        // Minor #8a: فحص واحد آمن يغطي Dictionary<string, object?> وDictionary<string, object>
+        // وIDictionary/IReadOnlyDictionary (نفس النوع وقت التشغيل بعد محو تعليقات nullability)
+        if (data.Count > 0 && data.All(item => item is IEnumerable<KeyValuePair<string, object?>>))
         {
-            foreach (var kvp in filters)
+            var dictionaryRows = data
+                .Select(item => ((IEnumerable<KeyValuePair<string, object?>>)item!)
+                    .ToDictionary(kv => kv.Key, kv => kv.Value))
+                .ToList();
+
+            return BuildDictionaryTable(dictionaryRows, columnHeaders);
+        }
+
+        return data.ToDataTable(columnHeaders);
+    }
+
+    private static DataTable BuildDictionaryTable(
+        List<Dictionary<string, object?>> rows,
+        Dictionary<string, string>? columnHeaders)
+    {
+        var table = new DataTable();
+
+        // ترتيب الأعمدة: مفاتيح columnHeaders المطابقة أولاً ثم ما بقي من مفاتيح الصفوف
+        var keys = new List<string>();
+        if (columnHeaders != null)
+        {
+            foreach (var key in columnHeaders.Keys)
             {
-                dt.Rows.Add(kvp.Key, kvp.Value);
+                if (rows.Any(r => r.ContainsKey(key)) && !keys.Contains(key))
+                    keys.Add(key);
             }
         }
-        return dt;
-    }
 
-    private static void TryAddFilterRow(DataTable dt, Dictionary<string, string>? filters, string label, string? filterKey)
-    {
-        if (filters != null && filterKey != null && filters.TryGetValue(filterKey, out var value))
+        foreach (var row in rows)
         {
-            dt.Rows.Add($"{label}: {value}", "");
+            foreach (var key in row.Keys)
+            {
+                if (!keys.Contains(key))
+                    keys.Add(key);
+            }
         }
-    }
 
-    private static Dictionary<string, string> BuildColumnHeaders(DataTable dataTable)
-    {
-        var headers = new Dictionary<string, string>();
-        foreach (DataColumn col in dataTable.Columns)
+        // Minor #8b: أسماء أعمدة فريدة — لا DuplicateNameException عند تكرار اسم العرض
+        var headersByKey = new Dictionary<string, string>();
+        var usedHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in keys)
         {
-            headers[col.ColumnName] = col.ColumnName;
+            var header = GetColumnHeader(columnHeaders, key);
+            if (string.IsNullOrWhiteSpace(header)) header = key;
+
+            var uniqueHeader = header;
+            var suffix = 2;
+            while (!usedHeaders.Add(uniqueHeader))
+            {
+                uniqueHeader = $"{header}_{suffix}";
+                suffix++;
+            }
+
+            headersByKey[key] = uniqueHeader;
+            table.Columns.Add(uniqueHeader, InferColumnType(rows, key));
         }
-        return headers;
+
+        foreach (var row in rows)
+        {
+            var dataRow = table.NewRow();
+            foreach (var key in keys)
+            {
+                var header = headersByKey[key];
+                var value = row.TryGetValue(key, out var cellValue) ? cellValue : null;
+                dataRow[header] = ConvertCellValue(value, table.Columns[header]!.DataType);
+            }
+            table.Rows.Add(dataRow);
+        }
+
+        return table;
     }
 
-    private static string GetArabicReportName(string reportType)
+    private static string GetColumnHeader(Dictionary<string, string>? columnHeaders, string key)
+        => columnHeaders != null && columnHeaders.TryGetValue(key, out var displayName) ? displayName : key;
+
+    private static Type InferColumnType(List<Dictionary<string, object?>> rows, string key)
     {
-        return reportType.ToLower() switch
+        Type? inferred = null;
+
+        foreach (var row in rows)
         {
-            "salesbycustomer" => "تقرير المبيعات حسب العميل",
-            "salesbyproduct" => "تقرير المبيعات حسب المنتج",
-            "salesbycategory" => "تقرير المبيعات حسب التصنيف",
-            "inventory" or "stockbalance" => "تقرير المخزون",
-            "lowstock" => "تقرير المخزون المنخفض",
-            "profitandloss" or "incomestatement" => "تقرير الأرباح والخسائر",
-            "customerbalances" => "تقرير أرصدة العملاء",
-            "customeraging" => "تقرير أعمار العملاء",
-            "supplierbalances" => "تقرير أرصدة الموردين",
-            "cashflow" => "تقرير التدفق النقدي",
-            "salesbysupplier" => "تقرير المبيعات حسب المورد",
-            "purchasesbysupplier" => "تقرير المشتريات حسب المورد",
-            "purchasesbyproduct" => "تقرير المشتريات حسب المنتج",
-            "dailyclosure" => "تقرير الإغلاق اليومي",
-            "cashboxsummary" => "تقرير ملخص الصندوق",
-            "useractivity" => "تقرير نشاط المستخدمين",
-            "loginhistory" => "سجل تسجيل الدخول",
-            "accountstatement" => "كشف حساب",
-            "profitbycustomer" => "الربح حسب العميل",
-            "returns" => "تقرير المرتجعات",
-            "productprofitability" => "ربحية المنتجات",
-            "detailedstockledger" => "كشف المخزون التفصيلي",
-            "warehousemovement" => "حركة المستودع",
-            "expiredproducts" => "المنتجات منتهية الصلاحية",
-            _ => reportType
-        };
+            if (!row.TryGetValue(key, out var value) || value is null || value is DBNull)
+                continue;
+
+            var valueType = value.GetType();
+            if (valueType == typeof(decimal) || valueType == typeof(int) || valueType == typeof(long)
+                || valueType == typeof(short) || valueType == typeof(byte) || valueType == typeof(float)
+                || valueType == typeof(double))
+            {
+                valueType = typeof(decimal);
+            }
+
+            if (inferred == null) inferred = valueType;
+            else if (inferred != valueType) return typeof(string);
+        }
+
+        return inferred ?? typeof(string);
+    }
+
+    private static object ConvertCellValue(object? value, Type columnType)
+    {
+        if (value is null || value is DBNull) return DBNull.Value;
+
+        if (columnType == typeof(decimal))
+        {
+            switch (value)
+            {
+                case decimal dec: return dec;
+                case int i: return (decimal)i;
+                case long l: return (decimal)l;
+                case short s: return (decimal)s;
+                case byte by: return (decimal)by;
+                case double d: return (decimal)d;
+                case float f: return (decimal)f;
+            }
+
+            // Minor #7: عند فشل التحويل يُعاد DBNull.Value — إعادة النص تُرمي ArgumentException عند إسناده لعمود مُنمّط
+            var text = value.ToString();
+            if (decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed))
+                return parsed;
+            return DBNull.Value;
+        }
+
+        if (columnType == typeof(DateTime))
+        {
+            if (value is DateTime dt) return dt;
+            if (DateTime.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
+                return parsedDate;
+            return DBNull.Value;
+        }
+
+        if (columnType == typeof(bool))
+        {
+            if (value is bool b) return b;
+            if (bool.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out var parsedBool))
+                return parsedBool;
+            return DBNull.Value;
+        }
+
+        return value.ToString() ?? string.Empty;
+    }
+
+    /// <summary>Minor #8c: اسم ورقة Excel — مُنقّى عبر <see cref="SanitizeFileName"/> ومقتطع إلى 31 حرفاً (حد Excel).</summary>
+    private static string SanitizeSheetName(string name)
+    {
+        var sanitized = SanitizeFileName(name)
+            .Replace('[', '_')
+            .Replace(']', '_');
+
+        if (string.IsNullOrWhiteSpace(sanitized))
+            return "Report";
+
+        return sanitized.Length > 31 ? sanitized[..31].Trim() : sanitized;
     }
 
     private static string SanitizeFileName(string name)

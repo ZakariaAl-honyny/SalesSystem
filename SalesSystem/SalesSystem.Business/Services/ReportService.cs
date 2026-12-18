@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Repositories;
 using SalesSystem.Business.Interfaces.Services;
@@ -24,7 +25,7 @@ public class ReportService : IReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
             {
                 _logger.LogWarning("Sales report failed: Start date {From} is after end date {To}", from, to);
                 return Result<IEnumerable<SalesReportDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
@@ -45,7 +46,7 @@ public class ReportService : IReportService
     {
         try
         {
-            if (from > to)
+            if (!ReportDateRange.IsValid(from, to))
                 return Result<IEnumerable<PurchaseReportDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Generating purchases report from {From} to {To} for warehouse {WarehouseId}", from, to, warehouseId);
@@ -104,11 +105,12 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<IEnumerable<ProductMovementReportDto>>> GetProductMovementsReportAsync(int productId, DateTime? from, DateTime? to, CancellationToken ct)
+    public async Task<Result<IEnumerable<ProductMovementReportDto>>> GetProductMovementsReportAsync(int? productId, DateTime? from, DateTime? to, CancellationToken ct)
     {
         try
         {
-            if (productId <= 0)
+            // F-15: null = كل الأصناف (الـRepository يدعمه) — ورفض القيمة غير الصالحة صريح
+            if (productId.HasValue && productId.Value <= 0)
                 return Result<IEnumerable<ProductMovementReportDto>>.Failure("معرف المنتج غير صالح");
 
             _logger.LogInformation("Generating product movements report for product: {ProductId}", productId);
@@ -231,7 +233,8 @@ public class ReportService : IReportService
         try
         {
             _logger.LogInformation("Generating aging report — partyType: {Type}, partyId: {Id}", partyType, partyId);
-            var report = await _reportRepository.GetAgingReportAsync(partyType, partyId, ct);
+            // Major #2 (TASK-061): تقادم موحّد من PartyBalanceCalculator بمعادلة الرصيد نفسها (FIFO للسندات/المرتجعات/الدفعات)
+            var report = await PartyBalanceCalculator.BuildAgingReportAsync(_uow, partyType, partyId, ct);
             return Result<List<AgingReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -257,8 +260,9 @@ public class ReportService : IReportService
                 thresholdDays, cutoffDate);
 
             // Phase 25: ExpirationDate moved from Product to InventoryBatch.ExpiryDate
+            // F-33: الدفعات المستهلكة (QuantityRemaining = 0) لا تُعدّ منتهية — الشرط QuantityRemaining > 0
             var productIds = await _uow.InventoryBatches.ToListAsync(
-                b => b.ExpiryDate.HasValue && b.ExpiryDate.Value <= cutoffDate,
+                b => b.ExpiryDate.HasValue && b.ExpiryDate.Value <= cutoffDate && b.QuantityRemaining > 0,
                 null, ct, false);
 
             var distinctProductIds = productIds.Select(b => b.ProductId).Distinct().ToList();
@@ -266,7 +270,7 @@ public class ReportService : IReportService
             var products = await _uow.Products.ToListAsync(
                 p => distinctProductIds.Contains(p.Id),
                 null, ct, false,
-                includePaths: new[] { "Category" });
+                includePaths: new[] { "ProductCategory" });
 
             // Get earliest expiry per product
             var productEarliestExpiry = productIds

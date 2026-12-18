@@ -22,9 +22,15 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            // BLL requires non-null dates and supports warehouse filtering only.
-            // customerId has no equivalent in the BLL report (filtered client-side).
-            var r = await _reports.GetSalesReportAsync(null, from ?? DateTime.MinValue, to ?? DateTime.MaxValue, ct);
+            // F-14: BLL لا يدعم فلترة تقرير المبيعات حسب العميل (SalesReportDto بلا CustomerId) — رفض صريح بدل تجاهل صامت
+            if (customerId.HasValue)
+                return Result<IReadOnlyList<SalesReportDto>>.Failure("تصفية تقرير المبيعات حسب العميل غير مدعومة حالياً");
+
+            // F-15: BLL يتطلب تواريخ غير فارغة — افتراضات آمنة بلا DateTime.MaxValue (يتجنب Overflow في AddDays)
+            var effectiveFrom = from ?? new DateTime(2000, 1, 1);
+            var effectiveTo = to ?? DateTime.Today;
+
+            var r = await _reports.GetSalesReportAsync(null, effectiveFrom, effectiveTo, ct);
             return r.IsSuccess
                 ? Result<IReadOnlyList<SalesReportDto>>.Success(r.Value!.ToList())
                 : Result<IReadOnlyList<SalesReportDto>>.Failure(r.Error!, r.ErrorCode);
@@ -40,8 +46,15 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            // BLL requires non-null dates; supplierId has no equivalent in the BLL report.
-            var r = await _reports.GetPurchasesReportAsync(null, from ?? DateTime.MinValue, to ?? DateTime.MaxValue, ct);
+            // F-14: BLL لا يدعم فلترة تقرير المشتريات حسب المورد — رفض صريح بدل تجاهل صامت
+            if (supplierId.HasValue)
+                return Result<IReadOnlyList<PurchaseReportDto>>.Failure("تصفية تقرير المشتريات حسب المورد غير مدعومة حالياً");
+
+            // F-15: افتراضات آمنة بلا DateTime.MaxValue
+            var effectiveFrom = from ?? new DateTime(2000, 1, 1);
+            var effectiveTo = to ?? DateTime.Today;
+
+            var r = await _reports.GetPurchasesReportAsync(null, effectiveFrom, effectiveTo, ct);
             return r.IsSuccess
                 ? Result<IReadOnlyList<PurchaseReportDto>>.Success(r.Value!.ToList())
                 : Result<IReadOnlyList<PurchaseReportDto>>.Failure(r.Error!, r.ErrorCode);
@@ -77,15 +90,16 @@ public class DirectReportService : IReportDesktopService
             if (!r.IsSuccess)
                 return Result<IReadOnlyList<CustomerBalanceReportDto>>.Failure(r.Error!, r.ErrorCode);
 
+            // F-08: الحقول الجديدة تُقرأ من DTO الموسّع (Phone/GroupName/CreditLimit) وحالة الرصيد من بيته الواحد
             var items = r.Value!
                 .Select(x => new CustomerBalanceReportDto(
                     Id: x.CustomerId,
                     Name: x.CustomerName,
-                    Phone: null,              // TODO: لا يوجد حقل هاتف في CustomerFinancialBalanceDto
-                    GroupName: null,          // TODO: لا يوجد حقل مجموعة في CustomerFinancialBalanceDto
+                    Phone: x.Phone,
+                    GroupName: x.GroupName,
                     CurrentBalance: x.CurrentBalance,
-                    CreditLimit: 0m,          // TODO: لا يوجد حد ائتمان في CustomerFinancialBalanceDto
-                    BalanceStatus: x.CurrentBalance > 0m ? "مدين" : x.CurrentBalance < 0m ? "دائن" : "متوازن"))
+                    CreditLimit: x.CreditLimit,
+                    BalanceStatus: x.BalanceStatus))
                 .ToList();
 
             return Result<IReadOnlyList<CustomerBalanceReportDto>>.Success(items);
@@ -118,8 +132,12 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            // BLL signature takes a non-nullable productId (0 = no product filter).
-            var r = await _reports.GetProductMovementsReportAsync(productId ?? 0, from, to, ct);
+            // F-14: BLL لا يدعم فلترة حركة المنتج حسب المستودع — رفض صريح بدل تجاهل صامت
+            if (warehouseId.HasValue)
+                return Result<IReadOnlyList<ProductMovementReportDto>>.Failure("تصفية تقرير حركة المنتج حسب المستودع غير مدعومة حالياً");
+
+            // F-15: المرور كما هو — null = كل الأصناف، والقيمة <= 0 يرفضها BLL برسالة عربية
+            var r = await _reports.GetProductMovementsReportAsync(productId, from, to, ct);
             return r.IsSuccess
                 ? Result<IReadOnlyList<ProductMovementReportDto>>.Success(r.Value!.ToList())
                 : Result<IReadOnlyList<ProductMovementReportDto>>.Failure(r.Error!, r.ErrorCode);
