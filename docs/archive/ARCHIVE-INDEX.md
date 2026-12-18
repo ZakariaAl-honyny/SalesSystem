@@ -71,3 +71,24 @@
 
 - **دليل الحزمة:** `docs/archive/deferred-v2-2026-12-18/README.md`.
 - **القيد في `CHANGELOG`:** `docs/CHANGELOG.md` — 2026-12-18 — «أرشفة 25 ملفاً (7 شاشات + عقدا Desktop + تنفيذا Mock) قبل إزالتها من المشروع — قرار المالك: MVP أدنى — تأجيل الجرد الفعلي والتحويل المخزني وشاشة المخزون إلى V2».
+
+## 2026-12-18 — إضافة إلى حزمة `deferred-v2-2026-12-18` (تنظيف قائمة `frmMain` — D1/D2)
+
+- **التاريخ:** 2026-12-18
+- **السبب:** موافقة المالك 2026-12-18 («نفذ الان») على تنظيف قائمة `frmMain` — **D1**: إزالة شاشة المدفوعات المكررة `frmListPayments` («إدارة المقبوضات والمدفوعات» بتبويبَي مقبوضات العملاء ومدفوعات الموردين — مكررة مع `frmCRUDCustomerReceiptsMaster` + `frmListSupplierPayments`) · **D2**: إزالة شاشة حركة المخزون المتداخلة `frmInventoryList` (متداخلة مع `frmListInventoryTransactions` المحتفَظ بها) — الأرشفة المسبقة قبل إزالة مراجع القائمة وDI (ينفّذها `ui-agent`).
+- **الموظف المنفّذ:** `EMP-007` — أمين الأرشيف والتوثيق.
+- **عدد الملفات:** 6 ملفات (شاشتان × `.cs` + `.Designer.cs` + `.resx`) — تُضاف إلى 25 ملفاً قائماً في الحزمة (الإجمالي 25 → 31).
+- **ملاحظة:** نسخ كاملة المحتوى تحت `docs/archive/deferred-v2-2026-12-18/` بمسار يحاكي الأصل تحت `SalesSystem.Desktop/`؛ الأصل باقٍ في مكانه ولم يُحذف أي ملف — إزالة الأصل من المجلد النشط يقوم بها المالك وحده.
+
+| # | العنصر | الملف | مسار الأصل (تحت `SalesSystem/`) | مسار النسخة (تحت `docs/archive/deferred-v2-2026-12-18/`) |
+|---|---|---|---|---|
+| 1 | `frmListPayments` | `.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.cs` |
+| 2 | `frmListPayments` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.Designer.cs` |
+| 3 | `frmListPayments` | `.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.resx` |
+| 4 | `frmInventoryList` | `.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.cs` |
+| 5 | `frmInventoryList` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.Designer.cs` |
+| 6 | `frmInventoryList` | `.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.resx` |
+
+- **دليل الحزمة:** `docs/archive/deferred-v2-2026-12-18/README.md` (§5 — الإضافة).
+- **القيد في `CHANGELOG`:** `docs/CHANGELOG.md` — 2026-12-18 — «أرشفة 6 ملفات (شاشتا `frmListPayments` و`frmInventoryList` بملفاتهما) قبل إزالتهما من قائمة `frmMain` — تنظيف القائمة D1/D2 — أمر المالك».
+- **تحديث 2026-12-18:** أُزيلت الأصول الستة من `SalesSystem/**` بأمر المالك («نفّذ الحذف») عبر `implement-agent` — الأرشيف هو النسخة المرجعية الوحيدة؛ البناء بعد الحذف **0 Error(s) · 73 Warning(s)** (incremental).

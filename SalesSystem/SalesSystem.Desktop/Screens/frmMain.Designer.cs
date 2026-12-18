@@ -39,7 +39,6 @@ namespace SalesSystem.Desktop.Screens
             // ── المخزون ──────────────────────────────────────────────────────────────────────────────
             msStore = new ToolStripMenuItem();
             msbtnManageWarehouses = new ToolStripMenuItem();
-            msbtnInventoryMovement = new ToolStripMenuItem();
             msbtnInventoryAdjustments = new ToolStripMenuItem();
             msbtnInventoryTransactions = new ToolStripMenuItem();
             msbtnInventoryBatches = new ToolStripMenuItem();
@@ -57,7 +56,6 @@ namespace SalesSystem.Desktop.Screens
             msbtnReturnsList = new ToolStripMenuItem();
             // ── الخزينة ──────────────────────────────────────────────────────────────────────────────
             msRevenue = new ToolStripMenuItem();
-            msbtnManagePayments = new ToolStripMenuItem();
             msbtnCashBoxes = new ToolStripMenuItem();
             msbtnCashBoxTransactions = new ToolStripMenuItem();
             msbtnExpenses = new ToolStripMenuItem();
@@ -109,11 +107,8 @@ namespace SalesSystem.Desktop.Screens
             msbtnBackup = new ToolStripMenuItem();
             // ── إعدادات الحساب ────────────────────────────────────────────────────────────────────────
             msAccoutSettings = new ToolStripMenuItem();
-            msbtnLogout = new ToolStripMenuItem();
-            // ── ملف ──────────────────────────────────────────────────────────────────────────────────
-            msFile = new ToolStripMenuItem();
             msbtnChangePassword = new ToolStripMenuItem();
-            msbtnExit = new ToolStripMenuItem();
+            msbtnLogout = new ToolStripMenuItem();
             // ── المبيعات — نقطة البيع وأدوات الفاتورة (جديد) ───────────────────────────────────────
             msbtnPOS = new ToolStripMenuItem();
             // ── شاشات أُضيفت إلى القائمة (استيراد الأصناف · FIFO · باركود · حاسبة) ──
@@ -135,7 +130,7 @@ namespace SalesSystem.Desktop.Screens
             // تلميحات عناصر القائمة (RULE-N145)
             msMainMenu.ShowItemToolTips = true;
             msMainMenu.Items.AddRange(new ToolStripItem[] {
-                msbtnDashboard, msFile, msSale, msBuy, msBasis, msStore, msRevenue,
+                msbtnDashboard, msSale, msBuy, msBasis, msStore, msRevenue,
                 msData, msReport, msTools, msSettings, msAccoutSettings
             });
             // RULE-N134: نفس قيم GreenThemeHelper (BarBackground · TextStrong) في المصمّم ووقت التشغيل
@@ -154,30 +149,12 @@ namespace SalesSystem.Desktop.Screens
             msbtnDashboard.Text = "لوحة التحكم";
             msbtnDashboard.Click += msbtnDashboard_Click;
             // 
-            // msFile
-            // 
-            msFile.DropDownItems.AddRange(new ToolStripItem[] {
-                msbtnChangePassword,
-                new ToolStripSeparator(),
-                msbtnExit
-            });
-            msFile.Name = "msFile";
-            msFile.Size = new Size(62, 33);
-            msFile.Text = "ملف";
-            // 
             // msbtnChangePassword
             // 
             msbtnChangePassword.Name = "msbtnChangePassword";
             msbtnChangePassword.Size = new Size(300, 38);
             msbtnChangePassword.Text = "تغيير كلمة المرور";
             msbtnChangePassword.Click += msbtnChangePassword_Click;
-            // 
-            // msbtnExit
-            // 
-            msbtnExit.Name = "msbtnExit";
-            msbtnExit.Size = new Size(300, 38);
-            msbtnExit.Text = "خروج";
-            msbtnExit.Click += msbtnExit_Click;
             // 
             // msBasis
             // 
@@ -228,7 +205,7 @@ namespace SalesSystem.Desktop.Screens
             // msStore
             // 
             msStore.DropDownItems.AddRange(new ToolStripItem[] {
-                msbtnManageWarehouses, msbtnInventoryMovement,
+                msbtnManageWarehouses,
                 msbtnInventoryTransactions, msbtnInventoryBatches,
                 msbtnInventoryAdjustments, msbtnOpeningStock,
                 new ToolStripSeparator(),
@@ -244,13 +221,6 @@ namespace SalesSystem.Desktop.Screens
             msbtnManageWarehouses.Size = new Size(300, 38);
             msbtnManageWarehouses.Text = "إدارة المخازن";
             msbtnManageWarehouses.Click += msbtnManageWarehouses_Click;
-            // 
-            // msbtnInventoryMovement
-            // 
-            msbtnInventoryMovement.Name = "msbtnInventoryMovement";
-            msbtnInventoryMovement.Size = new Size(300, 38);
-            msbtnInventoryMovement.Text = "حركة مخزون";
-            msbtnInventoryMovement.Click += msbtnInventoryMovement_Click;
             // 
             // msbtnInventoryAdjustments
             // 
@@ -323,7 +293,7 @@ namespace SalesSystem.Desktop.Screens
                 new ToolStripSeparator(),
                 msbtnManageCustomers,
                 new ToolStripSeparator(),
-                msbtnCustomerReceipts, msbtnManagePayments
+                msbtnCustomerReceipts
             });
             msSale.Name = "msSale";
             msSale.Size = new Size(105, 33);
@@ -354,7 +324,7 @@ namespace SalesSystem.Desktop.Screens
             // 
             msbtnReturnsList.Name = "msbtnReturnsList";
             msbtnReturnsList.Size = new Size(300, 38);
-            msbtnReturnsList.Text = "قائمة المرتجعات";
+            msbtnReturnsList.Text = "قائمة المرتجعات (بيع وشراء)";
             msbtnReturnsList.Click += msbtnReturnsList_Click;
             // 
             // msbtnPOS
@@ -372,13 +342,6 @@ namespace SalesSystem.Desktop.Screens
             msRevenue.Name = "msRevenue";
             msRevenue.Size = new Size(95, 33);
             msRevenue.Text = "الخزينة";
-            // 
-            // msbtnManagePayments
-            // 
-            msbtnManagePayments.Name = "msbtnManagePayments";
-            msbtnManagePayments.Size = new Size(300, 38);
-            msbtnManagePayments.Text = "المدفوعات";
-            msbtnManagePayments.Click += msbtnManagePayments_Click;
             // 
             // msbtnCashBoxes
             // 
@@ -422,7 +385,7 @@ namespace SalesSystem.Desktop.Screens
             });
             msData.Name = "msData";
             msData.Size = new Size(80, 33);
-            msData.Text = "بيانات";
+            msData.Text = "البيانات";
             // 
             // msbtnManageUsers
             // 
@@ -459,7 +422,7 @@ namespace SalesSystem.Desktop.Screens
             });
             msTools.Name = "msTools";
             msTools.Size = new Size(79, 33);
-            msTools.Text = "أدوات";
+            msTools.Text = "الأدوات";
             // 
             // msbtnCalculator
             // 
@@ -480,7 +443,7 @@ namespace SalesSystem.Desktop.Screens
             });
             msReport.Name = "msReport";
             msReport.Size = new Size(79, 33);
-            msReport.Text = "تقارير";
+            msReport.Text = "التقارير";
             // 
             // msReportSales
             // 
@@ -771,6 +734,8 @@ namespace SalesSystem.Desktop.Screens
             // msAccoutSettings
             // 
             msAccoutSettings.DropDownItems.AddRange(new ToolStripItem[] {
+                msbtnChangePassword,
+                new ToolStripSeparator(),
                 msbtnLogout
             });
             msAccoutSettings.Name = "msAccoutSettings";
@@ -816,9 +781,7 @@ namespace SalesSystem.Desktop.Screens
 
         private MenuStrip msMainMenu;
         private ToolStripMenuItem msbtnDashboard;
-        private ToolStripMenuItem msFile;
         private ToolStripMenuItem msbtnChangePassword;
-        private ToolStripMenuItem msbtnExit;
         private ToolStripMenuItem msbtnPOS;
         private ToolStripMenuItem msBasis;
         private ToolStripMenuItem msbtnManageProducts;
@@ -829,7 +792,6 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msbtnManageSuppliers;
         private ToolStripMenuItem msStore;
         private ToolStripMenuItem msbtnManageWarehouses;
-        private ToolStripMenuItem msbtnInventoryMovement;
         private ToolStripMenuItem msbtnInventoryAdjustments;
         private ToolStripMenuItem msbtnInventoryTransactions;
         private ToolStripMenuItem msbtnInventoryBatches;
@@ -844,7 +806,6 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msbtnSalesReturn;
         private ToolStripMenuItem msbtnReturnsList;
         private ToolStripMenuItem msRevenue;
-        private ToolStripMenuItem msbtnManagePayments;
         private ToolStripMenuItem msbtnCashBoxes;
         private ToolStripMenuItem msbtnCashBoxTransactions;
         private ToolStripMenuItem msbtnExpenses;

@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-18 — إزالة الأصول الستة المؤرشفة `frmListPayments`/`frmInventoryList` ومجلد Accounting القديم في OneDrive (بعد الأرشفة — أمر المالك)
+
+- **السبب:** أمر المالك («نفّذ الحذف») بعد «عدل الصلاحيات» — إزالة الأصول الستة المؤرشفة من `SalesSystem/**` عبر `implement-agent` (exit 0)، فالنسخة الأرشيفية في `docs/archive/deferred-v2-2026-12-18/` هي النسخة المرجعية الوحيدة.
+- **الملفات المحذوفة من `SalesSystem/**`:** `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.{cs,Designer.cs,resx}` و`SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.{cs,Designer.cs,resx}` — المؤرشفة مسبقاً في `docs/archive/deferred-v2-2026-12-18/` (حزمة 31 ملفاً).
+- **OneDrive:** حُذف مجلد `Accounting` القديم في نسخة OneDrive (`...\OneDrive\...\Screens\Reports\Forms\Accounting`) — المالك يؤكد عدم استخدام أي نسخة OneDrive.
+- **البناء بعد الحذف:** **0 Error(s) · 73 Warning(s)** (incremental).
+- **القيد:** `docs/archive/ARCHIVE-INDEX.md` · `docs/archive/README.md` §8 · `docs/archive/deferred-v2-2026-12-18/README.md` §5.
+
+---
+
+## 2026-12-18 — أرشفة شاشتَي المدفوعات وحركات المخزون المكررتين قبل إزالتهما من قائمة `frmMain` (تنظيف القائمة — D1/D2، أمر المالك)
+
+- **السبب:** موافقة المالك 2026-12-18 («نفذ الان») على خطة تنظيف قائمة `frmMain` — **D1**: إزالة شاشة المدفوعات المكررة `frmListPayments` («إدارة المقبوضات والمدفوعات» بتبويبَي مقبوضات العملاء ومدفوعات الموردين — مكررة مع `frmCRUDCustomerReceiptsMaster` + `frmListSupplierPayments`) · **D2**: إزالة شاشة حركة المخزون المتداخلة `frmInventoryList` (المحتفَظ بـ`frmListInventoryTransactions`) — الأرشفة المسبقة قبل إزالة مراجع القائمة وDI.
+- **القيد:** أرشفة **6 ملفات** (شاشتان × `.cs` + `.Designer.cs` + `.resx`) نسخاً كاملة المحتوى.
+- **مسار الأرشيف:** `docs/archive/deferred-v2-2026-12-18/` — إضافة إلى الحزمة القائمة (25 → 31 ملفاً):
+  - `SalesSystem.Desktop/Screens/Payments/Forms/` — `frmListPayments.cs` · `frmListPayments.Designer.cs` · `frmListPayments.resx` (D1)
+  - `SalesSystem.Desktop/Screens/Inventory/Forms/` — `frmInventoryList.cs` · `frmInventoryList.Designer.cs` · `frmInventoryList.resx` (D2)
+- **ما لم يُنفَّذ:** لم يُحذف أي ملف من `SalesSystem/**` في هذه المرحلة (الأصل باقٍ في مكانه؛ إزالة الأصل يقوم بها المالك وحده، وإزالة مراجع القائمة/`Program.cs` مسؤولية `ui-agent`).
+- **الفهرس:** `docs/archive/ARCHIVE-INDEX.md` (قسم 2026-12-18 — إضافة إلى `deferred-v2-2026-12-18` · 6 صفوف) · `docs/archive/README.md` §8 · `docs/archive/deferred-v2-2026-12-18/README.md` §5.
+
+---
+
 ## 2026-12-18 — أرشفة ميزة الجرد الفعلي والتحويل المخزني وشاشة المخزون قبل الإزالة (تأجيل إلى V2 — قرار المالك)
 
 - **السبب:** قرار المالك 2026-12-18 — **MVP أدنى**: تأجيل محاضر الجرد الفعلي (Stocktaking) وسندات التحويل المخزني (Warehouse Transfer) وشاشة نظرة عامة المخزون `frmInventory` — تنفيذ **Mock فقط** (لا خدمات BLL/DB في V1) — إلى V2 وإخراجها من V1.

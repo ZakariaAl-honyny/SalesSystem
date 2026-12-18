@@ -101,7 +101,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // pnlHeader
             // 
-            pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlHeader.Controls.Add(btnRefresh);
             pnlHeader.Controls.Add(lblMode);
             pnlHeader.Controls.Add(btnClose);
@@ -145,7 +145,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // pnlFilters
             // 
-            pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlFilters.Controls.Add(gbFilter);
             pnlFilters.Controls.Add(btnToggleFilters);
             pnlFilters.Dock = DockStyle.Top;
@@ -158,7 +158,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // gbFilter
             // 
-            gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             gbFilter.Controls.Add(label2);
             gbFilter.Controls.Add(cbFilterBy);
             gbFilter.Controls.Add(txtFilterValue);
@@ -421,7 +421,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // pnlSummary
             // 
-            pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlSummary.Controls.Add(lblSummary);
             pnlSummary.Dock = DockStyle.Bottom;
             pnlSummary.Location = new Point(0, 671);
@@ -459,7 +459,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // tpCustomerPayments
             // 
-            tpCustomerPayments.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            tpCustomerPayments.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             tpCustomerPayments.Controls.Add(lblCustomerEmpty);
             tpCustomerPayments.Controls.Add(dgvCustomerPayments);
             tpCustomerPayments.Controls.Add(pnlCustomerTop);
@@ -552,7 +552,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // pnlCustomerTop
             // 
-            pnlCustomerTop.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            pnlCustomerTop.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlCustomerTop.Controls.Add(btnAddCustomerPayment);
             pnlCustomerTop.Controls.Add(lblCustomerCount);
             pnlCustomerTop.Controls.Add(lblCustomerCountTitle);
@@ -601,7 +601,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // tpSupplierPayments
             // 
-            tpSupplierPayments.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            tpSupplierPayments.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             tpSupplierPayments.Controls.Add(lblSupplierEmpty);
             tpSupplierPayments.Controls.Add(dgvSupplierPayments);
             tpSupplierPayments.Controls.Add(pnlSupplierTop);
@@ -694,7 +694,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // pnlSupplierTop
             // 
-            pnlSupplierTop.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            pnlSupplierTop.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlSupplierTop.Controls.Add(btnAddSupplierPayment);
             pnlSupplierTop.Controls.Add(lblSupplierCount);
             pnlSupplierTop.Controls.Add(lblSupplierCountTitle);

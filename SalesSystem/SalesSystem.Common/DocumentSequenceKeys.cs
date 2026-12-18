@@ -16,14 +16,12 @@ public static class DocumentSequenceKeys
     public const string InventoryAdjustment = "InventoryAdjustment";
     public const string InventoryBatch = "InventoryBatch";
     public const string InventoryTransaction = "InventoryTransaction";
-    public const string WarehouseTransfer = "WarehouseTransfer";
-    public const string Stocktaking = "Stocktaking";
 
     /// <summary>Every sequence key, used by the seeder/sync (D-08).</summary>
     public static readonly string[] All =
     {
         SalesInvoice, PurchaseInvoice, SalesReturn, PurchaseReturn,
         CustomerReceipt, SupplierPayment, Expense, InventoryAdjustment,
-        InventoryBatch, InventoryTransaction, WarehouseTransfer, Stocktaking
+        InventoryBatch, InventoryTransaction
     };
 }

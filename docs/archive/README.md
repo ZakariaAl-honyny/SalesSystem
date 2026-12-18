@@ -74,3 +74,12 @@ docs/archive/
 - **المسار:** `docs/archive/deferred-v2-2026-12-18/<المسار النسبي نفسه بعد SalesSystem/>` — الأصل باقٍ في مكانه ولم يُحذف أي ملف؛ إزالة الأصل من المجلد النشط يقوم بها المالك وحده.
 - **الأصناف:** `frmInventory` · `frmStocktakingNew` · `frmWarehouseTransferNew` · `frmStocktakingPrint` · `frmStocktakingPrintAdjustment` · `frmStocktakingPrintCard` · `frmWarehouseTransferPrint` (تحت `Screens/Inventory/Forms/`) · `IStocktakingDesktopService` · `IWarehouseTransferDesktopService` (تحت `Services/Interfaces/`) · `MockStocktakingDesktopService` · `MockWarehouseTransferDesktopService` (تحت `Services/Mock/`).
 - **دليل الحزمة:** `docs/archive/deferred-v2-2026-12-18/README.md` · **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (25 صفاً) · **القيد:** `docs/CHANGELOG.md` (2026-12-18).
+
+### 2026-12-18 — إضافة إلى حزمة `deferred-v2-2026-12-18` (تنظيف قائمة `frmMain` — D1/D2)
+
+- **التاريخ:** 2026-12-18
+- **السبب:** موافقة المالك 2026-12-18 («نفذ الان») على تنظيف قائمة `frmMain` — إزالة شاشة المدفوعات المكررة `frmListPayments` (D1) وشاشة حركة المخزون المتداخلة `frmInventoryList` (D2) بعد أرشفتهما.
+- **العدد:** **6 ملفات** (شاشتان × `.cs` + `.Designer.cs` + `.resx`) — تُضاف إلى الحزمة القائمة (25 → **31 ملفاً**).
+- **المسار:** `docs/archive/deferred-v2-2026-12-18/` — الأصل باقٍ في مكانه ولم يُحذف أي ملف؛ إزالة الأصل من المجلد النشط يقوم بها المالك وحده، وإزالة مراجع القائمة/DI مسؤولية `ui-agent`.
+- **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (قسم 2026-12-18 — إضافة إلى `deferred-v2-2026-12-18` · 6 صفوف) · **القيد:** `docs/CHANGELOG.md` (2026-12-18).
+- **تحديث 2026-12-18:** أُزيلت الأصول الستة من `SalesSystem/**` بأمر المالك («نفّذ الحذف») عبر `implement-agent` — الأرشيف هو النسخة المرجعية الوحيدة؛ البناء بعد الحذف 0 Error(s) · 73 Warning(s) (incremental).

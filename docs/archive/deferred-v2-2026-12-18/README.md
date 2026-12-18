@@ -55,3 +55,24 @@
 - **فهرس الأرشيف:** `docs/archive/ARCHIVE-INDEX.md` — قسم 2026-12-18 بحزمة `deferred-v2-2026-12-18` (25 صفاً).
 - **دليل حزم الأرشيف:** `docs/archive/README.md` §8.
 - **قيد التغيير:** `docs/CHANGELOG.md` — مدخل 2026-12-18 (أعلى الملف) — أرشفة 25 ملفاً قبل الإزالة بقرار المالك (MVP أدنى — تأجيل إلى V2).
+
+## 5. إضافة 2026-12-18 — أرشفة شاشتي `frmListPayments` و`frmInventoryList` (تنظيف قائمة `frmMain` — D1/D2، أمر المالك)
+
+- **التاريخ:** 2026-12-18
+- **السبب:** موافقة المالك 2026-12-18 («نفذ الان») على خطة تنظيف قائمة `frmMain` — **D1**: إزالة شاشة المدفوعات المكررة `frmListPayments` («إدارة المقبوضات والمدفوعات» بتبويبَي مقبوضات العملاء ومدفوعات الموردين — مكررة مع `frmCRUDCustomerReceiptsMaster` + `frmListSupplierPayments`) · **D2**: إزالة شاشة حركة المخزون المتداخلة `frmInventoryList` (متداخلة مع `frmListInventoryTransactions` المحتفَظ بها) — الأرشفة المسبقة قبل إزالة المراجع من القائمة وDI.
+- **العدد:** **6 ملفات** (شاشتان × `.cs` + `.Designer.cs` + `.resx`) — نسخ كاملة المحتوى مطابقة للأصل وقت الأرشفة.
+- **إجمالي الحزمة:** 25 → **31 ملفاً** (الإضافة لا تستبدل شيئاً من الـ25 القائمة).
+- **المسار:** `docs/archive/deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Payments/Forms/` و`.../SalesSystem.Desktop/Screens/Inventory/Forms/` — الأصل باقٍ في مكانه ولم يُحذف أي ملف؛ إزالة الأصل من المجلد النشط يقوم بها المالك وحده بعد الأرشفة.
+
+| # | المنطقة | الملف | مسار الأصل (تحت `SalesSystem/`) | مسار النسخة (تحت `docs/archive/deferred-v2-2026-12-18/`) |
+|---|---|---|---|---|
+| 26 | `Screens/Payments/Forms/` | `frmListPayments.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.cs` |
+| 27 | `Screens/Payments/Forms/` | `frmListPayments.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.Designer.cs` |
+| 28 | `Screens/Payments/Forms/` | `frmListPayments.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListPayments.resx` |
+| 29 | `Screens/Inventory/Forms/` | `frmInventoryList.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.cs` |
+| 30 | `Screens/Inventory/Forms/` | `frmInventoryList.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.Designer.cs` |
+| 31 | `Screens/Inventory/Forms/` | `frmInventoryList.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventoryList.resx` |
+
+- **الإشارات إلى القائمة/DI:** إزالة مراجع `frmListPayments` و`frmInventoryList` من قائمة `frmMain` و`Program.cs` مسؤولية `ui-agent` ولا تُنفَّذ من `EMP-007`.
+- **الفهرس:** `docs/archive/ARCHIVE-INDEX.md` (قسم 2026-12-18 — إضافة إلى حزمة `deferred-v2-2026-12-18` · 6 صفوف) · **القيد:** `docs/CHANGELOG.md` (2026-12-18).
+- **تحديث 2026-12-18:** أُزيلت الأصول الستة من `SalesSystem/**` بأمر المالك («نفّذ الحذف») عبر `implement-agent` — الأرشيف هو النسخة المرجعية الوحيدة.

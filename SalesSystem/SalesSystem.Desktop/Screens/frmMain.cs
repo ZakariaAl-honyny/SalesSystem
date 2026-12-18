@@ -52,9 +52,6 @@ public partial class frmMain : Form
         this.RightToLeft = RightToLeft.Yes;
         this.RightToLeftLayout = true;
 
-        // حالة القوائم في مكان واحد — MVP: لا عناصر V2 في القائمة (النسخ الاحتياطي ظاهر)
-        ApplyMenuState();
-
         ApplyUiTheme();   // RULE-N50 — آخر خطوة في تهيئة المظهر
     }
 
@@ -77,16 +74,6 @@ public partial class frmMain : Form
         ForeColor = ThemePalette.Get(ThemePalette.GridCellTextColor);
 
         GreenThemeHelper.Apply(this);                            // ← الأخير دائماً (RULE-N50)
-    }
-
-    /// <summary>
-    /// حالة عناصر القائمة في مكان واحد — تُستدعى من المُنشئ وبعد التحميل، وهي آمنة للتكرار.
-    /// MVP (محل واحد / مستخدم واحد / فرع واحد): عناصر V2 (الإعدادات العامة · إعدادات الشركة · التحديث)
-    /// أُزيلت من القائمة نهائياً، والنسخ الاحتياطي ظاهر في MVP — فلا إخفاء وقت التشغيل.
-    /// </summary>
-    private void ApplyMenuState()
-    {
-        // لا عناصر V2 في القائمة: أُزيلت من المصمّم (RULE-N102)
     }
 
     /// <summary>
@@ -119,9 +106,6 @@ public partial class frmMain : Form
         var MdiContainerPage = this.Controls.OfType<MdiClient>().FirstOrDefault();
         if (MdiContainerPage != null)
             MdiContainerPage.BackColor = GreenThemeHelper.FormBackground;
-
-        // MVP: إعادة تطبيق حالة القوائم بعد التحميل (آمنة للتكرار)
-        ApplyMenuState();
 
         // لاحقة وضع التجربة (§2.16) — إحلال لا تراكم
         ApplyWindowTitle();
@@ -261,9 +245,6 @@ public partial class frmMain : Form
     private void msbtnManageWarehouses_Click(object sender, EventArgs e)
         => OpenScreen<frmCRUDWarehouseMaster>();
 
-    private void msbtnInventoryMovement_Click(object sender, EventArgs e)
-        => OpenScreen<frmInventoryList>();
-
     private void msbtnInventoryTransactions_Click(object sender, EventArgs e)
         => OpenScreen<frmListInventoryTransactions>();
 
@@ -325,9 +306,6 @@ public partial class frmMain : Form
         => OpenScreen<frmPOS>();
 
     // ── الخزينة (Treasury) ───────────────────────────────────────────────────
-
-    private void msbtnManagePayments_Click(object sender, EventArgs e)
-        => OpenScreen<frmListPayments>();
 
     private void msbtnCashBoxes_Click(object sender, EventArgs e)
         => OpenScreen<frmCRUDCashBoxMaster>();
@@ -479,7 +457,7 @@ public partial class frmMain : Form
         }
     }
 
-    // ── ملف (File) ────────────────────────────────────────────────────────────
+    // ── إعدادات الحساب (Account) ─────────────────────────────────────────────
 
     private void msbtnChangePassword_Click(object sender, EventArgs e)
     {
@@ -494,11 +472,5 @@ public partial class frmMain : Form
             Log.Error(ex, "تعذر فتح شاشة تغيير كلمة المرور");
             clsDialogs.Error("تعذر فتح شاشة تغيير كلمة المرور. يرجى المحاولة مرة أخرى.");
         }
-    }
-
-    private void msbtnExit_Click(object sender, EventArgs e)
-    {
-        Application.Exit();
-        //this.Close();
     }
 }

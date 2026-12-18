@@ -82,6 +82,8 @@
 |---|---|---|---|---|
 | 2026-12-18 | — | `IN_PROGRESS` | EMP-008 | بدء الجولة على الشاشات المتبقية بعد `TASK-056`…`TASK-066` (موجتان B1 + B2) |
 | 2026-12-18 | `IN_PROGRESS` | `AWAITING_OWNER_APPROVAL` | EMP-008 | اكتملت المراجعة (6 مراجعين) والإصلاحات والبناء (**0 Errors / 73 Warning(s)**) — **بانتظار اختبار/اعتماد المالك** (الحالة القانونية في `INDEX.md`: `awaiting-owner`) |
+| 2026-12-18 | `AWAITING_OWNER_APPROVAL` | `AWAITING_OWNER_APPROVAL` (بلا تغيير) | EMP-008 | نُفِّذت موجة تنظيف قائمة `frmMain` (D1–D5) بموافقة المالك «نفذ الان» (2026-12-18) عبر `ui-agent` (EMP-004) + `archive-documentation-officer` (EMP-007) · البناء النهائي **0 Errors / 73 Warning(s)** · بانتظار اختبار المالك — التفاصيل في §10.2 |
+| 2026-12-18 | `AWAITING_OWNER_APPROVAL` | `AWAITING_OWNER_APPROVAL` (بلا تغيير) | EMP-008 | اكتمل تنفيذ الحذف (الملفات الستة + مجلد `Accounting` القديم) بموافقة المالك «عدل الصلاحيات» ثم «نفّذ الحذف» (2026-12-18) عبر `implement-agent` بعد تعديل صلاحيات ضيق عبر `agent-maintainer` (EMP-010) · البناء بعد الحذف **0 Error(s) · 73 Warning(s)** · بانتظار اختبار المالك — التفاصيل في ملحق §10.2 |
 
 ## 10. سجل المراجعة والاعتماد
 | التاريخ | المرحلة | الفاعل | النتيجة | ملاحظات / مرجع التقرير |
@@ -99,6 +101,51 @@
 | المؤجَّل (قرار/اختبار المالك) | موضع «المدفوعات» تحت المبيعات أم الخزينة · اختبار سلوك `AutoSize` عند استعادة نافذة MDI · فحص تسجيل الخروج يدوياً |
 | البناء النهائي بعد إصلاحات `frmMain` | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 85 Warning(s)** (كما ورد في تشغيل incremental كامل — فرق عن 73 Warning(s) في §4 غير مُعاد قياسه من EMP-008) |
 
+### 10.2 موجة تنظيف قائمة `frmMain` (D1–D5) — 2026-12-18
+
+> **موافقة المالك (2026-12-18):** راجع المالك المقترح D1–D5 لتنظيف القائمة الرئيسية وأجاب: «نفذ الان» — ونُفِّذت الموجة عبر `ui-agent` (EMP-004) + `archive-documentation-officer` (EMP-007).
+
+| البند | المحتوى |
+|---|---|
+| الموافقة | موافقة/قرار المالك 2026-12-18 — بعد مراجعة مقترح تنظيف القائمة الرئيسية (D1–D5) قال: «نفذ الان» |
+| المنفّذون | `ui-agent` (EMP-004) للتنفيذ + `archive-documentation-officer` (EMP-007) للأرشفة |
+| **D1** — إزالة «المدفوعات» | حُذف عنصر القائمة «المدفوعات» (`msbtnManagePayments` → `frmListPayments`، مكرّر لـ`frmCRUDCustomerReceiptsMaster` + `frmListSupplierPayments`) · أُرشفت نسخ ملفاته الثلاثة · أُزيل تسجيله من DI في `Program.cs` |
+| **D2** — إزالة «حركة مخزون» | حُذف العنصر «حركة مخزون» (`msbtnInventoryMovement` → `frmInventoryList`، متداخل مع `frmListInventoryTransactions` المُبقى) · أُرشفت نسخ ملفاته الثلاثة · أُزيل تسجيله من DI في `Program.cs` |
+| **D3** — تسمية المرتجعات | أُعيدت تسمية نص `msbtnReturnsList` إلى «قائمة المرتجعات (بيع وشراء)» |
+| **D4** — دمج «ملف» في «إعدادات الحساب» | أُزيل `msFile` / `msbtnExit` / `msbtnExit_Click` · و`msAccoutSettings` يضم الآن «تغيير كلمة المرور» + فاصل + «تسجيل الخروج» |
+| **D5** — توحيد التسميات | توحيد تسميات «البيانات» · «التقارير» · «الأدوات» · حذف `ApplyMenuState()` الفارغة الميتة وموضعي استدعائها · إبقاء «المنتجات» قائمةً عليا مستقلة |
+| الملفات المعدَّلة (3) | `SalesSystem/SalesSystem.Desktop/Screens/frmMain.cs` · `SalesSystem/SalesSystem.Desktop/Screens/frmMain.Designer.cs` · `SalesSystem/SalesSystem.Desktop/Program.cs` (سطرا DI فقط محذوفان) |
+| الأرشيف | `docs/archive/deferred-v2-2026-12-18/` — 6 ملفات جديدة (3 لكل شاشة، بنسخ مطابقة لـ`SalesSystem/SalesSystem.Desktop/Screens/Payments/Forms/` و`SalesSystem/SalesSystem.Desktop/Screens/Inventory/Forms/`)، الحزمة 25 → 31 ملفاً · `README.md` §5 · `ARCHIVE-INDEX.md` قسم 2026-12-18 (6 صفوف) · `docs/archive/README.md` §8 · `docs/CHANGELOG.md` قيد جديد أعلى الملف · ملاحظة: الملفات الأصلية للمصدرين في `SalesSystem/**` باقية على القرص — حذفها للمالك وحده |
+| البناء (بتشغيل الـOrchestrator — النهائي) | من `SalesSystem/`: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 73 Warning(s)** — تشغيل incremental (عدد التحذيرات غير قابل للمقارنة بين التشغيلات · البوابة = 0 Errors) · ملاحظة: بناء وسيط أبلغ 86 تحذيراً منها CS0649 على `msbtnChangePassword` (بلا تهيئة) → أُصلح بإعادة `msbtnChangePassword = new ToolStripMenuItem();` · لا ادعاء نجاح اختبارات يدوية ولا اختبارات آلية مكتوبة |
+| المتبقي / المفتوح | اختبار المالك اليدوي لـ`frmMain` (قائمة التحقق المكوَّنة من 10 صفوف في تقرير التسليم) · حذف الملفات الأصلية للشاشتين المؤرشفتين للمالك وحده · `appsettings.json` (`UseMockData=true`) تعديل مالك غير مُودَع ولم يُمسّ · commit/push لم يُنفَّذ بعد (بانتظار موافقة المالك) · الحالة تبقى `awaiting-owner` |
+
+#### ملحق §10.2 — تنفيذ الحذف (2026-12-18)
+
+> **موافقات المالك المكتوبة (2026-12-18):** «عدل الصلاحيات وبعد ذلك قلي ايش الخطوة التالي» ثم «نفّذ الحذف».
+
+| البند | المحتوى |
+|---|---|
+| الموافقة | موافقتان مالك مكتوبتان (2026-12-18): «عدل الصلاحيات وبعد ذلك قلي ايش الخطوة التالي» ثم «نفّذ الحذف» |
+| تعديل الصلاحيات | عبر `agent-maintainer` (EMP-010): `.opencode/agents/implement-agent.md` الأسطر 13–15 — إضافة **3 أنماط shell ضيقة** فقط: `Remove-Item *frmListPayments*` · `Remove-Item *frmInventoryList*` · `Remove-Item *OneDrive*Reports*Forms*Accounting*` · لا تغيير أي صلاحية أخرى ولا تعديل على `docs/team` |
+| التنفيذ (عبر `implement-agent`) | 3 أوامر — كلّ منها exit code 0 بلا مخرج: **(1)** حذف من المستودع الصحيح `SalesSystem/SalesSystem.Desktop/Screens/Payments/Forms/`: `frmListPayments.cs` · `frmListPayments.Designer.cs` · `frmListPayments.resx` · **(2)** حذف من `SalesSystem/SalesSystem.Desktop/Screens/Inventory/Forms/`: `frmInventoryList.cs` · `frmInventoryList.Designer.cs` · `frmInventoryList.resx` · **(3)** حذف مجلد النسخة القديمة البائتة `C:\Users\ALlahabi\OneDrive\Desktop\Sales Management System\SalesSystem\SalesSystem.Desktop\Screens\Reports\Forms\Accounting` (`-Recurse`) — ملاحظة: مجلدَا `Screens\Accounting` و`Screens\Employees` في نسخة OneDrive البائتة كانا قد حُذفا سابقاً بواسطة المالك (`git status D`)؛ والمالك أفاد أن لا نسخة OneDrive مستخدمة بعد الآن |
+| التحقق بعد الحذف | `glob` على النمط `SalesSystem/SalesSystem.Desktop/Screens/{Payments/Forms/frmListPayments*,Inventory/Forms/frmInventoryList*}` ⇒ **No files found** · `grep` على `SalesSystem/**/*.cs` عن `frmListPayments\|frmInventoryList` ⇒ **No matches found** |
+| البناء (بتشغيل الـOrchestrator — بعد الحذف) | من `SalesSystem/`: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 73 Warning(s)** — تشغيل incremental (عدد التحذيرات غير قابل للمقارنة بين التشغيلات · البوابة = 0 Errors · الزمن 48.22s) |
+| الأرشيف | يبقى المرجع: `docs/archive/deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/{Payments,Inventory}/Forms/...` (6 ملفات · الحزمة 25 → 31) |
+| المتبقي / المفتوح | اختبار المالك اليدوي لـ`frmMain` · commit/push بانتظار موافقة منفصلة من المالك · الحالة تبقى `awaiting-owner` · لا اختبارات آلية مكتوبة/مشغّلة (`RULE-N115`/`RULE-N117`) · **الخطوة الاختيارية 5 (DocumentSequenceKeys WarehouseTransfer/Stocktaking + DbSeeder) لم تُنفَّذ** — بانتظار قرار المالك |
+
+#### ملحق §10.2 — إزالة مفاتيح التسلسل المؤجَّلة إلى V2 (الخطوة الاختيارية 5) — 2026-12-18
+
+> **موافقة المالك (2026-12-18):** «3 قم بأزالة» — نُفِّذت الخطوة الاختيارية 5 عبر `implement-agent` بعد أن كانت مسجَّلة «لم تُنفَّذ».
+
+| البند | المحتوى |
+|---|---|
+| الموافقة | موافقة المالك 2026-12-18 — الاقتباس الحرفي: «3 قم بأزالة» (إزالة مفاتيح التسلسل المؤجَّلة إلى V2 من مشروع MVP النشط) |
+| التنفيذ (عبر `implement-agent`) | **`SalesSystem/SalesSystem.Common/DocumentSequenceKeys.cs`:** حُذف الثابتان `WarehouseTransfer` و`Stocktaking` وحُذفا من `All` (المصفوفة الآن **10** مفاتيح؛ الباقي بلا تغيير) · **`SalesSystem/SalesSystem.DataAccess/DbSeeder.cs`:** حُذف `[DocumentSequenceKeys.WarehouseTransfer] = 0` و`[DocumentSequenceKeys.Stocktaking] = 0` من `SyncDocumentSequencesAsync` مع سطري تعليق V2 الخاصين بهما · أُعيدت صياغة تعليق `D-08` فوق حلقة `foreach` على `DocumentSequenceKeys.All` لإزالة ذكر مفتاحي V2 · منطق صفوف `DocumentSequences` القائمة بلا تغيير (لا يحذف صفوفاً قديمة) |
+| التحقق | `grep` في `SalesSystem/**/*.cs` عن `WarehouseTransfer\|Stocktaking` ⇒ **0 matches** |
+| البناء (بتشغيل الـOrchestrator — بعد التغيير) | من `SalesSystem/`: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 85 Warning(s)** — تشغيل incremental (عدد التحذيرات غير قابل للمقارنة بين التشغيلات · البوابة = 0 Errors) |
+| توضيح على البند المتبقي | **الخطوة الاختيارية 5 — المسجَّلة سابقاً «لم تُنفَّذ — بانتظار قرار المالك» في ملحق §10.2 أعلاه وفي §11 وفي §4 بالسجل — صارت الآن مُنفَّذة** بموافقة المالك أعلاه؛ الصفوف التاريخية أعلاه تبقى كما هي ولا تُعاد كتابتها · صفوف `DocumentSequences` القديمة في قاعدة البيانات لا تُحذف (منطق المزامنة لا يحذف) |
+| المتبقي / المفتوح | اختبار المالك اليدوي · commit/push قيد التنفيذ بموافقة المالك · الحالة تبقى `awaiting-owner` · لا اختبارات آلية مكتوبة/مشغّلة (`RULE-N115`/`RULE-N117`) |
+
 ## 11. سجل التسليم (يُحدَّث من تقرير الموظف)
 | البند | المحتوى |
 |---|---|
@@ -113,6 +160,15 @@
 | ملحق `frmMain` — المؤجَّل | موضع «المدفوعات» (المبيعات أم الخزينة) · اختبار `AutoSize` عند استعادة MDI · فحص تسجيل الخروج — كلها قرار/اختبار المالك |
 | رابط/مرجع تقرير QA (إن وُجد) | مراجعات `code-reviewer` (B1 + B2 + ملحق `frmMain`) |
 | مرجع تقرير EMP-008 ذي الصلة | `docs/reports/TASK-056-formula-review-register.md` §4/§8 |
+| موجة تنظيف القائمة (D1–D5) — المراجع/الموافقة | موافقة المالك 2026-12-18 على مقترح التنظيف D1–D5 — «نفذ الان» · تنفيذ عبر `ui-agent` (EMP-004) + أرشفة عبر `archive-documentation-officer` (EMP-007) · التفاصيل في §10.2 |
+| موجة تنظيف القائمة (D1–D5) — الملفات المتغيرة (3) | `SalesSystem/SalesSystem.Desktop/Screens/frmMain.cs` · `SalesSystem/SalesSystem.Desktop/Screens/frmMain.Designer.cs` · `SalesSystem/SalesSystem.Desktop/Program.cs` (سطرا DI فقط) — إضافة إلى أرشيف `docs/archive/deferred-v2-2026-12-18/` (6 ملفات · الحزمة 25 → 31) |
+| موجة تنظيف القائمة (D1–D5) — ما تم التحقق منه (بالأمر/المخرج) | البناء من `SalesSystem/`: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 73 Warning(s)** (تشغيل incremental — عدد التحذيرات غير قابل للمقارنة · البوابة = 0 Errors) — بتشغيل الـOrchestrator · ملاحظة: بناء وسيط أبلغ 86 تحذيراً منها CS0649 على `msbtnChangePassword` فأُصلح بإعادة `msbtnChangePassword = new ToolStripMenuItem();` |
+| موجة تنظيف القائمة (D1–D5) — ما لم يُتحقق منه | اختبار المالك اليدوي لـ`frmMain` (قائمة التحقق المكوَّنة من 10 صفوف: ترتيب القائمة · غياب «المدفوعات» · غياب «حركة مخزون» · فتح المرتجعات · محتويات إعدادات الحساب · فتح تغيير كلمة المرور كنمطية · تسجيل الخروج · التسميات · لاحقة وضع التجربة · ألوان الثيم) · لا اختبار آلي مكتوب (`RULE-N115`) · لم يُتحقق EMP-008 من محتوى الكود (سُجِّل من إبلاغ EMP-001) · لا ادعاء بنجاح اختبارات يدوية |
+| موجة تنظيف القائمة (D1–D5) — المخاطر/المتبقي | حذف الملفات الأصلية للشاشتين المؤرشفتين (`frmListPayments` · `frmInventoryList`) للمالك وحده · `appsettings.json` (`UseMockData=true`) تعديل مالك غير مُودَع ولم يُمسّ · commit/push لم يُنفَّذ بعد (بانتظار موافقة المالك) · الحالة تبقى `awaiting-owner` |
+| ملحق تنفيذ الحذف (2026-12-18) — النتيجة | بموافقة المالك «عدل الصلاحيات» ثم «نفّذ الحذف» (2026-12-18): عُدِّلت 3 أنماط shell ضيقة في `.opencode/agents/implement-agent.md` (الأسطر 13–15) عبر `agent-maintainer` (EMP-010) · نفّذ `implement-agent` 3 أوامر (exit code 0 بلا مخرج): حذف 3 ملفات `frmListPayments*` من `SalesSystem/SalesSystem.Desktop/Screens/Payments/Forms/` · حذف 3 ملفات `frmInventoryList*` من `SalesSystem/SalesSystem.Desktop/Screens/Inventory/Forms/` · حذف مجلد OneDrive البائت `…\Screens\Reports\Forms\Accounting` (`-Recurse`) · التحقق: `glob` ⇒ **No files found** · `grep` على `SalesSystem/**/*.cs` ⇒ **No matches found** · الأرشيف يبقى المرجع (6 ملفات · الحزمة 25 → 31) · التفاصيل في ملحق §10.2 |
+| ملحق تنفيذ الحذف (2026-12-18) — البناء والمتبقي | من `SalesSystem/`: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 73 Warning(s)** (incremental · 48.22s · البوابة = 0 Errors) · **المتبقي:** اختبار المالك اليدوي لـ`frmMain` · commit/push بانتظار موافقة منفصلة من المالك · الحالة تبقى `awaiting-owner` · لا اختبارات آلية مكتوبة/مشغّلة · الخطوة الاختيارية 5 (DocumentSequenceKeys WarehouseTransfer/Stocktaking + DbSeeder) لم تُنفَّذ — بانتظار قرار المالك |
+| ملحق إزالة مفاتيح V2 (الخطوة الاختيارية 5 — 2026-12-18) — النتيجة | بموافقة المالك 2026-12-18 «3 قم بأزالة» ونُفِّذت عبر `implement-agent`: `SalesSystem/SalesSystem.Common/DocumentSequenceKeys.cs` — حُذف `WarehouseTransfer` و`Stocktaking` من الثوابت ومن `All` (المصفوفة الآن **10** مفاتيح؛ الباقي بلا تغيير) · `SalesSystem/SalesSystem.DataAccess/DbSeeder.cs` — حُذف `[DocumentSequenceKeys.WarehouseTransfer] = 0` و`[DocumentSequenceKeys.Stocktaking] = 0` من `SyncDocumentSequencesAsync` مع سطري تعليق V2، وأُعيدت صياغة تعليق `D-08` فوق حلقة `DocumentSequenceKeys.All` لإزالة ذكر مفتاحي V2 · منطق صفوف `DocumentSequences` القائمة بلا تغيير (لا يحذف صفوفاً قديمة) · **الخطوة الاختيارية 5 صارت مُنفَّذة** (كانت مسجَّلة «لم تُنفَّذ» في الملحق أعلاه — الصفوف التاريخية لم تُعد كتابتها) |
+| ملحق إزالة مفاتيح V2 (الخطوة الاختيارية 5 — 2026-12-18) — التحقق والبناء والمتبقي | **التحقق:** `grep` في `SalesSystem/**/*.cs` عن `WarehouseTransfer\|Stocktaking` ⇒ **0 matches** · **البناء:** من `SalesSystem/`: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` ⇒ **0 Error(s) · 85 Warning(s)** (incremental · البوابة = 0 Errors · عدد التحذيرات غير قابل للمقارنة بين التشغيلات) · **المتبقي:** اختبار المالك اليدوي · commit/push قيد التنفيذ بموافقة المالك · الحالة تبقى `awaiting-owner` · لا اختبارات آلية مكتوبة/مشغّلة |
 
 ## 12. ملاحظات وروابط
 - البطاقة الأم: `docs/TASKS/TASK-056-mvp-formula-review-and-fixes.md`

@@ -268,8 +268,6 @@ static class Program
                     services.AddTransient<frmCRUDCSupplierMaster>();
                     services.AddTransient<frmShowSupplierCard>();   // F-002 — بطاقة المورد
                     services.AddTransient<frmFindSupplier>();       // F-002 — منتقي المورد
-                    services.AddTransient<frmInventoryList>();
-                    services.AddTransient<frmListPayments>();
                     // reports (31 screens — RULE-N70/N71) — one screen = one report
                     services.AddTransient<frmSalesReport>();
                     services.AddTransient<frmPurchasesReport>();

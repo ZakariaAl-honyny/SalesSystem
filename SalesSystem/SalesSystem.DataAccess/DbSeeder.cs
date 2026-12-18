@@ -172,7 +172,7 @@ public static class DbSeeder
         logger?.LogInformation("Seeded {Count} base units of measure.", 7);
 
         // D-08 — المفاتيح الموحّدة من البيت الواحد SalesSystem.Common.DocumentSequenceKeys (D-08):
-        // كل المفاتيح تُنشأ بقيمة أولية 1 — ومنها مفاتيح جداول مؤجلة إلى V2 (Stocktaking · WarehouseTransfer).
+        // كل المفاتيح تُنشأ بقيمة أولية 1.
         foreach (var sequenceKey in DocumentSequenceKeys.All)
             db.DocumentSequences.Add(DocumentSequence.Create(sequenceKey));
 
@@ -218,10 +218,6 @@ public static class DbSeeder
                 .MaxAsync(x => (int?)x.ReceiptNo, ct) ?? 0,
             [DocumentSequenceKeys.SupplierPayment] = await db.SupplierPayments.IgnoreQueryFilters().AsNoTracking()
                 .MaxAsync(x => (int?)x.PaymentNo, ct) ?? 0,
-            // جدول WarehouseTransfers مؤجل إلى V2 — يُنشأ المفتاح المصحَّح فقط (NextNumber = 1) إن كان مفقوداً
-            [DocumentSequenceKeys.WarehouseTransfer] = 0,
-            // جدول Stocktaking مؤجل إلى V2 — يُنشأ المفتاح بقيمة أولية 1 إن كان مفقوداً ولا مزامنة له
-            [DocumentSequenceKeys.Stocktaking] = 0,
             [DocumentSequenceKeys.Expense] = await db.Set<Expense>().IgnoreQueryFilters().AsNoTracking()
                 .MaxAsync(x => (int?)x.ExpenseNo, ct) ?? 0,
             [DocumentSequenceKeys.InventoryAdjustment] = await MaxNumericStringAsync(
