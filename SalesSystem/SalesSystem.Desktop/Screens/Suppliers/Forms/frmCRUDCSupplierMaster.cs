@@ -84,6 +84,11 @@ public partial class frmCRUDCSupplierMaster : Form
         // لذا نحتاج مظهراً رمادياً واضحاً عند التعطيل (RULE-N43/N152).
         KeyboardHelper.WireButtonDisabledVisual(btnSave, btnEdit, btnDelete, btnReactivate, btnClearFilters);
 
+        // F-002: زرّا «بطاقة» و«بحث عن مورد» يتغير تفعيلهما مع الحالة والسجل المحدد،
+        // فيحتاجان نفس مظهر التعطيل الرمادي الباهت (RULE-N43 · درس F2-6). استدعاء مستقل
+        // لأنه إضافة — لم يُعَد ترتيب الأزرار القائمة.
+        KeyboardHelper.WireButtonDisabledVisual(btnShowCard, btnFindSupplier);
+
         // الاختصارات الموحّدة (RULE-N47): F2 جديد · F5 تحديث · Delete تعطيل · Esc إلغاء/مسح التصفية.
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnNew.PerformClick()),
@@ -203,6 +208,9 @@ public partial class frmCRUDCSupplierMaster : Form
         table.Columns.Add("CreditLimit", typeof(decimal));
         table.Columns.Add("CurrentBalance", typeof(decimal));
         table.Columns.Add("IsActive", typeof(bool));
+        // آخر عمودين: مستخدم الإنشاء ومستخدم آخر تعديل (قيم DTO القائمة — TASK-007 W7).
+        table.Columns.Add("CreatedByUserName", typeof(string));
+        table.Columns.Add("UpdatedByUserName", typeof(string));
 
         try
         {
@@ -223,7 +231,9 @@ public partial class frmCRUDCSupplierMaster : Form
                         s.Email ?? "",
                         s.CreditLimit,
                         s.CurrentBalance,
-                        s.IsActive);
+                        s.IsActive,
+                        s.CreatedByUserName ?? "",
+                        s.UpdatedByUserName ?? "");
                 }
             }
             else
@@ -264,6 +274,8 @@ public partial class frmCRUDCSupplierMaster : Form
                 "Email" => "البريد الإلكتروني",
                 "CreditLimit" => "حد الائتمان",
                 "IsActive" => "نشط",
+                "CreatedByUserName" => "أنشأه",
+                "UpdatedByUserName" => "آخر تعديل",
                 _ => column.HeaderText
             };
         }
@@ -535,6 +547,12 @@ public partial class frmCRUDCSupplierMaster : Form
 
     private void cmsRefresh_Click(object? sender, EventArgs e) => btnRefresh.PerformClick();
 
+    /// <summary>F-002: «بطاقة المورد» من قائمة السياق = نفس زر «بطاقة» — مسار واحد بلا تكرار (RULE-N169).</summary>
+    private void cmsShowSupplierCard_Click(object? sender, EventArgs e) => btnShowCard.PerformClick();
+
+    /// <summary>F-002: «بحث وتصفية عن مورد» من قائمة السياق = نفس زرّه — مسار واحد بلا تكرار (RULE-N169).</summary>
+    private void cmsFindSupplier_Click(object? sender, EventArgs e) => btnFindSupplier.PerformClick();
+
     private void cmsExport_Click(object? sender, EventArgs e) => _ExportGridToExcel();
 
     /// <summary>
@@ -553,6 +571,11 @@ public partial class frmCRUDCSupplierMaster : Form
         cmsReactivate.Enabled = hasRow && !isActive;
         cmsRefresh.Enabled = true;
         cmsExport.Enabled = _suppliersView is { Count: > 0 };
+
+        // F-002: «بطاقة المورد» مثل زر «بطاقة» (تعرض السجل المحدد) و«بحث وتصفية عن مورد» مثل زرّه
+        // (منتقٍ مستقل) — الحالة تُقرأ من الزرّين ولا تُكرَّر (RULE-N169 / RULE-N150).
+        cmsShowSupplierCard.Enabled = btnShowCard.Enabled;
+        cmsFindSupplier.Enabled = btnFindSupplier.Enabled;
     }
 
     /// <summary>تصدير الشبكة الحالية إلى Excel عبر <see cref="ExportHelper"/> الموحّد.</summary>
@@ -668,6 +691,13 @@ public partial class frmCRUDCSupplierMaster : Form
         btnDelete.Enabled = _mode == EntryMode.Editing && _SelectedSupplierIsActive() && !_actionButtonsBusy;
 
         _UpdateReactivateButton();   // RULE-N92: إعادة التنشيط للسجل المعطّل فقط
+
+        // F-002: «بطاقة» تحتاج سجلاً محدداً — التفعيل هنا وحده (RULE-N150: لا يُضبط Enabled في معالج).
+        btnShowCard.Enabled = _editId.HasValue;
+
+        // F-002: «بحث عن مورد» متاح دائماً ما لم يكن هناك إجراء غير متزامن جارٍ.
+        btnFindSupplier.Enabled = !_actionButtonsBusy;
+
         _UpdateModeHeader();         // RULE-N44
 
         // RULE-N147: Enter يُنفِّذ الزر الأساسي للوضع الحالي.
@@ -1022,7 +1052,14 @@ public partial class frmCRUDCSupplierMaster : Form
                 // من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي).
                 _editId = id;
                 await _FillFormAsync(id);
-                _SelectGridRow(id);
+                if (!_SelectGridRow(id))
+                {
+                    // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.
+                    cbStatus.SelectedIndex = 0;
+                    chkShowInactive.Checked = true;
+                    _ApplyFilter();
+                    _SelectGridRow(id);
+                }
                 _ApplyModeState();   // السجل نشط بعد إعادة التنشيط → زر إعادة التنشيط معطّل
 
                 clsDialogs.Success("تم إعادة تنشيط المورد بنجاح.");
@@ -1048,7 +1085,7 @@ public partial class frmCRUDCSupplierMaster : Form
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     /// <summary>تحديد السطر المطلوب في الشبكة وإظهاره (RULE-N94: يبقى السطر المتأثر محدداً ومرئياً).</summary>
-    private void _SelectGridRow(int supplierId)
+    private bool _SelectGridRow(int supplierId)
     {
         foreach (DataGridViewRow row in dgvSuppliers.Rows)
         {
@@ -1063,8 +1100,83 @@ public partial class frmCRUDCSupplierMaster : Form
                     dgvSuppliers.FirstDisplayedScrollingRowIndex = row.Index;
                 }
 
-                break;
+                return true;
             }
+        }
+
+        return false;
+    }
+
+    // ── F-002 — بطاقة المورد والبحث عنه ──────────────────────────────────────
+
+    /// <summary>
+    /// «بطاقة» (F-002): يعرض بطاقة المورد المحدد في نافذة مستقلة.
+    /// النموذج يُحلّ من DI (RULE-N02) ويُفتح عبر البيت الواحد <see cref="clsGlobal._OpenForm"/>
+    /// (RULE-N132) بعد تحميل بيانات المورد — فلا منطق عرض داخل شاشة الدليل.
+    /// </summary>
+    private async void btnShowCard_Click(object? sender, EventArgs e)
+    {
+        if (_editId is not int id) return;
+
+        Cursor = Cursors.WaitCursor;
+        try
+        {
+            // RULE-N133: تُفحص النافذة المفتوحة **قبل** إنشاء نسخة جديدة — لأن _OpenForm يفعّل
+            // الموجود بالاسم ولا يعرض الجديدة، فكانت النقرة الثانية على مورد آخر تُظهر البطاقة القديمة.
+            var existing = Application.OpenForms.OfType<frmShowSupplierCard>().FirstOrDefault();
+            if (existing is { IsDisposed: false })
+            {
+                await existing.LoadSupplierAsync(id);
+                existing.Activate();
+                existing.BringToFront();
+                return;
+            }
+
+            var card = _serviceProvider.GetRequiredService<frmShowSupplierCard>();
+            await card.LoadSupplierAsync(id);
+            clsGlobal._OpenForm(card);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء فتح بطاقة المورد {SupplierId}", id);
+            clsDialogs.Error("تعذر فتح بطاقة المورد. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>
+    /// «بحث عن مورد» (F-002): منتقي <b>نمطي</b> — <c>ShowDialog(this)</c> هو نمط المنتقيات في المشروع
+    /// (<c>frmOpeningStock</c> · <c>frmSupplierSelection</c>) و<b>RULE-N09</b> لشاشات الإدخال النمطية،
+    /// لا <c>clsGlobal._OpenForm</c>. ثم يُحدَّد المورد المختار عبر المسار القائم نفسه:
+    /// <c>_FillFormAsync</c> (تعبئة المحرر + وضع التعديل) ثم <c>_SelectGridRow</c> (إبراز السطر).
+    /// </summary>
+    private async void btnFindSupplier_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            var dialog = _serviceProvider.GetRequiredService<frmFindSupplier>();
+
+            // المنتقي يملك مؤشره الخاص: لا يُترك WaitCursor على التطبيق كله أثناء نافذة نمطية.
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is null)
+                return;
+
+            int supplierId = dialog.SelectedSupplier.Id;
+
+            Cursor = Cursors.WaitCursor;
+            await _FillFormAsync(supplierId);
+            _SelectGridRow(supplierId);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء البحث عن مورد وتحديده في الشبكة");
+            clsDialogs.Error("تعذر تحديد المورد المختار. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
         }
     }
 }
