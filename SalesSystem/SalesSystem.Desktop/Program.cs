@@ -110,9 +110,6 @@ static class Program
                         services.AddTransient<ISalesReportDesktopService, MockSalesReportDesktopService>();
                         services.AddTransient<ISalesReturnDesktopService, MockSalesReturnDesktopService>();
                         services.AddTransient<ISettingsDesktopService, MockSettingsDesktopService>();
-                        // المرحلة أ — محاضر الجرد الفعلي: Mock فقط حتى موافقة المالك ثم Direct*Service
-                        // في المرحلة ب (RULE-N165/RULE-N166/RULE-N168 — لا تسجيل Direct هنا).
-                        services.AddTransient<IStocktakingDesktopService, MockStocktakingDesktopService>();
                         services.AddTransient<ISupplierDesktopService, MockSupplierDesktopService>();
                         services.AddTransient<ISupplierPaymentDesktopService, MockSupplierPaymentDesktopService>();
                         // ألوان النظام وإعدادات التنسيق — وضع التجربة: قيم في الذاكرة فقط (RULE-N168).
@@ -121,9 +118,6 @@ static class Program
                         services.AddTransient<IUnitDesktopService, MockUnitDesktopService>();
                         services.AddTransient<IUserDesktopService, MockUserDesktopService>();
                         services.AddTransient<IWarehouseDesktopService, MockWarehouseDesktopService>();
-                        // المرحلة أ — سندات التحويل المخزني: Mock فقط حتى موافقة المالك ثم Direct*Service
-                        // في المرحلة ب (RULE-N165/RULE-N166/RULE-N168 — لا تسجيل Direct هنا).
-                        services.AddTransient<IWarehouseTransferDesktopService, MockWarehouseTransferDesktopService>();
                         services.AddScoped<BizInterfaces.IAuthService, MockAuthService>();
                     }
                     else
@@ -344,22 +338,13 @@ static class Program
                     // Newly-built screens (wired into frmMain MenuStrip)
                     services.AddTransient<frmPOS>();
 
-                    // Newly-built module hub screens (wired into frmMain MenuStrip)
-                    services.AddTransient<frmInventory>();
-
                     // ─────────────────────────────────────────────────────────────────────
                     // شاشات موجودة في Screens/** ولم تكن مُسجَّلة في الحاوية (RULE-N10).
                     // RULE-N02: تُفتح من الحاوية فقط — لا إنشاء يدوي لأي نموذج في أي شاشة.
                     // ─────────────────────────────────────────────────────────────────────
                     // الأصناف
                     services.AddTransient<frmImportProductsExcel>();
-                    // المخزون — تحويل · جرد · دفعات · باركود (وملفات الطباعة التابعة لها)
-                    services.AddTransient<frmWarehouseTransferNew>();
-                    services.AddTransient<frmWarehouseTransferPrint>();
-                    services.AddTransient<frmStocktakingNew>();
-                    services.AddTransient<frmStocktakingPrint>();
-                    services.AddTransient<frmStocktakingPrintAdjustment>();
-                    services.AddTransient<frmStocktakingPrintCard>();
+                    // المخزون — دفعات · باركود
                     services.AddTransient<frmInventoryFifo>();
                     services.AddTransient<frmInventoryBarcode>();
                     // العملاء والموردون — اختيار وكشف حساب

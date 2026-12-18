@@ -65,3 +65,12 @@ docs/archive/
 - **المسار:** `docs/archive/dead-code-2026-12-18/<المسار النسبي نفسه بعد SalesSystem/>` — الأصل باقٍ في مكانه ولم يُحذف أي ملف.
 - **الشاشات:** `frmSupplierStatement` · `frmPurchaseItem` · `frmPurchaseItemInfo` · `frmPurchaseDiscount` · `frmPurchaseOtherDetails` (تحت `Screens/Purchases/Forms/`) · `frmPurchaseInvoicePrint` (تحت `Screens/All Invoices Screens/Purchases/`).
 - **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` · القيد: `docs/CHANGELOG.md` (2026-12-18).
+
+### 2026-12-18 — `deferred-v2-2026-12-18` (أرشفة ميزة الجرد الفعلي والتحويل المخزني وشاشة المخزون — تأجيل إلى V2)
+
+- **التاريخ:** 2026-12-18
+- **السبب:** قرار المالك (MVP أدنى) — تأجيل محاضر الجرد الفعلي وسندات التحويل المخزني وشاشة نظرة عامة المخزون `frmInventory` (تنفيذ Mock فقط — لا خدمات BLL/DB في V1) إلى V2 وإخراجها من V1؛ الأرشفة قبل الإزالة.
+- **العدد:** **25 ملفاً** (7 شاشات × `.cs` + `.Designer.cs` + `.resx` = 21 · عقدا Desktop = 2 · تنفيذا Mock = 2).
+- **المسار:** `docs/archive/deferred-v2-2026-12-18/<المسار النسبي نفسه بعد SalesSystem/>` — الأصل باقٍ في مكانه ولم يُحذف أي ملف؛ إزالة الأصل من المجلد النشط يقوم بها المالك وحده.
+- **الأصناف:** `frmInventory` · `frmStocktakingNew` · `frmWarehouseTransferNew` · `frmStocktakingPrint` · `frmStocktakingPrintAdjustment` · `frmStocktakingPrintCard` · `frmWarehouseTransferPrint` (تحت `Screens/Inventory/Forms/`) · `IStocktakingDesktopService` · `IWarehouseTransferDesktopService` (تحت `Services/Interfaces/`) · `MockStocktakingDesktopService` · `MockWarehouseTransferDesktopService` (تحت `Services/Mock/`).
+- **دليل الحزمة:** `docs/archive/deferred-v2-2026-12-18/README.md` · **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (25 صفاً) · **القيد:** `docs/CHANGELOG.md` (2026-12-18).

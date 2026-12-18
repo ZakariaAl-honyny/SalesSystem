@@ -114,6 +114,26 @@ internal static class MockInventoryData
             QuantityRemaining: 95m,
             UnitCost: 380m,
             ExpiryDate: null,
+            SupplierBatchNo: null),
+
+        // ── 7: دفعة تسوية فائض السكر المرحّلة ADJ-2026-001 (سكر 1 كغ · إضافة) ──
+        // رقم الدفعة حتمي من نمط MockInventoryAdjustmentDesktopService._BatchNoOf للمستند (ADJ-{AdjustmentNo}-{LineId})،
+        // والكمية = (الفعلي − المتوقع) × معامل الوحدة = (203 − 200) × 1 = 3، وتكلفتها = 800 ÷ 1 = 800.
+        // بلا استهلاك (QuantityRemaining = QuantityReceived)؛ تُوجد برقمها عند الإلغاء فيغلقها الإلغاء بلا استهلاك FIFO.
+        // ملاحظة: رصيد السكر المزروع (480) غير مفصول بالكامل إلى دفعات (الافتتاحي 477 بلا دفعة — تبسيط محاكاة قائم).
+        new InventoryBatchDto(
+            Id: 7,
+            ProductId: 4,
+            ProductName: "سكر أبيض 1 كغ",
+            PurchaseInvoiceId: null,
+            PurchaseInvoiceLineId: null,
+            WarehouseId: 1,
+            WarehouseName: "المخزن الرئيسي",
+            BatchNo: "ADJ-ADJ-2026-001-1",
+            QuantityReceived: 3m,
+            QuantityRemaining: 3m,
+            UnitCost: 800m,
+            ExpiryDate: null,
             SupplierBatchNo: null)
     };
 
@@ -196,7 +216,7 @@ internal static class MockInventoryData
                 new(Id: 5, InventoryAdjustmentId: 3, ProductUnitId: 6,
                     ProductUnitName: "معجون طماطم 400غ — علبة",
                     ExpectedQuantity: 90.000m, ActualQuantity: 92.000m,
-                    UnitCost: 600m)
+                    UnitCost: 600m, ExpiryDate: new DateTime(2027, 6, 30))
             })
     };
 
@@ -209,7 +229,8 @@ internal static class MockInventoryData
     /// <para>
     /// <b>اتساق البيانات (RULE-N167):</b> لكل (صنف، مخزن) يساوي صافي الحركات
     /// الكمية المتبقية في دفعات <see cref="Batches"/> للصنف نفسه في المخزن نفسه —
-    /// شاي 125 · مناديل 95 · حليب 8 · زيت 50 · أرز 12 — والسكر 480 (بلا دفعات، يطابق رصيد الصنف).
+    /// شاي 125 · مناديل 95 · حليب 8 · زيت 50 · أرز 12 — والسكر رصيده 480: منه دفعة تسوية
+    /// ADJ-2026-001 (3) في <see cref="Batches"/>، ورصيده الافتتاحي (477) بلا تفصيل دفعات (تبسيط محاكاة قائم).
     /// </para>
     /// <para>
     /// التواريخ نسبية إلى <c>DateTime.Today</c> لتبقى داخل نافذة آخر 30 يوماً
@@ -501,214 +522,6 @@ internal static class MockInventoryData
                     ProductUnitName: "حليب مجفف 900غ — علبة",
                     Quantity: -2.000m, UnitCost: 25m,
                     BatchNo: "MLK-EXP-01", ExpiryDate: new DateOnly(2026, 6, 1), WarehouseId: 1)
-            })
-    };
-
-    // ═══════════════════════════════════════════════
-    // محاضر الجرد الفعلي — Stocktakings (بيت واحد: يقرأه ويكتبه MockStocktakingDesktopService)
-    // ═══════════════════════════════════════════════
-    /// <remarks>
-    /// RULE-N167 — الأربعة تغطي كل حالة يجب أن يراها المالك:
-    /// (1) مرحّل بأثرين متعاكسين (فائض 3 سكر · عجز 2 شاي) · (2) مسودة قابلة للترحيل ·
-    /// (3) ملغي يرفض الترحيل · (4) مسودة عجزها (15) أكبر من الرصيد المتاح (0) ⇒ تصل إلى
-    /// رسالة الرفض <c>MockStockLedger.ShortageMessage</c> عند تجربة الترحيل.
-    /// أثر المحاضر المرحّلة مسجَّل مسبقاً في الأرصدة والحركات (000008 · 000014) فلا يُعاد تطبيقه.
-    /// </remarks>
-    public static List<StocktakingDto> Stocktakings { get; } = new()
-    {
-        // ── 1: جرد ربع سنوي — مرحّل (فائض سكر 3 · عجز شاي 2) ──
-        new StocktakingDto(
-            Id: 1,
-            DocumentNo: "STK-2026-001",
-            WarehouseId: 1,
-            WarehouseName: "المخزن الرئيسي",
-            Date: new DateTime(2026, 8, 17),
-            Notes: "جرد ربع سنوي — آب/أغسطس 2026",
-            CommitteeHead: "أحمد محمد",
-            CommitteeMember: "سارة علي",
-            Storekeeper: "خالد عبدالله",
-            Status: 2,
-            StatusName: "مرحّل",
-            CreatedAt: new DateTime(2026, 8, 17, 9, 0, 0),
-            PostedAt: new DateTime(2026, 8, 17, 14, 0, 0),
-            CancelledAt: null,
-            Lines: new List<StocktakingLineDto>
-            {
-                new(Id: 1, StocktakingId: 1, ProductId: 4, ProductName: "سكر أبيض 1 كغ",
-                    Barcode: null, BookQuantity: 477.000m, CountedQuantity: 480.000m),
-                new(Id: 2, StocktakingId: 1, ProductId: 1, ProductName: "شاي ليبتون 250غ",
-                    Barcode: "6200000000011", BookQuantity: 125.000m, CountedQuantity: 123.000m)
-            }),
-
-        // ── 2: جرد مخزن المعرض — مسودة (قابلة للترحيل) ──
-        new StocktakingDto(
-            Id: 2,
-            DocumentNo: "STK-2026-002",
-            WarehouseId: 2,
-            WarehouseName: "مخزن المعرض",
-            Date: new DateTime(2026, 9, 21),
-            Notes: "جرد شهري — مخزن المعرض",
-            CommitteeHead: "منى حسن",
-            CommitteeMember: "عمر يوسف",
-            Storekeeper: "خالد عبدالله",
-            Status: 1,
-            StatusName: "مسودة",
-            CreatedAt: new DateTime(2026, 9, 21, 9, 0, 0),
-            PostedAt: null,
-            CancelledAt: null,
-            Lines: new List<StocktakingLineDto>
-            {
-                new(Id: 3, StocktakingId: 2, ProductId: 3, ProductName: "أرز بسمتي 5 كغ",
-                    Barcode: null, BookQuantity: 12.000m, CountedQuantity: 11.000m),
-                new(Id: 4, StocktakingId: 2, ProductId: 6, ProductName: "معجون طماطم 400غ",
-                    Barcode: null, BookQuantity: 90.000m, CountedQuantity: 92.000m)
-            }),
-
-        // ── 3: جرد أُلغي بعد الترحيل — يرفض الترحيل مرة ثانية ──
-        new StocktakingDto(
-            Id: 3,
-            DocumentNo: "STK-2026-003",
-            WarehouseId: 1,
-            WarehouseName: "المخزن الرئيسي",
-            Date: new DateTime(2026, 10, 5),
-            Notes: "جرد أُلغي لخطأ في العدّ",
-            CommitteeHead: "أحمد محمد",
-            CommitteeMember: "منى حسن",
-            Storekeeper: "خالد عبدالله",
-            Status: 3,
-            StatusName: "ملغي",
-            CreatedAt: new DateTime(2026, 10, 5, 9, 0, 0),
-            PostedAt: new DateTime(2026, 10, 5, 11, 0, 0),
-            CancelledAt: new DateTime(2026, 10, 5, 12, 0, 0),
-            Lines: new List<StocktakingLineDto>
-            {
-                new(Id: 5, StocktakingId: 3, ProductId: 9, ProductName: "مناديل ورقية 150 ورقة",
-                    Barcode: null, BookQuantity: 95.000m, CountedQuantity: 90.000m)
-            }),
-
-        // ── 4: مسودة عجزها أكبر من المتاح (مياه نافدة · رصيد 0) — لبلوغ رسالة رفض النقص ──
-        new StocktakingDto(
-            Id: 4,
-            DocumentNo: "STK-2026-004",
-            WarehouseId: 3,
-            WarehouseName: "مخزن الفرع - عدن",
-            Date: new DateTime(2026, 11, 10),
-            Notes: "جرد فرع عدن — يرفض الترحيل لنقص الرصيد",
-            CommitteeHead: "عمر يوسف",
-            CommitteeMember: "سارة علي",
-            Storekeeper: "أحمد محمد",
-            Status: 1,
-            StatusName: "مسودة",
-            CreatedAt: new DateTime(2026, 11, 10, 8, 30, 0),
-            PostedAt: null,
-            CancelledAt: null,
-            Lines: new List<StocktakingLineDto>
-            {
-                new(Id: 6, StocktakingId: 4, ProductId: 12, ProductName: "مياه معدنية 1.5 لتر",
-                    Barcode: "6200000012018", BookQuantity: 15.000m, CountedQuantity: 0.000m)
-            })
-    };
-
-    // ═══════════════════════════════════════════════
-    // سندات التحويل المخزني — Warehouse Transfers
-    // ═══════════════════════════════════════════════
-    /// <remarks>
-    /// RULE-N167 — الأربعة تغطي كل حالة: (1) مرحّل بأثرين · (2) مسودة قابلة للترحيل ·
-    /// (3) ملغي يرفض الترحيل · (4) مسودة كمية مصدرها (5) أكبر من رصيد الصنف (0) ⇒ رسالة رفض النقص.
-    /// رصيد المحاكاة على مستوى الصنف لا المخزن، فالتحويل الداخلي لا يغيّر إجمالي الصنف،
-    /// وأثر السندات المرحّلة مخزَّن أصلاً في الأرصدة فيُقرأ ولا يُعاد تطبيقه.
-    /// </remarks>
-    public static List<WarehouseTransferDto> WarehouseTransfers { get; } = new()
-    {
-        // ── 1: تحويل معتمد من الرئيسي إلى المعرض — مرحّل ──
-        new WarehouseTransferDto(
-            Id: 1,
-            DocumentNo: "TRF-2026-001",
-            FromWarehouseId: 1,
-            FromWarehouseName: "المخزن الرئيسي",
-            ToWarehouseId: 2,
-            ToWarehouseName: "مخزن المعرض",
-            Date: new DateTime(2026, 9, 10),
-            Notes: "تغذية معرض العرض — أسبوع 37",
-            Status: 2,
-            StatusName: "مرحّل",
-            CreatedAt: new DateTime(2026, 9, 10, 10, 0, 0),
-            PostedAt: new DateTime(2026, 9, 10, 11, 30, 0),
-            CancelledAt: null,
-            Lines: new List<WarehouseTransferLineDto>
-            {
-                new(Id: 1, WarehouseTransferId: 1, ProductId: 1, ProductName: "شاي ليبتون 250غ",
-                    Barcode: "6200000000011", BatchNo: "KBS-2026-03",
-                    ExpiryDate: new DateOnly(2027, 6, 30), Quantity: 10.000m),
-                new(Id: 2, WarehouseTransferId: 1, ProductId: 4, ProductName: "سكر أبيض 1 كغ",
-                    Barcode: null, BatchNo: null, ExpiryDate: null, Quantity: 25.000m)
-            }),
-
-        // ── 2: تحويل إلى فرع عدن — مسودة (قابلة للترحيل) ──
-        new WarehouseTransferDto(
-            Id: 2,
-            DocumentNo: "TRF-2026-002",
-            FromWarehouseId: 1,
-            FromWarehouseName: "المخزن الرئيسي",
-            ToWarehouseId: 3,
-            ToWarehouseName: "مخزن الفرع - عدن",
-            Date: new DateTime(2026, 10, 12),
-            Notes: "شحنة فرع عدن — بانتظار الترحيل",
-            Status: 1,
-            StatusName: "مسودة",
-            CreatedAt: new DateTime(2026, 10, 12, 9, 15, 0),
-            PostedAt: null,
-            CancelledAt: null,
-            Lines: new List<WarehouseTransferLineDto>
-            {
-                new(Id: 3, WarehouseTransferId: 2, ProductId: 9, ProductName: "مناديل ورقية 150 ورقة",
-                    Barcode: null, BatchNo: "TISS-2026-Q1", ExpiryDate: null, Quantity: 20.000m),
-                new(Id: 4, WarehouseTransferId: 2, ProductId: 2, ProductName: "زيت نباتي 1 لتر",
-                    Barcode: "6200000000028", BatchNo: "OIL-2026-A",
-                    ExpiryDate: new DateOnly(2027, 3, 15), Quantity: 5.000m)
-            }),
-
-        // ── 3: تحويل أُلغي بعد الترحيل — يرفض الترحيل مرة ثانية ──
-        new WarehouseTransferDto(
-            Id: 3,
-            DocumentNo: "TRF-2026-003",
-            FromWarehouseId: 2,
-            FromWarehouseName: "مخزن المعرض",
-            ToWarehouseId: 1,
-            ToWarehouseName: "المخزن الرئيسي",
-            Date: new DateTime(2026, 7, 3),
-            Notes: "إرجاع أرز إلى المخزن الرئيسي — أُلغي",
-            Status: 3,
-            StatusName: "ملغي",
-            CreatedAt: new DateTime(2026, 7, 3, 10, 0, 0),
-            PostedAt: new DateTime(2026, 7, 3, 11, 0, 0),
-            CancelledAt: new DateTime(2026, 7, 3, 16, 0, 0),
-            Lines: new List<WarehouseTransferLineDto>
-            {
-                new(Id: 5, WarehouseTransferId: 3, ProductId: 3, ProductName: "أرز بسمتي 5 كغ",
-                    Barcode: null, BatchNo: "RICE-2026-02",
-                    ExpiryDate: new DateOnly(2027, 9, 1), Quantity: 4.000m)
-            }),
-
-        // ── 4: مسودة مصدرها نافد (مياه · رصيد 0) — لبلوغ رسالة رفض النقص ──
-        new WarehouseTransferDto(
-            Id: 4,
-            DocumentNo: "TRF-2026-004",
-            FromWarehouseId: 3,
-            FromWarehouseName: "مخزن الفرع - عدن",
-            ToWarehouseId: 1,
-            ToWarehouseName: "المخزن الرئيسي",
-            Date: new DateTime(2026, 11, 12),
-            Notes: "تحويل يرفض الترحيل لنقص رصيد المصدر",
-            Status: 1,
-            StatusName: "مسودة",
-            CreatedAt: new DateTime(2026, 11, 12, 8, 45, 0),
-            PostedAt: null,
-            CancelledAt: null,
-            Lines: new List<WarehouseTransferLineDto>
-            {
-                new(Id: 6, WarehouseTransferId: 4, ProductId: 12, ProductName: "مياه معدنية 1.5 لتر",
-                    Barcode: "6200000012018", BatchNo: null, ExpiryDate: null, Quantity: 5.000m)
             })
     };
 }

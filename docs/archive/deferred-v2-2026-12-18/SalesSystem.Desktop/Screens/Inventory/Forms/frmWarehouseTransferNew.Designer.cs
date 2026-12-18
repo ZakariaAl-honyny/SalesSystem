@@ -18,9 +18,9 @@ partial class frmWarehouseTransferNew
         components = new System.ComponentModel.Container();
         DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle12 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle11 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
         tooltip = new ToolTip(components);
         btnSave = new Button();
         btnPost = new Button();
@@ -70,12 +70,12 @@ partial class frmWarehouseTransferNew
         // 
         // btnSave
         // 
-        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.Cursor = Cursors.Hand;
         btnSave.FlatAppearance.BorderSize = 0;
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnSave.ForeColor = System.Drawing.Color.White;
+        btnSave.ForeColor = Color.White;
         btnSave.Location = new Point(710, 26);
         btnSave.MinimumSize = new Size(100, 34);
         btnSave.Name = "btnSave";
@@ -88,12 +88,12 @@ partial class frmWarehouseTransferNew
         // 
         // btnPost
         // 
-        btnPost.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnPost.BackColor = Color.FromArgb(25, 135, 84);
         btnPost.Cursor = Cursors.Hand;
         btnPost.FlatAppearance.BorderSize = 0;
         btnPost.FlatStyle = FlatStyle.Flat;
         btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnPost.ForeColor = System.Drawing.Color.White;
+        btnPost.ForeColor = Color.White;
         btnPost.Location = new Point(554, 26);
         btnPost.MinimumSize = new Size(100, 34);
         btnPost.Name = "btnPost";
@@ -106,13 +106,13 @@ partial class frmWarehouseTransferNew
         // 
         // btnCancel
         // 
-        btnCancel.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnCancel.BackColor = Color.FromArgb(108, 117, 125);
         btnCancel.Cursor = Cursors.Hand;
         btnCancel.DialogResult = DialogResult.Cancel;
         btnCancel.FlatAppearance.BorderSize = 0;
         btnCancel.FlatStyle = FlatStyle.Flat;
         btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnCancel.ForeColor = System.Drawing.Color.White;
+        btnCancel.ForeColor = Color.White;
         btnCancel.Location = new Point(408, 26);
         btnCancel.MinimumSize = new Size(100, 34);
         btnCancel.Name = "btnCancel";
@@ -125,11 +125,11 @@ partial class frmWarehouseTransferNew
         // 
         // cmbFromWarehouse
         // 
-        cmbFromWarehouse.BackColor = System.Drawing.Color.White;
+        cmbFromWarehouse.BackColor = Color.White;
         cmbFromWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbFromWarehouse.FlatStyle = FlatStyle.Flat;
         cmbFromWarehouse.Font = new Font("Tahoma", 10F);
-        cmbFromWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        cmbFromWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
         cmbFromWarehouse.FormattingEnabled = true;
         cmbFromWarehouse.Location = new Point(555, 33);
         cmbFromWarehouse.Name = "cmbFromWarehouse";
@@ -139,11 +139,11 @@ partial class frmWarehouseTransferNew
         // 
         // cmbToWarehouse
         // 
-        cmbToWarehouse.BackColor = System.Drawing.Color.White;
+        cmbToWarehouse.BackColor = Color.White;
         cmbToWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbToWarehouse.FlatStyle = FlatStyle.Flat;
         cmbToWarehouse.Font = new Font("Tahoma", 10F);
-        cmbToWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        cmbToWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
         cmbToWarehouse.FormattingEnabled = true;
         cmbToWarehouse.Location = new Point(12, 75);
         cmbToWarehouse.Name = "cmbToWarehouse";
@@ -153,34 +153,34 @@ partial class frmWarehouseTransferNew
         // 
         // dgvLines
         // 
-        dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
         dgvLines.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvLines.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvLines.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvLines.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvLines.BorderStyle = BorderStyle.None;
         dgvLines.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
         dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
         dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
         dgvLines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvLines.ColumnHeadersHeight = 42;
         dgvLines.Columns.AddRange(new DataGridViewColumn[] { colProduct, colUnit, colQuantity, colBatchNo, colExpiryDate });
         dgvLines.ContextMenuStrip = cmsLines;
-        dataGridViewCellStyle12.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle12.BackColor = System.Drawing.Color.White;
-        dataGridViewCellStyle12.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle12.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        dataGridViewCellStyle12.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        dataGridViewCellStyle12.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        dataGridViewCellStyle12.WrapMode = DataGridViewTriState.False;
-        dgvLines.DefaultCellStyle = dataGridViewCellStyle12;
+        dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle5.BackColor = Color.White;
+        dataGridViewCellStyle5.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle5.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle5.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle5.WrapMode = DataGridViewTriState.False;
+        dgvLines.DefaultCellStyle = dataGridViewCellStyle5;
         dgvLines.Dock = DockStyle.Fill;
         dgvLines.EnableHeadersVisualStyles = false;
-        dgvLines.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        dgvLines.GridColor = Color.FromArgb(205, 225, 205);
         dgvLines.Location = new Point(8, 33);
         dgvLines.Name = "dgvLines";
         dgvLines.RowHeadersVisible = false;
@@ -212,9 +212,9 @@ partial class frmWarehouseTransferNew
         // 
         // colQuantity
         // 
-        dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleRight;
-        dataGridViewCellStyle5.Format = "N3";
-        colQuantity.DefaultCellStyle = dataGridViewCellStyle5;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleRight;
+        dataGridViewCellStyle3.Format = "N3";
+        colQuantity.DefaultCellStyle = dataGridViewCellStyle3;
         colQuantity.FillWeight = 15F;
         colQuantity.HeaderText = "الكمية";
         colQuantity.MinimumWidth = 90;
@@ -229,9 +229,9 @@ partial class frmWarehouseTransferNew
         // 
         // colExpiryDate
         // 
-        dataGridViewCellStyle11.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle11.Format = "d";
-        colExpiryDate.DefaultCellStyle = dataGridViewCellStyle11;
+        dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle4.Format = "d";
+        colExpiryDate.DefaultCellStyle = dataGridViewCellStyle4;
         colExpiryDate.FillWeight = 14F;
         colExpiryDate.HeaderText = "تاريخ الصلاحية";
         colExpiryDate.MinimumWidth = 100;
@@ -262,11 +262,11 @@ partial class frmWarehouseTransferNew
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Top;
         lblMode.FlatStyle = FlatStyle.Flat;
         lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(880, 42);
@@ -276,13 +276,13 @@ partial class frmWarehouseTransferNew
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
         gbToolbar.Controls.Add(btnPost);
         gbToolbar.Controls.Add(btnCancel);
         gbToolbar.Controls.Add(btnSave);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
         gbToolbar.Location = new Point(0, 42);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(8);
@@ -294,7 +294,7 @@ partial class frmWarehouseTransferNew
         // 
         // grpHeader
         // 
-        grpHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        grpHeader.BackColor = Color.FromArgb(170, 220, 170);
         grpHeader.Controls.Add(lblReference);
         grpHeader.Controls.Add(txtReference);
         grpHeader.Controls.Add(lblVehiclePlate);
@@ -311,7 +311,7 @@ partial class frmWarehouseTransferNew
         grpHeader.Controls.Add(txtTransferNo);
         grpHeader.Dock = DockStyle.Top;
         grpHeader.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        grpHeader.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        grpHeader.ForeColor = Color.FromArgb(33, 37, 41);
         grpHeader.Location = new Point(0, 110);
         grpHeader.Name = "grpHeader";
         grpHeader.RightToLeft = RightToLeft.Yes;
@@ -324,7 +324,7 @@ partial class frmWarehouseTransferNew
         // 
         lblReference.AutoSize = true;
         lblReference.Font = new Font("Tahoma", 10F);
-        lblReference.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblReference.ForeColor = Color.FromArgb(33, 37, 41);
         lblReference.Location = new Point(728, 132);
         lblReference.Name = "lblReference";
         lblReference.Size = new Size(79, 24);
@@ -333,9 +333,9 @@ partial class frmWarehouseTransferNew
         // 
         // txtReference
         // 
-        txtReference.BackColor = System.Drawing.Color.White;
+        txtReference.BackColor = Color.White;
         txtReference.Font = new Font("Tahoma", 10F);
-        txtReference.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtReference.ForeColor = Color.FromArgb(33, 37, 41);
         txtReference.Location = new Point(321, 129);
         txtReference.Name = "txtReference";
         txtReference.Size = new Size(400, 32);
@@ -345,7 +345,7 @@ partial class frmWarehouseTransferNew
         // 
         lblVehiclePlate.AutoSize = true;
         lblVehiclePlate.Font = new Font("Tahoma", 10F);
-        lblVehiclePlate.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblVehiclePlate.ForeColor = Color.FromArgb(33, 37, 41);
         lblVehiclePlate.Location = new Point(203, 128);
         lblVehiclePlate.Name = "lblVehiclePlate";
         lblVehiclePlate.Size = new Size(127, 24);
@@ -354,9 +354,9 @@ partial class frmWarehouseTransferNew
         // 
         // txtVehiclePlate
         // 
-        txtVehiclePlate.BackColor = System.Drawing.Color.White;
+        txtVehiclePlate.BackColor = Color.White;
         txtVehiclePlate.Font = new Font("Tahoma", 10F);
-        txtVehiclePlate.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtVehiclePlate.ForeColor = Color.FromArgb(33, 37, 41);
         txtVehiclePlate.Location = new Point(23, 124);
         txtVehiclePlate.Name = "txtVehiclePlate";
         txtVehiclePlate.Size = new Size(180, 32);
@@ -366,7 +366,7 @@ partial class frmWarehouseTransferNew
         // 
         lblDriverName.AutoSize = true;
         lblDriverName.Font = new Font("Tahoma", 10F);
-        lblDriverName.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblDriverName.ForeColor = Color.FromArgb(33, 37, 41);
         lblDriverName.Location = new Point(728, 78);
         lblDriverName.Name = "lblDriverName";
         lblDriverName.Size = new Size(130, 24);
@@ -376,9 +376,9 @@ partial class frmWarehouseTransferNew
         // 
         // txtDriverName
         // 
-        txtDriverName.BackColor = System.Drawing.Color.White;
+        txtDriverName.BackColor = Color.White;
         txtDriverName.Font = new Font("Tahoma", 10F);
-        txtDriverName.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtDriverName.ForeColor = Color.FromArgb(33, 37, 41);
         txtDriverName.Location = new Point(321, 75);
         txtDriverName.Name = "txtDriverName";
         txtDriverName.Size = new Size(400, 32);
@@ -388,7 +388,7 @@ partial class frmWarehouseTransferNew
         // 
         lblToWarehouse.AutoSize = true;
         lblToWarehouse.Font = new Font("Tahoma", 10F);
-        lblToWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblToWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
         lblToWarehouse.Location = new Point(160, 83);
         lblToWarehouse.Name = "lblToWarehouse";
         lblToWarehouse.Size = new Size(128, 24);
@@ -399,7 +399,7 @@ partial class frmWarehouseTransferNew
         // 
         lblFromWarehouse.AutoSize = true;
         lblFromWarehouse.Font = new Font("Tahoma", 10F);
-        lblFromWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblFromWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
         lblFromWarehouse.Location = new Point(725, 37);
         lblFromWarehouse.Name = "lblFromWarehouse";
         lblFromWarehouse.Size = new Size(122, 24);
@@ -410,7 +410,7 @@ partial class frmWarehouseTransferNew
         // 
         lblDate.AutoSize = true;
         lblDate.Font = new Font("Tahoma", 10F);
-        lblDate.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblDate.ForeColor = Color.FromArgb(33, 37, 41);
         lblDate.Location = new Point(481, 37);
         lblDate.Name = "lblDate";
         lblDate.Size = new Size(74, 24);
@@ -419,7 +419,7 @@ partial class frmWarehouseTransferNew
         // 
         // dtpDate
         // 
-        dtpDate.BackColor = System.Drawing.Color.White;
+        dtpDate.BackColor = Color.White;
         dtpDate.Font = new Font("Tahoma", 10F);
         dtpDate.Format = DateTimePickerFormat.Short;
         dtpDate.Location = new Point(311, 33);
@@ -432,7 +432,7 @@ partial class frmWarehouseTransferNew
         // 
         lblTransferNo.AutoSize = true;
         lblTransferNo.Font = new Font("Tahoma", 10F);
-        lblTransferNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblTransferNo.ForeColor = Color.FromArgb(33, 37, 41);
         lblTransferNo.Location = new Point(203, 37);
         lblTransferNo.Name = "lblTransferNo";
         lblTransferNo.Size = new Size(108, 24);
@@ -441,9 +441,9 @@ partial class frmWarehouseTransferNew
         // 
         // txtTransferNo
         // 
-        txtTransferNo.BackColor = System.Drawing.Color.White;
+        txtTransferNo.BackColor = Color.White;
         txtTransferNo.Font = new Font("Tahoma", 10F);
-        txtTransferNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtTransferNo.ForeColor = Color.FromArgb(33, 37, 41);
         txtTransferNo.Location = new Point(33, 33);
         txtTransferNo.Name = "txtTransferNo";
         txtTransferNo.ReadOnly = true;
@@ -454,11 +454,11 @@ partial class frmWarehouseTransferNew
         // 
         // gbItems
         // 
-        gbItems.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbItems.BackColor = Color.FromArgb(170, 220, 170);
         gbItems.Controls.Add(dgvLines);
         gbItems.Dock = DockStyle.Fill;
         gbItems.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbItems.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbItems.ForeColor = Color.FromArgb(33, 37, 41);
         gbItems.Location = new Point(0, 286);
         gbItems.Name = "gbItems";
         gbItems.Padding = new Padding(8);
@@ -470,7 +470,7 @@ partial class frmWarehouseTransferNew
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
         pnlFooter.Controls.Add(lblNote);
         pnlFooter.Dock = DockStyle.Bottom;
         pnlFooter.Location = new Point(0, 654);
@@ -481,11 +481,11 @@ partial class frmWarehouseTransferNew
         // 
         // lblNote
         // 
-        lblNote.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        lblNote.BackColor = Color.FromArgb(170, 220, 170);
         lblNote.BorderStyle = BorderStyle.FixedSingle;
         lblNote.Dock = DockStyle.Fill;
         lblNote.Font = new Font("Tahoma", 10F);
-        lblNote.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblNote.ForeColor = Color.FromArgb(33, 37, 41);
         lblNote.Location = new Point(8, 8);
         lblNote.Name = "lblNote";
         lblNote.Size = new Size(864, 30);
@@ -497,7 +497,7 @@ partial class frmWarehouseTransferNew
         // 
         AcceptButton = btnSave;
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnCancel;
         ClientSize = new Size(880, 700);
         Controls.Add(gbItems);

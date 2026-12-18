@@ -118,8 +118,6 @@ namespace SalesSystem.Desktop.Screens
             msbtnExit = new ToolStripMenuItem();
             // ── المبيعات — نقطة البيع وأدوات الفاتورة (جديد) ───────────────────────────────────────
             msbtnPOS = new ToolStripMenuItem();
-            // ── شاشات الوحدات الرئيسية (جديد) ────────────────────────────────────────────────
-            msbtnInventory = new ToolStripMenuItem();
             // ── شاشات أُضيفت إلى القائمة (استيراد الأصناف · FIFO · باركود · حاسبة) ──
             msbtnImportProducts = new ToolStripMenuItem();
             msbtnInventoryFifo = new ToolStripMenuItem();
@@ -138,14 +136,14 @@ namespace SalesSystem.Desktop.Screens
             msMainMenu.Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
             msMainMenu.GripStyle = ToolStripGripStyle.Visible;
             msMainMenu.ImageScalingSize = new Size(24, 24);
-            // تلميحات عناصر القائمة (سبب تعطيل شاشات المرحلة أ في الوضع الحقيقي — RULE-N145)
+            // تلميحات عناصر القائمة (RULE-N145)
             msMainMenu.ShowItemToolTips = true;
             msMainMenu.Items.AddRange(new ToolStripItem[] {
                 msbtnDashboard, msFile, msSale, msBuy, msBasis, msStore, msRevenue,
                 msData, msReport, msTools, msSettings, msAccoutSettings
             });
             // RULE-N134: نفس قيم GreenThemeHelper (BarBackground · TextStrong) في المصمّم ووقت التشغيل
-            msMainMenu.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            msMainMenu.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             msMainMenu.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
             msMainMenu.Location = new Point(0, 0);
             msMainMenu.Name = "msMainMenu";
@@ -234,8 +232,6 @@ namespace SalesSystem.Desktop.Screens
             // msStore
             // 
             msStore.DropDownItems.AddRange(new ToolStripItem[] {
-                msbtnInventory,
-                new ToolStripSeparator(),
                 msbtnManageWarehouses, msbtnInventoryMovement,
                 msbtnInventoryTransactions, msbtnInventoryBatches,
                 msbtnInventoryAdjustments, msbtnOpeningStock,
@@ -245,13 +241,6 @@ namespace SalesSystem.Desktop.Screens
             msStore.Name = "msStore";
             msStore.Size = new Size(95, 33);
             msStore.Text = "المخزون";
-            // 
-            // msbtnInventory
-            // 
-            msbtnInventory.Name = "msbtnInventory";
-            msbtnInventory.Size = new Size(300, 38);
-            msbtnInventory.Text = "إدارة المخزون";
-            msbtnInventory.Click += msbtnInventory_Click;
             // 
             // msbtnManageWarehouses
             // 
@@ -939,7 +928,6 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msbtnInventoryBarcode;
         private ToolStripMenuItem msTools;
         private ToolStripMenuItem msbtnCalculator;
-        private ToolStripMenuItem msbtnInventory;
         private ToolStripMenuItem msSettings;
         private ToolStripMenuItem msbtnSystemColors;
         private ToolStripMenuItem msbtnFormatSettings;

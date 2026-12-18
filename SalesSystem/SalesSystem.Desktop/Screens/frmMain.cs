@@ -39,12 +39,6 @@ public partial class frmMain : Form
     /// <summary>لاحقة عنوان النافذة في وضع التجربة (§2.16) — تُضاف **مرة واحدة** لا بالتراكم.</summary>
     private const string MockModeTitleSuffix = "  — وضع التجربة (Mock)";
 
-    /// <summary>
-    /// سبب تعطيل شاشات المرحلة أ في الوضع الحقيقي — يُعرض في تلميح العنصر بدل
-    /// رسالة «تعذر فتح الشاشة» بلا سبب (RULE-N165 / RULE-N168).
-    /// </summary>
-    private const string MockOnlyScreenHint = "هذه الشاشة تعمل في وضع التجربة فقط حتى اعتماد الباك-إند";
-
     /// <summary>عنوان النافذة الأصلي كما في المصمّم — تُبنى منه لاحقة الوضع بلا تكرار.</summary>
     private string _baseWindowTitle = string.Empty;
 
@@ -59,7 +53,7 @@ public partial class frmMain : Form
         this.RightToLeft = RightToLeft.Yes;
         this.RightToLeftLayout = true;
 
-        // حالة القوائم في مكان واحد: إخفاء المؤجل إلى V2 + تعطيل شاشات المرحلة أ في الوضع الحقيقي
+        // حالة القوائم في مكان واحد: إخفاء المؤجل إلى V2
         ApplyMenuState();
 
         ApplyUiTheme();   // RULE-N50 — آخر خطوة في تهيئة المظهر
@@ -105,22 +99,6 @@ public partial class frmMain : Form
     private void ApplyMenuState()
     {
         ApplyMvpMenuVisibility();   // V2 — إخفاء
-        ApplyStageGate();           // المرحلة أ — تعطيل في الوضع الحقيقي
-    }
-
-    /// <summary>
-    /// بوابة المرحلة أ (RULE-N165 / RULE-N168): شاشة إدارة المخزون تعتمد عقوداً مسجَّلة في
-    /// فرع الـMock **فقط** (<c>IStocktakingDesktopService</c> · <c>IWarehouseTransferDesktopService</c>)،
-    /// ففتحها في الوضع الحقيقي يُطلق استثناء حاوية DI ويُظهر «تعذر فتح الشاشة المطلوبة» بلا سبب.
-    /// لذلك تُعطَّل هنا بصدق في الوضع الحقيقي مع سبب عربي في تلميحها، وتبقى مفعّلة في وضع التجربة.
-    /// </summary>
-    private void ApplyStageGate()
-    {
-        bool mockMode = AppSettings.Current.UseMockData;
-        string hint = mockMode ? string.Empty : MockOnlyScreenHint;
-
-        msbtnInventory.Enabled = mockMode;
-        msbtnInventory.ToolTipText = hint;
     }
 
     /// <summary>
@@ -154,7 +132,7 @@ public partial class frmMain : Form
         if (MdiContainerPage != null)
             MdiContainerPage.BackColor = GreenThemeHelper.FormBackground;
 
-        // MVP + المرحلة أ: إعادة تطبيق حالة القوائم بعد التحميل (آمنة للتكرار)
+        // MVP: إعادة تطبيق حالة القوائم بعد التحميل (آمنة للتكرار)
         ApplyMenuState();
 
         // لاحقة وضع التجربة (§2.16) — إحلال لا تراكم
@@ -259,7 +237,7 @@ public partial class frmMain : Form
     private void msbtnManageSuppliers_Click(object sender, EventArgs e)
         => OpenScreen<frmCRUDCSupplierMaster>();
 
-    // ── المخزون (Warehouse / Stock Transfers / Inventory) ────────────────────
+    // ── المخزون (Warehouse / Inventory) ─────────────────────────────────────
 
     private void msbtnManageWarehouses_Click(object sender, EventArgs e)
         => OpenScreen<frmCRUDWarehouseMaster>();
@@ -286,9 +264,6 @@ public partial class frmMain : Form
     /// <summary>طباعة باركود الأصناف.</summary>
     private void msbtnInventoryBarcode_Click(object sender, EventArgs e)
         => OpenScreen<frmInventoryBarcode>();
-
-    private void msbtnInventory_Click(object sender, EventArgs e)
-        => OpenScreen<frmInventory>();
 
     // ── المشتريات (Purchases) ────────────────────────────────────────────────
 

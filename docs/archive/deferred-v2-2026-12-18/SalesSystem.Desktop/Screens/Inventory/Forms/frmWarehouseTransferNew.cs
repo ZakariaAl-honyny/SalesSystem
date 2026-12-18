@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Configuration;
 using SalesSystem.Desktop.GlobalClasses;

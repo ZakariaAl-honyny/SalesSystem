@@ -9,8 +9,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// <b>بيت واحد لأثر المخزون في وضع التجربة (RULE-N169 / RULE-N172):</b> تُستهلك من
-/// فاتورة البيع · فاتورة الشراء · مرتجع البيع · مرتجع الشراء (ومحاضر الجرد وتسويات المخزون
-/// وسندات التحويل) — ولا تُنسخ نسخة ثانية في أي منها.
+/// فاتورة البيع · فاتورة الشراء · مرتجع البيع · مرتجع الشراء (وتسويات المخزون) — ولا تُنسخ نسخة ثانية في أي منها.
 /// <para>
 /// <b>الثابت الملزم (RULE-N167):</b> رصيد بيانات التجربة يعكس المستندات
 /// <b>المرحّلة وغير الملغاة</b> فقط — الحفظ/التعديل كمسودة لا يحرّك رصيداً،
@@ -32,8 +31,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </para>
 /// <para>
 /// <b>ليس البيت الوحيد لكل إنشاء دفعة في المحاكاة:</b> شاشة دفعات المخزون اليدوية
-/// (<c>MockInventoryBatchDesktopService</c>) تُضيف دفعاتها مباشرة، ومحاضر الجرد
-/// (<c>MockStocktakingDesktopService</c>) تحرّك الرصيد عبر <see cref="Apply"/> ولا تُنشئ دفعة،
+/// (<c>MockInventoryBatchDesktopService</c>) تُضيف دفعاتها مباشرة،
 /// وفاتورة الشراء (<c>MockPurchaseInvoiceDesktopService.PostAsync</c>) تُنشئ دفعاتها عبر
 /// <see cref="RecordIncreaseBatches"/> بتاريخ سطرها (<c>RULE-N217</c>) — فلا يُفهم من هذا الصنف أنه يعالج كل زيادة مستندية.
 /// </para>
@@ -128,7 +126,7 @@ internal static class MockStockLedger
     /// <param name="type">
     /// نوع الحركة الواقعي — كل مستدعٍ يمرّر نوع مستنده الحقيقي
     /// (<see cref="InventoryTransactionType.Sale"/> · <see cref="InventoryTransactionType.Purchase"/> ·
-    /// المرتجعان · <see cref="InventoryTransactionType.Count"/> · التحويلان). والافتراضي
+    /// المرتجعان · <see cref="InventoryTransactionType.Adjustment"/>). والافتراضي
     /// <see cref="InventoryTransactionType.Adjustment"/> باقٍ للاستدعاء القديم بلا سياق فقط.
     /// </param>
     /// <param name="warehouseId">المخزن — <c>0</c> يعني: المخزن النشط الأول.</param>
@@ -438,7 +436,7 @@ internal static class MockStockLedger
     }
 
     /// <summary>
-    /// إشارة الكمية في سطر الحركة — بنفس اصطلاح بيانات التجربة المزروعة: الجرد والتسوية
+    /// إشارة الكمية في سطر الحركة — بنفس اصطلاح بيانات التجربة المزروعة: التسوية
     /// تُحفظ بإشارتها (خصم = سالب، كما في الحركتين <c>000008</c>/<c>000014</c>)، وبقية الأنواع
     /// موجبة لأن الاتجاه يقرأه المستخدم من نوع الحركة (كما في حركات البيع المزروعة).
     /// </summary>
@@ -446,7 +444,7 @@ internal static class MockStockLedger
         => KeepsSignedQuantity(type) ? change : Math.Abs(change);
 
     /// <summary>
-    /// هل نوع الحركة يحفظ إشارة الكمية بنفسه؟ (الجرد والتسوية فقط)
+    /// هل نوع الحركة يحفظ إشارة الكمية بنفسه؟ (نوعا <see cref="InventoryTransactionType.Adjustment"/> و<see cref="InventoryTransactionType.Count"/> فقط)
     /// <para>
     /// <b>بيت واحد لقراءة الاتجاه (RULE-N169 / RULE-N171):</b> تُستهلك هنا وفي مولّد حركات
     /// التقارير — فلا تُكتب خريطة «نوع ← اتجاه» مرة ثانية في أي ملف.
@@ -464,7 +462,7 @@ internal static class MockStockLedger
                 or InventoryTransactionType.InternalIssue;
 
     /// <summary>
-    /// التغيّر الموقّع لسطر حركة <b>مخزَّن</b>: يحفظ الإشارة للجرد/التسوية، ويستنتجها من نوع
+    /// التغيّر الموقّع لسطر حركة <b>مخزَّن</b>: يحفظ الإشارة للتسوية/العدّ، ويستنتجها من نوع
     /// الحركة لبقية الأنواع (هذا هو عكس <see cref="SignedQuantity"/> تماماً).
     /// </summary>
     internal static decimal SignedChangeOf(decimal storedQuantity, InventoryTransactionType type)

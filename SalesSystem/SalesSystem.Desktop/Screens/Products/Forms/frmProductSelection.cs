@@ -16,6 +16,12 @@ public partial class frmProductSelection : Form
 {
     private const string EmptyValue = "—";
 
+    /// <summary>
+    /// سقف تمريرة تفكيك الكميات في الشبكة: فوقه تُعرض كميات البقية رقماً خاماً ويُسجَّل السبب —
+    /// شاشة الاختيار تُفتح سريعاً ولا تنتظر نداءً لكل صنف في الدليل كله.
+    /// </summary>
+    private const int MaxBreakdownProducts = 300;
+
     private readonly IServiceScope _scope;
     private IServiceProvider ServiceProvider => _scope.ServiceProvider;
     private DataTable _productsTable;
@@ -23,6 +29,12 @@ public partial class frmProductSelection : Form
 
     private readonly List<ProductUnitDto> _units = new();
     private readonly Dictionary<int, decimal> _stockByProduct = new();
+
+    /// <summary>
+    /// سلّم وحدات كل صنف كما ورد من الخدمة — يُخزَّن مرة واحدة ليُعاد رسم التفكيك بلا نداء ثانٍ
+    /// (<c>BR-204</c>). الشاشة نموذجية فتحديث الأرصدة يعيد الحساب من نفس السلّم.
+    /// </summary>
+    private readonly Dictionary<int, List<ProductUnitDto>> _unitsByProduct = new();
 
     /// <summary>الأصناف كما وردت من الخدمة — مصدر <see cref="SelectedProduct"/> (لا DTO مصطنع من الشبكة).</summary>
     private readonly Dictionary<int, ProductDto> _productsById = new();
@@ -47,7 +59,11 @@ public partial class frmProductSelection : Form
         // تُوصَّل بعد InitializeComponent وقبل أي ربط أحداث يعتمد على التركيز؛
         // معالجة Enter في txtSearch_KeyDown و dgvProducts_KeyDown تبقى كما هي
         // (WireArrowNavigation لا يلمس Enter ولا شبكات البيانات).
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/RULE-N193 — الواجهة ثنائية الوسيط: تُعلن Enter مفتاحَ إدخال في PreviewKeyDown
+        // فلا يبتلعه AcceptButton قبل KeyDown؛ النطاق = gbFilter (بيت حقول الشاشة الوحيد — هذه شاشة
+        // منتقٍ بلا لوحة محرر)، وEnter داخل حقل البحث يستهلكه معالج الشاشة أولاً (e.Handled).
+        // النداء الأحادي أُزيل نهائياً — لا يجتمع النداءان (RULE-N191).
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, ThemePalette.DefaultFor(ThemePalette.SelectionRowColor));   // RULE-N46 + RULE-N54b
         KeyboardHelper.WireArrowNavigation(this);                                     // RULE-N45
@@ -62,11 +78,47 @@ public partial class frmProductSelection : Form
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F5, () => _LoadProducts()));
 
+        // RULE-N153 — شبكتا الأصناف والوحدات تملكان Enter: يُفرَّغ AcceptButton عند دخولهما ويُعاد عند
+        // مغادرتهما، فلا ينقر Form.ProcessDialogKey «اختيار» قبل وصول Enter إلى KeyDown (RULE-N193).
+        AcceptButton = _PrimaryActionButton();
+        _WireGridEnterOwnership();
+
         dgvProducts.AutoGenerateColumns = false;
         dgvUnits.AutoGenerateColumns = false;
 
         _UpdateButtonsState();
         _UpdateClearFiltersState();
+    }
+
+    /// <summary>
+    /// الزر الأساسي للشاشة (RULE-N147): إجراؤها الوحيد «اختيار» — يُقرأ عند كل ضغطة Enter
+    /// لا مرة واحدة. <see cref="KeyboardHelper.WireEnterAsTab(Control, Func{Button?})"/>
+    /// يُبرزه تركيزاً فقط بعد آخر حقل ولا ينقره (RULE-N191).
+    /// <para>
+    /// RULE-N153 — شبكتا الأصناف والوحدات تملكان Enter بمعالجيهما (الانتقال إلى الوحدات / تأكيد
+    /// الاختيار)، فتُعيد الدالة <c>null</c> ما دام التركيز داخلهما أو في خلية قيد التحرير:
+    /// لا تنفيذ لزر «اختيار» ولا نقل تركيز خارج الشبكة بـEnter أبداً.
+    /// </para>
+    /// </summary>
+    private Button? _PrimaryActionButton()
+    {
+        if (dgvProducts.ContainsFocus || dgvProducts.IsCurrentCellInEditMode) return null;
+        if (dgvUnits.ContainsFocus || dgvUnits.IsCurrentCellInEditMode) return null;
+
+        return btnSelect;
+    }
+
+    /// <summary>
+    /// RULE-N153 — يُفرَّغ <c>AcceptButton</c> عند دخول أي شبكة ويُعاد عند مغادرتها، فلا ينقر
+    /// <c>Form.ProcessDialogKey</c> «اختيار» عند ضغط <c>Enter</c> داخل الشبكة (Enter هناك لتنقل الأسطر/الوحدات).
+    /// </summary>
+    private void _WireGridEnterOwnership()
+    {
+        foreach (var grid in new[] { dgvProducts, dgvUnits })
+        {
+            grid.Enter += (_, _) => AcceptButton = null;
+            grid.Leave += (_, _) => AcceptButton = _PrimaryActionButton();
+        }
     }
 
     /// <summary>آلة حالة الأزرار (RULE-N43): «اختيار» متاح فقط عند وجود صنف محدد.</summary>
@@ -129,48 +181,54 @@ public partial class frmProductSelection : Form
         {
             await _LoadStockAsync();
 
-            _productsTable = new DataTable();
-            _productsTable.Columns.Add("Id", typeof(int));
-            _productsTable.Columns.Add("Name", typeof(string));
-            _productsTable.Columns.Add("CategoryName", typeof(string));
-            _productsTable.Columns.Add("Available", typeof(string));
-
             var result = await ServiceProvider.GetRequiredService<IProductDesktopService>().GetAllAsync();
-
-            _productsById.Clear();
 
             if (result.IsSuccess && result.Value != null)
             {
+                var productsTable = new DataTable();
+                productsTable.Columns.Add("Id", typeof(int));
+                productsTable.Columns.Add("Name", typeof(string));
+                productsTable.Columns.Add("CategoryName", typeof(string));
+                productsTable.Columns.Add("Available", typeof(string));
+
+                _productsById.Clear();
+                _unitsByProduct.Clear();   // سلّم الوحدات يُعاد جلبه للقائمة الجديدة فلا يبقى تفكيك قديم
+
                 foreach (var p in result.Value)
                 {
                     _productsById[p.Id] = p;
 
                     // لا عمود باركود في شبكة الأصناف: الباركود على وحدة الصنف وحدها (قرار المالك 2026-11-20).
-                    _productsTable.Rows.Add(
+                    productsTable.Rows.Add(
                         p.Id,
                         p.Name,
                         p.CategoryName ?? string.Empty,
                         _FormatBaseAvailable(p.Id));
                 }
+
+                _productsTable = productsTable;
+                _productsView = new DataView(_productsTable);
+                dgvProducts.DataSource = _productsView;
+                lblRecordsCount.Text = $"النتائج: {clsFormat.Number(_productsView.Count)}";
+                _UpdateClearFiltersState();
+
+                // RULE-N22: إشعار «لا توجد بيانات» داخل الشاشة بدل نافذة منبثقة.
+                lblNoData.Visible = _productsView.Count == 0;
+
+                // الشبكة ظهرت بالكميات الرقمية الخام، ثم يُرسم التفكيك الهرمي فوقها فلا يتأخر فتح الشاشة
+                // (BR-200…BR-204 · RULE-N169 — الخوارزمية في QuantityBreakdownHelper وحده).
+                await _EnrichBreakdownAsync();
+
+                _loadingProducts = false;
+
+                // تحديث الأرصدة يجب أن يصل إلى شبكة الوحدات أيضاً — وإلا بقيت كمياتها المتاحة قديمة (F5).
+                _unitsProductId = 0;
+                await _RefreshUnitsAsync();
             }
             else if (!result.IsSuccess)
             {
                 clsDialogs.Error(result.Error ?? "حدث خطأ في تحميل قائمة المنتجات");
             }
-
-            _productsView = new DataView(_productsTable);
-            dgvProducts.DataSource = _productsView;
-            lblRecordsCount.Text = $"النتائج: {clsFormat.Number(_productsView.Count)}";
-            _UpdateClearFiltersState();
-
-            // RULE-N22: إشعار «لا توجد بيانات» داخل الشاشة بدل نافذة منبثقة.
-            lblNoData.Visible = _productsView.Count == 0;
-
-            _loadingProducts = false;
-
-            // تحديث الأرصدة يجب أن يصل إلى شبكة الوحدات أيضاً — وإلا بقيت كمياتها المتاحة قديمة (F5).
-            _unitsProductId = 0;
-            await _RefreshUnitsAsync();
         }
         catch (Exception ex)
         {
@@ -187,8 +245,6 @@ public partial class frmProductSelection : Form
     /// <summary>نداء واحد لأرصدة المخزن الحالي — يبني خريطة ProductId → الكمية (وحدة أساسية).</summary>
     private async Task _LoadStockAsync()
     {
-        _stockByProduct.Clear();
-
         if (WarehouseId <= 0)
             return;
 
@@ -197,6 +253,8 @@ public partial class frmProductSelection : Form
 
         if (result.IsSuccess && result.Value != null)
         {
+            _stockByProduct.Clear();
+
             foreach (var stock in result.Value)
                 _stockByProduct[stock.ProductId] = stock.Quantity;
 
@@ -206,7 +264,66 @@ public partial class frmProductSelection : Form
         if (!result.IsSuccess)
         {
             Log.Error("تعذر تحميل أرصدة المخزن {WarehouseId}: {Error}", WarehouseId, result.Error);
-            clsDialogs.Warning("تعذر تحميل أرصدة المخزن. ستظهر الكميات المتاحة صفراً.");
+            clsDialogs.Warning("تعذر تحميل أرصدة المخزن. قد تظهر الكميات المتاحة غير محدّثة.");
+        }
+    }
+
+    /// <summary>
+    /// يُرسم عمود «المتاح» تفكيكاً هرمياً لكل صنف رصيده أكبر من صفر (<c>BR-200</c>…<c>BR-204</c>)،
+    /// **بعد** ربط الشبكة كي تظهر الشاشة سريعاً. النداءات تُنفَّذ **متتالية** لأن الـ<c>DbContext</c>
+    /// واحد وغير آمن للتزامن — ممنوع <c>Task.WhenAll</c> على نفس النطاق. والخوارزمية نفسها في
+    /// <see cref="QuantityBreakdownHelper"/> وحده فلا نسخة ثانية هنا (<c>RULE-N172</c>).
+    /// </summary>
+    private async Task _EnrichBreakdownAsync()
+    {
+        if (WarehouseId <= 0 || _productsTable == null) return;
+
+        var rowsByProduct = new Dictionary<int, DataRow>();
+        var pending = new List<int>();
+
+        foreach (DataRow row in _productsTable.Rows)
+        {
+            if (row["Id"] == DBNull.Value) continue;
+
+            int productId = Convert.ToInt32(row["Id"]);
+            rowsByProduct[productId] = row;
+
+            // الصنف الصفري يُعرض «0» بلا سلّم — لا معنى لتفكيك صفر.
+            if (_GetBaseAvailable(productId) > 0m)
+                pending.Add(productId);
+        }
+
+        if (pending.Count == 0) return;
+
+        if (pending.Count > MaxBreakdownProducts)
+        {
+            Log.Information(
+                "عمود المتاح: {Count} صنفاً يتجاوز السقف {Max} — تُعرض كميات البقية رقماً خاماً",
+                pending.Count, MaxBreakdownProducts);
+
+            pending = pending.Take(MaxBreakdownProducts).ToList();
+        }
+
+        foreach (int productId in pending)
+        {
+            if (!_unitsByProduct.TryGetValue(productId, out var units))
+            {
+                var result = await ServiceProvider.GetRequiredService<IProductDesktopService>()
+                    .GetProductUnitsAsync(productId);
+
+                if (!result.IsSuccess || result.Value == null)
+                {
+                    // يفشل بصمت: السطر يبقى على كميته الرقمية الخام بلا نافذة خطأ لكل صنف.
+                    Log.Debug("تخطّي تفكيك كمية الصنف {ProductId}: {Error}", productId, result.Error);
+                    continue;
+                }
+
+                units = result.Value.ToList();
+                _unitsByProduct[productId] = units;
+            }
+
+            rowsByProduct[productId]["Available"] =
+                QuantityBreakdownHelper.Describe(units, _GetBaseAvailable(productId));
         }
     }
 
@@ -215,7 +332,13 @@ public partial class frmProductSelection : Form
         if (WarehouseId <= 0)
             return EmptyValue;
 
-        return _FormatQuantity(_GetBaseAvailable(productId));
+        decimal baseAvailable = _GetBaseAvailable(productId);
+
+        // سلّم الصنف معروف ⇒ تفكيك هرمي؛ وإلا فالكمية الخام، والصفر يبقى «0» لا «0.000»
+        // (التنسيقان كلاهما من الـHelper — لا صيغة رقمية ولا صفر مكتوب داخل الشاشة).
+        return _unitsByProduct.TryGetValue(productId, out var units)
+            ? QuantityBreakdownHelper.Describe(units, baseAvailable)
+            : QuantityBreakdownHelper.Describe((IEnumerable<ProductUnitDto>?)null, baseAvailable);
     }
 
     private decimal _GetBaseAvailable(int productId)
@@ -237,57 +360,70 @@ public partial class frmProductSelection : Form
         }
 
         if (_unitsProductId == productId)
+        {
+            // الوحدات المعروضة لهذا الصنف محمَّلة فعلاً — فشل سابق لصنف آخر لا ينطبق عليها.
+            _unitsLoadFailed = false;
+            _UpdateButtonsState();
             return;
+        }
 
         Cursor = dgvUnits.Cursor = Cursors.WaitCursor;
         try
         {
-            _units.Clear();
             _unitsLoadFailed = false;
-            dgvUnits.DataSource = null;
-            lblNoUnits.Visible = false;
-            lblSelectedProduct.Text = $"المنتج المحدد: {_CurrentProductName()}";
 
             var result = await ServiceProvider.GetRequiredService<IProductDesktopService>()
                 .GetProductUnitsAsync(productId);
 
             if (result.IsSuccess && result.Value != null)
             {
+                _units.Clear();
                 _units.AddRange(result.Value);
+
+                // يُخزَّن السلّم ليُعاد رسم سطر شبكة الأصناف بلا نداء ثانٍ (BR-204).
+                _unitsByProduct[productId] = _units.ToList();
+
+                decimal baseAvailable = _GetBaseAvailable(productId);
+
+                // BR-200: المتاح يُقرأ تفكيكاً هرمياً في ترويسة الوحدات أيضاً، لا رقماً أساسياً خاماً.
+                lblSelectedProduct.Text = WarehouseId > 0
+                    ? $"المنتج المحدد: {_CurrentProductName()} — المتاح: {QuantityBreakdownHelper.Describe(_units, baseAvailable)}"
+                    : $"المنتج المحدد: {_CurrentProductName()}";
+
+                var unitsTable = _CreateUnitsTable();
+
+                foreach (var unit in _units)
+                {
+                    decimal factor = unit.ConversionFactor;
+                    decimal available = factor > 0 ? baseAvailable / factor : 0m;
+
+                    unitsTable.Rows.Add(
+                        unit.Id,
+                        QuantityBreakdownHelper.UnitDisplayName(unit),
+                        factor,
+                        WarehouseId > 0 ? _FormatQuantity(available) : EmptyValue,
+                        unit.SalePrice);
+                }
+
+                dgvUnits.DataSource = unitsTable;
+                _unitsProductId = productId;
+                lblNoUnits.Visible = _units.Count == 0;
+
+                if (dgvUnits.Rows.Count > 0)
+                    dgvUnits.CurrentCell = dgvUnits.Rows[0].Cells[colUnitName.Index];
             }
-            else if (!result.IsSuccess)
+            else
             {
+                // القيم الفارغة مع نجاح الشكل تُعامل كفشل: لا يُسمح باختيار وحدات قديمة لصنف آخر.
                 _unitsLoadFailed = true;
                 Log.Error("تعذر تحميل وحدات المنتج {ProductId}: {Error}", productId, result.Error);
                 clsDialogs.Error(result.Error ?? "حدث خطأ في تحميل وحدات المنتج");
             }
-
-            decimal baseAvailable = _GetBaseAvailable(productId);
-            var unitsTable = _CreateUnitsTable();
-
-            foreach (var unit in _units)
-            {
-                decimal factor = unit.ConversionFactor;
-                decimal available = factor > 0 ? baseAvailable / factor : 0m;
-
-                unitsTable.Rows.Add(
-                    unit.Id,
-                    string.IsNullOrWhiteSpace(unit.UnitName) ? $"وحدة {unit.UnitId}" : unit.UnitName,
-                    factor,
-                    WarehouseId > 0 ? _FormatQuantity(available) : EmptyValue,
-                    unit.SalePrice);
-            }
-
-            dgvUnits.DataSource = unitsTable;
-            if (!_unitsLoadFailed)
-                _unitsProductId = productId;
-            lblNoUnits.Visible = _units.Count == 0;
-
-            if (dgvUnits.Rows.Count > 0)
-                dgvUnits.CurrentCell = dgvUnits.Rows[0].Cells[colUnitName.Index];
         }
         catch (Exception ex)
         {
+            // الوحدات المعروضة قد تخصّ صنفاً آخر ⇒ لا يُسمح بالاختيار من عرض قديم (RULE-N153).
+            _unitsLoadFailed = true;
             Log.Error(ex, "خطأ أثناء تحميل وحدات المنتج {ProductId}", productId);
             clsDialogs.Error("حدث خطأ في تحميل وحدات المنتج. يرجى المحاولة مرة أخرى.");
         }
@@ -564,8 +700,12 @@ public partial class frmProductSelection : Form
 
         if (WarehouseId > 0 && _GetAvailableForUnit(unit) <= 0)
         {
-            clsDialogs.Warning("لا توجد كمية متاحة من هذه الوحدة في المخزن المحدد.");
-            return;
+            // قرار المالك (2026-11-23): لا حجب صامت — تحقّق «نعم/لا» والافتراضي «لا».
+            var proceed = clsDialogs.Confirm(
+                $"لا توجد كمية متاحة من وحدة «{QuantityBreakdownHelper.UnitDisplayName(unit)}» في المخزن المحدد.{Environment.NewLine}هل تريد المتابعة على أي حال؟",
+                "تأكيد الكمية المتاحة");
+
+            if (!proceed) return;
         }
 
         _CommitProduct(unit);

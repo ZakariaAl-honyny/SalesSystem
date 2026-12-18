@@ -32,3 +32,42 @@
 | 18 | `frmPurchaseInvoicePrint` | `.resx` | `SalesSystem.Desktop/Screens/All Invoices Screens/Purchases/frmPurchaseInvoicePrint.resx` | `SalesSystem.Desktop/Screens/All Invoices Screens/Purchases/frmPurchaseInvoicePrint.resx` |
 
 - **القيد في `CHANGELOG`:** `docs/CHANGELOG.md` — 2026-12-18 — «أرشفة 6 شاشات ميتة بملفاتها (18 ملفاً) قبل إزالتها من المشروع — TASK-057 — أمر المالك 2026-12-18».
+
+## 2026-12-18 — حزمة `deferred-v2-2026-12-18` (تأجيل الجرد الفعلي والتحويل المخزني وشاشة المخزون إلى V2 — قرار المالك)
+
+- **التاريخ:** 2026-12-18
+- **السبب:** قرار المالك 2026-12-18 — **MVP أدنى**: تأجيل ميزة محاضر الجرد الفعلي وسندات التحويل المخزني (تنفيذ Mock فقط — لا خدمات BLL/DB في V1) مع شاشة نظرة عامة المخزون `frmInventory` (Mock فقط) إلى V2 وإخراجها من V1 — أرشفة قبل الإزالة.
+- **الموظف المنفّذ:** `EMP-007` — أمين الأرشيف والتوثيق.
+- **عدد الملفات:** 25 ملفاً (7 شاشات × `.cs` + `.Designer.cs` + `.resx` = 21 · عقدا Desktop = 2 · تنفيذا Mock = 2).
+- **ملاحظة:** نسخ كاملة المحتوى تحت `docs/archive/deferred-v2-2026-12-18/` بمسار يحاكي الأصل تحت `SalesSystem.Desktop/`؛ لم يُحذف أي ملف — إزالة الأصل من المجلد النشط يقوم بها المالك وحده.
+
+| # | العنصر | الملف | مسار الأصل (تحت `SalesSystem/`) | مسار النسخة (تحت `docs/archive/deferred-v2-2026-12-18/`) |
+|---|---|---|---|---|
+| 1 | `frmInventory` | `.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventory.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventory.cs` |
+| 2 | `frmInventory` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventory.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventory.Designer.cs` |
+| 3 | `frmInventory` | `.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventory.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmInventory.resx` |
+| 4 | `frmStocktakingNew` | `.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingNew.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingNew.cs` |
+| 5 | `frmStocktakingNew` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingNew.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingNew.Designer.cs` |
+| 6 | `frmStocktakingNew` | `.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingNew.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingNew.resx` |
+| 7 | `frmWarehouseTransferNew` | `.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferNew.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferNew.cs` |
+| 8 | `frmWarehouseTransferNew` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferNew.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferNew.Designer.cs` |
+| 9 | `frmWarehouseTransferNew` | `.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferNew.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferNew.resx` |
+| 10 | `frmStocktakingPrint` | `.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrint.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrint.cs` |
+| 11 | `frmStocktakingPrint` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrint.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrint.Designer.cs` |
+| 12 | `frmStocktakingPrint` | `.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrint.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrint.resx` |
+| 13 | `frmStocktakingPrintAdjustment` | `.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintAdjustment.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintAdjustment.cs` |
+| 14 | `frmStocktakingPrintAdjustment` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintAdjustment.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintAdjustment.Designer.cs` |
+| 15 | `frmStocktakingPrintAdjustment` | `.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintAdjustment.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintAdjustment.resx` |
+| 16 | `frmStocktakingPrintCard` | `.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintCard.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintCard.cs` |
+| 17 | `frmStocktakingPrintCard` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintCard.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintCard.Designer.cs` |
+| 18 | `frmStocktakingPrintCard` | `.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintCard.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmStocktakingPrintCard.resx` |
+| 19 | `frmWarehouseTransferPrint` | `.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferPrint.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferPrint.cs` |
+| 20 | `frmWarehouseTransferPrint` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferPrint.Designer.cs` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferPrint.Designer.cs` |
+| 21 | `frmWarehouseTransferPrint` | `.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferPrint.resx` | `SalesSystem.Desktop/Screens/Inventory/Forms/frmWarehouseTransferPrint.resx` |
+| 22 | `IStocktakingDesktopService` | `.cs` | `SalesSystem.Desktop/Services/Interfaces/IStocktakingDesktopService.cs` | `SalesSystem.Desktop/Services/Interfaces/IStocktakingDesktopService.cs` |
+| 23 | `IWarehouseTransferDesktopService` | `.cs` | `SalesSystem.Desktop/Services/Interfaces/IWarehouseTransferDesktopService.cs` | `SalesSystem.Desktop/Services/Interfaces/IWarehouseTransferDesktopService.cs` |
+| 24 | `MockStocktakingDesktopService` | `.cs` | `SalesSystem.Desktop/Services/Mock/MockStocktakingDesktopService.cs` | `SalesSystem.Desktop/Services/Mock/MockStocktakingDesktopService.cs` |
+| 25 | `MockWarehouseTransferDesktopService` | `.cs` | `SalesSystem.Desktop/Services/Mock/MockWarehouseTransferDesktopService.cs` | `SalesSystem.Desktop/Services/Mock/MockWarehouseTransferDesktopService.cs` |
+
+- **دليل الحزمة:** `docs/archive/deferred-v2-2026-12-18/README.md`.
+- **القيد في `CHANGELOG`:** `docs/CHANGELOG.md` — 2026-12-18 — «أرشفة 25 ملفاً (7 شاشات + عقدا Desktop + تنفيذا Mock) قبل إزالتها من المشروع — قرار المالك: MVP أدنى — تأجيل الجرد الفعلي والتحويل المخزني وشاشة المخزون إلى V2».

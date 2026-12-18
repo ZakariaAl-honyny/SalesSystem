@@ -15,7 +15,8 @@ namespace SalesSystem.Business.Services;
 
 /// <summary>
 /// Inventory management service using the v4.10+ schema:
-/// InventoryTransactions (immutable, no Status lifecycle) and WarehouseTransfers (Draft/Posted/Cancelled).
+/// InventoryTransactions (immutable, no Status lifecycle).
+/// Warehouse transfers and stocktaking are deferred to V2 and are not part of V1.
 /// </summary>
 public class InventoryService : IInventoryService
 {

@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-18 — أرشفة ميزة الجرد الفعلي والتحويل المخزني وشاشة المخزون قبل الإزالة (تأجيل إلى V2 — قرار المالك)
+
+- **السبب:** قرار المالك 2026-12-18 — **MVP أدنى**: تأجيل محاضر الجرد الفعلي (Stocktaking) وسندات التحويل المخزني (Warehouse Transfer) وشاشة نظرة عامة المخزون `frmInventory` — تنفيذ **Mock فقط** (لا خدمات BLL/DB في V1) — إلى V2 وإخراجها من V1.
+- **القيد:** أرشفة **25 ملفاً** بمساراتها قبل إزالتها من المشروع — قرار المالك 2026-12-18 (MVP أدنى).
+- **مسار الأرشيف:** `docs/archive/deferred-v2-2026-12-18/` — 25 ملفاً بمسار يحاكي الأصل تحت `SalesSystem.Desktop/...` (الأصل باقٍ في مكانه؛ لا حذف من `EMP-007`؛ إزالة الأصل يقوم بها المالك وحده).
+- **الملفات المؤرشفة (7 شاشات × `.cs` + `.Designer.cs` + `.resx` + عقدا Desktop + تنفيذا Mock):**
+  - `frmInventory` — `SalesSystem.Desktop/Screens/Inventory/Forms/` (نظرة عامة المخزون — Mock فقط)
+  - `frmStocktakingNew` — `SalesSystem.Desktop/Screens/Inventory/Forms/`
+  - `frmWarehouseTransferNew` — `SalesSystem.Desktop/Screens/Inventory/Forms/`
+  - `frmStocktakingPrint` — `SalesSystem.Desktop/Screens/Inventory/Forms/`
+  - `frmStocktakingPrintAdjustment` — `SalesSystem.Desktop/Screens/Inventory/Forms/`
+  - `frmStocktakingPrintCard` — `SalesSystem.Desktop/Screens/Inventory/Forms/`
+  - `frmWarehouseTransferPrint` — `SalesSystem.Desktop/Screens/Inventory/Forms/`
+  - `IStocktakingDesktopService` · `IWarehouseTransferDesktopService` — `SalesSystem.Desktop/Services/Interfaces/`
+  - `MockStocktakingDesktopService` · `MockWarehouseTransferDesktopService` — `SalesSystem.Desktop/Services/Mock/`
+- **الفهرس:** `docs/archive/ARCHIVE-INDEX.md` (قسم 2026-12-18 — حزمة `deferred-v2-2026-12-18` · 25 صفاً) · `docs/archive/README.md` §8 · دليل الحزمة `docs/archive/deferred-v2-2026-12-18/README.md`.
+- **ما لم يُنفَّذ:** لم يُحذف أي ملف من `SalesSystem/**` في هذه المرحلة (الإزالة يقوم بها المالك وحده بعد الأرشفة).
+
+---
+
 ## 2026-12-18 — أرشفة 6 شاشات ميتة بملفاتها قبل الإزالة (TASK-057)
 
 - **السبب:** إزالة الكود الميت من الواجهة بأمر المالك 2026-12-18 (بطاقة `TASK-057` — المرحلة أ: الأرشفة المسبقة عبر `EMP-007`).
