@@ -19,49 +19,40 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
     /// <summary>المستند المرحّل فقط (Draft = 1, Posted = 2, Cancelled = 3).</summary>
     private const byte Posted = 2;
 
-    // ─── مجموعات التدفق النقدي ───
-    private const string SalesCollectionGroup = "تحصيلات فواتير البيع";
-    private const string SalesRefundGroup = "مردودات نقدية للعملاء";
-    private const string PurchasePaymentGroup = "مدفوعات فواتير الشراء";
-    private const string ExpenseCashGroup = "مصروفات نقدية";
-
-    // ─── تسميات قائمة الدخل ───
+    // ─── تسميات قائمة الدخل (نفس صفوف FinancialReportService — D-07-1 / F-26) ───
     private const string RevenueCategory = "إيرادات";
-    private const string CogsCategory = "تكلفة المبيعات";
-    private const string ExpenseCategory = "مصروفات";
-    private const string SalesRevenueLine = "مبيعات الفواتير المرحّلة";
-    private const string SalesReturnsLine = "مردودات المبيعات";
+    private const string CostCategory = "تكاليف";
+    private const string ProfitCategory = "أرباح";
+    private const string LossCategory = "خسائر";
+    private const string GrossSalesLine = "إيرادات المبيعات";
+    private const string SalesReturnsLine = "مرتجعات المبيعات";
+    private const string NetRevenueLine = "صافي الإيرادات";
     private const string CogsLine = "تكلفة البضاعة المباعة";
-    private const string OperatingExpensesLine = "المصروفات التشغيلية المرحّلة";
-    private const string RevenueTotalLabel = "إجمالي الإيرادات";
-    private const string ExpenseTotalLabel = "إجمالي المصروفات";
-    private const string NetProfitCategory = "أرباح";
-    private const string NetLossCategory = "خسائر";
+    private const string ExpensesLine = "المصروفات";
     private const string NetProfitLine = "صافي الربح";
     private const string NetLossLine = "صافي الخسارة";
 
+    // ─── تسميات كشوف الحساب (نفس ألفاظ PartyBalanceCalculator — D-07-3 / F-32) ───
+    private const string OpeningBalanceDescription = "رصيد افتتاحي";
+    private const string SalesInvoiceDescription = "فاتورة بيع";
+    private const string PaidWithInvoiceDescription = "مدفوع مع الفاتورة";
+    private const string SalesReturnDescription = "مرتجع بيع";
+    private const string CustomerReceiptDescription = "سند قبض";
+    private const string PurchaseInvoiceDescription = "فاتورة شراء";
+    private const string PurchaseReturnDescription = "مرتجع شراء";
+    private const string SupplierPaymentDescription = "دفعة مورد";
+
     // ─── رسائل عربية ───
     private const string DateRangeError = "تاريخ البداية يجب أن يكون قبل تاريخ النهاية";
-    private const string CashBoxNotFound = "الصندوق غير موجود";
     private const string InvalidCustomer = "معرف العميل غير صالح";
     private const string InvalidSupplier = "معرف المورد غير صالح";
-    private const string CustomerNotFound = "العميل غير موجود";
-    private const string SupplierNotFound = "المورد غير موجود";
     private const string IncomeStatementError = "تعذر تحميل قائمة الدخل. حاول مرة أخرى.";
     private const string CashFlowError = "تعذر تحميل تقرير التدفق النقدي. حاول مرة أخرى.";
     private const string CustomerStatementError = "تعذر تحميل كشف حساب العميل. حاول مرة أخرى.";
     private const string SupplierStatementError = "تعذر تحميل كشف حساب المورد. حاول مرة أخرى.";
 
-    /// <summary>حركة نقدية واحدة: مبلغ داخل أو خارج الصندوق، مع مجموعة العرض والصندوق.</summary>
-    private sealed record CashMovement(
-        DateTime Date,
-        string Group,
-        decimal CashIn,
-        decimal CashOut,
-        int? CashBoxId);
-
     // ═══════════════════════════════════════════════
-    // 1) قائمة الدخل — من مستندات البيع والمرتجعات والمصروفات
+    // 1) قائمة الدخل — الصفوف الستة نفسها كـFinancialReportService (D-07-1 / F-26)
     // ═══════════════════════════════════════════════
     public Task<Result<IReadOnlyList<IncomeStatementDto>>> GetIncomeStatementAsync(
         DateTime from, DateTime to, CancellationToken ct = default)
@@ -71,51 +62,46 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
 
         try
         {
-            // بند الإيراد: صافي مبيعات الفواتير المرحّلة (SubTotal − الخصم)
+            // إيرادات المبيعات = Σ NetTotal للفواتير المرحّلة (NetTotal = SubTotal − DiscountAmount + OtherCharges)
             var sales = MockData.Invoices
                 .Where(i => i.Status == Posted)
                 .Where(i => i.InvoiceDate.Date >= from.Date && i.InvoiceDate.Date <= to.Date)
                 .ToList();
+            var grossSales = Money(sales.Sum(i => i.NetTotal));
 
-            var revenue = Money(sales.Sum(i => i.SubTotal - i.DiscountAmount));
-
+            // مرتجعات المبيعات net = Σ max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)
             var salesReturns = MockReturnsData.SalesReturns
                 .Where(r => r.Status == Posted)
                 .Where(r => r.ReturnDate.Date >= from.Date && r.ReturnDate.Date <= to.Date)
                 .ToList();
+            var salesReturnsNet = Money(salesReturns
+                .Sum(r => Math.Max(0m, MockCashBoxReportDesktopService.SalesReturnNetAmount(r))));
+            var netRevenue = Money(grossSales - salesReturnsNet);
 
-            var salesReturnsAmount = Money(salesReturns.Sum(r => r.TotalAmount));
-            var totalRevenue = Money(revenue - salesReturnsAmount);
+            // COGS = Σ (كمية × UnitCost) لسطور الفواتير المرحّلة − Σ (كمية المرتجع × تكلفة سطر الفاتورة الأصلي)
+            var cogsSales = Money(sales.SelectMany(i => i.Items ?? Array.Empty<SalesInvoiceLineDto>()).Sum(LineCost));
+            var cogsReturns = Money(salesReturns.SelectMany(SalesReturnLineCosts).Sum());
+            var cogs = Money(cogsSales - cogsReturns);
 
-            // ─── تكلفة المبيعات: تكلفة سطور الفواتير المرحّلة ناقص تكلفة البضاعة المرتجعة ───
-            var cogs = Money(
-                sales.SelectMany(i => i.Items).Sum(LineCost) -
-                salesReturns.SelectMany(r => r.Items).Sum(UnitCostOfLine));
-
-            // ─── المصروفات التشغيلية المرحّلة ───
+            // المصروفات المرحّلة
             var expenses = Money(MockExpensesData.Expenses
                 .Where(e => e.Status == Posted)
                 .Where(e => e.ExpenseDate.Date >= from.Date && e.ExpenseDate.Date <= to.Date)
                 .Sum(e => e.Amount));
 
-            var netResult = Money(totalRevenue - cogs - expenses);
+            var netProfit = Money(netRevenue - cogs - expenses);
 
             var rows = new List<IncomeStatementDto>
             {
-                new(RevenueCategory, SalesRevenueLine, revenue)
+                new(RevenueCategory, GrossSalesLine, grossSales),
+                new(RevenueCategory, SalesReturnsLine, -salesReturnsNet),
+                new(RevenueCategory, NetRevenueLine, netRevenue),
+                new(CostCategory, CogsLine, cogs),
+                new(CostCategory, ExpensesLine, expenses),
+                new(netProfit >= 0m ? ProfitCategory : LossCategory,
+                    netProfit >= 0m ? NetProfitLine : NetLossLine,
+                    Math.Abs(netProfit))
             };
-
-            if (salesReturnsAmount != 0m)
-                rows.Add(new IncomeStatementDto(RevenueCategory, SalesReturnsLine, -salesReturnsAmount));
-
-            rows.Add(new IncomeStatementDto(RevenueCategory, RevenueTotalLabel, totalRevenue));
-            rows.Add(new IncomeStatementDto(CogsCategory, CogsLine, cogs));
-            rows.Add(new IncomeStatementDto(ExpenseCategory, OperatingExpensesLine, expenses));
-            rows.Add(new IncomeStatementDto(ExpenseCategory, ExpenseTotalLabel, expenses));
-
-            rows.Add(netResult >= 0m
-                ? new IncomeStatementDto(NetProfitCategory, NetProfitLine, netResult)
-                : new IncomeStatementDto(NetLossCategory, NetLossLine, netResult));
 
             return Task.FromResult(Result<IReadOnlyList<IncomeStatementDto>>.Success(rows));
         }
@@ -126,7 +112,7 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
     }
 
     // ═══════════════════════════════════════════════
-    // 2) التدفق النقدي (حركة الصندوق التشغيلي)
+    // 2) التدفق النقدي — من بيت الحركة النقدية الموحّد في المحاكاة (D-07-2 / F-26)
     // ═══════════════════════════════════════════════
     public Task<Result<CashFlowReportDto>> GetCashFlowReportAsync(
         DateTime from, DateTime to, int? cashBoxId = null, CancellationToken ct = default)
@@ -136,43 +122,18 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
 
         try
         {
-            if (cashBoxId.HasValue && MockData.CashBoxes.All(b => b.Id != cashBoxId.Value))
-                return Task.FromResult(Result<CashFlowReportDto>.Failure(CashBoxNotFound));
-
-            var movements = BuildCashMovements()
-                .Where(m => cashBoxId is null || m.CashBoxId == cashBoxId)
-                .ToList();
-
-            var before = movements.Where(m => m.Date < from.Date).ToList();
-            var period = movements.Where(m => m.Date >= from.Date && m.Date <= to.Date).ToList();
-
-            var openingBalance = Money(before.Sum(m => m.CashIn - m.CashOut));
-            var totalIncome = Money(period.Sum(m => m.CashIn));
-            var totalExpense = Money(period.Sum(m => m.CashOut));
-            var netCashFlow = Money(totalIncome - totalExpense);
-
-            var incomeItems = period
-                .Where(m => m.CashIn != 0m)
-                .GroupBy(m => m.Group)
-                .Select(g => new CashFlowItemDto(g.Key, Money(g.Sum(m => m.CashIn))))
-                .OrderByDescending(i => i.Amount)
-                .ToList();
-
-            var expenseItems = period
-                .Where(m => m.CashOut != 0m)
-                .GroupBy(m => m.Group)
-                .Select(g => new CashFlowItemDto(g.Key, Money(g.Sum(m => m.CashOut))))
-                .OrderByDescending(i => i.Amount)
-                .ToList();
+            // Minor #6: BLL لا يرفض صندوقاً غير موجود — CashMovementCalculator يصفّي بصمت فيعطي ملخصاً أصفاراً
+            // RULE-N169: نفس الدالة التي يستهلكها ملخص الصناديق — رصيد افتتاحي محسوب لا صفر ثابت
+            var summary = MockCashBoxReportDesktopService.Compute(cashBoxId, from, to);
 
             var report = new CashFlowReportDto(
-                OpeningBalance: openingBalance,
-                TotalIncome: totalIncome,
-                TotalExpense: totalExpense,
-                NetCashFlow: netCashFlow,
-                ClosingBalance: Money(openingBalance + netCashFlow),
-                IncomeItems: incomeItems,
-                ExpenseItems: expenseItems);
+                OpeningBalance: summary.OpeningBalance,
+                TotalIncome: summary.TotalIncome,
+                TotalExpense: summary.TotalExpense,
+                NetCashFlow: summary.NetMovement,
+                ClosingBalance: summary.ClosingBalance,
+                IncomeItems: summary.IncomeItems.ToList(),
+                ExpenseItems: summary.ExpenseItems.ToList());
 
             return Task.FromResult(Result<CashFlowReportDto>.Success(report));
         }
@@ -183,68 +144,83 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
     }
 
     // ═══════════════════════════════════════════════
-    // 3) كشف حساب العميل — من مستنداته فقط
+    // 3) كشف حساب العميل — نفس ترتيب PartyBalanceCalculator.BuildCustomerStatement (D-07-3 / F-32)
     // ═══════════════════════════════════════════════
     public Task<Result<IReadOnlyList<AccountStatementDto>>> GetAccountStatementAsync(
         int customerId, DateTime from, DateTime to, CancellationToken ct = default)
     {
-        if (customerId <= 0)
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(InvalidCustomer));
-
+        // Minor #6: ترتيب الرفض كما في FinancialReportService — نطاق التاريخ أولاً ثم المعرّف
         if (from.Date > to.Date)
             return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(DateRangeError));
 
+        if (customerId <= 0)
+            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(InvalidCustomer));
+
         try
         {
-            if (MockData.Customers.All(c => c.Id != customerId))
-                return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(CustomerNotFound));
+            // Minor #6: عميل بلا مستندات (أو معرّف غير موجود) = نجاح بقائمة فارغة كما يفعل BLL (لا «العميل غير موجود»)
+            var fromDate = from.Date;
+            var toDate = to.Date;
 
-            var entries = new List<AccountStatementDto>();
+            var invoices = MockData.Invoices
+                .Where(i => i.CustomerId == customerId && i.Status == Posted)
+                .ToList();
+            var returns = MockReturnsData.SalesReturns
+                .Where(r => r.CustomerId == customerId && r.Status == Posted)
+                .ToList();
+            var receipts = MockCustomerReceiptsData.Receipts
+                .Where(r => r.CustomerId == customerId && r.Status == Posted)
+                .ToList();
 
-            // ─── مدين: فواتير البيع المرحّلة ───
-            foreach (var invoice in MockData.Invoices
-                         .Where(i => i.CustomerId == customerId && i.Status == Posted)
-                         .Where(i => i.InvoiceDate.Date >= from.Date && i.InvoiceDate.Date <= to.Date))
+            // ─── الرصيد الافتتاحي: صافي ما قبل from (مدين − دائن) ───
+            decimal opening = 0m;
+            foreach (var invoice in invoices.Where(i => i.InvoiceDate.Date < fromDate))
+                opening += invoice.NetTotal - invoice.PaidAmount;
+            foreach (var salesReturn in returns.Where(r => r.ReturnDate.Date < fromDate))
+                opening -= MockCashBoxReportDesktopService.SalesReturnNetAmount(salesReturn);
+            foreach (var receipt in receipts.Where(r => r.ReceiptDate.Date < fromDate))
+                opening -= receipt.Amount;
+            opening = Money(opening);
+
+            var rows = new List<StatementRow>();
+            if (opening != 0m)
             {
-                entries.Add(new AccountStatementDto(
-                    invoice.InvoiceDate.Date,
-                    "فاتورة بيع",
-                    invoice.InvoiceNo.ToString(),
-                    Money(invoice.NetTotal),
-                    0m,
-                    0m));
+                rows.Add(new StatementRow(
+                    fromDate, -1, 0, OpeningBalanceDescription, string.Empty,
+                    Debit: opening > 0m ? opening : 0m,
+                    Credit: opening < 0m ? -opening : 0m));
             }
 
-            // ─── دائن: مرتجعات البيع المرحّلة ───
-            foreach (var salesReturn in MockReturnsData.SalesReturns
-                         .Where(r => r.CustomerId == customerId && r.Status == Posted)
-                         .Where(r => r.ReturnDate.Date >= from.Date && r.ReturnDate.Date <= to.Date))
+            bool InRange(DateTime date) => date.Date >= fromDate && date.Date <= toDate;
+
+            // ─── مدين: فاتورة بيع ← دائن: مدفوع مع الفاتورة (إن وُجد) ───
+            foreach (var invoice in invoices.Where(i => InRange(i.InvoiceDate)))
             {
-                entries.Add(new AccountStatementDto(
-                    salesReturn.ReturnDate.Date,
-                    "مرتجع بيع",
-                    salesReturn.ReturnNo.ToString(),
-                    0m,
-                    Money(salesReturn.TotalAmount),
-                    0m));
+                var invoiceRef = invoice.InvoiceNo.ToString();
+                rows.Add(new StatementRow(invoice.InvoiceDate.Date, 0, invoice.Id,
+                    SalesInvoiceDescription, invoiceRef, invoice.NetTotal, 0m));
+                if (invoice.PaidAmount > 0m)
+                    rows.Add(new StatementRow(invoice.InvoiceDate.Date, 1, invoice.Id,
+                        PaidWithInvoiceDescription, invoiceRef, 0m, invoice.PaidAmount));
+            }
+
+            // ─── دائن: مرتجعات البيع المرحّلة net ───
+            foreach (var salesReturn in returns.Where(r => InRange(r.ReturnDate)))
+            {
+                rows.Add(new StatementRow(salesReturn.ReturnDate.Date, 2, salesReturn.Id,
+                    SalesReturnDescription, salesReturn.ReturnNo.ToString(),
+                    0m, MockCashBoxReportDesktopService.SalesReturnNetAmount(salesReturn)));
             }
 
             // ─── دائن: سندات القبض المرحّلة ───
-            foreach (var receipt in MockCustomerReceiptsData.Receipts
-                         .Where(r => r.CustomerId == customerId && r.Status == Posted && r.IsActive)
-                         .Where(r => r.ReceiptDate.Date >= from.Date && r.ReceiptDate.Date <= to.Date))
+            foreach (var receipt in receipts.Where(r => InRange(r.ReceiptDate)))
             {
-                entries.Add(new AccountStatementDto(
-                    receipt.ReceiptDate.Date,
-                    "سند قبض",
-                    receipt.ReceiptNo.ToString(),
-                    0m,
-                    Money(receipt.Amount),
-                    0m));
+                rows.Add(new StatementRow(receipt.ReceiptDate.Date, 3, receipt.Id,
+                    CustomerReceiptDescription, receipt.ReceiptNo.ToString(), 0m, receipt.Amount));
             }
 
             return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Success(
-                ApplyRunningBalance(entries, debitNormal: true)));
+                BuildStatement(rows, debitNormal: true)));
         }
         catch
         {
@@ -253,71 +229,86 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
     }
 
     // ═══════════════════════════════════════════════
-    // 4) كشف حساب المورد — من مستنداته فقط
+    // 4) كشف حساب المورد — نفس ترتيب PartyBalanceCalculator.BuildSupplierStatement (D-07-3 / F-32)
     // ═══════════════════════════════════════════════
     public Task<Result<IReadOnlyList<AccountStatementDto>>> GetSupplierStatementAsync(
         int supplierId, DateTime from, DateTime to, CancellationToken ct = default)
     {
-        if (supplierId <= 0)
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(InvalidSupplier));
-
+        // Minor #6: ترتيب الرفض كما في FinancialReportService — نطاق التاريخ أولاً ثم المعرّف
         if (from.Date > to.Date)
             return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(DateRangeError));
 
+        if (supplierId <= 0)
+            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(InvalidSupplier));
+
         try
         {
-            if (MockSuppliersData.Suppliers.All(s => s.Id != supplierId))
-                return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(SupplierNotFound));
+            // Minor #6: مورد بلا مستندات (أو معرّف غير موجود) = نجاح بقائمة فارغة كما يفعل BLL (لا «المورد غير موجود»)
+            var fromDate = from.Date;
+            var fromDay = DateOnly.FromDateTime(fromDate);
+            var toDay = DateOnly.FromDateTime(to.Date);
 
-            var entries = new List<AccountStatementDto>();
+            var invoices = MockPurchasesData.Purchases
+                .Where(p => p.SupplierId == supplierId && p.Status == Posted)
+                .ToList();
+            var returns = MockReturnsData.PurchaseReturns
+                .Where(r => r.SupplierId == supplierId && r.Status == Posted)
+                .ToList();
+            // SupplierPaymentDto بلا Status ⇒ كل سندات الصرف في بيانات التجربة تُعدّ مرحّلة (فجوة بيانات موثّقة)
+            var payments = MockSupplierPaymentsData.Payments
+                .Where(p => p.SupplierId == supplierId)
+                .ToList();
 
-            // ─── دائن: فواتير الشراء المرحّلة ───
-            foreach (var invoice in MockPurchasesData.Purchases
-                         .Where(p => p.SupplierId == supplierId && p.Status == Posted)
-                         .Where(p => p.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date >= from.Date
-                                  && p.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date <= to.Date))
+            // ─── الرصيد الافتتاحي: صافي ما قبل from (دائن − مدين) ───
+            decimal opening = 0m;
+            foreach (var invoice in invoices.Where(p => p.InvoiceDate < fromDay))
+                opening += invoice.NetTotal - invoice.PaidAmount;
+            foreach (var purchaseReturn in returns.Where(r => r.ReturnDate < fromDay))
+                opening -= MockCashBoxReportDesktopService.PurchaseReturnNetAmount(purchaseReturn);
+            foreach (var payment in payments.Where(p => p.PaymentDate < fromDay))
+                opening -= payment.Amount;
+            opening = Money(opening);
+
+            var rows = new List<StatementRow>();
+            if (opening != 0m)
             {
-                entries.Add(new AccountStatementDto(
-                    invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue),
-                    "فاتورة شراء",
-                    invoice.InvoiceNo.ToString(),
-                    0m,
-                    Money(invoice.NetTotal),
-                    0m));
+                rows.Add(new StatementRow(
+                    fromDate, -1, 0, OpeningBalanceDescription, string.Empty,
+                    Debit: opening < 0m ? -opening : 0m,
+                    Credit: opening > 0m ? opening : 0m));
             }
 
-            // ─── مدين: مرتجعات الشراء المرحّلة ───
-            foreach (var purchaseReturn in MockReturnsData.PurchaseReturns
-                         .Where(r => r.SupplierId == supplierId && r.Status == Posted)
-                         .Where(r => r.ReturnDate.ToDateTime(TimeOnly.MinValue).Date >= from.Date
-                                  && r.ReturnDate.ToDateTime(TimeOnly.MinValue).Date <= to.Date))
+            bool InRange(DateOnly date) => date >= fromDay && date <= toDay;
+
+            // ─── دائن: فاتورة شراء ← مدين: مدفوع مع الفاتورة (إن وُجد) ───
+            foreach (var invoice in invoices.Where(p => InRange(p.InvoiceDate)))
             {
-                entries.Add(new AccountStatementDto(
-                    purchaseReturn.ReturnDate.ToDateTime(TimeOnly.MinValue),
-                    "مرتجع شراء",
-                    purchaseReturn.ReturnNo.ToString(),
-                    Money(purchaseReturn.TotalAmount),
-                    0m,
-                    0m));
+                var date = invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue);
+                var invoiceRef = invoice.InvoiceNo.ToString();
+                rows.Add(new StatementRow(date, 0, invoice.Id,
+                    PurchaseInvoiceDescription, invoiceRef, 0m, invoice.NetTotal));
+                if (invoice.PaidAmount > 0m)
+                    rows.Add(new StatementRow(date, 1, invoice.Id,
+                        PaidWithInvoiceDescription, invoiceRef, invoice.PaidAmount, 0m));
             }
 
-            // ─── مدين: سندات الصرف للمورد ───
-            foreach (var payment in MockSupplierPaymentsData.Payments
-                         .Where(p => p.SupplierId == supplierId)
-                         .Where(p => p.PaymentDate.ToDateTime(TimeOnly.MinValue).Date >= from.Date
-                                  && p.PaymentDate.ToDateTime(TimeOnly.MinValue).Date <= to.Date))
+            // ─── مدين: مرتجعات الشراء المرحّلة net ───
+            foreach (var purchaseReturn in returns.Where(r => InRange(r.ReturnDate)))
             {
-                entries.Add(new AccountStatementDto(
-                    payment.PaymentDate.ToDateTime(TimeOnly.MinValue),
-                    "سند صرف للمورد",
-                    payment.PaymentNo,
-                    Money(payment.Amount),
-                    0m,
-                    0m));
+                rows.Add(new StatementRow(purchaseReturn.ReturnDate.ToDateTime(TimeOnly.MinValue), 2, purchaseReturn.Id,
+                    PurchaseReturnDescription, purchaseReturn.ReturnNo.ToString(),
+                    MockCashBoxReportDesktopService.PurchaseReturnNetAmount(purchaseReturn), 0m));
+            }
+
+            // ─── مدين: دفعات الموردين ───
+            foreach (var payment in payments.Where(p => InRange(p.PaymentDate)))
+            {
+                rows.Add(new StatementRow(payment.PaymentDate.ToDateTime(TimeOnly.MinValue), 3, payment.Id,
+                    SupplierPaymentDescription, payment.PaymentNo, payment.Amount, 0m));
             }
 
             return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Success(
-                ApplyRunningBalance(entries, debitNormal: false)));
+                BuildStatement(rows, debitNormal: false)));
         }
         catch
         {
@@ -326,104 +317,84 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
     }
 
     // ═══════════════════════════════════════════════
-    // بناء الحركات النقدية من مخازن بيانات التجربة
+    // بناء الكشف: ترتيب ثابت داخل اليوم (F-32) — الرصيد الافتتاحي ← الفاتورة ← مدفوع مع الفاتورة ← المرتجع ← السند/الدفعة
     // ═══════════════════════════════════════════════
 
-    private static List<CashMovement> BuildCashMovements()
+    private sealed record StatementRow(
+        DateTime Date,
+        int Rank,
+        int Sequence,
+        string Description,
+        string Reference,
+        decimal Debit,
+        decimal Credit);
+
+    /// <summary>رصيد جارٍ لكل كشف: العميل مدين − دائن · المورد دائن − مدين (طبيعة الحساب من الطرف — نفس PartyBalanceCalculator).</summary>
+    private static List<AccountStatementDto> BuildStatement(List<StatementRow> rows, bool debitNormal)
     {
-        var movements = new List<CashMovement>();
-
-        // ─── 1) تحصيلات فواتير البيع المرحّلة ───
-        foreach (var invoice in MockData.Invoices.Where(i => i.Status == Posted))
-        {
-            if (invoice.PaidAmount <= 0m)
-                continue;
-
-            movements.Add(new CashMovement(
-                Date: invoice.InvoiceDate.Date,
-                Group: SalesCollectionGroup,
-                CashIn: Money(invoice.PaidAmount),
-                CashOut: 0m,
-                CashBoxId: invoice.CashBoxId));
-        }
-
-        // ─── 2) مدفوعات فواتير الشراء المرحّلة ───
-        foreach (var invoice in MockPurchasesData.Purchases.Where(p => p.Status == Posted))
-        {
-            if (invoice.PaidAmount <= 0m)
-                continue;
-
-            movements.Add(new CashMovement(
-                Date: invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date,
-                Group: PurchasePaymentGroup,
-                CashIn: 0m,
-                CashOut: Money(invoice.PaidAmount),
-                CashBoxId: invoice.CashBoxId));
-        }
-
-        // ─── 3) المصروفات المرحّلة ───
-        foreach (var expense in MockExpensesData.Expenses.Where(e => e.Status == Posted))
-        {
-            movements.Add(new CashMovement(
-                Date: expense.ExpenseDate.Date,
-                Group: ExpenseCashGroup,
-                CashIn: 0m,
-                CashOut: Money(expense.Amount),
-                CashBoxId: expense.CashBoxId));
-        }
-
-        // ─── 4) المردودات النقدية لمرتجعات البيع المرحّلة ───
-        foreach (var salesReturn in MockReturnsData.SalesReturns.Where(r => r.Status == Posted))
-        {
-            if (salesReturn.RefundAmount <= 0m)
-                continue;
-
-            movements.Add(new CashMovement(
-                Date: salesReturn.ReturnDate.Date,
-                Group: SalesRefundGroup,
-                CashIn: 0m,
-                CashOut: Money(salesReturn.RefundAmount),
-                CashBoxId: salesReturn.CashBoxId));
-        }
-
-        return movements;
-    }
-
-    /// <summary>رصيد جارٍ لكل كشف: العميل مدين − دائن · المورد دائن − مدين (طبيعة الحساب من الطرف).</summary>
-    private static List<AccountStatementDto> ApplyRunningBalance(
-        List<AccountStatementDto> entries, bool debitNormal)
-    {
-        var ordered = entries
-            .OrderBy(e => e.Date)
-            .ThenByDescending(e => e.Debit > 0m)
+        var ordered = rows
+            .OrderBy(r => r.Date.Date)
+            .ThenBy(r => r.Rank)
+            .ThenBy(r => r.Sequence)
             .ToList();
 
-        decimal running = 0m;
         var result = new List<AccountStatementDto>(ordered.Count);
+        decimal running = 0m;
 
-        foreach (var entry in ordered)
+        foreach (var row in ordered)
         {
-            running += debitNormal ? entry.Debit - entry.Credit : entry.Credit - entry.Debit;
-            result.Add(entry with { Balance = Money(running) });
+            var debit = Money(row.Debit);
+            var credit = Money(row.Credit);
+            running = Money(running + (debitNormal ? debit - credit : credit - debit));
+            result.Add(new AccountStatementDto(row.Date, row.Description, row.Reference, debit, credit, running));
         }
 
         return result;
     }
 
     // ═══════════════════════════════════════════════
-    // تكلفة البضاعة — من تكلفة السطر أو من تكلفة وحدة الصنف
+    // تكلفة البضاعة — من تكلفة السطر أو من تكلفة وحدة الصنف (D-01 / F-17/F-18)
     // ═══════════════════════════════════════════════
 
-    /// <summary>تكلفة سطر بيع = كمية السطر × تكلفة الوحدة (من السطر، وإلا من وحدات الأصناف).</summary>
+    /// <summary>
+    /// تكلفة سطر بيع = كمية السطر × UnitCost (من السطر، وإلا سعر تكلفة وحدة الصنف في بيانات التجربة).
+    /// توثيق (Minor #7): بذور سطور البيع تحمل <c>UnitCost = 0</c> وسقط جدول <c>ProductPrices</c> (TASK-021)
+    /// فلا سعر مرجعي ثانٍ — السقوط إلى <c>ProductUnits.CostPrice</c> هو نفس قيمة D-01 عند الإنشاء الحقيقي.
+    /// </summary>
     private static decimal LineCost(SalesInvoiceLineDto line)
-    {
-        var unitCost = line.UnitCost > 0m ? line.UnitCost : UnitCostOf(line.ProductId, line.ProductUnitId);
-        return Money(unitCost * line.Quantity);
-    }
+        => LineUnitCost(line) * line.Quantity;
 
-    /// <summary>تكلفة سطر مرتجع بيع = الكمية × تكلفة وحدة الصنف في بيانات التجربة.</summary>
-    private static decimal UnitCostOfLine(SalesReturnItemDto line)
-        => Money(UnitCostOf(line.ProductId, line.ProductUnitId) * line.Quantity);
+    private static decimal LineUnitCost(SalesInvoiceLineDto line)
+        => line.UnitCost > 0m ? line.UnitCost : UnitCostOf(line.ProductId, line.ProductUnitId);
+
+    /// <summary>
+    /// تكلفة سطور مرتجع البيع = كمية كل بند × <b>تكلفة وحدة سطر الفاتورة الأصلية</b> (D-07-1):
+    /// الربط بالبند الأصلي من <see cref="MockSalesReturnLineLinks"/>، وإن لم يُطابَق يُستخدم سعر تكلفة وحدة الصنف.
+    /// </summary>
+    private static IEnumerable<decimal> SalesReturnLineCosts(SalesReturnDto salesReturn)
+    {
+        var items = salesReturn.Items ?? Array.Empty<SalesReturnItemDto>();
+        if (items.Count == 0)
+            yield break;
+
+        var invoice = salesReturn.SalesInvoiceId is int invoiceId
+            ? MockData.Invoices.FirstOrDefault(i => i.Id == invoiceId)
+            : null;
+        var lines = invoice?.Items ?? Array.Empty<SalesInvoiceLineDto>();
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            int lineId = lines.Count > 0 ? MockSalesReturnLineLinks.LineIdAt(salesReturn, i, lines) : 0;
+            var originalLine = lineId > 0 ? lines.FirstOrDefault(l => l.Id == lineId) : null;
+
+            var unitCost = originalLine is not null
+                ? LineUnitCost(originalLine)
+                : UnitCostOf(item.ProductId, item.ProductUnitId);
+
+            yield return unitCost * item.Quantity;
+        }
+    }
 
     private static decimal UnitCostOf(int productId, int productUnitId)
     {

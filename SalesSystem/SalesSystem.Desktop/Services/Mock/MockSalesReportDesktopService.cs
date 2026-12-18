@@ -64,7 +64,9 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
                 var totalAmount = g.Sum(l => l.LineTotal);
                 var totalCost = g.Sum(LineCost);
                 var totalProfit = totalAmount - totalCost;
-                var profitMargin = totalAmount > 0m ? Math.Round(totalProfit / totalAmount * 100m, 2) : 0m;
+                var profitMargin = totalAmount > 0m
+                    ? Math.Round(totalProfit / totalAmount * 100m, 2, MidpointRounding.AwayFromZero)
+                    : 0m;
 
                 return new SalesByProductDto(
                     g.Key,
@@ -161,7 +163,9 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
                 var totalSales = g.Sum(l => l.LineTotal);
                 var totalCogs = g.Sum(LineCost);
                 var grossProfit = totalSales - totalCogs;
-                var margin = totalSales > 0m ? Math.Round(grossProfit / totalSales * 100m, 2) : 0m;
+                var margin = totalSales > 0m
+                    ? Math.Round(grossProfit / totalSales * 100m, 2, MidpointRounding.AwayFromZero)
+                    : 0m;
                 var category = CategoryOf(g.Key);
 
                 return new ProductProfitabilityDto(
@@ -201,7 +205,9 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
                 var totalSales = g.Sum(i => i.NetTotal);
                 var totalCost = g.SelectMany(i => i.Items).Sum(LineCost);
                 var grossProfit = totalSales - totalCost;
-                var margin = totalSales > 0m ? Math.Round(grossProfit / totalSales * 100m, 2) : 0m;
+                var margin = totalSales > 0m
+                    ? Math.Round(grossProfit / totalSales * 100m, 2, MidpointRounding.AwayFromZero)
+                    : 0m;
 
                 return new ProfitByCustomerDto(
                     CustomerName(g.Key, g.Select(i => i.CustomerName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
@@ -260,7 +266,12 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
         return (product.CategoryId, string.IsNullOrWhiteSpace(lookupName) ? Uncategorized : lookupName);
     }
 
-    /// <summary>تكلفة سطر البيع = كمية السطر × تكلفة الوحدة من مخزن وحدات الأصناف.</summary>
+    /// <summary>
+    /// تكلفة سطر البيع = كمية السطر × UnitCost (من السطر إن كان &gt; 0).
+    /// توثيق (Minor #7): بذور سطور البيع في المحاكاة تحمل <c>UnitCost = 0</c>، وبعد سقوط جدول
+    /// <c>ProductPrices</c> (TASK-021) لا سعر مرجعي ثانٍ — فتُشتق التكلفة من <c>ProductUnits.CostPrice</c>
+    /// للوحدة المختارة (وإلا الوحدة الأساسية) — نفس القيمة التي يكتبها الإنشاء الحقيقي وفق D-01.
+    /// </summary>
     private static decimal LineCost(SalesInvoiceLineDto line)
     {
         var unitCost = line.UnitCost;

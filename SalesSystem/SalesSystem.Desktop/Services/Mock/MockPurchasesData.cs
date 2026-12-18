@@ -17,12 +17,15 @@ internal static class MockPurchasesData
     {
         return new List<PurchaseInvoiceDto>
         {
-            // فاتورة 1: مسودة — مجموعة هائل سعيد — آجل — لم تُدفع
+            // فاتورة 1: مرحّل — مجموعة هائل سعيد — آجل — لم تُدفع
+            // (Minor #8 — TASK-062: كانت مسودة بينما مرتجع الشراء 2001 مرحّل عليها ويشير إليها،
+            //  وحركات/دفعات المخزون المزروعة (شاي · حليب · PurchaseInvoiceId 5001) تفترض استلامها —
+            //  أصبحت «مرحّل» لتتسق مع المرتجع المرحّل ومخزون البذور معاً)
             CreatePurchase(
                 id: 1, invoiceNo: 5001, supplierId: 1,
                 supplierName: "مجموعة هائل سعيد أنعم وشركاه",
                 whId: 1, whName: "المخزن الرئيسي",
-                date: new DateOnly(2026, 8, 25), payType: 2, status: 1,
+                date: new DateOnly(2026, 8, 25), payType: 2, status: 2,
                 paid: 0m, disc: 0m, other: 0m,
                 notes: "توريد دفعة مواد غذائية أولية للشهر",
                 supplierInvoiceNo: "HSA-INV-9921",

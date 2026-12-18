@@ -67,6 +67,11 @@ public class MockReportDesktopService : IReportDesktopService
     public Task<Result<IReadOnlyList<SalesReportDto>>> GetSalesAsync(
         DateTime? from = null, DateTime? to = null, int? customerId = null, CancellationToken ct = default)
     {
+        // F-14 (Minor #5): نفس رفض DirectReportService — التصفية حسب العميل غير مدعومة في العقد الحقيقي
+        if (customerId.HasValue)
+            return Task.FromResult(Result<IReadOnlyList<SalesReportDto>>.Failure(
+                "تصفية تقرير المبيعات حسب العميل غير مدعومة حالياً"));
+
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
             return Task.FromResult(Result<IReadOnlyList<SalesReportDto>>.Failure(DateRangeError));
 
@@ -76,12 +81,11 @@ public class MockReportDesktopService : IReportDesktopService
                 .Where(i => i.Status == Posted)
                 .Where(i => !from.HasValue || i.InvoiceDate.Date >= from.Value.Date)
                 .Where(i => !to.HasValue || i.InvoiceDate.Date <= to.Value.Date)
-                .Where(i => !customerId.HasValue || i.CustomerId == customerId.Value)
                 .OrderByDescending(i => i.InvoiceDate)
                 .ThenByDescending(i => i.InvoiceNo)
                 .Select(i => new SalesReportDto(
                     InvoiceDate: i.InvoiceDate.Date,
-                    Id: i.InvoiceNo,
+                    Id: i.Id,
                     CustomerName: i.CustomerName,
                     SubTotal: Money(i.SubTotal),
                     DiscountAmount: Money(i.DiscountAmount),
@@ -104,6 +108,11 @@ public class MockReportDesktopService : IReportDesktopService
     public Task<Result<IReadOnlyList<PurchaseReportDto>>> GetPurchasesAsync(
         DateTime? from = null, DateTime? to = null, int? supplierId = null, CancellationToken ct = default)
     {
+        // F-14 (Minor #5): نفس رفض DirectReportService — التصفية حسب المورد غير مدعومة في العقد الحقيقي
+        if (supplierId.HasValue)
+            return Task.FromResult(Result<IReadOnlyList<PurchaseReportDto>>.Failure(
+                "تصفية تقرير المشتريات حسب المورد غير مدعومة حالياً"));
+
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
             return Task.FromResult(Result<IReadOnlyList<PurchaseReportDto>>.Failure(DateRangeError));
 
@@ -111,7 +120,6 @@ public class MockReportDesktopService : IReportDesktopService
         {
             var rows = MockPurchasesData.Purchases
                 .Where(p => p.Status == Posted)
-                .Where(p => !supplierId.HasValue || p.SupplierId == supplierId.Value)
                 .Select(p => new { Purchase = p, Date = p.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date })
                 .Where(x => !from.HasValue || x.Date >= from.Value.Date)
                 .Where(x => !to.HasValue || x.Date <= to.Value.Date)
@@ -119,7 +127,7 @@ public class MockReportDesktopService : IReportDesktopService
                 .ThenByDescending(x => x.Purchase.InvoiceNo)
                 .Select(x => new PurchaseReportDto(
                     InvoiceDate: x.Date,
-                    Id: x.Purchase.InvoiceNo,
+                    Id: x.Purchase.Id,
                     SupplierName: x.Purchase.SupplierName,
                     SubTotal: Money(x.Purchase.SubTotal),
                     DiscountAmount: Money(x.Purchase.DiscountAmount),
@@ -169,24 +177,44 @@ public class MockReportDesktopService : IReportDesktopService
     }
 
     // ═══════════════════════════════════════════════
-    // 4) أرصدة العملاء
+    // 4) أرصدة العملاء — نفس معادلة ReportRepository/PartyBalanceCalculator (D-07 / F-28)
     // ═══════════════════════════════════════════════
     public Task<Result<IReadOnlyList<CustomerBalanceReportDto>>> GetCustomerBalancesAsync(
         int? customerId = null, CancellationToken ct = default)
     {
         try
         {
+            // Σ Posted SalesInvoices (NetTotal − PaidAmount) − Σ Posted SalesReturns net − Σ Posted CustomerReceipts.Amount
+            var postedSales = MockData.Invoices
+                .Where(i => i.Status == Posted)
+                .ToList();
+            var postedReturns = MockReturnsData.SalesReturns
+                .Where(r => r.Status == Posted)
+                .ToList();
+            var postedReceipts = MockCustomerReceiptsData.Receipts
+                .Where(r => r.Status == Posted)
+                .ToList();
+
             var rows = MockData.Customers
                 .Where(c => !customerId.HasValue || c.Id == customerId.Value)
                 .OrderBy(c => c.Name)
-                .Select(c => new CustomerBalanceReportDto(
-                    Id: c.Id,
-                    Name: c.Name,
-                    Phone: c.Phone,
-                    GroupName: null,
-                    CurrentBalance: Money(c.CurrentBalance),
-                    CreditLimit: Money(c.CreditLimit),
-                    BalanceStatus: c.CurrentBalance > 0m ? "مدين" : c.CurrentBalance < 0m ? "دائن" : "متوازن"))
+                .Select(c =>
+                {
+                    var balance = Money(
+                        postedSales.Where(i => i.CustomerId == c.Id).Sum(i => i.NetTotal - i.PaidAmount)
+                        - postedReturns.Where(r => r.CustomerId == c.Id)
+                            .Sum(MockCashBoxReportDesktopService.SalesReturnNetAmount)
+                        - postedReceipts.Where(r => r.CustomerId == c.Id).Sum(r => r.Amount));
+
+                    return new CustomerBalanceReportDto(
+                        Id: c.Id,
+                        Name: c.Name,
+                        Phone: c.Phone,
+                        GroupName: null,
+                        CurrentBalance: balance,
+                        CreditLimit: Money(c.CreditLimit),
+                        BalanceStatus: CustomerBalanceReportDto.ResolveBalanceStatus(balance, c.CreditLimit));
+                })
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<CustomerBalanceReportDto>>.Success(rows));
@@ -198,47 +226,45 @@ public class MockReportDesktopService : IReportDesktopService
     }
 
     // ═══════════════════════════════════════════════
-    // 5) أرصدة الموردين
+    // 5) أرصدة الموردين — نفس معادلة ReportRepository/PartyBalanceCalculator (D-07 / F-28)
     // ═══════════════════════════════════════════════
     public Task<Result<IReadOnlyList<SupplierBalanceReportDto>>> GetSupplierBalancesAsync(
         int? supplierId = null, CancellationToken ct = default)
     {
         try
         {
+            // Σ Posted PurchaseInvoices (NetTotal − PaidAmount) − Σ Posted PurchaseReturns net − Σ Posted SupplierPayments.Amount
             var postedPurchases = MockPurchasesData.Purchases.Where(p => p.Status == Posted).ToList();
             var postedReturns = MockReturnsData.PurchaseReturns.Where(r => r.Status == Posted).ToList();
+            // SupplierPaymentDto بلا Status ⇒ كل سندات الصرف في بيانات التجربة تُعدّ مرحّلة (فجوة بيانات موثّقة)
+            var payments = MockSupplierPaymentsData.Payments;
 
             var rows = MockSuppliersData.Suppliers
                 .Where(s => !supplierId.HasValue || s.Id == supplierId.Value)
                 .OrderBy(s => s.Name)
                 .Select(s =>
                 {
-                    var purchases = Money(postedPurchases.Where(p => p.SupplierId == s.Id).Sum(p => p.NetTotal));
-                    var returns = Money(postedReturns.Where(r => r.SupplierId == s.Id).Sum(r => r.TotalAmount));
-                    var payments = Money(MockSupplierPaymentsData.Payments
+                    var supplierPurchases = postedPurchases.Where(p => p.SupplierId == s.Id).ToList();
+                    var totalPurchases = Money(supplierPurchases.Sum(p => p.NetTotal));
+                    var unpaidPurchases = Money(supplierPurchases.Sum(p => p.NetTotal - p.PaidAmount));
+                    var totalReturns = Money(postedReturns
+                        .Where(r => r.SupplierId == s.Id)
+                        .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount));
+                    var totalPayments = Money(payments
                         .Where(p => p.SupplierId == s.Id)
                         .Sum(p => p.Amount));
-                    var debit = Money(payments + returns);
+                    var debit = Money(totalReturns + totalPayments);
 
-                    // ── الرصيد الحالي: مصدر حقيقة واحد = المستندات ──
-                    // الرصيد = مجموع RemainingAmount لفواتير الشراء **المرحّلة** فقط، وهو نفس
-                    // رقم «المستحق/الرصيد» في تقرير الأعمار (BuildAgingRow) ونفس ما يقيّده دفتر
-                    // الأستاذ على حساب الدائنين 211 ونفس ما تعرضه لوحة التحكم (TotalPayables).
-                    // ولا تُطرح سندات الصرف والمرتجعات مرة ثانية هنا: المدفوع على فاتورة مسجّل
-                    // أصلاً في PaidAmount، وطرح السندات فوقه يجعل نفس المورد يظهر برقمين
-                    // مختلفين في تقريرين (وهو العيب الذي أُصلح). أعمدة الحركة تبقى كما هي
-                    // (إجمالي المشتريات/المرتجعات/المدفوعات/المدين) للعرض فقط.
-                    var currentBalance = Money(postedPurchases
-                        .Where(p => p.SupplierId == s.Id)
-                        .Sum(p => p.RemainingAmount));
+                    // الرصيد الحالي = Σ(NetTotal − PaidAmount) − المرتجعات − المدفوعات (المستندات المرحّلة فقط)
+                    var currentBalance = Money(unpaidPurchases - totalReturns - totalPayments);
 
                     return new SupplierBalanceReportDto(
                         SupplierId: s.Id,
                         SupplierName: s.Name,
                         OpeningBalance: 0m,
-                        TotalPurchases: purchases,
-                        TotalReturns: returns,
-                        TotalPayments: payments,
+                        TotalPurchases: totalPurchases,
+                        TotalReturns: totalReturns,
+                        TotalPayments: totalPayments,
                         TotalDebit: debit,
                         CurrentBalance: currentBalance);
                 })
@@ -259,6 +285,15 @@ public class MockReportDesktopService : IReportDesktopService
         int? productId = null, int? warehouseId = null, DateTime? from = null, DateTime? to = null,
         CancellationToken ct = default)
     {
+        // F-14 (Minor #5): نفس رفض DirectReportService — التصفية حسب المستودع غير مدعومة في العقد الحقيقي
+        if (warehouseId.HasValue)
+            return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Failure(
+                "تصفية تقرير حركة المنتج حسب المستودع غير مدعومة حالياً"));
+
+        // F-15 (Minor #4): نفس رفض ReportService.GetProductMovementsReportAsync — null = كل الأصناف والقيمة <= 0 مرفوضة
+        if (productId.HasValue && productId.Value <= 0)
+            return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Failure("معرف المنتج غير صالح"));
+
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
             return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Failure(DateRangeError));
 
@@ -266,7 +301,6 @@ public class MockReportDesktopService : IReportDesktopService
         {
             var rows = ApplyRunningBalances(BuildMovements())
                 .Where(x => !productId.HasValue || x.Movement.ProductId == productId.Value)
-                .Where(x => !warehouseId.HasValue || x.Movement.WarehouseId == warehouseId.Value)
                 .Where(x => !from.HasValue || x.Movement.Date >= from.Value.Date)
                 .Where(x => !to.HasValue || x.Movement.Date <= to.Value.Date)
                 .OrderBy(x => x.Movement.Date)
@@ -295,8 +329,7 @@ public class MockReportDesktopService : IReportDesktopService
     {
         try
         {
-            var rows = BuildStockRows()
-                .Where(r => ReorderLevelOf(r.ProductId) > 0m && r.Quantity <= ReorderLevelOf(r.ProductId))
+            var rows = BuildLowStockStockRows()
                 .OrderBy(r => r.ProductName)
                 .Select(r =>
                 {
@@ -339,6 +372,10 @@ public class MockReportDesktopService : IReportDesktopService
     // ═══════════════════════════════════════════════
     // 8) المنتجات منتهية الصلاحية
     // ═══════════════════════════════════════════════
+    /// <summary>
+    /// فرق موثَّق (Minor #9 — لا تغيير): المحاكاة تُعيد سطراً لكل <b>دفعة</b> منتهية (QuantityRemaining &gt; 0)،
+    /// بينما BLL يجمع لكل <b>صنف</b> سطراً واحداً بأقدم صلاحية ومجموع رصيد المخازن — نفس شرط F-33 مطبَّق هنا.
+    /// </summary>
     public Task<Result<IReadOnlyList<ExpiredProductDto>>> GetExpiredProductsAsync(
         int thresholdDays = 0, CancellationToken ct = default)
     {
@@ -353,6 +390,8 @@ public class MockReportDesktopService : IReportDesktopService
 
             var rows = MockInventoryData.Batches
                 .Where(b => b.ExpiryDate.HasValue)
+                // F-33: الدفعات المستهلكة (QuantityRemaining = 0) لا تُعدّ منتهية الصلاحية
+                .Where(b => b.QuantityRemaining > 0m)
                 .Where(b => b.ExpiryDate!.Value.ToDateTime(TimeOnly.MinValue).Date <= limit)
                 .OrderBy(b => b.ExpiryDate)
                 .Select(b =>
@@ -584,34 +623,53 @@ public class MockReportDesktopService : IReportDesktopService
 
             if (isCustomers)
             {
+                // S-2 (Major #2 / D-07-4): نفس قاعدة PartyBalanceCalculator.BuildAgingReportAsync —
+                // الفواتير المرحّلة فقط، والائتمانات (مرتجعات net + سندات قبض) توزَّع FIFO من الأقدم.
+                var postedInvoices = MockData.Invoices.Where(i => i.Status == Posted).ToList();
+                var postedReturns = MockReturnsData.SalesReturns.Where(r => r.Status == Posted).ToList();
+                var postedReceipts = MockCustomerReceiptsData.Receipts.Where(r => r.Status == Posted).ToList();
+
                 foreach (var customer in MockData.Customers
                              .Where(c => c.IsActive)
                              .Where(c => !partyId.HasValue || c.Id == partyId.Value))
                 {
-                    var invoices = MockData.Invoices
-                        .Where(i => i.CustomerId == customer.Id && i.Status == Posted)
+                    var openInvoices = postedInvoices
+                        .Where(i => i.CustomerId == customer.Id)
+                        .OrderBy(i => i.InvoiceDate)
+                        .ThenBy(i => i.Id)
+                        .Select(i => (Date: i.InvoiceDate.Date, Open: i.NetTotal - i.PaidAmount))
                         .ToList();
 
-                    rows.Add(BuildAgingRow(
-                        customer.Name,
-                        invoices.Select(i => (Date: i.InvoiceDate.Date, Due: i.RemainingAmount)),
-                        DayNumber(today)));
+                    var credits = postedReturns.Where(r => r.CustomerId == customer.Id)
+                                      .Sum(MockCashBoxReportDesktopService.SalesReturnNetAmount)
+                                  + postedReceipts.Where(r => r.CustomerId == customer.Id).Sum(r => r.Amount);
+
+                    rows.Add(BuildAgingRow(customer.Name, openInvoices, credits, today));
                 }
             }
             else if (isSuppliers)
             {
+                // SupplierPaymentDto بلا Status ⇒ كل سندات الصرف في بيانات التجربة تُعدّ مرحّلة (فجوة بيانات موثّقة)
+                var postedInvoices = MockPurchasesData.Purchases.Where(p => p.Status == Posted).ToList();
+                var postedReturns = MockReturnsData.PurchaseReturns.Where(r => r.Status == Posted).ToList();
+                var payments = MockSupplierPaymentsData.Payments;
+
                 foreach (var supplier in MockSuppliersData.Suppliers
                              .Where(s => s.IsActive)
                              .Where(s => !partyId.HasValue || s.Id == partyId.Value))
                 {
-                    var invoices = MockPurchasesData.Purchases
-                        .Where(p => p.SupplierId == supplier.Id && p.Status == Posted)
-                        .Select(p => (
-                            Date: p.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date,
-                            Due: p.RemainingAmount))
+                    var openInvoices = postedInvoices
+                        .Where(p => p.SupplierId == supplier.Id)
+                        .OrderBy(p => p.InvoiceDate)
+                        .ThenBy(p => p.Id)
+                        .Select(p => (Date: p.InvoiceDate.ToDateTime(TimeOnly.MinValue), Open: p.NetTotal - p.PaidAmount))
                         .ToList();
 
-                    rows.Add(BuildAgingRow(supplier.Name, invoices, DayNumber(today)));
+                    var credits = postedReturns.Where(r => r.SupplierId == supplier.Id)
+                                      .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount)
+                                  + payments.Where(p => p.SupplierId == supplier.Id).Sum(p => p.Amount);
+
+                    rows.Add(BuildAgingRow(supplier.Name, openInvoices, credits, today));
                 }
             }
 
@@ -659,7 +717,11 @@ public class MockReportDesktopService : IReportDesktopService
         decimal QuantityAfter);
 
     /// <summary>
-    /// الأرصدة لكل صنف/مخزن: من دفعات المخزون عند وجودها، وإلا من رصيد الصنف الحالي في المخزن الرئيسي.
+    /// الأرصدة لكل صنف/مخزن: من دفعات المخزون عند وجودها (كمية = مجموع المتبقي وتكلفة = متوسط مرجّح)،
+    /// وإلا من رصيد الصنف الحالي في المخزن الرئيسي بتكلفة وحدة الصنف الأساسية (<c>CostPrice</c>) —
+    /// نفس F-07 في BLL بعد سقوط جدول <c>ProductPrices</c> (TASK-021) فلا سعر مرجعي ثانٍ يُقرأ.
+    /// ملاحظة (Minor #7 — توثيق فقط): بذور سطور الفواتير تحمل <c>UnitCost = 0</c>؛ تقارير التكلفة
+    /// تقرأ <c>UnitCost</c> إن كان &gt; 0 وإلا تسقط إلى <c>ProductUnits.CostPrice</c> للوحدة.
     /// </summary>
     private static List<StockRow> BuildStockRows()
     {
@@ -803,46 +865,96 @@ public class MockReportDesktopService : IReportDesktopService
         return result;
     }
 
+    /// <summary>
+    /// صف تقادم واحد — نظير PartyBalanceCalculator.BuildAgingReportAsync (S-2 / Major #2 — D-07-4):
+    /// الائتمانات (سندات/مرتجعات/دفعات) توزَّع FIFO على الفواتير المرحّلة من الأقدم (InvoiceDate ثم Id)،
+    /// وشريحة أقدم رصيد قائم بعد التوزيع تحدد عمره، وفائض الائتمان السالب يُسجَّل في «حالي»،
+    /// ومجموع الشرائح الخمس = الرصيد الموحّد = <c>TotalBalance</c> = <c>TotalDue</c>.
+    /// </summary>
     private static AgingReportDto BuildAgingRow(
-        string name, IEnumerable<(DateTime Date, decimal Due)> invoices, int todayNumber)
+        string name,
+        List<(DateTime Date, decimal Open)> openInvoicesOldestFirst,
+        decimal creditsTotal,
+        DateTime today)
     {
-        var items = invoices.ToList();
-
-        // القاعدة الموحّدة: الشرائح تُبنى على المتبقي الموجب فقط (Due > 0)، و«المستحق»
-        // = مجموع الشرائح الخمس **كما تُعرض** (بعد التقريب نفسه) — فيتساوى العمود مع مجموع أعمدته دائماً.
-        // و«الرصيد الحالي» = صافي كل المتبقي (مدين ودائن) لأنه رصيد الطرف لا مجموع أعماره.
-        decimal current = 0m, days1To30 = 0m, days31To60 = 0m, days61To90 = 0m, days90Plus = 0m;
-
-        foreach (var invoice in items.Where(i => i.Due > 0m))
-        {
-            var ageDays = todayNumber - DayNumber(invoice.Date);
-
-            if (ageDays <= 0) current += invoice.Due;
-            else if (ageDays <= 30) days1To30 += invoice.Due;
-            else if (ageDays <= 60) days31To60 += invoice.Due;
-            else if (ageDays <= 90) days61To90 += invoice.Due;
-            else days90Plus += invoice.Due;
-        }
-
-        current = Money(current);
-        days1To30 = Money(days1To30);
-        days31To60 = Money(days31To60);
-        days61To90 = Money(days61To90);
-        days90Plus = Money(days90Plus);
-
-        var totalDue = Money(current + days1To30 + days31To60 + days61To90 + days90Plus);
-        var totalBalance = Money(items.Sum(i => i.Due));
+        var (buckets, _) = ComputeAgingBuckets(openInvoicesOldestFirst, creditsTotal, today);
+        var totalBalance = Money(buckets.Sum());
 
         return new AgingReportDto(
             name,
             totalBalance,
-            current,
-            days1To30,
-            days31To60,
-            days61To90,
-            days90Plus,
-            totalDue);
+            buckets[0],
+            buckets[1],
+            buckets[2],
+            buckets[3],
+            buckets[4],
+            totalBalance);
     }
+
+    /// <summary>
+    /// قاعدة التقادم الموحّدة — نظير PartyBalanceCalculator.ComputeAgingBuckets (RULE-N169/N172):
+    /// توزيع FIFO للائتمانات على الفواتير من الأقدم أولاً، ثم تجميع المتبقي في الشرائح عبر
+    /// <see cref="AgingBucketIndex"/>، وإعادة فهرس أقدم رصيد قائم (يستهلكه AgingBucket إن وُجد).
+    /// </summary>
+    private static (decimal[] Buckets, int? OldestBucketIndex) ComputeAgingBuckets(
+        List<(DateTime Date, decimal Open)> openInvoicesOldestFirst,
+        decimal creditsTotal,
+        DateTime today)
+    {
+        var buckets = new decimal[5];
+        var remainingCredits = creditsTotal > 0m ? creditsTotal : 0m;
+        int? oldestBucketIndex = null;
+
+        foreach (var invoice in openInvoicesOldestFirst)
+        {
+            if (invoice.Open <= 0m)
+                continue;
+
+            var applied = Math.Min(invoice.Open, remainingCredits);
+            if (applied > 0m)
+                remainingCredits -= applied;
+
+            var due = Money(invoice.Open - applied);
+            if (due <= 0m)
+                continue;
+
+            var bucketIndex = AgingBucketIndex((today - invoice.Date.Date).Days);
+            oldestBucketIndex ??= bucketIndex;
+            buckets[bucketIndex] += due;
+        }
+
+        // تجاوز السندات/المرتجعات/الدفعات لرصيد الفواتير (دفع زائد) ⇒ الفارق السالب في «حالي»
+        // حتى يبقى مجموع الشرائح مساوياً للرصيد الحقيقي الموحّد.
+        if (remainingCredits > 0m)
+            buckets[0] -= Money(remainingCredits);
+
+        for (var i = 0; i < buckets.Length; i++)
+            buckets[i] = Money(buckets[i]);
+
+        return (buckets, oldestBucketIndex);
+    }
+
+    /// <summary>فهرس شريحة التقادم: 0=حالي · 1=1-30 · 2=31-60 · 3=61-90 · 4=أكثر من 90 — نفس حدود PartyBalanceCalculator.AgingBucketIndex.</summary>
+    private static int AgingBucketIndex(int ageDays) => ageDays switch
+    {
+        <= 0 => 0,
+        <= 30 => 1,
+        <= 60 => 2,
+        <= 90 => 3,
+        _ => 4
+    };
+
+    /// <summary>
+    /// صفوف المخزون المنخفض (الرصيد ≤ حد الطلب والحد > 0) — بيت واحد يستهلكه تقرير المخزون المنخفض
+    /// وعدّاد لوحة التحكم (<see cref="MockDashboardDesktopService"/>) فلا تتباعد نسختان (RULE-N169/N172).
+    /// </summary>
+    private static List<StockRow> BuildLowStockStockRows()
+        => BuildStockRows()
+            .Where(r => ReorderLevelOf(r.ProductId) > 0m && r.Quantity <= ReorderLevelOf(r.ProductId))
+            .ToList();
+
+    /// <summary>عدد أصناف المخزون المنخفض — نفس صفوف تقرير المخزون المنخفض (يستهلكه لوحة التحكم).</summary>
+    internal static int CountLowStockItems() => BuildLowStockStockRows().Count;
 
     // ═══════════════════════════════════════════════
     // مخازن البيانات المساعدة — الأصناف والوحدات والمستخدمون
@@ -882,13 +994,17 @@ public class MockReportDesktopService : IReportDesktopService
     private static decimal BaseUnitCostOf(int productId)
         => MockData.ProductUnits.FirstOrDefault(u => u.ProductId == productId && u.IsBaseUnit)?.CostPrice ?? 0m;
 
+    /// <summary>
+    /// وحدة التفكيك الهرمي للنقص (RULE-N208): أكبر وحدة مشتقة (Factor &gt; 1) — نفس ترتيب
+    /// ReportRepository.GetLowStockReportAsync (<c>OrderByDescending(u =&gt; u.Factor)</c>) — والباقي بالوحدة الأساسية.
+    /// </summary>
     private static (string Retail, string Wholesale, decimal Factor) UnitsOf(int productId)
     {
         var units = MockData.ProductUnits.Where(u => u.ProductId == productId).ToList();
         var baseUnit = units.FirstOrDefault(u => u.IsBaseUnit) ?? units.FirstOrDefault();
         var wholesale = units
             .Where(u => !u.IsBaseUnit && u.ConversionFactor > 1m)
-            .OrderBy(u => u.ConversionFactor)
+            .OrderByDescending(u => u.ConversionFactor)
             .FirstOrDefault();
 
         return (baseUnit?.UnitName ?? DefaultUnitName,
@@ -905,8 +1021,6 @@ public class MockReportDesktopService : IReportDesktopService
     }
 
     private static string PostedLabel(int status) => status == Posted ? "مرحل" : status == 1 ? "مسودة" : "ملغي";
-
-    private static int DayNumber(DateTime date) => DateOnly.FromDateTime(date).DayNumber;
 
     private static decimal Money(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 }

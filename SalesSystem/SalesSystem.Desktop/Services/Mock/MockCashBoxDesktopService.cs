@@ -8,9 +8,22 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// محاكاة خدمة الصناديق النقدية — تعيد بيانات من MockData.
+/// <para>
+/// أسماء المنفّذ تُختم هنا كما تختمها القاعدة الحقيقية في
+/// <c>SalesDbContext.StampAuditUserNames</c>: <c>CreatedByUserName</c> عند الإضافة،
+/// و<c>UpdatedByUserName</c> عند التعديل — من جلبة الواجهة عبر
+/// <see cref="SalesSystem.Common.ICurrentUserProvider"/> (نفس مصدر الـBLL/EF).
+/// </para>
 /// </summary>
 public class MockCashBoxDesktopService : ICashBoxDesktopService
 {
+    private readonly SalesSystem.Common.ICurrentUserProvider _currentUser;
+
+    public MockCashBoxDesktopService(SalesSystem.Common.ICurrentUserProvider currentUser)
+    {
+        _currentUser = currentUser;
+    }
+
     public Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(CancellationToken ct = default)
     {
         IEnumerable<CashBoxDto> query = MockData.CashBoxes;
@@ -33,6 +46,11 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
 
     public Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest r, CancellationToken ct = default)
     {
+        // تكافؤ الرفض (RULE-N167 — F-30): نفس شرط ونص CashBoxService.CreateAsync حرفياً
+        if (r.OpeningBalance > 0m)
+            return Task.FromResult(Result<CashBoxDto>.Failure(
+                "لا يمكن إنشاء صندوق برصيد افتتاحي — آلية استلام الرصيد غير متوفرة حالياً"));
+
         if (string.IsNullOrWhiteSpace(r.Name))
             return Task.FromResult(Result<CashBoxDto>.Failure("اسم الصندوق مطلوب"));
 
@@ -45,7 +63,8 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
             Id: nextId,
             Name: r.Name,
             Description: r.Description,
-            IsActive: true
+            IsActive: true,
+            CreatedByUserName: _currentUser.UserName
         );
         MockData.CashBoxes.Add(box);
         return Task.FromResult(Result<CashBoxDto>.Success(box));
@@ -66,7 +85,9 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
         var updated = existing with
         {
             Name = r.Name,
-            Description = r.Description
+            Description = r.Description,
+            // CreatedByUserName يبقى كما هو (لا يُعاد كتابته أبداً في التعديل)
+            UpdatedByUserName = _currentUser.UserName
         };
 
         var index = MockData.CashBoxes.IndexOf(existing);

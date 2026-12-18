@@ -5,93 +5,96 @@ using SalesSystem.DTO.Common;
 namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
-/// محاكاة خدمة لوحة المعلومات — تُشتق أرقامها من بيانات <c>MockData</c>
-/// و<c>MockPurchasesData</c> و<c>MockInventoryData</c> الحقيقية للتجربة،
-/// وتهبط إلى قيم ثابتة غير صفرية لأي مؤشر بلا بيانات (RULE-N68).
+/// محاكاة خدمة لوحة المعلومات — تُشتق أرقامها من مستندات بيانات التجربة <b>المرحّلة فقط</b> (F-29 / D-07):
+/// <c>MockData.Invoices</c> · <c>MockPurchasesData.Purchases</c> · <c>MockReturnsData</c> ·
+/// <c>MockCustomerReceiptsData</c> · <c>MockSupplierPaymentsData</c>، والمخزون المنخفض من نفس صفوف
+/// تقرير المخزون المنخفض (<see cref="MockReportDesktopService.CountLowStockItems"/>).
+/// لا قيم مفبركة ولا أرقام احتياطية ثابتة: عند فشل التحميل تُعاد رسالة عربية عبر <see cref="Result{T}.Failure"/>.
 /// لا تلمس قاعدة البيانات ولا ترمي استثناءً أبداً.
 /// </summary>
 public class MockDashboardDesktopService : IDashboardDesktopService
 {
+    /// <summary>المستند المرحّل فقط (Draft = 1, Posted = 2, Cancelled = 3).</summary>
+    private const byte Posted = 2;
+
+    private const string DashboardError = "حدث خطأ أثناء إنشاء ملخص لوحة التحكم";
+
     public Task<Result<DashboardSummaryDto>> GetSummaryAsync(CancellationToken ct = default)
     {
         try
         {
             var today = DateTime.Today;
             var monthStart = new DateTime(today.Year, today.Month, 1);
+            var todayDateOnly = DateOnly.FromDateTime(today);
+            var monthStartDateOnly = DateOnly.FromDateTime(monthStart);
 
             // ═══════════════════════════════════════════════
-            // فواتير البيع — تُستثنى الملغاة (Status = 3)
+            // المبيعات — المستندات المرحّلة فقط (F-29: كانت Status != 3 فتشمل المسودات)
             // ═══════════════════════════════════════════════
-            var sales = MockData.Invoices.Where(i => i.Status != 3).ToList();
+            var postedSales = MockData.Invoices
+                .Where(i => i.Status == Posted)
+                .ToList();
 
-            var salesToday = sales.Where(i => i.InvoiceDate.Date == today).ToList();
-            decimal totalSalesToday = salesToday.Sum(i => i.NetTotal);
-            int numberOfSalesToday = salesToday.Count;
+            var salesToday = postedSales
+                .Where(i => i.InvoiceDate.Date == today)
+                .ToList();
 
-            decimal totalSalesMonth = sales
+            var totalSalesToday = Money(salesToday.Sum(i => i.NetTotal));
+            var numberOfSalesToday = salesToday.Count;
+            var totalSalesMonth = Money(postedSales
                 .Where(i => i.InvoiceDate.Date >= monthStart && i.InvoiceDate.Date <= today)
-                .Sum(i => i.NetTotal);
-
-            // احتياط: بيانات التجربة قد لا تقع في اليوم/الشهر الحالي — نعرض أقرب تاريخ متاح
-            if (numberOfSalesToday == 0 && sales.Count > 0)
-            {
-                var latestSalesDate = sales.Max(i => i.InvoiceDate.Date);
-                numberOfSalesToday = sales.Count(i => i.InvoiceDate.Date == latestSalesDate);
-            }
-
-            if (totalSalesToday == 0m && sales.Count > 0)
-                totalSalesToday = sales.OrderByDescending(i => i.InvoiceDate).First().NetTotal;
-
-            if (totalSalesMonth == 0m && sales.Count > 0)
-                totalSalesMonth = sales.Sum(i => i.NetTotal);
+                .Sum(i => i.NetTotal));
 
             // ═══════════════════════════════════════════════
-            // فواتير المشتريات — تُستثنى الملغاة
+            // المشتريات — المستندات المرحّلة فقط
             // ═══════════════════════════════════════════════
-            var purchases = MockPurchasesData.Purchases.Where(p => p.Status != 3).ToList();
+            var postedPurchases = MockPurchasesData.Purchases
+                .Where(p => p.Status == Posted)
+                .ToList();
 
-            decimal totalPurchasesToday = purchases
-                .Where(p => p.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date == today)
-                .Sum(p => p.NetTotal);
+            var totalPurchasesToday = Money(postedPurchases
+                .Where(p => p.InvoiceDate == todayDateOnly)
+                .Sum(p => p.NetTotal));
 
-            decimal totalPurchasesMonth = purchases
-                .Where(p => p.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date >= monthStart)
-                .Sum(p => p.NetTotal);
-
-            // تواريخ المشتريات في بيانات التجربة ثابتة — نضمن ألا تبدو البطاقة صفراً
-            if (totalPurchasesToday == 0m && purchases.Count > 0)
-                totalPurchasesToday = purchases.OrderByDescending(p => p.InvoiceDate).First().NetTotal;
-
-            if (totalPurchasesMonth == 0m && purchases.Count > 0)
-                totalPurchasesMonth = purchases.Sum(p => p.NetTotal);
+            var totalPurchasesMonth = Money(postedPurchases
+                .Where(p => p.InvoiceDate >= monthStartDateOnly && p.InvoiceDate <= todayDateOnly)
+                .Sum(p => p.NetTotal));
 
             // ═══════════════════════════════════════════════
-            // المخزون المنخفض
+            // المخزون المنخفض — نفس صفوف تقرير المخزون المنخفض (لا رقم ثابت 3)
             // ═══════════════════════════════════════════════
-            int lowStock = MockData.Products.Count(p => p.IsLowStock || p.IsOutOfStock);
-
-            if (lowStock == 0)
-                lowStock = MockInventoryData.Batches.Count(b => b.QuantityRemaining <= 10m);
-
-            if (lowStock == 0)
-                lowStock = 3;   // قيمة ثابتة: اللوحة لا تبدو معطّلة في وضع التجربة
+            var lowStock = MockReportDesktopService.CountLowStockItems();
 
             // ═══════════════════════════════════════════════
-            // الأرصدة والعدادات
+            // الذمم — نفس معادلة تقريري أرصدة العملاء والموردين وPartyBalanceCalculator (D-07)
             // ═══════════════════════════════════════════════
-            // ذمم العملاء/الموردين = مجموع متبقي المستندات **المرحّلة** فقط (Status = 2) — نفس
-            // قاعدة «أرصدة العملاء/الموردين» و«أعمار الديون» ودفتر الأستاذ (113/211)،
-            // وإلا عرضت اللوحة رقماً ثانياً لنفس الطرف. المسودة/الملغاة ليست استحقاقاً.
-            decimal totalReceivables = MockData.Invoices
-                .Where(i => i.Status == 2)
-                .Sum(i => i.RemainingAmount);
-            decimal totalPayables = MockPurchasesData.Purchases
-                .Where(p => p.Status == 2)
-                .Sum(p => p.RemainingAmount);
+            var postedSalesReturns = MockReturnsData.SalesReturns
+                .Where(r => r.Status == Posted)
+                .ToList();
+            var postedReceipts = MockCustomerReceiptsData.Receipts
+                .Where(r => r.Status == Posted)
+                .ToList();
 
-            int activeCustomers = MockData.Customers.Count(c => c.IsActive);
-            int activeSuppliers = MockSuppliersData.Suppliers.Count(s => s.IsActive);
-            int totalProducts = MockData.Products.Count(p => p.IsActive);
+            var totalReceivables = Money(
+                postedSales.Sum(i => i.NetTotal - i.PaidAmount)
+                - postedSalesReturns.Sum(MockCashBoxReportDesktopService.SalesReturnNetAmount)
+                - postedReceipts.Sum(r => r.Amount));
+
+            var postedPurchaseReturns = MockReturnsData.PurchaseReturns
+                .Where(r => r.Status == Posted)
+                .ToList();
+            // SupplierPaymentDto بلا Status ⇒ كل سندات الصرف في بيانات التجربة تُعدّ مرحّلة (فجوة بيانات موثّقة)
+            var totalPayables = Money(
+                postedPurchases.Sum(p => p.NetTotal - p.PaidAmount)
+                - postedPurchaseReturns.Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount)
+                - MockSupplierPaymentsData.Payments.Sum(p => p.Amount));
+
+            // ═══════════════════════════════════════════════
+            // الأعداد
+            // ═══════════════════════════════════════════════
+            var activeCustomers = MockData.Customers.Count(c => c.IsActive);
+            var activeSuppliers = MockSuppliersData.Suppliers.Count(s => s.IsActive);
+            var totalProducts = MockData.Products.Count(p => p.IsActive);
 
             var summary = new DashboardSummaryDto(
                 TotalSalesToday: totalSalesToday,
@@ -108,23 +111,12 @@ public class MockDashboardDesktopService : IDashboardDesktopService
 
             return Task.FromResult(Result<DashboardSummaryDto>.Success(summary));
         }
-        catch
+        catch (Exception)
         {
-            // وضع التجربة لا ينكسر: أرقام احتياطية مستقرة
-            var fallback = new DashboardSummaryDto(
-                TotalSalesToday: 237500m,
-                NumberOfSalesToday: 2,
-                TotalPurchasesToday: 52500m,
-                LowStockItemsCount: 3,
-                ActiveCustomersCount: 6,
-                ActiveSuppliersCount: 4,
-                TotalProductsCount: 10,
-                TotalReceivables: 12500m,
-                TotalPayables: 52500m,
-                TotalSalesMonth: 795050m,
-                TotalPurchasesMonth: 227700m);
-
-            return Task.FromResult(Result<DashboardSummaryDto>.Success(fallback));
+            // F-29: لا قيم احتياطية مفبركة — فشل عربي صريح
+            return Task.FromResult(Result<DashboardSummaryDto>.Failure(DashboardError));
         }
     }
+
+    private static decimal Money(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 }

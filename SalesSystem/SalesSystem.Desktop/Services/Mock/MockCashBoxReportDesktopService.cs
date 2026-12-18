@@ -6,10 +6,21 @@ using SalesSystem.DTO.Responses;
 namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
-/// محاكاة تقارير الصناديق النقدية — تُشتق الأرقام من مخازن بيانات التجربة فقط:
-/// <c>MockData.CashBoxes</c> (الصناديق وأسماؤها)، <c>MockCustomerReceiptsData.Receipts</c>
-/// (سندات القبض المرحّلة = الإيرادات) و<c>MockExpensesData.Expenses</c>
-/// (المصروفات المرحّلة = النفقات) — نفس منطق خدمة التقارير في طبقة الأعمال.
+/// محاكاة تقارير الصناديق النقدية — وهي أيضاً <b>بيت حركة النقد الموحّد في المحاكاة (D-07-2 — F-26/F-27)</b>:
+/// نظير <c>CashMovementCalculator</c> في طبقة الأعمال، يستهلكه تقرير التدفق النقدي
+/// (<see cref="MockFinancialReportDesktopService"/>) وملخص الصناديق (هنا) معاً — مصدر واحد لا نسختان (RULE-N169/N172).
+/// <para>
+/// داخل الصندوق: فواتير بيع مرحّلة بها <c>PaidAmount &gt; 0</c> و<c>CashBoxId != null</c> (تشمل المختلط) ·
+/// سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (الفاتورة الأصلية <b>مرحّلة</b> وغير آجلة ولها صندوق).
+/// </para>
+/// <para>
+/// خارج الصندوق: فواتير شراء مرحّلة بها <c>PaidAmount &gt; 0</c> و<c>CashBoxId != null</c> · المصروفات المرحّلة ·
+/// مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية <b>مرحّلة</b> وغير آجلة ولها صندوق) = <c>max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)</c>.
+/// </para>
+/// <para>
+/// <b>فجوة بيانات مسجّلة:</b> <c>SupplierPaymentDto</c> بلا <c>Status</c> وبلا <c>CashBoxId</c>، فلا يمكن ترشيح دفعات الموردين
+/// بـ«مرحّل» ولا إسنادها لصندوق؛ وشرط BLL (<c>Status == Posted &amp;&amp; CashBoxId != null</c>) يقتضي استبعادها حتى يُضاف الحقلان للعقد.
+/// </para>
 /// لا تلمس قاعدة البيانات ولا أي اتصال شبكي ولا ترمي استثناءً.
 /// </summary>
 public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
@@ -17,56 +28,245 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
     /// <summary>المستند المرحّل فقط (Draft = 1, Posted = 2, Cancelled = 3).</summary>
     private const byte Posted = 2;
 
+    /// <summary>طريقة دفع آجلة (PaymentType.Credit = 2) — الفاتورة الآجلة لا تُحرّك نقداً.</summary>
+    private const byte CreditPaymentType = 2;
+
+    private const string SummaryError = "حدث خطأ أثناء إنشاء ملخص الصناديق النقدية";
+
+    // ─── مجموعات العرض (نفس ألفاظ CashMovementCalculator — D-07-2) ───
+    internal const string ReceiptsGroup = "إيرادات سندات القبض";
+    internal const string SalesCollectionsGroup = "مبيعات نقدية";
+    internal const string PurchaseReturnRefundGroup = "استرداد مرتجع شراء";
+    internal const string SupplierPaymentsGroup = "مدفوعات للموردين";
+    internal const string PurchasePaymentsGroup = "مشتريات نقدية";
+    internal const string ExpensesGroup = "مصروفات";
+    internal const string SalesReturnRefundsGroup = "مردودات مرتجع البيع";
+
+    private static readonly string[] IncomeGroupOrder =
+    {
+        ReceiptsGroup, SalesCollectionsGroup, PurchaseReturnRefundGroup
+    };
+
+    private static readonly string[] ExpenseGroupOrder =
+    {
+        SupplierPaymentsGroup, PurchasePaymentsGroup, ExpensesGroup, SalesReturnRefundsGroup
+    };
+
+    /// <summary>ملخص الحركة النقدية الموحّد — نفس حقول <c>CashMovementSummary</c> في بيت طبقة الأعمال.</summary>
+    internal sealed record CashMovementTotals(
+        decimal OpeningBalance,
+        decimal TotalIncome,
+        decimal TotalExpense,
+        decimal NetMovement,
+        decimal ClosingBalance,
+        IReadOnlyList<CashFlowItemDto> IncomeItems,
+        IReadOnlyList<CashFlowItemDto> ExpenseItems);
+
+    private sealed record CashMovement(DateTime Date, string Group, decimal CashIn, decimal CashOut);
+
     // ═══════════════════════════════════════════════
     // ملخص الصناديق النقدية حتى تاريخ محدد
     // ═══════════════════════════════════════════════
     public Task<Result<IReadOnlyList<CashBoxSummaryDto>>> GetCashBoxSummaryAsync(
         DateTime? asOfDate = null, CancellationToken ct = default)
     {
-        var effectiveDate = (asOfDate ?? DateTime.Today).Date;
+        try
+        {
+            var effectiveDate = (asOfDate ?? DateTime.Today).Date;
 
-        var cashBoxes = MockData.CashBoxes;
-        if (cashBoxes.Count == 0)
-            return Task.FromResult(Result<IReadOnlyList<CashBoxSummaryDto>>.Success(
-                new List<CashBoxSummaryDto>()));
+            var cashBoxes = MockData.CashBoxes;
+            if (cashBoxes.Count == 0)
+                return Task.FromResult(Result<IReadOnlyList<CashBoxSummaryDto>>.Success(
+                    new List<CashBoxSummaryDto>()));
 
-        var boxIds = cashBoxes.Select(b => b.Id).ToList();
+            // D-07-2 (F-03/F-27): ملخص كل صندوق من نفس مصدر حركة النقد الموحّد — يشمل المبيعات النقدية والمختلط
+            var list = cashBoxes
+                .Select(box =>
+                {
+                    var summary = Compute(box.Id, from: null, to: effectiveDate);
+                    return new CashBoxSummaryDto(
+                        box.Id,
+                        CashBoxName(box.Id, box.Name),
+                        summary.TotalIncome,
+                        summary.TotalExpense,
+                        summary.ClosingBalance);
+                })
+                .OrderByDescending(d => d.NetBalance)
+                .ToList();
 
-        // الإيرادات: سندات قبض العملاء المرحّلة حتى التاريخ المحدد
-        var incomeByBox = MockCustomerReceiptsData.Receipts
-            .Where(r => r.Status == Posted)
-            .Where(r => r.IsActive)
-            .Where(r => r.ReceiptDate.Date <= effectiveDate)
-            .Where(r => boxIds.Contains(r.CashBoxId))
-            .GroupBy(r => r.CashBoxId)
-            .ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
+            return Task.FromResult(Result<IReadOnlyList<CashBoxSummaryDto>>.Success(list));
+        }
+        catch (Exception)
+        {
+            return Task.FromResult(Result<IReadOnlyList<CashBoxSummaryDto>>.Failure(SummaryError));
+        }
+    }
 
-        // النفقات: المصروفات المرحّلة حتى التاريخ المحدد
-        var expenseByBox = MockExpensesData.Expenses
-            .Where(e => e.Status == Posted)
-            .Where(e => e.ExpenseDate.Date <= effectiveDate)
-            .Where(e => boxIds.Contains(e.CashBoxId))
-            .GroupBy(e => e.CashBoxId)
-            .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
+    // ═══════════════════════════════════════════════
+    // بيت الحركة النقدية الموحّد — يستهلكه التدفق النقدي وملخص الصناديق
+    // ═══════════════════════════════════════════════
 
-        var list = cashBoxes
-            .Select(box =>
+    /// <summary>
+    /// D-07-2 (F-02/F-03/F-26/F-27): يحسب الرصيد الافتتاحي (صافي الحركات قبل <paramref name="from"/> — لا صفر ثابت)
+    /// وحركة الفترة [from, to] والرصيد الختامي للصندوق المحدد أو لكل الصناديق عند <paramref name="cashBoxId = null"/>.
+    /// </summary>
+    internal static CashMovementTotals Compute(int? cashBoxId, DateTime? from, DateTime? to)
+    {
+        var fromDate = from?.Date;
+        var toDate = to?.Date;
+        var movements = BuildMovements(cashBoxId, toDate);
+
+        var incomeByGroup = IncomeGroupOrder.ToDictionary(g => g, _ => 0m);
+        var expenseByGroup = ExpenseGroupOrder.ToDictionary(g => g, _ => 0m);
+        decimal opening = 0m, totalIncome = 0m, totalExpense = 0m;
+
+        foreach (var movement in movements)
+        {
+            if (fromDate.HasValue && movement.Date < fromDate.Value)
             {
-                var totalIncome = Money(incomeByBox.GetValueOrDefault(box.Id, 0m));
-                var totalExpense = Money(expenseByBox.GetValueOrDefault(box.Id, 0m));
+                opening += movement.CashIn - movement.CashOut;
+                continue;
+            }
 
-                return new CashBoxSummaryDto(
-                    box.Id,
-                    CashBoxName(box.Id, box.Name),
-                    totalIncome,
-                    totalExpense,
-                    Money(totalIncome - totalExpense));
-            })
-            .OrderByDescending(d => d.NetBalance)
+            totalIncome += movement.CashIn;
+            totalExpense += movement.CashOut;
+
+            if (movement.CashIn != 0m)
+                incomeByGroup[movement.Group] += movement.CashIn;
+            if (movement.CashOut != 0m)
+                expenseByGroup[movement.Group] += movement.CashOut;
+        }
+
+        var openingBalance = Money(opening);
+        var totalIncomeRounded = Money(totalIncome);
+        var totalExpenseRounded = Money(totalExpense);
+        var netMovement = Money(totalIncomeRounded - totalExpenseRounded);
+        var closingBalance = Money(openingBalance + netMovement);
+
+        var incomeItems = IncomeGroupOrder
+            .Where(g => incomeByGroup[g] != 0m)
+            .Select(g => new CashFlowItemDto(g, Money(incomeByGroup[g])))
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<CashBoxSummaryDto>>.Success(list));
+        var expenseItems = ExpenseGroupOrder
+            .Where(g => expenseByGroup[g] != 0m)
+            .Select(g => new CashFlowItemDto(g, Money(expenseByGroup[g])))
+            .ToList();
+
+        return new CashMovementTotals(
+            OpeningBalance: openingBalance,
+            TotalIncome: totalIncomeRounded,
+            TotalExpense: totalExpenseRounded,
+            NetMovement: netMovement,
+            ClosingBalance: closingBalance,
+            IncomeItems: incomeItems,
+            ExpenseItems: expenseItems);
     }
+
+    private static List<CashMovement> BuildMovements(int? cashBoxId, DateTime? toDate)
+    {
+        var movements = new List<CashMovement>();
+
+        // ─── 1) داخل: فواتير بيع مرحّلة فيها PaidAmount > 0 ولها صندوق (تشمل المختلط) ───
+        foreach (var invoice in MockData.Invoices
+                     .Where(i => i.Status == Posted && i.PaidAmount > 0m && i.CashBoxId != null)
+                     .Where(i => !cashBoxId.HasValue || i.CashBoxId == cashBoxId.Value)
+                     .Where(i => !toDate.HasValue || i.InvoiceDate.Date <= toDate.Value))
+        {
+            movements.Add(new CashMovement(
+                invoice.InvoiceDate.Date, SalesCollectionsGroup, Money(invoice.PaidAmount), 0m));
+        }
+
+        // ─── 2) داخل: سندات قبض العملاء المرحّلة ───
+        foreach (var receipt in MockCustomerReceiptsData.Receipts
+                     .Where(r => r.Status == Posted)
+                     .Where(r => !cashBoxId.HasValue || r.CashBoxId == cashBoxId.Value)
+                     .Where(r => !toDate.HasValue || r.ReceiptDate.Date <= toDate.Value))
+        {
+            movements.Add(new CashMovement(
+                receipt.ReceiptDate.Date, ReceiptsGroup, Money(receipt.Amount), 0m));
+        }
+
+        // ─── 3) داخل: استرداد مرتجع شراء نقدي (الفاتورة الأصلية غير آجلة ولها صندوق) ───
+        foreach (var purchaseReturn in MockReturnsData.PurchaseReturns
+                     .Where(r => r.Status == Posted)
+                     .Where(r => !toDate.HasValue || r.ReturnDate.ToDateTime(TimeOnly.MinValue).Date <= toDate.Value))
+        {
+            var original = purchaseReturn.PurchaseInvoiceId is int purchaseInvoiceId
+                ? MockPurchasesData.Purchases.FirstOrDefault(p => p.Id == purchaseInvoiceId)
+                : null;
+
+            // S-2 (Major #1): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة وغير آجلة وعلى صندوق مطابق
+            if (original is null
+                || original.Status != Posted
+                || original.PaymentType == CreditPaymentType
+                || original.CashBoxId is null)
+                continue;
+            if (cashBoxId.HasValue && original.CashBoxId != cashBoxId.Value)
+                continue;
+
+            var refund = Math.Max(0m, PurchaseReturnNetAmount(purchaseReturn));
+            movements.Add(new CashMovement(
+                purchaseReturn.ReturnDate.ToDateTime(TimeOnly.MinValue), PurchaseReturnRefundGroup, refund, 0m));
+        }
+
+        // ─── 4) خارج: فواتير شراء مرحّلة فيها PaidAmount > 0 ولها صندوق ───
+        foreach (var invoice in MockPurchasesData.Purchases
+                     .Where(p => p.Status == Posted && p.PaidAmount > 0m && p.CashBoxId != null)
+                     .Where(p => !cashBoxId.HasValue || p.CashBoxId == cashBoxId.Value)
+                     .Where(p => !toDate.HasValue || p.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date <= toDate.Value))
+        {
+            movements.Add(new CashMovement(
+                invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue), PurchasePaymentsGroup, 0m, Money(invoice.PaidAmount)));
+        }
+
+        // ─── 5) خارج: المصروفات المرحّلة ───
+        foreach (var expense in MockExpensesData.Expenses
+                     .Where(e => e.Status == Posted)
+                     .Where(e => !cashBoxId.HasValue || e.CashBoxId == cashBoxId.Value)
+                     .Where(e => !toDate.HasValue || e.ExpenseDate.Date <= toDate.Value))
+        {
+            movements.Add(new CashMovement(expense.ExpenseDate.Date, ExpensesGroup, 0m, Money(expense.Amount)));
+        }
+
+        // ─── 6) خارج: مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية غير آجلة ولها صندوق) ───
+        foreach (var salesReturn in MockReturnsData.SalesReturns
+                     .Where(r => r.Status == Posted)
+                     .Where(r => !toDate.HasValue || r.ReturnDate.Date <= toDate.Value))
+        {
+            var original = salesReturn.SalesInvoiceId is int salesInvoiceId
+                ? MockData.Invoices.FirstOrDefault(i => i.Id == salesInvoiceId)
+                : null;
+
+            // S-2 (Major #1): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة وغير آجلة وعلى صندوق مطابق
+            if (original is null
+                || original.Status != Posted
+                || original.PaymentType == CreditPaymentType
+                || original.CashBoxId is null)
+                continue;
+            if (cashBoxId.HasValue && original.CashBoxId != cashBoxId.Value)
+                continue;
+
+            var refund = Math.Max(0m, SalesReturnNetAmount(salesReturn));
+            movements.Add(new CashMovement(
+                salesReturn.ReturnDate.Date, SalesReturnRefundsGroup, 0m, refund));
+        }
+
+        // ملاحظة: دفعات الموردين غير مُدرجة — SupplierPaymentDto بلا Status وبلا CashBoxId (فجوة بيانات موثّقة أعلى الصنف).
+        return movements;
+    }
+
+    // ═══════════════════════════════════════════════
+    // صيغ صافي المرتجع — نظير PartyBalanceCalculator في طبقة الأعمال (D-07)
+    // ═══════════════════════════════════════════════
+
+    /// <summary>صافي مرتجع البيع = <c>TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount</c> مقرَّباً منزلتين.</summary>
+    internal static decimal SalesReturnNetAmount(SalesReturnDto salesReturn)
+        => Money(salesReturn.TotalAmount - salesReturn.ReturnedDiscountAmount + salesReturn.ReturnedChargeAmount);
+
+    /// <summary>صافي مرتجع الشراء = <c>TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount</c> مقرَّباً منزلتين.</summary>
+    internal static decimal PurchaseReturnNetAmount(PurchaseReturnDto purchaseReturn)
+        => Money(purchaseReturn.TotalAmount - purchaseReturn.ReturnedDiscountAmount + purchaseReturn.ReturnedChargeAmount);
 
     // ═══════════════════════════════════════════════
     // مخازن البيانات المساعدة
