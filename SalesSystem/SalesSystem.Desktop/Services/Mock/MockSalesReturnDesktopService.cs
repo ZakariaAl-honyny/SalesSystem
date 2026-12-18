@@ -27,7 +27,12 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
     // رسائل الرفض العربية — نص واحد لكل قاعدة (RULE-N169)
     // ═══════════════════════════════════════════════
     private const string ZeroQuantityMessage = "الكمية يجب أن تكون أكبر من صفر";
-    private const string ReturnExceedsSoldMessage = "كمية الإرجاع أكبر من الكمية المباعة";
+    private const string MissingInvoiceMessage = "فاتورة المبيعات الأصلية مطلوبة";
+    private const string EmptyItemsMessage = "يجب إضافة أصناف للمرتجع";
+    private const string InvoiceNotFoundMessage = "الفاتورة الأصلية غير موجودة";
+    private const string LineRequiredMessage = "بند الفاتورة الأصلية مطلوب";
+    private const string LineNotInInvoiceMessage = "المنتج غير موجود في الفاتورة الأصلية";
+    private const string CustomerRequiredMessage = "العميل مطلوب.";
 
     /// <summary>نص واحد مشترك لأي رفض بسبب نقص المخزون (بيت الأثر الواحد — RULE-N169).</summary>
     private const string InsufficientStockMessage = MockStockLedger.ShortageMessage;
@@ -76,9 +81,12 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
         try
         {
             // ── تكافؤ المحاكاة: كل رفض طبقة الأعمال قبل أي كتابة (RULE-N167) ──
-            string? validationError = ValidateReturn(r);
-            if (validationError is not null)
-                return Task.FromResult(Result<SalesReturnDto>.Failure(validationError));
+            string? validationError = ValidateReturn(r, out SalesInvoiceDto? invoice, out int customerId);
+            if (validationError is not null || invoice is null)
+                return Task.FromResult(Result<SalesReturnDto>.Failure(validationError ?? InvoiceNotFoundMessage));
+
+            var invoiceLines = invoice.Items ?? Array.Empty<SalesInvoiceLineDto>();
+            var requestLines = r.Items!;
 
             var nextId = MockReturnsData.SalesReturns.Count == 0
                 ? 1
@@ -88,42 +96,52 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
                 ? 1001
                 : MockReturnsData.SalesReturns.Max(x => x.ReturnNo) + 1;
 
-            var customerName = r.CustomerId.HasValue
-                ? MockData.Customers.FirstOrDefault(c => c.Id == r.CustomerId.Value)?.Name ?? "عميل نقدي"
-                : "عميل نقدي";
+            var customerName = MockData.Customers.FirstOrDefault(c => c.Id == customerId)?.Name ?? "عميل نقدي";
 
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == r.WarehouseId);
 
-            var items = (r.Items ?? new List<ReturnItemRequest>()).Select((line, idx) =>
+            // F-10-4 — مبلغ كل بند من **سطر الفاتورة الأصلية** لا من سعر/خصم أرسله العميل:
+            // Amount = round((originalLine.LineTotal ÷ originalLine.Quantity) × Quantity, 2, AwayFromZero)
+            var items = requestLines.Select((line, idx) =>
             {
-                var productName = MockData.Products.FirstOrDefault(p => p.Id == line.ProductId)?.Name ?? "منتج غير معروف";
-                decimal lineTotal = (line.Quantity * line.UnitPrice) - line.DiscountAmount;
+                var originalLine = invoiceLines.First(l => l.Id == line.SalesInvoiceLineId);
+                var productName = MockData.Products.FirstOrDefault(p => p.Id == originalLine.ProductId)?.Name ?? "منتج غير معروف";
+
+                decimal amount = MockInvoiceMath.Money(
+                    (originalLine.LineTotal / originalLine.Quantity) * line.Quantity);
+                decimal unitPrice = line.Quantity > 0m
+                    ? MockInvoiceMath.Money(amount / line.Quantity)
+                    : 0m;
+
                 return new SalesReturnItemDto(
                     Id: idx + 1,
-                    ProductId: line.ProductId,
-                    ProductUnitId: line.ProductUnitId,
+                    ProductId: originalLine.ProductId,
+                    ProductUnitId: originalLine.ProductUnitId,
                     ProductName: productName,
                     Quantity: line.Quantity,
-                    UnitPrice: line.UnitPrice,
-                    DiscountAmount: line.DiscountAmount,
-                    LineTotal: lineTotal,
+                    UnitPrice: unitPrice,
+                    DiscountAmount: 0m,
+                    LineTotal: amount,
                     Mode: line.Mode);
             }).ToList();
 
-            decimal subTotal = items.Sum(i => i.LineTotal);
+            // ربط بنود المرتجع ببنود الفاتورة الأصلية — تجميع الكميات التراكمي بالـ SalesInvoiceLineId (لا بالصنف)
+            MockSalesReturnLineLinks.Set(nextId, requestLines.Select(l => l.SalesInvoiceLineId).ToList());
+
+            decimal totalAmount = MockInvoiceMath.Money(items.Sum(i => i.LineTotal));
 
             var salesReturn = new SalesReturnDto(
                 Id: nextId,
                 ReturnNo: nextReturnNo,
                 WarehouseId: r.WarehouseId,
                 WarehouseName: warehouse?.Name ?? "مخزن غير معروف",
-                CustomerId: r.CustomerId ?? 0,
+                CustomerId: customerId,
                 CustomerName: customerName,
-                SalesInvoiceId: r.SalesInvoiceId,
+                SalesInvoiceId: invoice.Id,
                 ReturnDate: r.ReturnDate ?? DateTime.Today,
-                SubTotal: subTotal,
+                SubTotal: totalAmount,
                 DiscountAmount: 0m,
-                TotalAmount: subTotal,
+                TotalAmount: totalAmount,
                 ReturnedDiscountAmount: 0m,
                 ReturnedChargeAmount: 0m,
                 Notes: r.Notes,
@@ -169,7 +187,31 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
                 reference: existing.ReturnNo.ToString(CultureInfo.InvariantCulture),
                 date: existing.ReturnDate);
 
-            MockReturnsData.SalesReturns[index] = existing with { Status = 2, RefundAmount = existing.TotalAmount };
+            // F-10-3 — المبالغ المتناسبة مع الفاتورة الأصلية (نفس حساب SalesReturnService.PostAsync)،
+            // ثم الاسترداد بالمعادلة المعتمدة: max(0, round(TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount, 2)).
+            decimal returnedDiscount = existing.ReturnedDiscountAmount;
+            decimal returnedCharge = existing.ReturnedChargeAmount;
+            if (existing.SalesInvoiceId is int sourceInvoiceId)
+            {
+                var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == sourceInvoiceId);
+                if (invoice is not null && invoice.SubTotal > 0m)
+                {
+                    decimal ratio = existing.TotalAmount / invoice.SubTotal;
+                    returnedDiscount = MockInvoiceMath.Money(invoice.DiscountAmount * ratio);
+                    returnedCharge = MockInvoiceMath.Money(invoice.OtherCharges * ratio);
+                }
+            }
+
+            decimal refundAmount = Math.Max(0m, MockInvoiceMath.Money(
+                existing.TotalAmount - returnedDiscount + returnedCharge));
+
+            MockReturnsData.SalesReturns[index] = existing with
+            {
+                Status = 2,
+                ReturnedDiscountAmount = returnedDiscount,
+                ReturnedChargeAmount = returnedCharge,
+                RefundAmount = refundAmount
+            };
             return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
@@ -225,46 +267,84 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
     // التحقق — رفض واحد يسبق الكتابة (RULE-N167)
     // ═══════════════════════════════════════════════
     /// <summary>
-    /// كمية الإرجاع يجب أن تكون &gt; صفر، وألا تتجاوز الكمية المباعة في الفاتورة المرجعية
-    /// ناقص ما سبق إرجاعه منها (المرتجعات غير الملغاة فقط). يعيد نص الرفض أو <c>null</c>.
+    /// نفس رفض SalesReturnService.CreateAsync (F-10-1/2/4): مرجع الفاتورة الأصلية إلزامي · أصناف غير فارغة ·
+    /// كل بند يشير لبند أصلي صحيح · كمية &gt; صفر · المجموع التراكمي للمرتجعات غير الملغاة لنفس **السطر**
+    /// (بالـ SalesInvoiceLineId لا بالصنف) لا يتجاوز الكمية المباعة. يعيد نص الرفض أو <c>null</c>،
+    /// ويُخرج الفاتورة الأصلية والعميل المشتق منها (إن وصل CustomerId فارغاً/صفراً — #7).
     /// </summary>
-    private static string? ValidateReturn(CreateSalesReturnRequest r)
+    private static string? ValidateReturn(
+        CreateSalesReturnRequest r, out SalesInvoiceDto? invoice, out int customerId)
     {
-        var items = r.Items ?? new List<ReturnItemRequest>();
+        invoice = null;
+        customerId = 0;
 
-        if (items.Any(line => line.Quantity <= 0m))
-            return ZeroQuantityMessage;
+        if (r.SalesInvoiceId is not int invoiceId || invoiceId <= 0)
+            return MissingInvoiceMessage;
 
-        // مرتجع غير مرتبط بفاتورة بيع: لا كمية مباعة مرجعية لمقارنتها
-        if (r.SalesInvoiceId is null)
-            return null;
+        if (r.Items is null || r.Items.Count == 0)
+            return EmptyItemsMessage;
 
-        var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == r.SalesInvoiceId.Value);
+        invoice = MockData.Invoices.FirstOrDefault(i => i.Id == invoiceId);
         if (invoice is null)
-            return null;
+            return InvoiceNotFoundMessage;
 
-        var soldByProduct = ((IEnumerable<SalesInvoiceLineDto>?)invoice.Items ?? Array.Empty<SalesInvoiceLineDto>())
-            .GroupBy(i => i.ProductId)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+        // العميل يُشتق من الفاتورة الأصلية إن وصل null/0 (الخدمة: customerId <= 0 ⇒ invoice.CustomerId)
+        customerId = r.CustomerId.GetValueOrDefault();
+        if (customerId <= 0) customerId = invoice.CustomerId;
+        if (customerId <= 0)
+            return CustomerRequiredMessage;
 
-        var alreadyReturnedByProduct = MockReturnsData.SalesReturns
-            .Where(x => x.SalesInvoiceId == r.SalesInvoiceId && x.Status != 3)
-            .SelectMany(x => (IEnumerable<SalesReturnItemDto>?)x.Items ?? Array.Empty<SalesReturnItemDto>())
-            .GroupBy(i => i.ProductId)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+        IReadOnlyList<SalesInvoiceLineDto> invoiceLines = invoice.Items ?? Array.Empty<SalesInvoiceLineDto>();
 
-        foreach (var group in items.GroupBy(line => line.ProductId))
+        // المجموع التراكمي للمرتجعات غير الملغاة لنفس سطر الفاتورة (F-10-2)
+        var alreadyReturned = GetReturnedQuantitiesPerLine(invoice, invoiceLines);
+        var requestedPerLine = new Dictionary<int, decimal>();
+
+        foreach (var item in r.Items)
         {
-            if (!soldByProduct.TryGetValue(group.Key, out var sold))
-                return ReturnExceedsSoldMessage; // صنف لم يُبع في الفاتورة المرجعية
+            if (item.SalesInvoiceLineId <= 0)
+                return LineRequiredMessage;
 
-            decimal alreadyReturned = alreadyReturnedByProduct.TryGetValue(group.Key, out var qty) ? qty : 0m;
+            if (item.Quantity <= 0m)
+                return ZeroQuantityMessage;
 
-            if (group.Sum(line => line.Quantity) > sold - alreadyReturned)
-                return ReturnExceedsSoldMessage;
+            var originalLine = invoiceLines.FirstOrDefault(l => l.Id == item.SalesInvoiceLineId);
+            if (originalLine is null)
+                return LineNotInInvoiceMessage;
+
+            decimal newTotal = requestedPerLine.GetValueOrDefault(item.SalesInvoiceLineId) + item.Quantity;
+            if (alreadyReturned.GetValueOrDefault(item.SalesInvoiceLineId) + newTotal > originalLine.Quantity + 0.0001m)
+                return $"الكمية المرتجعة للمنتج أكبر من الكمية المباعة ({originalLine.Quantity})";
+
+            requestedPerLine[item.SalesInvoiceLineId] = newTotal;
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// مجموع الكميات المرتجعة (غير الملغاة) لكل بند فاتورة أصلية — بالـ SalesInvoiceLineId (F-10-2).
+    /// الربط يُقرأ من MockSalesReturnLineLinks للمرتجعات المنشأة في المحاكاة، أو يُستنتج للبيانات الأولية.
+    /// </summary>
+    private static Dictionary<int, decimal> GetReturnedQuantitiesPerLine(
+        SalesInvoiceDto invoice, IReadOnlyList<SalesInvoiceLineDto> invoiceLines)
+    {
+        var totals = new Dictionary<int, decimal>();
+
+        foreach (var salesReturn in MockReturnsData.SalesReturns
+                     .Where(x => x.SalesInvoiceId == invoice.Id && x.Status != 3))
+        {
+            var items = salesReturn.Items ?? Array.Empty<SalesReturnItemDto>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                int lineId = MockSalesReturnLineLinks.LineIdAt(salesReturn, i, invoiceLines);
+                if (lineId <= 0) continue;
+
+                totals[lineId] = totals.GetValueOrDefault(lineId) + items[i].Quantity;
+            }
+        }
+
+        return totals;
     }
 
     /// <summary>مجاميع كميات هذا المرتجع لكل صنف — تُستهلك في الترحيل والإلغاء.</summary>

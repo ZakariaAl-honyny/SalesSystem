@@ -34,7 +34,7 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
     private const string EmptyLinesMessage = "لا يمكن حفظ الفاتورة بدون أصناف";
     private const string ZeroQuantityMessage = "الكمية يجب أن تكون أكبر من صفر";
     private const string ZeroPriceMessage = "السعر يجب أن يكون أكبر من صفر";
-    private const string PaidExceedsTotalMessage = "المبلغ المدفوع أكبر من إجمالي الفاتورة";
+    // رسائل الخصم/الإجمالي/الدفع المشتركة في البيت الواحد MockInvoiceMath (Minor #9)
 
     /// <summary>نص واحد مشترك لأي رفض بسبب نقص المخزون (بيت الأثر الواحد — RULE-N169).</summary>
     private const string InsufficientStockMessage = MockStockLedger.ShortageMessage;
@@ -101,8 +101,10 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             var items = BuildItems(r.Items);
 
             decimal subTotal = items.Sum(i => i.LineTotal);
-            decimal netTotal = ComputeNetTotal(r);
-            decimal remaining = netTotal - r.PaidAmount;
+            MockInvoiceMath.TryResolveHeaderAdjustments(subTotal, r.DiscountType, r.DiscountRate,
+                r.DiscountAmount, r.OtherCharges, MockInvoiceMath.PurchaseNegativeChargesMessage,
+                out decimal effectiveDiscount, out decimal netTotal, out _);
+            decimal remaining = MockInvoiceMath.Money(netTotal - r.PaidAmount);
 
             var invoice = new PurchaseInvoiceDto(
                 Id: nextId, InvoiceNo: nextInvoiceNo,
@@ -111,8 +113,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 WarehouseName: warehouse?.Name ?? "مخزن غير معروف",
                 InvoiceDate: DateOnly.FromDateTime(r.InvoiceDate ?? DateTime.Today),
                 PaymentType: (byte)r.PaymentType,
-                SubTotal: subTotal, DiscountAmount: r.DiscountAmount,
-                DiscountType: (byte)(r.DiscountType ?? 0), DiscountRate: r.DiscountRate,
+                SubTotal: subTotal, DiscountAmount: effectiveDiscount,
+                DiscountType: (byte)(r.DiscountType ?? DiscountType.Amount),
+                DiscountRate: r.DiscountType == DiscountType.Percentage ? r.DiscountRate : null,
                 OtherCharges: r.OtherCharges,
                 NetTotal: netTotal, PaidAmount: r.PaidAmount, RemainingAmount: remaining,
                 Notes: r.Notes, SupplierInvoiceNo: null,
@@ -156,8 +159,10 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             var items = BuildItems(r.Items);
 
             decimal subTotal = items.Sum(i => i.LineTotal);
-            decimal netTotal = ComputeNetTotal(r);
-            decimal remaining = netTotal - r.PaidAmount;
+            MockInvoiceMath.TryResolveHeaderAdjustments(subTotal, r.DiscountType, r.DiscountRate,
+                r.DiscountAmount, r.OtherCharges, MockInvoiceMath.PurchaseNegativeChargesMessage,
+                out decimal effectiveDiscount, out decimal netTotal, out _);
+            decimal remaining = MockInvoiceMath.Money(netTotal - r.PaidAmount);
 
             var updated = existing with
             {
@@ -168,8 +173,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 InvoiceDate = r.InvoiceDate.HasValue ? DateOnly.FromDateTime(r.InvoiceDate.Value) : existing.InvoiceDate,
                 PaymentType = (byte)r.PaymentType,
                 SubTotal = subTotal,
-                DiscountAmount = r.DiscountAmount,
-                DiscountType = (byte)(r.DiscountType ?? 0),
+                DiscountAmount = effectiveDiscount,
+                DiscountType = (byte)(r.DiscountType ?? DiscountType.Amount),
+                DiscountRate = r.DiscountType == DiscountType.Percentage ? r.DiscountRate : null,
                 OtherCharges = r.OtherCharges,
                 NetTotal = netTotal,
                 PaidAmount = r.PaidAmount,
@@ -297,10 +303,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
         return lines.Select((line, idx) =>
         {
             var productName = MockData.Products.FirstOrDefault(p => p.Id == line.ProductId)?.Name ?? "منتج غير معروف";
-            decimal lineDiscount = line.DiscountType == DiscountType.Percentage && line.DiscountRate.HasValue
-                ? line.Quantity * line.UnitPrice * line.DiscountRate.Value / 100m
-                : line.DiscountRate ?? 0m;
-            decimal lineTotal = (line.Quantity * line.UnitPrice) - lineDiscount;
+            // خصم السطر وإجماليه — البيت الواحد MockInvoiceMath (نفس PurchaseInvoiceLine.RecalculateLineTotal)
+            MockInvoiceMath.ValidateLineDiscount(line.Quantity, line.UnitPrice, line.DiscountType, line.DiscountRate,
+                out decimal lineDiscount, out decimal lineTotal);
             return new PurchaseInvoiceLineDto(
                 Id: idx + 1, ProductId: line.ProductId, ProductName: productName,
                 ProductUnitId: line.ProductUnitId, ProductUnitName: null,
@@ -339,15 +344,8 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
         return batches;
     }
 
-    /// <summary>NetTotal = SubTotal − InvoiceDiscount + OtherCharges (AGENTS §2.2).</summary>
-    private static decimal ComputeNetTotal(CreatePurchaseInvoiceRequest r)
-    {
-        decimal subTotal = BuildItems(r.Items).Sum(i => i.LineTotal);
-        return subTotal - r.DiscountAmount + r.OtherCharges;
-    }
-
     /// <summary>
-    /// رفض واحد يسبق الكتابة (RULE-N167): أصناف · كمية · سعر التكلفة · مدفوع.
+    /// رفض واحد يسبق الكتابة (RULE-N167): أصناف · كمية · سعر التكلفة · خصم · مدفوع.
     /// يعيد نص الرفض العربي أو <c>null</c> عند الصلاحية. الشراء لا يُرفض لعدم كفاية المخزون.
     /// </summary>
     private static string? ValidateInvoice(CreatePurchaseInvoiceRequest r)
@@ -361,8 +359,28 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
         if (r.Items.Any(line => line.UnitPrice <= 0m))
             return ZeroPriceMessage;
 
-        if (r.PaidAmount > ComputeNetTotal(r))
-            return PaidExceedsTotalMessage;
+        // خصم السطر — نفس قواعد PurchaseInvoiceLine.Create (البيت الواحد MockInvoiceMath)
+        foreach (var line in r.Items)
+        {
+            string? lineError = MockInvoiceMath.ValidateLineDiscount(
+                line.Quantity, line.UnitPrice, line.DiscountType, line.DiscountRate, out _, out _);
+            if (lineError is not null)
+                return lineError;
+        }
+
+        // خصم ومصاريف الترويسة — نفس قواعد PurchaseInvoice.Create/RecalculateTotals (F-09-2/F-09-3/F-09-4):
+        // نسبة 0..100 مقبولة وDiscountAmount يُطبَّع إلى 0 مع النسبة · الخصم لا يتجاوز الإجمالي · NetTotal ≥ 0.
+        decimal subTotalForDiscount = BuildItems(r.Items).Sum(i => i.LineTotal);
+        if (!MockInvoiceMath.TryResolveHeaderAdjustments(subTotalForDiscount, r.DiscountType, r.DiscountRate,
+                r.DiscountAmount, r.OtherCharges, MockInvoiceMath.PurchaseNegativeChargesMessage,
+                out _, out decimal netTotal, out string? headerError))
+            return headerError;
+
+        if (r.PaidAmount < 0m)
+            return MockInvoiceMath.NegativePaidMessage;
+
+        if (r.PaidAmount > netTotal)
+            return MockInvoiceMath.PaidExceedsTotalMessage;
 
         return null;
     }

@@ -63,6 +63,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private int? _createdReturnId;                // يمنع إنشاء مرتجع ثانٍ عند إعادة محاولة الترحيل
     private bool _isApplyingMode;                 // حارس إعادة الدخول على معالجات زرّي الوضع
 
+    // ── مرجع فاتورة الشراء الأصلية في وضع المرتجع (F-10-6): معرّف الفاتورة ومعرّف كل بند أصلي،
+    //    مربوطة بـ LineKey (لا بالفهرس) فتبقى صحيحة بعد الحذف/إعادة الترتيب/تحرير السطر نفسه.
+    private int? _sourcePurchaseInvoiceId;
+    private readonly Dictionary<Guid, (int LineId, int ProductId)> _sourcePurchaseLines = new();
+
     /// <summary>وضع المستند الحالي — يقرأه المستدعي عند الحاجة (TASK-018).</summary>
     public PurchaseDocumentMode DocumentMode => _documentMode;
 
@@ -168,6 +173,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _documentMode = PurchaseDocumentMode.Purchase;
         _returnDoc = null;
         _createdReturnId = null;
+        ClearReturnSource();
 
         _invoice = invoice;
         ApplyUiTheme();
@@ -188,6 +194,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _returnDoc = purchaseReturn;
         _createdReturnId = purchaseReturn?.Id;
         _invoice = null;
+        ClearReturnSource();
+        _sourcePurchaseInvoiceId = purchaseReturn?.PurchaseInvoiceId;
 
         ApplyUiTheme();
         _ApplyDocumentMode();
@@ -202,6 +210,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _invoice = null;
         _returnDoc = null;
         _createdReturnId = null;
+        ClearReturnSource();
         _documentMode = mode;
 
         ResetForm();
@@ -227,6 +236,16 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         StartNewDocument(mode);
         return true;
+    }
+
+    /// <summary>
+    /// يصفّر مرجع فاتورة الشراء الأصلية في وضع المرتجع (F-10-6): الفاتورة وخريطة السطر الأصلي.
+    /// يُستدعى عند بدء مستند جديد أو تبديل الوضع — فلا يبقى مرجع فاتورة سابقة على مستند آخر.
+    /// </summary>
+    private void ClearReturnSource()
+    {
+        _sourcePurchaseInvoiceId = null;
+        _sourcePurchaseLines.Clear();
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -297,6 +316,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _invoice = null;
         _returnDoc = null;
         _createdReturnId = null;
+        ClearReturnSource();
         _documentMode = requested;
 
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.CancelEdit();   // لا تبقى خلية قيد التحرير على سطور ستُمسح
@@ -618,6 +638,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         {
             // مرتجع محفوظ: معرّفه يمنع إنشاء نسخة ثانية عند إعادة محاولة الترحيل.
             _createdReturnId = _returnDoc!.Id;
+            ClearReturnSource();
+            _sourcePurchaseInvoiceId = _returnDoc.PurchaseInvoiceId;
             lblInvoiceNo.Text = _returnDoc.ReturnNo.ToString();
             dtpDate.Value = _returnDoc.ReturnDate.ToDateTime(TimeOnly.MinValue);
             cmbSupplier.SelectedValue = _returnDoc.SupplierId;
@@ -659,9 +681,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         bool isReturn = _documentMode == PurchaseDocumentMode.PurchaseReturn;
 
-        // مستند جديد ⇒ لا مستند مرتجع سابق ولا معرّف محفوظ يُرحَّل بدل الجديد (لا تكرار للمستند).
+        // مستند جديد ⇒ لا مستند مرتجع سابق ولا معرّف محفوظ يُرحَّل بدل الجديد (لا تكرار للمستند)
+        // ولا مرجع فاتورة أصلية سابقة (F-10-6).
         _returnDoc = null;
         _createdReturnId = null;
+        ClearReturnSource();
 
         lblInvoiceNo.Text = "جديد";
         dtpDate.Value = DateTime.Now;
@@ -1297,6 +1321,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
         errorProvider.SetError(dgvItems, string.Empty);
 
+        // (2ب) مرجع الفاتورة الأصلية والبند الأصلي لكل سطر (F-10-6) — عند إنشاء مرتجع جديد فقط؛
+        // المرتجع المحفوظ (مسودة) يُرحَّل ببياناته المخزّنة ولا يُعاد بناء طلبه.
+        if (_createdReturnId is null && !_ValidateReturnSource()) return;
+
         // (3) تأكيد الترحيل — الترحيل يقلّل المخزون ورصيد المورد فلا يُنفَّذ بمفتاح عابر.
         if (post && !clsDialogs.Confirm("ترحيل المرتجع؟ سيتم تقليل المخزون وتقليل رصيد المورد.")) return;
 
@@ -1316,8 +1344,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             {
                 // الوحدة تُرسل من السطر كما اختارها المستخدم — **لا سقوط صامت إلى الوحدة 1**
                 // (غيابها رُفض قبل الوصول إلى هنا في _FirstLineError).
+                // F-10-6 — كل بند يحمل معرّف بنده الأصلي في فاتورة الشراء الأصلية (مربوط بـ LineKey)،
+                // والمنتج والوحدة كما في السطر — فلا يصل المنتج 0 إلى الخدمة.
                 var items = _lines.Where(l => l.ProductId > 0).Select(l => new CreatePurchaseReturnItemRequest(
-                    PurchaseInvoiceLineId: 0,
+                    PurchaseInvoiceLineId: _sourcePurchaseLines.TryGetValue(l.LineKey, out var source) ? source.LineId : 0,
                     ProductId: l.ProductId,
                     ProductUnitId: l.ProductUnitId,
                     Quantity: l.Quantity,
@@ -1326,7 +1356,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
                 // CreatePurchaseReturnRequest.WarehouseId من نوع int (بخلاف المبيعات short).
                 var request = new CreatePurchaseReturnRequest(
-                    null,
+                    _sourcePurchaseInvoiceId,
                     _SelectedSupplierId,
                     _SelectedWarehouseId,
                     dtpDate.Value,
@@ -1429,6 +1459,40 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     }
 
     /// <summary>
+    /// مرجع فاتورة الشراء الأصلية في وضع المرتجع (F-10-6): لا مرتجع بلا فاتورة أصلية مختارة، وكل سطر
+    /// يجب أن يرتبط ببندها الأصلي (PurchaseInvoiceLineId صحيح ولم يتغيّر صنفه) — وإلا وصل للخدمة بند
+    /// بمعرّف 0 فيصبح المنتج 0 ويُرحَّل المرتجع بلا أثر مخزني.
+    /// </summary>
+    private bool _ValidateReturnSource()
+    {
+        if (_sourcePurchaseInvoiceId is not int invoiceId || invoiceId <= 0)
+        {
+            const string invoiceMessage = "اختر فاتورة الشراء الأصلية أولاً عبر زر «اختيار فاتورة» — لا يُقبل مرتجع بلا فاتورة أصلية.";
+            errorProvider.SetError(btnPickInvoice, invoiceMessage);
+            clsInputFeedback.ShowRejectTooltip(btnPickInvoice, invoiceMessage, toolTip);
+            btnPickInvoice.Focus();
+            clsDialogs.Warning(invoiceMessage);
+            return false;
+        }
+
+        errorProvider.SetError(btnPickInvoice, string.Empty);
+
+        foreach (var line in _lines.Where(l => l.ProductId > 0))
+        {
+            if (_sourcePurchaseLines.TryGetValue(line.LineKey, out var source) && source.LineId > 0 && source.ProductId == line.ProductId)
+                continue;
+
+            string lineMessage = $"السطر «{line.ProductName}» لا يرتبط ببند في الفاتورة الأصلية — احذفه أو أعد اختيار الفاتورة الأصلية.";
+            errorProvider.SetError(dgvItems, lineMessage);
+            clsInputFeedback.ShowRejectTooltip(dgvItems, lineMessage, toolTip);
+            clsDialogs.Warning(lineMessage);
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// «اختيار فاتورة» (وضع المرتجع وحده): يفتح منتقي فواتير الشراء القائم ويُعيد الفاتورة بسطورها،
     /// فيُملأ رأس المرتجع (المورد والمستودع) وسطوره منها ليعدّل المستخدم الكميات ثم يُرحّل.
     /// <para>
@@ -1462,10 +1526,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
             // (2) السطور: سطر لكل بند، وسعر السطر = تكلفة الفاتورة (LineTotal = كمية × سعر − خصم)،
             // وUnitCost يُملأ أيضاً حتى يمر _FirstLineError (تكلفة > 0) في الوضعين.
+            // F-10-6 — مرجع الفاتورة الأصلية: معرّف الفاتورة وخريطة كل سطر لبنده الأصلي (PurchaseInvoiceLineId).
+            _sourcePurchaseInvoiceId = invoice.Id;
+            _sourcePurchaseLines.Clear();
+
             _lines.Clear();
             foreach (var item in invoice.Items)
             {
-                _lines.Add(new InvoiceLineItem
+                var line = new InvoiceLineItem
                 {
                     ProductId = item.ProductId,
                     ProductCode = item.ProductCode,
@@ -1477,8 +1545,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                     UnitPrice = item.UnitCost,
                     DiscountAmount = item.DiscountAmount,
                     ConversionFactor = 1m
-                });
+                };
+                _lines.Add(line);
+                if (item.Id > 0) _sourcePurchaseLines[line.LineKey] = (item.Id, item.ProductId);
             }
+
+            errorProvider.SetError(btnPickInvoice, string.Empty);
 
             // علامة رفض قديمة على الشبكة (من محاولة حفظ بلا سطور) لم تعد صحيحة بعد التعبئة.
             errorProvider.SetError(dgvItems, string.Empty);

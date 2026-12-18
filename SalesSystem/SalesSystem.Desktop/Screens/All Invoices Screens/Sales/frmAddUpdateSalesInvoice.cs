@@ -49,6 +49,12 @@ public partial class frmAddUpdateSalesInvoice : Form
     private int? _createdReturnId;                // يمنع إنشاء مرتجع ثانٍ عند إعادة محاولة الترحيل
     private bool _isApplyingMode;                 // حارس إعادة الدخول على معالجات زرّي الوضع
 
+    // ── مرجع الفاتورة الأصلية في وضع المرتجع (F-10-1) — معرّف الفاتورة والعميل ومعرّف كل بند أصلي،
+    //    مربوطة بـ LineKey (لا بالفهرس) فتبقى صحيحة بعد الحذف/إعادة الترتيب/تحرير السطر نفسه.
+    private int? _sourceInvoiceId;
+    private int? _sourceCustomerId;
+    private readonly Dictionary<Guid, (int LineId, int ProductId)> _sourceLines = new();
+
     /// <summary>وضع المستند الحالي — يقرأه المستدعي عند الحاجة (TASK-017).</summary>
     public SalesDocumentMode DocumentMode => _documentMode;
 
@@ -322,6 +328,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         _documentMode = SalesDocumentMode.Sale;
         _returnDoc = null;
         _createdReturnId = null;
+        ClearReturnSource();
 
         _invoice = invoice;
         ApplyUiTheme();
@@ -339,6 +346,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         _returnDoc = salesReturn;
         _invoice = null;
         _createdReturnId = salesReturn?.Id;
+        ClearReturnSource();
+        _sourceInvoiceId = salesReturn?.SalesInvoiceId;
 
         ApplyUiTheme();
         _ApplyDocumentMode();
@@ -354,6 +363,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         _invoice = null;
         _returnDoc = null;
         _createdReturnId = null;
+        ClearReturnSource();
         _documentMode = mode;
 
         ResetForm();
@@ -379,6 +389,17 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         StartNewDocument(mode);
         return true;
+    }
+
+    /// <summary>
+    /// يصفّر مرجع الفاتورة الأصلية في وضع المرتجع (F-10-1): الفاتورة · العميل · خريطة السطر الأصلي.
+    /// يُستدعى عند بدء مستند جديد أو تبديل الوضع — فلا يبقى مرجع فاتورة سابقة على مستند آخر.
+    /// </summary>
+    private void ClearReturnSource()
+    {
+        _sourceInvoiceId = null;
+        _sourceCustomerId = null;
+        _sourceLines.Clear();
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -459,6 +480,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         _invoice = null;
         _returnDoc = null;
         _createdReturnId = null;
+        ClearReturnSource();
         _documentMode = requested;
 
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.CancelEdit();   // لا تبقى خلية قيد التحرير على سطور ستُمسح
@@ -498,10 +520,15 @@ public partial class frmAddUpdateSalesInvoice : Form
                 if (cmbWarehouse.Items.Count > 0)
                     cmbWarehouse.SelectedValue = Convert.ToInt16(invoice.WarehouseId);   // WarehouseDto.Id = short
 
+                // ── مرجع الفاتورة الأصلية (F-10-1): معرّف الفاتورة والعميل وخريطة كل سطر لبنده الأصلي ──
+                _sourceInvoiceId = invoice.Id;
+                _sourceCustomerId = invoice.CustomerId > 0 ? invoice.CustomerId : null;
+                _sourceLines.Clear();
+
                 _lines.Clear();
                 foreach (var item in invoice.Items)
                 {
-                    _lines.Add(new InvoiceLineItem
+                    var line = new InvoiceLineItem
                     {
                         ProductId = item.ProductId,
                         ProductCode = item.ProductCode ?? string.Empty,
@@ -514,8 +541,12 @@ public partial class frmAddUpdateSalesInvoice : Form
                         Barcode = item.ProductCode ?? string.Empty,
                         DiscountAmount = item.DiscountAmount,
                         ExpiryDate = item.ExpiryDate
-                    });
+                    };
+                    _lines.Add(line);
+                    if (item.Id > 0) _sourceLines[line.LineKey] = (item.Id, item.ProductId);
                 }
+
+                errorProvider.SetError(btnPickInvoice, string.Empty);
             }
             finally
             {
@@ -882,7 +913,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         _isUpdating = true;
 
         UpdateModeHeader();
-        lblInvoiceNo.Text = _returnDoc!.ReturnNo.ToString();
+        ClearReturnSource();
+        _sourceInvoiceId = _returnDoc!.SalesInvoiceId;
+        _sourceCustomerId = _returnDoc.CustomerId > 0 ? _returnDoc.CustomerId : null;
+        lblInvoiceNo.Text = _returnDoc.ReturnNo.ToString();
         dtpDate.Value = _returnDoc.ReturnDate;
         if (_returnDoc.CustomerId > 0 && cmbCustomer.Items.Count > 0)
             cmbCustomer.SelectedValue = _returnDoc.CustomerId;
@@ -939,11 +973,12 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         bool isReturn = _documentMode == SalesDocumentMode.SaleReturn;
 
-        // مرتجع جديد: لا مستند مُنشأ ولا معرّف محفوظ (يبدأ من الصفر)
+        // مرتجع جديد: لا مستند مُنشأ ولا معرّف محفوظ ولا مرجع فاتورة سابقة (يبدأ من الصفر)
         if (isReturn)
         {
             _returnDoc = null;
             _createdReturnId = null;
+            ClearReturnSource();
         }
 
         UpdateModeHeader();
@@ -2966,6 +3001,16 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (discountVal > subTotal && subTotal > 0)
             errors.Add("مبلغ الخصم لا يمكن أن يتجاوز إجمالي الفاتورة");
 
+        // خصم النسبة (F-09-2): النموذج (TASK-059) يقبل النسبة 0..100 — و0 مقبولة وتُعامل كلا خصم،
+        // فمنع الواجهة مقصور على ما يرفضه النموذج: نسبة > 100.
+        if (cmbDiscountType.SelectedIndex == 1 && numInvoiceDiscount.Value > 100m)
+        {
+            errorProvider.SetError(numInvoiceDiscount, "نسبة الخصم يجب أن تكون بين 0 و 100");
+            clsInputFeedback.ShowRejectTooltip(numInvoiceDiscount, "نسبة الخصم يجب أن تكون بين 0 و 100", tooltip);
+            numInvoiceDiscount.Focus();
+            errors.Add("نسبة الخصم يجب أن تكون بين 0 و 100.");
+        }
+
         // ── Payment validation ──
         bool isCash = rbtnPaymentTypeCash.Checked;     // نقدي
         bool isCredit = rbtnPaymentTypeCredit.Checked;   // آجل
@@ -3016,14 +3061,14 @@ public partial class frmAddUpdateSalesInvoice : Form
             // المدفوع قد يكون صفراً (آجل كامل) أو جزئياً — لا يُمنع الحفظ عندما totalPaid < totalAmount
         }
 
-        // Paid amount > total → warn (overpayment, allowed only on confirmation for cash/mixed edge cases)
-        if (totalPaid > 0 && totalPaid > totalAmount && errors.Count == 0)
+        // ── الدفع الزائد مرفوض (F-08-4): الكيان/الخدمة يرفضانه — لا تأكيد مضلّل «هل تريد المتابعة» ثم فشل ──
+        if (totalPaid > totalAmount && errors.Count == 0)
         {
-            if (!clsDialogs.Confirm($"المبلغ المدفوع ({clsFormat.Money(totalPaid)}) أكبر من الإجمالي ({clsFormat.Money(totalAmount)}). هل تريد المتابعة؟"))
-            {
-                txtPaid.Focus();
-                return false;
-            }
+            string overpayMessage = $"المبلغ المدفوع ({clsFormat.Money(totalPaid)}) أكبر من إجمالي الفاتورة ({clsFormat.Money(totalAmount)}) — عدّل المبلغ المدفوع.";
+            errorProvider.SetError(txtPaid, overpayMessage);
+            clsInputFeedback.ShowRejectTooltip(txtPaid, overpayMessage, tooltip);
+            txtPaid.Focus();
+            errors.Add(overpayMessage);
         }
 
         if (errors.Count > 0)
@@ -3110,11 +3155,14 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             decimal subTotal = _lines.Where(l => l.ProductId > 0).Sum(x => x.LineTotal);
 
-            // الخصم: مبلغ ثابت أو نسبة من الإجمالي — يُرسَل كنوع + قيمة + مبلغ محسوب
+            // F-09-2 — الخصم يُرسل بعقد الكيان: نسبة ⇒ DiscountType.Percentage + DiscountRate وبلا مبلغ ثابت
+            // (الكيان يطبّع DiscountAmount إلى 0 مع النسبة — والنسبة 0 مقبولة)، ومبلغ ⇒ DiscountAmount الصحيح + DiscountRate = null.
+            // ResolveInvoiceDiscount يبقى لمجاميع العرض/التحقق في الشاشة فقط (ComputeTotalAmount/CalculateTotals).
             var discount = ResolveInvoiceDiscount(subTotal);
             var discountType = discount.Type;
-            decimal discountValue = discount.Rate;
-            decimal calculatedDiscountAmt = discount.Amount;
+            bool isPercentageDiscount = discountType == SalesSystem.DTO.Enums.DiscountType.Percentage;
+            decimal requestDiscountAmount = isPercentageDiscount ? 0m : discount.Amount;
+            decimal? requestDiscountRate = isPercentageDiscount ? discount.Rate : null;
 
             // ── Shared header values (used by both create & update) ──
             int warehouseId = Convert.ToInt32(cmbWarehouse.SelectedValue ?? 0);
@@ -3141,13 +3189,13 @@ public partial class frmAddUpdateSalesInvoice : Form
                 CashBoxId: cashBoxId,
                 InvoiceDate: dtpDate.Value,
                 PaymentType: paymentType,
-                DiscountAmount: calculatedDiscountAmt,
+                DiscountAmount: requestDiscountAmount,
                 OtherCharges: expenses,
                 PaidAmount: paidAmount,
                 Notes: notes,
                 Items: items,
                 DiscountType: discountType,
-                DiscountRate: discountValue);
+                DiscountRate: requestDiscountRate);
 
             if (isUpdate)
             {
@@ -3247,6 +3295,25 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// </summary>
     private bool _ValidateReturnRules()
     {
+        // مرجع الفاتورة الأصلية إلزامي عند إنشاء مرتجع جديد فقط (F-10-1): المرتجع المحفوظ (مسودة)
+        // يُرحَّل ببياناته المخزّنة ولا يُعاد بناء طلبه.
+        bool requiresSourceLink = _createdReturnId is null;
+
+        if (requiresSourceLink)
+        {
+            if (_sourceInvoiceId is not int sourceInvoiceId || sourceInvoiceId <= 0)
+            {
+                const string invoiceMessage = "اختر الفاتورة الأصلية أولاً عبر زر «اختيار فاتورة» — لا يُقبل مرتجع بلا فاتورة أصلية.";
+                errorProvider.SetError(btnPickInvoice, invoiceMessage);
+                clsInputFeedback.ShowRejectTooltip(btnPickInvoice, invoiceMessage, tooltip);
+                btnPickInvoice.Focus();
+                clsDialogs.Warning(invoiceMessage);
+                return false;
+            }
+
+            errorProvider.SetError(btnPickInvoice, string.Empty);
+        }
+
         if (!_lines.Any(l => l.ProductId > 0))
         {
             const string itemsMessage = "لم يتم إضافة أي صنف إلى المرتجع";
@@ -3276,6 +3343,24 @@ public partial class frmAddUpdateSalesInvoice : Form
             dgvItems.Focus();
             clsDialogs.Warning(message);
             return false;
+        }
+
+        // كل سطر يجب أن يرتبط ببند في الفاتورة الأصلية (F-10-1): لا سطر بلا SalesInvoiceLineId صحيح،
+        // ولا سطر عُدِّل صنفه بعد الاختيار فيشير لبند أصلي لصنف آخر.
+        if (requiresSourceLink)
+        {
+            foreach (var line in _lines.Where(l => l.ProductId > 0))
+            {
+                if (_sourceLines.TryGetValue(line.LineKey, out var source) && source.LineId > 0 && source.ProductId == line.ProductId)
+                    continue;
+
+                string lineMessage = $"السطر «{line.ProductName}» لا يرتبط ببند في الفاتورة الأصلية — احذفه أو أعد اختيار الفاتورة الأصلية.";
+                errorProvider.SetError(dgvItems, lineMessage);
+                clsInputFeedback.ShowRejectTooltip(dgvItems, lineMessage, tooltip);
+                dgvItems.Focus();
+                clsDialogs.Warning(lineMessage);
+                return false;
+            }
         }
 
         return true;
@@ -3337,8 +3422,10 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
             else
             {
+                // F-10-1 — كل بند يحمل معرّف بنده الأصلي في الفاتورة الأصلية (مربوط بـ LineKey)،
+                // والكمية بوحدة السطر كما هي، والمبلغ إجمالي السطر المحسوب من نفس القيم المُرسَلة.
                 var items = _lines.Where(l => l.ProductId > 0).Select(l => new ReturnItemRequest(
-                    SalesInvoiceLineId: 0,
+                    SalesInvoiceLineId: _sourceLines.TryGetValue(l.LineKey, out var source) ? source.LineId : 0,
                     ProductId: l.ProductId,
                     ProductUnitId: ResolveLineProductUnitId(l),   // لا سقوط إلى الوحدة 1 (LEP-1)
                     Quantity: l.Quantity,
@@ -3349,11 +3436,16 @@ public partial class frmAddUpdateSalesInvoice : Form
                     Notes: null)).ToList();
 
                 int customerId = Convert.ToInt32(cmbCustomer.SelectedValue ?? 0);
+
+                // العميل من الفاتورة المختارة (F-10-1) — وإن كان 0 (عميل نقدي) يُقرأ من الحقل المختار.
+                int? returnCustomerId = _sourceCustomerId is int sourceCustomerId && sourceCustomerId > 0
+                    ? sourceCustomerId
+                    : (customerId > 0 ? customerId : null);
                 short warehouseId = Convert.ToInt16(cmbWarehouse.SelectedValue ?? 0);
 
                 var request = new CreateSalesReturnRequest(
-                    SalesInvoiceId: null,
-                    CustomerId: customerId > 0 ? customerId : null,
+                    SalesInvoiceId: _sourceInvoiceId,
+                    CustomerId: returnCustomerId,
                     WarehouseId: warehouseId,
                     ReturnDate: dtpDate.Value,
                     ReturnReason: null,
@@ -3499,32 +3591,42 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (cmbDiscountType.SelectedIndex == 1)
         {
             value = Math.Clamp(value, 0m, 100m);
-            decimal percentAmount = Math.Round(subTotal * value / 100m, 2, MidpointRounding.AwayFromZero);
+            decimal percentAmount = RoundMoney(subTotal * value / 100m);
             if (percentAmount > subTotal) percentAmount = subTotal;
             return (percentAmount, SalesSystem.DTO.Enums.DiscountType.Percentage, value);
         }
 
         // مبلغ ثابت
         value = Math.Clamp(value, 0m, subTotal);
-        return (value, SalesSystem.DTO.Enums.DiscountType.Amount, value);
+        return (RoundMoney(value), SalesSystem.DTO.Enums.DiscountType.Amount, value);
     }
+
+    /// <summary>تقريب المال إلى منزلتين AwayFromZero — مطابق لتقريب الكيان (F-09-4 · Minor #4).</summary>
+    private static decimal RoundMoney(decimal value)
+        => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>
     /// إجمالي الفاتورة الصافي المستخدم في التحقق من السداد (بوابة الدفع النقدي الكامل).
     /// يتبع دستور الحسابات نفسه المستخدم في <see cref="CalculateTotals"/>:
     ///   NetTotal = SubTotal - InvoiceDiscount + OtherCharges
     /// والخصم يُحسب عبر <see cref="ResolveInvoiceDiscount"/> ليحترم النوع (مبلغ / نسبة).
+    /// <para>
+    /// <b>Minor #4:</b> تقريب مطابق للكيان — كل LineTotal يُقرَّب لمنزلتين AwayFromZero ثم SubTotal،
+    /// ثم NetTotal مقرَّب لمنزلتين — فلا ترفض بوابة الدفع فاتورةً يقبلها الكيان ولا العكس.
+    /// </para>
     /// </summary>
     private decimal ComputeTotalAmount()
     {
-        decimal subTotal = _lines.Where(l => l.ProductId > 0).Sum(x => x.LineTotal);
+        decimal subTotal = RoundMoney(_lines
+            .Where(l => l.ProductId > 0)
+            .Sum(x => RoundMoney(x.LineTotal)));
 
         // الخصم: مبلغ ثابت أو نسبة من الإجمالي — لا يُستخدم numInvoiceDiscount.Value مباشرة
-        decimal invoiceDiscount = ResolveInvoiceDiscount(subTotal).Amount;
+        decimal invoiceDiscount = RoundMoney(ResolveInvoiceDiscount(subTotal).Amount);
 
         decimal expenses = clsValidation.TryParseDecimal(txtExpenses.Text, out decimal exp) ? exp : 0m;
 
-        return subTotal - invoiceDiscount + expenses;
+        return RoundMoney(subTotal - invoiceDiscount + expenses);
     }
 
     private void CalculateTotals()
