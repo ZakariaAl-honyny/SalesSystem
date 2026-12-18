@@ -8,9 +8,9 @@ using SalesSystem.Common.Exceptions;
 namespace SalesSystem.Business.Services;
 
 /// <summary>
-/// Thread-safe document sequence generator.
+/// Thread-safe document sequence generator (D-08).
 /// Schema: DocumentType (unique key) + NextNumber (int).
-/// All formatting (e.g., "INV-2026-000001") is done by the caller, not stored in the entity.
+/// Numbers are plain integers (1, 2, 3...) — no prefix/year formatting.
 /// </summary>
 public class DocumentSequenceService : IDocumentSequenceService
 {
@@ -25,74 +25,59 @@ public class DocumentSequenceService : IDocumentSequenceService
     }
 
     /// <summary>
-    /// Generates the next formatted sequential number for a given prefix + year.
-    /// Uses the schema's DocumentType key (derived from prefix) for storage.
-    /// Format: {prefix}-{year}-{number:D6} (e.g., INV-2026-000001).
+    /// Reads the next sequence number without consuming it. Returns 1 when the row does not exist.
     /// </summary>
-    public async Task<Result<string>> GetNextNumberAsync(string prefix, CancellationToken ct)
+    public async Task<Result<int>> PeekNextAsync(string key, CancellationToken ct = default)
     {
-        await _lock.WaitAsync(ct);
         try
         {
-            var year = DateTime.Now.Year;
-            var documentType = GetDocumentTypeKey(prefix);
+            if (string.IsNullOrWhiteSpace(key))
+                return Result<int>.Failure("نوع المستند مطلوب");
 
             var sequence = await _uow.DocumentSequences
-                .FirstOrDefaultAsync(s => s.DocumentType == documentType, ct);
+                .FirstOrDefaultAsync(s => s.DocumentType == key, ct);
 
-            if (sequence == null)
-            {
-                sequence = DocumentSequence.Create(documentType);
-                await _uow.DocumentSequences.AddAsync(sequence, ct);
-            }
-
-            var nextNumber = sequence.GetNext();
-            await _uow.SaveChangesAsync(ct);
-
-            var formatted = $"{prefix}-{year:D4}-{nextNumber:D6}";
-            _logger.LogInformation("Generated sequence number: {Number}", formatted);
-
-            return Result<string>.Success(formatted);
-        }
-        catch (DomainException ex)
-        {
-            return Result<string>.Failure(ex.Message);
+            return Result<int>.Success(sequence?.NextNumber ?? 1);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error generating next number for sequence {Prefix}", prefix);
-            return Result<string>.Failure("حدث خطأ أثناء توليد الرقم المتسلسل");
-        }
-        finally
-        {
-            _lock.Release();
+            _logger.LogError(ex, "Error peeking next number for sequence {Key}", key);
+            return Result<int>.Failure("حدث خطأ أثناء قراءة الرقم المتسلسل");
         }
     }
 
     /// <summary>
-    /// Generates the next integer sequence number for a given document type key.
-    /// Thread-safe via SemaphoreSlim. Used for InvoiceNo and other int-only sequences.
+    /// Reserves a document number for the given key. Does NOT call SaveChangesAsync —
+    /// the caller saves the sequence with the document inside its own transaction (D-08).
     /// </summary>
-    public async Task<Result<int>> GetNextIntAsync(string sequenceKey, CancellationToken ct)
+    public async Task<Result<int>> ReserveAsync(string key, int? requestedNumber, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(key))
+            return Result<int>.Failure("نوع المستند مطلوب");
+        if (requestedNumber.HasValue && requestedNumber.Value <= 0)
+            return Result<int>.Failure("رقم المستند يجب أن يكون أكبر من الصفر");
+
         await _lock.WaitAsync(ct);
         try
         {
             var sequence = await _uow.DocumentSequences
-                .FirstOrDefaultAsync(s => s.DocumentType == sequenceKey, ct);
+                .FirstOrDefaultAsync(s => s.DocumentType == key, ct);
 
             if (sequence == null)
             {
-                sequence = DocumentSequence.Create(sequenceKey);
+                sequence = DocumentSequence.Create(key);
                 await _uow.DocumentSequences.AddAsync(sequence, ct);
             }
 
-            var nextNumber = sequence.GetNext();
-            await _uow.SaveChangesAsync(ct);
+            var chosen = requestedNumber ?? sequence.NextNumber;
+            var newNext = Math.Max(sequence.NextNumber, chosen + 1);
+            if (sequence.NextNumber != newNext)
+                sequence.SetNextNumber(newNext);
 
-            _logger.LogInformation("Generated sequence int {Number} for {Key}", nextNumber, sequenceKey);
+            _logger.LogInformation("Reserved sequence int {Number} for {Key} (NextNumber={Next})",
+                chosen, key, sequence.NextNumber);
 
-            return Result<int>.Success(nextNumber);
+            return Result<int>.Success(chosen);
         }
         catch (DomainException ex)
         {
@@ -100,7 +85,7 @@ public class DocumentSequenceService : IDocumentSequenceService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error generating next int for sequence {Key}", sequenceKey);
+            _logger.LogError(ex, "Error reserving sequence number for {Key}", key);
             return Result<int>.Failure("حدث خطأ أثناء توليد الرقم المتسلسل");
         }
         finally
@@ -166,19 +151,4 @@ public class DocumentSequenceService : IDocumentSequenceService
             _lock.Release();
         }
     }
-
-    /// <summary>
-    /// Maps a prefix (e.g., "INV") to a canonical DocumentType key for storage.
-    /// </summary>
-    private static string GetDocumentTypeKey(string prefix) => prefix.ToUpper() switch
-    {
-        "INV" => "SalesInvoice",
-        "PUR" => "PurchaseInvoice",
-        "SR" => "SalesReturn",
-        "PR" => "PurchaseReturn",
-        "TRF" => "WarehouseTransfer",
-        "CP" => "CustomerPayment",
-        "SP" => "SupplierPayment",
-        _ => prefix.ToUpper()
-    };
 }

@@ -9,7 +9,8 @@ public record CreateSalesReturnRequest(
     DateTime? ReturnDate,
     string? ReturnReason = null,
     string? Notes = null,
-    List<ReturnItemRequest>? Items = null
+    List<ReturnItemRequest>? Items = null,
+    int? ReturnNo = null
 );
 
 /// <summary>
@@ -23,7 +24,8 @@ public record CreatePurchaseReturnRequest(
     DiscountType? DiscountType,
     decimal? DiscountRate,
     string? Notes,
-    List<CreatePurchaseReturnItemRequest> Items);
+    List<CreatePurchaseReturnItemRequest> Items,
+    int? ReturnNo = null);
 
 /// <summary>
 /// طلب إنشاء بند في مرتجع الشراء.

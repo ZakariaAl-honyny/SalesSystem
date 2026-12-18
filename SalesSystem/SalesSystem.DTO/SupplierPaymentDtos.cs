@@ -9,7 +9,10 @@ public record SupplierPaymentDto(
     byte PaymentMethod,
     DateOnly PaymentDate,
     int? PurchaseInvoiceId,
-    string? Notes)
+    string? Notes,
+    int? CashBoxId = null,
+    byte Status = 1,
+    string? StatusName = null)
 {
     public string PaymentTypeDisplay => PaymentMethod switch
     {

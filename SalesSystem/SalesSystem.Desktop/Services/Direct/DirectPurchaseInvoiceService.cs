@@ -96,7 +96,9 @@ public class DirectPurchaseInvoiceService : IPurchaseInvoiceDesktopService
                 PaidAmount: r.PaidAmount,
                 Notes: r.Notes,
                 AttachmentPath: r.AttachmentPath,
-                Items: r.Items);
+                Items: r.Items,
+                CashBoxId: r.CashBoxId,
+                SupplierInvoiceNo: r.SupplierInvoiceNo);
 
             return await _bll.UpdateAsync(id, request, UserId, ct);
         }

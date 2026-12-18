@@ -18,7 +18,9 @@ public record CreatePurchaseInvoiceRequest(
     decimal PaidAmount,
     string? Notes,
     string? AttachmentPath,
-    List<CreatePurchaseInvoiceLineRequest> Items);
+    List<CreatePurchaseInvoiceLineRequest> Items,
+    int? CashBoxId = null,
+    string? SupplierInvoiceNo = null);
 
 /// <summary>
 /// طلب إنشاء بند في فاتورة الشراء — مع دعم الخصم.

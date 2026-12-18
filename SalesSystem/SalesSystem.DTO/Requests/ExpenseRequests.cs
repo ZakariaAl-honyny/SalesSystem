@@ -4,7 +4,8 @@ public record CreateExpenseRequest(
     DateTime ExpenseDate,
     int CashBoxId,
     decimal Amount,
-    string? Notes
+    string? Notes,
+    int? ExpenseNo = null
 );
 
 public record UpdateExpenseRequest(

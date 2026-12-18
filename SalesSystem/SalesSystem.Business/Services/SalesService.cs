@@ -9,6 +9,7 @@ using SalesSystem.Business.Printing.Contracts;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Models;
 using DomainDiscountType = SalesSystem.Common.Enums.DiscountType;
@@ -116,22 +117,16 @@ public class SalesService : ISalesService
                     return Result<SalesInvoiceDto>.Failure("السماح بالمسودات معطّل — يرجى الترحيل مباشرة");
                 }
 
-                // Resolve InvoiceNo INSIDE transaction — prevents TOCTOU race (RULE-384 fix)
-                int invoiceNo;
-                if (request.InvoiceNo.HasValue && request.InvoiceNo.Value > 0)
-                {
-                    var existing = await _uow.SalesInvoices.AnyAsync(i => i.InvoiceNo == request.InvoiceNo.Value, ct);
-                    if (existing)
-                        return Result<SalesInvoiceDto>.Failure("رقم الفاتورة موجود بالفعل");
-                    invoiceNo = request.InvoiceNo.Value;
-                }
-                else
-                {
-                    var seqResult = await _documentSequenceService.GetNextIntAsync("SalesInvoice", ct);
-                    if (!seqResult.IsSuccess)
-                        return Result<SalesInvoiceDto>.Failure("فشل في توليد رقم الفاتورة");
-                    invoiceNo = seqResult.Value;
-                }
+                // Resolve InvoiceNo INSIDE transaction — ReserveAsync raises the sequence without saving (D-08)
+                var invoiceNoResult = await _documentSequenceService.ReserveAsync(
+                    DocumentSequenceKeys.SalesInvoice, request.InvoiceNo, ct);
+                if (!invoiceNoResult.IsSuccess)
+                    return Result<SalesInvoiceDto>.Failure(invoiceNoResult.Error ?? "فشل في توليد رقم الفاتورة");
+
+                var invoiceNo = invoiceNoResult.Value;
+                var duplicateInvoiceNo = await _uow.SalesInvoices.AnyAsync(i => i.InvoiceNo == invoiceNo, ct);
+                if (duplicateInvoiceNo)
+                    return Result<SalesInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل");
 
                 // Auto-assign default cash customer if none specified
                 var customerId = request.CustomerId;
@@ -235,97 +230,6 @@ public class SalesService : ISalesService
         }
 
         return createResult;
-    }
-
-    public async Task<Result<SalesInvoiceDto>> CreateAndPostAsync(CreateSalesInvoiceRequest request, int userId, CancellationToken ct)
-    {
-        try
-        {
-            // ─── Step 1: Create as Draft (inline, single SaveChanges) ─────
-            int invoiceNo;
-            if (request.InvoiceNo.HasValue && request.InvoiceNo.Value > 0)
-            {
-                var existing = await _uow.SalesInvoices.AnyAsync(i => i.InvoiceNo == request.InvoiceNo.Value, ct);
-                if (existing)
-                    return Result<SalesInvoiceDto>.Failure("رقم الفاتورة موجود بالفعل");
-                invoiceNo = request.InvoiceNo.Value;
-            }
-            else
-            {
-                var seqResult = await _documentSequenceService.GetNextIntAsync("SalesInvoice", ct);
-                if (!seqResult.IsSuccess)
-                    return Result<SalesInvoiceDto>.Failure("فشل في توليد رقم الفاتورة");
-                invoiceNo = seqResult.Value;
-            }
-
-            var customerId = request.CustomerId;
-            if (customerId <= 0 && (PaymentType)request.PaymentType == PaymentType.Cash)
-                customerId = await _systemSettingsRepo.GetIntAsync("DefaultCashCustomerId", 1, ct);
-
-            // Apply DefaultWarehouse fallback when WarehouseId is not provided
-            var warehouseId = request.WarehouseId;
-            if (warehouseId <= 0)
-            {
-                var defaultWarehouse = await _systemSettingsRepo.GetStringAsync("DefaultWarehouse", "1", ct) ?? "1";
-                warehouseId = short.Parse(defaultWarehouse);
-                _logger.LogInformation("Applied DefaultWarehouse fallback: WarehouseId={WarehouseId}", warehouseId);
-            }
-
-            // F-09-2: خصم النسبة يُحسب من النسبة وحدها.
-            var discountType = (DiscountType)request.DiscountType;
-            var invoice = SalesInvoice.Create(
-                warehouseId: (short)warehouseId,
-                invoiceNo: invoiceNo,
-                customerId: customerId,
-                invoiceDate: request.InvoiceDate,
-                paymentType: (PaymentType)request.PaymentType,
-                discountAmount: discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
-                otherCharges: request.OtherCharges,
-                notes: request.Notes,
-                cashBoxId: request.CashBoxId,
-                discountType: discountType,
-                discountRate: request.DiscountRate);
-
-            foreach (var item in request.Items)
-            {
-                var invoiceItem = SalesInvoiceLine.Create(
-                    item.ProductId, item.ProductUnitId, item.Quantity, item.UnitPrice,
-                    (DiscountType)item.DiscountType, item.DiscountRate, item.ExpiryDate);
-                invoice.AddItem(invoiceItem);
-            }
-
-            invoice.SetPaidAmount(request.PaidAmount);
-
-            // Price enforcement
-            var preventBelowRetail = await _systemSettingsRepo.GetBoolAsync("PreventBelowRetailPrice", false, ct);
-            if (preventBelowRetail)
-            {
-                foreach (var item in request.Items)
-                {
-                    if (item.ProductUnitId <= 0) continue;
-                    var unit = await _uow.ProductUnits.FirstOrDefaultAsync(pu => pu.Id == item.ProductUnitId, ct);
-                    if (unit != null && item.UnitPrice < unit.SalePrice)
-                        return Result<SalesInvoiceDto>.Failure($"سعر البيع أقل من السعر الرسمي للمنتج (معرف المنتج: {item.ProductId})");
-                }
-            }
-
-            await _uow.SalesInvoices.AddAsync(invoice, ct);
-            await _uow.SaveChangesAsync(ct);
-
-            // ─── Step 2: Post immediately (has its own ExecuteTransactionAsync) ─────
-            var postResult = await PostAsync(invoice.Id, userId, ct);
-            return postResult;
-        }
-        catch (DomainException ex)
-        {
-            _logger.LogWarning(ex, "Validation error creating and posting sales invoice");
-            return Result<SalesInvoiceDto>.Failure(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error creating and posting sales invoice");
-            return Result<SalesInvoiceDto>.Failure("حدث خطأ أثناء إنشاء وترحيل الفاتورة");
-        }
     }
 
     public async Task<Result<SalesInvoiceDto>> UpdateAsync(int id, UpdateSalesInvoiceRequest request, int userId, CancellationToken ct)
@@ -588,11 +492,12 @@ public class SalesService : ISalesService
                 }
 
                 // 3b. Create InventoryTransaction audit trail for stock decrease (with batch allocation info in BatchNo)
-                var invTxSeq = await _documentSequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                var invTxSeq = await _documentSequenceService.ReserveAsync(
+                    DocumentSequenceKeys.InventoryTransaction, null, ct);
                 if (invTxSeq.IsSuccess)
                 {
                     var invTx = InventoryTransaction.Create(
-                        invTxSeq.Value.ToString("D6"),
+                        invTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                         InventoryTransactionType.Sale,
                         (short)invoice.WarehouseId,
                         InventoryReferenceType.SalesInvoice,
@@ -660,9 +565,11 @@ public class SalesService : ISalesService
             return Result<SalesInvoiceDto>.Failure("لا يمكن إلغاء فاتورة عليها مرتجعات مسجلة. استخدم إلغاء المرتجع أولاً.",
                 ErrorCodes.InvalidOperation);
 
-        // GUARD: Check for customer receipts applied to this invoice
+        // GUARD: Check for customer receipts applied to this invoice (posted receipts only — R-9)
         var hasPayments = await _uow.CustomerReceiptApplications.AnyAsync(
-            a => a.SalesInvoiceId == id, ct);
+            a => a.SalesInvoiceId == id
+                 && a.CustomerReceipt != null
+                 && a.CustomerReceipt.Status == InvoiceStatus.Posted, ct);
         if (hasPayments)
             return Result<SalesInvoiceDto>.Failure("لا يمكن إلغاء فاتورة تم تحصيل جزء من قيمتها. استخدم مرتجع بدلاً من الإلغاء.",
                 ErrorCodes.InvalidOperation);
@@ -747,11 +654,12 @@ public class SalesService : ISalesService
                     }
 
                     // 3b. Create InventoryTransaction audit trail for stock reversal (cancellation)
-                    var cancelInvTxSeq = await _documentSequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                    var cancelInvTxSeq = await _documentSequenceService.ReserveAsync(
+                        DocumentSequenceKeys.InventoryTransaction, null, ct);
                     if (cancelInvTxSeq.IsSuccess)
                     {
                         var invTx = InventoryTransaction.Create(
-                            cancelInvTxSeq.Value.ToString("D6"),
+                            cancelInvTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                             InventoryTransactionType.SaleReturn,
                             (short)invoice.WarehouseId,
                             InventoryReferenceType.SalesInvoice,

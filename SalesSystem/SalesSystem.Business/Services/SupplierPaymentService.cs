@@ -5,6 +5,7 @@ using SalesSystem.DTO.Common;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
 using SalesSystem.Models;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
 using SalesSystem.Common.Helpers;
@@ -31,38 +32,49 @@ public class SupplierPaymentService : ISupplierPaymentService
     {
         try
         {
-            // Generate payment number via thread-safe DocumentSequenceService
-            var seqResult = await _sequenceService.GetNextIntAsync("SupplierPayment", ct);
-            if (!seqResult.IsSuccess)
-                return Result<SupplierPaymentDto>.Failure(seqResult.Error ?? "فشل في توليد رقم السداد");
+            return await _uow.ExecuteTransactionAsync<Result<SupplierPaymentDto>>(async () =>
+            {
+                // D-08: reserve the document number inside the save transaction
+                var seqResult = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.SupplierPayment, request.PaymentNo, ct);
+                if (!seqResult.IsSuccess)
+                    return Result<SupplierPaymentDto>.Failure(seqResult.Error ?? "فشل في توليد رقم السداد");
 
-            var paymentNo = seqResult.Value;
+                var paymentNo = seqResult.Value;
 
-            // Validate supplier exists
-            var supplier = await _uow.Suppliers.FirstOrDefaultAsync(s => s.Id == request.SupplierId, ct);
-            if (supplier == null)
-                return Result<SupplierPaymentDto>.Failure("المورد غير موجود", ErrorCodes.NotFound);
+                var duplicateNo = await _uow.SupplierPayments.AnyAsync(p => p.PaymentNo == paymentNo, ct);
+                if (duplicateNo)
+                    return Result<SupplierPaymentDto>.Failure("رقم سند الصرف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
-            var payment = SupplierPayment.Create(
-                paymentNo: paymentNo,
-                supplierId: request.SupplierId,
-                amount: request.Amount,
-                paymentMethod: (PaymentMethod)request.PaymentMethod,
-                referenceNo: null,
-                notes: request.Notes,
-                cashBoxId: request.CashBoxId,
-                paymentDate: request.PaymentDate.HasValue
-                    ? DateOnly.FromDateTime(request.PaymentDate.Value)
-                    : DateOnly.FromDateTime(DateTime.UtcNow));
+                // Validate supplier exists
+                var supplier = await _uow.Suppliers.FirstOrDefaultAsync(s => s.Id == request.SupplierId, ct);
+                if (supplier == null)
+                    return Result<SupplierPaymentDto>.Failure("المورد غير موجود", ErrorCodes.NotFound);
 
-            await _uow.SupplierPayments.AddAsync(payment, ct);
-            await _uow.SaveChangesAsync(ct);
+                var payment = SupplierPayment.Create(
+                    paymentNo: paymentNo,
+                    supplierId: request.SupplierId,
+                    amount: request.Amount,
+                    paymentMethod: (PaymentMethod)request.PaymentMethod,
+                    referenceNo: null,
+                    notes: request.Notes,
+                    cashBoxId: request.CashBoxId,
+                    paymentDate: request.PaymentDate.HasValue
+                        ? DateOnly.FromDateTime(request.PaymentDate.Value)
+                        : DateOnly.FromDateTime(DateTime.UtcNow));
 
-            _logger.LogInformation(
-                "Supplier payment created (No: {PaymentNo}, ID: {Id}) by User {UserId}",
-                payment.PaymentNo, payment.Id, userId);
+                // R-1: سند صرف المورد يُرحَّل فور الإنشاء ليؤثر في الصندوق/رصيد المورد (الواجهة لا تعرض زر ترحيل)
+                payment.Post();
 
-            return Result<SupplierPaymentDto>.Success(MapToDto(payment, supplier));
+                await _uow.SupplierPayments.AddAsync(payment, ct);
+                await _uow.SaveChangesAsync(ct);
+
+                _logger.LogInformation(
+                    "Supplier payment created (No: {PaymentNo}, ID: {Id}) by User {UserId}",
+                    payment.PaymentNo, payment.Id, userId);
+
+                return Result<SupplierPaymentDto>.Success(MapToDto(payment, supplier));
+            }, ct);
         }
         catch (DomainException ex)
         {
@@ -141,59 +153,18 @@ public class SupplierPaymentService : ISupplierPaymentService
             if (payment == null)
                 return Result<SupplierPaymentDto>.Failure("سند الصرف غير موجود", ErrorCodes.NotFound);
 
-            // If the payment is posted and the amount changed, the new amount must be written to the payment record.
-            // No compensating entry is written with it — V1 has no ledger.
-            if (payment.Status == InvoiceStatus.Posted)
-            {
-                var amountChanged = Math.Abs(payment.Amount - request.Amount) > 0.0001m;
-                if (amountChanged)
-                {
-                    return await _uow.ExecuteTransactionAsync<Result<SupplierPaymentDto>>(async () =>
-                    {
-                        // Update payment with new amount
-                        payment.Update(
-                            amount: request.Amount,
-                            paymentMethod: (PaymentMethod)request.PaymentMethod,
-                            paymentDate: request.PaymentDate.ToDateOnlyOrNull(),
-                            notes: request.Notes);
-
-                        // Persist inside the transaction before returning Success: ExecuteTransactionAsync commits
-                        // the unit of work only — it never calls SaveChangesAsync (RULE-N213).
-                        await _uow.SaveChangesAsync(ct);
-
-                        _logger.LogInformation(
-                            "Supplier payment {Id} amount changed from {OldAmount} to {NewAmount} by User {UserId}",
-                            id, payment.Amount, request.Amount, userId);
-
-                        return Result<SupplierPaymentDto>.Success(MapToDto(payment, payment.Supplier));
-                    }, ct);
-                }
-                else
-                {
-                    // Amount didn't change — just update other fields
-                    payment.Update(
-                        amount: request.Amount,
-                        paymentMethod: (PaymentMethod)request.PaymentMethod,
-                        paymentDate: request.PaymentDate.ToDateOnlyOrNull(),
-                        notes: request.Notes);
-                    await _uow.SaveChangesAsync(ct);
-                }
-            }
-            else if (payment.Status == InvoiceStatus.Cancelled)
-            {
+            // R-10: لا يُعدَّل سند صرف مرحّل أو ملغي (الإنشاء يخرج مرحّلاً — R-1)
+            if (payment.Status != InvoiceStatus.Draft)
                 return Result<SupplierPaymentDto>.Failure(
-                    "لا يمكن تعديل سند صرف ملغي", ErrorCodes.InvalidOperation);
-            }
-            else
-            {
-                // Draft payment: simple field update.
-                payment.Update(
-                    amount: request.Amount,
-                    paymentMethod: (PaymentMethod)request.PaymentMethod,
-                    paymentDate: request.PaymentDate.ToDateOnlyOrNull(),
-                    notes: request.Notes);
-                await _uow.SaveChangesAsync(ct);
-            }
+                    "لا يمكن تعديل سند صرف مرحل أو ملغي", ErrorCodes.InvalidOperation);
+
+            payment.Update(
+                amount: request.Amount,
+                paymentMethod: (PaymentMethod)request.PaymentMethod,
+                paymentDate: request.PaymentDate.ToDateOnlyOrNull(),
+                notes: request.Notes);
+
+            await _uow.SaveChangesAsync(ct);
 
             _logger.LogInformation("Supplier payment {Id} updated by User {UserId}", id, userId);
             return Result<SupplierPaymentDto>.Success(MapToDto(payment, payment.Supplier));
@@ -313,6 +284,17 @@ public class SupplierPaymentService : ISupplierPaymentService
             (byte)payment.PaymentMethod,
             payment.PaymentDate,
             null,  // PurchaseInvoiceId not on SupplierPayment entity
-            payment.Notes);
+            payment.Notes,
+            CashBoxId: payment.CashBoxId,
+            Status: (byte)payment.Status,
+            StatusName: GetStatusName(payment.Status));
     }
+
+    private static string? GetStatusName(InvoiceStatus status) => status switch
+    {
+        InvoiceStatus.Draft => "مسودة",
+        InvoiceStatus.Posted => "مرحّل",
+        InvoiceStatus.Cancelled => "ملغي",
+        _ => null
+    };
 }

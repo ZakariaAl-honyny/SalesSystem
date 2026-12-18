@@ -3,7 +3,8 @@
 public record CreateInventoryAdjustmentRequest(
     short WarehouseId,
     byte AdjustmentType,
-    string? Reason = null
+    string? Reason = null,
+    int? AdjustmentNo = null
 );
 
 /// <summary>

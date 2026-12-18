@@ -39,6 +39,9 @@ public sealed class DatabaseInitializer : IApplicationInitializer
 
             await DbSeeder.SeedAsync(_db, _logger);
 
+            // D-08 — مزامنة NextNumber مع أقصى رقم موجود في كل جدول مستندات (idempotent · رفع فقط · في كل إقلاع)
+            await DbSeeder.SyncDocumentSequencesAsync(_db, _logger, ct);
+
             _logger.LogInformation("Database initialization completed successfully");
             return Result.Success();
         }

@@ -5,6 +5,7 @@ using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
 using SalesSystem.Models;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
 
@@ -63,26 +64,36 @@ public class CustomerReceiptService : ICustomerReceiptService
     {
         try
         {
-            // Generate receipt number via thread-safe DocumentSequenceService
-            var seqResult = await _sequenceService.GetNextIntAsync("CustomerReceipt", ct);
-            if (!seqResult.IsSuccess)
-                return Result<CustomerReceiptDto>.Failure(seqResult.Error ?? "فشل في توليد رقم السند");
+            return await _uow.ExecuteTransactionAsync<Result<CustomerReceiptDto>>(async () =>
+            {
+                // D-08: reserve the document number inside the save transaction (saved atomically with the receipt)
+                var seqResult = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.CustomerReceipt, request.ReceiptNo, ct);
+                if (!seqResult.IsSuccess)
+                    return Result<CustomerReceiptDto>.Failure(seqResult.Error ?? "فشل في توليد رقم السند");
 
-            var receipt = CustomerReceipt.Create(
-                seqResult.Value,
-                DateTime.UtcNow,
-                request.CustomerId,
-                request.CashBoxId,
-                request.Amount,
-                paymentMethod: (PaymentMethod)request.PaymentMethod,
-                notes: request.Notes);
+                var receiptNo = seqResult.Value;
 
-            await _uow.CustomerReceipts.AddAsync(receipt, ct);
-            await _uow.SaveChangesAsync(ct);
+                var duplicateNo = await _uow.CustomerReceipts.AnyAsync(r => r.ReceiptNo == receiptNo, ct);
+                if (duplicateNo)
+                    return Result<CustomerReceiptDto>.Failure("رقم السند مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
-            _logger.LogInformation("Customer receipt created (No: {ReceiptNo}, ID: {Id}) by User {UserId}",
-                receipt.ReceiptNo, receipt.Id, userId);
-            return Result<CustomerReceiptDto>.Success(MapToDto(receipt));
+                var receipt = CustomerReceipt.Create(
+                    receiptNo,
+                    DateTime.UtcNow,
+                    request.CustomerId,
+                    request.CashBoxId,
+                    request.Amount,
+                    paymentMethod: (PaymentMethod)request.PaymentMethod,
+                    notes: request.Notes);
+
+                await _uow.CustomerReceipts.AddAsync(receipt, ct);
+                await _uow.SaveChangesAsync(ct);
+
+                _logger.LogInformation("Customer receipt created (No: {ReceiptNo}, ID: {Id}) by User {UserId}",
+                    receipt.ReceiptNo, receipt.Id, userId);
+                return Result<CustomerReceiptDto>.Success(MapToDto(receipt));
+            }, ct);
         }
         catch (DomainException ex)
         {
@@ -204,33 +215,70 @@ public class CustomerReceiptService : ICustomerReceiptService
     {
         try
         {
-            var receipt = await _uow.CustomerReceipts.FirstOrDefaultAsync(
-                r => r.Id == receiptId, ct, "Applications");
-            if (receipt == null)
-                return Result<CustomerReceiptDto>.Failure("سند القبض غير موجود", ErrorCodes.NotFound);
+            return await _uow.ExecuteTransactionAsync<Result<CustomerReceiptDto>>(async () =>
+            {
+                var receipt = await _uow.CustomerReceipts.FirstOrDefaultAsync(
+                    r => r.Id == receiptId, ct, "Applications");
+                if (receipt == null)
+                    return Result<CustomerReceiptDto>.Failure("سند القبض غير موجود", ErrorCodes.NotFound);
 
-            // Validate that the sales invoice exists
-            var invoiceExists = await _uow.SalesInvoices.AnyAsync(
-                si => si.Id == request.SalesInvoiceId, ct);
-            if (!invoiceExists)
-                return Result<CustomerReceiptDto>.Failure("فاتورة المبيعات غير موجودة", ErrorCodes.NotFound);
+                // R-5: التخصيص مسموح للسند في حالة المسودة فقط
+                if (receipt.Status != InvoiceStatus.Draft)
+                    return Result<CustomerReceiptDto>.Failure(
+                        "لا يمكن إضافة تخصيصات لسند قبض مرحّل أو ملغي", ErrorCodes.InvalidOperation);
 
-            var application = CustomerReceiptApplication.Create(
-                receiptId,
-                request.SalesInvoiceId,
-                request.AppliedAmount);
+                if (request.AppliedAmount <= 0)
+                    return Result<CustomerReceiptDto>.Failure(
+                        "المبلغ المطبق يجب أن يكون أكبر من الصفر", ErrorCodes.ValidationError);
 
-            receipt.AddApplication(application);
-            await _uow.SaveChangesAsync(ct);
+                var invoice = await _uow.SalesInvoices.FirstOrDefaultAsync(
+                    si => si.Id == request.SalesInvoiceId, ct);
+                if (invoice == null)
+                    return Result<CustomerReceiptDto>.Failure("فاتورة المبيعات غير موجودة", ErrorCodes.NotFound);
 
-            _logger.LogInformation(
-                "Application added to receipt {ReceiptId}: Invoice {InvoiceId}, Amount {AppliedAmount}",
-                receiptId, request.SalesInvoiceId, request.AppliedAmount);
+                if (invoice.Status != InvoiceStatus.Posted)
+                    return Result<CustomerReceiptDto>.Failure(
+                        "لا يمكن التخصيص إلا لفاتورة مبيعات مرحّلة", ErrorCodes.InvalidOperation);
 
-            // Reload with full includes for the response
-            var updatedReceipt = await _uow.CustomerReceipts.FirstOrDefaultAsync(
-                r => r.Id == receiptId, ct, "Customer", "CashBox", "Applications");
-            return Result<CustomerReceiptDto>.Success(MapToDto(updatedReceipt!));
+                if (invoice.CustomerId != receipt.CustomerId)
+                    return Result<CustomerReceiptDto>.Failure(
+                        "فاتورة المبيعات لا تنتمي إلى عميل سند القبض", ErrorCodes.ValidationError);
+
+                // مجموع تخصيصات السند + المبلغ المطبق لا يتجاوز مبلغ السند
+                var existingReceiptApplications = receipt.Applications?.Sum(a => a.AppliedAmount) ?? 0m;
+                if (existingReceiptApplications + request.AppliedAmount > receipt.Amount)
+                    return Result<CustomerReceiptDto>.Failure(
+                        "مجموع تخصيصات السند أكبر من مبلغ السند", ErrorCodes.ValidationError);
+
+                // المبلغ المطبق لا يتجاوز المتبقي غير المخصص من الفاتورة
+                // (تُستبعد تخصيصات سندات القبض الملغاة — لا تحجز من متبقي الفاتورة)
+                var existingInvoiceApplications = await _uow.CustomerReceiptApplications.ToListAsync(
+                    a => a.SalesInvoiceId == invoice.Id, null, ct, false, "CustomerReceipt");
+                var alreadyAppliedToInvoice = existingInvoiceApplications
+                    .Where(a => a.CustomerReceipt != null && a.CustomerReceipt.Status != InvoiceStatus.Cancelled)
+                    .Sum(a => a.AppliedAmount);
+                var availableRemaining = invoice.RemainingAmount - alreadyAppliedToInvoice;
+                if (request.AppliedAmount > availableRemaining)
+                    return Result<CustomerReceiptDto>.Failure(
+                        "المبلغ المطبق أكبر من متبقي الفاتورة", ErrorCodes.ValidationError);
+
+                var application = CustomerReceiptApplication.Create(
+                    receiptId,
+                    request.SalesInvoiceId,
+                    request.AppliedAmount);
+
+                receipt.AddApplication(application);
+                await _uow.SaveChangesAsync(ct);
+
+                _logger.LogInformation(
+                    "Application added to receipt {ReceiptId}: Invoice {InvoiceId}, Amount {AppliedAmount}",
+                    receiptId, request.SalesInvoiceId, request.AppliedAmount);
+
+                // Reload with full includes for the response
+                var updatedReceipt = await _uow.CustomerReceipts.FirstOrDefaultAsync(
+                    r => r.Id == receiptId, ct, "Customer", "CashBox", "Applications");
+                return Result<CustomerReceiptDto>.Success(MapToDto(updatedReceipt!));
+            }, ct);
         }
         catch (DomainException ex)
         {
@@ -305,7 +353,9 @@ public class CustomerReceiptService : ICustomerReceiptService
                 a.AppliedAmount,
                 false // Entity — no IsActive
             )).ToList(),
-            false // DocumentEntity — no IsActive
+            false, // DocumentEntity — no IsActive
+            receipt.CreatedByUserName,
+            receipt.UpdatedByUserName
         );
     }
 

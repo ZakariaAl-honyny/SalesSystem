@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Models;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using System.Linq;
 
@@ -170,13 +171,10 @@ public static class DbSeeder
         await db.SaveChangesAsync();
         logger?.LogInformation("Seeded {Count} base units of measure.", 7);
 
-        db.DocumentSequences.Add(DocumentSequence.Create("SalesInvoice"));
-        db.DocumentSequences.Add(DocumentSequence.Create("PurchaseInvoice"));
-        db.DocumentSequences.Add(DocumentSequence.Create("SalesReturn"));
-        db.DocumentSequences.Add(DocumentSequence.Create("PurchaseReturn"));
-        db.DocumentSequences.Add(DocumentSequence.Create("Transfer"));
-        db.DocumentSequences.Add(DocumentSequence.Create("CustomerPayment"));
-        db.DocumentSequences.Add(DocumentSequence.Create("SupplierPayment"));
+        // D-08 — المفاتيح الموحّدة من البيت الواحد SalesSystem.Common.DocumentSequenceKeys (D-08):
+        // كل المفاتيح تُنشأ بقيمة أولية 1 — ومنها ما لا جدول له في V1 (Stocktaking · WarehouseTransfer).
+        foreach (var sequenceKey in DocumentSequenceKeys.All)
+            db.DocumentSequences.Add(DocumentSequence.Create(sequenceKey));
 
         var productsWithoutUnits = await db.Products
             .Where(p => !db.ProductUnits.Any(pu => pu.ProductId == p.Id))
@@ -197,5 +195,86 @@ public static class DbSeeder
         logger?.LogInformation("Seed data completed successfully.");
     }
 
+    /// <summary>
+    /// D-08 — مزامنة <c>DocumentSequences.NextNumber</c> مع أقصى رقم موجود فعلاً في جدول المستند المقابل.
+    /// آمنة في كل إقلاع (idempotent): لا تخفّض أي قيمة أبداً — ترفعها فقط إلى <c>max + 1</c> عند
+    /// <c>NextNumber &lt;= max</c>، وتنشئ الصف المفقود بـ<c>NextNumber = max &gt; 0 ? max + 1 : 1</c>.
+    /// لا تحذف الصفوف القديمة بأسماء قديمة (مثل Transfer / CustomerPayment) — تُترك كما هي.
+    /// تحسب الأقصى مع <c>IgnoreQueryFilters</c> لأن المستندات الملغاة ما زالت تشغل أرقامها الفريدة.
+    /// </summary>
+    public static async Task SyncDocumentSequencesAsync(SalesDbContext db, ILogger? logger = null, CancellationToken ct = default)
+    {
+        var maxima = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            [DocumentSequenceKeys.SalesInvoice] = await db.SalesInvoices.IgnoreQueryFilters().AsNoTracking()
+                .MaxAsync(x => (int?)x.InvoiceNo, ct) ?? 0,
+            [DocumentSequenceKeys.PurchaseInvoice] = await db.PurchaseInvoices.IgnoreQueryFilters().AsNoTracking()
+                .MaxAsync(x => (int?)x.InvoiceNo, ct) ?? 0,
+            [DocumentSequenceKeys.SalesReturn] = await db.SalesReturns.IgnoreQueryFilters().AsNoTracking()
+                .MaxAsync(x => (int?)x.ReturnNo, ct) ?? 0,
+            [DocumentSequenceKeys.PurchaseReturn] = await db.PurchaseReturns.IgnoreQueryFilters().AsNoTracking()
+                .MaxAsync(x => (int?)x.ReturnNo, ct) ?? 0,
+            [DocumentSequenceKeys.CustomerReceipt] = await db.CustomerReceipts.IgnoreQueryFilters().AsNoTracking()
+                .MaxAsync(x => (int?)x.ReceiptNo, ct) ?? 0,
+            [DocumentSequenceKeys.SupplierPayment] = await db.SupplierPayments.IgnoreQueryFilters().AsNoTracking()
+                .MaxAsync(x => (int?)x.PaymentNo, ct) ?? 0,
+            // لا جدول WarehouseTransfers في V1 — يُنشأ المفتاح المصحَّح فقط (NextNumber = 1) إن كان مفقوداً
+            [DocumentSequenceKeys.WarehouseTransfer] = 0,
+            // لا جدول Stocktaking في V1 (mock فقط) — يُنشأ المفتاح بقيمة أولية 1 إن كان مفقوداً ولا مزامنة له
+            [DocumentSequenceKeys.Stocktaking] = 0,
+            [DocumentSequenceKeys.Expense] = await db.Set<Expense>().IgnoreQueryFilters().AsNoTracking()
+                .MaxAsync(x => (int?)x.ExpenseNo, ct) ?? 0,
+            [DocumentSequenceKeys.InventoryAdjustment] = await MaxNumericStringAsync(
+                db.InventoryAdjustments.IgnoreQueryFilters().AsNoTracking().Select(x => x.AdjustmentNo), ct),
+            [DocumentSequenceKeys.InventoryBatch] = await MaxNumericStringAsync(
+                db.InventoryBatches.AsNoTracking().Select(x => x.BatchNo), ct),
+            [DocumentSequenceKeys.InventoryTransaction] = await MaxNumericStringAsync(
+                db.InventoryTransactions.AsNoTracking().Select(x => x.TransactionNo), ct),
+        };
 
+        var existing = await db.DocumentSequences.ToListAsync(ct);
+        var byType = new Dictionary<string, DocumentSequence>(StringComparer.Ordinal);
+        foreach (var seq in existing)
+            byType[seq.DocumentType] = seq;
+
+        var changed = 0;
+        foreach (var (key, max) in maxima)
+        {
+            var target = max > 0 ? max + 1 : 1;
+
+            if (!byType.TryGetValue(key, out var sequence))
+            {
+                sequence = DocumentSequence.Create(key);
+                if (target > 1)
+                    sequence.SetNextNumber(target);
+                db.DocumentSequences.Add(sequence);
+                changed++;
+            }
+            else if (sequence.NextNumber <= max)
+            {
+                // رفع فقط — لا تخفيض أبداً
+                sequence.SetNextNumber(target);
+                changed++;
+            }
+        }
+
+        if (changed > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            logger?.LogInformation("Synchronized {Count} DocumentSequences from document maxima.", changed);
+        }
+    }
+
+    private static async Task<int> MaxNumericStringAsync(IQueryable<string> values, CancellationToken ct)
+    {
+        var list = await values.ToListAsync(ct);
+        var max = 0;
+        foreach (var value in list)
+        {
+            if (int.TryParse(value?.Trim(), System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var number) && number > max)
+                max = number;
+        }
+        return max;
+    }
 }

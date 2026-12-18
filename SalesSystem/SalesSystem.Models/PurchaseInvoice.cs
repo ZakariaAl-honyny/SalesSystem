@@ -199,6 +199,19 @@ public class PurchaseInvoice : DocumentEntity
         UpdateTimestamp();
     }
 
+    /// <summary>
+    /// Updates payment-related details (cash box and supplier invoice number) for a draft invoice only.
+    /// </summary>
+    public void UpdatePaymentDetails(int? cashBoxId, string? supplierInvoiceNo)
+    {
+        if (Status != InvoiceStatus.Draft)
+            throw new DomainException("لا يمكن تعديل بيانات دفع فاتورة غير مسودة.");
+
+        CashBoxId = cashBoxId;
+        SupplierInvoiceNo = string.IsNullOrWhiteSpace(supplierInvoiceNo) ? null : supplierInvoiceNo.Trim();
+        UpdateTimestamp();
+    }
+
     public void Post()
     {
         if (Status != InvoiceStatus.Draft)

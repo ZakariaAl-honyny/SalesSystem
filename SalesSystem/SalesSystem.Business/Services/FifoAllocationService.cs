@@ -1,9 +1,11 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Globalization;
+using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Repositories;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
 using SalesSystem.Models;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
 
@@ -22,12 +24,18 @@ public class FifoAllocationService : IFifoAllocationService
     private readonly IUnitOfWork _uow;
     private readonly ILogger<FifoAllocationService> _logger;
     private readonly ISystemSettingsRepository _systemSettingsRepo;
+    private readonly IDocumentSequenceService _documentSequenceService;
 
-    public FifoAllocationService(IUnitOfWork uow, ILogger<FifoAllocationService> logger, ISystemSettingsRepository systemSettingsRepo)
+    public FifoAllocationService(
+        IUnitOfWork uow,
+        ILogger<FifoAllocationService> logger,
+        ISystemSettingsRepository systemSettingsRepo,
+        IDocumentSequenceService documentSequenceService)
     {
         _uow = uow;
         _logger = logger;
         _systemSettingsRepo = systemSettingsRepo;
+        _documentSequenceService = documentSequenceService;
     }
 
     // ─── Add Purchase Batches ──────────────────────────────────────────
@@ -52,7 +60,21 @@ public class FifoAllocationService : IFifoAllocationService
 
         try
         {
-            var lotNumberStr = batchNo ?? GenerateLotNumber(isOpeningBatch).ToString();
+            // D-08: batch numbers are plain integers from DocumentSequence (no ticks/random).
+            // No SaveChangesAsync here — the caller saves inside its transaction (sequence row included).
+            string lotNumberStr;
+            if (string.IsNullOrWhiteSpace(batchNo))
+            {
+                var lotSeq = await _documentSequenceService.ReserveAsync(
+                    DocumentSequenceKeys.InventoryBatch, null, ct);
+                if (!lotSeq.IsSuccess)
+                    return Result<List<InventoryBatch>>.Failure(lotSeq.Error ?? "فشل في توليد رقم الدفعة");
+                lotNumberStr = lotSeq.Value.ToString(CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                lotNumberStr = batchNo;
+            }
 
             var batch = InventoryBatch.Create(
                 lotNumberStr,
@@ -228,11 +250,15 @@ public class FifoAllocationService : IFifoAllocationService
             if (batch == null)
                 return Result.Failure("الدفعة غير موجودة", ErrorCodes.NotFound);
 
-            // Generate a new batch number for the return batch
-            var returnBatchNo = GenerateReturnBatchNo();
+            // D-08: a new return batch takes the next plain integer number from DocumentSequence
+            var seqResult = await _documentSequenceService.ReserveAsync(
+                DocumentSequenceKeys.InventoryBatch, null, ct);
+            if (!seqResult.IsSuccess)
+                return Result.Failure(seqResult.Error ?? "فشل في توليد رقم الدفعة");
+            var returnBatchNo = seqResult.Value.ToString(CultureInfo.InvariantCulture);
 
             var newBatch = InventoryBatch.Create(
-                batchNo: returnBatchNo.ToString(),
+                batchNo: returnBatchNo,
                 productId: batch.ProductId,
                 warehouseId: batch.WarehouseId,
                 quantityReceived: quantityReturned,
@@ -332,16 +358,4 @@ public class FifoAllocationService : IFifoAllocationService
         }
     }
 
-    // ─── Private Helpers ──────────────────────────────────────────────
-
-    private static int GenerateLotNumber(bool isOpeningBatch)
-    {
-        var ticks = (int)(DateTime.UtcNow.Ticks % 100000000);
-        return ticks;
-    }
-
-    private static int GenerateReturnBatchNo()
-    {
-        return (int)(DateTime.UtcNow.Ticks % 100000000);
-    }
 }

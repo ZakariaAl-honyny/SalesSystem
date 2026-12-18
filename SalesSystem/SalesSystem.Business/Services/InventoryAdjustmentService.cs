@@ -6,6 +6,7 @@ using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
 using SalesSystem.Models;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
 using SalesSystem.Common.Helpers;
@@ -69,37 +70,46 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
     public async Task<Result<InventoryAdjustmentDto>> CreateAsync(CreateInventoryAdjustmentRequest request, int userId, CancellationToken ct)
     {
-        try
+        return await _uow.ExecuteTransactionAsync<Result<InventoryAdjustmentDto>>(async () =>
         {
-            // Generate adjustment number via DocumentSequenceService (thread-safe)
-            var seqResult = await _sequenceService.GetNextIntAsync("InventoryAdjustment", ct);
-            if (!seqResult.IsSuccess)
-                return Result<InventoryAdjustmentDto>.Failure(seqResult.Error!);
-            var adjustmentNo = seqResult.Value.ToString("D6");
+            try
+            {
+                // D-08: reserve the adjustment number inside the transaction (plain integer)
+                var seqResult = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.InventoryAdjustment, request.AdjustmentNo, ct);
+                if (!seqResult.IsSuccess)
+                    return Result<InventoryAdjustmentDto>.Failure(seqResult.Error!);
+                var adjustmentNo = seqResult.Value.ToString(CultureInfo.InvariantCulture);
 
-            var adjustment = InventoryAdjustment.Create(
-                adjustmentNo,
-                request.WarehouseId,
-                (InventoryAdjustmentType)request.AdjustmentType,
-                reason: request.Reason);
+                var duplicateNo = await _uow.InventoryAdjustments.AnyAsync(
+                    a => a.AdjustmentNo == adjustmentNo, ct);
+                if (duplicateNo)
+                    return Result<InventoryAdjustmentDto>.Failure("رقم التسوية مستخدم بالفعل");
 
-            await _uow.InventoryAdjustments.AddAsync(adjustment, ct);
-            await _uow.SaveChangesAsync(ct);
+                var adjustment = InventoryAdjustment.Create(
+                    adjustmentNo,
+                    request.WarehouseId,
+                    (InventoryAdjustmentType)request.AdjustmentType,
+                    reason: request.Reason);
 
-            _logger.LogInformation("Inventory adjustment created (No: {AdjustmentNo}, ID: {Id}) by User {UserId}",
-                adjustment.AdjustmentNo, adjustment.Id, userId);
-            return Result<InventoryAdjustmentDto>.Success(MapToDto(adjustment));
-        }
-        catch (DomainException ex)
-        {
-            _logger.LogWarning(ex, "Domain rule violation creating inventory adjustment: {Message}", ex.Message);
-            return Result<InventoryAdjustmentDto>.Failure(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error creating inventory adjustment");
-            return Result<InventoryAdjustmentDto>.Failure("حدث خطأ أثناء إنشاء التسوية");
-        }
+                await _uow.InventoryAdjustments.AddAsync(adjustment, ct);
+                await _uow.SaveChangesAsync(ct);
+
+                _logger.LogInformation("Inventory adjustment created (No: {AdjustmentNo}, ID: {Id}) by User {UserId}",
+                    adjustment.AdjustmentNo, adjustment.Id, userId);
+                return Result<InventoryAdjustmentDto>.Success(MapToDto(adjustment));
+            }
+            catch (DomainException ex)
+            {
+                _logger.LogWarning(ex, "Domain rule violation creating inventory adjustment: {Message}", ex.Message);
+                return Result<InventoryAdjustmentDto>.Failure(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating inventory adjustment");
+                return Result<InventoryAdjustmentDto>.Failure("حدث خطأ أثناء إنشاء التسوية");
+            }
+        }, ct);
     }
 
     public async Task<Result<InventoryAdjustmentDto>> AddLineAsync(int adjustmentId, AddInventoryAdjustmentLineRequest request, CancellationToken ct)
@@ -145,8 +155,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         if (adjustment == null)
             return Result.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
-        // RULE-N209: رقم الدفعة في BuildBatchNo مبني على line.Id — سطر غير محفوظ (Id = 0) يجعل كل سطور
-        // المستند تحمل الرقم نفسه، فيُخصم عند الإلغاء من دفعة سطر آخر. الرفض قبل فتح المعاملة.
+        // RULE-N209: سطر غير محفوظ (Id = 0) لا يصلح للربط بدفعة/سجل حركة صحيح — الرفض قبل فتح المعاملة.
         if (adjustment.Lines.Any(l => l.Id <= 0))
             return Result.Failure("لا يمكن ترحيل تسوية تحتوي سطوراً غير محفوظة — أعد حفظ المستند");
 
@@ -191,14 +200,14 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                             return expiryCheck;
 
                         var baseQuantity = productUnit.ToBaseUnitQuantity(delta);
-                        var batchNo = BuildBatchNo(adjustment, line.Id);
+                        // D-08: batch number comes from DocumentSequence (null input), kept in the audit line
                         var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
                             productId, adjustment.WarehouseId, baseQuantity, baseUnitCost,
-                            batchNo, line.ExpiryDate.ToDateOnlyOrNull(), null, isOpeningBatch: isOpening, ct: ct);
+                            batchNo: null, line.ExpiryDate.ToDateOnlyOrNull(), null, isOpeningBatch: isOpening, ct: ct);
                         if (!batchResult.IsSuccess)
                             return Result.Failure(batchResult.Error ?? "تعذر إنشاء دفعة المخزون", batchResult.ErrorCode);
 
-                        batchNumbers[line.Id] = batchNo;
+                        batchNumbers[line.Id] = batchResult.Value?.FirstOrDefault()?.BatchNo ?? string.Empty;
                         increaseTotals[productId] = increaseTotals.GetValueOrDefault(productId) + baseQuantity;
                     }
                     else if (delta < 0)
@@ -237,11 +246,12 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 }
 
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
-                var adjTxSeq = await _sequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                var adjTxSeq = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.InventoryTransaction, null, ct);
                 if (adjTxSeq.IsSuccess)
                 {
                     var adjInvTx = InventoryTransaction.Create(
-                        adjTxSeq.Value.ToString("D6"),
+                        adjTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                         isOpening ? InventoryTransactionType.OpeningBalance : InventoryTransactionType.Adjustment,
                         adjustment.WarehouseId,
                         InventoryReferenceType.Adjustment,
@@ -306,24 +316,38 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     // RULE-N207: إعادة الرصيد تُجمَّع لكل صنف (فهرس WarehouseStocks فريد)
                     var reverseIncreaseTotals = new Dictionary<int, decimal>();
 
-                    // F-07-1: توزيعات الدفعات المسجَّلة عند الترحيل (BatchNo = batchId:qty) لاستعادة الدفعات نفسها
+                    // F-07-1 + D-08: توزيعات الدفعات المسجَّلة عند الترحيل (BatchNo = batchId:qty للخصم،
+                    // ورقم دفعة بسيط للزيادة) — تُقرأ من سجل الحركة بدل تركيب النص
                     var postedAllocationsByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<string>>();
-                    var originalInvTx = await _uow.InventoryTransactions.FirstOrDefaultAsync(
+                    var postedBatchNosByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<string>>();
+                    var originalTxList = await _uow.InventoryTransactions.ToListAsync(
                         t => t.ReferenceType == InventoryReferenceType.Adjustment && t.ReferenceId == adjustment.Id,
-                        ct, "Lines");
+                        q => q.OrderBy(t => t.Id), ct, false, "Lines");
+                    var originalInvTx = originalTxList.FirstOrDefault();
                     if (originalInvTx != null)
                     {
-                        foreach (var txLine in originalInvTx.Lines)
+                        foreach (var txLine in originalInvTx.Lines.OrderBy(l => l.Id))
                         {
-                            if (string.IsNullOrWhiteSpace(txLine.BatchNo) || !txLine.BatchNo.Contains(':'))
-                                continue;
+                            if (string.IsNullOrWhiteSpace(txLine.BatchNo)) continue;
                             var key = (txLine.ProductUnitId, txLine.Quantity);
-                            if (!postedAllocationsByKey.TryGetValue(key, out var queue))
+                            if (txLine.BatchNo.Contains(':'))
                             {
-                                queue = new Queue<string>();
-                                postedAllocationsByKey[key] = queue;
+                                if (!postedAllocationsByKey.TryGetValue(key, out var allocationQueue))
+                                {
+                                    allocationQueue = new Queue<string>();
+                                    postedAllocationsByKey[key] = allocationQueue;
+                                }
+                                allocationQueue.Enqueue(txLine.BatchNo);
                             }
-                            queue.Enqueue(txLine.BatchNo);
+                            else
+                            {
+                                if (!postedBatchNosByKey.TryGetValue(key, out var batchQueue))
+                                {
+                                    batchQueue = new Queue<string>();
+                                    postedBatchNosByKey[key] = batchQueue;
+                                }
+                                batchQueue.Enqueue(txLine.BatchNo);
+                            }
                         }
                     }
 
@@ -349,7 +373,15 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                         if (delta > 0)
                         {
                             // Reverse: decrease what was added — and its batch (RULE-N206)
-                            var batchNo = BuildBatchNo(adjustment, line.Id);
+                            // D-08: رقم الدفعة يُقرأ من سجل الحركة الأصلي
+                            var allocationKey = (line.ProductUnitId, delta);
+                            if (!postedBatchNosByKey.TryGetValue(allocationKey, out var batchQueue) || batchQueue.Count == 0)
+                            {
+                                _logger.LogWarning(
+                                    "Original batch number not found for adjustment {Id}, line {LineId}", adjustment.Id, line.Id);
+                                return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
+                            }
+                            var batchNo = batchQueue.Dequeue();
                             var reverseResult = await ReverseIncreaseAsync(
                                 productId, adjustment.WarehouseId, productUnit.ToBaseUnitQuantity(delta), baseUnitCost, batchNo, ct);
                             if (!reverseResult.IsSuccess)
@@ -369,18 +401,22 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                                 var batchPairs = allocatedQueue.Dequeue();
                                 var restoreResult = await RestoreBatchesFromAllocationPairsAsync(batchPairs, ct);
                                 if (!restoreResult.IsSuccess)
-                                    return restoreResult;
+                                    return Result.Failure(restoreResult.Error!, restoreResult.ErrorCode);
+                                // Minor #9: تسجيل أرقام الدفعات المستعادة في سطر حركة الإلغاء
+                                var restoredNos = restoreResult.Value ?? new List<string>();
+                                if (restoredNos.Count > 0)
+                                    batchNumbers[line.Id] = string.Join(",", restoredNos);
                             }
                             else
                             {
                                 // مستند سُجّل قبل الإصلاح بلا توزيع دفعات — أنشئ دفعة مطابقة للكمية/التاريخ/التكلفة
-                                var fallbackBatchNo = $"ADJ-CNL-{adjustment.AdjustmentNo}-{line.Id}";
+                                // D-08: batch number from DocumentSequence (null input), kept in the audit line
                                 var fallbackResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
                                     productId, adjustment.WarehouseId, baseQuantity, baseUnitCost,
-                                    fallbackBatchNo, line.ExpiryDate.ToDateOnlyOrNull(), null, isOpeningBatch: false, ct: ct);
+                                    batchNo: null, line.ExpiryDate.ToDateOnlyOrNull(), null, isOpeningBatch: false, ct: ct);
                                 if (!fallbackResult.IsSuccess)
                                     return Result.Failure(fallbackResult.Error ?? "تعذر إنشاء دفعة المخزون", fallbackResult.ErrorCode);
-                                batchNumbers[line.Id] = fallbackBatchNo;
+                                batchNumbers[line.Id] = fallbackResult.Value?.FirstOrDefault()?.BatchNo ?? string.Empty;
                             }
                         }
                     }
@@ -395,11 +431,12 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
                     var isOpening = adjustment.AdjustmentType == InventoryAdjustmentType.Opening;
-                    var adjCancelTxSeq = await _sequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                    var adjCancelTxSeq = await _sequenceService.ReserveAsync(
+                        DocumentSequenceKeys.InventoryTransaction, null, ct);
                     if (adjCancelTxSeq.IsSuccess)
                     {
                         var adjCancelInvTx = InventoryTransaction.Create(
-                            adjCancelTxSeq.Value.ToString("D6"),
+                            adjCancelTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                             isOpening ? InventoryTransactionType.OpeningBalance : InventoryTransactionType.Adjustment,
                             adjustment.WarehouseId,
                             InventoryReferenceType.Adjustment,
@@ -449,19 +486,11 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
     // ─── Private Helpers ─────────────────────────────────
 
     /// <summary>
-    /// رقم الدفعة الحتمي لكل سطر: <c>OPN-{الرقم}-{السطر}</c> للرصيد الافتتاحي و<c>ADJ-{الرقم}-{السطر}</c> خلافه.
-    /// حتمي وفريد لكل سطر، فيُقرأ به عند الإلغاء بلا اعتماد على الرقم التلقائي (RULE-N209/RULE-N210).
-    /// </summary>
-    private static string BuildBatchNo(InventoryAdjustment adjustment, int lineId)
-        => adjustment.AdjustmentType == InventoryAdjustmentType.Opening
-            ? $"OPN-{adjustment.AdjustmentNo}-{lineId}"
-            : $"ADJ-{adjustment.AdjustmentNo}-{lineId}";
-
-    /// <summary>
     /// F-07-1: استعادة الدفعات التي خُصمت عند ترحيل تسوية النقص من ترميز <c>batchId:qty</c>.
     /// </summary>
-    private async Task<Result> RestoreBatchesFromAllocationPairsAsync(string batchPairs, CancellationToken ct)
+    private async Task<Result<List<string>>> RestoreBatchesFromAllocationPairsAsync(string batchPairs, CancellationToken ct)
     {
+        var restoredBatchNos = new List<string>();
         foreach (var pair in batchPairs.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = pair.Split(':');
@@ -473,12 +502,13 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
             var batch = await _uow.InventoryBatches.GetByIdAsync(batchId, ct);
             if (batch == null)
-                return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
+                return Result<List<string>>.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
 
             batch.IncreaseRemaining(batchQuantity);
+            restoredBatchNos.Add(batch.BatchNo ?? batchId.ToString(CultureInfo.InvariantCulture));
         }
 
-        return Result.Success();
+        return Result<List<string>>.Success(restoredBatchNos);
     }
 
     /// <summary>

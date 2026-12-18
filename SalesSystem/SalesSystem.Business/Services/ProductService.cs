@@ -228,19 +228,6 @@ public class ProductService : IProductService
         return await GetByIdAsync(unit.ProductId, ct);
     }
 
-    public async Task<Result<ProductDto>> UploadImageAsync(int id, byte[] imageBytes, string fileName, CancellationToken ct)
-    {
-        // Phase 25 simplification: Product has a single ImagePath field.
-        // UploadImageAsync saves the file and updates ImagePath on the Product entity.
-        throw new NotImplementedException("Use Desktop file upload that updates Product.ImagePath directly");
-    }
-
-    public async Task<Result<List<ProductDto>>> GetExpiringProductsAsync(int thresholdDays, CancellationToken ct)
-    {
-        // Expiry tracking moved to InventoryBatches — query batches directly.
-        throw new NotImplementedException("Use InventoryBatchService.GetExpiringBatchesAsync instead");
-    }
-
     private static ProductDto MapToDto(Product p)
     {
         return new ProductDto(

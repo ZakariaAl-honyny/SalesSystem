@@ -25,7 +25,9 @@ public record UpdatePurchaseInvoiceRequest(
     decimal PaidAmount,
     string? Notes,
     string? AttachmentPath,
-    List<CreatePurchaseInvoiceLineRequest> Items);
+    List<CreatePurchaseInvoiceLineRequest> Items,
+    int? CashBoxId = null,
+    string? SupplierInvoiceNo = null);
 
 public record UpdateSalesInvoiceRequest(
     int WarehouseId,

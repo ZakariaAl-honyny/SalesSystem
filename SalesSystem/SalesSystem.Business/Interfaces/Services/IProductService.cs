@@ -21,14 +21,4 @@ public interface IProductService
     Task<Result> PermanentDeleteAsync(int id, CancellationToken ct);
     Task<Result> ReactivateAsync(int id, CancellationToken ct = default);
     Task<Result<ProductDto>> GetByBarcodeAsync(string barcode, CancellationToken ct);
-
-    /// <summary>
-    /// Uploads an image and sets Product.ImagePath. Deprecated — callers should update ImagePath directly.
-    /// </summary>
-    Task<Result<ProductDto>> UploadImageAsync(int id, byte[] imageBytes, string fileName, CancellationToken ct);
-
-    /// <summary>
-    /// Gets products with expiring InventoryBatches. Deprecated — use InventoryBatchService.
-    /// </summary>
-    Task<Result<List<ProductDto>>> GetExpiringProductsAsync(int thresholdDays, CancellationToken ct);
 }

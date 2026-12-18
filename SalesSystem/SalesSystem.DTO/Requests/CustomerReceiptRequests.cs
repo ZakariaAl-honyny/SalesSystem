@@ -5,7 +5,8 @@ public record CreateCustomerReceiptRequest(
     int CashBoxId,
     decimal Amount,
     string? Notes = null,
-    byte PaymentMethod = 1
+    byte PaymentMethod = 1,
+    int? ReceiptNo = null
 );
 
 public record UpdateCustomerReceiptRequest(

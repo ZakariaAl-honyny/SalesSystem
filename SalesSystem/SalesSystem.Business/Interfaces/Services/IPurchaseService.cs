@@ -7,7 +7,6 @@ namespace SalesSystem.Business.Interfaces.Services;
 public interface IPurchaseService
 {
     Task<Result<PurchaseInvoiceDto>> CreateAsync(CreatePurchaseInvoiceRequest request, int userId, CancellationToken ct);
-    Task<Result<PurchaseInvoiceDto>> CreateAndPostAsync(CreatePurchaseInvoiceRequest request, int userId, CancellationToken ct);
     Task<Result<PurchaseInvoiceDto>> PostAsync(int id, int userId, CancellationToken ct);
     Task<Result<PurchaseInvoiceDto>> CancelAsync(int id, int userId, CancellationToken ct);
     Task<Result<PurchaseInvoiceDto>> GetByIdAsync(int id, CancellationToken ct);

@@ -84,22 +84,4 @@ public class DirectSalesReportService : ISalesReportDesktopService
             return Result<IReadOnlyList<DailySalesSummaryDto>>.Failure("تعذر تحميل الملخص اليومي للمبيعات");
         }
     }
-
-    public Task<Result<IReadOnlyList<ProductProfitabilityDto>>> GetProductProfitabilityAsync(
-        int? productId = null, int? categoryId = null, DateTime? from = null, DateTime? to = null,
-        CancellationToken ct = default)
-    {
-        // TODO: تقرير ربحية الأصناف غير مُنفّذ في طبقة الأعمال (ISalesReportService) بعد.
-        return Task.FromResult(Result<IReadOnlyList<ProductProfitabilityDto>>
-            .Failure("هذا التقرير غير متاح في الإصدار الحالي"));
-    }
-
-    public Task<Result<IReadOnlyList<ProfitByCustomerDto>>> GetProfitByCustomerAsync(
-        int? customerId = null, DateTime? from = null, DateTime? to = null,
-        CancellationToken ct = default)
-    {
-        // TODO: تقرير الربحية حسب العميل غير مُنفّذ في طبقة الأعمال (ISalesReportService) بعد.
-        return Task.FromResult(Result<IReadOnlyList<ProfitByCustomerDto>>
-            .Failure("هذا التقرير غير متاح في الإصدار الحالي"));
-    }
 }

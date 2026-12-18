@@ -12,16 +12,13 @@ namespace SalesSystem.Business.Services;
 public class InventoryBatchService : IInventoryBatchService
 {
     private readonly IUnitOfWork _uow;
-    private readonly IDocumentSequenceService _sequenceService;
     private readonly ILogger<InventoryBatchService> _logger;
 
     public InventoryBatchService(
         IUnitOfWork uow,
-        IDocumentSequenceService sequenceService,
         ILogger<InventoryBatchService> logger)
     {
         _uow = uow;
-        _sequenceService = sequenceService;
         _logger = logger;
     }
 
@@ -64,76 +61,20 @@ public class InventoryBatchService : IInventoryBatchService
         }
     }
 
-    public async Task<Result<InventoryBatchDto>> CreateAsync(CreateInventoryBatchRequest request, int userId, CancellationToken ct)
+    public Task<Result<InventoryBatchDto>> CreateAsync(CreateInventoryBatchRequest request, int userId, CancellationToken ct)
     {
-        try
-        {
-            // Validate product exists
-            var product = await _uow.Products.GetByIdAsync(request.ProductId, ct);
-            if (product == null)
-                return Result<InventoryBatchDto>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
-
-            // Validate warehouse exists
-            var warehouse = await _uow.Warehouses.GetByIdAsync(request.WarehouseId, ct);
-            if (warehouse == null)
-                return Result<InventoryBatchDto>.Failure("المستودع غير موجود", ErrorCodes.NotFound);
-
-            // Generate system batch number
-            var seqResult = await _sequenceService.GetNextIntAsync("InventoryBatch", ct);
-            if (!seqResult.IsSuccess)
-                return Result<InventoryBatchDto>.Failure(seqResult.Error ?? "فشل في توليد رقم الدفعة.");
-
-            var batch = InventoryBatch.Create(
-                batchNo: seqResult.Value.ToString("D6"),
-                productId: request.ProductId,
-                warehouseId: request.WarehouseId,
-                quantityReceived: request.QuantityReceived,
-                unitCost: request.UnitCost,
-                purchaseInvoiceId: request.PurchaseInvoiceId,
-                purchaseInvoiceLineId: request.PurchaseInvoiceLineId,
-                supplierBatchNo: request.SupplierBatchNo,
-                expiryDate: request.ExpiryDate);
-
-            await _uow.InventoryBatches.AddAsync(batch, ct);
-            await _uow.SaveChangesAsync(ct);
-
-            _logger.LogInformation(
-                "Inventory batch created: Product={ProductId}, Warehouse={WarehouseId}, Qty={Quantity}, BatchNo={BatchNo} by User {UserId}",
-                request.ProductId, request.WarehouseId, request.QuantityReceived, request.BatchNo, userId);
-
-            return await GetByIdAsync(batch.Id, ct);
-        }
-        catch (DomainException ex)
-        {
-            _logger.LogWarning(ex, "Domain rule violation creating inventory batch: {Message}", ex.Message);
-            return Result<InventoryBatchDto>.Failure(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error creating inventory batch");
-            return Result<InventoryBatchDto>.Failure("حدث خطأ أثناء إنشاء الدفعة");
-        }
+        // R-3 (RULE-N209): batches are only created by posting a document (purchase / opening / adjustment)
+        _logger.LogWarning("Direct inventory batch creation rejected (R-3/RULE-N209) by User {UserId}", userId);
+        return Task.FromResult(Result<InventoryBatchDto>.Failure(
+            "لا يمكن إنشاء دفعة مباشرة — استخدم فاتورة شراء أو رصيد افتتاحي/تسوية"));
     }
 
-    public async Task<Result> DeactivateAsync(int id, CancellationToken ct)
+    public Task<Result> DeactivateAsync(int id, CancellationToken ct)
     {
-        try
-        {
-            var batch = await _uow.InventoryBatches.GetByIdAsync(id, ct);
-            if (batch == null)
-                return Result.Failure("الدفعة غير موجودة", ErrorCodes.NotFound);
-
-            _uow.InventoryBatches.DeleteRange(new[] { batch });
-            await _uow.SaveChangesAsync(ct);
-
-            _logger.LogInformation("Inventory batch {Id} permanently deleted", id);
-            return Result.Success();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deactivating inventory batch {Id}", id);
-            return Result.Failure("حدث خطأ أثناء إلغاء تنشيط الدفعة");
-        }
+        // R-3 (RULE-N209): batches are tied to their documents and are never hard-deleted
+        _logger.LogWarning("Inventory batch {Id} delete rejected (R-3/RULE-N209)", id);
+        return Task.FromResult(Result.Failure(
+            "لا يمكن حذف دفعة مخزون — الدفعات مرتبطة بمستنداتها ولا تُحذف"));
     }
 
     // ─── Mapping ─────────────────────────────────

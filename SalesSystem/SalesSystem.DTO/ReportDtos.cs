@@ -176,12 +176,19 @@ public static class ReportDataTableHelper
             return table;
 
         var props = typeof(T).GetProperties();
+        var usedColumnNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var columnNameByProperty = new Dictionary<string, string>(); // prop.Name -> unique actual column name
 
         foreach (var prop in props)
         {
             var displayName = columnHeaders?.GetValueOrDefault(prop.Name) ?? prop.Name;
-            var type = prop.PropertyType;
+            if (string.IsNullOrWhiteSpace(displayName))
+                displayName = prop.Name;
 
+            var uniqueName = MakeUniqueColumnName(displayName, usedColumnNames);
+            columnNameByProperty[prop.Name] = uniqueName;
+
+            var type = prop.PropertyType;
             if (Nullable.GetUnderlyingType(type) is { } underlyingType)
                 type = underlyingType;
 
@@ -194,7 +201,7 @@ public static class ReportDataTableHelper
                 _ => typeof(string)
             };
 
-            table.Columns.Add(displayName, colType);
+            table.Columns.Add(uniqueName, colType);
         }
 
         foreach (var item in items)
@@ -202,14 +209,34 @@ public static class ReportDataTableHelper
             var row = table.NewRow();
             foreach (var prop in props)
             {
-                var displayName = columnHeaders?.GetValueOrDefault(prop.Name) ?? prop.Name;
+                var columnName = columnNameByProperty[prop.Name];
                 var value = prop.GetValue(item);
-                row[displayName] = value ?? DBNull.Value;
+                row[columnName] = value ?? DBNull.Value;
             }
             table.Rows.Add(row);
         }
 
         return table;
+    }
+
+    /// <summary>
+    /// R-8: returns a unique display column name (appending _2, _3, ... when the same display
+    /// name appears more than once) so DataTable never throws DuplicateNameException.
+    /// </summary>
+    private static string MakeUniqueColumnName(string baseName, HashSet<string> usedColumnNames)
+    {
+        if (usedColumnNames.Add(baseName))
+            return baseName;
+
+        var suffix = 2;
+        string candidate;
+        do
+        {
+            candidate = $"{baseName}_{suffix++}";
+        }
+        while (!usedColumnNames.Add(candidate));
+
+        return candidate;
     }
 }
 

@@ -1,10 +1,12 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Globalization;
+using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Models;
 using SalesSystem.Common.Exceptions;
@@ -114,11 +116,17 @@ public class SalesReturnService : ISalesReturnService
         {
             try
             {
-                var returnNoResult = await _sequenceService.GetNextIntAsync("SalesReturn", ct);
+                var returnNoResult = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.SalesReturn, request.ReturnNo, ct);
                 if (!returnNoResult.IsSuccess) return Result<SalesReturnDto>.Failure(returnNoResult.Error!);
 
+                var returnNo = returnNoResult.Value;
+                var duplicateReturnNo = await _uow.SalesReturns.AnyAsync(r => r.ReturnNo == returnNo, ct);
+                if (duplicateReturnNo)
+                    return Result<SalesReturnDto>.Failure("رقم المرتجع مستخدم بالفعل");
+
                 var salesReturn = SalesReturn.Create(
-                    returnNo: returnNoResult.Value,
+                    returnNo: returnNo,
                     salesInvoiceId: invoice.Id,
                     customerId: customerId,
                     warehouseId: request.WarehouseId,
@@ -255,21 +263,31 @@ public class SalesReturnService : ISalesReturnService
                 sr.Post();
                 await _uow.SaveChangesAsync(ct);
 
-                // Stock increase + return batch per line — base unit, original expiry & cost (RULE-N206)
+                // R-4: تجميع كميات نفس الصنف قبل IncreaseStockAsync (نداء واحد لكل productId)
+                var stockIncreaseTotals = new Dictionary<int, (decimal Quantity, decimal CostSum)>();
                 for (int i = 0; i < linesList.Count; i++)
                 {
                     var line = linesList[i];
                     var originalLine = line.SalesInvoiceLine!;
                     var productId = originalLine.ProductId;
                     var baseQuantity = lineBaseQuantities[i];
-                    var baseUnitCost = lineBaseCosts[i];
                     if (productId <= 0 || baseQuantity <= 0) continue;
 
+                    var current = stockIncreaseTotals.GetValueOrDefault(productId);
+                    stockIncreaseTotals[productId] = (
+                        current.Quantity + baseQuantity,
+                        current.CostSum + baseQuantity * lineBaseCosts[i]);
+                }
+                foreach (var (productId, total) in stockIncreaseTotals)
+                {
+                    var weightedUnitCost = total.Quantity > 0
+                        ? FinancialRounding.Money(total.CostSum / total.Quantity)
+                        : (decimal?)null;
                     var increaseResult = await _inventoryService.IncreaseStockAsync(
                         productId,
                         sr.WarehouseId,
-                        baseQuantity,
-                        unitCost: baseUnitCost,
+                        total.Quantity,
+                        unitCost: weightedUnitCost,
                         userId: userId,
                         ct: ct);
 
@@ -279,14 +297,25 @@ public class SalesReturnService : ISalesReturnService
                             sr.Id, productId, increaseResult.Error);
                         return Result<SalesReturnDto>.Failure(increaseResult.Error ?? "تعذر تحديث رصيد المخزون");
                     }
+                }
 
-                    var returnBatchNo = BuildReturnBatchNo(sr, line);
+                // Return batch per line — batch number from DocumentSequence (D-08), kept in the audit line
+                var returnBatchNos = new string?[linesList.Count];
+                for (int i = 0; i < linesList.Count; i++)
+                {
+                    var line = linesList[i];
+                    var originalLine = line.SalesInvoiceLine!;
+                    var productId = originalLine.ProductId;
+                    var baseQuantity = lineBaseQuantities[i];
+                    var baseUnitCost = lineBaseCosts[i];
+                    if (productId <= 0 || baseQuantity <= 0) continue;
+
                     var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
                         productId,
                         sr.WarehouseId,
                         baseQuantity,
                         baseUnitCost,
-                        batchNo: returnBatchNo,
+                        batchNo: null,
                         expiryDate: originalLine.ExpiryDate.ToDateOnlyOrNull(),
                         purchaseInvoiceId: null,
                         isOpeningBatch: false,
@@ -299,14 +328,17 @@ public class SalesReturnService : ISalesReturnService
                         return Result<SalesReturnDto>.Failure(
                             batchResult.Error ?? "تعذر إنشاء دفعة المرتجع");
                     }
+
+                    returnBatchNos[i] = batchResult.Value?.FirstOrDefault()?.BatchNo;
                 }
 
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
-                var srTxSeq = await _sequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                var srTxSeq = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.InventoryTransaction, null, ct);
                 if (srTxSeq.IsSuccess)
                 {
                     var srInvTx = InventoryTransaction.Create(
-                        srTxSeq.Value.ToString("D6"),
+                        srTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                         InventoryTransactionType.SaleReturn,
                         sr.WarehouseId,
                         InventoryReferenceType.SalesReturn,
@@ -323,7 +355,7 @@ public class SalesReturnService : ISalesReturnService
                             originalLine.ProductUnitId,
                             line.Quantity,
                             FinancialRounding.Money(line.Amount / line.Quantity),
-                            BuildReturnBatchNo(sr, line),
+                            returnBatchNos[i],
                             originalLine.ExpiryDate.ToDateOnlyOrNull(),
                             sr.WarehouseId));
                     }
@@ -400,7 +432,31 @@ public class SalesReturnService : ISalesReturnService
             {
                 if (sr.Status == InvoiceStatus.Posted)
                 {
-                    // Reverse Stock + the deterministic return batch (بالوحدة الأساسية — D-06)
+                    // D-08: return batch numbers are read from the posted audit transaction — no composed names
+                    var originalTxList = await _uow.InventoryTransactions.ToListAsync(
+                        t => t.ReferenceType == InventoryReferenceType.SalesReturn && t.ReferenceId == sr.Id,
+                        q => q.OrderBy(t => t.Id), ct, false, "Lines");
+                    var originalInvTx = originalTxList.FirstOrDefault();
+
+                    var postedBatchNosByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<string>>();
+                    if (originalInvTx != null)
+                    {
+                        foreach (var txLine in originalInvTx.Lines.OrderBy(l => l.Id))
+                        {
+                            if (string.IsNullOrWhiteSpace(txLine.BatchNo)) continue;
+                            var key = (txLine.ProductUnitId, txLine.Quantity);
+                            if (!postedBatchNosByKey.TryGetValue(key, out var queue))
+                            {
+                                queue = new Queue<string>();
+                                postedBatchNosByKey[key] = queue;
+                            }
+                            queue.Enqueue(txLine.BatchNo);
+                        }
+                    }
+
+                    // Resolve + validate every return batch BEFORE any write (fast fail)
+                    var returnBatchNos = new string?[linesList.Count];
+                    var returnBatches = new InventoryBatch?[linesList.Count];
                     for (int i = 0; i < linesList.Count; i++)
                     {
                         var line = linesList[i];
@@ -409,15 +465,33 @@ public class SalesReturnService : ISalesReturnService
                         var baseQuantity = lineBaseQuantities[i];
                         if (productId <= 0 || baseQuantity <= 0) continue;
 
-                        // D-06: اعكس حركة الدفعة التي أنشأها الترحيل (BatchNo حتمي) — حفاظاً على RULE-N206
-                        // التحقق قبل أي كتابة (فشل سريع)
-                        var returnBatchNo = BuildReturnBatchNo(sr, line);
+                        var allocationKey = (originalLine.ProductUnitId, line.Quantity);
+                        if (!postedBatchNosByKey.TryGetValue(allocationKey, out var batchQueue) || batchQueue.Count == 0)
+                        {
+                            _logger.LogWarning("Original return batch number not found for sales return {Id}, line {LineId}", sr.Id, line.Id);
+                            return Result<SalesReturnDto>.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
+                        }
+
+                        var returnBatchNo = batchQueue.Dequeue();
                         var returnBatch = await _uow.InventoryBatches.FirstOrDefaultAsync(
                             b => b.BatchNo == returnBatchNo && b.ProductId == productId && b.WarehouseId == sr.WarehouseId, ct);
                         if (returnBatch == null)
                             return Result<SalesReturnDto>.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
                         if (returnBatch.QuantityRemaining < baseQuantity - 0.0001m)
                             return Result<SalesReturnDto>.Failure("لا يمكن إلغاء المرتجع بعد استهلاك كميته من المخزون");
+
+                        returnBatchNos[i] = returnBatchNo;
+                        returnBatches[i] = returnBatch;
+                    }
+
+                    // Reverse Stock (بالوحدة الأساسية — D-06) + deduct the resolved return batches
+                    for (int i = 0; i < linesList.Count; i++)
+                    {
+                        var line = linesList[i];
+                        var originalLine = line.SalesInvoiceLine!;
+                        var productId = originalLine.ProductId;
+                        var baseQuantity = lineBaseQuantities[i];
+                        if (productId <= 0 || baseQuantity <= 0) continue;
 
                         var stockResult = await _inventoryService.DecreaseStockAsync(
                             productId,
@@ -434,15 +508,16 @@ public class SalesReturnService : ISalesReturnService
                             return Result<SalesReturnDto>.Failure(stockResult.Error!);
                         }
 
-                        returnBatch.Deduct(baseQuantity);
+                        returnBatches[i]!.Deduct(baseQuantity);
                     }
 
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
-                    var srCancelTxSeq = await _sequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                    var srCancelTxSeq = await _sequenceService.ReserveAsync(
+                        DocumentSequenceKeys.InventoryTransaction, null, ct);
                     if (srCancelTxSeq.IsSuccess)
                     {
                         var srCancelInvTx = InventoryTransaction.Create(
-                            srCancelTxSeq.Value.ToString("D6"),
+                            srCancelTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                             InventoryTransactionType.Sale,   // reversing the return
                             sr.WarehouseId,
                             InventoryReferenceType.SalesReturn,
@@ -458,7 +533,7 @@ public class SalesReturnService : ISalesReturnService
                                 originalLine.ProductUnitId,
                                 line.Quantity,
                                 FinancialRounding.Money(line.Amount / line.Quantity),
-                                BuildReturnBatchNo(sr, line),
+                                returnBatchNos[i],
                                 originalLine.ExpiryDate.ToDateOnlyOrNull(),
                                 sr.WarehouseId));
                         }
@@ -484,9 +559,6 @@ public class SalesReturnService : ISalesReturnService
             }
         }, ct);
     }
-
-    private static string BuildReturnBatchNo(SalesReturn salesReturn, SalesReturnLine line)
-        => $"SR-{salesReturn.Id}-{line.Id}";
 
     /// <summary>
     /// مجموع الكميات المرتجعة (غير الملغاة) لكل سطر فاتورة أصلية — D-06.

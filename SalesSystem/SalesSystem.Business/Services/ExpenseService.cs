@@ -5,6 +5,7 @@ using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
 using SalesSystem.Models;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
 
@@ -32,10 +33,16 @@ public class ExpenseService : IExpenseService
         {
             try
             {
-                var seqResult = await _sequenceService.GetNextIntAsync("Expense", ct);
+                // D-08: reserve the document number inside the save transaction
+                var seqResult = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.Expense, request.ExpenseNo, ct);
                 if (!seqResult.IsSuccess)
-                    return Result<ExpenseDto>.Failure("فشل في توليد رقم المصروف");
+                    return Result<ExpenseDto>.Failure(seqResult.Error ?? "فشل في توليد رقم المصروف");
                 var expenseNo = seqResult.Value;
+
+                var duplicateNo = await _uow.Expenses.AnyAsync(e => e.ExpenseNo == expenseNo, ct);
+                if (duplicateNo)
+                    return Result<ExpenseDto>.Failure("رقم المصروف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
                 var expense = Expense.Create(
                     expenseNo,

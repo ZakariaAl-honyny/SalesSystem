@@ -1,4 +1,5 @@
-﻿using System.Linq.Expressions;
+﻿using System.Globalization;
+using System.Linq.Expressions;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
@@ -7,6 +8,7 @@ using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Models;
 using SalesSystem.Common.Exceptions;
@@ -152,9 +154,15 @@ public class PurchaseReturnService : IPurchaseReturnService
         {
             try
             {
-                var returnNoResult = await _sequenceService.GetNextIntAsync("PurchaseReturn", ct);
+                var returnNoResult = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.PurchaseReturn, request.ReturnNo, ct);
                 if (!returnNoResult.IsSuccess)
                     return Result<PurchaseReturnDto>.Failure(returnNoResult.Error!);
+
+                var returnNo = returnNoResult.Value;
+                var duplicateReturnNo = await _uow.PurchaseReturns.AnyAsync(r => r.ReturnNo == returnNo, ct);
+                if (duplicateReturnNo)
+                    return Result<PurchaseReturnDto>.Failure("رقم المرتجع مستخدم بالفعل");
 
                 // F-10-7: احترام نوع الخصم ونسبته القادمين من الطلب
                 var discountType = request.DiscountType.HasValue
@@ -162,7 +170,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                     : DiscountType.Amount;
 
                 var purchaseReturn = PurchaseReturn.Create(
-                    returnNo: returnNoResult.Value,
+                    returnNo: returnNo,
                     supplierId: request.SupplierId,
                     warehouseId: (short)request.WarehouseId,
                     returnDate: request.ReturnDate.HasValue
@@ -341,6 +349,8 @@ public class PurchaseReturnService : IPurchaseReturnService
                 await _uow.SaveChangesAsync(ct);
 
                 // ─── FIFO Batch Deduction (بالوحدة الأساسية) ─────────────────────
+                // Minor #8: ترميز توزيع الدفعات (batchId:qty) في سطر الحركة مثل البيع/التسوية
+                var lineBatchNos = new string?[linesList.Count];
                 for (int i = 0; i < linesList.Count; i++)
                 {
                     var productId = lineProductIds[i];
@@ -360,14 +370,22 @@ public class PurchaseReturnService : IPurchaseReturnService
                             pr.Id, productId, fifoResult.Error);
                         return Result<PurchaseReturnDto>.Failure(fifoResult.Error!);
                     }
+
+                    var allocations = fifoResult.Value ?? new List<InventoryBatchAllocation>();
+                    if (allocations.Count > 0)
+                    {
+                        lineBatchNos[i] = string.Join(",", allocations.Select(a =>
+                            $"{a.BatchId}:{a.Quantity.ToString(CultureInfo.InvariantCulture)}"));
+                    }
                 }
 
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
-                var prTxSeq = await _sequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                var prTxSeq = await _sequenceService.ReserveAsync(
+                    DocumentSequenceKeys.InventoryTransaction, null, ct);
                 if (prTxSeq.IsSuccess)
                 {
                     var prInvTx = InventoryTransaction.Create(
-                        prTxSeq.Value.ToString("D6"),
+                        prTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                         InventoryTransactionType.PurchaseReturn,
                         pr.WarehouseId,
                         InventoryReferenceType.PurchaseReturn,
@@ -383,10 +401,13 @@ public class PurchaseReturnService : IPurchaseReturnService
                             lineUnitIds[i],
                             line.Quantity,
                             FinancialRounding.Money(line.Amount / line.Quantity),
-                            null, null, pr.WarehouseId));
+                            lineBatchNos[i], null, pr.WarehouseId));
                     }
                     await _uow.InventoryTransactions.AddAsync(prInvTx, ct);
                 }
+
+                // Major #1: حفظ الدفعات والحركة ورفع تسلسل InventoryTransaction داخل المعاملة نفسها
+                await _uow.SaveChangesAsync(ct);
 
                 _logger.LogInformation("تم ترحيل مرتجع المشتريات: {ReturnNo} (المعرف {Id})",
                     pr.ReturnNo, pr.Id);
@@ -473,16 +494,28 @@ public class PurchaseReturnService : IPurchaseReturnService
                 if (pr.Status == InvoiceStatus.Posted)
                 {
                     // Reverse Stock — increase back (بالوحدة الأساسية) + فحص النتيجة (F-07-5)
+                    // R-4: تجميع كميات نفس الصنف قبل IncreaseStockAsync (نداء واحد لكل productId)
+                    var stockIncreaseTotals = new Dictionary<int, (decimal Quantity, decimal CostSum)>();
                     for (int i = 0; i < linesList.Count; i++)
                     {
                         var productId = lineProductIds[i];
                         if (productId <= 0 || lineBaseQuantities[i] <= 0) continue;
 
+                        var current = stockIncreaseTotals.GetValueOrDefault(productId);
+                        stockIncreaseTotals[productId] = (
+                            current.Quantity + lineBaseQuantities[i],
+                            current.CostSum + lineBaseQuantities[i] * lineBaseCosts[i]);
+                    }
+                    foreach (var (productId, total) in stockIncreaseTotals)
+                    {
+                        var weightedUnitCost = total.Quantity > 0
+                            ? FinancialRounding.Money(total.CostSum / total.Quantity)
+                            : (decimal?)null;
                         var increaseResult = await _inventoryService.IncreaseStockAsync(
                             productId,
                             pr.WarehouseId,
-                            lineBaseQuantities[i],
-                            unitCost: lineBaseCosts[i],
+                            total.Quantity,
+                            unitCost: weightedUnitCost,
                             userId: userId,
                             ct: ct);
 
@@ -496,6 +529,8 @@ public class PurchaseReturnService : IPurchaseReturnService
                     }
 
                     // ─── FIFO Batch Restoration (بالوحدة الأساسية + تاريخ الأصل + التكلفة) ───
+                    // D-08: batch number from DocumentSequence (null input), kept in the audit line
+                    var restoredBatchNos = new string?[linesList.Count];
                     for (int i = 0; i < linesList.Count; i++)
                     {
                         var line = linesList[i];
@@ -507,7 +542,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                             pr.WarehouseId,
                             lineBaseQuantities[i],
                             lineBaseCosts[i],
-                            batchNo: $"CNL-PR-{pr.Id}-{line.Id}",
+                            batchNo: null,
                             expiryDate: lineExpiries[i],
                             purchaseInvoiceId: null,
                             isOpeningBatch: false,
@@ -519,14 +554,17 @@ public class PurchaseReturnService : IPurchaseReturnService
                                 pr.Id, productId, batchResult.Error);
                             return Result<PurchaseReturnDto>.Failure(batchResult.Error!);
                         }
+
+                        restoredBatchNos[i] = batchResult.Value?.FirstOrDefault()?.BatchNo;
                     }
 
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
-                    var prCancelTxSeq = await _sequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                    var prCancelTxSeq = await _sequenceService.ReserveAsync(
+                        DocumentSequenceKeys.InventoryTransaction, null, ct);
                     if (prCancelTxSeq.IsSuccess)
                     {
                         var prCancelInvTx = InventoryTransaction.Create(
-                            prCancelTxSeq.Value.ToString("D6"),
+                            prCancelTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                             InventoryTransactionType.Purchase,   // reversing the return
                             pr.WarehouseId,
                             InventoryReferenceType.PurchaseReturn,
@@ -541,7 +579,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                                 lineUnitIds[i],
                                 line.Quantity,
                                 FinancialRounding.Money(line.Amount / line.Quantity),
-                                null, null, pr.WarehouseId));
+                                restoredBatchNos[i], null, pr.WarehouseId));
                         }
                         await _uow.InventoryTransactions.AddAsync(prCancelInvTx, ct);
                     }

@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Globalization;
+using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Repositories;
@@ -6,6 +7,7 @@ using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Models;
 using SalesSystem.Common.Exceptions;
@@ -105,25 +107,18 @@ public class PurchaseService : IPurchaseService
         {
             try
             {
-                // Resolve InvoiceNo inside transaction
-                int invoiceNo;
-                if (request.InvoiceNo.HasValue && request.InvoiceNo.Value > 0)
+                // Resolve InvoiceNo inside transaction — ReserveAsync raises the sequence without saving (D-08)
+                var invoiceNoResult = await _documentSequenceService.ReserveAsync(
+                    DocumentSequenceKeys.PurchaseInvoice, request.InvoiceNo, ct);
+                if (!invoiceNoResult.IsSuccess)
                 {
-                    var existing = await _uow.PurchaseInvoices.AnyAsync(i => i.InvoiceNo == request.InvoiceNo.Value, ct);
-                    if (existing)
-                    {
-                        return Result<PurchaseInvoiceDto>.Failure("رقم الفاتورة موجود بالفعل");
-                    }
-                    invoiceNo = request.InvoiceNo.Value;
+                    return Result<PurchaseInvoiceDto>.Failure(invoiceNoResult.Error ?? "فشل في توليد رقم الفاتورة");
                 }
-                else
+                var invoiceNo = invoiceNoResult.Value;
+                var duplicateInvoiceNo = await _uow.PurchaseInvoices.AnyAsync(i => i.InvoiceNo == invoiceNo, ct);
+                if (duplicateInvoiceNo)
                 {
-                    var seqResult = await _documentSequenceService.GetNextIntAsync("PurchaseInvoice", ct);
-                    if (!seqResult.IsSuccess)
-                    {
-                        return Result<PurchaseInvoiceDto>.Failure("فشل في توليد رقم الفاتورة");
-                    }
-                    invoiceNo = seqResult.Value;
+                    return Result<PurchaseInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل");
                 }
 
                 var invoiceDate = request.InvoiceDate.HasValue ? DateOnly.FromDateTime(request.InvoiceDate.Value) : DateOnly.FromDateTime(DateTime.Today);
@@ -159,7 +154,9 @@ public class PurchaseService : IPurchaseService
                     notes: request.Notes,
                     discountType: discountType,
                     discountRate: request.DiscountRate,
-                    attachmentPath: request.AttachmentPath
+                    attachmentPath: request.AttachmentPath,
+                    supplierInvoiceNo: request.SupplierInvoiceNo,
+                    cashBoxId: request.CashBoxId
                 );
 
                 foreach (var item in request.Items)
@@ -218,105 +215,6 @@ public class PurchaseService : IPurchaseService
         return createResult;
     }
 
-    public async Task<Result<PurchaseInvoiceDto>> CreateAndPostAsync(CreatePurchaseInvoiceRequest request, int userId, CancellationToken ct)
-    {
-        try
-        {
-            // ─── Step 1: Create as Draft (inline, single SaveChanges) ─────
-            int invoiceNo;
-            if (request.InvoiceNo.HasValue && request.InvoiceNo.Value > 0)
-            {
-                var existing = await _uow.PurchaseInvoices.AnyAsync(i => i.InvoiceNo == request.InvoiceNo.Value, ct);
-                if (existing)
-                    return Result<PurchaseInvoiceDto>.Failure("رقم الفاتورة موجود بالفعل");
-                invoiceNo = request.InvoiceNo.Value;
-            }
-            else
-            {
-                var seqResult = await _documentSequenceService.GetNextIntAsync("PurchaseInvoice", ct);
-                if (!seqResult.IsSuccess)
-                    return Result<PurchaseInvoiceDto>.Failure("فشل في توليد رقم الفاتورة");
-                invoiceNo = seqResult.Value;
-            }
-
-            var invoiceDate = request.InvoiceDate.HasValue ? DateOnly.FromDateTime(request.InvoiceDate.Value) : DateOnly.FromDateTime(DateTime.Today);
-
-            // Apply DefaultWarehouse fallback when WarehouseId is not provided
-            var warehouseId = request.WarehouseId;
-            if (warehouseId <= 0)
-            {
-                var defaultWarehouse = await _systemSettingsRepo.GetStringAsync("DefaultWarehouse", "1", ct) ?? "1";
-                warehouseId = short.Parse(defaultWarehouse);
-                _logger.LogInformation("Applied DefaultWarehouse fallback: WarehouseId={WarehouseId}", warehouseId);
-            }
-
-            var supplierId = request.SupplierId;
-            if (supplierId <= 0 && (PaymentType)request.PaymentType == PaymentType.Cash)
-            {
-                supplierId = await _systemSettingsRepo.GetIntAsync("DefaultCashSupplierId", 1, ct);
-                _logger.LogInformation("Auto-assigned DefaultCashSupplierId={SupplierId} for cash purchase", supplierId);
-            }
-
-            // F-08-2: تمرير نوع الخصم ونسبته والمرفق — وF-09-2: خصم النسبة بلا مبلغ ثابت معه.
-            var discountType = request.DiscountType.HasValue
-                ? (DiscountType)request.DiscountType.Value
-                : DiscountType.Amount;
-            var invoice = PurchaseInvoice.Create(
-                supplierId: supplierId,
-                warehouseId: (short)warehouseId,
-                invoiceNo: invoiceNo,
-                invoiceDate: invoiceDate,
-                paymentType: (PaymentType)request.PaymentType,
-                discountAmount: discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
-                otherCharges: request.OtherCharges,
-                notes: request.Notes,
-                discountType: discountType,
-                discountRate: request.DiscountRate,
-                attachmentPath: request.AttachmentPath
-            );
-
-            foreach (var item in request.Items)
-            {
-                var lineDiscountType = item.DiscountType.HasValue
-                    ? (DiscountType)item.DiscountType.Value
-                    : DiscountType.Amount;
-                var invoiceItem = PurchaseInvoiceLine.Create(
-                    item.ProductId,
-                    item.ProductUnitId,
-                    item.Quantity,
-                    item.UnitPrice,
-                    lineDiscountType,
-                    item.DiscountRate,
-                    expiryDate: item.ExpiryDate
-                );
-                invoice.AddItem(invoiceItem);
-            }
-
-            invoice.SetPaidAmount(request.PaidAmount);
-
-            await _uow.PurchaseInvoices.AddAsync(invoice, ct);
-            await _uow.SaveChangesAsync(ct);
-
-            // ─── Step 2: Post immediately (has its own ExecuteTransactionAsync) ─────
-            var postResult = await PostAsync(invoice.Id, userId, ct);
-            if (!postResult.IsSuccess)
-                return Result<PurchaseInvoiceDto>.Failure(postResult.Error);
-
-            _logger.LogInformation("تم إنشاء وترحيل فاتورة الشراء: المعرف {Id} بواسطة المستخدم {UserId}", postResult.Value.Id, userId);
-            return postResult;
-        }
-        catch (DomainException ex)
-        {
-            _logger.LogWarning(ex, "خطأ في المجال أثناء إنشاء وترحيل فاتورة الشراء: {Message}", ex.Message);
-            return Result<PurchaseInvoiceDto>.Failure(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "خطأ أثناء إنشاء وترحيل فاتورة الشراء");
-            return Result<PurchaseInvoiceDto>.Failure("حدث خطأ أثناء إنشاء وترحيل الفاتورة");
-        }
-    }
-
     public async Task<Result<PurchaseInvoiceDto>> SetAttachmentAsync(int id, string filePath, CancellationToken ct)
     {
         var invoice = await _uow.PurchaseInvoices.GetByIdAsync(id, ct);
@@ -363,6 +261,16 @@ public class PurchaseService : IPurchaseService
                 request.DiscountRate);
             if (request.AttachmentPath != null)
                 invoice.SetAttachment(request.AttachmentPath);
+            // R-2: ربط الصندوق ورقم فاتورة المورد عند التعديل — Minor #6: القيم الفارغة لا تمسح القائم
+            var cashBoxId = request.CashBoxId ?? invoice.CashBoxId;
+            var supplierInvoiceNo = request.SupplierInvoiceNo ?? invoice.SupplierInvoiceNo;
+            if (request.CashBoxId.HasValue && request.CashBoxId.Value > 0)
+            {
+                var cashBox = await _uow.CashBoxes.GetByIdAsync(request.CashBoxId.Value, ct);
+                if (cashBox == null)
+                    return Result<PurchaseInvoiceDto>.Failure("الصندوق غير موجود");
+            }
+            invoice.UpdatePaymentDetails(cashBoxId, supplierInvoiceNo);
             invoice.SetPaidAmount(request.PaidAmount);
 
             // Re-create items (simplest way for draft)
@@ -485,14 +393,27 @@ public class PurchaseService : IPurchaseService
                 }
 
                 // ─── Update Stock (بالوحدة الأساسية — D-03/RULE-N207) ───────────
+                // R-4: تجميع كميات نفس الصنف قبل IncreaseStockAsync (نداء واحد لكل productId)
+                var stockIncreaseTotals = new Dictionary<int, (decimal Quantity, decimal CostSum)>();
                 for (int i = 0; i < itemsList.Count; i++)
                 {
                     var item = itemsList[i];
+                    if (item.ProductId <= 0 || lineBaseQuantities[i] <= 0) continue;
+                    var current = stockIncreaseTotals.GetValueOrDefault(item.ProductId);
+                    stockIncreaseTotals[item.ProductId] = (
+                        current.Quantity + lineBaseQuantities[i],
+                        current.CostSum + lineBaseQuantities[i] * lineBaseCosts[i]);
+                }
+                foreach (var (productId, total) in stockIncreaseTotals)
+                {
+                    var weightedUnitCost = total.Quantity > 0
+                        ? FinancialRounding.Money(total.CostSum / total.Quantity)
+                        : (decimal?)null;
                     var stockResult = await _inventoryService.IncreaseStockAsync(
-                        item.ProductId,
+                        productId,
                         invoice.WarehouseId,
-                        lineBaseQuantities[i],
-                        unitCost: lineBaseCosts[i],
+                        total.Quantity,
+                        unitCost: weightedUnitCost,
                         userId: userId,
                         ct: ct);
 
@@ -504,11 +425,12 @@ public class PurchaseService : IPurchaseService
                 }
 
                 // ─── InventoryTransaction audit trail for stock increase ───────
-                var invTxSeq = await _documentSequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                var invTxSeq = await _documentSequenceService.ReserveAsync(
+                    DocumentSequenceKeys.InventoryTransaction, null, ct);
                 if (invTxSeq.IsSuccess)
                 {
                     var invTx = InventoryTransaction.Create(
-                        invTxSeq.Value.ToString("D6"),
+                        invTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                         InventoryTransactionType.Purchase,
                         (short)invoice.WarehouseId,
                         InventoryReferenceType.PurchaseInvoice,
@@ -695,11 +617,12 @@ public class PurchaseService : IPurchaseService
                     }
 
                     // InventoryTransaction audit trail for stock decrease (cancellation)
-                    var cancelInvTxSeq = await _documentSequenceService.GetNextIntAsync("InventoryTransaction", ct);
+                    var cancelInvTxSeq = await _documentSequenceService.ReserveAsync(
+                        DocumentSequenceKeys.InventoryTransaction, null, ct);
                     if (cancelInvTxSeq.IsSuccess)
                     {
                         var invTx = InventoryTransaction.Create(
-                            cancelInvTxSeq.Value.ToString("D6"),
+                            cancelInvTxSeq.Value.ToString(CultureInfo.InvariantCulture),
                             InventoryTransactionType.PurchaseReturn,
                             (short)invoice.WarehouseId,
                             InventoryReferenceType.PurchaseInvoice,
