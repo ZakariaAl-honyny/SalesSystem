@@ -1,3 +1,4 @@
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,6 +12,14 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </summary>
 public class MockExpenseDesktopService : IExpenseDesktopService
 {
+    // TASK-007 — الختم يأتي من المستخدم الفعّال في الجلسة، تماماً كما يفعل SalesDbContext.
+    private readonly SalesSystem.Common.ICurrentUserProvider _currentUser;
+
+    public MockExpenseDesktopService(SalesSystem.Common.ICurrentUserProvider currentUser)
+    {
+        _currentUser = currentUser;
+    }
+
     // RULE-N167 — نصوص الرفض العربية في مكان واحد داخل الملف (RULE-N169).
     private const string NotFoundError = "المصروف غير موجود";
     private const string ZeroAmountError = "المبلغ يجب أن يكون أكبر من صفر";
@@ -72,13 +81,24 @@ public class MockExpenseDesktopService : IExpenseDesktopService
             if (string.IsNullOrWhiteSpace(request.Notes))
                 return Task.FromResult(Result<ExpenseDto>.Failure(NotesRequiredError));
 
+            // D-08 — رقم المصروف المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
+            if (request.ExpenseNo is int requestedExpenseNo)
+            {
+                if (requestedExpenseNo <= 0)
+                    return Task.FromResult(Result<ExpenseDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                if (MockExpensesData.Expenses.Any(e => e.ExpenseNo == requestedExpenseNo))
+                    return Task.FromResult(Result<ExpenseDto>.Failure("رقم المصروف مستخدم بالفعل"));
+            }
+
             var nextId = MockExpensesData.Expenses.Count > 0
                 ? MockExpensesData.Expenses.Max(e => e.Id) + 1
                 : 1;
 
-            var nextExpenseNo = MockExpensesData.Expenses.Count > 0
-                ? MockExpensesData.Expenses.Max(e => e.ExpenseNo) + 1
-                : 1001;
+            var nextExpenseNo = request.ExpenseNo is int enteredExpenseNo && enteredExpenseNo > 0
+                ? enteredExpenseNo
+                : (MockExpensesData.Expenses.Count > 0
+                    ? MockExpensesData.Expenses.Max(e => e.ExpenseNo) + 1
+                    : 1001);
 
             var cashBox = MockData.CashBoxes.FirstOrDefault(c => c.Id == request.CashBoxId);
 
@@ -92,7 +112,8 @@ public class MockExpenseDesktopService : IExpenseDesktopService
                 Notes: request.Notes,
                 Status: 1,
                 StatusName: "مسودة",
-                IsActive: true
+                IsActive: true,
+                CreatedByUserName: _currentUser.UserName
             );
 
             MockExpensesData.Expenses.Add(expense);
@@ -130,7 +151,8 @@ public class MockExpenseDesktopService : IExpenseDesktopService
                 CashBoxId = request.CashBoxId,
                 CashBoxName = cashBox?.Name ?? existing.CashBoxName,
                 Amount = request.Amount,
-                Notes = request.Notes
+                Notes = request.Notes,
+                UpdatedByUserName = _currentUser.UserName
             };
 
             var index = MockExpensesData.Expenses.IndexOf(existing);

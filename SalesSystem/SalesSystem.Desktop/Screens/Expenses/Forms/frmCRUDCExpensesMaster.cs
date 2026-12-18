@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Common;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
@@ -36,6 +37,7 @@ public partial class frmCRUDCExpensesMaster : Form
     // ── العقود المستهلَكة حرفياً (RULE-N03/N04) ────────────────────────────────
     private IExpenseDesktopService ExpenseService => _serviceProvider.GetRequiredService<IExpenseDesktopService>();
     private ICashBoxDesktopService CashBoxService => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
+    private IDocumentSequenceDesktopService DocumentSequenceService => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
 
     // ── حالة المستند (RULE-019 — Draft = 1 · Posted = 2 · Cancelled = 3) ───────
     private const byte StatusDraft = 1;
@@ -643,7 +645,7 @@ public partial class frmCRUDCExpensesMaster : Form
         _loadedStatus = expense.Status;
         _mode = EntryMode.Editing;
 
-        txtExpenseNo.Text = expense.ExpenseNo.ToString();
+        DocumentNumberHelper.ShowStored(txtExpenseNo, expense.ExpenseNo);
         dtpDate.Value = expense.ExpenseDate;
         _SelectCashBox(expense.CashBoxId);
         numAmount.Value = NumericInputHelper.Clamp(numAmount, expense.Amount);
@@ -695,6 +697,9 @@ public partial class frmCRUDCExpensesMaster : Form
         if (_mode == EntryMode.Browsing) RequiredFieldHelper.Clear(this);   // لا علامات مطلوبة على حقول معطّلة
 
         _SetEditorEnabled(canEdit);
+
+        // D-08 — رقم المصروف قابل للتعديل في «إضافة» فقط؛ المصروف المحفوظ للقراءة فقط.
+        DocumentNumberHelper.SetEditable(txtExpenseNo, _mode == EntryMode.Adding);
 
         // آلة حالة الأزرار (RULE-N43): «جديد/حفظ» في الإضافة، «تعديل/حذف/ترحيل» على مسودة محددة فقط.
         btnNew.Enabled = true;
@@ -779,6 +784,7 @@ public partial class frmCRUDCExpensesMaster : Form
         RequiredFieldHelper.Clear(this);
 
         txtExpenseNo.Clear();
+        DocumentNumberHelper.SetEditable(txtExpenseNo, false);
         txtNotes.Clear();
         numAmount.Value = 0m;
         dtpDate.Value = DateTime.Today;
@@ -801,6 +807,10 @@ public partial class frmCRUDCExpensesMaster : Form
 
         _mode = EntryMode.Adding;
         _ApplyModeState();
+
+        // D-08 — مصروف جديد: يُعرض الرقم التالي بلا استهلاك (PeekNext) في حقل قابل للتعديل.
+        txtExpenseNo.Clear();
+        _ = DocumentNumberHelper.LoadNextAsync(txtExpenseNo, DocumentSequenceService, DocumentSequenceKeys.Expense);
 
         cmbCashBox.Focus();
     }
@@ -840,6 +850,19 @@ public partial class frmCRUDCExpensesMaster : Form
         if (!_ValidateAmount()) return;
         if (!_TryGetCashBoxId(out int cashBoxId)) return;
 
+        // D-08 — رقم المصروف عند الإضافة: رقم صحيح أكبر من الصفر (الرفض النهائي في الخدمة).
+        int? enteredExpenseNo = null;
+        if (!edit)
+        {
+            if (!DocumentNumberHelper.TryGetNumber(txtExpenseNo, out int expenseNo, out string numberError))
+            {
+                clsDialogs.Warning(numberError);
+                txtExpenseNo.Focus();
+                return;
+            }
+            enteredExpenseNo = expenseNo;
+        }
+
         Cursor = Cursors.WaitCursor;
         btnSave.Enabled = false;
         btnEdit.Enabled = false;
@@ -863,7 +886,7 @@ public partial class frmCRUDCExpensesMaster : Form
             else
             {
                 result = await ExpenseService.CreateAsync(
-                    new CreateExpenseRequest(dtpDate.Value, cashBoxId, numAmount.Value, notes));
+                    new CreateExpenseRequest(dtpDate.Value, cashBoxId, numAmount.Value, notes, enteredExpenseNo));
 
                 if (result.IsSuccess) clsDialogs.Success("تمت إضافة المصروف بنجاح.");
                 else clsDialogs.Error(result.Error ?? "تعذر إضافة المصروف.");

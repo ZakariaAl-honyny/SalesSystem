@@ -4,6 +4,7 @@ using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Products.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Helpers;
 using SalesSystem.DTO.Requests;
@@ -119,6 +120,10 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>عقد الطبقة المكتبية لتسويات المخزون (RULE-N04/N05).</summary>
     private IInventoryAdjustmentDesktopService AdjustmentService
         => _serviceProvider.GetRequiredService<IInventoryAdjustmentDesktopService>();
+
+    /// <summary>عقد الطبقة المكتبية لتسلسل أرقام المستندات (D-08).</summary>
+    private IDocumentSequenceDesktopService DocumentSequenceService
+        => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
 
     /// <summary>عقد الطبقة المكتبية للمستودعات (RULE-N04/N05).</summary>
     private IWarehouseDesktopService WarehouseService
@@ -278,7 +283,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         var adj = result.Value;
 
         // Populate header fields
-        txtAdjustmentNo.Text = adj.AdjustmentNo;
+        DocumentNumberHelper.ShowStored(txtAdjustmentNo, adj.AdjustmentNo);
 
         // الاختيار بالمفتاح لا بالنص: القائمة مُقيَّدة (DropDownList) فلا يعمل إسناد Text فيها.
         cmbWarehouse.SelectedValue = adj.WarehouseId;
@@ -389,6 +394,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         cmbWarehouse.Enabled = isNewDocument;
         cmbAdjustmentType.Enabled = isNewDocument;
         txtReason.Enabled = isNewDocument;
+
+        // D-08 — رقم التسوية قابل للتعديل في «جديد» فقط؛ التسوية المحفوظة للقراءة فقط.
+        DocumentNumberHelper.SetEditable(txtAdjustmentNo, isNewDocument);
 
         pnlLineEntry.Enabled = canEditLines;
         btnPickProduct.Enabled = canEditLines;
@@ -705,10 +713,20 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                 return false;
             }
 
+            // D-08 — رقم التسوية المُدخل (قابل للتعديل في «جديد») يجب أن يكون رقماً صحيحاً أكبر من الصفر.
+            if (!DocumentNumberHelper.TryGetNumber(txtAdjustmentNo, out int enteredAdjustmentNo, out string numberError))
+            {
+                clsDialogs.Warning(numberError);
+                txtAdjustmentNo.Focus();
+                _ApplyDocumentState();
+                return false;
+            }
+
             var request = new CreateInventoryAdjustmentRequest(
                 WarehouseId: warehouseId,
                 AdjustmentType: adjustmentType,
-                Reason: txtReason.Text.Trim());
+                Reason: txtReason.Text.Trim(),
+                AdjustmentNo: enteredAdjustmentNo);
 
             var created = await AdjustmentService.CreateAsync(request);
 
@@ -722,7 +740,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _isDraft = true;
             _statusName = DocumentTextHelper.StatusText(1);   // 1 = Draft (RULE-019)
             headerCreatedNow = true;
-            txtAdjustmentNo.Text = created.Value.AdjustmentNo;
+            DocumentNumberHelper.ShowStored(txtAdjustmentNo, created.Value.AdjustmentNo);
         }
 
         if (!await _FlushPendingLinesAsync())
@@ -735,7 +753,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             {
                 _adjustmentId = null;
                 _isDraft = false;
-                txtAdjustmentNo.Text = string.Empty;
+                txtAdjustmentNo.Clear();
+                DocumentNumberHelper.SetEditable(txtAdjustmentNo, true);
+                _ = DocumentNumberHelper.LoadNextAsync(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
             }
 
             _ApplyDocumentState();
@@ -949,6 +969,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             {
                 _UpdateTotals();
                 _ApplyDocumentState();
+                // D-08 — تسوية جديدة: يُعرض الرقم التالي بلا استهلاك (PeekNext) في حقل قابل للتعديل.
+                txtAdjustmentNo.Clear();
+                _ = DocumentNumberHelper.LoadNextAsync(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
             }
         }
         catch (Exception ex)

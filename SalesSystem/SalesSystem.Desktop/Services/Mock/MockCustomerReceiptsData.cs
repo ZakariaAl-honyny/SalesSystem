@@ -32,7 +32,9 @@ internal static class MockCustomerReceiptsData
             {
                 new(1, 1, 7, 1007, 17500m, true)
             },
-            IsActive: true
+            IsActive: true,
+            CreatedByUserName: "أحمد علي عبده",
+            UpdatedByUserName: "سامي عبدالملك الجوفي"
         ),
 
         // ─── سند 2: مرحل — شركة النور للتجارة — تحويل بنكي ───
@@ -44,7 +46,9 @@ internal static class MockCustomerReceiptsData
             CustomerName: "شركة النور للتجارة",
             CashBoxId: 1,
             CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
-            Amount: 175000m,
+            // R-14 (TASK-066): صافي الفاتورة 1002 (175,000) − مرتجع البيع المرحّل 1002 (50,000) = 125,000
+            // — كان 175,000 فيجعل رصيد العميل سالباً (−50,000) في المحاكاة.
+            Amount: 125000m,
             PaymentMethod: 3, // BankTransfer
             PaymentMethodName: "تحويل بنكي",
             Notes: "حوالة بنكية سداداً لفاتورة بيع جملة رقم 1002",
@@ -53,9 +57,11 @@ internal static class MockCustomerReceiptsData
             PostedAt: DateTime.Today.AddDays(-3).AddHours(14).AddMinutes(30),
             Applications: new List<CustomerReceiptApplicationDto>
             {
-                new(2, 2, 2, 1002, 175000m, true)
+                new(2, 2, 2, 1002, 125000m, true)
             },
-            IsActive: true
+            IsActive: true,
+            CreatedByUserName: "سامي عبدالملك الجوفي",
+            UpdatedByUserName: "مدير النظام"
         ),
 
         // ─── سند 3: مسودة — مؤسسة اليمن الحديثة — نقدي ───
@@ -75,7 +81,8 @@ internal static class MockCustomerReceiptsData
             StatusName: "مسودة",
             PostedAt: null,
             Applications: new List<CustomerReceiptApplicationDto>(),
-            IsActive: true
+            IsActive: true,
+            CreatedByUserName: "أحمد علي عبده"
         ),
 
         // ─── سند 4: ملغى — محمد عبدالرحمن السالمي — نقدي ───
@@ -95,7 +102,9 @@ internal static class MockCustomerReceiptsData
             StatusName: "ملغي",
             PostedAt: null,
             Applications: new List<CustomerReceiptApplicationDto>(),
-            IsActive: true
+            IsActive: true,
+            CreatedByUserName: "أحمد علي عبده",
+            UpdatedByUserName: "مدير النظام"
         ),
 
         // ─── سند 5: مسودة — محلات البدر للمواد الغذائية — شيك ───
@@ -115,7 +124,8 @@ internal static class MockCustomerReceiptsData
             StatusName: "مسودة",
             PostedAt: null,
             Applications: new List<CustomerReceiptApplicationDto>(),
-            IsActive: true
+            IsActive: true,
+            CreatedByUserName: "سامي عبدالملك الجوفي"
         )
     };
 }

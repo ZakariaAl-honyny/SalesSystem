@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -97,13 +98,24 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
                     return Task.FromResult(Result<PurchaseReturnDto>.Failure(OverPurchasedError));
             }
 
+            // D-08 — رقم المرتجع المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
+            if (r.ReturnNo is int requestedReturnNo)
+            {
+                if (requestedReturnNo <= 0)
+                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                if (MockReturnsData.PurchaseReturns.Any(x => x.ReturnNo == requestedReturnNo))
+                    return Task.FromResult(Result<PurchaseReturnDto>.Failure("رقم المرتجع مستخدم بالفعل"));
+            }
+
             var nextId = MockReturnsData.PurchaseReturns.Count == 0
                 ? 1
                 : MockReturnsData.PurchaseReturns.Max(x => x.Id) + 1;
 
-            var nextReturnNo = MockReturnsData.PurchaseReturns.Count == 0
-                ? 2001
-                : MockReturnsData.PurchaseReturns.Max(x => x.ReturnNo) + 1;
+            var nextReturnNo = r.ReturnNo is int enteredReturnNo && enteredReturnNo > 0
+                ? enteredReturnNo
+                : (MockReturnsData.PurchaseReturns.Count == 0
+                    ? 2001
+                    : MockReturnsData.PurchaseReturns.Max(x => x.ReturnNo) + 1);
 
             var supplierName = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == r.SupplierId)?.Name
                 ?? "مورد غير معروف";

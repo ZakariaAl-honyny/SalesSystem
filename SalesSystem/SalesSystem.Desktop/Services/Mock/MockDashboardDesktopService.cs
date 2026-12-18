@@ -83,11 +83,11 @@ public class MockDashboardDesktopService : IDashboardDesktopService
             var postedPurchaseReturns = MockReturnsData.PurchaseReturns
                 .Where(r => r.Status == Posted)
                 .ToList();
-            // SupplierPaymentDto بلا Status ⇒ كل سندات الصرف في بيانات التجربة تُعدّ مرحّلة (فجوة بيانات موثّقة)
+            // R-1 (TASK-066): SupplierPaymentDto يحمل Status — تُحتسب السندات المرحّلة فقط (نفس شرط BLL: Status == Posted)
             var totalPayables = Money(
                 postedPurchases.Sum(p => p.NetTotal - p.PaidAmount)
                 - postedPurchaseReturns.Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount)
-                - MockSupplierPaymentsData.Payments.Sum(p => p.Amount));
+                - MockSupplierPaymentsData.Payments.Where(p => p.Status == Posted).Sum(p => p.Amount));
 
             // ═══════════════════════════════════════════════
             // الأعداد

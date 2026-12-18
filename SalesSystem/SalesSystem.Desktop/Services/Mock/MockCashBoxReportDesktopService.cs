@@ -14,12 +14,13 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (الفاتورة الأصلية <b>مرحّلة</b> وغير آجلة ولها صندوق).
 /// </para>
 /// <para>
-/// خارج الصندوق: فواتير شراء مرحّلة بها <c>PaidAmount &gt; 0</c> و<c>CashBoxId != null</c> · المصروفات المرحّلة ·
+/// خارج الصندوق: سندات صرف الموردين المرحّلة المرتبطة بصندوق · فواتير شراء مرحّلة بها <c>PaidAmount &gt; 0</c> و<c>CashBoxId != null</c> ·
+/// المصروفات المرحّلة ·
 /// مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية <b>مرحّلة</b> وغير آجلة ولها صندوق) = <c>max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)</c>.
 /// </para>
 /// <para>
-/// <b>فجوة بيانات مسجّلة:</b> <c>SupplierPaymentDto</c> بلا <c>Status</c> وبلا <c>CashBoxId</c>، فلا يمكن ترشيح دفعات الموردين
-/// بـ«مرحّل» ولا إسنادها لصندوق؛ وشرط BLL (<c>Status == Posted &amp;&amp; CashBoxId != null</c>) يقتضي استبعادها حتى يُضاف الحقلان للعقد.
+/// R-1 (TASK-066): <c>SupplierPaymentDto</c> يحمل الآن <c>Status</c> و<c>CashBoxId</c> — فصارت دفعات الموردين
+/// تُحسب بنفس شرط BLL (<c>CashMovementCalculator</c>): <c>Status == Posted</c> (2) و<c>CashBoxId != null</c>.
 /// </para>
 /// لا تلمس قاعدة البيانات ولا أي اتصال شبكي ولا ترمي استثناءً.
 /// </summary>
@@ -210,7 +211,17 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
                 purchaseReturn.ReturnDate.ToDateTime(TimeOnly.MinValue), PurchaseReturnRefundGroup, refund, 0m));
         }
 
-        // ─── 4) خارج: فواتير شراء مرحّلة فيها PaidAmount > 0 ولها صندوق ───
+        // ─── 4) خارج: سندات صرف الموردين المرحّلة المرتبطة بصندوق (R-1 — نفس شرط CashMovementCalculator) ───
+        foreach (var payment in MockSupplierPaymentsData.Payments
+                     .Where(p => p.Status == Posted && p.CashBoxId != null)
+                     .Where(p => !cashBoxId.HasValue || p.CashBoxId == cashBoxId.Value)
+                     .Where(p => !toDate.HasValue || p.PaymentDate.ToDateTime(TimeOnly.MinValue).Date <= toDate.Value))
+        {
+            movements.Add(new CashMovement(
+                payment.PaymentDate.ToDateTime(TimeOnly.MinValue), SupplierPaymentsGroup, 0m, Money(payment.Amount)));
+        }
+
+        // ─── 5) خارج: فواتير شراء مرحّلة فيها PaidAmount > 0 ولها صندوق ───
         foreach (var invoice in MockPurchasesData.Purchases
                      .Where(p => p.Status == Posted && p.PaidAmount > 0m && p.CashBoxId != null)
                      .Where(p => !cashBoxId.HasValue || p.CashBoxId == cashBoxId.Value)
@@ -220,7 +231,7 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
                 invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue), PurchasePaymentsGroup, 0m, Money(invoice.PaidAmount)));
         }
 
-        // ─── 5) خارج: المصروفات المرحّلة ───
+        // ─── 6) خارج: المصروفات المرحّلة ───
         foreach (var expense in MockExpensesData.Expenses
                      .Where(e => e.Status == Posted)
                      .Where(e => !cashBoxId.HasValue || e.CashBoxId == cashBoxId.Value)
@@ -229,7 +240,7 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
             movements.Add(new CashMovement(expense.ExpenseDate.Date, ExpensesGroup, 0m, Money(expense.Amount)));
         }
 
-        // ─── 6) خارج: مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية غير آجلة ولها صندوق) ───
+        // ─── 7) خارج: مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية غير آجلة ولها صندوق) ───
         foreach (var salesReturn in MockReturnsData.SalesReturns
                      .Where(r => r.Status == Posted)
                      .Where(r => !toDate.HasValue || r.ReturnDate.Date <= toDate.Value))
@@ -252,7 +263,6 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
                 salesReturn.ReturnDate.Date, SalesReturnRefundsGroup, 0m, refund));
         }
 
-        // ملاحظة: دفعات الموردين غير مُدرجة — SupplierPaymentDto بلا Status وبلا CashBoxId (فجوة بيانات موثّقة أعلى الصنف).
         return movements;
     }
 

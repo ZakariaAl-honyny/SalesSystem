@@ -17,8 +17,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         {
             components = new System.ComponentModel.Container();
             DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle12 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle13 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
@@ -28,6 +28,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle10 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle11 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle12 = new DataGridViewCellStyle();
             toolTip1 = new ToolTip(components);
             btnAddLine = new Button();
             btnCancelLine = new Button();
@@ -40,12 +41,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnClose = new Button();
             btnNew = new Button();
             btnPickInvoice = new Button();
-            lblDocMode = new Label();
             rbtnModeSale = new RadioButton();
             rbtnModeReturn = new RadioButton();
             btnEditRow = new Button();
             btnDeleteRow = new Button();
             btnRefreshCatalog = new Button();
+            lblDocMode = new Label();
             errorProvider = new ErrorProvider(components);
             tooltip = new ToolTip(components);
             txtNotes = new TextBox();
@@ -76,7 +77,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblPaymentType = new Label();
             lblInvoiceNoLabel = new Label();
             lblDate = new Label();
-            lblInvoiceNo = new Label();
+            txtInvoiceNo = new TextBox();
             dtpDate = new DateTimePicker();
             lblStatus = new Label();
             lblExpensesLabel = new Label();
@@ -144,12 +145,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnAddLine
             // 
-            btnAddLine.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+            btnAddLine.BackColor = Color.FromArgb(25, 135, 84);
             btnAddLine.FlatAppearance.BorderSize = 0;
             btnAddLine.FlatStyle = FlatStyle.Flat;
             btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnAddLine.ForeColor = System.Drawing.Color.White;
-            btnAddLine.Location = new Point(1463, 3);
+            btnAddLine.ForeColor = Color.White;
+            btnAddLine.Location = new Point(1714, 9);
             btnAddLine.Name = "btnAddLine";
             btnAddLine.Size = new Size(110, 36);
             btnAddLine.TabIndex = 0;
@@ -160,29 +161,29 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnCancelLine
             // 
-            btnCancelLine.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(193), Convert.ToInt32(7));
+            btnCancelLine.BackColor = Color.FromArgb(255, 193, 7);
+            btnCancelLine.Enabled = false;
             btnCancelLine.FlatAppearance.BorderSize = 0;
             btnCancelLine.FlatStyle = FlatStyle.Flat;
             btnCancelLine.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnCancelLine.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-            btnCancelLine.Location = new Point(847, 3);
+            btnCancelLine.ForeColor = Color.FromArgb(30, 41, 59);
+            btnCancelLine.Location = new Point(1098, 9);
             btnCancelLine.Name = "btnCancelLine";
             btnCancelLine.Size = new Size(197, 36);
             btnCancelLine.TabIndex = 3;
             btnCancelLine.Text = "✖ إلغاء التعديل";
             toolTip1.SetToolTip(btnCancelLine, "إلغاء وضع التعديل والعودة للإضافة (Esc)");
             btnCancelLine.UseVisualStyleBackColor = false;
-            btnCancelLine.Enabled = false;
             btnCancelLine.Click += btnCancelLine_Click;
             // 
             // btnSaveDraft
             // 
-            btnSaveDraft.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+            btnSaveDraft.BackColor = Color.FromArgb(25, 135, 84);
             btnSaveDraft.FlatAppearance.BorderSize = 0;
             btnSaveDraft.FlatStyle = FlatStyle.Flat;
             btnSaveDraft.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnSaveDraft.ForeColor = System.Drawing.Color.White;
-            btnSaveDraft.Location = new Point(1190, 3);
+            btnSaveDraft.ForeColor = Color.White;
+            btnSaveDraft.Location = new Point(882, 3);
             btnSaveDraft.Name = "btnSaveDraft";
             btnSaveDraft.Size = new Size(199, 36);
             btnSaveDraft.TabIndex = 1;
@@ -193,12 +194,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnPost
             // 
-            btnPost.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+            btnPost.BackColor = Color.FromArgb(25, 135, 84);
             btnPost.FlatAppearance.BorderSize = 0;
             btnPost.FlatStyle = FlatStyle.Flat;
             btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnPost.ForeColor = System.Drawing.Color.White;
-            btnPost.Location = new Point(1001, 3);
+            btnPost.ForeColor = Color.White;
+            btnPost.Location = new Point(693, 3);
             btnPost.Name = "btnPost";
             btnPost.Size = new Size(183, 36);
             btnPost.TabIndex = 2;
@@ -209,12 +210,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnCancelInvoice
             // 
-            btnCancelInvoice.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
+            btnCancelInvoice.BackColor = Color.FromArgb(220, 53, 69);
             btnCancelInvoice.FlatAppearance.BorderSize = 0;
             btnCancelInvoice.FlatStyle = FlatStyle.Flat;
             btnCancelInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnCancelInvoice.ForeColor = System.Drawing.Color.White;
-            btnCancelInvoice.Location = new Point(212, 3);
+            btnCancelInvoice.ForeColor = Color.White;
+            btnCancelInvoice.Location = new Point(122, 3);
             btnCancelInvoice.Name = "btnCancelInvoice";
             btnCancelInvoice.Size = new Size(204, 36);
             btnCancelInvoice.TabIndex = 6;
@@ -225,12 +226,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnPrintA4
             // 
-            btnPrintA4.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnPrintA4.BackColor = Color.FromArgb(23, 162, 184);
             btnPrintA4.FlatAppearance.BorderSize = 0;
             btnPrintA4.FlatStyle = FlatStyle.Flat;
             btnPrintA4.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnPrintA4.ForeColor = System.Drawing.Color.White;
-            btnPrintA4.Location = new Point(915, 3);
+            btnPrintA4.ForeColor = Color.White;
+            btnPrintA4.Location = new Point(607, 3);
             btnPrintA4.Name = "btnPrintA4";
             btnPrintA4.Size = new Size(80, 36);
             btnPrintA4.TabIndex = 3;
@@ -241,12 +242,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnPrintReceipt
             // 
-            btnPrintReceipt.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnPrintReceipt.BackColor = Color.FromArgb(23, 162, 184);
             btnPrintReceipt.FlatAppearance.BorderSize = 0;
             btnPrintReceipt.FlatStyle = FlatStyle.Flat;
             btnPrintReceipt.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnPrintReceipt.ForeColor = System.Drawing.Color.White;
-            btnPrintReceipt.Location = new Point(793, 3);
+            btnPrintReceipt.ForeColor = Color.White;
+            btnPrintReceipt.Location = new Point(485, 3);
             btnPrintReceipt.Name = "btnPrintReceipt";
             btnPrintReceipt.Size = new Size(116, 36);
             btnPrintReceipt.TabIndex = 4;
@@ -257,11 +258,11 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // chkPrintSummary
             // 
-            chkPrintSummary.BackColor = System.Drawing.Color.Transparent;
+            chkPrintSummary.BackColor = Color.Transparent;
             chkPrintSummary.CheckAlign = ContentAlignment.MiddleRight;
             chkPrintSummary.Font = new Font("Tahoma", 8.25F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            chkPrintSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            chkPrintSummary.Location = new Point(640, 3);
+            chkPrintSummary.ForeColor = Color.FromArgb(33, 37, 41);
+            chkPrintSummary.Location = new Point(332, 3);
             chkPrintSummary.Name = "chkPrintSummary";
             chkPrintSummary.Size = new Size(147, 36);
             chkPrintSummary.TabIndex = 5;
@@ -271,12 +272,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnClose
             // 
-            btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            btnClose.BackColor = Color.FromArgb(108, 117, 125);
             btnClose.FlatAppearance.BorderSize = 0;
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnClose.ForeColor = System.Drawing.Color.White;
-            btnClose.Location = new Point(106, 3);
+            btnClose.ForeColor = Color.White;
+            btnClose.Location = new Point(16, 3);
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(100, 36);
             btnClose.TabIndex = 4;
@@ -287,12 +288,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnNew
             // 
-            btnNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+            btnNew.BackColor = Color.FromArgb(13, 110, 253);
             btnNew.FlatAppearance.BorderSize = 0;
             btnNew.FlatStyle = FlatStyle.Flat;
             btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnNew.ForeColor = System.Drawing.Color.White;
-            btnNew.Location = new Point(1395, 3);
+            btnNew.ForeColor = Color.White;
+            btnNew.Location = new Point(1263, 3);
             btnNew.Name = "btnNew";
             btnNew.Size = new Size(184, 36);
             btnNew.TabIndex = 0;
@@ -303,12 +304,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnPickInvoice
             // 
-            btnPickInvoice.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnPickInvoice.BackColor = Color.FromArgb(23, 162, 184);
             btnPickInvoice.FlatAppearance.BorderSize = 0;
             btnPickInvoice.FlatStyle = FlatStyle.Flat;
             btnPickInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnPickInvoice.ForeColor = System.Drawing.Color.White;
-            btnPickInvoice.Location = new Point(1195, 3);
+            btnPickInvoice.ForeColor = Color.White;
+            btnPickInvoice.Location = new Point(1087, 3);
             btnPickInvoice.Name = "btnPickInvoice";
             btnPickInvoice.Size = new Size(170, 36);
             btnPickInvoice.TabIndex = 23;
@@ -318,28 +319,17 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnPickInvoice.Visible = false;
             btnPickInvoice.Click += btnPickInvoice_Click;
             // 
-            // lblDocMode
-            // 
-            lblDocMode.AutoSize = true;
-            lblDocMode.BackColor = System.Drawing.Color.Transparent;
-            lblDocMode.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblDocMode.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            lblDocMode.Margin = new Padding(8, 10, 2, 0);
-            lblDocMode.Name = "lblDocMode";
-            lblDocMode.TabIndex = 20;
-            lblDocMode.Text = "نوع المستند:";
-            lblDocMode.TextAlign = ContentAlignment.MiddleRight;
-            // 
             // rbtnModeSale
             // 
             rbtnModeSale.AutoSize = true;
-            rbtnModeSale.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            rbtnModeSale.BackColor = Color.FromArgb(170, 220, 170);
             rbtnModeSale.Checked = true;
             rbtnModeSale.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            rbtnModeSale.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            rbtnModeSale.ForeColor = Color.FromArgb(33, 37, 41);
+            rbtnModeSale.Location = new Point(1572, 9);
             rbtnModeSale.Margin = new Padding(2, 9, 2, 0);
             rbtnModeSale.Name = "rbtnModeSale";
-            rbtnModeSale.Size = new Size(100, 24);
+            rbtnModeSale.Size = new Size(111, 28);
             rbtnModeSale.TabIndex = 21;
             rbtnModeSale.TabStop = true;
             rbtnModeSale.Text = "فاتورة بيع";
@@ -350,12 +340,13 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // rbtnModeReturn
             // 
             rbtnModeReturn.AutoSize = true;
-            rbtnModeReturn.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            rbtnModeReturn.BackColor = Color.FromArgb(170, 220, 170);
             rbtnModeReturn.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            rbtnModeReturn.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            rbtnModeReturn.ForeColor = Color.FromArgb(33, 37, 41);
+            rbtnModeReturn.Location = new Point(1452, 9);
             rbtnModeReturn.Margin = new Padding(2, 9, 2, 0);
             rbtnModeReturn.Name = "rbtnModeReturn";
-            rbtnModeReturn.Size = new Size(100, 24);
+            rbtnModeReturn.Size = new Size(116, 28);
             rbtnModeReturn.TabIndex = 22;
             rbtnModeReturn.Text = "مرتجع بيع";
             toolTip1.SetToolTip(rbtnModeReturn, "وضع المستند: مرتجع بيع — يبدأ مستنداً جديداً");
@@ -364,12 +355,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnEditRow
             // 
-            btnEditRow.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(193), Convert.ToInt32(7));
+            btnEditRow.BackColor = Color.FromArgb(255, 193, 7);
             btnEditRow.FlatAppearance.BorderSize = 0;
             btnEditRow.FlatStyle = FlatStyle.Flat;
             btnEditRow.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnEditRow.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-            btnEditRow.Location = new Point(1347, 3);
+            btnEditRow.ForeColor = Color.FromArgb(30, 41, 59);
+            btnEditRow.Location = new Point(1598, 9);
             btnEditRow.Name = "btnEditRow";
             btnEditRow.Size = new Size(110, 36);
             btnEditRow.TabIndex = 1;
@@ -380,12 +371,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnDeleteRow
             // 
-            btnDeleteRow.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
+            btnDeleteRow.BackColor = Color.FromArgb(220, 53, 69);
             btnDeleteRow.FlatAppearance.BorderSize = 0;
             btnDeleteRow.FlatStyle = FlatStyle.Flat;
             btnDeleteRow.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnDeleteRow.ForeColor = System.Drawing.Color.White;
-            btnDeleteRow.Location = new Point(1231, 3);
+            btnDeleteRow.ForeColor = Color.White;
+            btnDeleteRow.Location = new Point(1482, 9);
             btnDeleteRow.Name = "btnDeleteRow";
             btnDeleteRow.Size = new Size(110, 36);
             btnDeleteRow.TabIndex = 2;
@@ -396,12 +387,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnRefreshCatalog
             // 
-            btnRefreshCatalog.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnRefreshCatalog.BackColor = Color.FromArgb(23, 162, 184);
             btnRefreshCatalog.FlatAppearance.BorderSize = 0;
             btnRefreshCatalog.FlatStyle = FlatStyle.Flat;
             btnRefreshCatalog.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnRefreshCatalog.ForeColor = System.Drawing.Color.White;
-            btnRefreshCatalog.Location = new Point(1050, 3);
+            btnRefreshCatalog.ForeColor = Color.White;
+            btnRefreshCatalog.Location = new Point(1301, 9);
             btnRefreshCatalog.Name = "btnRefreshCatalog";
             btnRefreshCatalog.Size = new Size(175, 36);
             btnRefreshCatalog.TabIndex = 7;
@@ -409,6 +400,20 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             toolTip1.SetToolTip(btnRefreshCatalog, "إعادة تحميل بيانات الأصناف والوحدات والأسعار والأرصدة (F5)");
             btnRefreshCatalog.UseVisualStyleBackColor = false;
             btnRefreshCatalog.Click += btnRefreshCatalog_Click;
+            // 
+            // lblDocMode
+            // 
+            lblDocMode.AutoSize = true;
+            lblDocMode.BackColor = Color.Transparent;
+            lblDocMode.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblDocMode.ForeColor = Color.FromArgb(14, 82, 52);
+            lblDocMode.Location = new Point(1687, 10);
+            lblDocMode.Margin = new Padding(8, 10, 2, 0);
+            lblDocMode.Name = "lblDocMode";
+            lblDocMode.Size = new Size(132, 24);
+            lblDocMode.TabIndex = 20;
+            lblDocMode.Text = "نوع المستند:";
+            lblDocMode.TextAlign = ContentAlignment.MiddleRight;
             // 
             // errorProvider
             // 
@@ -423,7 +428,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtNotes
             // 
-            txtNotes.BackColor = System.Drawing.Color.White;
+            txtNotes.BackColor = Color.White;
             txtNotes.BorderStyle = BorderStyle.FixedSingle;
             txtNotes.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             txtNotes.Location = new Point(280, 112);
@@ -439,7 +444,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtBarcode
             // 
-            txtBarcode.BackColor = System.Drawing.Color.White;
+            txtBarcode.BackColor = Color.White;
             txtBarcode.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             txtBarcode.Location = new Point(1324, 33);
             txtBarcode.Name = "txtBarcode";
@@ -450,7 +455,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtItemCode
             // 
-            txtItemCode.BackColor = System.Drawing.Color.White;
+            txtItemCode.BackColor = Color.White;
             txtItemCode.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             txtItemCode.Location = new Point(1210, 31);
             txtItemCode.Name = "txtItemCode";
@@ -463,7 +468,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // lblProductName
             // 
-            lblProductName.BackColor = System.Drawing.Color.White;
+            lblProductName.BackColor = Color.White;
             lblProductName.BorderStyle = BorderStyle.FixedSingle;
             lblProductName.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblProductName.Location = new Point(930, 32);
@@ -475,7 +480,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // cmbUnit
             // 
-            cmbUnit.BackColor = System.Drawing.Color.White;
+            cmbUnit.BackColor = Color.White;
             cmbUnit.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbUnit.FlatStyle = FlatStyle.Flat;
             cmbUnit.Font = new Font("Tahoma", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -487,7 +492,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtQuantity
             // 
-            txtQuantity.BackColor = System.Drawing.Color.White;
+            txtQuantity.BackColor = Color.White;
             txtQuantity.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             txtQuantity.Location = new Point(660, 31);
             txtQuantity.Name = "txtQuantity";
@@ -499,7 +504,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtUnitPrice
             // 
-            txtUnitPrice.BackColor = System.Drawing.Color.White;
+            txtUnitPrice.BackColor = Color.White;
             txtUnitPrice.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             txtUnitPrice.Location = new Point(534, 31);
             txtUnitPrice.Name = "txtUnitPrice";
@@ -511,10 +516,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // lblLineTotal
             // 
-            lblLineTotal.BackColor = System.Drawing.Color.White;
+            lblLineTotal.BackColor = Color.White;
             lblLineTotal.BorderStyle = BorderStyle.FixedSingle;
             lblLineTotal.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblLineTotal.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblLineTotal.ForeColor = Color.FromArgb(33, 37, 41);
             lblLineTotal.Location = new Point(63, 31);
             lblLineTotal.Name = "lblLineTotal";
             lblLineTotal.Size = new Size(142, 34);
@@ -525,7 +530,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtLineDiscount
             // 
-            txtLineDiscount.BackColor = System.Drawing.Color.White;
+            txtLineDiscount.BackColor = Color.White;
             txtLineDiscount.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             txtLineDiscount.Location = new Point(418, 31);
             txtLineDiscount.Name = "txtLineDiscount";
@@ -537,8 +542,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // dtpLineExpiry
             // 
-            dtpLineExpiry.BackColor = System.Drawing.Color.White;
-            dtpLineExpiry.CalendarMonthBackground = System.Drawing.Color.White;
+            dtpLineExpiry.BackColor = Color.White;
+            dtpLineExpiry.CalendarMonthBackground = Color.White;
             dtpLineExpiry.CustomFormat = "yyyy/MM/dd";
             dtpLineExpiry.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             dtpLineExpiry.Format = DateTimePickerFormat.Custom;
@@ -551,7 +556,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // cmbCashBox
             // 
-            cmbCashBox.BackColor = System.Drawing.Color.White;
+            cmbCashBox.BackColor = Color.White;
             cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbCashBox.FlatStyle = FlatStyle.Flat;
             cmbCashBox.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -563,7 +568,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // cmbDiscountType
             // 
-            cmbDiscountType.BackColor = System.Drawing.Color.White;
+            cmbDiscountType.BackColor = Color.White;
             cmbDiscountType.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbDiscountType.FlatStyle = FlatStyle.Flat;
             cmbDiscountType.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -576,10 +581,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // lblTafqitValue
             // 
-            lblTafqitValue.BackColor = System.Drawing.Color.White;
+            lblTafqitValue.BackColor = Color.White;
             lblTafqitValue.BorderStyle = BorderStyle.FixedSingle;
             lblTafqitValue.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblTafqitValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblTafqitValue.ForeColor = Color.FromArgb(33, 37, 41);
             lblTafqitValue.Location = new Point(143, 45);
             lblTafqitValue.Name = "lblTafqitValue";
             lblTafqitValue.Padding = new Padding(4);
@@ -590,10 +595,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // lblAvailable
             // 
-            lblAvailable.BackColor = System.Drawing.Color.White;
+            lblAvailable.BackColor = Color.White;
             lblAvailable.BorderStyle = BorderStyle.FixedSingle;
             lblAvailable.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblAvailable.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblAvailable.ForeColor = Color.FromArgb(33, 37, 41);
             lblAvailable.Location = new Point(588, 66);
             lblAvailable.Name = "lblAvailable";
             lblAvailable.Padding = new Padding(4, 0, 4, 0);
@@ -612,9 +617,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // lblNotes
             // 
-            lblNotes.BackColor = System.Drawing.Color.Transparent;
+            lblNotes.BackColor = Color.Transparent;
             lblNotes.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblNotes.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblNotes.ForeColor = Color.FromArgb(33, 37, 41);
             lblNotes.Location = new Point(1520, 118);
             lblNotes.Name = "lblNotes";
             lblNotes.Size = new Size(64, 24);
@@ -626,7 +631,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblCashBox.AutoSize = true;
             lblCashBox.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblCashBox.ForeColor = Color.FromArgb(33, 37, 41);
             lblCashBox.Location = new Point(455, 33);
             lblCashBox.Name = "lblCashBox";
             lblCashBox.Size = new Size(101, 24);
@@ -638,7 +643,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblTafqitLabel.AutoSize = true;
             lblTafqitLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblTafqitLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblTafqitLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblTafqitLabel.Location = new Point(538, 62);
             lblTafqitLabel.Name = "lblTafqitLabel";
             lblTafqitLabel.Size = new Size(79, 22);
@@ -648,7 +653,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // gbInvoiceInfo
             // 
-            gbInvoiceInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbInvoiceInfo.BackColor = Color.FromArgb(170, 220, 170);
             gbInvoiceInfo.Controls.Add(rbtnPaymentTypeCredit);
             gbInvoiceInfo.Controls.Add(rbtnPaymentTypeCash);
             gbInvoiceInfo.Controls.Add(lblCustomer);
@@ -660,17 +665,17 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbInvoiceInfo.Controls.Add(lblPaymentType);
             gbInvoiceInfo.Controls.Add(lblInvoiceNoLabel);
             gbInvoiceInfo.Controls.Add(lblDate);
-            gbInvoiceInfo.Controls.Add(lblInvoiceNo);
+            gbInvoiceInfo.Controls.Add(txtInvoiceNo);
             gbInvoiceInfo.Controls.Add(dtpDate);
             gbInvoiceInfo.Controls.Add(lblStatus);
             gbInvoiceInfo.Controls.Add(txtNotes);
             gbInvoiceInfo.Controls.Add(lblNotes);
             gbInvoiceInfo.Dock = DockStyle.Top;
             gbInvoiceInfo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbInvoiceInfo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbInvoiceInfo.ForeColor = Color.FromArgb(33, 37, 41);
             gbInvoiceInfo.Location = new Point(0, 122);
             gbInvoiceInfo.Name = "gbInvoiceInfo";
-            gbInvoiceInfo.Size = new Size(1600, 175);
+            gbInvoiceInfo.Size = new Size(1845, 175);
             gbInvoiceInfo.TabIndex = 0;
             gbInvoiceInfo.TabStop = false;
             gbInvoiceInfo.Text = "بيانات الفاتورة";
@@ -678,9 +683,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // rbtnPaymentTypeCredit
             // 
             rbtnPaymentTypeCredit.AutoSize = true;
-            rbtnPaymentTypeCredit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            rbtnPaymentTypeCredit.BackColor = Color.FromArgb(170, 220, 170);
             rbtnPaymentTypeCredit.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            rbtnPaymentTypeCredit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            rbtnPaymentTypeCredit.ForeColor = Color.FromArgb(33, 37, 41);
             rbtnPaymentTypeCredit.Location = new Point(573, 33);
             rbtnPaymentTypeCredit.Name = "rbtnPaymentTypeCredit";
             rbtnPaymentTypeCredit.Size = new Size(72, 28);
@@ -691,10 +696,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // rbtnPaymentTypeCash
             // 
             rbtnPaymentTypeCash.AutoSize = true;
-            rbtnPaymentTypeCash.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            rbtnPaymentTypeCash.BackColor = Color.FromArgb(170, 220, 170);
             rbtnPaymentTypeCash.Checked = true;
             rbtnPaymentTypeCash.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            rbtnPaymentTypeCash.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            rbtnPaymentTypeCash.ForeColor = Color.FromArgb(33, 37, 41);
             rbtnPaymentTypeCash.Location = new Point(651, 32);
             rbtnPaymentTypeCash.Name = "rbtnPaymentTypeCash";
             rbtnPaymentTypeCash.Size = new Size(65, 28);
@@ -707,7 +712,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblCustomer.AutoSize = true;
             lblCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblCustomer.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblCustomer.ForeColor = Color.FromArgb(33, 37, 41);
             lblCustomer.Location = new Point(1454, 78);
             lblCustomer.Name = "lblCustomer";
             lblCustomer.Size = new Size(79, 24);
@@ -719,7 +724,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             cmbCustomer.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
             cmbCustomer.AutoCompleteSource = AutoCompleteSource.ListItems;
-            cmbCustomer.BackColor = System.Drawing.Color.White;
+            cmbCustomer.BackColor = Color.White;
             cmbCustomer.FlatStyle = FlatStyle.Flat;
             cmbCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             cmbCustomer.Location = new Point(1178, 75);
@@ -731,7 +736,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblWarehouse.AutoSize = true;
             lblWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
             lblWarehouse.Location = new Point(1060, 33);
             lblWarehouse.Name = "lblWarehouse";
             lblWarehouse.Size = new Size(110, 24);
@@ -741,7 +746,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // cmbWarehouse
             // 
-            cmbWarehouse.BackColor = System.Drawing.Color.White;
+            cmbWarehouse.BackColor = Color.White;
             cmbWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbWarehouse.FlatStyle = FlatStyle.Flat;
             cmbWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -754,7 +759,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblPaymentType.AutoSize = true;
             lblPaymentType.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblPaymentType.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblPaymentType.ForeColor = Color.FromArgb(33, 37, 41);
             lblPaymentType.Location = new Point(722, 31);
             lblPaymentType.Name = "lblPaymentType";
             lblPaymentType.Size = new Size(105, 24);
@@ -766,7 +771,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblInvoiceNoLabel.AutoSize = true;
             lblInvoiceNoLabel.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblInvoiceNoLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblInvoiceNoLabel.ForeColor = Color.FromArgb(33, 37, 41);
             lblInvoiceNoLabel.Location = new Point(1454, 38);
             lblInvoiceNoLabel.Name = "lblInvoiceNoLabel";
             lblInvoiceNoLabel.Size = new Size(127, 24);
@@ -778,7 +783,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblDate.AutoSize = true;
             lblDate.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblDate.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblDate.ForeColor = Color.FromArgb(33, 37, 41);
             lblDate.Location = new Point(1060, 78);
             lblDate.Name = "lblDate";
             lblDate.Size = new Size(77, 24);
@@ -786,21 +791,22 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblDate.Text = "التاريخ:";
             lblDate.TextAlign = ContentAlignment.MiddleLeft;
             // 
-            // lblInvoiceNo
+            // txtInvoiceNo
             // 
-            lblInvoiceNo.AutoSize = true;
-            lblInvoiceNo.Font = new Font("Tahoma", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblInvoiceNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
-            lblInvoiceNo.Location = new Point(1361, 34);
-            lblInvoiceNo.Name = "lblInvoiceNo";
-            lblInvoiceNo.Size = new Size(87, 29);
-            lblInvoiceNo.TabIndex = 1;
-            lblInvoiceNo.Text = "تلقائي";
-            lblInvoiceNo.TextAlign = ContentAlignment.MiddleLeft;
+            txtInvoiceNo.BackColor = System.Drawing.Color.White;
+            txtInvoiceNo.BorderStyle = BorderStyle.FixedSingle;
+            txtInvoiceNo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            txtInvoiceNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            txtInvoiceNo.Location = new Point(1245, 32);
+            txtInvoiceNo.MaxLength = 10;
+            txtInvoiceNo.Name = "txtInvoiceNo";
+            txtInvoiceNo.Size = new Size(200, 32);
+            txtInvoiceNo.TabIndex = 1;
+            txtInvoiceNo.TextAlign = HorizontalAlignment.Left;
             // 
             // dtpDate
             // 
-            dtpDate.BackColor = System.Drawing.Color.White;
+            dtpDate.BackColor = Color.White;
             dtpDate.CustomFormat = "yyyy/MM/dd";
             dtpDate.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             dtpDate.Format = DateTimePickerFormat.Custom;
@@ -812,14 +818,14 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblStatus
             // 
             lblStatus.AutoSize = true;
-            lblStatus.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+            lblStatus.BackColor = Color.FromArgb(13, 110, 253);
             lblStatus.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblStatus.ForeColor = System.Drawing.Color.White;
+            lblStatus.ForeColor = Color.White;
             lblStatus.Location = new Point(636, 76);
             lblStatus.MinimumSize = new Size(80, 24);
             lblStatus.Name = "lblStatus";
             lblStatus.Padding = new Padding(10, 4, 10, 4);
-            lblStatus.Size = new Size(80, 28);
+            lblStatus.Size = new Size(80, 32);
             lblStatus.TabIndex = 4;
             lblStatus.Text = "جديد";
             lblStatus.TextAlign = ContentAlignment.MiddleCenter;
@@ -828,7 +834,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblExpensesLabel.AutoSize = true;
             lblExpensesLabel.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblExpensesLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblExpensesLabel.ForeColor = Color.FromArgb(33, 37, 41);
             lblExpensesLabel.Location = new Point(1321, 69);
             lblExpensesLabel.Name = "lblExpensesLabel";
             lblExpensesLabel.Size = new Size(107, 24);
@@ -838,11 +844,11 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtExpenses
             // 
-            txtExpenses.BackColor = System.Drawing.Color.White;
+            txtExpenses.BackColor = Color.White;
             txtExpenses.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             txtExpenses.Location = new Point(926, 64);
             txtExpenses.Name = "txtExpenses";
-            txtExpenses.Size = new Size(178, 32);
+            txtExpenses.Size = new Size(389, 32);
             txtExpenses.TabIndex = 6;
             txtExpenses.Text = "0.00";
             txtExpenses.TextAlign = HorizontalAlignment.Center;
@@ -850,21 +856,21 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // gbEntry
             // 
-            gbEntry.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbEntry.BackColor = Color.FromArgb(170, 220, 170);
             gbEntry.Controls.Add(pnlEntry);
             gbEntry.Dock = DockStyle.Top;
             gbEntry.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbEntry.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbEntry.ForeColor = Color.FromArgb(33, 37, 41);
             gbEntry.Location = new Point(0, 297);
             gbEntry.Name = "gbEntry";
-            gbEntry.Size = new Size(1600, 125);
+            gbEntry.Size = new Size(1845, 125);
             gbEntry.TabIndex = 15;
             gbEntry.TabStop = false;
             gbEntry.Text = "إضافة صنف";
             // 
             // pnlEntry
             // 
-            pnlEntry.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            pnlEntry.BackColor = Color.FromArgb(170, 220, 170);
             pnlEntry.BorderStyle = BorderStyle.FixedSingle;
             pnlEntry.Controls.Add(lblBarcodeLabel);
             pnlEntry.Controls.Add(lblItemCodeLabel);
@@ -888,13 +894,13 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             pnlEntry.Dock = DockStyle.Fill;
             pnlEntry.Location = new Point(3, 28);
             pnlEntry.Name = "pnlEntry";
-            pnlEntry.Size = new Size(1594, 94);
+            pnlEntry.Size = new Size(1839, 94);
             pnlEntry.TabIndex = 15;
             // 
             // lblBarcodeLabel
             // 
             lblBarcodeLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblBarcodeLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblBarcodeLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblBarcodeLabel.Location = new Point(1324, 6);
             lblBarcodeLabel.Name = "lblBarcodeLabel";
             lblBarcodeLabel.Size = new Size(260, 22);
@@ -905,7 +911,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblItemCodeLabel
             // 
             lblItemCodeLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblItemCodeLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblItemCodeLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblItemCodeLabel.Location = new Point(1210, 6);
             lblItemCodeLabel.Name = "lblItemCodeLabel";
             lblItemCodeLabel.Size = new Size(104, 22);
@@ -916,7 +922,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblProductLabel
             // 
             lblProductLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblProductLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblProductLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblProductLabel.Location = new Point(930, 6);
             lblProductLabel.Name = "lblProductLabel";
             lblProductLabel.Size = new Size(270, 22);
@@ -927,7 +933,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblUnitLabel
             // 
             lblUnitLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblUnitLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblUnitLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblUnitLabel.Location = new Point(786, 6);
             lblUnitLabel.Name = "lblUnitLabel";
             lblUnitLabel.Size = new Size(134, 22);
@@ -938,7 +944,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblQtyLabel
             // 
             lblQtyLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblQtyLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblQtyLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblQtyLabel.Location = new Point(660, 6);
             lblQtyLabel.Name = "lblQtyLabel";
             lblQtyLabel.Size = new Size(116, 22);
@@ -949,7 +955,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblPriceLabel
             // 
             lblPriceLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblPriceLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblPriceLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblPriceLabel.Location = new Point(534, 6);
             lblPriceLabel.Name = "lblPriceLabel";
             lblPriceLabel.Size = new Size(116, 22);
@@ -960,7 +966,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblDiscountLabel
             // 
             lblDiscountLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblDiscountLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblDiscountLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblDiscountLabel.Location = new Point(418, 6);
             lblDiscountLabel.Name = "lblDiscountLabel";
             lblDiscountLabel.Size = new Size(106, 22);
@@ -971,7 +977,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblLineExpiryLabel
             // 
             lblLineExpiryLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblLineExpiryLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblLineExpiryLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblLineExpiryLabel.Location = new Point(262, 6);
             lblLineExpiryLabel.Name = "lblLineExpiryLabel";
             lblLineExpiryLabel.Size = new Size(146, 22);
@@ -982,7 +988,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // lblTotalHeaderLabel
             // 
             lblTotalHeaderLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblTotalHeaderLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            lblTotalHeaderLabel.ForeColor = Color.FromArgb(108, 117, 125);
             lblTotalHeaderLabel.Location = new Point(63, 6);
             lblTotalHeaderLabel.Name = "lblTotalHeaderLabel";
             lblTotalHeaderLabel.Size = new Size(142, 22);
@@ -992,15 +998,15 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // gbItems
             // 
-            gbItems.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbItems.BackColor = Color.FromArgb(170, 220, 170);
             gbItems.Controls.Add(dgvItems);
             gbItems.Controls.Add(pnlItemActions);
             gbItems.Dock = DockStyle.Fill;
             gbItems.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbItems.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbItems.ForeColor = Color.FromArgb(33, 37, 41);
             gbItems.Location = new Point(0, 422);
             gbItems.Name = "gbItems";
-            gbItems.Size = new Size(1600, 319);
+            gbItems.Size = new Size(1845, 319);
             gbItems.TabIndex = 16;
             gbItems.TabStop = false;
             gbItems.Text = "الأصناف";
@@ -1009,36 +1015,37 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             dgvItems.AllowUserToDeleteRows = false;
             dgvItems.AllowUserToResizeRows = false;
-            dgvItems.AlternatingRowsDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+            dgvItems.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
             dgvItems.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvItems.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+            dgvItems.BackgroundColor = Color.FromArgb(220, 240, 220);
             dgvItems.BorderStyle = BorderStyle.None;
             dgvItems.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvItems.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            dataGridViewCellStyle1.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            dataGridViewCellStyle1.ForeColor = System.Drawing.Color.White;
-            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            dataGridViewCellStyle1.SelectionForeColor = System.Drawing.Color.White;
-            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
-            dgvItems.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle2.ForeColor = Color.White;
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle2.SelectionForeColor = Color.White;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+            dgvItems.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvItems.ColumnHeadersHeight = 45;
             dgvItems.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvItems.Columns.AddRange(new DataGridViewColumn[] { colDelete, colBarcode, colItemCode, colProductName, colUnit, colQuantity, colUnitPrice, colDiscount, colLineTotal, colExpiry, colRowNum });
             dgvItems.ContextMenuStrip = cmsGridContext;
-            dataGridViewCellStyle12.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle12.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle12.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            dataGridViewCellStyle12.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            dataGridViewCellStyle12.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-            dataGridViewCellStyle12.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            dataGridViewCellStyle12.WrapMode = DataGridViewTriState.False;
-            dgvItems.DefaultCellStyle = dataGridViewCellStyle12;
+            dataGridViewCellStyle13.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle13.BackColor = Color.White;
+            dataGridViewCellStyle13.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle13.ForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle13.SelectionBackColor = Color.FromArgb(255, 255, 180);
+            dataGridViewCellStyle13.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle13.WrapMode = DataGridViewTriState.False;
+            dgvItems.DefaultCellStyle = dataGridViewCellStyle13;
             dgvItems.Dock = DockStyle.Fill;
             dgvItems.EditMode = DataGridViewEditMode.EditOnEnter;
             dgvItems.EnableHeadersVisualStyles = false;
-            dgvItems.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+            dgvItems.GridColor = Color.FromArgb(205, 225, 205);
             dgvItems.Location = new Point(3, 80);
             dgvItems.MultiSelect = false;
             dgvItems.Name = "dgvItems";
@@ -1046,7 +1053,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dgvItems.RowHeadersWidth = 62;
             dgvItems.RowTemplate.Height = 32;
             dgvItems.SelectionMode = DataGridViewSelectionMode.CellSelect;
-            dgvItems.Size = new Size(1594, 236);
+            dgvItems.Size = new Size(1839, 236);
             dgvItems.TabIndex = 16;
             // 
             // colDelete
@@ -1061,8 +1068,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // colBarcode
             // 
             colBarcode.DataPropertyName = "Barcode";
-            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            colBarcode.DefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colBarcode.DefaultCellStyle = dataGridViewCellStyle3;
             colBarcode.HeaderText = "الباركود";
             colBarcode.MinimumWidth = 8;
             colBarcode.Name = "colBarcode";
@@ -1070,8 +1077,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // colItemCode
             // 
             colItemCode.DataPropertyName = "ProductId";
-            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            colItemCode.DefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colItemCode.DefaultCellStyle = dataGridViewCellStyle4;
             colItemCode.HeaderText = "رقم الصنف";
             colItemCode.MinimumWidth = 8;
             colItemCode.Name = "colItemCode";
@@ -1081,8 +1088,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             colProductName.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
             colProductName.DataPropertyName = "ProductName";
-            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            colProductName.DefaultCellStyle = dataGridViewCellStyle4;
+            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colProductName.DefaultCellStyle = dataGridViewCellStyle5;
             colProductName.HeaderText = "المنتج";
             colProductName.MinimumWidth = 8;
             colProductName.Name = "colProductName";
@@ -1090,8 +1097,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // colUnit
             // 
-            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            colUnit.DefaultCellStyle = dataGridViewCellStyle5;
+            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colUnit.DefaultCellStyle = dataGridViewCellStyle6;
             colUnit.DisplayStyle = DataGridViewComboBoxDisplayStyle.ComboBox;
             colUnit.FlatStyle = FlatStyle.Flat;
             colUnit.HeaderText = "الوحدة";
@@ -1103,9 +1110,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // colQuantity
             // 
             colQuantity.DataPropertyName = "Quantity";
-            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle6.Format = "N3";
-            colQuantity.DefaultCellStyle = dataGridViewCellStyle6;
+            dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle7.Format = "N3";
+            colQuantity.DefaultCellStyle = dataGridViewCellStyle7;
             colQuantity.HeaderText = "الكمية";
             colQuantity.MinimumWidth = 8;
             colQuantity.Name = "colQuantity";
@@ -1113,9 +1120,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // colUnitPrice
             // 
             colUnitPrice.DataPropertyName = "UnitPrice";
-            dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle7.Format = "N2";
-            colUnitPrice.DefaultCellStyle = dataGridViewCellStyle7;
+            dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle8.Format = "N2";
+            colUnitPrice.DefaultCellStyle = dataGridViewCellStyle8;
             colUnitPrice.HeaderText = "السعر";
             colUnitPrice.MinimumWidth = 8;
             colUnitPrice.Name = "colUnitPrice";
@@ -1123,10 +1130,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // colDiscount
             // 
             colDiscount.DataPropertyName = "DiscountAmount";
-            dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle8.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
-            dataGridViewCellStyle8.Format = "N2";
-            colDiscount.DefaultCellStyle = dataGridViewCellStyle8;
+            dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle9.ForeColor = Color.FromArgb(220, 53, 69);
+            dataGridViewCellStyle9.Format = "N2";
+            colDiscount.DefaultCellStyle = dataGridViewCellStyle9;
             colDiscount.HeaderText = "الخصم";
             colDiscount.MinimumWidth = 8;
             colDiscount.Name = "colDiscount";
@@ -1134,10 +1141,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // colLineTotal
             // 
             colLineTotal.DataPropertyName = "LineTotal";
-            dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle9.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            dataGridViewCellStyle9.Format = "N2";
-            colLineTotal.DefaultCellStyle = dataGridViewCellStyle9;
+            dataGridViewCellStyle10.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle10.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            dataGridViewCellStyle10.Format = "N2";
+            colLineTotal.DefaultCellStyle = dataGridViewCellStyle10;
             colLineTotal.HeaderText = "الإجمالي";
             colLineTotal.MinimumWidth = 8;
             colLineTotal.Name = "colLineTotal";
@@ -1146,17 +1153,17 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // colExpiry
             // 
             colExpiry.DataPropertyName = "ExpiryDate";
-            dataGridViewCellStyle10.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle10.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
-            colExpiry.DefaultCellStyle = dataGridViewCellStyle10;
+            dataGridViewCellStyle11.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle11.ForeColor = Color.FromArgb(13, 110, 253);
+            colExpiry.DefaultCellStyle = dataGridViewCellStyle11;
             colExpiry.HeaderText = "تاريخ الانتهاء";
             colExpiry.MinimumWidth = 8;
             colExpiry.Name = "colExpiry";
             // 
             // colRowNum
             // 
-            dataGridViewCellStyle11.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            colRowNum.DefaultCellStyle = dataGridViewCellStyle11;
+            dataGridViewCellStyle12.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colRowNum.DefaultCellStyle = dataGridViewCellStyle12;
             colRowNum.HeaderText = "#";
             colRowNum.MinimumWidth = 8;
             colRowNum.Name = "colRowNum";
@@ -1188,19 +1195,19 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             tsmiDeleteRow.Size = new Size(212, 32);
             tsmiDeleteRow.Text = "🗑️ حذف السطر";
             // 
-            // pnlItemActions — شريط أوامر الأصناف داخل صندوق «الأصناف» (RULE-N137: لا صندوق داخل صندوق)
+            // pnlItemActions
             // 
-            pnlItemActions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            pnlItemActions.BackColor = Color.FromArgb(170, 220, 170);
             pnlItemActions.Controls.Add(flpItemActions);
             pnlItemActions.Dock = DockStyle.Top;
             pnlItemActions.Location = new Point(3, 28);
             pnlItemActions.Name = "pnlItemActions";
-            pnlItemActions.Size = new Size(1594, 52);
+            pnlItemActions.Size = new Size(1839, 52);
             pnlItemActions.TabIndex = 0;
             // 
             // flpItemActions
             // 
-            flpItemActions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            flpItemActions.BackColor = Color.FromArgb(170, 220, 170);
             flpItemActions.Controls.Add(btnAddLine);
             flpItemActions.Controls.Add(btnEditRow);
             flpItemActions.Controls.Add(btnDeleteRow);
@@ -1210,18 +1217,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             flpItemActions.Dock = DockStyle.Fill;
             flpItemActions.Location = new Point(0, 0);
             flpItemActions.Name = "flpItemActions";
-            flpItemActions.Padding = new Padding(6, 6, 6, 6);
-            flpItemActions.Size = new Size(1594, 52);
+            flpItemActions.Padding = new Padding(6);
+            flpItemActions.Size = new Size(1839, 52);
             flpItemActions.TabIndex = 0;
             flpItemActions.WrapContents = false;
             // 
             // lblLockIndicator
             // 
-            lblLockIndicator.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            lblLockIndicator.BackColor = Color.FromArgb(170, 220, 170);
             lblLockIndicator.BorderStyle = BorderStyle.FixedSingle;
             lblLockIndicator.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblLockIndicator.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            lblLockIndicator.Location = new Point(645, 6);
+            lblLockIndicator.ForeColor = Color.FromArgb(14, 82, 52);
+            lblLockIndicator.Location = new Point(896, 12);
             lblLockIndicator.Margin = new Padding(3, 6, 3, 3);
             lblLockIndicator.Name = "lblLockIndicator";
             lblLockIndicator.Size = new Size(196, 28);
@@ -1231,7 +1238,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // gbTotals
             // 
-            gbTotals.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbTotals.BackColor = Color.FromArgb(170, 220, 170);
             gbTotals.Controls.Add(label1);
             gbTotals.Controls.Add(numInvoiceDiscount);
             gbTotals.Controls.Add(cmbDiscountType);
@@ -1243,10 +1250,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbTotals.Controls.Add(lblTafqitValue);
             gbTotals.Dock = DockStyle.Bottom;
             gbTotals.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbTotals.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbTotals.ForeColor = Color.FromArgb(33, 37, 41);
             gbTotals.Location = new Point(0, 741);
             gbTotals.Name = "gbTotals";
-            gbTotals.Size = new Size(1600, 107);
+            gbTotals.Size = new Size(1845, 107);
             gbTotals.TabIndex = 17;
             gbTotals.TabStop = false;
             gbTotals.Text = "الإجماليات";
@@ -1255,7 +1262,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             label1.AutoSize = true;
             label1.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label1.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            label1.ForeColor = Color.FromArgb(33, 37, 41);
             label1.Location = new Point(1321, 30);
             label1.Name = "label1";
             label1.Size = new Size(80, 24);
@@ -1265,7 +1272,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // numInvoiceDiscount
             // 
-            numInvoiceDiscount.BackColor = System.Drawing.Color.White;
+            numInvoiceDiscount.BackColor = Color.White;
             numInvoiceDiscount.DecimalPlaces = 2;
             numInvoiceDiscount.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             numInvoiceDiscount.Location = new Point(926, 26);
@@ -1281,7 +1288,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             lblPaid.AutoSize = true;
             lblPaid.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblPaid.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblPaid.ForeColor = Color.FromArgb(33, 37, 41);
             lblPaid.Location = new Point(813, 68);
             lblPaid.Name = "lblPaid";
             lblPaid.Size = new Size(91, 24);
@@ -1291,7 +1298,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtPaid
             // 
-            txtPaid.BackColor = System.Drawing.Color.White;
+            txtPaid.BackColor = Color.White;
             txtPaid.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             txtPaid.Location = new Point(624, 64);
             txtPaid.Name = "txtPaid";
@@ -1303,36 +1310,36 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // lblQuickInfo
             // 
-            lblQuickInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            lblQuickInfo.BackColor = Color.FromArgb(170, 220, 170);
             lblQuickInfo.BorderStyle = BorderStyle.FixedSingle;
             lblQuickInfo.Dock = DockStyle.Bottom;
             lblQuickInfo.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblQuickInfo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            lblQuickInfo.ForeColor = Color.FromArgb(14, 82, 52);
             lblQuickInfo.Location = new Point(0, 848);
             lblQuickInfo.Name = "lblQuickInfo";
             lblQuickInfo.Padding = new Padding(8, 6, 8, 6);
-            lblQuickInfo.Size = new Size(1600, 41);
+            lblQuickInfo.Size = new Size(1845, 41);
             lblQuickInfo.TabIndex = 12;
             lblQuickInfo.Text = "عدد الأصناف: 0 | إجمالي الكمية: 0 | الإجمالي: 0.00 | المدفوع: 0.00 | المتبقي: 0.00";
             lblQuickInfo.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // gbToolbar
             // 
-            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
             gbToolbar.Controls.Add(flpToolbar);
             gbToolbar.Dock = DockStyle.Top;
             gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
             gbToolbar.Location = new Point(0, 39);
             gbToolbar.Name = "gbToolbar";
-            gbToolbar.Size = new Size(1600, 83);
+            gbToolbar.Size = new Size(1845, 83);
             gbToolbar.TabIndex = 1;
             gbToolbar.TabStop = false;
             gbToolbar.Text = "أوامر الفاتورة";
             // 
             // flpToolbar
             // 
-            flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
             flpToolbar.Controls.Add(lblDocMode);
             flpToolbar.Controls.Add(rbtnModeSale);
             flpToolbar.Controls.Add(rbtnModeReturn);
@@ -1349,20 +1356,20 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             flpToolbar.Location = new Point(3, 28);
             flpToolbar.Name = "flpToolbar";
             flpToolbar.Padding = new Padding(6, 0, 6, 0);
-            flpToolbar.Size = new Size(1594, 52);
+            flpToolbar.Size = new Size(1839, 52);
             flpToolbar.TabIndex = 0;
             flpToolbar.WrapContents = false;
             // 
             // lblMode
             // 
-            lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+            lblMode.BackColor = Color.FromArgb(14, 165, 103);
             lblMode.Dock = DockStyle.Top;
             lblMode.FlatStyle = FlatStyle.Flat;
             lblMode.Font = new Font("Tahoma", 16F, FontStyle.Bold);
-            lblMode.ForeColor = System.Drawing.Color.White;
+            lblMode.ForeColor = Color.White;
             lblMode.Location = new Point(0, 0);
             lblMode.Name = "lblMode";
-            lblMode.Size = new Size(1600, 39);
+            lblMode.Size = new Size(1845, 39);
             lblMode.TabIndex = 99;
             lblMode.Text = "فاتورة بيع جديدة";
             lblMode.TextAlign = ContentAlignment.MiddleCenter;
@@ -1371,8 +1378,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             AutoScaleMode = AutoScaleMode.None;
             AutoValidate = AutoValidate.EnableAllowFocusChange;
-            BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            ClientSize = new Size(1600, 889);
+            BackColor = Color.FromArgb(170, 220, 170);
+            ClientSize = new Size(1845, 889);
             Controls.Add(gbItems);
             Controls.Add(gbTotals);
             Controls.Add(lblQuickInfo);
@@ -1382,7 +1389,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             Controls.Add(lblMode);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
             MinimizeBox = false;
             Name = "frmAddUpdateSalesInvoice";
             RightToLeft = RightToLeft.Yes;
@@ -1405,6 +1411,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             ((System.ComponentModel.ISupportInitialize)numInvoiceDiscount).EndInit();
             gbToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
+            flpToolbar.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -1422,7 +1429,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         // Header GroupBox (replaces pnlHeader)
         private System.Windows.Forms.GroupBox gbInvoiceInfo;
         private System.Windows.Forms.Label lblInvoiceNoLabel;
-        private System.Windows.Forms.Label lblInvoiceNo;
+        private System.Windows.Forms.TextBox txtInvoiceNo;
         private System.Windows.Forms.Label lblDate;
         private System.Windows.Forms.DateTimePicker dtpDate;
         private System.Windows.Forms.Label lblStatus;

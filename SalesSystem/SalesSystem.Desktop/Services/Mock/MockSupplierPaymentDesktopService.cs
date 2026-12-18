@@ -9,26 +9,24 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// محاكاة خدمة سندات صرف الموردين — تعيد بيانات من MockSupplierPaymentsData.
 /// </summary>
 /// <remarks>
-/// RULE-N167 — تكافؤ الرفض: مبلغ صفر أو سالب · مبلغ أكبر من المتبقي للمورد ·
-/// ترحيل سند مرحّل أو ملغى · إلغاء سند ملغى.
-/// RULE-004 — <see cref="CancelAsync"/> لا يحذف السند: يسجّل إلغاءه فيبقى ظاهراً في القائمة.
+/// RULE-N167 — تكافؤ الرفض: مبلغ صفر أو سالب (بنص الكيان حرفياً) · مبلغ أكبر من المتبقي للمورد
+/// (بعد خصم مرتجعات الشراء المرحّلة) · صندوق غير موجود · رقم مستند غير صالح «رقم المستند يجب أن يكون
+/// أكبر من الصفر» (نص <c>DocumentSequenceService</c> حرفياً) · رقم سند مكرر.
+/// R-1 — السند يُرحَّل فور الإنشاء (نظير <c>SupplierPaymentService.CreateAsync</c> الذي ينادي
+/// <c>payment.Post()</c>) ويُربط بالصندوق المرسل في الطلب؛ حالته تطابق <c>InvoiceStatus</c>
+/// (Draft=1 · Posted=2 · Cancelled=3 — RULE-019) كما يعيدها <c>MapToDto</c> في الباك-إند.
+/// العقد <see cref="ISupplierPaymentDesktopService"/> يعرّض <c>GetAllAsync</c> و<c>CreateAsync</c> فقط،
+/// فلا ترحيل/إلغاء/جلب-بالمعرّف زائد خارج العقد (Minor #9 — TASK-066).
 /// «المتبقي للمورد» في وضع التجربة = مجموع <c>RemainingAmount</c> لفواتير الشراء غير الملغاة
-/// (<c>MockPurchasesData.Purchases</c>)، أو متبقي الفاتورة المرتبطة بالسند إن وُجد —
-/// لأن <c>SupplierDto.CurrentBalance</c> ثابت على صفر في هذه الطبقة.
+/// (<c>MockPurchasesData.Purchases</c>) − صافي مرتجعات الشراء المرحّلة، أو متبقي الفاتورة المرتبطة
+/// − مرتجعاتها المرحّلة إن وُجدت — لأن <c>SupplierDto.CurrentBalance</c> ثابت على صفر في هذه الطبقة.
 /// </remarks>
 public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
 {
-    /// <summary>
-    /// حالة السند في وضع التجربة — <c>SupplierPaymentDto</c> لا يحمل حقلاً للحالة،
-    /// فتُتتبَّع هنا في الذاكرة (تُنقل إلى <c>MockSupplierPaymentsData</c> عند أول مساس بها).
-    /// </summary>
-    private enum PaymentState : byte
-    {
-        Posted = 1,
-        Cancelled = 2
-    }
+    /// <summary>حالة المستند كما في <c>InvoiceStatus</c> (RULE-019) — نفس ما يعيده الباك-إند في <c>MapToDto</c>.</summary>
+    private const byte PostedStatus = 2;
 
-    private static readonly Dictionary<int, PaymentState> _states = new();
+    private const string PostedStatusName = "مرحّل";
 
     public Task<Result<IReadOnlyList<SupplierPaymentDto>>> GetAllAsync(int? supplierId = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
     {
@@ -44,24 +42,17 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
             query = query.Where(p => p.PaymentDate <= DateOnly.FromDateTime(to.Value));
 
         // RULE-004 — السند الملغى يبقى في القائمة (الإلغاء حالة لا حذف).
-        return Task.FromResult(Result<IReadOnlyList<SupplierPaymentDto>>.Success(query.ToList().AsReadOnly()));
-    }
-
-    public Task<Result<SupplierPaymentDto>> GetByIdAsync(int id, CancellationToken ct = default)
-    {
-        var payment = MockSupplierPaymentsData.Payments.FirstOrDefault(p => p.Id == id);
-        return payment is null
-            ? Task.FromResult(Result<SupplierPaymentDto>.Failure("سند الصرف غير موجود"))
-            : Task.FromResult(Result<SupplierPaymentDto>.Success(payment));
+        return Task.FromResult(Result<IReadOnlyList<SupplierPaymentDto>>.Success(
+            query.Select(Normalize).ToList().AsReadOnly()));
     }
 
     public Task<Result<SupplierPaymentDto>> CreateAsync(CreateSupplierPaymentRequest r, CancellationToken ct = default)
     {
         try
         {
-            // RULE-N167 — المبلغ أكبر من صفر.
+            // RULE-N167 — نص الكيان حرفياً (SupplierPayment.Create).
             if (r.Amount <= 0m)
-                return Task.FromResult(Result<SupplierPaymentDto>.Failure("المبلغ يجب أن يكون أكبر من صفر"));
+                return Task.FromResult(Result<SupplierPaymentDto>.Failure("المبلغ يجب أن يكون أكبر من الصفر."));
 
             var supplier = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == r.SupplierId);
             if (supplier is null)
@@ -71,15 +62,38 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
             if (r.Amount > _RemainingFor(r.SupplierId, r.PurchaseInvoiceId))
                 return Task.FromResult(Result<SupplierPaymentDto>.Failure("المبلغ أكبر من المتبقي للمورد"));
 
-            var nextId = MockSupplierPaymentsData.Payments.Select(p => p.Id).DefaultIfEmpty(0).Max() + 1;
-            var nextNo = MockSupplierPaymentsData.Payments
-                .Select(p => int.TryParse(p.PaymentNo, out int no) ? no : 0)
-                .DefaultIfEmpty(0)
-                .Max() + 1;
+            // R-1 — الصندوق إن أُرسل يجب أن يكون موجوداً في بيانات التجربة.
+            if (r.CashBoxId is int boxId && !MockData.CashBoxes.Any(b => b.Id == boxId))
+                return Task.FromResult(Result<SupplierPaymentDto>.Failure("الصندوق غير موجود"));
 
+            // D-08 — رقم السند: المطلوب من الشاشة إن أُرسل (مع منع التكرار)، وإلا التالي تلقائياً.
+            int paymentNo;
+            if (r.PaymentNo is int requestedNo)
+            {
+                // RULE-N167 — نص BLL حرفياً (DocumentSequenceService).
+                if (requestedNo <= 0)
+                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("رقم المستند يجب أن يكون أكبر من الصفر"));
+
+                if (MockSupplierPaymentsData.Payments.Any(p =>
+                        int.TryParse(p.PaymentNo, out int existingNo) && existingNo == requestedNo))
+                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("رقم سند الصرف مستخدم بالفعل"));
+
+                paymentNo = requestedNo;
+            }
+            else
+            {
+                paymentNo = MockSupplierPaymentsData.Payments
+                    .Select(p => int.TryParse(p.PaymentNo, out int no) ? no : 0)
+                    .DefaultIfEmpty(0)
+                    .Max() + 1;
+            }
+
+            var nextId = MockSupplierPaymentsData.Payments.Select(p => p.Id).DefaultIfEmpty(0).Max() + 1;
+
+            // R-1 — السند يُنشأ مرحّلاً (Posted) ومربوطاً بالصندوق، مطابقاً لـSupplierPaymentService.CreateAsync.
             var payment = new SupplierPaymentDto(
                 Id: nextId,
-                PaymentNo: nextNo.ToString(),
+                PaymentNo: paymentNo.ToString(),
                 SupplierId: r.SupplierId,
                 SupplierName: supplier.Name,
                 Amount: r.Amount,
@@ -88,7 +102,10 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
                     ? DateOnly.FromDateTime(r.PaymentDate.Value)
                     : DateOnly.FromDateTime(DateTime.UtcNow),
                 PurchaseInvoiceId: r.PurchaseInvoiceId,
-                Notes: r.Notes);
+                Notes: r.Notes,
+                CashBoxId: r.CashBoxId,
+                Status: PostedStatus,
+                StatusName: PostedStatusName);
 
             MockSupplierPaymentsData.Payments.Add(payment);
             return Task.FromResult(Result<SupplierPaymentDto>.Success(payment));
@@ -99,58 +116,20 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
         }
     }
 
-    public Task<Result<SupplierPaymentDto>> PostAsync(int id, CancellationToken ct = default)
-    {
-        try
-        {
-            var existing = MockSupplierPaymentsData.Payments.FirstOrDefault(p => p.Id == id);
-            if (existing is null)
-                return Task.FromResult(Result<SupplierPaymentDto>.Failure("سند الصرف غير موجود"));
-
-            // RULE-N167 — لا ترحيل لسند ملغى، ولا ترحيل مزدوج لسند مرحّل.
-            if (_states.TryGetValue(id, out var state))
-            {
-                if (state == PaymentState.Cancelled)
-                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("لا يمكن ترحيل سند ملغى"));
-
-                if (state == PaymentState.Posted)
-                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("السند مرحّل بالفعل"));
-            }
-
-            _states[id] = PaymentState.Posted;
-            return Task.FromResult(Result<SupplierPaymentDto>.Success(existing));
-        }
-        catch (Exception)
-        {
-            return Task.FromResult(Result<SupplierPaymentDto>.Failure("تعذر ترحيل سند الصرف"));
-        }
-    }
-
-    public Task<Result<SupplierPaymentDto>> CancelAsync(int id, CancellationToken ct = default)
-    {
-        try
-        {
-            var existing = MockSupplierPaymentsData.Payments.FirstOrDefault(p => p.Id == id);
-            if (existing is null)
-                return Task.FromResult(Result<SupplierPaymentDto>.Failure("سند الصرف غير موجود"));
-
-            // RULE-N167 — لا إلغاء مزدوج.
-            if (_states.TryGetValue(id, out var state) && state == PaymentState.Cancelled)
-                return Task.FromResult(Result<SupplierPaymentDto>.Failure("السند ملغى بالفعل"));
-
-            // RULE-004 — الإلغاء حالة لا حذف: السند يبقى في البيانات ويظل ظاهراً في القائمة.
-            _states[id] = PaymentState.Cancelled;
-            return Task.FromResult(Result<SupplierPaymentDto>.Success(existing));
-        }
-        catch (Exception)
-        {
-            return Task.FromResult(Result<SupplierPaymentDto>.Failure("تعذر إلغاء سند الصرف"));
-        }
-    }
+    /// <summary>
+    /// توافق الحالة بعد R-1: بذور <c>MockSupplierPaymentsData</c> تحمل <c>Status = 2 (Posted)</c>
+    /// و<c>StatusName = "مرحّل"</c> صراحةً؛ وأي سند بلا <c>StatusName</c> يُعامل «مرحّل».
+    /// </summary>
+    private static SupplierPaymentDto Normalize(SupplierPaymentDto p)
+        => p.StatusName is null
+            ? p with { Status = PostedStatus, StatusName = PostedStatusName }
+            : p;
 
     /// <summary>
     /// RULE-N167 — المتبقي: متبقي الفاتورة المرتبطة إن وُجدت، وإلا مجموع متبقي فواتير المورد
-    /// غير الملغاة (مسودة + مرحّلة) من بيانات المشتريات التجريبية.
+    /// غير الملغاة (مسودة + مرحّلة) من بيانات المشتريات التجريبية — وفي الحالتين تُخصم مرتجعات الشراء
+    /// **المرحّلة** بصافيها <c>TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount</c>
+    /// (R-1/R-14 — نفس صيغة <see cref="MockCashBoxReportDesktopService.PurchaseReturnNetAmount"/> المستخدمة في تقارير المحاكاة).
     /// </summary>
     private static decimal _RemainingFor(int supplierId, int? purchaseInvoiceId)
     {
@@ -159,11 +138,23 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
             var invoice = MockPurchasesData.Purchases
                 .FirstOrDefault(i => i.Id == invoiceId && i.SupplierId == supplierId && i.Status != 3);
 
-            return invoice?.RemainingAmount ?? 0m;
+            if (invoice is null) return 0m;
+
+            decimal linkedReturns = MockReturnsData.PurchaseReturns
+                .Where(r => r.Status == PostedStatus && r.SupplierId == supplierId && r.PurchaseInvoiceId == invoiceId)
+                .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount);
+
+            return Math.Max(0m, invoice.RemainingAmount - linkedReturns);
         }
 
-        return MockPurchasesData.Purchases
+        decimal remaining = MockPurchasesData.Purchases
             .Where(i => i.SupplierId == supplierId && i.Status != 3)
             .Sum(i => i.RemainingAmount);
+
+        decimal postedReturns = MockReturnsData.PurchaseReturns
+            .Where(r => r.Status == PostedStatus && r.SupplierId == supplierId)
+            .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount);
+
+        return Math.Max(0m, remaining - postedReturns);
     }
 }

@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using SalesSystem.Common.Helpers;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -92,8 +93,19 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             if (validationError is not null)
                 return Task.FromResult(Result<PurchaseInvoiceDto>.Failure(validationError));
 
+            // D-08 — رقم الفاتورة المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
+            if (r.InvoiceNo is int requestedInvoiceNo)
+            {
+                if (requestedInvoiceNo <= 0)
+                    return Task.FromResult(Result<PurchaseInvoiceDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                if (MockPurchasesData.Purchases.Any(i => i.InvoiceNo == requestedInvoiceNo))
+                    return Task.FromResult(Result<PurchaseInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل"));
+            }
+
             var nextId = MockPurchasesData.Purchases.Count == 0 ? 1 : MockPurchasesData.Purchases.Max(i => i.Id) + 1;
-            var nextInvoiceNo = MockPurchasesData.Purchases.Count == 0 ? 5001 : MockPurchasesData.Purchases.Max(i => i.InvoiceNo) + 1;
+            var nextInvoiceNo = r.InvoiceNo is int enteredInvoiceNo && enteredInvoiceNo > 0
+                ? enteredInvoiceNo
+                : (MockPurchasesData.Purchases.Count == 0 ? 5001 : MockPurchasesData.Purchases.Max(i => i.InvoiceNo) + 1);
             var supplierName = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == r.SupplierId)?.Name
                 ?? "مورد غير معروف";
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)r.WarehouseId);
@@ -118,9 +130,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 DiscountRate: r.DiscountType == DiscountType.Percentage ? r.DiscountRate : null,
                 OtherCharges: r.OtherCharges,
                 NetTotal: netTotal, PaidAmount: r.PaidAmount, RemainingAmount: remaining,
-                Notes: r.Notes, SupplierInvoiceNo: null,
+                Notes: r.Notes, SupplierInvoiceNo: r.SupplierInvoiceNo,
                 AttachmentPath: r.AttachmentPath, Status: 1,
-                CashBoxId: null, Items: items);
+                CashBoxId: r.CashBoxId, Items: items);
 
             MockPurchasesData.Purchases.Add(invoice);
 
@@ -181,7 +193,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 PaidAmount = r.PaidAmount,
                 RemainingAmount = remaining,
                 Notes = r.Notes,
+                SupplierInvoiceNo = r.SupplierInvoiceNo,
                 AttachmentPath = r.AttachmentPath,
+                CashBoxId = r.CashBoxId,
                 Items = items
             };
 

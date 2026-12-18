@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Common;
 using SalesSystem.Desktop.GlobalClasses;
 using Serilog;
 using SalesSystem.Desktop.Helpers;
@@ -6,6 +7,7 @@ using SalesSystem.Desktop.Messaging.Messages;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
+using SalesSystem.DTO.Responses;
 
 namespace SalesSystem.Desktop.Screens.Payments.Forms;
 
@@ -20,11 +22,16 @@ public partial class frmSupplierPaymentDialog : Form
     private ISupplierPaymentDesktopService PaymentApi => _serviceProvider.GetRequiredService<ISupplierPaymentDesktopService>();
     private ISupplierDesktopService SupplierApi => _serviceProvider.GetRequiredService<ISupplierDesktopService>();
     private IPurchaseInvoiceDesktopService PurchaseApi => _serviceProvider.GetRequiredService<IPurchaseInvoiceDesktopService>();
+    private ICashBoxDesktopService CashBoxApi => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
+    private IDocumentSequenceDesktopService DocumentSequenceApi => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
     // RULE-N169: بيت الرسائل الواحد هو clsDialogs — لا خدمة إشعارات ثانية داخل الشاشة.
     private IEventBus EventBus => _serviceProvider.GetRequiredService<IEventBus>();
 
     private List<SupplierDto> _suppliers = new();
     private decimal _currentBalance = 0;
+
+    /// <summary>عرض الرصيد عند عدم توفر رصيد حقيقي من العقد (<c>SupplierDto.CurrentBalance</c> ثابت 0).</summary>
+    private const string BalanceUnavailable = "—";
 
     public frmSupplierPaymentDialog(IServiceProvider serviceProvider)
     {
@@ -84,9 +91,11 @@ public partial class frmSupplierPaymentDialog : Form
     {
         toolTip1.SetToolTip(btnSave, "حفظ سند الصرف (F4)");
         toolTip1.SetToolTip(btnCancel, "إلغاء وإغلاق السند (Esc)");
+        toolTip1.SetToolTip(txtPaymentNo, "رقم سند الصرف — يُقترح تلقائياً ويمكن تعديله عند الإنشاء (إلزامي)");
         toolTip1.SetToolTip(cmbSupplier, "المورد الذي يُسدد له (إلزامي)");
         toolTip1.SetToolTip(cmbInvoice, "ربط السداد بفاتورة شراء غير مسددة (اختياري)");
         toolTip1.SetToolTip(numAmount, "المبلغ المدفوع — يظهر تفقيطه بالحروف تلقائياً (إلزامي)");
+        toolTip1.SetToolTip(cmbCashBox, "الصندوق الذي يُخصم منه المبلغ (إلزامي)");
         toolTip1.SetToolTip(dtpDate, "تاريخ سند الصرف");
         toolTip1.SetToolTip(txtNotes, "ملاحظات السند (اختياري)");
     }
@@ -99,6 +108,9 @@ public partial class frmSupplierPaymentDialog : Form
         {
             ApplyUiTheme();   // RULE-N50 — الأخير في مسار التحميل
             await _LoadSuppliersAsync();
+            await _LoadCashBoxesAsync();
+            // RULE-N169: البيت الواحد لرقم المستند — تحميل الرقم التالي (Peek) بلا استهلاك.
+            await DocumentNumberHelper.LoadNextAsync(txtPaymentNo, DocumentSequenceApi, DocumentSequenceKeys.SupplierPayment);
         }
         catch (Exception ex)
         {
@@ -139,11 +151,44 @@ public partial class frmSupplierPaymentDialog : Form
         }
     }
 
-    /// <summary>F5 — تحديث قائمة الموردين.</summary>
+    private async Task _LoadCashBoxesAsync()
+    {
+        Cursor = Cursors.WaitCursor;
+        try
+        {
+            var res = await CashBoxApi.GetAllAsync();
+            if (res.IsSuccess)
+            {
+                // Minor #8: الصناديق النشطة فقط — لا يُختار صندوق معطّل.
+                var boxes = res.Value?.Where(b => b.IsActive).ToList() ?? new List<CashBoxDto>();
+
+                cmbCashBox.DataSource = boxes;
+                cmbCashBox.DisplayMember = "Name";
+                cmbCashBox.ValueMember = "Id";
+                cmbCashBox.SelectedIndex = -1;
+            }
+            else
+            {
+                clsDialogs.Error(res.Error ?? "تعذر تحميل قائمة الصناديق.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "حدث خطأ في تحميل قائمة الصناديق في سند صرف");
+            clsDialogs.Error("حدث خطأ في تحميل البيانات.");
+        }
+        finally
+        {
+            if (!IsDisposed) Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>F5 — تحديث قائمة الموردين والصناديق.</summary>
     private async Task _RefreshAsync()
     {
         if (IsDisposed) return;
         await _LoadSuppliersAsync();
+        await _LoadCashBoxesAsync();
     }
 
     /// <summary>F2 — تفريغ السند لعملية سداد جديدة.</summary>
@@ -151,15 +196,18 @@ public partial class frmSupplierPaymentDialog : Form
     {
         _currentBalance = 0m;
 
+        txtPaymentNo.Clear();
         cmbSupplier.SelectedIndex = -1;
         cmbInvoice.DataSource = null;
         numAmount.Value = 0m;
+        cmbCashBox.SelectedIndex = -1;
         dtpDate.Value = DateTime.Today;
         txtNotes.Clear();
-        lblBalanceVal.Text = clsFormat.Money(0m);                                                 // RULE-001: N2 من البيت الواحد
+        lblBalanceVal.Text = BalanceUnavailable;                                                  // لا رصيد حقيقي من العقد
         lblBalanceVal.ForeColor = GreenThemeHelper.StatusInfo;                                    // RULE-N54: لا لون حرفي
         errorProvider.Clear();
 
+        _ = DocumentNumberHelper.LoadNextAsync(txtPaymentNo, DocumentSequenceApi, DocumentSequenceKeys.SupplierPayment);
         cmbSupplier.Focus();
     }
 
@@ -184,7 +232,7 @@ public partial class frmSupplierPaymentDialog : Form
         if (cmbSupplier.SelectedValue is not int supplierId)
         {
             _currentBalance = 0m;
-            lblBalanceVal.Text = clsFormat.Money(0m);
+            lblBalanceVal.Text = BalanceUnavailable;
             lblBalanceVal.ForeColor = GreenThemeHelper.StatusInfo;   // RULE-N54
             cmbInvoice.DataSource = null;
             return;
@@ -193,8 +241,9 @@ public partial class frmSupplierPaymentDialog : Form
         var supplier = _suppliers.FirstOrDefault(s => s.Id == supplierId);
         if (supplier != null)
         {
+            // Minor #8: SupplierDto.CurrentBalance ثابت 0 في العقد ⇒ يُعرض «—» بدل رصيد وهمي.
             _currentBalance = supplier.CurrentBalance;
-            lblBalanceVal.Text = clsFormat.Money(_currentBalance);
+            lblBalanceVal.Text = _currentBalance > 0m ? clsFormat.Money(_currentBalance) : BalanceUnavailable;
             lblBalanceVal.ForeColor = _currentBalance > 0 ? GreenThemeHelper.StatusDanger : GreenThemeHelper.StatusInfo;   // RULE-N54
         }
 
@@ -219,9 +268,10 @@ public partial class frmSupplierPaymentDialog : Form
         }
     }
 
-    private bool _ValidateForm()
+    private bool _ValidateForm(out int paymentNo)
     {
         bool isValid = true;
+        paymentNo = 0;
 
         if (cmbSupplier.SelectedValue is not int)
         {
@@ -234,6 +284,18 @@ public partial class frmSupplierPaymentDialog : Form
             errorProvider.SetError(cmbSupplier, string.Empty);
         }
 
+        // RULE-N169: البيت الواحد لتحويل نص رقم المستند (DocumentNumberHelper.TryGetNumber) — لا try/parse محلي.
+        if (!DocumentNumberHelper.TryGetNumber(txtPaymentNo, out paymentNo, out string numberError))
+        {
+            errorProvider.SetError(txtPaymentNo, numberError);
+            clsInputFeedback.ShowRejectTooltip(txtPaymentNo, numberError, toolTip1);
+            isValid = false;
+        }
+        else
+        {
+            errorProvider.SetError(txtPaymentNo, string.Empty);
+        }
+
         if (numAmount.Value <= 0)
         {
             errorProvider.SetError(numAmount, "المبلغ يجب أن يكون أكبر من صفر.");
@@ -243,6 +305,17 @@ public partial class frmSupplierPaymentDialog : Form
         else
         {
             errorProvider.SetError(numAmount, string.Empty);
+        }
+
+        if (cmbCashBox.SelectedValue is not int)
+        {
+            errorProvider.SetError(cmbCashBox, "يرجى اختيار الصندوق.");
+            clsInputFeedback.ShowRejectTooltip(cmbCashBox, "يرجى اختيار الصندوق.", toolTip1);
+            isValid = false;
+        }
+        else
+        {
+            errorProvider.SetError(cmbCashBox, string.Empty);
         }
 
         if (!isValid)
@@ -257,33 +330,40 @@ public partial class frmSupplierPaymentDialog : Form
 
     private async void btnSave_Click(object? sender, EventArgs e) => await SaveAsync();
 
-    /// <summary>RULE-N25/N26: async مع Cursor.WaitCursor واستعادته في finally.</summary>
+    /// <summary>
+    /// RULE-N25/RULE-N205: الحارس على حدّ <c>async void</c> — كل شيء داخل try من أول سطر،
+    /// مع <c>Cursor.WaitCursor</c> واستعادته وحالة الزر في finally.
+    /// </summary>
     private async Task SaveAsync()
     {
-        if (!_ValidateForm()) return;
-
-        int supplierId = (int)cmbSupplier.SelectedValue;
-        decimal amount = numAmount.Value;
-
-        if (amount > _currentBalance)
-        {
-            if (!clsDialogs.Confirm("المبلغ المدفوع أكبر من الرصيد. هل تريد المتابعة؟"))
-                return;
-        }
-
-        Cursor = Cursors.WaitCursor;
-        btnSave.Enabled = false;
-
         try
         {
+            if (!_ValidateForm(out int paymentNo)) return;
+
+            int supplierId = (int)cmbSupplier.SelectedValue;
+            int cashBoxId = (int)cmbCashBox.SelectedValue;
+            decimal amount = numAmount.Value;
+
+            // Minor #8: Confirm فقط عند وجود رصيد حقيقي موجب — SupplierDto.CurrentBalance ثابت 0 في العقد.
+            if (_currentBalance > 0m && amount > _currentBalance)
+            {
+                if (!clsDialogs.Confirm("المبلغ المدفوع أكبر من الرصيد. هل تريد المتابعة؟"))
+                    return;
+            }
+
+            Cursor = Cursors.WaitCursor;
+            btnSave.Enabled = false;
+
             int? invoiceId = cmbInvoice.SelectedValue as int?;
             var request = new CreateSupplierPaymentRequest(
-                supplierId, amount, SalesSystem.DTO.Enums.PaymentMethod.Cash, dtpDate.Value, invoiceId, null, txtNotes.Text);
+                supplierId, amount, SalesSystem.DTO.Enums.PaymentMethod.Cash, dtpDate.Value, invoiceId,
+                cashBoxId, txtNotes.Text, paymentNo);
 
             var res = await PaymentApi.CreateAsync(request);
             if (res.IsSuccess)
             {
-                clsDialogs.Success("تم حفظ السداد بنجاح");
+                // R-1: الباك-إند يُرحّل السند فور الإنشاء (payment.Post) — الرسالة تعكس ذلك.
+                clsDialogs.Success("تم حفظ وترحيل سند الصرف بنجاح");
                 EventBus.Publish(new SupplierPaymentChangedMessage(res.Value.Id));
                 DialogResult = DialogResult.OK;
                 Close();

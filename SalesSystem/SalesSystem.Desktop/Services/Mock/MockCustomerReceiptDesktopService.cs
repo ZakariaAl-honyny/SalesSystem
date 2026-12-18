@@ -1,3 +1,4 @@
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
@@ -10,6 +11,14 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </summary>
 public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
 {
+    // TASK-007 — الختم يأتي من المستخدم الفعّال في الجلسة، تماماً كما يفعل SalesDbContext.
+    private readonly SalesSystem.Common.ICurrentUserProvider _currentUser;
+
+    public MockCustomerReceiptDesktopService(SalesSystem.Common.ICurrentUserProvider currentUser)
+    {
+        _currentUser = currentUser;
+    }
+
     // RULE-N167 — نصوص الرفض العربية في مكان واحد داخل الملف (RULE-N169).
     private const string NotFoundError = "سند القبض غير موجود";
     private const string ZeroAmountError = "المبلغ يجب أن يكون أكبر من صفر";
@@ -60,9 +69,20 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
             if (request.Amount > RemainingBalanceOf(request.CustomerId))
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(OverBalanceError));
 
+            // D-08 — رقم السند المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
+            if (request.ReceiptNo is int requestedReceiptNo)
+            {
+                if (requestedReceiptNo <= 0)
+                    return Task.FromResult(Result<CustomerReceiptDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                if (MockCustomerReceiptsData.Receipts.Any(r => r.ReceiptNo == requestedReceiptNo))
+                    return Task.FromResult(Result<CustomerReceiptDto>.Failure("رقم السند مستخدم بالفعل"));
+            }
+
             var all = MockCustomerReceiptsData.Receipts;
             var nextId = all.Count > 0 ? all.Max(r => r.Id) + 1 : 1;
-            var nextNo = all.Count > 0 ? all.Max(r => r.ReceiptNo) + 1 : 1001;
+            var nextNo = request.ReceiptNo is int enteredReceiptNo && enteredReceiptNo > 0
+                ? enteredReceiptNo
+                : (all.Count > 0 ? all.Max(r => r.ReceiptNo) + 1 : 1001);
 
             // Resolve display names from MockData
             var customer = MockData.Customers.FirstOrDefault(c => c.Id == request.CustomerId);
@@ -84,7 +104,8 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
                 StatusName: "مسودة",
                 PostedAt: null,
                 Applications: new List<CustomerReceiptApplicationDto>(),
-                IsActive: true
+                IsActive: true,
+                CreatedByUserName: _currentUser.UserName
             );
 
             all.Add(receipt);
@@ -126,7 +147,8 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
                 Amount = request.Amount,
                 PaymentMethod = request.PaymentMethod,
                 PaymentMethodName = PaymentMethodNameOf(request.PaymentMethod),
-                Notes = request.Notes
+                Notes = request.Notes,
+                UpdatedByUserName = _currentUser.UserName
             };
 
             var index = MockCustomerReceiptsData.Receipts.IndexOf(existing);

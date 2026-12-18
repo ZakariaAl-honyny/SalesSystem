@@ -31,6 +31,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private IEventBus _eventBus => _serviceProvider.GetRequiredService<IEventBus>();
     private IInvoicePrinter _invoicePrinter => _serviceProvider.GetRequiredService<IInvoicePrinter>();
     private ISettingsDesktopService _settingsApi => _serviceProvider.GetRequiredService<ISettingsDesktopService>();
+    private ICashBoxDesktopService _cashBoxApi => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
+    private IDocumentSequenceDesktopService _documentSequenceApi => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
+
+    /// <summary>مفتاح تسلسل المستند الحالي (D-08): فاتورة شراء أو مرتجع شراء حسب الوضع.</summary>
+    private string CurrentSequenceKey => _documentMode == PurchaseDocumentMode.PurchaseReturn
+        ? DocumentSequenceKeys.PurchaseReturn
+        : DocumentSequenceKeys.PurchaseInvoice;
 
     /// <summary>معرّف المورد المحدد (0 إذا لم يُحدَّد) — <c>SupplierDto.Id</c> من نوع <c>int</c>.</summary>
     private int _SelectedSupplierId => cmbSupplier.SelectedValue is int supplierId ? supplierId : 0;
@@ -259,6 +266,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private Control[] PurchaseOnlyControls => new Control[]
     {
         lblPaymentType, cmbPaymentType,
+        lblCashBox, cmbCashBox,
+        lblSupplierInvoiceNo, txtSupplierInvoiceNo,
         lblPaid, txtPaid,
         lblDue, lblDueVal,
         lblInvoiceDiscount, numInvoiceDiscount,
@@ -560,6 +569,21 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 clsDialogs.Error(warehouseRes.Error ?? "تعذر تحميل قائمة المستودعات.");
             }
 
+            // الصناديق (نشطة فقط) — R-2: ربط فاتورة الشراء بصندوق (يُخفى في وضع المرتجع).
+            var cashBoxRes = await _cashBoxApi.GetAllAsync();
+            if (cashBoxRes.IsSuccess && cashBoxRes.Value is not null)
+            {
+                var cashBoxes = cashBoxRes.Value.Where(c => c.IsActive).ToList();
+                cmbCashBox.DataSource = cashBoxes;
+                cmbCashBox.DisplayMember = "Name";
+                cmbCashBox.ValueMember = "Id";
+                if (_invoice == null && cashBoxes.Count > 0) cmbCashBox.SelectedIndex = 0;
+            }
+            else
+            {
+                Log.Warning("تعذر تحميل قائمة الصناديق: {Error}", cashBoxRes.Error);
+            }
+
             // الأصناف لم تعد مصدر باركود: باركود السطر من وحدته (ProductUnits.Barcode — TASK-031)،
             // والنداء يبقى فحصاً لتوفّر الخدمة وتغذية رسالتها العربية عند تعذّره.
             var productRes = await _productApi.GetAllAsync();
@@ -579,12 +603,18 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         try
         {
             this.Text = $"فاتورة مشتريات - {_invoice!.InvoiceNo}";
-            lblInvoiceNo.Text = _invoice.InvoiceNo.ToString();
+            DocumentNumberHelper.ShowStored(txtInvoiceNo, _invoice.InvoiceNo);
             dtpDate.Value = _invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue);
             cmbSupplier.SelectedValue = _invoice.SupplierId;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع المحفوظ.
             cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
             cmbPaymentType.SelectedIndex = (byte)_invoice.PaymentType - 1;
+            // R-2: الصندوق ورقم فاتورة المورد المحفوظان يُعرضان كما هما.
+            if (_invoice.CashBoxId is int savedCashBoxId && savedCashBoxId > 0)
+                cmbCashBox.SelectedValue = savedCashBoxId;
+            else
+                cmbCashBox.SelectedIndex = -1;
+            txtSupplierInvoiceNo.Text = _invoice.SupplierInvoiceNo ?? string.Empty;
 
             // سقف الحقل من المصمّم لا يكفي لخصم أكبر: نوسّعه قبل الإسناد بدل رمي ArgumentOutOfRangeException
             // أو قصّ الخصم بصمت (المعروض = المحفوظ).
@@ -640,7 +670,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             _createdReturnId = _returnDoc!.Id;
             ClearReturnSource();
             _sourcePurchaseInvoiceId = _returnDoc.PurchaseInvoiceId;
-            lblInvoiceNo.Text = _returnDoc.ReturnNo.ToString();
+            DocumentNumberHelper.ShowStored(txtInvoiceNo, _returnDoc.ReturnNo);
             dtpDate.Value = _returnDoc.ReturnDate.ToDateTime(TimeOnly.MinValue);
             cmbSupplier.SelectedValue = _returnDoc.SupplierId;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع المحفوظ.
@@ -687,7 +717,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _createdReturnId = null;
         ClearReturnSource();
 
-        lblInvoiceNo.Text = "جديد";
+        // D-08 — مستند جديد: حقل الرقم قابل للتعديل، ويُعرض الرقم التالي بلا استهلاك (PeekNext).
+        txtInvoiceNo.Clear();
+        DocumentNumberHelper.SetEditable(txtInvoiceNo, true);
+        _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
+
         dtpDate.Value = DateTime.Now;
 
         if (!isReturn)
@@ -695,6 +729,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             cmbPaymentType.SelectedIndex = 0;
             numInvoiceDiscount.Value = 0;
             txtPaid.Text = "0";
+            if (cmbCashBox.Items.Count > 0) cmbCashBox.SelectedIndex = 0;
+            txtSupplierInvoiceNo.Clear();
         }
 
         _lines.Clear();
@@ -897,6 +933,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         gbInvoiceInfo.Enabled = editable;
         // رأس الفاتورة وإجمالياتها يتبعان حالة التحرير: معطّلان على مستند مرحّل/ملغى.
         gbTotals.Enabled = editable;
+
+        // D-08 — رقم المستند قابل للتعديل في «جديد» فقط؛ المحفوظ (فاتورة أو مرتجع) للقراءة فقط.
+        bool isNewDocument = isReturn ? _returnDoc is null : _invoice is null;
+        DocumentNumberHelper.SetEditable(txtInvoiceNo, editable && isNewDocument);
+
+        // Minor #6 — تسمية حقل الرقم تتبع وضع المستند (فاتورة شراء / مرتجع شراء).
+        lblInvoiceNoLabel.Text = isReturn ? "رقم المرتجع:" : "رقم الفاتورة:";
 
         // لوحة «إضافة صنف» هي مسار الإدخال الوحيد: تعطيلها يقفل الإدخال كله على مستند مرحّل/ملغى
         // أو مرتجع محفوظ، وResetPanel يُلغي أي سطر نصف مُدخل فلا يبقى سطر لا يمكن حفظه.
@@ -1116,6 +1159,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // _ValidateRangeRules — لا دالة تحقق ثانية في الشاشة (RULE-N172).
         if (!_ValidateRangeRules()) return;
 
+        // رقم المستند (D-08) — رقم صحيح أكبر من الصفر قبل الإرسال (الرفض النهائي في الخدمة).
+        if (!DocumentNumberHelper.TryGetNumber(txtInvoiceNo, out int enteredInvoiceNo, out string invoiceNoError))
+        {
+            clsDialogs.Warning(invoiceNoError);
+            txtInvoiceNo.Focus();
+            return;
+        }
+
         if (post && !clsDialogs.Confirm("هل أنت متأكد من ترحيل فاتورة المشتريات؟ سيتم زيادة المخزون.")) return;
 
         btnSaveDraft.Enabled = btnPost.Enabled = false;
@@ -1137,10 +1188,20 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                         l.ProductId, l.ProductUnitId, l.Quantity, l.UnitCost,
                         ExpiryDate: l.ExpiryDate))
                 .ToList();
+            // R-2 — الصندوق ورقم فاتورة المورد يرسلان مع الفاتورة (يُحفظان في الإنشاء والتعديل معاً).
+            // Major #2 — إن كان الصندوق المحفوظ للمسودة غير نشط/غير موجود في القائمة المفلترة (IsActive)
+            // فلا يُفقد: يُعاد إرسال CashBoxId المحفوظ إن لم يوجد اختيار مطابق للمستخدم.
+            int? cashBoxId = cmbCashBox.SelectedValue is int selectedCashBoxId && selectedCashBoxId > 0
+                ? selectedCashBoxId
+                : (_invoice?.CashBoxId is int savedCashBoxId && savedCashBoxId > 0 ? savedCashBoxId : (int?)null);
+            string? supplierInvoiceNo = string.IsNullOrWhiteSpace(txtSupplierInvoiceNo.Text)
+                ? null
+                : txtSupplierInvoiceNo.Text.Trim();
+
             var request = new CreatePurchaseInvoiceRequest(
                 _SelectedWarehouseId,
                 _SelectedSupplierId,
-                null,
+                enteredInvoiceNo,
                 dtpDate.Value,
                 (SalesSystem.DTO.Enums.PaymentType)(cmbPaymentType.SelectedIndex + 1),
                 numInvoiceDiscount.Value,
@@ -1150,7 +1211,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 txtPaid.DecimalValue,
                 txtNotes.Text,
                 null,
-                items
+                items,
+                cashBoxId,
+                supplierInvoiceNo
             );
 
             // فاتورة جديدة ⇒ إنشاء · فاتورة محفوظة (مسودة) ⇒ تعديل نفس السجل فلا تُنشأ نسخة ثانية.
@@ -1325,6 +1388,19 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // المرتجع المحفوظ (مسودة) يُرحَّل ببياناته المخزّنة ولا يُعاد بناء طلبه.
         if (_createdReturnId is null && !_ValidateReturnSource()) return;
 
+        // رقم المرتجع (D-08) — عند الإنشاء فقط رقم صحيح أكبر من الصفر (المرتجع المحفوظ يحمل رقمه).
+        int? enteredReturnNo = null;
+        if (_createdReturnId is null)
+        {
+            if (!DocumentNumberHelper.TryGetNumber(txtInvoiceNo, out int returnNoValue, out string returnNoError))
+            {
+                clsDialogs.Warning(returnNoError);
+                txtInvoiceNo.Focus();
+                return;
+            }
+            enteredReturnNo = returnNoValue;
+        }
+
         // (3) تأكيد الترحيل — الترحيل يقلّل المخزون ورصيد المورد فلا يُنفَّذ بمفتاح عابر.
         if (post && !clsDialogs.Confirm("ترحيل المرتجع؟ سيتم تقليل المخزون وتقليل رصيد المورد.")) return;
 
@@ -1363,7 +1439,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                     null,
                     null,
                     txtNotes.Text,
-                    items);
+                    items,
+                    enteredReturnNo);
 
                 var result = await _returnApi.CreateAsync(request);
                 if (!result.IsSuccess || result.Value is not { } created)
@@ -1374,7 +1451,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
                 _createdReturnId = created.Id;
                 _returnDoc = created;
-                lblInvoiceNo.Text = created.ReturnNo.ToString();
+                DocumentNumberHelper.ShowStored(txtInvoiceNo, created.ReturnNo);
                 documentId = created.Id;
 
                 // المستند أصبح محفوظاً ⇒ يقفل التحرير ويبقى «ترحيل» للمسودة (RULE-N150: مصدر واحد).

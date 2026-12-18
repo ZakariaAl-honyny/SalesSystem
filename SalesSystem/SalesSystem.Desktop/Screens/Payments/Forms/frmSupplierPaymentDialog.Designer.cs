@@ -15,6 +15,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             components = new System.ComponentModel.Container();
             gbPaymentInfo = new GroupBox();
             tlpInfo = new TableLayoutPanel();
+            lblPaymentNo = new Label();
+            txtPaymentNo = new TextBox();
             lblSupplier = new Label();
             cmbSupplier = new ComboBox();
             lblBalance = new Label();
@@ -23,6 +25,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             cmbInvoice = new ComboBox();
             lblAmount = new Label();
             numAmount = new NumericUpDown();
+            lblCashBox = new Label();
+            cmbCashBox = new ComboBox();
             lblDate = new Label();
             dtpDate = new DateTimePicker();
             lblNotes = new Label();
@@ -44,7 +48,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // gbPaymentInfo
             // 
-            gbPaymentInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbPaymentInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             gbPaymentInfo.Controls.Add(tlpInfo);
             gbPaymentInfo.Dock = DockStyle.Fill;
             gbPaymentInfo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
@@ -53,53 +57,84 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             gbPaymentInfo.Margin = new Padding(0);
             gbPaymentInfo.Name = "gbPaymentInfo";
             gbPaymentInfo.Padding = new Padding(12, 6, 12, 8);
-            gbPaymentInfo.Size = new Size(640, 418);
+            gbPaymentInfo.Size = new Size(640, 510);
             gbPaymentInfo.TabIndex = 0;
             gbPaymentInfo.TabStop = false;
             gbPaymentInfo.Text = "بيانات السند";
             // 
             // tlpInfo
             // 
-            tlpInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            tlpInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             tlpInfo.ColumnCount = 2;
             tlpInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170F));
             tlpInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tlpInfo.Controls.Add(lblSupplier, 0, 0);
-            tlpInfo.Controls.Add(cmbSupplier, 1, 0);
-            tlpInfo.Controls.Add(lblBalance, 0, 1);
-            tlpInfo.Controls.Add(lblBalanceVal, 1, 1);
-            tlpInfo.Controls.Add(lblInvoice, 0, 2);
-            tlpInfo.Controls.Add(cmbInvoice, 1, 2);
-            tlpInfo.Controls.Add(lblAmount, 0, 3);
-            tlpInfo.Controls.Add(numAmount, 1, 3);
-            tlpInfo.Controls.Add(lblDate, 0, 4);
-            tlpInfo.Controls.Add(dtpDate, 1, 4);
-            tlpInfo.Controls.Add(lblNotes, 0, 5);
-            tlpInfo.Controls.Add(txtNotes, 1, 5);
+            tlpInfo.Controls.Add(lblPaymentNo, 0, 0);
+            tlpInfo.Controls.Add(txtPaymentNo, 1, 0);
+            tlpInfo.Controls.Add(lblSupplier, 0, 1);
+            tlpInfo.Controls.Add(cmbSupplier, 1, 1);
+            tlpInfo.Controls.Add(lblBalance, 0, 2);
+            tlpInfo.Controls.Add(lblBalanceVal, 1, 2);
+            tlpInfo.Controls.Add(lblInvoice, 0, 3);
+            tlpInfo.Controls.Add(cmbInvoice, 1, 3);
+            tlpInfo.Controls.Add(lblAmount, 0, 4);
+            tlpInfo.Controls.Add(numAmount, 1, 4);
+            tlpInfo.Controls.Add(lblCashBox, 0, 5);
+            tlpInfo.Controls.Add(cmbCashBox, 1, 5);
+            tlpInfo.Controls.Add(lblDate, 0, 6);
+            tlpInfo.Controls.Add(dtpDate, 1, 6);
+            tlpInfo.Controls.Add(lblNotes, 0, 7);
+            tlpInfo.Controls.Add(txtNotes, 1, 7);
             tlpInfo.Dock = DockStyle.Fill;
             tlpInfo.Location = new Point(12, 24);
             tlpInfo.Margin = new Padding(0);
             tlpInfo.Name = "tlpInfo";
-            tlpInfo.RowCount = 6;
+            tlpInfo.RowCount = 8;
+            tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
+            tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpInfo.Size = new Size(616, 386);
+            tlpInfo.Size = new Size(616, 478);
             tlpInfo.TabIndex = 0;
+            // 
+            // lblPaymentNo
+            // 
+            lblPaymentNo.Dock = DockStyle.Fill;
+            lblPaymentNo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblPaymentNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblPaymentNo.Location = new Point(4, 0);
+            lblPaymentNo.Margin = new Padding(4, 0, 4, 0);
+            lblPaymentNo.Name = "lblPaymentNo";
+            lblPaymentNo.Size = new Size(162, 46);
+            lblPaymentNo.TabIndex = 0;
+            lblPaymentNo.Text = "رقم السند: *";
+            lblPaymentNo.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // txtPaymentNo
+            // 
+            txtPaymentNo.BackColor = System.Drawing.Color.White;
+            txtPaymentNo.Dock = DockStyle.Fill;
+            txtPaymentNo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            txtPaymentNo.Location = new Point(174, 8);
+            txtPaymentNo.Margin = new Padding(4, 8, 4, 6);
+            txtPaymentNo.Name = "txtPaymentNo";
+            txtPaymentNo.Size = new Size(438, 32);
+            txtPaymentNo.TabIndex = 1;
+            txtPaymentNo.TextAlign = HorizontalAlignment.Right;
             // 
             // lblSupplier
             // 
             lblSupplier.Dock = DockStyle.Fill;
             lblSupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblSupplier.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblSupplier.Location = new Point(4, 0);
+            lblSupplier.Location = new Point(4, 46);
             lblSupplier.Margin = new Padding(4, 0, 4, 0);
             lblSupplier.Name = "lblSupplier";
             lblSupplier.Size = new Size(162, 46);
-            lblSupplier.TabIndex = 0;
+            lblSupplier.TabIndex = 2;
             lblSupplier.Text = "المورد: *";
             lblSupplier.TextAlign = ContentAlignment.MiddleRight;
             // 
@@ -111,11 +146,11 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             cmbSupplier.FlatStyle = FlatStyle.Flat;
             cmbSupplier.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             cmbSupplier.FormattingEnabled = true;
-            cmbSupplier.Location = new Point(174, 8);
+            cmbSupplier.Location = new Point(174, 54);
             cmbSupplier.Margin = new Padding(4, 8, 4, 6);
             cmbSupplier.Name = "cmbSupplier";
             cmbSupplier.Size = new Size(438, 32);
-            cmbSupplier.TabIndex = 1;
+            cmbSupplier.TabIndex = 3;
             cmbSupplier.SelectedIndexChanged += cmbSupplier_SelectedIndexChanged;
             // 
             // lblBalance
@@ -123,11 +158,11 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblBalance.Dock = DockStyle.Fill;
             lblBalance.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblBalance.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblBalance.Location = new Point(4, 46);
+            lblBalance.Location = new Point(4, 92);
             lblBalance.Margin = new Padding(4, 0, 4, 0);
             lblBalance.Name = "lblBalance";
             lblBalance.Size = new Size(162, 46);
-            lblBalance.TabIndex = 2;
+            lblBalance.TabIndex = 4;
             lblBalance.Text = "الرصيد الحالي:";
             lblBalance.TextAlign = ContentAlignment.MiddleRight;
             // 
@@ -136,12 +171,12 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblBalanceVal.Dock = DockStyle.Fill;
             lblBalanceVal.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblBalanceVal.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
-            lblBalanceVal.Location = new Point(174, 46);
+            lblBalanceVal.Location = new Point(174, 92);
             lblBalanceVal.Margin = new Padding(4, 0, 4, 0);
             lblBalanceVal.Name = "lblBalanceVal";
             lblBalanceVal.Size = new Size(438, 46);
-            lblBalanceVal.TabIndex = 3;
-            lblBalanceVal.Text = "0.00";
+            lblBalanceVal.TabIndex = 5;
+            lblBalanceVal.Text = "—";
             lblBalanceVal.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // lblInvoice
@@ -149,11 +184,11 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblInvoice.Dock = DockStyle.Fill;
             lblInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblInvoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblInvoice.Location = new Point(4, 92);
+            lblInvoice.Location = new Point(4, 138);
             lblInvoice.Margin = new Padding(4, 0, 4, 0);
             lblInvoice.Name = "lblInvoice";
             lblInvoice.Size = new Size(162, 46);
-            lblInvoice.TabIndex = 4;
+            lblInvoice.TabIndex = 6;
             lblInvoice.Text = "رقم الفاتورة:";
             lblInvoice.TextAlign = ContentAlignment.MiddleRight;
             // 
@@ -165,22 +200,22 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             cmbInvoice.FlatStyle = FlatStyle.Flat;
             cmbInvoice.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             cmbInvoice.FormattingEnabled = true;
-            cmbInvoice.Location = new Point(174, 100);
+            cmbInvoice.Location = new Point(174, 146);
             cmbInvoice.Margin = new Padding(4, 8, 4, 6);
             cmbInvoice.Name = "cmbInvoice";
             cmbInvoice.Size = new Size(438, 32);
-            cmbInvoice.TabIndex = 5;
+            cmbInvoice.TabIndex = 7;
             // 
             // lblAmount
             // 
             lblAmount.Dock = DockStyle.Fill;
             lblAmount.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblAmount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblAmount.Location = new Point(4, 138);
+            lblAmount.Location = new Point(4, 184);
             lblAmount.Margin = new Padding(4, 0, 4, 0);
             lblAmount.Name = "lblAmount";
             lblAmount.Size = new Size(162, 46);
-            lblAmount.TabIndex = 6;
+            lblAmount.TabIndex = 8;
             lblAmount.Text = "المبلغ المدفوع: *";
             lblAmount.TextAlign = ContentAlignment.MiddleRight;
             // 
@@ -190,25 +225,52 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             numAmount.DecimalPlaces = 2;
             numAmount.Dock = DockStyle.Fill;
             numAmount.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            numAmount.Location = new Point(174, 146);
+            numAmount.Location = new Point(174, 192);
             numAmount.Margin = new Padding(4, 8, 4, 6);
             numAmount.Maximum = new decimal(new int[] { 10000000, 0, 0, 0 });
             numAmount.Name = "numAmount";
             numAmount.Size = new Size(438, 32);
-            numAmount.TabIndex = 7;
+            numAmount.TabIndex = 9;
             numAmount.TextAlign = HorizontalAlignment.Right;
             numAmount.ThousandsSeparator = true;
+            // 
+            // lblCashBox
+            // 
+            lblCashBox.Dock = DockStyle.Fill;
+            lblCashBox.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblCashBox.Location = new Point(4, 230);
+            lblCashBox.Margin = new Padding(4, 0, 4, 0);
+            lblCashBox.Name = "lblCashBox";
+            lblCashBox.Size = new Size(162, 46);
+            lblCashBox.TabIndex = 10;
+            lblCashBox.Text = "الصندوق: *";
+            lblCashBox.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // cmbCashBox
+            // 
+            cmbCashBox.BackColor = System.Drawing.Color.White;
+            cmbCashBox.Dock = DockStyle.Fill;
+            cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbCashBox.FlatStyle = FlatStyle.Flat;
+            cmbCashBox.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            cmbCashBox.FormattingEnabled = true;
+            cmbCashBox.Location = new Point(174, 238);
+            cmbCashBox.Margin = new Padding(4, 8, 4, 6);
+            cmbCashBox.Name = "cmbCashBox";
+            cmbCashBox.Size = new Size(438, 32);
+            cmbCashBox.TabIndex = 11;
             // 
             // lblDate
             // 
             lblDate.Dock = DockStyle.Fill;
             lblDate.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblDate.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblDate.Location = new Point(4, 184);
+            lblDate.Location = new Point(4, 276);
             lblDate.Margin = new Padding(4, 0, 4, 0);
             lblDate.Name = "lblDate";
             lblDate.Size = new Size(162, 46);
-            lblDate.TabIndex = 8;
+            lblDate.TabIndex = 12;
             lblDate.Text = "التاريخ:";
             lblDate.TextAlign = ContentAlignment.MiddleRight;
             // 
@@ -218,22 +280,22 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             dtpDate.Dock = DockStyle.Fill;
             dtpDate.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             dtpDate.Format = DateTimePickerFormat.Short;
-            dtpDate.Location = new Point(174, 192);
+            dtpDate.Location = new Point(174, 284);
             dtpDate.Margin = new Padding(4, 8, 4, 6);
             dtpDate.Name = "dtpDate";
             dtpDate.Size = new Size(438, 32);
-            dtpDate.TabIndex = 9;
+            dtpDate.TabIndex = 13;
             // 
             // lblNotes
             // 
             lblNotes.Dock = DockStyle.Fill;
             lblNotes.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblNotes.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblNotes.Location = new Point(4, 230);
+            lblNotes.Location = new Point(4, 322);
             lblNotes.Margin = new Padding(4, 0, 4, 0);
             lblNotes.Name = "lblNotes";
             lblNotes.Size = new Size(162, 156);
-            lblNotes.TabIndex = 10;
+            lblNotes.TabIndex = 14;
             lblNotes.Text = "ملاحظات:";
             lblNotes.TextAlign = ContentAlignment.TopRight;
             // 
@@ -242,20 +304,20 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             txtNotes.BackColor = System.Drawing.Color.White;
             txtNotes.Dock = DockStyle.Fill;
             txtNotes.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtNotes.Location = new Point(174, 238);
+            txtNotes.Location = new Point(174, 330);
             txtNotes.Margin = new Padding(4, 8, 4, 8);
             txtNotes.Multiline = true;
             txtNotes.Name = "txtNotes";
             txtNotes.ScrollBars = ScrollBars.Vertical;
             txtNotes.Size = new Size(438, 140);
-            txtNotes.TabIndex = 11;
+            txtNotes.TabIndex = 15;
             // 
             // pnlFooter
             // 
-            pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlFooter.Controls.Add(flpButtons);
             pnlFooter.Dock = DockStyle.Bottom;
-            pnlFooter.Location = new Point(0, 418);
+            pnlFooter.Location = new Point(0, 510);
             pnlFooter.Margin = new Padding(0);
             pnlFooter.Name = "pnlFooter";
             pnlFooter.Size = new Size(640, 74);
@@ -263,7 +325,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // flpButtons
             // 
-            flpButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            flpButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             flpButtons.Controls.Add(btnSave);
             flpButtons.Controls.Add(btnCancel);
             flpButtons.Dock = DockStyle.Fill;
@@ -332,7 +394,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             AutoScaleMode = AutoScaleMode.None;
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             CancelButton = btnCancel;
-            ClientSize = new Size(640, 492);
+            ClientSize = new Size(640, 584);
             Controls.Add(gbPaymentInfo);
             Controls.Add(pnlFooter);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -358,11 +420,11 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
 
         private System.Windows.Forms.GroupBox gbPaymentInfo;
         private System.Windows.Forms.TableLayoutPanel tlpInfo;
-        private System.Windows.Forms.Label lblSupplier, lblBalance, lblBalanceVal, lblInvoice, lblAmount, lblDate, lblNotes;
-        private System.Windows.Forms.ComboBox cmbSupplier, cmbInvoice;
+        private System.Windows.Forms.Label lblPaymentNo, lblSupplier, lblBalance, lblBalanceVal, lblInvoice, lblAmount, lblCashBox, lblDate, lblNotes;
+        private System.Windows.Forms.TextBox txtPaymentNo, txtNotes;
+        private System.Windows.Forms.ComboBox cmbSupplier, cmbInvoice, cmbCashBox;
         private System.Windows.Forms.NumericUpDown numAmount;
         private System.Windows.Forms.DateTimePicker dtpDate;
-        private System.Windows.Forms.TextBox txtNotes;
         private System.Windows.Forms.Panel pnlFooter;
         private System.Windows.Forms.FlowLayoutPanel flpButtons;
         private System.Windows.Forms.Button btnSave, btnCancel;

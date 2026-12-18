@@ -1,4 +1,5 @@
 using System.Globalization;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -85,8 +86,19 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             if (validationError is not null)
                 return Task.FromResult(Result<SalesInvoiceDto>.Failure(validationError));
 
+            // D-08 — رقم الفاتورة المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
+            if (r.InvoiceNo is int requestedInvoiceNo)
+            {
+                if (requestedInvoiceNo <= 0)
+                    return Task.FromResult(Result<SalesInvoiceDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                if (MockData.Invoices.Any(i => i.InvoiceNo == requestedInvoiceNo))
+                    return Task.FromResult(Result<SalesInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل"));
+            }
+
             var nextId = MockData.Invoices.Count == 0 ? 1 : MockData.Invoices.Max(i => i.Id) + 1;
-            var nextInvoiceNo = MockData.Invoices.Count == 0 ? 1001 : MockData.Invoices.Max(i => i.InvoiceNo) + 1;
+            var nextInvoiceNo = r.InvoiceNo is int enteredInvoiceNo && enteredInvoiceNo > 0
+                ? enteredInvoiceNo
+                : (MockData.Invoices.Count == 0 ? 1001 : MockData.Invoices.Max(i => i.InvoiceNo) + 1);
             var customerName = MockData.Customers.FirstOrDefault(c => c.Id == r.CustomerId)?.Name
                 ?? (r.CustomerId == 0 ? "عميل نقدي" : null);
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)r.WarehouseId);

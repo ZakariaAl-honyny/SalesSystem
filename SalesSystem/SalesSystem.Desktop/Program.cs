@@ -95,6 +95,7 @@ static class Program
                         services.AddTransient<ICustomerDesktopService, MockCustomerDesktopService>();
                         services.AddTransient<ICustomerReceiptDesktopService, MockCustomerReceiptDesktopService>();
                         services.AddTransient<IDashboardDesktopService, MockDashboardDesktopService>();
+                        services.AddTransient<IDocumentSequenceDesktopService, MockDocumentSequenceDesktopService>();
                         services.AddTransient<IExpenseDesktopService, MockExpenseDesktopService>();
                         services.AddTransient<IFinancialReportDesktopService, MockFinancialReportDesktopService>();
                         services.AddTransient<IInventoryAdjustmentDesktopService, MockInventoryAdjustmentDesktopService>();
@@ -135,6 +136,7 @@ static class Program
                         services.AddTransient<ICustomerDesktopService, DirectCustomerService>();
                         services.AddTransient<ICustomerReceiptDesktopService, DirectCustomerReceiptService>();
                         services.AddTransient<IDashboardDesktopService, DirectDashboardService>();
+                        services.AddTransient<IDocumentSequenceDesktopService, DirectDocumentSequenceService>();
                         services.AddTransient<IExpenseDesktopService, DirectExpenseService>();
                         services.AddTransient<IFinancialReportDesktopService, DirectFinancialReportService>();
                         services.AddTransient<IInventoryAdjustmentDesktopService, DirectInventoryAdjustmentService>();

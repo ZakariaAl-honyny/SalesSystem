@@ -236,8 +236,8 @@ public class MockReportDesktopService : IReportDesktopService
             // Σ Posted PurchaseInvoices (NetTotal − PaidAmount) − Σ Posted PurchaseReturns net − Σ Posted SupplierPayments.Amount
             var postedPurchases = MockPurchasesData.Purchases.Where(p => p.Status == Posted).ToList();
             var postedReturns = MockReturnsData.PurchaseReturns.Where(r => r.Status == Posted).ToList();
-            // SupplierPaymentDto بلا Status ⇒ كل سندات الصرف في بيانات التجربة تُعدّ مرحّلة (فجوة بيانات موثّقة)
-            var payments = MockSupplierPaymentsData.Payments;
+            // R-1 (TASK-066): SupplierPaymentDto يحمل Status — تُحتسب السندات المرحّلة فقط (نفس شرط BLL: Status == Posted)
+            var payments = MockSupplierPaymentsData.Payments.Where(p => p.Status == Posted).ToList();
 
             var rows = MockSuppliersData.Suppliers
                 .Where(s => !supplierId.HasValue || s.Id == supplierId.Value)
@@ -649,10 +649,10 @@ public class MockReportDesktopService : IReportDesktopService
             }
             else if (isSuppliers)
             {
-                // SupplierPaymentDto بلا Status ⇒ كل سندات الصرف في بيانات التجربة تُعدّ مرحّلة (فجوة بيانات موثّقة)
+                // R-1 (TASK-066): SupplierPaymentDto يحمل Status — تُحتسب السندات المرحّلة فقط (نفس شرط BLL: Status == Posted)
                 var postedInvoices = MockPurchasesData.Purchases.Where(p => p.Status == Posted).ToList();
                 var postedReturns = MockReturnsData.PurchaseReturns.Where(r => r.Status == Posted).ToList();
-                var payments = MockSupplierPaymentsData.Payments;
+                var payments = MockSupplierPaymentsData.Payments.Where(p => p.Status == Posted).ToList();
 
                 foreach (var supplier in MockSuppliersData.Suppliers
                              .Where(s => s.IsActive)

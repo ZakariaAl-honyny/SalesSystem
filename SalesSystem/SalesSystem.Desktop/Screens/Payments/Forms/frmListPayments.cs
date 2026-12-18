@@ -271,7 +271,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             return string.Join(" AND ", parts);
         }
 
-        /// <summary>سندات الصرف لا تحمل حقل حالة في العقد — تُصفّى بالتاريخ والبحث النصي فقط.</summary>
+        /// <summary>سندات الصرف: الحالة معروضة في الشبكة (StatusName) لكن تصفية الحالة تبقى على سندات القبض — فتُصفّى هنا بالتاريخ والبحث النصي فقط.</summary>
         private string _BuildSupplierFilter()
         {
             var parts = new List<string>
@@ -369,7 +369,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
 
             string summary = $"المعروض: {clsFormat.Number(shown)} من {clsFormat.Number(total)} — الإجمالي: {clsFormat.Money(sum)}";
 
-            // سندات الصرف بلا حقل حالة في العقد — لا نعرض عدّادات حالة غير موجودة.
+            // عدّادات الحالة (مرحّل/ملغى) تبقى لسندات القبض — تصفية الحالة لا تُطبَّق على تبويب سندات الصرف.
             if (!isSupplierTab)
                 summary += $" · مرحّل: {clsFormat.Number(posted)} · ملغى: {clsFormat.Number(cancelled)}";
 
@@ -540,7 +540,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
 
         private void tabPayments_SelectedIndexChanged(object sender, EventArgs e)
         {
-            // سندات الصرف بلا حقل حالة — تُعطَّل أدوات الحالة على تبويبها.
+            // تصفية الحالة تخص سندات القبض — تُعطَّل أدوات الحالة على تبويب سندات الصرف.
             bool isSupplierTab = tabPayments.SelectedTab == tpSupplierPayments;
             cbStatus.Enabled = !isSupplierTab;
             chkOnlyCancelled.Enabled = !isSupplierTab;
@@ -595,6 +595,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
                 new { Name = "SupplierName",  Header = "\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u0631\u062f", Width = 200 },
                 new { Name = "Amount",        Header = "\u0627\u0644\u0645\u0628\u0644\u063a",              Width = 120 },
                 new { Name = "PaymentDate",   Header = "\u0627\u0644\u062a\u0627\u0631\u064a\u062e",        Width = 110 },
+                new { Name = "StatusName",    Header = "\u0627\u0644\u062d\u0627\u0644\u0629",              Width = 90 },
                 new { Name = "Notes",         Header = "\u0627\u0644\u0628\u064a\u0627\u0646",              Width = 150 },
             };
 
@@ -683,6 +684,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
                 _supplierTable.Columns.Add("SupplierName", typeof(string));
                 _supplierTable.Columns.Add("Amount", typeof(decimal));
                 _supplierTable.Columns.Add("PaymentDate", typeof(string));
+                _supplierTable.Columns.Add("StatusName", typeof(string));
                 _supplierTable.Columns.Add("Notes", typeof(string));
 
                 var result = await _serviceProvider.GetRequiredService<ISupplierPaymentDesktopService>().GetAllAsync();
@@ -696,6 +698,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
                             p.SupplierName ?? "",
                             p.Amount,
                             p.PaymentDate.ToString("yyyy/MM/dd"),
+                            // R-1: حالة السند من العقد الجديد (StatusName) وإلا من البيت الواحد لنص الحالة.
+                            p.StatusName ?? DocumentTextHelper.StatusText(p.Status),
                             p.Notes ?? "");
                     }
                 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -85,6 +86,15 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
             if (validationError is not null || invoice is null)
                 return Task.FromResult(Result<SalesReturnDto>.Failure(validationError ?? InvoiceNotFoundMessage));
 
+            // D-08 — رقم المرتجع المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
+            if (r.ReturnNo is int requestedReturnNo)
+            {
+                if (requestedReturnNo <= 0)
+                    return Task.FromResult(Result<SalesReturnDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                if (MockReturnsData.SalesReturns.Any(x => x.ReturnNo == requestedReturnNo))
+                    return Task.FromResult(Result<SalesReturnDto>.Failure("رقم المرتجع مستخدم بالفعل"));
+            }
+
             var invoiceLines = invoice.Items ?? Array.Empty<SalesInvoiceLineDto>();
             var requestLines = r.Items!;
 
@@ -92,9 +102,11 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
                 ? 1
                 : MockReturnsData.SalesReturns.Max(x => x.Id) + 1;
 
-            var nextReturnNo = MockReturnsData.SalesReturns.Count == 0
-                ? 1001
-                : MockReturnsData.SalesReturns.Max(x => x.ReturnNo) + 1;
+            var nextReturnNo = r.ReturnNo is int enteredReturnNo && enteredReturnNo > 0
+                ? enteredReturnNo
+                : (MockReturnsData.SalesReturns.Count == 0
+                    ? 1001
+                    : MockReturnsData.SalesReturns.Max(x => x.ReturnNo) + 1);
 
             var customerName = MockData.Customers.FirstOrDefault(c => c.Id == customerId)?.Name ?? "عميل نقدي";
 

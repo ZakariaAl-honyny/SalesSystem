@@ -16,13 +16,15 @@ internal static class MockData
     // ما يحسبه تقرير الأعمار (MockReportDesktopService.BuildAgingRow) وما تعرضه لوحة
     // التحكم (TotalReceivables).
     // المسودة (1001 · 1004 · 1006) والملغاة (1003) لا تُحتسب لأنها ليست استحقاقاً بعد:
-    //   1 أحمد محمد علي            → 1007 متبقي 17,500 − 17,500 = 0
-    //   2 شركة النور للتجارة       → 1002 متبقي 175,000 − 175,000 = 0
+    //   1 أحمد محمد علي            → 1007 متبقي 17,500 − سند قبض مرحّل 17,500 = 0
+    //   2 شركة النور للتجارة       → 1002 متبقي 175,000 − مرتجع بيع مرحّل 50,000 − سند قبض مرحّل 125,000 = 0
     //   3 مؤسسة اليمن الحديثة      → لا فاتورة مرحّلة (1004 مسودة) = 0
-    //   4 محمد عبدالرحمن السالمي   → 1005 متبقي 32,500 − 20,000 = 12,500
+    //   4 محمد عبدالرحمن السالمي   → 1005 متبقي 32,500 − 20,000 مدفوع مع الفاتورة = 12,500
     //   5 عبدالله حسن المقطري      → لا فاتورة مرحّلة (1003 ملغاة) = 0
     //   6 محلات البدر              → لا فاتورة مرحّلة (1006 مسودة) = 0
     //   7 سالم أحمد باوزير         → لا فواتير = 0
+    // R-14 (TASK-066): الفواتير النقدية/المختلطة المُرحّلة تحمل CashBoxId (1002 · 1007 نقدي · 1005 مختلط)،
+    // والمدفوع مع الفاتورة (1002 · 1007) = 0 لأن التحصيل جاء بسندي القبض المرحّلين — فلا رصيد سالب في المحاكاة.
     // ممنوع تعديل هذه القيم وحدها: أي تغيير هنا يجب أن يقابله مستند مرحّل بنفس المتبقي.
     public static List<CustomerDto> Customers { get; } = new()
     {
@@ -161,11 +163,11 @@ internal static class MockData
                     (3, 4, "سكر أبيض 1 كغ",   10m,  800m,  4)
                 }),
 
-            // فاتورة 2: مرحل — شركة النور — بدون خصم — مدفوعة بالكامل
+            // فاتورة 2: مرحل — شركة النور — بدون خصم — محصّلة بسند القبض 1002 (125,000 بعد مرتجع البيع 50,000)
             CreateInvoice(
                 id: 2, invoiceNo: 1002, custId: 2, custName: "شركة النور للتجارة",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-3),
-                payType: 1, status: 2, paid: 175000m, disc: 0m, other: 0m, notes: "بيع جملة",
+                payType: 1, status: 2, paid: 0m, disc: 0m, other: 0m, notes: "بيع جملة", cashBoxId: 1,
                 lines: new[]
                 {
                     (4, 3, "أرز بسمتي 5 كغ",    20m, 3500m,  3),
@@ -201,7 +203,7 @@ internal static class MockData
             CreateInvoice(
                 id: 5, invoiceNo: 1005, custId: 4, custName: "محمد عبدالرحمن السالمي",
                 whId: 2, whName: "مخزن المعرض", date: DateTime.Today.AddDays(-2),
-                payType: 3, status: 2, paid: 20000m, disc: 0m, other: 0m, notes: null,
+                payType: 3, status: 2, paid: 20000m, disc: 0m, other: 0m, notes: null, cashBoxId: 2,
                 lines: new[]
                 {
                     (13, 2, "زيت نباتي 1 لتر", 10m, 1500m, 2),
@@ -219,11 +221,11 @@ internal static class MockData
                     (16, 7, "تونا معلبة 185غ",  100m, 1000m, 7)
                 }),
 
-            // فاتورة 7: مرحل — أحمد محمد — مدفوعة بالكامل
+            // فاتورة 7: مرحل — أحمد محمد — محصّلة بسند القبض 1001
             CreateInvoice(
                 id: 7, invoiceNo: 1007, custId: 1, custName: "أحمد محمد علي",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today,
-                payType: 1, status: 2, paid: 17500m, disc: 0m, other: 0m, notes: null,
+                payType: 1, status: 2, paid: 0m, disc: 0m, other: 0m, notes: null, cashBoxId: 1,
                 lines: new[]
                 {
                     (17, 1, "شاي ليبتون 250غ",           20m, 500m, 1),
@@ -239,20 +241,28 @@ internal static class MockData
         int id, int invoiceNo, int custId, string custName,
         int whId, string whName, DateTime date, byte payType, byte status,
         decimal paid, decimal disc, decimal other, string? notes,
-        (int lineId, int productId, string productName, decimal qty, decimal price, int unitId)[] lines)
+        (int lineId, int productId, string productName, decimal qty, decimal price, int unitId)[] lines,
+        int? cashBoxId = null)
     {
         var items = lines.Select(l =>
         {
             decimal lineTotal = l.qty * l.price;
+            // R-14: تكلفة الوحدة من بيانات التجربة (ProductUnits.CostPrice) كي لا تسقط تقارير التكلفة إلى سعر افتراضي.
+            decimal unitCost = ProductUnits.FirstOrDefault(u => u.Id == l.unitId)?.CostPrice ?? 0m;
             return new SalesInvoiceLineDto(
                 Id: l.lineId, ProductId: l.productId, ProductName: l.productName,
                 Quantity: l.qty, UnitPrice: l.price, LineTotal: lineTotal,
-                ProductUnitId: l.unitId);
+                ProductUnitId: l.unitId,
+                UnitCost: unitCost);
         }).ToList();
 
         decimal subTotal = items.Sum(i => i.LineTotal);
         decimal netTotal = subTotal - disc + other;
         decimal remaining = netTotal - paid;
+
+        string? cashBoxName = cashBoxId is int boxId
+            ? CashBoxes.FirstOrDefault(b => b.Id == boxId)?.Name
+            : null;
 
         return new SalesInvoiceDto(
             Id: id, InvoiceNo: invoiceNo, CustomerId: custId, CustomerName: custName,
@@ -261,6 +271,6 @@ internal static class MockData
             DiscountType: 0, DiscountRate: null, OtherCharges: other,
             NetTotal: netTotal, PaidAmount: paid, RemainingAmount: remaining,
             Notes: notes, Status: status,
-            CashBoxId: null, CashBoxName: null, Items: items);
+            CashBoxId: cashBoxId, CashBoxName: cashBoxName, Items: items);
     }
 }

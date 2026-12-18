@@ -254,9 +254,9 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
             var returns = MockReturnsData.PurchaseReturns
                 .Where(r => r.SupplierId == supplierId && r.Status == Posted)
                 .ToList();
-            // SupplierPaymentDto بلا Status ⇒ كل سندات الصرف في بيانات التجربة تُعدّ مرحّلة (فجوة بيانات موثّقة)
+            // R-1 (TASK-066): SupplierPaymentDto يحمل Status — تُحتسب السندات المرحّلة فقط (نفس شرط BLL: Status == Posted)
             var payments = MockSupplierPaymentsData.Payments
-                .Where(p => p.SupplierId == supplierId)
+                .Where(p => p.SupplierId == supplierId && p.Status == Posted)
                 .ToList();
 
             // ─── الرصيد الافتتاحي: صافي ما قبل from (دائن − مدين) ───

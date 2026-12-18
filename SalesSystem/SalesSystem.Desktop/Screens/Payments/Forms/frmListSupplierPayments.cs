@@ -123,6 +123,7 @@ public partial class frmListSupplierPayments : Form
             new { Name = "Amount",         Header = "المبلغ",        Width = 120 },
             new { Name = "PaymentDate",    Header = "التاريخ",       Width = 110 },
             new { Name = "PaymentMethod",  Header = "طريقة الدفع",   Width = 120 },
+            new { Name = "StatusName",     Header = "الحالة",         Width = 90 },
         };
 
         foreach (var c in columns)
@@ -157,6 +158,7 @@ public partial class frmListSupplierPayments : Form
         table.Columns.Add("PaymentDate", typeof(string));
         table.Columns.Add("PaymentMethod", typeof(string));
         table.Columns.Add("ReferenceNo", typeof(string));
+        table.Columns.Add("StatusName", typeof(string));
         table.Columns.Add("Notes", typeof(string));
 
         // عمود محسوب نصي للمبلغ ⇒ تصفية LIKE على «المبلغ» بلا تحويل داخل RowFilter.
@@ -184,6 +186,8 @@ public partial class frmListSupplierPayments : Form
                     row["PaymentDate"] = p.PaymentDate.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
                     row["PaymentMethod"] = p.PaymentTypeDisplay;
                     row["ReferenceNo"] = p.PaymentNo ?? string.Empty;
+                    // R-1: حالة السند من العقد الجديد (StatusName) وإلا من البيت الواحد لنص الحالة.
+                    row["StatusName"] = p.StatusName ?? DocumentTextHelper.StatusText(p.Status);
                     row["Notes"] = p.Notes ?? string.Empty;
                     table.Rows.Add(row);
                 }

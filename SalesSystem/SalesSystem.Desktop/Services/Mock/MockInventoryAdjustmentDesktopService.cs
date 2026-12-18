@@ -1,4 +1,6 @@
+using System.Globalization;
 using SalesSystem.Common.Helpers;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
@@ -54,7 +56,28 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
         try
         {
             var nextId = MockInventoryData.Adjustments.Select(a => a.Id).DefaultIfEmpty(0).Max() + 1;
-            var adjNo = $"ADJ-2026-{nextId:D3}";
+
+            // D-08 — رقم التسوية المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
+            // البديل عند الغياب: رقم تسلسلي بسيط (1، 2، …) بدل البادئة القديمة.
+            string adjNo;
+            if (request.AdjustmentNo is int requestedAdjustmentNo)
+            {
+                if (requestedAdjustmentNo <= 0)
+                    return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+
+                adjNo = requestedAdjustmentNo.ToString(CultureInfo.InvariantCulture);
+                if (MockInventoryData.Adjustments.Any(a => a.AdjustmentNo == adjNo))
+                    return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("رقم التسوية مستخدم بالفعل"));
+            }
+            else
+            {
+                int nextNumber = MockInventoryData.Adjustments
+                    .Select(a => int.TryParse(a.AdjustmentNo, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : 0)
+                    .DefaultIfEmpty(0)
+                    .Max() + 1;
+                adjNo = nextNumber.ToString(CultureInfo.InvariantCulture);
+            }
+
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == request.WarehouseId);
 
             string adjTypeName = request.AdjustmentType switch

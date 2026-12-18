@@ -85,7 +85,13 @@ public partial class frmAddUpdateSalesInvoice : Form
     private ISettingsDesktopService _settingsApi => _serviceProvider.GetRequiredService<ISettingsDesktopService>();
     private IInventoryDesktopService _inventoryApi => _serviceProvider.GetRequiredService<IInventoryDesktopService>();
     private ICashBoxDesktopService _cashBoxApi => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
+    private IDocumentSequenceDesktopService _documentSequenceApi => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
     private IEventBus EventBus => _serviceProvider.GetRequiredService<IEventBus>();
+
+    /// <summary>مفتاح تسلسل المستند الحالي (D-08): فاتورة بيع أو مرتجع بيع حسب الوضع.</summary>
+    private string CurrentSequenceKey => _documentMode == SalesDocumentMode.SaleReturn
+        ? DocumentSequenceKeys.SalesReturn
+        : DocumentSequenceKeys.SalesInvoice;
 
     // ═════════════════════════════════════════════════════════════════
     //  CONSTRUCTOR
@@ -845,7 +851,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         _isUpdating = true;
         lblMode.Text = $"فاتورة بيع - {_invoice!.InvoiceNo}";
-        lblInvoiceNo.Text = _invoice.InvoiceNo.ToString();
+        DocumentNumberHelper.ShowStored(txtInvoiceNo, _invoice.InvoiceNo);
         dtpDate.Value = _invoice.InvoiceDate;
         if (_invoice.CustomerId > 0)
             cmbCustomer.SelectedValue = _invoice.CustomerId;
@@ -916,7 +922,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         ClearReturnSource();
         _sourceInvoiceId = _returnDoc!.SalesInvoiceId;
         _sourceCustomerId = _returnDoc.CustomerId > 0 ? _returnDoc.CustomerId : null;
-        lblInvoiceNo.Text = _returnDoc.ReturnNo.ToString();
+        DocumentNumberHelper.ShowStored(txtInvoiceNo, _returnDoc.ReturnNo);
         dtpDate.Value = _returnDoc.ReturnDate;
         if (_returnDoc.CustomerId > 0 && cmbCustomer.Items.Count > 0)
             cmbCustomer.SelectedValue = _returnDoc.CustomerId;
@@ -982,7 +988,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         UpdateModeHeader();
-        lblInvoiceNo.Text = "جديد";
+        // D-08 — مستند جديد: حقل الرقم قابل للتعديل، ويُعرض الرقم التالي بلا استهلاك (PeekNext).
+        txtInvoiceNo.Clear();
+        DocumentNumberHelper.SetEditable(txtInvoiceNo, true);
+        _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
         dtpDate.Value = DateTime.Now;
         SelectDefaultCashCustomer(); // "عميل نقدي" إن وُجد، وإلا "--- اختر عميل ---"
 
@@ -3090,6 +3099,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         // ── ما قبل الحفظ (تحقق + تأكيد) داخل حارس: المستدعي async void فلا يجوز تسريب استثناء ──
+        int enteredInvoiceNo = 0;
         try
         {
             errorProvider.Clear();
@@ -3114,6 +3124,14 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             // (2) قواعد النطاق (المال · المخزون · القفل) — باقية حرفياً في _ValidateRangeRules.
             if (!_ValidateRangeRules()) return;
+
+            // (2ب) رقم المستند (D-08) — رقم صحيح أكبر من الصفر قبل الإرسال (الرفض النهائي في الخدمة).
+            if (!DocumentNumberHelper.TryGetNumber(txtInvoiceNo, out enteredInvoiceNo, out string invoiceNoError))
+            {
+                clsDialogs.Warning(invoiceNoError);
+                txtInvoiceNo.Focus();
+                return;
+            }
 
             if (post && !clsDialogs.Confirm("هل أنت متأكد من ترحيل الفاتورة؟ لا يمكن تعديلها بعد الترحيل."))
                 return;
@@ -3184,7 +3202,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             // طلب واحد للإنشاء والتعديل — واجهة Desktop تستخدم CreateSalesInvoiceRequest في الحالتين
             var createRequest = new CreateSalesInvoiceRequest(
                 WarehouseId: warehouseId,
-                InvoiceNo: null,
+                InvoiceNo: enteredInvoiceNo,
                 CustomerId: customerId,
                 CashBoxId: cashBoxId,
                 InvoiceDate: dtpDate.Value,
@@ -3269,7 +3287,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             try { EventBus.Publish(new SaleInvoiceChangedMessage(invoiceId)); }
             catch (Exception ex) { Log.Warning(ex, "تعذر نشر حدث تغيير فاتورة البيع {InvoiceId}", invoiceId); }
 
-            lblInvoiceNo.Text = _invoice.InvoiceNo.ToString();
+            DocumentNumberHelper.ShowStored(txtInvoiceNo, _invoice.InvoiceNo);
             UpdateUIState();
         }
         catch (Exception ex)
@@ -3387,6 +3405,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         // ── (1)-(3) تحقق + تأكيد الترحيل — داخل حارس واحد عند حدّ الخطأ (RULE-N205) ──
+        int enteredReturnNo = 0;
         try
         {
             errorProvider.Clear();
@@ -3398,6 +3417,15 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
 
             if (!_ValidateReturnRules()) return;
+
+            // رقم المرتجع (D-08) — عند الإنشاء فقط رقم صحيح أكبر من الصفر (المرتجع المحفوظ يحمل رقمه).
+            if (_createdReturnId is null
+                && !DocumentNumberHelper.TryGetNumber(txtInvoiceNo, out enteredReturnNo, out string returnNoError))
+            {
+                clsDialogs.Warning(returnNoError);
+                txtInvoiceNo.Focus();
+                return;
+            }
 
             if (post && !clsDialogs.Confirm("ترحيل المرتجع؟ سيتم زيادة المخزون وتقليل رصيد العميل."))
                 return;
@@ -3450,7 +3478,8 @@ public partial class frmAddUpdateSalesInvoice : Form
                     ReturnDate: dtpDate.Value,
                     ReturnReason: null,
                     Notes: txtNotes.Text,
-                    Items: items);
+                    Items: items,
+                    ReturnNo: enteredReturnNo);
 
                 var result = await _returnApi.CreateAsync(request);
                 if (!result.IsSuccess || result.Value is not { } created)
@@ -3461,7 +3490,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
                 _createdReturnId = created.Id;
                 _returnDoc = created;
-                lblInvoiceNo.Text = created.ReturnNo.ToString();
+                DocumentNumberHelper.ShowStored(txtInvoiceNo, created.ReturnNo);
                 UpdateUIState();
                 documentId = created.Id;
             }
@@ -3689,6 +3718,13 @@ public partial class frmAddUpdateSalesInvoice : Form
         gbInvoiceInfo.Enabled = editable;
         pnlEntry.Enabled = editable;
         gbTotals.Enabled = editable;
+
+        // D-08 — رقم المستند قابل للتعديل في «جديد» فقط؛ المحفوظ (فاتورة أو مرتجع) للقراءة فقط.
+        bool isNewDocument = isReturn ? _returnDoc is null : _invoice is null;
+        DocumentNumberHelper.SetEditable(txtInvoiceNo, editable && isNewDocument);
+
+        // Minor #6 — تسمية حقل الرقم تتبع وضع المستند (فاتورة بيع / مرتجع بيع).
+        lblInvoiceNoLabel.Text = isReturn ? "رقم المرتجع:" : "رقم الفاتورة:";
 
         // ── الشبكة: قراءة فقط عند القفل، ولا إضافة سطور ──
         dgvItems.ReadOnly = locked;

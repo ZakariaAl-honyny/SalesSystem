@@ -36,6 +36,7 @@ internal static class MockPurchasesData
                 }),
 
             // فاتورة 2: مرحل — شركة مياه حدة — نقدي — مدفوعة بالكامل
+            // R-14 (TASK-066): الفاتورة النقدية المُرحّلة تحمل CashBoxId (الصندوق الرئيسي) لتظهر في حركة/ملخص الصندوق.
             CreatePurchase(
                 id: 2, invoiceNo: 5002, supplierId: 2,
                 supplierName: "شركة مياه ومشروبات حدة المحدودة",
@@ -44,6 +45,7 @@ internal static class MockPurchasesData
                 paid: 19000m, disc: 1000m, other: 0m,
                 notes: "شراء نقدي من مصنع مياه حدة مع خصم تشجيعي",
                 supplierInvoiceNo: "HADA-664",
+                cashBoxId: 1,
                 lines: new[]
                 {
                     (3, 6, "معجون طماطم 400غ", 6, "علبة", 100m, 200m)
@@ -73,7 +75,8 @@ internal static class MockPurchasesData
         int whId, string whName, DateOnly date, byte payType, byte status,
         decimal paid, decimal disc, decimal other, string? notes,
         string? supplierInvoiceNo,
-        (int lineId, int productId, string productName, int unitId, string unitName, decimal qty, decimal cost)[] lines)
+        (int lineId, int productId, string productName, int unitId, string unitName, decimal qty, decimal cost)[] lines,
+        int? cashBoxId = null)
     {
         var items = lines.Select(l =>
         {
@@ -103,7 +106,7 @@ internal static class MockPurchasesData
             NetTotal: netTotal, PaidAmount: paid, RemainingAmount: remaining,
             Notes: notes, SupplierInvoiceNo: supplierInvoiceNo,
             AttachmentPath: null, Status: status,
-            CashBoxId: null, Items: items);
+            CashBoxId: cashBoxId, Items: items);
     }
 }
 

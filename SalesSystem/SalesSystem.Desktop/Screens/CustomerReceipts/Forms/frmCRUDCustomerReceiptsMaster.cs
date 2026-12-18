@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Common;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
@@ -39,6 +40,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     private ICustomerReceiptDesktopService ReceiptService => _serviceProvider.GetRequiredService<ICustomerReceiptDesktopService>();
     private ICustomerDesktopService CustomerService => _serviceProvider.GetRequiredService<ICustomerDesktopService>();
     private ICashBoxDesktopService CashBoxService => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
+    private IDocumentSequenceDesktopService DocumentSequenceService => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
 
     // ── الحالة ────────────────────────────────────────────────────────────────
     /// <summary>كل السندات كما وردت من الخدمة (مصدر التصفية والملخّص).</summary>
@@ -633,7 +635,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         _loadedStatus = receipt.Status;
         _loadedPaymentMethod = receipt.PaymentMethod;
 
-        txtReceiptNo.Text = receipt.ReceiptNo.ToString();
+        DocumentNumberHelper.ShowStored(txtReceiptNo, receipt.ReceiptNo);
         dtpDate.Value = receipt.ReceiptDate.Date;
         _SelectCustomer(receipt.CustomerId);
         _SelectCashBox(receipt.CashBoxId);
@@ -685,6 +687,9 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         if (!editingSession) RequiredFieldHelper.Clear(this);   // وضع العرض: لا علامات على حقول معطّلة
 
         _SetEditorEnabled(editable);
+
+        // D-08 — رقم السند قابل للتعديل في «جديد/إضافة» فقط؛ السند المحفوظ للقراءة فقط.
+        DocumentNumberHelper.SetEditable(txtReceiptNo, _mode == EntryMode.Adding);
 
         if (editable)
         {
@@ -758,6 +763,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         RequiredFieldHelper.Clear(this);
 
         txtReceiptNo.Clear();
+        DocumentNumberHelper.SetEditable(txtReceiptNo, false);
         dtpDate.Value = DateTime.Today;
         numAmount.Value = 0m;
         txtNotes.Clear();
@@ -780,6 +786,10 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
         _mode = EntryMode.Adding;
         _ApplyModeState();
+
+        // D-08 — سند جديد: يُعرض الرقم التالي بلا استهلاك (PeekNext) في حقل قابل للتعديل.
+        txtReceiptNo.Clear();
+        _ = DocumentNumberHelper.LoadNextAsync(txtReceiptNo, DocumentSequenceService, DocumentSequenceKeys.CustomerReceipt);
 
         cmbCustomer.Focus();
     }
@@ -816,6 +826,19 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         int? customerId = _TryGetSelectedId(cmbCustomer);
         if (isNew && customerId is null) return;
 
+        // D-08 — رقم السند عند الإنشاء: رقم صحيح أكبر من الصفر (الرفض النهائي في الخدمة).
+        int? enteredReceiptNo = null;
+        if (isNew)
+        {
+            if (!DocumentNumberHelper.TryGetNumber(txtReceiptNo, out int receiptNo, out string numberError))
+            {
+                clsDialogs.Warning(numberError);
+                txtReceiptNo.Focus();
+                return;
+            }
+            enteredReceiptNo = receiptNo;
+        }
+
         if (!isNew && !clsDialogs.ConfirmEdit($"هل أنت متأكد من تعديل سند القبض رقم {txtReceiptNo.Text}؟"))
             return;
 
@@ -830,7 +853,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
             if (isNew)
             {
                 var created = await ReceiptService.CreateAsync(
-                    new CreateCustomerReceiptRequest(customerId!.Value, cashBoxId, amount, notes));
+                    new CreateCustomerReceiptRequest(customerId!.Value, cashBoxId, amount, notes, ReceiptNo: enteredReceiptNo));
 
                 if (created.IsSuccess && created.Value is not null)
                 {

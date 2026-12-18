@@ -5,6 +5,20 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <summary>
 /// بيانات تجريبية لسندات صرف الموردين — مستقلة للاختبار بدون API.
 /// </summary>
+/// <remarks>
+/// R-14 (TASK-066): المبالغ مضبوطة بحيث لا يتجاوز مجموع دفعات كل مورد مستحقه
+/// (فواتير <c>MockPurchasesData.Purchases</c> المرحّلة − مرتجع الشراء المرحّل 2001 = 45,000):
+/// <list type="bullet">
+/// <item>المورد 1: مستحق 120,000 − مرتجع 45,000 = 75,000 · دفعات 2001 (45,000) + 2005 (20,000) = 65,000 ⇒ الرصيد 10,000</item>
+/// <item>المورد 2: فاتورة 5002 مدفوعة بالكامل (مستحق 0) ⇒ لا سندات</item>
+/// <item>المورد 3: بلا فواتير شراء (مستحق 0) ⇒ لا سندات</item>
+/// <item>المورد 4: مستحق 52,500 · دفعة 2004 (45,000) ⇒ الرصيد 7,500</item>
+/// </list>
+/// R-1: كل سند صرف يُرحَّل عند الإنشاء (Status = InvoiceStatus.Posted = 2 · StatusName = «مرحّل»)
+/// ومربوط بصندوق (<c>CashBoxId = 1</c> — الصندوق الرئيسي الموجود في البذور) ليظهر في حركة/ملخص الصندوق.
+/// أرقام السندات 2001/2004/2005 تُركت كما هي (2001 كان للمورد 1 · 2004 للمورد 4 · 2005 للمورد 1) —
+/// وأُزيلت 2002/2003 (موردان بلا مستحق) فبقي أعلى رقم 2005 ⇒ الرقم التالي من التسلسل 2006 كما هو.
+/// </remarks>
 internal static class MockSupplierPaymentsData
 {
     public static List<SupplierPaymentDto> Payments { get; } = new()
@@ -15,35 +29,14 @@ internal static class MockSupplierPaymentsData
             PaymentNo: "2001",
             SupplierId: 1,
             SupplierName: "مجموعة هائل سعيد أنعم وشركاه",
-            Amount: 200000m,
+            Amount: 45000m,
             PaymentMethod: 3, // تحويل بنكي
             PaymentDate: new DateOnly(2026, 9, 1),
             PurchaseInvoiceId: null,
-            Notes: "سداد دفعة من مستحقات فواتير الزيوت والمواد التموينية"),
-
-        // ── سند 2: نقداً لشركة مياه حدة ──
-        new SupplierPaymentDto(
-            Id: 2,
-            PaymentNo: "2002",
-            SupplierId: 2,
-            SupplierName: "شركة مياه ومشروبات حدة المحدودة",
-            Amount: 55000m,
-            PaymentMethod: 1, // نقدي
-            PaymentDate: new DateOnly(2026, 9, 5),
-            PurchaseInvoiceId: null,
-            Notes: "سداد قيمة توريد مياه معدنية للشهر الحالي"),
-
-        // ── سند 3: شيك لمؤسسة التضامن ──
-        new SupplierPaymentDto(
-            Id: 3,
-            PaymentNo: "2003",
-            SupplierId: 3,
-            SupplierName: "مؤسسة التضامن لتجارة المواد الغذائية",
-            Amount: 310000m,
-            PaymentMethod: 2, // شيك
-            PaymentDate: new DateOnly(2026, 9, 10),
-            PurchaseInvoiceId: null,
-            Notes: "سداد دفعة من مستحقات مؤسسة التضامن بموجب شيك رقم 440915"),
+            Notes: "سداد دفعة من مستحقات فواتير الزيوت والمواد التموينية",
+            CashBoxId: 1,
+            Status: 2, // Posted
+            StatusName: "مرحّل"),
 
         // ── سند 4: تحويل بنكي لشركة الكبوس ──
         new SupplierPaymentDto(
@@ -51,11 +44,14 @@ internal static class MockSupplierPaymentsData
             PaymentNo: "2004",
             SupplierId: 4,
             SupplierName: "شركة الكبوس للتجارة والصناعة",
-            Amount: 88000m,
+            Amount: 45000m,
             PaymentMethod: 3, // تحويل بنكي
             PaymentDate: new DateOnly(2026, 9, 15),
             PurchaseInvoiceId: null,
-            Notes: "سداد دفعة على الحساب عن توريد شاي وبهارات"),
+            Notes: "سداد دفعة على الحساب عن توريد شاي وبهارات",
+            CashBoxId: 1,
+            Status: 2, // Posted
+            StatusName: "مرحّل"),
 
         // ── سند 5: نقداً لمجموعة هائل سعيد (دفعة ثانية) ──
         new SupplierPaymentDto(
@@ -63,10 +59,13 @@ internal static class MockSupplierPaymentsData
             PaymentNo: "2005",
             SupplierId: 1,
             SupplierName: "مجموعة هائل سعيد أنعم وشركاه",
-            Amount: 150000m,
+            Amount: 20000m,
             PaymentMethod: 1, // نقدي
             PaymentDate: new DateOnly(2026, 9, 20),
             PurchaseInvoiceId: null,
-            Notes: "دفعة نقدية على الحساب الجاري — سداد جزئي")
+            Notes: "دفعة نقدية على الحساب الجاري — سداد جزئي",
+            CashBoxId: 1,
+            Status: 2, // Posted
+            StatusName: "مرحّل")
     };
 }
