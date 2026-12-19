@@ -10,6 +10,9 @@ permissions:
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
   - { action: "shell", resource: "dotnet build *", effect: "allow" }
+  - { action: "shell", resource: "New-Item -ItemType Directory *SalesSystem*Screens*", effect: "allow" }
+  - { action: "shell", resource: "Move-Item *SalesSystem*Screens*All Invoices Screens*", effect: "allow" }
+  - { action: "shell", resource: "Remove-Item *OneDrive*Sales Management System*", effect: "allow" }
   - { action: "shell", resource: "Remove-Item *frmListPayments*", effect: "allow" }
   - { action: "shell", resource: "Remove-Item *frmInventoryList*", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
