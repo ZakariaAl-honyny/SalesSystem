@@ -60,6 +60,7 @@ EMP-001 — مدير الشركة المصغّرة (Orchestrator) — قيد ق�
 | الملف / المجلد | الغرض |
 |---|---|
 | `docs/team/README.md` | هذا الدليل — الهيكل والخريطة والقواعد السريعة |
+| `docs/team/PROJECT-LOCATION.md` | **قانون مسار المشروع الوحيد (نافذ 2026-12-19):** المسار الرسمي `C:\Users\ALlahabi\OneDrive\Desktop\Sales Management System` · GitHub `master` هو المصدر البعيد · لا نسخ أخرى ولا مسارات قديمة · يُذكَر المسار في كل تقرير/تسليم |
 | `docs/team/EMPLOYEE-REGISTER.csv` | سجل الموظفين الآلي (ID · الدور · الوكيل · الحالة · النطاق · الصلاحيات) |
 | `docs/team/ROLES-REGISTER.md` | جدول الأدوار الكامل + عقد التكليف المختصر + واجبات/محظورات EMP-001 + ملكية الملفات |
 | `docs/team/TASK-CARD-TEMPLATE.md` | قالب بطاقة المهمة `docs/TASKS/TASK-NNN-<slug>.md` ودورة الحالة |

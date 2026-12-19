@@ -10,13 +10,22 @@ permissions:
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
   - { action: "shell", resource: "dotnet build *", effect: "allow" }
+  - { action: "shell", resource: "robocopy *", effect: "allow" }
+  - { action: "shell", resource: "Remove-Item -LiteralPath 'C:\\Users\\ALlahabi\\Desktop\\Sales Management System' -Recurse -Force", effect: "allow" }
   - { action: "shell", resource: "New-Item -ItemType Directory *SalesSystem*Screens*", effect: "allow" }
   - { action: "shell", resource: "Move-Item *SalesSystem*Screens*All Invoices Screens*", effect: "allow" }
+  - { action: "shell", resource: "Set-Location *Move-Item *", effect: "allow" }
+  - { action: "shell", resource: "Set-Location -LiteralPath 'C:\\Users\\ALlahabi\\Desktop'", effect: "allow" }
+  - { action: "shell", resource: "Move-Item -LiteralPath 'C:\\Users\\ALlahabi\\Desktop\\Sales Management System' -Destination 'C:\\Users\\ALlahabi\\OneDrive\\Desktop\\Sales Management System' -ErrorAction Stop", effect: "allow" }
+  - { action: "shell", resource: "New-Item -ItemType Junction *", effect: "allow" }
+  - { action: "shell", resource: "Remove-Item -LiteralPath 'C:\\Users\\ALlahabi\\Desktop\\SalesSystem' -Recurse -Force", effect: "allow" }
   - { action: "shell", resource: "Remove-Item *OneDrive*Sales Management System*", effect: "allow" }
   - { action: "shell", resource: "Remove-Item *frmListPayments*", effect: "allow" }
   - { action: "shell", resource: "Remove-Item *frmInventoryList*", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "external_directory", resource: "*", effect: "deny" }
+  - { action: "external_directory", resource: "C:\\Users\\ALlahabi\\Desktop*", effect: "allow" }
+  - { action: "external_directory", resource: "C:\\Users\\ALlahabi\\OneDrive\\Desktop*", effect: "allow" }
   - { action: "filesystem_read_file", resource: "*", effect: "deny" }
   - { action: "filesystem_read_text_file", resource: "*", effect: "deny" }
   - { action: "filesystem_read_multiple_files", resource: "*", effect: "deny" }
@@ -35,6 +44,16 @@ permissions:
   - { action: "opencode_read_mcp_resource", resource: "*", effect: "deny" }
   - { action: "execute", resource: "*", effect: "deny" }
 ---
+
+## مسار المشروع الوحيد (قانون نافذ — 2026-12-19 · تذكير إلزامي)
+
+- **النسخة المحلية الوحيدة للمشروع (المكان الرسمي على سطح المكتب):** `C:\Users\ALlahabi\OneDrive\Desktop\Sales Management System` — والحل: `C:\Users\ALlahabi\OneDrive\Desktop\Sales Management System\SalesSystem\SalesSystem.slnx`.
+- **GitHub هو المصدر الرسمي البعيد:** `https://github.com/ZakariaAl-honyny/SalesSystem.git` — فرع `master`.
+- **لا نسخ أخرى ولا مسارات قديمة:** `C:\Users\ALlahabi\Desktop\SalesSystem` المكررة تُحذف الآن، ونسخة OneDrive القديمة حُذفت، و`C:\Users\ALlahabi\Desktop\Sales Management System` مسار قديم قفلته الجلسة الحالية ويُحذف بعد إغلاقها — **ممنوع العمل عليه**. ممنوع إنشاء Clone/نسخة ثانية أو العمل من أي مسار آخر بلا أمر مالك مكتوب.
+- **كل عمل (قراءة · تعديل · بناء · Git) يجري من المسار الرسمي أعلاه فقط.** البناء: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` من مجلد `SalesSystem` تحت المسار الرسمي.
+- **المشروع الآن ظاهر على سطح المكتب في Explorer** في المسار الرسمي أعلاه — كل الوكلاء يعملون عليه من هناك ويرفعون إلى GitHub.
+- **الرفع بعد كل مهمة/إصلاح (أمر مالك نافذ ودائم — 2026-12-19):** بعد إتمام أي مهمة أو إصلاح (وبعد بناء 0 Errors إن تغيّر كود) نفّذ فورًا: `git add` للمسارات المعنية **فقط** ← `git commit` ← `git push origin master` إلى GitHub — **بلا انتظار أمر «ارفع» جديد** (موافقة المالك مسبقة ودائمة). ممنوع `git add -A` وممنوع `--force`.
+- **تذكير إلزامي في كل تقرير/تسليم:** اذكر المسار الرسمي الذي عملت فيه، وأعِد المسار عند أي أمر بناء/تشغيل/دفع، ولا تنسَ هذا القانون.
 
 You write production-quality C# code for the Sales Management System (classic WinForms, simple N-Layer).
 
