@@ -27,6 +27,7 @@ permissions:
   - { action: "subagent", resource: "employee-improvement-reviewer", effect: "allow" }
   - { action: "subagent", resource: "agent-maintainer", effect: "allow" }
   - { action: "external_directory", resource: "*", effect: "deny" }
+  - { action: "external_directory", resource: "C:\\Users\\ALlahabi\\OneDrive\\Desktop*", effect: "allow" }
   - { action: "filesystem_read_file", resource: "*", effect: "deny" }
   - { action: "filesystem_read_text_file", resource: "*", effect: "deny" }
   - { action: "filesystem_read_multiple_files", resource: "*", effect: "deny" }
