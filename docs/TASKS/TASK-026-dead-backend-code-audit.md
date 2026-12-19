@@ -22,7 +22,7 @@
 
 `Ext = 0` ⇒ لا مستهلك خارج الملف. ثم استُثني:
 - **تهيئات EF** (`*Configuration`) — يكتشفها EF Core بمسح التجميعة، فغياب المرجع الصريح **ليس موتاً**.
-- `SalesDbContextFactory` — مصنع وقت التصميم يحتاجه `dotnet ef`.
+- `SalesDbContextFactory` — مصنع وقت التصميم يحتاجه `dotnet ef`. **حُذف لاحقاً في `TASK-028`** (2026-11-20) بعد أن صار `SalesDbContext` يهيّئ نفسه بالمسار الموثّق (مُنشئ بلا وسائط + `OnConfiguring`)، ومُتحقَّق منه بأمر فعلي: `dotnet ef dbcontext info` ⇒ `Database name: SalesSystem_V1_Test`.
 - `SalesSystem.Tests/**` — ملك المالك (`RULE-N115`) ولا يُمسّ.
 - الأنواع المساعدة **داخل ملفها** (`Intra > 1`) حين تكون تفصيلاً داخلياً مقصوداً (مثل `EscPos` · `FormatOption` · `ReportEntry` · `RequiredField`).
 

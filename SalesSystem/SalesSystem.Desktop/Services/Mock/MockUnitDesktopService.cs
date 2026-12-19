@@ -8,9 +8,22 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// محاكاة خدمة الوحدات — تعيد بيانات من MockLookupsData.
+/// <para>
+/// أسماء المنفّذ تُختم هنا كما تختمها القاعدة الحقيقية في
+/// <c>SalesDbContext.StampAuditUserNames</c>: <c>CreatedByUserName</c> عند الإضافة،
+/// و<c>UpdatedByUserName</c> عند التعديل — من جلسة الواجهة عبر
+/// <see cref="SalesSystem.Common.ICurrentUserProvider"/> (نفس مصدر الـBLL/EF).
+/// </para>
 /// </summary>
 public class MockUnitDesktopService : IUnitDesktopService
 {
+    private readonly SalesSystem.Common.ICurrentUserProvider _currentUser;
+
+    public MockUnitDesktopService(SalesSystem.Common.ICurrentUserProvider currentUser)
+    {
+        _currentUser = currentUser;
+    }
+
     public Task<Result<IReadOnlyList<UnitDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         IEnumerable<UnitDto> query = MockLookupsData.Units;
@@ -44,7 +57,8 @@ public class MockUnitDesktopService : IUnitDesktopService
             ? MockLookupsData.Units.Max(u => u.Id) + 1
             : 1;
 
-        var unit = new UnitDto(nextId, r.Name, r.Symbol, true);
+        var unit = new UnitDto(nextId, r.Name, r.Symbol, true,
+            CreatedByUserName: _currentUser.UserName);
         MockLookupsData.Units.Add(unit);
 
         return Task.FromResult(Result<UnitDto>.Success(unit));
@@ -68,7 +82,9 @@ public class MockUnitDesktopService : IUnitDesktopService
         {
             Name = r.Name,
             Symbol = r.Symbol,
-            IsActive = r.IsActive
+            IsActive = r.IsActive,
+            // لقطة تاريخية: «أنشأه» لا يُعاد كتابته أبداً عند التعديل
+            UpdatedByUserName = _currentUser.UserName
         };
 
         var index = MockLookupsData.Units.IndexOf(existing);

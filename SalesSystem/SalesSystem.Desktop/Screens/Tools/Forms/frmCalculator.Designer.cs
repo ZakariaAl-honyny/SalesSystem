@@ -69,7 +69,7 @@ namespace SalesSystem.Desktop.Screens.Tools.Forms
             // 
             // tblButtons
             // 
-            tblButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            tblButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             tblButtons.ColumnCount = 4;
             tblButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
             tblButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));

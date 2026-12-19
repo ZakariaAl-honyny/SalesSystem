@@ -10,5 +10,7 @@ public record ExpenseDto(
     string? Notes,
     byte Status,
     string? StatusName,
-    bool IsActive
+    bool IsActive,
+    string? CreatedByUserName = null,
+    string? UpdatedByUserName = null
 );

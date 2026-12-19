@@ -11,5 +11,7 @@ public record ProductUnitDto(
     decimal SalePrice,
     decimal? WholesalePrice,
     decimal CostPrice,
-    decimal? MaxDiscountAmount
+    decimal? MaxDiscountAmount,
+    string? CreatedByUserName = null,
+    string? UpdatedByUserName = null
 );

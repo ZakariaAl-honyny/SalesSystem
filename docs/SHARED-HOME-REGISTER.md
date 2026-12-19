@@ -1,5 +1,7 @@
 # سجل البيوت المشتركة (Shared Home Register)
 
+> **⛔ توجيه (2026-12-13 — `TASK-047`/`TASK-052`):** `fast-agent` **محذوف** وواجباته في **`implement-agent`** (مسار S السريع)، و`printing` **مدموج** في `implement-agent` أيضاً (`TASK-052`). أي صف هنا يسمّي أياً منهما **كمهمة قادمة** يُنفَّذ بواسطة `implement-agent`؛ الصفوف المؤرَّخة المكتملة تبقى كما هي (لا تُعاد كتابة التاريخ).
+
 > **الغرض:** حصر **كل** كود مشترك في النظام — بيته الواحد، ما يعرضه، ومن يستهلكه فعلاً، وكل مخالفة قائمة بالأرقام. هذا الملف هو **قائمة العمل الوحيدة** لموجة «وحّد وطبّق على النظام كله».
 >
 > **القانون الحاكم:** `AGENTS.md` §2.30 — `RULE-N169` (المكان الواحد) · `RULE-N170` (ابحث قبل أن تكتب) · `RULE-N171` (معيار التعديل الواحد) · `RULE-N172` (سقف التكرار).
@@ -105,7 +107,7 @@
 | **GAP-08** | تفقيط ناقص في شاشات إدخال مالي: `frmCRUDCProductMaster` (5 حقول) · `frmProductUnitMaster` (5) · `frmInventoryBarcode` (1) — وتحتاج حكماً: `frmWarehouseTransferNew` · `frmStocktakingNew` · `frmCashBoxTransactions` | `RULE-N97` | 3 | 11 حقلاً | `ui-agent` | M | W8 | ⬜ |
 | **GAP-08b** | 20 شاشة لديها `errorProvider` بلا `clsInputFeedback` (تغذية رفض بصرية) — التفصيل §4.5. **حاملة استهلاك `clsValidation` (GAP-01)** | `RULE-N169` | 20 | — | `ui-agent` | M | W8 | ⬜ |
 | **GAP-09** | ألوان حرفية **داخل البيوت** تناقض «المكان الواحد» — التفصيل §4.1 (15 في `ThemeHelper` · 2 لون مكرّر · 1 في `clsInputFeedback`) | `RULE-N54a` · `RULE-N171` | 4 | 18 | `ui-agent` | M | W0 | ✅ مكتمل |
-| **GAP-10** | صيغة حرفية في طبقة الطباعة: `PrintHelper.cs:33-34` (`"N2"` · `"N3"`) · `InvoicePrinter.cs:261` (`"N0"`) | `RULE-N179` | 2 | 3 | `printing` | S | W8 | ⬜ |
+| **GAP-10** | صيغة حرفية في طبقة الطباعة: `PrintHelper.cs:33-34` (`"N2"` · `"N3"`) · `InvoicePrinter.cs:261` (`"N0"`) | `RULE-N179` | 2 | 3 | `implement-agent` | S | W8 | ⬜ |
 | **GAP-11** | تنسيق مزدوج في الـMock: `MockFinancialReportDesktopService.cs:964` | `RULE-N179` | 1 | 1 | `implement-agent` | S | W8 | ⬜ |
 | **GAP-12** | `MoneyTextBox.cs:47` `Text = "0.00"` — قيمة أولية حرفية | `RULE-N179` | 1 | 1 | `ui-agent` | S | W8 | ⬜ |
 | **GAP-13** | ~~`frmDashboard.Designer.cs:11` `UseVisualStyleBackColor = true`~~ — **إيجابية كاذبة**: السطر تعليق يشرح القاعدة، والكود الوحيد `btnClose.UseVisualStyleBackColor = false` وهو صحيح، و`BackColor` معلن `(170,220,170)`. **مغلقة بلا إصلاح** | `RULE-N141` | 0 | 0 | — | — | W0 | ❌ مغلقة (كاذبة) |
@@ -254,8 +256,8 @@
 | # | البند | المالك | لماذا مفتوح |
 |---|---|---|---|
 | 1 | `GAP-06` — 36 شاشة بلا `ExportHelper` | `ui-agent` | **قرار مالك**: أي شاشة قائمة تُصدَّر وأي محرّر لا. لم يُنفَّذ تصدير أعمى |
-| 2 | `GAP-10`/`GAP-21` — صيغ حرفية في `Business/**` + `DataAccess/**` + `Desktop/Printing` | `printing` + `backend-architect` | **الباك-إند مجمَّد** (`RULE-N177`) حتى الموافقة المكتوبة |
-| 3 | `GAP-24` — `MockAuthService : IAuthService` بلا مستهلك | `fast-agent` | الحذف يحتاج قرار المالك (احتياط أو إزالة) |
+| 2 | `GAP-10`/`GAP-21` — صيغ حرفية في `Business/**` + `DataAccess/**` + `Desktop/Printing` | `implement-agent` + `backend-architect` | **الباك-إند مجمَّد** (`RULE-N177`) حتى الموافقة المكتوبة |
+| 3 | `GAP-24` — `MockAuthService : IAuthService` بلا مستهلك | `implement-agent` | الحذف يحتاج قرار المالك (احتياط أو إزالة) |
 | 4 | `clsFormat.MoneyPattern/QuantityPattern/NumberPattern/Ratio` | `ui-agent` | يلزم لإزالة صيغ `DefaultCellStyle.Format` من 14 شاشة (تفصيله في `FORMAT-PROGRESS.md` §4) |
 | 5 | `MockStockLedger` مُعلَن داخل `MockSalesInvoiceDesktopService.cs` | `ui-agent` | يحتاج ملفاً مستقلاً في `Services/Mock/` — بيت واحد باسمه |
 | 6 | إعادة تصديق `mock-qa` | — | بوابة 0c: لا تسليم Stage A للمالك قبل حكمها |
@@ -302,7 +304,7 @@
 |---|---|---|---|
 | `GAP-09` | ✅ مكتمل | مغلق فعلاً في `ReportUiStandardizer` (0 لتر) و`clsInputFeedback` (0 لتر)، **لكن `ThemeHelper` ما زال يحمل 5 لترات لونية + 4× `Color.White`** | **يُعاد فتحه جزئياً** → `GAP-19` |
 | `GAP-07` | ✅ مكتمل | المسار الأساسي سليم، لكن `ExportHelper.cs:147` `FallbackDateFormat = "yyyy-mm-dd"` بقي حرفياً ويُستهلك في 3 مواضع | **يُعاد فتحه جزئياً** → `GAP-20` |
-| `GAP-10` | 3 مواضع · مالك `printing` | **26 موضعاً**: `PrintHelper` (2) · `InvoicePrinter` (1) · **`Business\FinancialReportService` (18)** · `Business\Printing\PrintDataService` (1) · `DataAccess\Printing\A4InvoiceDocument` (1) · `ThermalReceiptGenerator` (3) | **يُوسَّع** → `GAP-21`، والمالك `printing` + `backend-architect` |
+| `GAP-10` | 3 مواضع · مالك `printing` | **26 موضعاً**: `PrintHelper` (2) · `InvoicePrinter` (1) · **`Business\FinancialReportService` (18)** · `Business\Printing\PrintDataService` (1) · `DataAccess\Printing\A4InvoiceDocument` (1) · `ThermalReceiptGenerator` (3) | **يُوسَّع** → `GAP-21`، والمالك `implement-agent` + `backend-architect` |
 | `GAP-15` | 37 حقلاً / 18 مصمّماً | قياس المراجع (368 حقلاً · 996 تصريح أبيض) **لا يعيد إنتاج** 37/18 ولا ينفيه — يحتاج عدّاً حقلاً بحقل | **معلَّق على قياس دقيق** قبل W8 — لا يُبنى عليه إصلاح أعمى |
 | `GAP-02` | 56 ملفاً | 55 ملفاً بالعدّ الحالي؛ **المواضع الحيّة 3 فقط مقابل 44 حرفياً** | يُضاف الرقم للسجل؛ التنفيذ 55 |
 | أرقام الاستهلاك | `clsDialogs` 88/863 · `clsGlobal` 6/10 · `clsFormat` 29 · `KeyboardHelper` 65/405 | **90/867 · 7/13 · 32 · 70/419** | تُحدَّث في التحديث القادم |
@@ -313,10 +315,10 @@
 | # | المخالفة | القاعدة | ملفات | مواضع | المالك | الحجم | الموجة | الحالة |
 |---|---|---|---|---|---|---|---|---|
 | **GAP-19** | `ThemeHelper` ما زال يحمل 5 لترات (`BorderColor #DEE2E6` · `SidebarBg (33,43,54)` · `TextSecondary (108,117,125)` · `TextDarkGray (50,50,50)` · `GhostHoverBack (240,240,240)`) + `btn.ForeColor = Color.White` **مكتوبة 4 مرات** بدل ثابت واحد — تكرار داخل البيت نفسه | `RULE-N54a` · `RULE-N171` | 1 | 9 | `ui-agent` | S | W0.2 | ⬜ |
-| **GAP-20** | `ExportHelper.cs:147` `FallbackDateFormat = "yyyy-mm-dd"` — مسار الرجوع لا يقرأ `clsFormat` (يُستهلك في 3 مواضع) | `RULE-N169` · `RULE-N179` | 1 | 1 | `fast-agent` | S | W0.2 | ⬜ |
-| **GAP-21** | صيغ `N0/N1/N2/N3/F2` حرفية في **BLL وDataAccess** — 23 موضعاً خارج الـDesktop (18 منها في `FinancialReportService.cs:137-275`) | `RULE-N179` | 4 | 23 | `printing` + `backend-architect` | M | W8 | ⬜ |
+| **GAP-20** | `ExportHelper.cs:147` `FallbackDateFormat = "yyyy-mm-dd"` — مسار الرجوع لا يقرأ `clsFormat` (يُستهلك في 3 مواضع) | `RULE-N169` · `RULE-N179` | 1 | 1 | `implement-agent` | S | W0.2 | ⬜ |
+| **GAP-21** | صيغ `N0/N1/N2/N3/F2` حرفية في **BLL وDataAccess** — 23 موضعاً خارج الـDesktop (18 منها في `FinancialReportService.cs:137-275`) | `RULE-N179` | 4 | 23 | `implement-agent` + `backend-architect` | M | W8 | ⬜ |
 | **GAP-23** | 9 لترات ألوان حالة/ثيم خارج `GreenThemeHelper`: `Forms\ToastForm.cs` (6) · `Controls\Common\LoadingOverlayControl.cs` (2) · `Controls\Common\SearchBarControl.cs:109` (1) — **أربعة أخضر وأحمرين** لنفس المعنى | `RULE-N54` · `RULE-N172` | 3 | 9 | `ui-agent` | S | W8 | ⬜ |
-| **GAP-24** | `MockAuthService : IAuthService` (BLL) بلا مستهلك في أي وضع بعد إنشاء `MockAuthDesktopService` — مرشّح للإزالة | `RULE-N170` | 1 | 1 | `fast-agent` | S | بانتظار قرار | ⬜ |
+| **GAP-24** | `MockAuthService : IAuthService` (BLL) بلا مستهلك في أي وضع بعد إنشاء `MockAuthDesktopService` — مرشّح للإزالة | `RULE-N170` | 1 | 1 | `implement-agent` | S | بانتظار قرار | ⬜ |
 
 > **قرار بنيوي معلَّق (`RULE-N54a`):** المراجع يرى أن ثوابت الحالة السبع (`StatusSuccess`…) يجب أن تعيش في `ThemePalette` لا في `GreenThemeHelper`، لأن `ThemePalette` هو مالك **قيم** الألوان. التنفيذ الحالي أضافها في `GreenThemeHelper` بـ`FromArgb` محلي لتجنّب ripple على `Definitions`. **يبقى قرار المالك** — لا يُغيَّر بلا أمر صريح.
 
@@ -393,7 +395,7 @@
 
 | # | الفجوة | الموضع | الأثر | المالك المقترح |
 |---|---|---|---|---|
-| P-13 | `IReportRepository` · `IPrintService` · `IPrintDataService` غير مسجَّلة في DI، و`PrintingBootstrapper.Initialize()` لا يُستدعى | `Program.cs` | الوضع الحقيقي: التقارير وفاتورة البيع/الطباعة تُفشل بالحلّ | `fast-agent` (سطر DI) — بعد موافقة الوحدة |
+| P-13 | `IReportRepository` · `IPrintService` · `IPrintDataService` غير مسجَّلة في DI، و`PrintingBootstrapper.Initialize()` لا يُستدعى | `Program.cs` | الوضع الحقيقي: التقارير وفاتورة البيع/الطباعة تُفشل بالحلّ | `implement-agent` (سطر DI) — بعد موافقة الوحدة |
 | P-14 | تغيير «fail-closed» لتهيئة قاعدة البيانات (رسالة + `Environment.ExitCode = 1`) موجود في شجرة العمل من موجة متزامنة ولم تمرّ بمراجعة هذه الموجة | `Program.cs:399-437` | سلوك إقلاع جديد يحتاج اعتماد المالك صريحاً | قرار مالك |
 | P-15 | ~~`Color.MistyRose`/`DarkRed` باقية كألوان حالة~~ | — | ✅ **مغلق (قياس 2026-11-15):** `Color.MistyRose|DarkRed|LemonChiffon|ForestGreen|DimGray` في `Screens/**` **= 0** — التلوين صار من `GridFormatHelper`/`GreenThemeHelper` | ✅ |
 
@@ -423,7 +425,7 @@
 | **T-09** | `frmInventory` تعرض مجموعات Mock موازية بأسماء/حالات لا تطابق البذور | `Screens/Inventory/Forms/frmInventory.cs:215-282` | رصيد معروض ≠ الرصيد الحقيقي | `ui-agent` | M | ب |
 | **T-10** | أزرار «ترحيل/إلغاء التسوية» مفعّلة على أي سطر؛ النقر على غير المطابق يصمت | `frmListInventoryAdjustments.cs:333-335,405,442` | آلة حالة ناقصة | `ui-agent` | S | ج |
 | **T-11** | ~~`frmInventoryAddProduct` غير موصول بأي شاشة~~ | `Program.cs:379` · `frmMain` | **✅ مغلق** — حُذفت الشاشة (15 نموذج مخزون الآن) وصفر مرجع (`RULE-N102`) | — | — | ✅ |
-| **T-12** | 4 نوافذ طباعة مخزون بلا مستدعٍ وبيانات مصنوعة (`INV-2026-001` · `TR-2026-001`) و«نجاح طباعة» بلا طابعة | `frmStocktakingPrint*.cs` · `frmWarehouseTransferPrint.cs` | واجهات كاذبة | `printing` / قرار | M | ب |
+| **T-12** | 4 نوافذ طباعة مخزون بلا مستدعٍ وبيانات مصنوعة (`INV-2026-001` · `TR-2026-001`) و«نجاح طباعة» بلا طابعة | `frmStocktakingPrint*.cs` · `frmWarehouseTransferPrint.cs` | واجهات كاذبة | `implement-agent` (لوحة `Screens/**` ⇒ `ui-agent`) / قرار | M | ب |
 | **T-13** | 7 نماذج شراء ميتة مسجَّلة في DI ببيانات وهمية (`frmPurchaseItem` · `frmPurchaseDiscount` · `frmPurchaseCurrency` · `frmPurchaseOtherDetails` · `frmPurchaseItemInfo` · `frmPurchaseInvoicePrint` · `frmSupplierStatement`) | **مقيس:** `Program.cs:390,391,392,393,394,395,400` (لا `381-391`) | **تدقيق 2026-11-15 مكتمل:** كلها `ميت — مرجع واحد (Program.cs)` · **صفر** مرجع من `frmMain` (72 عنصر قائمة مُدقَّق) أو من أي شاشة · `frmPurchaseInvoice` ينفّذ وظائفها داخلياً بخدمات حقيقية ⇒ أي ربط = تكرار `RULE-N172` | قرار مالك — **التوصية: سحبها من DI وحذف 14 ملفاً** (لا `.resx`) | M | ج |
 | **T-14** | `frmDailyClosureReport` يستدعي **نفس** استدعاء ملخص الصناديق ⇒ «الإقفال اليومي» = إجماليات كل الزمن | `Screens/Reports/Forms/CashBox/frmDailyClosureReport.cs:43` | قراءة مالية مضلِّلة | `ui-agent` (لافتة صادقة) + عقد `B` | S | أ |
 | **T-15** | `frmProfitByCustomerReport` بلا عمود ربح، و`profit` محسوب «المتبقي» ثم غير مستخدم | `.../Sales/frmProfitByCustomerReport.cs:62` | تقرير بعنوان كاذب | قرار مالك (تسمية أو عقد ربح) | S | ب |
@@ -445,10 +447,10 @@
 | **T-31** | `<count>` بـ`ToString()` في منتقي الأصناف | `frmProductSelection.cs:142,336` | `clsFormat.Number` | `ui-agent` | S | ج |
 | **T-32** | معالج فارغ `dgvProducts_ChangeUICues` | `frmCRUDCProductMaster.cs:1405-1408` | كود ميت | `ui-agent` | S | ج |
 | **T-33** | 50 لوناً حرفياً في 21 شاشة (`MistyRose` 13 · `DarkRed` 13 · `Red` 6 · `Green` 4 · `ForestGreen` 3 …) — و`RULE-N179` يمنع `MistyRose`/`DarkRed`/`LemonChiffon` في الماسترات صراحةً | 21 ملفاً في `Screens/**` | بيوت الألوان لا تصلها | `ui-agent` ×2 | M | ج |
-| **T-34** | `ThemeHelper` يحمل 4 ألوان حرفية باقية (`SidebarDark` · `TextDark` · `ButtonForeOnSolid` · `GhostHoverBack`) و`ExportHelper:194` `LastResortDateFormat` | بيتان | `RULE-N54a` | `fast-agent` | S | ج |
+| **T-34** | `ThemeHelper` يحمل 4 ألوان حرفية باقية (`SidebarDark` · `TextDark` · `ButtonForeOnSolid` · `GhostHoverBack`) و`ExportHelper:194` `LastResortDateFormat` | بيتان | `RULE-N54a` | `implement-agent` | S | ج |
 | **T-35** | `Esc` في `frmListPayments` يعيد «هذا الشهر» بينما الافتراضي و«مسح التصفية» = «4 أشهر» | `frmListPayments.cs:394-417` مقابل `107-116` | افتراضان لنفس التصفية | `ui-agent` | S | ج |
 | **T-36** | `ShowDialog()` بلا مالك في `frmListPayments:788` (أُصلح) و`frmListSupplierPayments:433` (أُصلح) — يُتحقق | — | — | — | — | ✅ |
-| **T-37** | مجلد فارغ `Screens/Payments/NewFolder` | — | نظافة | `fast-agent` | S | ج |
+| **T-37** | مجلد فارغ `Screens/Payments/NewFolder` | — | نظافة | `implement-agent` | S | ج |
 
 ### 10.2 مفتوح — المرحلة B (عقد/باك-إند، **مجمَّد** حتى موافقة الوحدة المكتوبة)
 
@@ -460,9 +462,9 @@
 | **T-41** | إقفال يومي حقيقي (عقد بتاريخ واحد) — التقرير اليومي الآن = ملخص الصناديق | `IFinancialReportDesktopService` | عقد تقرير جديد | `backend-architect` |
 | **T-42** | ربح حسب العميل (عمود ربح حقيقي) | `ISalesReportDesktopService` | حقل DTO من الخدمة | `backend-architect` |
 | **T-43** | تصنيف «متداول/غير متداول» لرأس المال العامل، وإشارة الرصيد الافتتاحي حسب `AccountNature` في دفتر الأستاذ، ومجاميع قائمة الدخل من الإشارة لا من نص عربي | `frmWorkingCapitalReport:65` · `frmGeneralLedgerReport:61` · `frmIncomeStatementReport:87-88` | منطق BLL | `backend-architect` |
-| **T-44** | صيغ `N0/N1/N2/N3/F2` حرفية في BLL/DataAccess (23 موضعاً، 18 في `FinancialReportService`) + `PrintHelper`/`InvoicePrinter` | `Business/**` · `DataAccess/Printing/**` · `Desktop/Printing/**` | الباك-إند مجمَّد | `printing` + `backend-architect` |
-| **T-45** | `IReportRepository` · `IPrintService` · `IPrintDataService` غير مسجَّلة في DI، و`PrintingBootstrapper.Initialize()` لا يُستدعى | `Program.cs` | P-13 أعلاه — الوضع الحقيقي يفشل بالحلّ | `fast-agent` (بعد موافقة) |
-| **T-46** | مخاطر أمنية إنتاجية: تجاوز كلمة السر عند `PasswordHash` الفارغ · كلمة سر افتراضية مكتوبة · حفظ+ترحيل في معاملتين · `PermanentDeleteAsync` موصول · connection string نصي وDPAPI ميت | `Business/**` · `DataAccess/**` · `appsettings.json` | الباك-إند مجمَّد | `security-auditor` (مراجعة) + `backend-architect` |
+| **T-44** | صيغ `N0/N1/N2/N3/F2` حرفية في BLL/DataAccess (23 موضعاً، 18 في `FinancialReportService`) + `PrintHelper`/`InvoicePrinter` | `Business/**` · `DataAccess/Printing/**` · `Desktop/Printing/**` | الباك-إند مجمَّد | `implement-agent` + `backend-architect` |
+| **T-45** | `IReportRepository` · `IPrintService` · `IPrintDataService` غير مسجَّلة في DI، و`PrintingBootstrapper.Initialize()` لا يُستدعى | `Program.cs` | P-13 أعلاه — الوضع الحقيقي يفشل بالحلّ | `implement-agent` (بعد موافقة) |
+| **T-46** | مخاطر أمنية إنتاجية: تجاوز كلمة السر عند `PasswordHash` الفارغ · كلمة سر افتراضية مكتوبة · حفظ+ترحيل في معاملتين · `PermanentDeleteAsync` موصول · connection string نصي وDPAPI ميت | `Business/**` · `DataAccess/**` · `appsettings.json` | الباك-إند مجمَّد | `code-reviewer` (Security Pass) + `backend-architect` |
 | **T-65** | **خصم مزدوج في الباك-إند الحقيقي:** `DailySalesSummaryDto.NetAmount = g.Sum(si => si.NetTotal - si.DiscountAmount)` و`NetTotal` صافٍ أصلاً ⇒ «الصافي» ينقص بمقدار الخصم مرتين. **أُصلح في المحاكاة (`MockSalesReportDesktopService` — §11.13، الموجة 12) ولم يُصلح في BLL** | `SalesSystem.Business\Services\SalesReportService.cs:177` | منطق BLL · `frmDailySalesReport` يعرض `Sum(NetAmount)` ⇒ رقم مالي خاطئ في الوضع الحقيقي | `backend-architect` بعد موافقة |
 | **T-66** | **«المستحق» ≠ مجموع شرائح الأعمار في المستودع الحقيقي:** `totalDue = Σ RemainingAmount` (يشمل ≤ 0) بينما الشرائح تُجمع لـ`RemainingAmount > 0` فقط | `SalesSystem.DataAccess\Repositories\ReportRepository.cs:572-573` (+`579-580` شرط التخطي) | نفس عيب المحاكاة الذي أُغلق — ما زال قائماً في EF | `backend-architect` بعد موافقة |
 | **T-67** | عضو عقد يعيد `null` دائماً: `StockReportDto.ProductCode => null` (موضعان) و`PurchaseInvoiceDto.ProductCode => null` ⇒ العمود لا يُملأ أبداً (لا ضرر مرئي الآن لأن التقريرين يُخفيانه) | `SalesSystem.DTO\Responses\ReportDtos.cs:388,480` · `PurchaseInvoiceDtos.cs:67` | تنظيف عقد: `RULE-N110` (عضو بلا سلوك مقابل) | `backend-architect` بعد موافقة |

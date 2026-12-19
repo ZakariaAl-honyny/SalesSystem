@@ -120,3 +120,22 @@
 **البناء:** `Build succeeded · 0 Error(s) · 118 Warning(s)`.
 
 **بنود اختبار (34–42) تحلّ محلّ بنود «تصفية بـ: المعرّف/الاسم/الهاتف»:** الكتابة تُظهر اقتراحات (حد 20) · الاختيار يُحمّل البطاقة فوراً ويُفعّل «اختيار» · `Enter` بالهاتف يعمل · نص غير موجود ⇒ «لا يوجد عميل مطابق» + تصفير · نص فارغ ⇒ رسالة عربية · «تحديث القائمة» يُعيد القراءة ويُبقي العميل الحالي · عميل جديد يظهر بعد التحديث · `Enter` لا ينقل التركيز ولا يُغلق النموذج · `FilterFocus` يحدد النص.
+
+---
+
+## الجولة 5 — 2026-12-14 — وحدة `Suppliers` مُنجَزة (18 ملفاً)
+
+| البند | ما جرى |
+|---|---|
+| ملفات جديدة | `Screens/Suppliers/Controls/ctrlSupplierCard{,.Designer,.resx}` · `ctrlSupplierCardWithFilter{,.Designer,.resx}` · `Forms/frmShowSupplierCard{,.Designer,.resx}` · `Forms/frmFindSupplier{,.Designer,.resx}` = **12 ملفاً** |
+| تعديلات إضافية | `frmCRUDCSupplierMaster.cs` (زرّان + معالجا `PerformClick` + سطرا `_ApplyModeState` + عنصرا القائمة اليمنى) · `frmCRUDCSupplierMaster.Designer.cs` (زرّان + عنصرا `cmsGrid` + التخطيط) · `Program.cs` (سطرا DI) — **كلها إضافية، صفر حذف أو إعادة تسمية** |
+| القالب | وحدة `Customers` المشهودة حرفياً: نفس الأسماء العامة (`LoadData` · `ResetSupplierInfo` · `SupplierId` · `SelectedSupplierInfo` · `Attach` · `SupplierSelected` · `FilterFocus`) |
+| الحقول المعروضة | الاسم · الهاتف · البريد · العنوان · حد الائتمان (`clsFormat.Money`) · الملاحظات · الحالة · «له حد ائتمان» — **حُجب `CurrentBalance`** لأنه `=> 0m` في الـDTO (عرضه ادعاء كاذب) |
+| الوصول | زران في الدليل + عنصرا القائمة اليمنى (`cmsShowSupplierCard` · `cmsFindSupplier`) — كلاهما `PerformClick` على الزر نفسه (RULE-N171: مسار فتح واحد) |
+| الدروس المطبَّقة | `Application.OpenForms` **قبل** الحل (`RULE-N133`) · WFO1000 على كل خاصية عامة · `RULE-N204` في المصمّمات · `GreenThemeHelper.Apply(this)` آخر سطر |
+
+**المراجعة المستقلة:** `0 Blocker / 0 Major / 3 Minor` — أُغلق A-1 (عنصرا القائمة اليمنى). **مؤجَّل مسجَّل:** A-2 النسخة الثانية من سلوك «بطاقة بتصفية» — الوحدة الثالثة (`Users`) **ممنوعة قبل استخراج بيت واحد** (`RULE-N172`) · A-3 خمسة من ستة في `frmShow`/`frmFind` (نفس فجوة القالب المشهود — تُعالَج على مستوى القالب مرة واحدة).
+
+**البناء:** `Build succeeded · 0 Error(s) · 105 Warning(s)` (بناء كامل بعد إغلاق الملاحظات).
+
+**التالي (لا يبدأ في هذه الجولة — قرار المالك):** `Users` — مشروط باستخراج البيت الواحد أولاً (A-2).

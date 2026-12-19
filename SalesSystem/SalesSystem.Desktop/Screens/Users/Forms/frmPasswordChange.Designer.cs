@@ -52,7 +52,7 @@ partial class frmPasswordChange
         // 
         // gbPassword
         // 
-        gbPassword.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbPassword.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbPassword.Controls.Add(lblHint);
         gbPassword.Controls.Add(lblCurrentPassword);
         gbPassword.Controls.Add(txtCurrentPassword);
@@ -161,7 +161,7 @@ partial class frmPasswordChange
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFooter.Controls.Add(btnSave);
         pnlFooter.Controls.Add(btnClose);
         pnlFooter.Dock = DockStyle.Bottom;

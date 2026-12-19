@@ -505,6 +505,9 @@ namespace SalesSystem.DataAccess.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("date");
+
                     b.Property<int>("InventoryAdjustmentId")
                         .HasColumnType("int");
 
@@ -756,11 +759,6 @@ namespace SalesSystem.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Barcode")
-                        .HasMaxLength(50)
-                        .HasColumnType("varchar")
-                        .HasComment("Primary barcode for quick lookup — ASCII-only, not a unique identifier");
-
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
@@ -795,12 +793,6 @@ namespace SalesSystem.DataAccess.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<decimal>("MinSalePrice")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)")
-                        .HasDefaultValue(0m);
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -823,10 +815,6 @@ namespace SalesSystem.DataAccess.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("Barcode")
-                        .HasDatabaseName("IX_Products_Barcode")
-                        .HasFilter("[Barcode] IS NOT NULL AND [IsActive] = 1");
 
                     b.HasIndex("CategoryId");
 
@@ -1105,6 +1093,9 @@ namespace SalesSystem.DataAccess.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("tinyint")
                         .HasDefaultValue((byte)0);
+
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("date");
 
                     b.Property<decimal>("LandedUnitCost")
                         .HasPrecision(18, 2)

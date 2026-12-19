@@ -16,7 +16,9 @@ public record CustomerReceiptDto(
     string? StatusName,
     DateTime? PostedAt,
     List<CustomerReceiptApplicationDto>? Applications,
-    bool IsActive
+    bool IsActive,
+    string? CreatedByUserName = null,
+    string? UpdatedByUserName = null
 );
 
 public record CustomerReceiptApplicationDto(

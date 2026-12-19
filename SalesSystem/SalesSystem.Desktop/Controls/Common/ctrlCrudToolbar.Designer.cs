@@ -29,7 +29,7 @@ partial class ctrlCrudToolbar
         // 
         // flpButtons
         // 
-        flpButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        flpButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpButtons.Controls.Add(btnAdd);
         flpButtons.Controls.Add(btnEdit);
         flpButtons.Controls.Add(btnSave);

@@ -2,7 +2,9 @@ namespace SalesSystem.DTO;
 
 public record UserDto(int Id, string UserName,
     bool MustChangePassword, bool IsLocked, bool IsActive,
-    DateTime? LastLoginAt, short LoginAttempts, int? DefaultCashBoxId)
+    DateTime? LastLoginAt, short LoginAttempts, int? DefaultCashBoxId,
+    string? CreatedByUserName = null,
+    string? UpdatedByUserName = null)
 {
     public string StatusDisplay => IsActive ? (IsLocked ? "مقفل" : "نشط") : "معطل";
 }

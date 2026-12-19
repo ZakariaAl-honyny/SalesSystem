@@ -31,6 +31,9 @@ partial class frmImportProductsExcel
         btnGenerateBarcodes = new Button();
         gbPreview = new GroupBox();
         dgvPreview = new DataGridView();
+        cmsRows = new ContextMenuStrip(components);
+        tsmiCopyCellValue = new ToolStripMenuItem();
+        tsmiGenerateMissingBarcode = new ToolStripMenuItem();
         pnlPreviewTop = new Panel();
         lblSearch = new Label();
         txtSearch = new TextBox();
@@ -41,27 +44,24 @@ partial class frmImportProductsExcel
         pnlFooter = new Panel();
         btnSave = new Button();
         btnClose = new Button();
-        cmsRows = new ContextMenuStrip(components);
-        tsmiCopyCellValue = new ToolStripMenuItem();
-        tsmiGenerateMissingBarcode = new ToolStripMenuItem();
         errorProvider = new ErrorProvider(components);
         gbFile.SuspendLayout();
         gbOptions.SuspendLayout();
         gbPreview.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvPreview).BeginInit();
+        cmsRows.SuspendLayout();
         pnlPreviewTop.SuspendLayout();
         pnlSummary.SuspendLayout();
         pnlFooter.SuspendLayout();
-        cmsRows.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
         SuspendLayout();
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Top;
         lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(1000, 48);
@@ -71,14 +71,14 @@ partial class frmImportProductsExcel
         // 
         // gbFile
         // 
-        gbFile.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbFile.BackColor = Color.FromArgb(170, 220, 170);
         gbFile.Controls.Add(btnSelectFile);
         gbFile.Controls.Add(btnDownloadTemplate);
         gbFile.Controls.Add(lblFileCaption);
         gbFile.Controls.Add(txtFilePath);
         gbFile.Dock = DockStyle.Top;
         gbFile.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbFile.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbFile.ForeColor = Color.FromArgb(33, 37, 41);
         gbFile.Location = new Point(0, 48);
         gbFile.Name = "gbFile";
         gbFile.Padding = new Padding(8);
@@ -89,11 +89,11 @@ partial class frmImportProductsExcel
         // 
         // btnSelectFile
         // 
-        btnSelectFile.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnSelectFile.BackColor = Color.FromArgb(23, 162, 184);
         btnSelectFile.FlatAppearance.BorderSize = 0;
         btnSelectFile.FlatStyle = FlatStyle.Flat;
         btnSelectFile.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnSelectFile.ForeColor = System.Drawing.Color.White;
+        btnSelectFile.ForeColor = Color.White;
         btnSelectFile.Location = new Point(808, 34);
         btnSelectFile.Name = "btnSelectFile";
         btnSelectFile.Size = new Size(160, 38);
@@ -104,11 +104,11 @@ partial class frmImportProductsExcel
         // 
         // btnDownloadTemplate
         // 
-        btnDownloadTemplate.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnDownloadTemplate.BackColor = Color.FromArgb(248, 249, 250);
         btnDownloadTemplate.FlatAppearance.BorderSize = 0;
         btnDownloadTemplate.FlatStyle = FlatStyle.Flat;
         btnDownloadTemplate.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnDownloadTemplate.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
+        btnDownloadTemplate.ForeColor = Color.FromArgb(30, 41, 59);
         btnDownloadTemplate.Location = new Point(640, 34);
         btnDownloadTemplate.Name = "btnDownloadTemplate";
         btnDownloadTemplate.Size = new Size(160, 38);
@@ -123,34 +123,32 @@ partial class frmImportProductsExcel
         lblFileCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblFileCaption.Location = new Point(573, 41);
         lblFileCaption.Name = "lblFileCaption";
-        lblFileCaption.Size = new Size(60, 24);
+        lblFileCaption.Size = new Size(72, 24);
         lblFileCaption.TabIndex = 2;
         lblFileCaption.Text = "الملف:";
         // 
-        // txtFilePath — حقل الملف المطلوب: للقراءة فقط (يُملأ من مربع الحوار) ويقبل علامة
-        // الأيقونة ✗ ومضة الرفض من RequiredFieldHelper (RULE-N180…N183) — TextBox لا Label
-        // لأن حكم «فارغ» في البيت الواحد يخصّ TextBoxBase/ComboBox.
+        // txtFilePath
         // 
-        txtFilePath.BackColor = System.Drawing.Color.White;
+        txtFilePath.BackColor = Color.White;
         txtFilePath.BorderStyle = BorderStyle.FixedSingle;
         txtFilePath.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtFilePath.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtFilePath.ForeColor = Color.FromArgb(33, 37, 41);
         txtFilePath.Location = new Point(24, 38);
         txtFilePath.Name = "txtFilePath";
         txtFilePath.PlaceholderText = "لم يتم اختيار ملف بعد";
         txtFilePath.ReadOnly = true;
         txtFilePath.RightToLeft = RightToLeft.Yes;
-        txtFilePath.Size = new Size(540, 30);
+        txtFilePath.Size = new Size(540, 32);
         txtFilePath.TabIndex = 3;
         txtFilePath.TextAlign = HorizontalAlignment.Right;
         // 
         // gbOptions
         // 
-        gbOptions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbOptions.BackColor = Color.FromArgb(170, 220, 170);
         gbOptions.Controls.Add(btnGenerateBarcodes);
         gbOptions.Dock = DockStyle.Top;
         gbOptions.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbOptions.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbOptions.ForeColor = Color.FromArgb(33, 37, 41);
         gbOptions.Location = new Point(0, 134);
         gbOptions.Name = "gbOptions";
         gbOptions.Padding = new Padding(8);
@@ -161,11 +159,11 @@ partial class frmImportProductsExcel
         // 
         // btnGenerateBarcodes
         // 
-        btnGenerateBarcodes.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnGenerateBarcodes.BackColor = Color.FromArgb(23, 162, 184);
         btnGenerateBarcodes.FlatAppearance.BorderSize = 0;
         btnGenerateBarcodes.FlatStyle = FlatStyle.Flat;
         btnGenerateBarcodes.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnGenerateBarcodes.ForeColor = System.Drawing.Color.White;
+        btnGenerateBarcodes.ForeColor = Color.White;
         btnGenerateBarcodes.Location = new Point(718, 27);
         btnGenerateBarcodes.Name = "btnGenerateBarcodes";
         btnGenerateBarcodes.Size = new Size(250, 38);
@@ -176,12 +174,12 @@ partial class frmImportProductsExcel
         // 
         // gbPreview
         // 
-        gbPreview.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbPreview.BackColor = Color.FromArgb(170, 220, 170);
         gbPreview.Controls.Add(dgvPreview);
         gbPreview.Controls.Add(pnlPreviewTop);
         gbPreview.Dock = DockStyle.Fill;
         gbPreview.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbPreview.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbPreview.ForeColor = Color.FromArgb(33, 37, 41);
         gbPreview.Location = new Point(0, 212);
         gbPreview.Name = "gbPreview";
         gbPreview.Padding = new Padding(10);
@@ -194,50 +192,77 @@ partial class frmImportProductsExcel
         // 
         dgvPreview.AllowUserToAddRows = false;
         dgvPreview.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
         dgvPreview.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvPreview.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvPreview.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvPreview.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvPreview.BorderStyle = BorderStyle.None;
         dgvPreview.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
         dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
         dgvPreview.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvPreview.ColumnHeadersHeight = 45;
         dgvPreview.ContextMenuStrip = cmsRows;
-        dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle3.BackColor = Color.White;
         dataGridViewCellStyle3.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
         dgvPreview.DefaultCellStyle = dataGridViewCellStyle3;
         dgvPreview.Dock = DockStyle.Fill;
         dgvPreview.EnableHeadersVisualStyles = false;
-        dgvPreview.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-        dgvPreview.Location = new Point(10, 54);
+        dgvPreview.GridColor = Color.FromArgb(205, 225, 205);
+        dgvPreview.Location = new Point(10, 79);
         dgvPreview.Margin = new Padding(0);
         dgvPreview.Name = "dgvPreview";
         dgvPreview.ReadOnly = true;
         dgvPreview.RightToLeft = RightToLeft.Yes;
         dgvPreview.RowHeadersVisible = false;
+        dgvPreview.RowHeadersWidth = 62;
         dgvPreview.RowTemplate.Height = 32;
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvPreview.Size = new Size(980, 270);
+        dgvPreview.Size = new Size(980, 245);
         dgvPreview.TabIndex = 1;
-        dgvPreview.CellValueChanged += dgvPreview_CellValueChanged;
+        // 
+        // cmsRows
+        // 
+        cmsRows.BackColor = Color.White;
+        cmsRows.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        cmsRows.ImageScalingSize = new Size(24, 24);
+        cmsRows.Items.AddRange(new ToolStripItem[] { tsmiCopyCellValue, tsmiGenerateMissingBarcode });
+        cmsRows.Name = "cmsRows";
+        cmsRows.RightToLeft = RightToLeft.Yes;
+        cmsRows.Size = new Size(386, 64);
+        cmsRows.Opening += cmsRows_Opening;
+        // 
+        // tsmiCopyCellValue
+        // 
+        tsmiCopyCellValue.Name = "tsmiCopyCellValue";
+        tsmiCopyCellValue.Size = new Size(385, 30);
+        tsmiCopyCellValue.Text = "نسخ قيمة الخلية";
+        tsmiCopyCellValue.Click += tsmiCopyCellValue_Click;
+        // 
+        // tsmiGenerateMissingBarcode
+        // 
+        tsmiGenerateMissingBarcode.Name = "tsmiGenerateMissingBarcode";
+        tsmiGenerateMissingBarcode.Size = new Size(385, 30);
+        tsmiGenerateMissingBarcode.Text = "توليد باركود الوحدة الأساسية المفقود";
+        tsmiGenerateMissingBarcode.Click += tsmiGenerateMissingBarcode_Click;
         // 
         // pnlPreviewTop
         // 
-        pnlPreviewTop.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlPreviewTop.BackColor = Color.FromArgb(170, 220, 170);
         pnlPreviewTop.Controls.Add(lblSearch);
         pnlPreviewTop.Controls.Add(txtSearch);
         pnlPreviewTop.Controls.Add(lblNoData);
         pnlPreviewTop.Dock = DockStyle.Top;
-        pnlPreviewTop.Location = new Point(10, 34);
+        pnlPreviewTop.Location = new Point(10, 35);
         pnlPreviewTop.Name = "pnlPreviewTop";
         pnlPreviewTop.Size = new Size(980, 44);
         pnlPreviewTop.TabIndex = 0;
@@ -254,7 +279,7 @@ partial class frmImportProductsExcel
         // 
         // txtSearch
         // 
-        txtSearch.BackColor = System.Drawing.Color.White;
+        txtSearch.BackColor = Color.White;
         txtSearch.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         txtSearch.Location = new Point(700, 8);
         txtSearch.Name = "txtSearch";
@@ -267,16 +292,16 @@ partial class frmImportProductsExcel
         // 
         lblNoData.AutoSize = true;
         lblNoData.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblNoData.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblNoData.ForeColor = Color.FromArgb(33, 37, 41);
         lblNoData.Location = new Point(24, 12);
         lblNoData.Name = "lblNoData";
-        lblNoData.Size = new Size(380, 24);
+        lblNoData.Size = new Size(431, 24);
         lblNoData.TabIndex = 2;
         lblNoData.Text = "لا توجد بيانات — اختر ملف Excel لبدء المعاينة";
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblCount);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
@@ -289,10 +314,10 @@ partial class frmImportProductsExcel
         // 
         lblCount.AutoSize = true;
         lblCount.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblCount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblCount.ForeColor = Color.FromArgb(33, 37, 41);
         lblCount.Location = new Point(790, 11);
         lblCount.Name = "lblCount";
-        lblCount.Size = new Size(180, 24);
+        lblCount.Size = new Size(153, 24);
         lblCount.TabIndex = 0;
         lblCount.Text = "عدد الأصناف: 0";
         // 
@@ -300,16 +325,16 @@ partial class frmImportProductsExcel
         // 
         lblSummary.AutoSize = true;
         lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
         lblSummary.Location = new Point(450, 11);
         lblSummary.Name = "lblSummary";
-        lblSummary.Size = new Size(300, 24);
+        lblSummary.Size = new Size(259, 24);
         lblSummary.TabIndex = 1;
         lblSummary.Text = "المقبولة: 0  ·  المرفوضة: 0";
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
         pnlFooter.Controls.Add(btnSave);
         pnlFooter.Controls.Add(btnClose);
         pnlFooter.Dock = DockStyle.Bottom;
@@ -321,11 +346,11 @@ partial class frmImportProductsExcel
         // 
         // btnSave
         // 
-        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.FlatAppearance.BorderSize = 0;
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnSave.ForeColor = System.Drawing.Color.White;
+        btnSave.ForeColor = Color.White;
         btnSave.Location = new Point(788, 12);
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(200, 44);
@@ -336,12 +361,12 @@ partial class frmImportProductsExcel
         // 
         // btnClose
         // 
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnClose.ForeColor = System.Drawing.Color.White;
+        btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(656, 12);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(120, 44);
@@ -350,32 +375,7 @@ partial class frmImportProductsExcel
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
         // 
-        // cmsRows — RULE-N23: قائمة سطر السياق لشبكة المعاينة (تُعلَن في المصمّم — RULE-N145)
-        // 
-        cmsRows.BackColor = System.Drawing.Color.White;
-        cmsRows.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        cmsRows.ImageScalingSize = new Size(24, 24);
-        cmsRows.Items.AddRange(new ToolStripItem[] { tsmiCopyCellValue, tsmiGenerateMissingBarcode });
-        cmsRows.Name = "cmsRows";
-        cmsRows.RightToLeft = RightToLeft.Yes;
-        cmsRows.Size = new Size(240, 68);
-        cmsRows.Opening += cmsRows_Opening;
-        // 
-        // tsmiCopyCellValue
-        // 
-        tsmiCopyCellValue.Name = "tsmiCopyCellValue";
-        tsmiCopyCellValue.Size = new Size(239, 30);
-        tsmiCopyCellValue.Text = "نسخ قيمة الخلية";
-        tsmiCopyCellValue.Click += tsmiCopyCellValue_Click;
-        // 
-        // tsmiGenerateMissingBarcode
-        // 
-        tsmiGenerateMissingBarcode.Name = "tsmiGenerateMissingBarcode";
-        tsmiGenerateMissingBarcode.Size = new Size(239, 30);
-        tsmiGenerateMissingBarcode.Text = "توليد باركود الوحدة الأساسية المفقود";
-        tsmiGenerateMissingBarcode.Click += tsmiGenerateMissingBarcode_Click;
-        // 
-        // errorProvider — RULE-N145/N182: يُعلَن في المصمّم ويتبنّاه RequiredFieldHelper (لا إنشاء وقت تشغيل)
+        // errorProvider
         // 
         errorProvider.ContainerControl = this;
         errorProvider.RightToLeft = true;
@@ -383,7 +383,7 @@ partial class frmImportProductsExcel
         // frmImportProductsExcel
         // 
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
         ClientSize = new Size(1000, 660);
         Controls.Add(gbPreview);
@@ -394,7 +394,6 @@ partial class frmImportProductsExcel
         Controls.Add(lblMode);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
         MinimizeBox = false;
         Name = "frmImportProductsExcel";
         RightToLeft = RightToLeft.Yes;
@@ -406,15 +405,14 @@ partial class frmImportProductsExcel
         gbOptions.ResumeLayout(false);
         gbPreview.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvPreview).EndInit();
+        cmsRows.ResumeLayout(false);
         pnlPreviewTop.ResumeLayout(false);
         pnlPreviewTop.PerformLayout();
         pnlSummary.ResumeLayout(false);
         pnlSummary.PerformLayout();
         pnlFooter.ResumeLayout(false);
-        cmsRows.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         ResumeLayout(false);
-        PerformLayout();
     }
 
     #endregion

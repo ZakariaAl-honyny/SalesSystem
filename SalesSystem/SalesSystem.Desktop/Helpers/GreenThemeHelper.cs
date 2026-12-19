@@ -328,19 +328,26 @@ public static class GreenThemeHelper
             // ترتيب الحالات مشروط: الأكثر تخصيصاً أولاً (FlowLayoutPanel قبل Panel).
             // ولا تُعاد تلوين حاوية لم يلوّنها المصمّم — وإلا صار التشغيل رمادياً بخلاف
             // المصمّم (RULE-N134 / RULE-N139).
+            //
+            // قرار المالك (2026-11-20): «استخدم frmMainColor لكل الشاشات» — كل حاوية
+            // تأخذ **لون خلفية الشاشة** لا لونا شريطياً أفتح، لأن هذه الحاويات تغطي
+            // معظم مساحة العميل؛ فبقاؤها على BarBackground/GroupBackground يجعل تغيير
+            // FrmMainColor بلا أثر مرئي («بعض الشاشات لا يتغيّر لونها»).
+            // BarBackground/GroupBackground تبقى معلنة لأنهما يخدمان بيوتا أخرى
+            // (شريط القوائم · شريط تنقل التقارير · البلاطات المبنية وقت التشغيل).
             switch (child)
             {
                 case FlowLayoutPanel:
                 case TableLayoutPanel:
-                    if (!translucent && ShouldRepaint(child)) child.BackColor = BarBackground;
+                    if (!translucent && ShouldRepaint(child)) child.BackColor = FormBackground;
                     break;
 
                 case Panel:
-                    if (!translucent && ShouldRepaint(child)) child.BackColor = BarBackground;
+                    if (!translucent && ShouldRepaint(child)) child.BackColor = FormBackground;
                     break;
 
                 case GroupBox:
-                    if (!translucent && ShouldRepaint(child)) child.BackColor = GroupBackground;
+                    if (!translucent && ShouldRepaint(child)) child.BackColor = FormBackground;
                     break;
 
                 case DataGridView grid:
@@ -359,13 +366,13 @@ public static class GreenThemeHelper
     /// <summary>
     /// هل يجوز للثيم إعادة تلوين هذه الحاوية؟ (RULE-N51a / RULE-N139)
     /// <para>
-    /// لا — في ثلاث حالات: (1) الحاوية **ترث** خلفية أبيها لأن المصمّم لم يضبط لها لوناً
-    /// («Ambient»)، (2) الحاوية معطّلة، (3) المصمّم لوّنها بلونٍ خاص خارج لوحة الثيم.
+    /// لا — في حالتين: (1) الحاوية **ترث** خلفية أبيها لأن المصمّم لم يضبط لها لوناً
+    /// («Ambient»)، (2) المصمّم لوّنها بلونٍ خاص خارج لوحة الثيم.
     /// </para>
     /// <para>
-    /// السبب: فرض <c>BarBackground</c>/<c>GroupBackground</c> على حاوية ورثت الأخضر من
-    /// النموذج يحوّل الشاشة وقت التشغيل إلى درجات رمادية باهتة، بينما المصمّم يبدو أخضر
-    /// — وهو عيب «المصمّم ≠ وقت التشغيل» بعينه.
+    /// السبب: فرض لون الثيم على حاوية ورثت الأخضر من النموذج يحوّل الشاشة وقت التشغيل
+    /// إلى درجات رمادية باهتة، بينما المصمّم يبدو أخضر — وهو عيب «المصمّم ≠ وقت
+    /// التشغيل» بعينه.
     /// </para>
     /// <para>
     /// «لون من لوحة الثيم» في <see cref="IsThemeColor"/> يعني: القيمة الحيّة **أو**
@@ -376,8 +383,11 @@ public static class GreenThemeHelper
     /// </summary>
     private static bool ShouldRepaint(Control child)
     {
-        if (!child.Enabled) return false;
-
+        // لا يُشترط أن تكون الحاوية مفعّلة: شاشات frm*Master تُعطّل حاوية المحرّر في
+        // وضع العرض، فكانت تبقى على لون الشاشة القديم بعد تغيير لوحة الألوان (عيب
+        // «الشاشة لا تتغيّر»). الحاويات وحدها تصل إلى هنا — حقول الإدخال لا يُعاد
+        // تلوينها في هذا المسار — ومظهر **تعطيل** الحقول/الأزرار يملكه
+        // KeyboardHelper.WireDisabledVisuals (RULE-N154)، فلا تعارض.
         var parent = child.Parent;
         if (parent is null) return false;
 

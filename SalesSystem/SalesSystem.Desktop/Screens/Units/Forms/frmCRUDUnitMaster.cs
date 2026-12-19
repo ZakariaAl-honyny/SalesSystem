@@ -194,6 +194,8 @@ public partial class frmCRUDUnitMaster : Form
         table.Columns.Add("Name", typeof(string));
         table.Columns.Add("Symbol", typeof(string));
         table.Columns.Add("IsActive", typeof(bool));
+        table.Columns.Add("CreatedByUserName", typeof(string));
+        table.Columns.Add("UpdatedByUserName", typeof(string));
 
         try
         {
@@ -207,7 +209,13 @@ public partial class frmCRUDUnitMaster : Form
                 foreach (var u in result.Value)
                 {
                     _unitsById[u.Id] = u;
-                    table.Rows.Add(u.Id, u.Name, u.Symbol ?? "", u.IsActive);
+                    table.Rows.Add(
+                        u.Id,
+                        u.Name,
+                        u.Symbol ?? "",
+                        u.IsActive,
+                        u.CreatedByUserName ?? "",
+                        u.UpdatedByUserName ?? "");
                 }
             }
             else
@@ -245,6 +253,8 @@ public partial class frmCRUDUnitMaster : Form
                 "Name" => "اسم الوحدة",
                 "Symbol" => "الرمز",
                 "IsActive" => "نشط",
+                "CreatedByUserName" => "أنشأه",
+                "UpdatedByUserName" => "آخر تعديل",
                 _ => column.HeaderText
             };
         }

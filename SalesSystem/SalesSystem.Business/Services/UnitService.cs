@@ -176,6 +176,6 @@ public class UnitService : IUnitService
 
     private static UnitDto MapToDto(Unit u)
     {
-        return new UnitDto(u.Id, u.Name, u.Symbol, u.IsActive);
+        return new UnitDto(u.Id, u.Name, u.Symbol, u.IsActive, u.CreatedByUserName, u.UpdatedByUserName);
     }
 }

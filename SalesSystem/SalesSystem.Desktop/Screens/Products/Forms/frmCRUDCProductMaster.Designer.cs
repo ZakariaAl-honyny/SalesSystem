@@ -261,8 +261,9 @@ partial class frmCRUDCProductMaster
         // 
         // numReorderLevel
         // 
-        numReorderLevel.Location = new Point(1106, 99);
-        numReorderLevel.Maximum = new decimal(new int[] { 1000000, 0, 0, 0 });
+        numReorderLevel.Location = new Point(1106, 99);
+        numReorderLevel.Maximum = new decimal(new int[] { 1000000, 0, 0, 0 });
+        numReorderLevel.DecimalPlaces = 3;
         numReorderLevel.Name = "numReorderLevel";
         numReorderLevel.BackColor = System.Drawing.Color.White;
         numReorderLevel.Size = new Size(155, 32);
@@ -331,7 +332,7 @@ partial class frmCRUDCProductMaster
         // 
         // grpMainUnit
         // 
-        grpMainUnit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        grpMainUnit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         grpMainUnit.Controls.Add(lblMainUnit);
         grpMainUnit.Controls.Add(lblMainUnitReq);
         grpMainUnit.Controls.Add(cmbMainUnit);
@@ -393,8 +394,9 @@ partial class frmCRUDCProductMaster
         // 
         // numMainUnitCostPrice
         // 
-        numMainUnitCostPrice.Location = new Point(169, 54);
-        numMainUnitCostPrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+        numMainUnitCostPrice.Location = new Point(169, 54);
+        numMainUnitCostPrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+        numMainUnitCostPrice.DecimalPlaces = 2;
         numMainUnitCostPrice.Name = "numMainUnitCostPrice";
         numMainUnitCostPrice.BackColor = System.Drawing.Color.White;
         numMainUnitCostPrice.Size = new Size(127, 32);
@@ -411,8 +413,9 @@ partial class frmCRUDCProductMaster
         // 
         // numMainUnitSalePrice
         // 
-        numMainUnitSalePrice.Location = new Point(36, 54);
-        numMainUnitSalePrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+        numMainUnitSalePrice.Location = new Point(36, 54);
+        numMainUnitSalePrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+        numMainUnitSalePrice.DecimalPlaces = 2;
         numMainUnitSalePrice.Name = "numMainUnitSalePrice";
         numMainUnitSalePrice.BackColor = System.Drawing.Color.White;
         numMainUnitSalePrice.Size = new Size(127, 32);
@@ -447,7 +450,8 @@ partial class frmCRUDCProductMaster
         // 
         // numMainUnitMaxDiscount
         // 
-        numMainUnitMaxDiscount.Location = new Point(282, 125);
+        numMainUnitMaxDiscount.Location = new Point(282, 125);
+        numMainUnitMaxDiscount.DecimalPlaces = 2;
         numMainUnitMaxDiscount.Name = "numMainUnitMaxDiscount";
         numMainUnitMaxDiscount.BackColor = System.Drawing.Color.White;
         numMainUnitMaxDiscount.Size = new Size(127, 32);
@@ -455,7 +459,7 @@ partial class frmCRUDCProductMaster
         // 
         // pnlButtons
         // 
-        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlButtons.Controls.Add(btnNew);
         pnlButtons.Controls.Add(btnSave);
         pnlButtons.Controls.Add(btnEdit);

@@ -8,9 +8,22 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// محاكاة خدمة العملاء — تعيد بيانات من MockData.
+/// <para>
+/// أسماء المنفّذ تُختم هنا كما تختمها القاعدة الحقيقية في
+/// <c>SalesDbContext.StampAuditUserNames</c>: <c>CreatedByUserName</c> عند الإضافة،
+/// و<c>UpdatedByUserName</c> عند التعديل — من جلبة الواجهة عبر
+/// <see cref="SalesSystem.Common.ICurrentUserProvider"/> (نفس مصدر الـBLL/EF).
+/// </para>
 /// </summary>
 public class MockCustomerDesktopService : ICustomerDesktopService
 {
+    private readonly SalesSystem.Common.ICurrentUserProvider _currentUser;
+
+    public MockCustomerDesktopService(SalesSystem.Common.ICurrentUserProvider currentUser)
+    {
+        _currentUser = currentUser;
+    }
+
     public Task<Result<IReadOnlyList<CustomerDto>>> GetAllAsync(string? search = null, bool includeInactive = false, CancellationToken ct = default)
     {
         IEnumerable<CustomerDto> query = MockData.Customers;
@@ -64,7 +77,8 @@ public class MockCustomerDesktopService : ICustomerDesktopService
         var customer = new CustomerDto(
             Id: nextId, Name: r.Name, Phone: r.Phone, Email: r.Email,
             Address: r.Address, CreditLimit: r.CreditLimit,
-            IsActive: true, Notes: r.Notes);
+            IsActive: true, Notes: r.Notes,
+            CreatedByUserName: _currentUser.UserName);
         MockData.Customers.Add(customer);
         return Task.FromResult(Result<CustomerDto>.Success(customer));
     }
@@ -92,7 +106,9 @@ public class MockCustomerDesktopService : ICustomerDesktopService
             Address = r.Address,
             Notes = r.Notes,
             CreditLimit = r.CreditLimit,
-            IsActive = r.IsActive
+            IsActive = r.IsActive,
+            // CreatedByUserName يبقى كما هو (لا يُعاد كتابته أبداً في التعديل)
+            UpdatedByUserName = _currentUser.UserName
         };
 
         var index = MockData.Customers.IndexOf(existing);

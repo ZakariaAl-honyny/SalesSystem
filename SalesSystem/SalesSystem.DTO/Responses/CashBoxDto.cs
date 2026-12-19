@@ -10,5 +10,7 @@ public record CashBoxDto(
     int Id,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("description")] string? Description,
-    [property: JsonPropertyName("isActive")] bool IsActive
+    [property: JsonPropertyName("isActive")] bool IsActive,
+    string? CreatedByUserName = null,
+    string? UpdatedByUserName = null
 );

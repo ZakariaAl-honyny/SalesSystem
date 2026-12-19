@@ -3,12 +3,6 @@
   <!-- Orphaned legacy form (references APIs that do not exist in this solution) -->
 
   <ItemGroup>
-    <Compile Remove="Screens\Products\NewFolder\**" />
-    <EmbeddedResource Remove="Screens\Products\NewFolder\**" />
-    <None Remove="Screens\Products\NewFolder\**" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\SalesSystem.DataAccess\SalesSystem.DataAccess.csproj" />
   </ItemGroup>
 
@@ -27,26 +21,6 @@
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-  
-  <ItemGroup>
-    <Folder Include="Screens\CashBoxes\Controls\" />
-    <Folder Include="Screens\Categories\NewFolder\" />
-    <Folder Include="Screens\CustomerReceipts\Controls\" />
-    <Folder Include="Screens\Customers\Controls\" />
-    <Folder Include="Screens\Expenses\Controls\" />
-    <Folder Include="Screens\Inventory\Controls\" />
-    <Folder Include="Screens\All Invoices Screens\" />
-    <Folder Include="Screens\Payments\NewFolder\" />
-    <Folder Include="Screens\Purchases\Controls\" />
-    <Folder Include="Screens\Reports\Controls\" />
-    <Folder Include="Screens\Returns\NewFolder\" />
-    <Folder Include="Screens\Sales\Controls\" />
-    <Folder Include="Screens\Settings\Controls\" />
-    <Folder Include="Screens\Suppliers\NewFolder\" />
-    <Folder Include="Screens\Units\NewFolder\" />
-    <Folder Include="Screens\Users\Controls\" />
-    <Folder Include="Screens\Warehouses\NewFolder\" />
   </ItemGroup>
   
   <PropertyGroup>

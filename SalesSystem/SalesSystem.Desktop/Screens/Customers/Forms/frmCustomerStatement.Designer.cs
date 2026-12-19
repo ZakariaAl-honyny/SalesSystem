@@ -89,7 +89,7 @@ partial class frmCustomerStatement
         // 
         // pnlHeader
         // 
-        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlHeader.Controls.Add(lblMode);
         pnlHeader.Dock = DockStyle.Top;
         pnlHeader.Location = new Point(0, 0);
@@ -112,7 +112,7 @@ partial class frmCustomerStatement
         // 
         // pnlFilter
         // 
-        pnlFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFilter.Controls.Add(flowFilter);
         pnlFilter.Dock = DockStyle.Top;
         pnlFilter.Location = new Point(0, 56);
@@ -122,7 +122,7 @@ partial class frmCustomerStatement
         // 
         // flowFilter
         // 
-        flowFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        flowFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flowFilter.Controls.Add(lblCustomerCaption);
         flowFilter.Controls.Add(cmbCustomer);
         flowFilter.Controls.Add(lblCustomerInfo);
@@ -242,7 +242,7 @@ partial class frmCustomerStatement
         // 
         // pnlStats
         // 
-        pnlStats.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlStats.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlStats.Controls.Add(flowCards);
         pnlStats.Dock = DockStyle.Top;
         pnlStats.Location = new Point(0, 110);
@@ -252,7 +252,7 @@ partial class frmCustomerStatement
         // 
         // flowCards
         // 
-        flowCards.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        flowCards.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flowCards.Controls.Add(cardOpening);
         flowCards.Controls.Add(cardDebit);
         flowCards.Controls.Add(cardCredit);
@@ -267,7 +267,7 @@ partial class frmCustomerStatement
         // 
         // cardOpening
         // 
-        cardOpening.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        cardOpening.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         cardOpening.Controls.Add(cardOpeningAccent);
         cardOpening.Controls.Add(cardOpeningTitle);
         cardOpening.Controls.Add(cardOpeningValue);
@@ -311,7 +311,7 @@ partial class frmCustomerStatement
         // 
         // cardDebit
         // 
-        cardDebit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        cardDebit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         cardDebit.Controls.Add(cardDebitAccent);
         cardDebit.Controls.Add(cardDebitTitle);
         cardDebit.Controls.Add(cardDebitValue);
@@ -355,7 +355,7 @@ partial class frmCustomerStatement
         // 
         // cardCredit
         // 
-        cardCredit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        cardCredit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         cardCredit.Controls.Add(cardCreditAccent);
         cardCredit.Controls.Add(cardCreditTitle);
         cardCredit.Controls.Add(cardCreditValue);
@@ -399,7 +399,7 @@ partial class frmCustomerStatement
         // 
         // cardClosing
         // 
-        cardClosing.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        cardClosing.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         cardClosing.Controls.Add(cardClosingAccent);
         cardClosing.Controls.Add(cardClosingTitle);
         cardClosing.Controls.Add(cardClosingValue);
@@ -502,7 +502,7 @@ partial class frmCustomerStatement
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFooter.Controls.Add(btnClose);
         pnlFooter.Controls.Add(lblRecordsLabel);
         pnlFooter.Controls.Add(lblRecordsCount);
@@ -663,7 +663,7 @@ partial class frmCustomerStatement
         // lblNoData
         // 
         lblNoData.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        lblNoData.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        lblNoData.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         lblNoData.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblNoData.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         lblNoData.Location = new Point(0, 0);

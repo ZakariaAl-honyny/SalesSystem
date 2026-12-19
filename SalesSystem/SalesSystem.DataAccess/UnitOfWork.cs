@@ -144,6 +144,15 @@ public class UnitOfWork : IUnitOfWork
                 try
                 {
                     var result = await op();
+
+                    // RULE-N213 — a failed Result must roll back: services return Failure instead of throwing.
+                    if (result is SalesSystem.DTO.Common.Result failed && !failed.IsSuccess)
+                    {
+                        await transaction.RollbackAsync(token);
+                        _context.ChangeTracker.Clear(); // discard mutations tracked during the aborted operation
+                        return result;
+                    }
+
                     await transaction.CommitAsync(token);
                     return result;
                 }

@@ -402,8 +402,11 @@ namespace SalesSystem.Desktop.Products.Forms
             // 
             // colStock
             // 
+            // BR-200…BR-204: العنوان بلا قيد «وحدة أساسية» لأن العمود يعرض التفكيك الهرمي
+            // («2 كرتون و 1 باكت و 1 حبة»)، وFillWeight يوسّعه ليقرأه المستخدم كاملاً.
             colStock.DataPropertyName = "Available";
-            colStock.HeaderText = "المتاح (وحدة أساسية)";
+            colStock.FillWeight = 160F;
+            colStock.HeaderText = "المتاح";
             colStock.MinimumWidth = 8;
             colStock.Name = "colStock";
             colStock.ReadOnly = true;

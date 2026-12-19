@@ -86,7 +86,7 @@ partial class frmFormatingSetting
         // 
         // pnlHeader
         // 
-        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlHeader.Controls.Add(lblMode);
         pnlHeader.Dock = DockStyle.Top;
         pnlHeader.Location = new Point(0, 0);
@@ -110,7 +110,7 @@ partial class frmFormatingSetting
         // 
         // gbNumbers
         // 
-        gbNumbers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbNumbers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbNumbers.Controls.Add(lblMoneyDecimals);
         gbNumbers.Controls.Add(cmbMoneyDecimals);
         gbNumbers.Controls.Add(lblQuantityDecimals);
@@ -231,7 +231,7 @@ partial class frmFormatingSetting
         // 
         // pnlThousandsOptions
         // 
-        pnlThousandsOptions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlThousandsOptions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlThousandsOptions.Controls.Add(rdoThousandsYes);
         pnlThousandsOptions.Controls.Add(rdoThousandsNo);
         pnlThousandsOptions.Location = new Point(736, 86);
@@ -277,7 +277,7 @@ partial class frmFormatingSetting
         // 
         // pnlArabicDigitsOptions
         // 
-        pnlArabicDigitsOptions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlArabicDigitsOptions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlArabicDigitsOptions.Controls.Add(rdoArabicYes);
         pnlArabicDigitsOptions.Controls.Add(rdoArabicNo);
         pnlArabicDigitsOptions.Location = new Point(168, 86);
@@ -335,7 +335,7 @@ partial class frmFormatingSetting
         // 
         // gbDates
         // 
-        gbDates.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbDates.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbDates.Controls.Add(lblDateShortPattern);
         gbDates.Controls.Add(cmbDateShortPattern);
         gbDates.Controls.Add(lblDateDayMonthYearPattern);
@@ -429,7 +429,7 @@ partial class frmFormatingSetting
         // 
         // gbPreview
         // 
-        gbPreview.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbPreview.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbPreview.Controls.Add(pnlPreviewScroll);
         gbPreview.Dock = DockStyle.Fill;
         gbPreview.Font = new Font("Tahoma", 10F);
@@ -445,7 +445,7 @@ partial class frmFormatingSetting
         // pnlPreviewScroll
         // 
         pnlPreviewScroll.AutoScroll = true;
-        pnlPreviewScroll.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlPreviewScroll.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlPreviewScroll.Controls.Add(lblPreviewMoneyCaption);
         pnlPreviewScroll.Controls.Add(lblPreviewMoney);
         pnlPreviewScroll.Controls.Add(lblPreviewQuantityCaption);
@@ -645,7 +645,7 @@ partial class frmFormatingSetting
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
         pnlSummary.Location = new Point(0, 752);
@@ -668,7 +668,7 @@ partial class frmFormatingSetting
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFooter.Controls.Add(lblFooterHint);
         pnlFooter.Controls.Add(flpFooter);
         pnlFooter.Dock = DockStyle.Bottom;
@@ -693,7 +693,7 @@ partial class frmFormatingSetting
         // 
         // flpFooter
         // 
-        flpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        flpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpFooter.Controls.Add(btnSave);
         flpFooter.Controls.Add(btnReset);
         flpFooter.Controls.Add(btnClose);

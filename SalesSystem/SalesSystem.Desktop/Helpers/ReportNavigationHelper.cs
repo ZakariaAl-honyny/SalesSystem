@@ -216,9 +216,9 @@ public static class ReportNavigationHelper
             ReserveNavSpace(form, NavPanelHeight);
             form.Controls.Add(panel);
 
-            // (6) الثيم الأخضر على الشريط من مصدره الوحيد (RULE-N54 / RULE-N96).
+            // (6) الثيم الأخضر على الشريط من مصدره الوحيد (RULE-N54 / RULE-N96) —
+            //     وهو وحده مالك لون سطح الشريط (RULE-N171): لا يُفرض لون شريطي بعده.
             GreenThemeHelper.Apply(panel);
-            panel.BackColor = GreenThemeHelper.BarBackground;
         }
         catch (Exception ex)
         {
@@ -277,7 +277,7 @@ public static class ReportNavigationHelper
                 var button = BuildButton(entry, form, hostType, serviceProvider);
                 flow.Controls.Add(button);
 
-                // (5) تُدرَج **قبل** زر «كل التقارير»: مع RightToLeft يبقى الزر الأخير في
+                // (5) تُدرَج **قبل** زر «كل التقارير»: مع LeftToRight يبقى الزر الأخير في
                 //     أقصى اليسار — وهو موضعه في المصمّم (RULE-N146)، فلا يقفز الزر.
                 if (allReportsButton is not null)
                     flow.Controls.SetChildIndex(button, flow.Controls.GetChildIndex(allReportsButton));
@@ -345,8 +345,8 @@ public static class ReportNavigationHelper
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
             AutoScroll = true,
-            Margin = new Padding(0),
-            BackColor = GreenThemeHelper.BarBackground
+            Margin = new Padding(0)
+            // لا BackColor هنا: الحاوية ترث لون سطح الشريط، ومالكه GreenThemeHelper.Walk (RULE-N171).
         };
 
         panel.Controls.Add(flow);
@@ -399,7 +399,7 @@ public static class ReportNavigationHelper
             flow.Controls.Add(BuildButton(entry, host, hostType, serviceProvider));
         }
 
-        // «كل التقارير» يُضاف **أخيراً**: مع FlowDirection.RightToLeft يصبح أقصى
+        // «كل التقارير» يُضاف **أخيراً**: مع FlowDirection.LeftToRight يصبح أقصى
         // اليسار فلا يُزاحم أزرار التصنيف الحالي ولا يغيّر ترتيبها.
         if (!HasAllReportsButton(flow))
             flow.Controls.Add(BuildAllReportsButton(host, hostType, serviceProvider));

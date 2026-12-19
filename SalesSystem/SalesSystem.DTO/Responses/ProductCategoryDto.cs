@@ -4,5 +4,7 @@ public record ProductCategoryDto(
     int Id,
     string Name,
     string? Description,
-    bool IsActive
+    bool IsActive,
+    string? CreatedByUserName = null,
+    string? UpdatedByUserName = null
 );

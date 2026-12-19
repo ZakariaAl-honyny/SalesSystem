@@ -78,7 +78,7 @@ public class MockProductDesktopService : IProductDesktopService
         var product = unit is null ? null : MockData.Products.FirstOrDefault(p => p.Id == unit.ProductId);
 
         if (unit is null || product is null)
-            return Task.FromResult(Result<BarcodeResolutionDto>.Failure("الباركود غير موجود"));
+            return Task.FromResult(Result<BarcodeResolutionDto>.Failure("الباركود غير موجود", ErrorCodes.NotFound));
 
         return Task.FromResult(Result<BarcodeResolutionDto>.Success(new BarcodeResolutionDto(
             ProductId: product.Id,

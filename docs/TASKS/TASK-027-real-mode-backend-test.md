@@ -28,6 +28,8 @@
 | 8 | مطابقة اللقطة للموديل | `dotnet ef migrations has-pending-model-changes` | «No changes have been made to the model since the last migration» ⇒ قاعدة جديدة ستطابق الموديل **حرفياً** |
 | 9 | العقود المسجَّلة في الفرع الحقيقي | `Program.cs:130-160` | **29** عقداً من **31** — الناقصان `IStocktakingDesktopService` و`IWarehouseTransferDesktopService` (المرحلة أ · Mock فقط، محروسان بـ`_isMockMode`) |
 
+> **تحديث مقيس (2026-11-20، بعد هذا القياس):** `SalesSystemDb` أُعيد إنشاؤها الساعة **13:30:44** — صارت **34** جدولاً · **1** صف هجرة (`20261120065605_InitialCreate`) · **0** صفوف في `Products`/`Customers`/`SalesInvoices`/`Users`. أي أن الأرقام أعلاه (42 جدولاً · 17 صفاً · 4 فواتير) وصفٌ لنسخة **لم تعد موجودة** على هذا المثيل، وتُحفظ هنا كقياس تاريخي لا كحالة راهنة. أحدث نسخة احتياطية على القرص هي `SalesSystemDb_before_realrun_20261112_223032.bak` (2026-11-12 22:30). راجع `TASK-028` §1ب.
+
 ### الأعمدة الـ49 الناقصة — لماذا تمنع إعادة استخدام القاعدة القائمة
 
 ليست تفاصيل: `CreatedByUserName`/`UpdatedByUserName` على نحو **20 جدولاً** · `Customers.CategoryId` · `Suppliers.CategoryId` · `AuditLogs.UserName` · `SystemLogs.UserName` · `InventoryTransactionLines.BatchNo`/`ExpiryDate`/`WarehouseId`.
@@ -70,7 +72,8 @@
 1. يُكتب سكربت `ALTER TABLE ... ADD` إضافي فقط (صفر `DROP`/`ALTER COLUMN`/إعادة تسمية) — **الوكيل يكتبه، والمالك ينفّذه**.
 2. تُقرأ تعليمات SQL المولَّدة قبل التنفيذ.
 3. خطة رجوع = نسخة احتياطية قبل التنفيذ.
-4. **تنبيه تشغيلي:** `SalesDbContextFactory` (وقت التصميم) لا يزال يثبّت `Database=SalesSystemDb` — فأي أمر `dotnet ef` يستهدفه لا قاعدة الاختبار. لا أثر له على التشغيل، لكنه يضلّل من يظن أن أدوات EF تتبع `appsettings.json`.
+4. ~~**تنبيه تشغيلي:** `SalesDbContextFactory` (وقت التصميم) لا يزال يثبّت `Database=SalesSystemDb` — فأي أمر `dotnet ef` يستهدفه لا قاعدة الاختبار.~~
+   ✅ **مُغلق في `TASK-028` (2026-11-20):** حُذف المصنع، وصار `SalesDbContext` يهيّئ نفسه في `OnConfiguring`، وأصبح `dotnet ef` يقرأ نفس `appsettings.json`. **متحقَّق بأمر:** `dotnet ef dbcontext info --project SalesSystem.DataAccess --startup-project SalesSystem.Desktop` ⇒ `Database name: SalesSystem_V1_Test`.
 
 ---
 

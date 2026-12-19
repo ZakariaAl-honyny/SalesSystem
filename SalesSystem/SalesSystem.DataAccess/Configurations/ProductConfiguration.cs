@@ -23,7 +23,6 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         // ─── Numeric properties ─────────────────────────────
         builder.Property(p => p.ReorderLevel).HasPrecision(18, 3).HasDefaultValue(0m);
-        builder.Property(p => p.MinSalePrice).HasPrecision(18, 2).HasDefaultValue(0m);
         builder.Property(p => p.IsActive).HasDefaultValue(true);
 
         // ─── Relationships ─────────────────────────────────────

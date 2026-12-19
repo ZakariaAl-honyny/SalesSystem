@@ -14,6 +14,10 @@ namespace SalesSystem.Models;
 /// </summary>
 public class InventoryTransactionLine : Entity
 {
+    /// <summary>
+    /// FK to the parent transaction.
+    /// القيمة 0 تعني «سيُسنَد من الأب عند الحفظ (EF navigation fixup)» — لا يُرفض السطر قبل الحفظ.
+    /// </summary>
     public int InventoryTransactionId { get; private set; }
 
     /// <summary>
@@ -43,10 +47,19 @@ public class InventoryTransactionLine : Entity
     public virtual InventoryTransaction? InventoryTransaction { get; private set; }
     public virtual ProductUnit? ProductUnit { get; private set; }
 
+    /// <summary>يربط السطر بأبيه فيُسنِد EF المفتاح الأجنبي عند الحفظ.</summary>
+    internal void AttachTo(InventoryTransaction parent)
+    {
+        InventoryTransaction = parent ?? throw new DomainException("المعاملة مطلوبة.");
+    }
+
     private InventoryTransactionLine() { } // EF Core
 
     /// <summary>
     /// Creates a new inventory transaction line.
+    /// يقبل <paramref name="inventoryTransactionId"/> = 0 لأن رأس الحركة يُنشأ في الذاكرة قبل
+    /// الحفظ (Id = 0)؛ والقيمة 0 تعني «سيُسنَد من الأب عند الحفظ (EF navigation fixup)»
+    /// عبر <see cref="InventoryTransaction.AddLine"/> ← <see cref="AttachTo"/>.
     /// </summary>
     public static InventoryTransactionLine Create(
         int inventoryTransactionId,
@@ -57,8 +70,8 @@ public class InventoryTransactionLine : Entity
         DateOnly? expiryDate = null,
         short? warehouseId = null)
     {
-        if (inventoryTransactionId <= 0)
-            throw new DomainException("رقم المعاملة مطلوب.");
+        if (inventoryTransactionId < 0)
+            throw new DomainException("رقم المعاملة غير صالح.");
         if (productUnitId <= 0)
             throw new DomainException("الوحدة مطلوبة.");
         if (quantity <= 0)

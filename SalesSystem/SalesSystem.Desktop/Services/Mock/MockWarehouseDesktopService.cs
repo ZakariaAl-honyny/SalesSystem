@@ -8,9 +8,22 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// محاكاة خدمة المخازن — تعيد بيانات من MockData.
+/// <para>
+/// أسماء المنفّذ تُختم هنا كما تختمها القاعدة الحقيقية في
+/// <c>SalesDbContext.StampAuditUserNames</c>: <c>CreatedByUserName</c> عند الإضافة،
+/// و<c>UpdatedByUserName</c> عند التعديل — من جلبة الواجهة عبر
+/// <see cref="SalesSystem.Common.ICurrentUserProvider"/> (نفس مصدر الـBLL/EF).
+/// </para>
 /// </summary>
 public class MockWarehouseDesktopService : IWarehouseDesktopService
 {
+    private readonly SalesSystem.Common.ICurrentUserProvider _currentUser;
+
+    public MockWarehouseDesktopService(SalesSystem.Common.ICurrentUserProvider currentUser)
+    {
+        _currentUser = currentUser;
+    }
+
     public Task<Result<IReadOnlyList<WarehouseDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         IEnumerable<WarehouseDto> query = MockData.Warehouses;
@@ -65,7 +78,8 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
         var nextId = (short)(MockData.Warehouses.Max(w => w.Id) + 1);
         var warehouse = new WarehouseDto(
             Id: nextId, Name: r.Name, Phone: r.Phone,
-            Address: r.Address, Notes: r.Notes, IsActive: true);
+            Address: r.Address, Notes: r.Notes, IsActive: true,
+            CreatedByUserName: _currentUser.UserName);
         MockData.Warehouses.Add(warehouse);
         return Task.FromResult(Result<WarehouseDto>.Success(warehouse));
     }
@@ -99,7 +113,9 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
                 Phone = r.Phone,
                 Address = r.Address,
                 Notes = r.Notes,
-                IsActive = r.IsActive
+                IsActive = r.IsActive,
+                // CreatedByUserName يبقى كما هو (لا يُعاد كتابته أبداً في التعديل)
+                UpdatedByUserName = _currentUser.UserName
             };
 
             var index = MockData.Warehouses.IndexOf(existing);

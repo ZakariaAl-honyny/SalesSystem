@@ -109,7 +109,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlHeader
         // 
-        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlHeader.Controls.Add(lblMode);
         pnlHeader.Dock = DockStyle.Top;
         pnlHeader.Location = new Point(0, 0);
@@ -132,7 +132,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbToolbar.Controls.Add(flpToolbar);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F);
@@ -146,7 +146,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // flpToolbar
         // 
-        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpToolbar.Controls.Add(btnSave);
         flpToolbar.Controls.Add(btnReset);
         flpToolbar.Controls.Add(btnPickColor);
@@ -272,7 +272,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlFilters
         // 
-        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
@@ -285,7 +285,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // gbFilter
         // 
-        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbFilter.Controls.Add(label2);
         gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtFilterValue);
@@ -408,7 +408,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Top;
         pnlSummary.Location = new Point(0, 252);
@@ -431,7 +431,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // gbColors
         // 
-        gbColors.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbColors.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbColors.Controls.Add(dgvColors);
         gbColors.Controls.Add(lblNoData);
         gbColors.Dock = DockStyle.Fill;
@@ -552,7 +552,7 @@ partial class frmChangeSystemColorsSettings
         // فلا تظهر رسالة «لا توجد بيانات» أبداً. تثبيت الحواف الأربعة + BringToFront (بالأسفل) يجعلها
         // طبقة فوق الشبكة تُرى فعلاً عند تصفية بلا نتائج — بلا إعادة ترتيب Controls (RULE-N125).
         lblNoData.Anchor = ((AnchorStyles)((((AnchorStyles.Top | AnchorStyles.Bottom) | AnchorStyles.Left) | AnchorStyles.Right)));
-        lblNoData.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        lblNoData.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         lblNoData.Font = new Font("Tahoma", 12F, FontStyle.Bold);
         lblNoData.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblNoData.Location = new Point(8, 30);
@@ -611,7 +611,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // gbPreview
         // 
-        gbPreview.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbPreview.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbPreview.Controls.Add(pnlPreviewScroll);
         gbPreview.Dock = DockStyle.Right;
         gbPreview.Font = new Font("Tahoma", 10F);
@@ -743,7 +743,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // flpPreviewButtons
         // 
-        flpPreviewButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        flpPreviewButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpPreviewButtons.Controls.Add(btnPreviewAdd);
         flpPreviewButtons.Controls.Add(btnPreviewSave);
         flpPreviewButtons.Controls.Add(btnPreviewDelete);
@@ -905,7 +905,7 @@ partial class frmChangeSystemColorsSettings
         // flpSuggestions
         // 
         flpSuggestions.AutoScroll = true;
-        flpSuggestions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        flpSuggestions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpSuggestions.FlowDirection = FlowDirection.LeftToRight;
         flpSuggestions.Location = new Point(10, 474);
         flpSuggestions.Name = "flpSuggestions";
@@ -926,7 +926,7 @@ partial class frmChangeSystemColorsSettings
         // flpLadder
         // 
         flpLadder.AutoScroll = true;
-        flpLadder.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        flpLadder.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpLadder.FlowDirection = FlowDirection.LeftToRight;
         flpLadder.Location = new Point(10, 572);
         flpLadder.Name = "flpLadder";
@@ -935,7 +935,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFooter.Controls.Add(lblFooterHint);
         pnlFooter.Controls.Add(flpFooter);
         pnlFooter.Dock = DockStyle.Bottom;
@@ -958,7 +958,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // flpFooter
         // 
-        flpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        flpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpFooter.Controls.Add(btnFooterClose);
         flpFooter.Dock = DockStyle.Right;
         flpFooter.FlowDirection = FlowDirection.LeftToRight;

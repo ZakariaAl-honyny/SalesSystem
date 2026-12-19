@@ -63,7 +63,7 @@ partial class ctrlLineEntryPanel
         // 
         // gbEntry
         // 
-        gbEntry.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbEntry.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbEntry.Controls.Add(pnlEntry);
         gbEntry.Dock = DockStyle.Fill;
         gbEntry.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -80,7 +80,7 @@ partial class ctrlLineEntryPanel
         // pnlEntry
         // 
         pnlEntry.AutoScroll = false;
-        pnlEntry.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlEntry.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlEntry.Controls.Add(lblBarcodeCaption);
         pnlEntry.Controls.Add(txtBarcode);
         pnlEntry.Controls.Add(lblItemCodeCaption);

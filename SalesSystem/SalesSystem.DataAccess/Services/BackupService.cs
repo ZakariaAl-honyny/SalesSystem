@@ -9,20 +9,22 @@ namespace SalesSystem.DataAccess.Services;
 
 public sealed class BackupService : IBackupService
 {
-    private readonly SecureDbContextFactory _dbFactory;
+    private readonly IConnectionStringProtector _protector;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<BackupService> _logger;
     private readonly string _databaseName;
     private readonly string _defaultBackupFolder;
 
     public BackupService(
-        SecureDbContextFactory dbFactory,
+        IConnectionStringProtector protector,
         IConfiguration configuration,
         ILogger<BackupService> logger)
     {
-        _dbFactory = dbFactory;
+        _protector = protector;
+        _configuration = configuration;
         _logger = logger;
 
-        var connectionString = _dbFactory.GetDecryptedConnectionString();
+        var connectionString = ConnectionString;
         var builder = new SqlConnectionStringBuilder(connectionString);
         _databaseName = builder.InitialCatalog;
         _defaultBackupFolder = configuration["Backup:DefaultBackupPath"]
@@ -34,6 +36,10 @@ public sealed class BackupService : IBackupService
         }
     }
 
+    // نص الاتصال الوحيد: من appsettings.json عبر البيت الواحد ConnectionStringProvider ثم فكّ DPAPI إن كان مشفّراً.
+    private string ConnectionString
+        => _protector.Unprotect(ConnectionStringProvider.Resolve(_configuration));
+
     public async Task<Result<string>> CreateBackupAsync(string? folderPath = null, CancellationToken ct = default)
     {
         try
@@ -44,7 +50,7 @@ public sealed class BackupService : IBackupService
             var fileName = $"{_databaseName}_{DateTime.Now:yyyyMMdd_HHmmss}.bak";
             var filePath = Path.Combine(folderPath, fileName);
 
-            var connectionString = _dbFactory.GetDecryptedConnectionString();
+            var connectionString = ConnectionString;
             await using var connection = new SqlConnection(connectionString);
             await connection.OpenAsync(ct);
 
@@ -81,7 +87,7 @@ public sealed class BackupService : IBackupService
             if (!File.Exists(filePath))
                 return Result.Failure("ملف النسخة الاحتياطية غير موجود");
 
-            var connectionString = _dbFactory.GetDecryptedConnectionString();
+            var connectionString = ConnectionString;
             var builder = new SqlConnectionStringBuilder(connectionString)
             {
                 InitialCatalog = "master"
@@ -184,7 +190,7 @@ public sealed class BackupService : IBackupService
     {
         try
         {
-            var connectionString = _dbFactory.GetDecryptedConnectionString();
+            var connectionString = ConnectionString;
             var builder = new SqlConnectionStringBuilder(connectionString)
             {
                 InitialCatalog = "master"

@@ -103,6 +103,7 @@ public class InventoryTransaction : Entity
     {
         if (line == null)
             throw new DomainException("الصنف مطلوب.");
+        line.AttachTo(this);
         _lines.Add(line);
     }
 }

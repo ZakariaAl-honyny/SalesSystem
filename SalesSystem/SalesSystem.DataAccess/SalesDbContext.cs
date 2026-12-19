@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using SalesSystem.Common;
+using SalesSystem.DataAccess.Persistence;
 using SalesSystem.Models;
 
 namespace SalesSystem.DataAccess;
@@ -45,6 +46,23 @@ public class SalesDbContext : DbContext
     public SalesDbContext(DbContextOptions<SalesDbContext> options, ICurrentUserProvider? currentUserProvider = null) : base(options)
     {
         _currentUserProvider = currentUserProvider;
+    }
+
+    /// <summary>
+    /// إنشاء بلا خيارات — لأدوات EF وقت التصميم فقط (<c>dotnet ef</c>).
+    /// نص الاتصال يُقرأ في <see cref="OnConfiguring"/> من المصدر الوحيد <c>appsettings.json</c>،
+    /// فلا حاجة إلى مصنع وقت تصميم منفصل.
+    /// </summary>
+    public SalesDbContext()
+    {
+    }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        // وقت التشغيل: الخيارات تأتي من DI في Program.cs (AddDbContext + UseSqlServer) — لا نلمسها.
+        // وقت التصميم (dotnet ef): بلا خيارات، فنقرأ النص الوحيد من appsettings.json عبر ConnectionStringProvider.
+        if (!optionsBuilder.IsConfigured)
+            optionsBuilder.UseSqlServer(connectionString: ConnectionStringProvider.Resolve());
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -182,10 +200,5 @@ public class SalesDbContext : DbContext
                 entry.Property(nameof(InventoryTransaction.CreatedByUserName)).CurrentValue = userName;
                 break;
         }
-    }
-
-    public static string? GetConnectionString()
-    {
-        return Environment.GetEnvironmentVariable("SALESSYSTEM_DB_CONNECTION");
     }
 }

@@ -46,6 +46,8 @@ partial class frmCRUDCSupplierMaster
         btnReactivate = new Button();
         btnRefresh = new Button();
         btnClose = new Button();
+        btnShowCard = new Button();
+        btnFindSupplier = new Button();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
         label2 = new Label();
@@ -67,8 +69,10 @@ partial class frmCRUDCSupplierMaster
         dgvSuppliers = new DataGridView();
         cmsGrid = new ContextMenuStrip(components);
         cmsEdit = new ToolStripMenuItem();
+        cmsShowSupplierCard = new ToolStripMenuItem();
         cmsDelete = new ToolStripMenuItem();
         cmsReactivate = new ToolStripMenuItem();
+        cmsFindSupplier = new ToolStripMenuItem();
         cmsSeparator = new ToolStripSeparator();
         cmsRefresh = new ToolStripMenuItem();
         cmsExport = new ToolStripMenuItem();
@@ -106,7 +110,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // pnlFields
         // 
-        pnlFields.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFields.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFields.Controls.Add(gbEditor);
         pnlFields.Dock = DockStyle.Top;
         pnlFields.Location = new Point(0, 50);
@@ -116,7 +120,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // gbEditor
         // 
-        gbEditor.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbEditor.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbEditor.Controls.Add(lblId);
         gbEditor.Controls.Add(txtId);
         gbEditor.Controls.Add(lblName);
@@ -288,7 +292,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbToolbar.Controls.Add(pnlButtons);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -302,7 +306,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // pnlButtons
         // 
-        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlButtons.Controls.Add(btnNew);
         pnlButtons.Controls.Add(btnSave);
         pnlButtons.Controls.Add(btnEdit);
@@ -310,6 +314,8 @@ partial class frmCRUDCSupplierMaster
         pnlButtons.Controls.Add(btnReactivate);
         pnlButtons.Controls.Add(btnRefresh);
         pnlButtons.Controls.Add(btnClose);
+        pnlButtons.Controls.Add(btnShowCard);
+        pnlButtons.Controls.Add(btnFindSupplier);
         pnlButtons.Dock = DockStyle.Fill;
         pnlButtons.Location = new Point(3, 28);
         pnlButtons.Name = "pnlButtons";
@@ -418,9 +424,42 @@ partial class frmCRUDCSupplierMaster
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
         // 
+        // btnShowCard
+        // 
+        btnShowCard.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnShowCard.Cursor = Cursors.Hand;
+        btnShowCard.Enabled = false;
+        btnShowCard.FlatStyle = FlatStyle.Flat;
+        btnShowCard.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnShowCard.ForeColor = System.Drawing.Color.White;
+        btnShowCard.Location = new Point(299, 13);
+        btnShowCard.Name = "btnShowCard";
+        btnShowCard.Size = new Size(130, 35);
+        btnShowCard.TabIndex = 23;
+        btnShowCard.Text = "بطاقة";
+        btnShowCard.UseVisualStyleBackColor = false;
+        liveTip.SetToolTip(btnShowCard, "عرض بطاقة المورد المحدد");
+        btnShowCard.Click += btnShowCard_Click;
+        // 
+        // btnFindSupplier
+        // 
+        btnFindSupplier.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnFindSupplier.Cursor = Cursors.Hand;
+        btnFindSupplier.FlatStyle = FlatStyle.Flat;
+        btnFindSupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnFindSupplier.ForeColor = System.Drawing.Color.White;
+        btnFindSupplier.Location = new Point(165, 13);
+        btnFindSupplier.Name = "btnFindSupplier";
+        btnFindSupplier.Size = new Size(130, 35);
+        btnFindSupplier.TabIndex = 24;
+        btnFindSupplier.Text = "بحث عن مورد";
+        btnFindSupplier.UseVisualStyleBackColor = false;
+        liveTip.SetToolTip(btnFindSupplier, "البحث عن مورد وتحديده في الشبكة");
+        btnFindSupplier.Click += btnFindSupplier_Click;
+        // 
         // pnlFilters
         // 
-        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
@@ -433,7 +472,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // gbFilter
         // 
-        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbFilter.Controls.Add(label2);
         gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtSearch);
@@ -598,7 +637,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlSummary.Controls.Add(gbSummary);
         pnlSummary.Dock = DockStyle.Bottom;
         pnlSummary.Location = new Point(0, 830);
@@ -609,7 +648,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // gbSummary
         // 
-        gbSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbSummary.Controls.Add(lblSummary);
         gbSummary.Dock = DockStyle.Fill;
         gbSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -634,7 +673,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // pnlGrid
         // 
-        pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlGrid.Controls.Add(gbGrid);
         pnlGrid.Dock = DockStyle.Fill;
         pnlGrid.Location = new Point(0, 484);
@@ -644,7 +683,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // gbGrid
         // 
-        gbGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbGrid.Controls.Add(lblEmptyState);
         gbGrid.Controls.Add(dgvSuppliers);
         gbGrid.Dock = DockStyle.Fill;
@@ -659,7 +698,7 @@ partial class frmCRUDCSupplierMaster
         // 
         // lblEmptyState
         // 
-        lblEmptyState.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        lblEmptyState.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         lblEmptyState.Dock = DockStyle.Fill;
         lblEmptyState.Font = new Font("Tahoma", 12F, FontStyle.Bold);
         lblEmptyState.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
@@ -721,10 +760,10 @@ partial class frmCRUDCSupplierMaster
         cmsGrid.BackColor = System.Drawing.Color.White;
         cmsGrid.Font = new Font("Tahoma", 10F);
         cmsGrid.ImageScalingSize = new Size(24, 24);
-        cmsGrid.Items.AddRange(new ToolStripItem[] { cmsEdit, cmsDelete, cmsReactivate, cmsSeparator, cmsRefresh, cmsExport });
+        cmsGrid.Items.AddRange(new ToolStripItem[] { cmsEdit, cmsShowSupplierCard, cmsDelete, cmsReactivate, cmsFindSupplier, cmsSeparator, cmsRefresh, cmsExport });
         cmsGrid.Name = "cmsGrid";
         cmsGrid.RightToLeft = RightToLeft.Yes;
-        cmsGrid.Size = new Size(245, 160);
+        cmsGrid.Size = new Size(245, 220);
         cmsGrid.Opening += cmsGrid_Opening;
         // 
         // cmsEdit
@@ -733,6 +772,13 @@ partial class frmCRUDCSupplierMaster
         cmsEdit.Size = new Size(244, 30);
         cmsEdit.Text = "✏️ تعديل";
         cmsEdit.Click += cmsEdit_Click;
+        // 
+        // cmsShowSupplierCard
+        // 
+        cmsShowSupplierCard.Name = "cmsShowSupplierCard";
+        cmsShowSupplierCard.Size = new Size(244, 30);
+        cmsShowSupplierCard.Text = "بطاقة المورد";
+        cmsShowSupplierCard.Click += cmsShowSupplierCard_Click;
         // 
         // cmsDelete
         // 
@@ -747,6 +793,13 @@ partial class frmCRUDCSupplierMaster
         cmsReactivate.Size = new Size(244, 30);
         cmsReactivate.Text = "↺ إعادة تنشيط";
         cmsReactivate.Click += cmsReactivate_Click;
+        // 
+        // cmsFindSupplier
+        // 
+        cmsFindSupplier.Name = "cmsFindSupplier";
+        cmsFindSupplier.Size = new Size(244, 30);
+        cmsFindSupplier.Text = "بحث وتصفية عن مورد";
+        cmsFindSupplier.Click += cmsFindSupplier_Click;
         // 
         // cmsSeparator
         // 
@@ -847,6 +900,8 @@ partial class frmCRUDCSupplierMaster
     private System.Windows.Forms.Button btnReactivate;
     private System.Windows.Forms.Button btnRefresh;
     private System.Windows.Forms.Button btnClose;
+    private System.Windows.Forms.Button btnShowCard;
+    private System.Windows.Forms.Button btnFindSupplier;
     private System.Windows.Forms.Panel pnlFilters;
     private System.Windows.Forms.GroupBox gbFilter;
     private System.Windows.Forms.Label label2;
@@ -868,8 +923,10 @@ partial class frmCRUDCSupplierMaster
     private System.Windows.Forms.DataGridView dgvSuppliers;
     private System.Windows.Forms.ContextMenuStrip cmsGrid;
     private System.Windows.Forms.ToolStripMenuItem cmsEdit;
+    private System.Windows.Forms.ToolStripMenuItem cmsShowSupplierCard;
     private System.Windows.Forms.ToolStripMenuItem cmsDelete;
     private System.Windows.Forms.ToolStripMenuItem cmsReactivate;
+    private System.Windows.Forms.ToolStripMenuItem cmsFindSupplier;
     private System.Windows.Forms.ToolStripSeparator cmsSeparator;
     private System.Windows.Forms.ToolStripMenuItem cmsRefresh;
     private System.Windows.Forms.ToolStripMenuItem cmsExport;

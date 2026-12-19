@@ -837,9 +837,9 @@ public partial class frmCashBoxTransactions : Form
             }
             else if (string.Equals(docKind, DocKindExpense, StringComparison.Ordinal))
             {
-                var form = _serviceProvider.GetRequiredService<frmExpensesMaster>();
+                var form = _serviceProvider.GetRequiredService<frmCRUDCExpensesMaster>();
                 // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
-                (clsGlobal._OpenForm(form) as frmExpensesMaster)?.SelectRecord(docId);
+                (clsGlobal._OpenForm(form) as frmCRUDCExpensesMaster)?.SelectRecord(docId);
             }
             else
             {

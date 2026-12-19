@@ -232,6 +232,8 @@ public class ProductUnitService : IProductUnitService
             unit.SalePrice,
             unit.WholesalePrice,
             unit.CostPrice,
-            unit.MaxDiscountAmount);
+            unit.MaxDiscountAmount,
+            CreatedByUserName: unit.CreatedByUserName,
+            UpdatedByUserName: unit.UpdatedByUserName);
     }
 }

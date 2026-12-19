@@ -136,7 +136,7 @@ public static class ThemeHelper
     public static void ApplyToolbarStyle(Panel toolbar)
     {
         toolbar.Padding = new Padding(12);
-        toolbar.BackColor = GreenThemeHelper.BarBackground;
+        // لون سطح الشريط ملك GreenThemeHelper.Walk وحده (لون خلفية الشاشة) — RULE-N171.
         toolbar.Height = 65;
         
         // Use a bottom border for the toolbar

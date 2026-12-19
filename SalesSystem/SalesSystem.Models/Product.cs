@@ -61,12 +61,6 @@ public class Product : ActivatableEntity
     /// </summary>
     public short? ExpiryAlertDays { get; private set; }
 
-    /// <summary>
-    /// أدنى سعر بيع مسموح به — لا يمكن بيع الصنف بأقل من هذا السعر.
-    /// decimal(18,2) not null default 0.
-    /// </summary>
-    public decimal MinSalePrice { get; private set; }
-
    // ─── Navigation Properties ────────────────────────────
 
     /// <summary>
@@ -202,7 +196,6 @@ public class Product : ActivatableEntity
         string? foreignName = null,
         string? locationInStore = null,
         short? expiryAlertDays = null,
-        decimal minSalePrice = 0,
         string? createdByUserName = null)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -211,8 +204,6 @@ public class Product : ActivatableEntity
             throw new DomainException("التصنيف مطلوب.");
         if (reorderLevel < 0)
             throw new DomainException("مستوى إعادة الطلب لا يمكن أن يكون سالباً.");
-        if (minSalePrice < 0)
-            throw new DomainException("أدنى سعر بيع لا يمكن أن يكون سالباً.");
 
         var product = new Product
         {
@@ -225,7 +216,6 @@ public class Product : ActivatableEntity
             ForeignName = foreignName?.Trim(),
             LocationInStore = locationInStore?.Trim(),
             ExpiryAlertDays = expiryAlertDays,
-            MinSalePrice = minSalePrice,
             IsActive = true
         };
         if (!string.IsNullOrWhiteSpace(createdByUserName)) product.SetCreatedBy(createdByUserName.Trim());
@@ -244,8 +234,7 @@ public class Product : ActivatableEntity
         string? imagePath = null,
         string? foreignName = null,
         string? locationInStore = null,
-        short? expiryAlertDays = null,
-        decimal minSalePrice = 0)
+        short? expiryAlertDays = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("اسم المنتج مطلوب.");
@@ -253,8 +242,6 @@ public class Product : ActivatableEntity
             throw new DomainException("التصنيف مطلوب.");
         if (reorderLevel < 0)
             throw new DomainException("مستوى إعادة الطلب لا يمكن أن يكون سالباً.");
-        if (minSalePrice < 0)
-            throw new DomainException("أدنى سعر بيع لا يمكن أن يكون سالباً.");
 
         Name = name;
         Description = description?.Trim();
@@ -265,7 +252,6 @@ public class Product : ActivatableEntity
         ForeignName = foreignName?.Trim();
         LocationInStore = locationInStore?.Trim();
         ExpiryAlertDays = expiryAlertDays;
-        MinSalePrice = minSalePrice;
 
         UpdateTimestamp();
     }

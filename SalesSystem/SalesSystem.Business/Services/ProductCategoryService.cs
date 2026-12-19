@@ -178,7 +178,9 @@ public class ProductCategoryService : IProductCategoryService
             category.Id,
             category.Name,
             category.Description,
-            category.IsActive
+            category.IsActive,
+            category.CreatedByUserName,
+            category.UpdatedByUserName
         );
     }
 }

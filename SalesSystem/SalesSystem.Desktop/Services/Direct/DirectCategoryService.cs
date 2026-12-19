@@ -117,5 +117,5 @@ public class DirectCategoryService : ICategoryDesktopService
     // ─── مابر ────────────────────────────────────────────────────────────────
 
     private static CategoryDto MapToDto(ProductCategoryDto p) =>
-        new(p.Id, p.Name, p.Description, p.IsActive);
+        new(p.Id, p.Name, p.Description, p.IsActive, p.CreatedByUserName, p.UpdatedByUserName);
 }

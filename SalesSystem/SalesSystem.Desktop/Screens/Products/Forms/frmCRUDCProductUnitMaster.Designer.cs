@@ -16,6 +16,9 @@ partial class frmCRUDCProductUnitMaster
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
+        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         cmsRows = new ContextMenuStrip(components);
         cmsEdit = new ToolStripMenuItem();
         cmsDelete = new ToolStripMenuItem();
@@ -50,7 +53,6 @@ partial class frmCRUDCProductUnitMaster
         dgvUnits = new DataGridView();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
-        btnToggleFilters = new Button();
         label2 = new Label();
         cbFilterBy = new ComboBox();
         lblSearch = new Label();
@@ -58,10 +60,12 @@ partial class frmCRUDCProductUnitMaster
         chkOnlyBaseUnit = new CheckBox();
         chkOnlyWithBarcode = new CheckBox();
         btnClearFilters = new Button();
+        btnToggleFilters = new Button();
         pnlSummary = new Panel();
         lblSummary = new Label();
         errorProvider = new ErrorProvider(components);
         toolTip = new ToolTip(components);
+        cmsRows.SuspendLayout();
         pnlFields.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numFactor).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numSalePrice).BeginInit();
@@ -77,12 +81,46 @@ partial class frmCRUDCProductUnitMaster
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
         SuspendLayout();
         // 
+        // cmsRows
+        // 
+        cmsRows.ImageScalingSize = new Size(24, 24);
+        cmsRows.Items.AddRange(new ToolStripItem[] { cmsEdit, cmsDelete, cmsSeparator, cmsRefresh });
+        cmsRows.Name = "cmsRows";
+        cmsRows.Size = new Size(198, 106);
+        cmsRows.Opening += cmsRows_Opening;
+        // 
+        // cmsEdit
+        // 
+        cmsEdit.Name = "cmsEdit";
+        cmsEdit.Size = new Size(197, 32);
+        cmsEdit.Text = "✏️ تعديل";
+        cmsEdit.Click += cmsEdit_Click;
+        // 
+        // cmsDelete
+        // 
+        cmsDelete.Name = "cmsDelete";
+        cmsDelete.Size = new Size(197, 32);
+        cmsDelete.Text = "🗑 حذف";
+        cmsDelete.Click += cmsDelete_Click;
+        // 
+        // cmsSeparator
+        // 
+        cmsSeparator.Name = "cmsSeparator";
+        cmsSeparator.Size = new Size(194, 6);
+        // 
+        // cmsRefresh
+        // 
+        cmsRefresh.Name = "cmsRefresh";
+        cmsRefresh.Size = new Size(197, 32);
+        cmsRefresh.Text = "🔄 تحديث (F5)";
+        cmsRefresh.Click += cmsRefresh_Click;
+        // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Top;
         lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(1200, 50);
@@ -92,7 +130,7 @@ partial class frmCRUDCProductUnitMaster
         // 
         // pnlFields
         // 
-        pnlFields.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFields.BackColor = Color.FromArgb(170, 220, 170);
         pnlFields.Controls.Add(lblProduct);
         pnlFields.Controls.Add(lblUnit);
         pnlFields.Controls.Add(lblUnitReq);
@@ -118,7 +156,7 @@ partial class frmCRUDCProductUnitMaster
         // lblProduct
         // 
         lblProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblProduct.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(86), Convert.ToInt32(160));
+        lblProduct.ForeColor = Color.FromArgb(30, 86, 160);
         lblProduct.Location = new Point(20, 6);
         lblProduct.Name = "lblProduct";
         lblProduct.Size = new Size(1160, 26);
@@ -140,7 +178,7 @@ partial class frmCRUDCProductUnitMaster
         // 
         lblUnitReq.AutoSize = true;
         lblUnitReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblUnitReq.ForeColor = System.Drawing.Color.Red;
+        lblUnitReq.ForeColor = Color.Red;
         lblUnitReq.Location = new Point(1024, 38);
         lblUnitReq.Name = "lblUnitReq";
         lblUnitReq.Size = new Size(23, 24);
@@ -149,7 +187,7 @@ partial class frmCRUDCProductUnitMaster
         // 
         // cmbUnit
         // 
-        cmbUnit.BackColor = System.Drawing.Color.White;
+        cmbUnit.BackColor = Color.White;
         cmbUnit.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbUnit.FlatStyle = FlatStyle.Flat;
         cmbUnit.Font = new Font("Tahoma", 10F);
@@ -170,10 +208,10 @@ partial class frmCRUDCProductUnitMaster
         // 
         // txtBarcode
         // 
+        txtBarcode.BackColor = Color.White;
         txtBarcode.Font = new Font("Tahoma", 10F);
         txtBarcode.Location = new Point(650, 65);
         txtBarcode.Name = "txtBarcode";
-        txtBarcode.BackColor = System.Drawing.Color.White;
         txtBarcode.Size = new Size(250, 32);
         txtBarcode.TabIndex = 1;
         // 
@@ -189,13 +227,13 @@ partial class frmCRUDCProductUnitMaster
         // 
         // numFactor
         // 
+        numFactor.BackColor = Color.White;
         numFactor.DecimalPlaces = 3;
         numFactor.Font = new Font("Tahoma", 10F);
         numFactor.Location = new Point(390, 65);
         numFactor.Maximum = new decimal(new int[] { 1000000, 0, 0, 0 });
         numFactor.Minimum = new decimal(new int[] { 1, 0, 0, 196608 });
         numFactor.Name = "numFactor";
-        numFactor.BackColor = System.Drawing.Color.White;
         numFactor.Size = new Size(250, 32);
         numFactor.TabIndex = 2;
         numFactor.Value = new decimal(new int[] { 1, 0, 0, 0 });
@@ -212,12 +250,12 @@ partial class frmCRUDCProductUnitMaster
         // 
         // numSalePrice
         // 
+        numSalePrice.BackColor = Color.White;
         numSalePrice.DecimalPlaces = 2;
         numSalePrice.Font = new Font("Tahoma", 10F);
         numSalePrice.Location = new Point(130, 65);
         numSalePrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
         numSalePrice.Name = "numSalePrice";
-        numSalePrice.BackColor = System.Drawing.Color.White;
         numSalePrice.Size = new Size(250, 32);
         numSalePrice.TabIndex = 3;
         numSalePrice.ThousandsSeparator = true;
@@ -234,12 +272,12 @@ partial class frmCRUDCProductUnitMaster
         // 
         // numWholesalePrice
         // 
+        numWholesalePrice.BackColor = Color.White;
         numWholesalePrice.DecimalPlaces = 2;
         numWholesalePrice.Font = new Font("Tahoma", 10F);
         numWholesalePrice.Location = new Point(910, 132);
         numWholesalePrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
         numWholesalePrice.Name = "numWholesalePrice";
-        numWholesalePrice.BackColor = System.Drawing.Color.White;
         numWholesalePrice.Size = new Size(250, 32);
         numWholesalePrice.TabIndex = 4;
         numWholesalePrice.ThousandsSeparator = true;
@@ -256,12 +294,12 @@ partial class frmCRUDCProductUnitMaster
         // 
         // numCostPrice
         // 
+        numCostPrice.BackColor = Color.White;
         numCostPrice.DecimalPlaces = 2;
         numCostPrice.Font = new Font("Tahoma", 10F);
         numCostPrice.Location = new Point(650, 132);
         numCostPrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
         numCostPrice.Name = "numCostPrice";
-        numCostPrice.BackColor = System.Drawing.Color.White;
         numCostPrice.Size = new Size(250, 32);
         numCostPrice.TabIndex = 5;
         numCostPrice.ThousandsSeparator = true;
@@ -278,19 +316,19 @@ partial class frmCRUDCProductUnitMaster
         // 
         // numMaxDiscount
         // 
+        numMaxDiscount.BackColor = Color.White;
         numMaxDiscount.DecimalPlaces = 2;
         numMaxDiscount.Font = new Font("Tahoma", 10F);
         numMaxDiscount.Location = new Point(390, 132);
         numMaxDiscount.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
         numMaxDiscount.Name = "numMaxDiscount";
-        numMaxDiscount.BackColor = System.Drawing.Color.White;
         numMaxDiscount.Size = new Size(250, 32);
         numMaxDiscount.TabIndex = 6;
         numMaxDiscount.ThousandsSeparator = true;
         // 
         // pnlButtons
         // 
-        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlButtons.BackColor = Color.FromArgb(170, 220, 170);
         pnlButtons.Controls.Add(btnNew);
         pnlButtons.Controls.Add(btnSave);
         pnlButtons.Controls.Add(btnEdit);
@@ -307,10 +345,10 @@ partial class frmCRUDCProductUnitMaster
         // 
         // btnNew
         // 
-        btnNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+        btnNew.BackColor = Color.FromArgb(13, 110, 253);
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnNew.ForeColor = System.Drawing.Color.White;
+        btnNew.ForeColor = Color.White;
         btnNew.Location = new Point(1057, 13);
         btnNew.Margin = new Padding(3, 3, 8, 3);
         btnNew.Name = "btnNew";
@@ -322,10 +360,10 @@ partial class frmCRUDCProductUnitMaster
         // 
         // btnSave
         // 
-        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnSave.ForeColor = System.Drawing.Color.White;
+        btnSave.ForeColor = Color.White;
         btnSave.Location = new Point(918, 13);
         btnSave.Margin = new Padding(3, 3, 8, 3);
         btnSave.Name = "btnSave";
@@ -337,10 +375,10 @@ partial class frmCRUDCProductUnitMaster
         // 
         // btnEdit
         // 
-        btnEdit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(193), Convert.ToInt32(7));
+        btnEdit.BackColor = Color.FromArgb(255, 193, 7);
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnEdit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
+        btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
         btnEdit.Location = new Point(787, 13);
         btnEdit.Margin = new Padding(3, 3, 8, 3);
         btnEdit.Name = "btnEdit";
@@ -352,10 +390,10 @@ partial class frmCRUDCProductUnitMaster
         // 
         // btnDelete
         // 
-        btnDelete.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
+        btnDelete.BackColor = Color.FromArgb(220, 53, 69);
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnDelete.ForeColor = System.Drawing.Color.White;
+        btnDelete.ForeColor = Color.White;
         btnDelete.Location = new Point(656, 13);
         btnDelete.Margin = new Padding(3, 3, 8, 3);
         btnDelete.Name = "btnDelete";
@@ -367,10 +405,10 @@ partial class frmCRUDCProductUnitMaster
         // 
         // btnRefresh
         // 
-        btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRefresh.ForeColor = System.Drawing.Color.White;
+        btnRefresh.ForeColor = Color.White;
         btnRefresh.Location = new Point(515, 13);
         btnRefresh.Margin = new Padding(3, 3, 8, 3);
         btnRefresh.Name = "btnRefresh";
@@ -382,10 +420,10 @@ partial class frmCRUDCProductUnitMaster
         // 
         // btnClose
         // 
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClose.ForeColor = System.Drawing.Color.White;
+        btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(384, 13);
         btnClose.Margin = new Padding(3, 3, 8, 3);
         btnClose.Name = "btnClose";
@@ -398,7 +436,7 @@ partial class frmCRUDCProductUnitMaster
         // 
         // pnlGrid
         // 
-        pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
         pnlGrid.Controls.Add(dgvUnits);
         pnlGrid.Dock = DockStyle.Fill;
         pnlGrid.Location = new Point(0, 402);
@@ -411,27 +449,36 @@ partial class frmCRUDCProductUnitMaster
         // 
         dgvUnits.AllowUserToAddRows = false;
         dgvUnits.AllowUserToDeleteRows = false;
-        dgvUnits.AlternatingRowsDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dgvUnits.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvUnits.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvUnits.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvUnits.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvUnits.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dgvUnits.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dgvUnits.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
-        dgvUnits.ColumnHeadersDefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dgvUnits.ColumnHeadersDefaultCellStyle.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+        dgvUnits.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-        dgvUnits.DefaultCellStyle.BackColor = System.Drawing.Color.White;
-        dgvUnits.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        dgvUnits.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        dgvUnits.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dgvUnits.ContextMenuStrip = cmsRows;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle3.BackColor = Color.White;
+        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+        dgvUnits.DefaultCellStyle = dataGridViewCellStyle3;
         dgvUnits.Dock = DockStyle.Fill;
         dgvUnits.EnableHeadersVisualStyles = false;
         dgvUnits.Font = new Font("Tahoma", 10F);
-        dgvUnits.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        dgvUnits.GridColor = Color.FromArgb(205, 225, 205);
         dgvUnits.Location = new Point(0, 10);
         dgvUnits.MultiSelect = false;
         dgvUnits.Name = "dgvUnits";
-        dgvUnits.ContextMenuStrip = cmsRows;
         dgvUnits.ReadOnly = true;
         dgvUnits.RowHeadersVisible = false;
         dgvUnits.RowHeadersWidth = 62;
@@ -443,7 +490,7 @@ partial class frmCRUDCProductUnitMaster
         // 
         // pnlFilters
         // 
-        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
@@ -454,7 +501,7 @@ partial class frmCRUDCProductUnitMaster
         // 
         // gbFilter
         // 
-        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbFilter.BackColor = Color.FromArgb(170, 220, 170);
         gbFilter.Controls.Add(label2);
         gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(lblSearch);
@@ -464,10 +511,10 @@ partial class frmCRUDCProductUnitMaster
         gbFilter.Controls.Add(btnClearFilters);
         gbFilter.Dock = DockStyle.Fill;
         gbFilter.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        gbFilter.Location = new Point(0, 0);
+        gbFilter.Location = new Point(140, 0);
         gbFilter.Name = "gbFilter";
         gbFilter.Padding = new Padding(8);
-        gbFilter.Size = new Size(1200, 112);
+        gbFilter.Size = new Size(1060, 112);
         gbFilter.TabIndex = 0;
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
@@ -475,53 +522,53 @@ partial class frmCRUDCProductUnitMaster
         // label2
         // 
         label2.AutoSize = true;
-        label2.Location = new Point(1096, 36);
+        label2.Location = new Point(856, 36);
         label2.Name = "label2";
-        label2.Size = new Size(64, 20);
+        label2.Size = new Size(86, 22);
         label2.TabIndex = 0;
         label2.Text = "تصفية بـ:";
         // 
         // cbFilterBy
         // 
+        cbFilterBy.BackColor = Color.White;
         cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
         cbFilterBy.FlatStyle = FlatStyle.Flat;
         cbFilterBy.Font = new Font("Tahoma", 9F);
         cbFilterBy.FormattingEnabled = true;
         cbFilterBy.Items.AddRange(new object[] { "الكل", "اسم الوحدة", "الباركود", "رقم الوحدة" });
-        cbFilterBy.Location = new Point(906, 32);
+        cbFilterBy.Location = new Point(666, 32);
         cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.BackColor = System.Drawing.Color.White;
-        cbFilterBy.Size = new Size(180, 28);
+        cbFilterBy.Size = new Size(180, 30);
         cbFilterBy.TabIndex = 1;
         cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
         // 
         // lblSearch
         // 
         lblSearch.AutoSize = true;
-        lblSearch.Location = new Point(826, 36);
+        lblSearch.Location = new Point(586, 36);
         lblSearch.Name = "lblSearch";
-        lblSearch.Size = new Size(48, 20);
+        lblSearch.Size = new Size(56, 22);
         lblSearch.TabIndex = 2;
         lblSearch.Text = "بحث:";
         // 
         // txtFilterValue
         // 
+        txtFilterValue.BackColor = Color.White;
         txtFilterValue.Font = new Font("Tahoma", 9F);
-        txtFilterValue.Location = new Point(556, 32);
+        txtFilterValue.Location = new Point(316, 32);
         txtFilterValue.Name = "txtFilterValue";
-        txtFilterValue.BackColor = System.Drawing.Color.White;
-        txtFilterValue.Size = new Size(260, 28);
+        txtFilterValue.Size = new Size(260, 29);
         txtFilterValue.TabIndex = 3;
         txtFilterValue.TextChanged += txtSearch_TextChanged;
-        txtFilterValue.KeyPress += txtSearch_KeyPress;
         txtFilterValue.KeyDown += txtFilterValue_KeyDown;
+        txtFilterValue.KeyPress += txtSearch_KeyPress;
         // 
         // chkOnlyBaseUnit
         // 
         chkOnlyBaseUnit.AutoSize = true;
-        chkOnlyBaseUnit.Location = new Point(990, 72);
+        chkOnlyBaseUnit.Location = new Point(750, 72);
         chkOnlyBaseUnit.Name = "chkOnlyBaseUnit";
-        chkOnlyBaseUnit.Size = new Size(170, 24);
+        chkOnlyBaseUnit.Size = new Size(221, 26);
         chkOnlyBaseUnit.TabIndex = 4;
         chkOnlyBaseUnit.Text = "الوحدة الأساسية فقط";
         chkOnlyBaseUnit.CheckedChanged += chkOnlyBaseUnit_CheckedChanged;
@@ -529,25 +576,23 @@ partial class frmCRUDCProductUnitMaster
         // chkOnlyWithBarcode
         // 
         chkOnlyWithBarcode.AutoSize = true;
-        chkOnlyWithBarcode.Location = new Point(806, 72);
+        chkOnlyWithBarcode.Location = new Point(566, 72);
         chkOnlyWithBarcode.Name = "chkOnlyWithBarcode";
-        chkOnlyWithBarcode.Size = new Size(150, 24);
+        chkOnlyWithBarcode.Size = new Size(154, 26);
         chkOnlyWithBarcode.TabIndex = 5;
         chkOnlyWithBarcode.Text = "لها باركود فقط";
         chkOnlyWithBarcode.CheckedChanged += chkOnlyWithBarcode_CheckedChanged;
         // 
         // btnClearFilters
         // 
-        // RULE-N148: زر «مسح التصفية» داخل gbFilter — يمسح أدوات التصفية فقط ولا يعيد تحميل البيانات.
-        // القيم حرفية مطابقة لِـ GreenThemeHelper.ActionNeutralBackground (RULE-N134).
-        btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnClearFilters.ForeColor = System.Drawing.Color.White;
-        btnClearFilters.Location = new Point(653, 68);
+        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.Location = new Point(413, 68);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Size = new Size(145, 32);
         btnClearFilters.TabIndex = 6;
@@ -558,18 +603,14 @@ partial class frmCRUDCProductUnitMaster
         // 
         // btnToggleFilters
         // 
-        // RULE-N145: زر «إخفاء/إظهار التصفية» مُعلَن في المصمّم بقيم حرفية مطابقة لِما يُطبَّق
-        // وقت التشغيل، والسلوك (النقرة · F9 · التلميح · الحالة المحفوظة) يُوصِّله
-        // FilterPanelHelper.Attach — لا يُنشأ الزر وقت التشغيل.
-        btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
         btnToggleFilters.Cursor = Cursors.Hand;
         btnToggleFilters.Dock = DockStyle.Left;
-        btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-        btnToggleFilters.FlatAppearance.BorderSize = 1;
-        btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
+        btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
         btnToggleFilters.FlatStyle = FlatStyle.Flat;
         btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
+        btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
         btnToggleFilters.Location = new Point(0, 0);
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(140, 112);
@@ -579,7 +620,7 @@ partial class frmCRUDCProductUnitMaster
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
         pnlSummary.Location = new Point(0, 748);
@@ -599,51 +640,17 @@ partial class frmCRUDCProductUnitMaster
         lblSummary.Text = "المعروض: 0 من 0 — أساسية: 0 · فرعية: 0";
         lblSummary.TextAlign = ContentAlignment.MiddleRight;
         // 
-        // cmsRows
-        //
-        // RULE-N23: قائمة سياق على الشبكة — كل عنصر يستدعي نفس زر الشاشة (بلا منطق مكرر).
-        cmsRows.Items.AddRange(new ToolStripItem[] { cmsEdit, cmsDelete, cmsSeparator, cmsRefresh });
-        cmsRows.Name = "cmsRows";
-        cmsRows.Size = new Size(240, 104);
-        cmsRows.Opening += cmsRows_Opening;
-        //
-        // cmsEdit
-        //
-        cmsEdit.Name = "cmsEdit";
-        cmsEdit.Size = new Size(239, 30);
-        cmsEdit.Text = "✏️ تعديل";
-        cmsEdit.Click += cmsEdit_Click;
-        //
-        // cmsDelete
-        //
-        cmsDelete.Name = "cmsDelete";
-        cmsDelete.Size = new Size(239, 30);
-        cmsDelete.Text = "🗑 حذف";
-        cmsDelete.Click += cmsDelete_Click;
-        //
-        // cmsSeparator
-        //
-        cmsSeparator.Name = "cmsSeparator";
-        cmsSeparator.Size = new Size(236, 6);
-        //
-        // cmsRefresh
-        //
-        cmsRefresh.Name = "cmsRefresh";
-        cmsRefresh.Size = new Size(239, 30);
-        cmsRefresh.Text = "🔄 تحديث (F5)";
-        cmsRefresh.Click += cmsRefresh_Click;
-        // 
         // errorProvider
         // 
         errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
         errorProvider.ContainerControl = this;
         errorProvider.RightToLeft = true;
         // 
-        // frmProductUnitMaster
+        // frmCRUDCProductUnitMaster
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         ClientSize = new Size(1200, 780);
         Controls.Add(pnlGrid);
         Controls.Add(pnlSummary);
@@ -653,13 +660,14 @@ partial class frmCRUDCProductUnitMaster
         Controls.Add(lblMode);
         Font = new Font("Tahoma", 10F);
         MinimumSize = new Size(900, 700);
-        Name = "frmProductUnitMaster";
+        Name = "frmCRUDCProductUnitMaster";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
         ShowIcon = false;
         StartPosition = FormStartPosition.CenterParent;
         Text = "وحدات الصنف";
         Load += frmProductUnitMaster_Load;
+        cmsRows.ResumeLayout(false);
         pnlFields.ResumeLayout(false);
         pnlFields.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)numFactor).EndInit();
@@ -674,7 +682,6 @@ partial class frmCRUDCProductUnitMaster
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
         pnlSummary.ResumeLayout(false);
-        cmsRows.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         ResumeLayout(false);
     }

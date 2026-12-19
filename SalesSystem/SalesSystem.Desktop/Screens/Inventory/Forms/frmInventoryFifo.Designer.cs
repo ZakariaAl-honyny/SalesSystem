@@ -65,34 +65,34 @@ partial class frmInventoryFifo
         // 
         dgvLayers.AllowUserToAddRows = false;
         dgvLayers.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
         dgvLayers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvLayers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvLayers.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvLayers.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvLayers.BorderStyle = BorderStyle.None;
         dgvLayers.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
         dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
         dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
         dgvLayers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvLayers.ColumnHeadersHeight = 46;
         dgvLayers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         dgvLayers.ContextMenuStrip = cmsLayers;
         dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
+        dataGridViewCellStyle3.BackColor = Color.White;
         dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
         dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
         dgvLayers.DefaultCellStyle = dataGridViewCellStyle3;
         dgvLayers.Dock = DockStyle.Fill;
         dgvLayers.EnableHeadersVisualStyles = false;
-        dgvLayers.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        dgvLayers.GridColor = Color.FromArgb(205, 225, 205);
         dgvLayers.Location = new Point(8, 33);
         dgvLayers.MultiSelect = false;
         dgvLayers.Name = "dgvLayers";
@@ -101,7 +101,7 @@ partial class frmInventoryFifo
         dgvLayers.RowHeadersWidth = 62;
         dgvLayers.RowTemplate.Height = 30;
         dgvLayers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvLayers.Size = new Size(935, 323);
+        dgvLayers.Size = new Size(1157, 323);
         dgvLayers.TabIndex = 0;
         tooltip.SetToolTip(dgvLayers, "الطبقة الأولى هي التالية للصرف");
         dgvLayers.CellFormatting += dgvLayers_CellFormatting;
@@ -132,18 +132,18 @@ partial class frmInventoryFifo
         // 
         // btnClose
         // 
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.Dock = DockStyle.Fill;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClose.ForeColor = System.Drawing.Color.White;
+        btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(0, 0);
         btnClose.Margin = new Padding(12, 0, 0, 0);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(175, 38);
+        btnClose.Size = new Size(219, 38);
         btnClose.TabIndex = 4;
         btnClose.Text = "إغلاق";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -152,57 +152,57 @@ partial class frmInventoryFifo
         // 
         // pnlTitle
         // 
-        pnlTitle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlTitle.BackColor = Color.FromArgb(170, 220, 170);
         pnlTitle.Controls.Add(lblMode);
         pnlTitle.Dock = DockStyle.Top;
         pnlTitle.Location = new Point(0, 0);
         pnlTitle.Name = "pnlTitle";
-        pnlTitle.Size = new Size(951, 52);
+        pnlTitle.Size = new Size(1173, 52);
         pnlTitle.TabIndex = 0;
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Fill;
         lblMode.Font = new Font("Tahoma", 16F, FontStyle.Bold);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
-        lblMode.Size = new Size(951, 52);
+        lblMode.Size = new Size(1173, 52);
         lblMode.TabIndex = 0;
         lblMode.Text = "طبقات الصرف FIFO / FEFO";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // pnlInfo
         // 
-        pnlInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlInfo.BackColor = Color.FromArgb(170, 220, 170);
         pnlInfo.Controls.Add(gbInfo);
         pnlInfo.Dock = DockStyle.Top;
         pnlInfo.Location = new Point(0, 52);
         pnlInfo.Name = "pnlInfo";
         pnlInfo.Padding = new Padding(8);
-        pnlInfo.Size = new Size(951, 84);
+        pnlInfo.Size = new Size(1173, 84);
         pnlInfo.TabIndex = 1;
         // 
         // gbInfo
         // 
-        gbInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbInfo.BackColor = Color.FromArgb(170, 220, 170);
         gbInfo.Controls.Add(tlpInfo);
         gbInfo.Dock = DockStyle.Fill;
         gbInfo.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbInfo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbInfo.ForeColor = Color.FromArgb(33, 37, 41);
         gbInfo.Location = new Point(8, 8);
         gbInfo.Name = "gbInfo";
         gbInfo.Padding = new Padding(6);
         gbInfo.RightToLeft = RightToLeft.Yes;
-        gbInfo.Size = new Size(935, 68);
+        gbInfo.Size = new Size(1157, 68);
         gbInfo.TabIndex = 0;
         gbInfo.TabStop = false;
         gbInfo.Text = "بيانات الصنف";
         // 
         // tlpInfo
         // 
-        tlpInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        tlpInfo.BackColor = Color.FromArgb(170, 220, 170);
         tlpInfo.ColumnCount = 3;
         tlpInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35F));
         tlpInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35F));
@@ -215,18 +215,18 @@ partial class frmInventoryFifo
         tlpInfo.Name = "tlpInfo";
         tlpInfo.RowCount = 1;
         tlpInfo.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpInfo.Size = new Size(923, 31);
+        tlpInfo.Size = new Size(1145, 31);
         tlpInfo.TabIndex = 0;
         // 
         // lblProduct
         // 
         lblProduct.Dock = DockStyle.Fill;
         lblProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblProduct.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        lblProduct.Location = new Point(612, 0);
+        lblProduct.ForeColor = Color.FromArgb(33, 37, 41);
+        lblProduct.Location = new Point(757, 0);
         lblProduct.Margin = new Padding(3, 0, 12, 0);
         lblProduct.Name = "lblProduct";
-        lblProduct.Size = new Size(308, 31);
+        lblProduct.Size = new Size(385, 31);
         lblProduct.TabIndex = 0;
         lblProduct.Text = "الصنف: زيت نباتي 1 لتر";
         lblProduct.TextAlign = ContentAlignment.MiddleLeft;
@@ -235,56 +235,56 @@ partial class frmInventoryFifo
         // 
         lblWarehouse.Dock = DockStyle.Fill;
         lblWarehouse.Font = new Font("Tahoma", 10F);
-        lblWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        lblWarehouse.Location = new Point(289, 0);
+        lblWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
+        lblWarehouse.Location = new Point(357, 0);
         lblWarehouse.Margin = new Padding(3, 0, 12, 0);
         lblWarehouse.Name = "lblWarehouse";
-        lblWarehouse.Size = new Size(308, 31);
+        lblWarehouse.Size = new Size(385, 31);
         lblWarehouse.TabIndex = 1;
         lblWarehouse.Text = "المستودع: المستودع الرئيسي";
         lblWarehouse.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // lblMethodBadge
         // 
-        lblMethodBadge.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMethodBadge.BackColor = Color.FromArgb(14, 165, 103);
         lblMethodBadge.Dock = DockStyle.Fill;
         lblMethodBadge.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblMethodBadge.ForeColor = System.Drawing.Color.White;
+        lblMethodBadge.ForeColor = Color.White;
         lblMethodBadge.Location = new Point(0, 4);
         lblMethodBadge.Margin = new Padding(12, 4, 0, 4);
         lblMethodBadge.Name = "lblMethodBadge";
         lblMethodBadge.Padding = new Padding(8, 2, 8, 2);
-        lblMethodBadge.Size = new Size(265, 23);
+        lblMethodBadge.Size = new Size(333, 23);
         lblMethodBadge.TabIndex = 2;
         lblMethodBadge.Text = "FIFO / FEFO";
         lblMethodBadge.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // gbGrid
         // 
-        gbGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbGrid.BackColor = Color.FromArgb(170, 220, 170);
         gbGrid.Controls.Add(dgvLayers);
         gbGrid.Controls.Add(lblEmptyState);
         gbGrid.Dock = DockStyle.Fill;
         gbGrid.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbGrid.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbGrid.ForeColor = Color.FromArgb(33, 37, 41);
         gbGrid.Location = new Point(0, 136);
         gbGrid.Name = "gbGrid";
         gbGrid.Padding = new Padding(8);
         gbGrid.RightToLeft = RightToLeft.Yes;
-        gbGrid.Size = new Size(951, 364);
+        gbGrid.Size = new Size(1173, 364);
         gbGrid.TabIndex = 2;
         gbGrid.TabStop = false;
         gbGrid.Text = "طبقات المخزون مرتبة بأولوية الصرف";
         // 
         // lblEmptyState
         // 
-        lblEmptyState.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        lblEmptyState.BackColor = Color.FromArgb(220, 240, 220);
         lblEmptyState.Dock = DockStyle.Fill;
         lblEmptyState.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblEmptyState.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblEmptyState.ForeColor = Color.FromArgb(14, 82, 52);
         lblEmptyState.Location = new Point(8, 33);
         lblEmptyState.Name = "lblEmptyState";
-        lblEmptyState.Size = new Size(935, 323);
+        lblEmptyState.Size = new Size(1157, 323);
         lblEmptyState.TabIndex = 1;
         lblEmptyState.Text = "لا توجد بيانات";
         lblEmptyState.TextAlign = ContentAlignment.MiddleCenter;
@@ -292,34 +292,34 @@ partial class frmInventoryFifo
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
         pnlFooter.Controls.Add(gbTotals);
         pnlFooter.Dock = DockStyle.Bottom;
         pnlFooter.Location = new Point(0, 500);
         pnlFooter.Name = "pnlFooter";
         pnlFooter.Padding = new Padding(8);
-        pnlFooter.Size = new Size(951, 120);
+        pnlFooter.Size = new Size(1173, 120);
         pnlFooter.TabIndex = 3;
         // 
         // gbTotals
         // 
-        gbTotals.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbTotals.BackColor = Color.FromArgb(170, 220, 170);
         gbTotals.Controls.Add(tlpFooter);
         gbTotals.Dock = DockStyle.Fill;
         gbTotals.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbTotals.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbTotals.ForeColor = Color.FromArgb(33, 37, 41);
         gbTotals.Location = new Point(8, 8);
         gbTotals.Name = "gbTotals";
         gbTotals.Padding = new Padding(6);
         gbTotals.RightToLeft = RightToLeft.Yes;
-        gbTotals.Size = new Size(935, 104);
+        gbTotals.Size = new Size(1157, 104);
         gbTotals.TabIndex = 0;
         gbTotals.TabStop = false;
         gbTotals.Text = "الإجماليات";
         // 
         // tlpFooter
         // 
-        tlpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        tlpFooter.BackColor = Color.FromArgb(170, 220, 170);
         tlpFooter.ColumnCount = 5;
         tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
         tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 15F));
@@ -338,18 +338,18 @@ partial class frmInventoryFifo
         tlpFooter.RowCount = 2;
         tlpFooter.RowStyles.Add(new RowStyle(SizeType.Percent, 58F));
         tlpFooter.RowStyles.Add(new RowStyle(SizeType.Percent, 42F));
-        tlpFooter.Size = new Size(923, 67);
+        tlpFooter.Size = new Size(1145, 67);
         tlpFooter.TabIndex = 0;
         // 
         // lblTotalQtyCaption
         // 
         lblTotalQtyCaption.Dock = DockStyle.Fill;
         lblTotalQtyCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblTotalQtyCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        lblTotalQtyCaption.Location = new Point(701, 0);
+        lblTotalQtyCaption.ForeColor = Color.FromArgb(14, 82, 52);
+        lblTotalQtyCaption.Location = new Point(867, 0);
         lblTotalQtyCaption.Margin = new Padding(3, 0, 8, 0);
         lblTotalQtyCaption.Name = "lblTotalQtyCaption";
-        lblTotalQtyCaption.Size = new Size(219, 38);
+        lblTotalQtyCaption.Size = new Size(275, 38);
         lblTotalQtyCaption.TabIndex = 0;
         lblTotalQtyCaption.Text = "إجمالي الكمية المتبقية:";
         lblTotalQtyCaption.TextAlign = ContentAlignment.MiddleLeft;
@@ -358,11 +358,11 @@ partial class frmInventoryFifo
         // 
         lblTotalQtyValue.Dock = DockStyle.Fill;
         lblTotalQtyValue.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblTotalQtyValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        lblTotalQtyValue.Location = new Point(567, 0);
+        lblTotalQtyValue.ForeColor = Color.FromArgb(33, 37, 41);
+        lblTotalQtyValue.Location = new Point(700, 0);
         lblTotalQtyValue.Margin = new Padding(3, 0, 12, 0);
         lblTotalQtyValue.Name = "lblTotalQtyValue";
-        lblTotalQtyValue.Size = new Size(123, 38);
+        lblTotalQtyValue.Size = new Size(156, 38);
         lblTotalQtyValue.TabIndex = 1;
         lblTotalQtyValue.Text = "0.000";
         lblTotalQtyValue.TextAlign = ContentAlignment.MiddleLeft;
@@ -371,11 +371,11 @@ partial class frmInventoryFifo
         // 
         lblTotalCostCaption.Dock = DockStyle.Fill;
         lblTotalCostCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblTotalCostCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        lblTotalCostCaption.Location = new Point(333, 0);
+        lblTotalCostCaption.ForeColor = Color.FromArgb(14, 82, 52);
+        lblTotalCostCaption.Location = new Point(410, 0);
         lblTotalCostCaption.Margin = new Padding(3, 0, 8, 0);
         lblTotalCostCaption.Name = "lblTotalCostCaption";
-        lblTotalCostCaption.Size = new Size(219, 38);
+        lblTotalCostCaption.Size = new Size(275, 38);
         lblTotalCostCaption.TabIndex = 2;
         lblTotalCostCaption.Text = "إجمالي التكلفة:";
         lblTotalCostCaption.TextAlign = ContentAlignment.MiddleLeft;
@@ -384,25 +384,25 @@ partial class frmInventoryFifo
         // 
         lblTotalCostValue.Dock = DockStyle.Fill;
         lblTotalCostValue.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblTotalCostValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        lblTotalCostValue.Location = new Point(199, 0);
+        lblTotalCostValue.ForeColor = Color.FromArgb(33, 37, 41);
+        lblTotalCostValue.Location = new Point(243, 0);
         lblTotalCostValue.Margin = new Padding(3, 0, 12, 0);
         lblTotalCostValue.Name = "lblTotalCostValue";
-        lblTotalCostValue.Size = new Size(123, 38);
+        lblTotalCostValue.Size = new Size(156, 38);
         lblTotalCostValue.TabIndex = 3;
         lblTotalCostValue.Text = "0.00";
         lblTotalCostValue.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // lblNote
         // 
+        lblNote.BackColor = Color.FromArgb(170, 220, 170);
         tlpFooter.SetColumnSpan(lblNote, 5);
-        lblNote.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
         lblNote.Dock = DockStyle.Fill;
         lblNote.Font = new Font("Tahoma", 9F, FontStyle.Italic);
-        lblNote.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblNote.ForeColor = Color.FromArgb(14, 82, 52);
         lblNote.Location = new Point(3, 38);
         lblNote.Name = "lblNote";
-        lblNote.Size = new Size(917, 29);
+        lblNote.Size = new Size(1139, 29);
         lblNote.TabIndex = 5;
         lblNote.Text = "ملاحظة: يُصرف الأقدم أولاً (أو الأقرب صلاحية عند تفعيل FEFO) — التشغيلة التالية للصرف: B-2026-001";
         lblNote.TextAlign = ContentAlignment.MiddleLeft;
@@ -410,16 +410,15 @@ partial class frmInventoryFifo
         // frmInventoryFifo
         // 
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
-        ClientSize = new Size(951, 620);
+        ClientSize = new Size(1173, 620);
         Controls.Add(gbGrid);
         Controls.Add(pnlFooter);
         Controls.Add(pnlInfo);
         Controls.Add(pnlTitle);
         Font = new Font("Tahoma", 12F);
         FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
         MinimizeBox = false;
         Name = "frmInventoryFifo";
         RightToLeft = RightToLeft.Yes;

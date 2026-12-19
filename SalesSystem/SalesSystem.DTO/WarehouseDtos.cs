@@ -6,7 +6,9 @@ public record WarehouseDto(
     string? Phone,
     string? Address,
     string? Notes,
-    bool IsActive)
+    bool IsActive,
+    string? CreatedByUserName = null,
+    string? UpdatedByUserName = null)
 {
     // Backward-compatible properties
     public bool IsDefault => false;

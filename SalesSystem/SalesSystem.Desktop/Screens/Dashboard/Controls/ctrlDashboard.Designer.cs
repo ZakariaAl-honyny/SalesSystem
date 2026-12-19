@@ -83,7 +83,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // gbCommands
             // 
-            gbCommands.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbCommands.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             gbCommands.Controls.Add(lblPeriod);
             gbCommands.Controls.Add(btnRefresh);
             gbCommands.Controls.Add(lblWelcome);
@@ -140,7 +140,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // gbIndicators
             // 
-            gbIndicators.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbIndicators.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             gbIndicators.Controls.Add(flowCards);
             gbIndicators.Dock = DockStyle.Top;
             gbIndicators.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -155,7 +155,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // flowCards
             // 
             flowCards.AutoScroll = true;
-            flowCards.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            flowCards.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             flowCards.Controls.Add(cardSales);
             flowCards.Controls.Add(cardPurchases);
             flowCards.Controls.Add(cardCustomers);
@@ -173,7 +173,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // cardSales
             // 
-            cardSales.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            cardSales.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             cardSales.Controls.Add(lblSalesSub);
             cardSales.Controls.Add(cardSalesValue);
             cardSales.Controls.Add(cardSalesTitle);
@@ -229,7 +229,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // cardPurchases
             // 
-            cardPurchases.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            cardPurchases.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             cardPurchases.Controls.Add(lblPurchasesSub);
             cardPurchases.Controls.Add(cardPurchasesValue);
             cardPurchases.Controls.Add(cardPurchasesTitle);
@@ -285,7 +285,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // cardCustomers
             // 
-            cardCustomers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            cardCustomers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             cardCustomers.Controls.Add(lblCustomersSub);
             cardCustomers.Controls.Add(cardCustomersValue);
             cardCustomers.Controls.Add(cardCustomersTitle);
@@ -341,7 +341,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // cardLowStock
             // 
-            cardLowStock.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            cardLowStock.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             cardLowStock.Controls.Add(lblStockSub);
             cardLowStock.Controls.Add(cardLowStockValue);
             cardLowStock.Controls.Add(cardLowStockTitle);
@@ -397,7 +397,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // cardReceivables
             // 
-            cardReceivables.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            cardReceivables.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             cardReceivables.Controls.Add(cardReceivablesSub);
             cardReceivables.Controls.Add(cardReceivablesValue);
             cardReceivables.Controls.Add(cardReceivablesTitle);
@@ -453,7 +453,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // cardPayables
             // 
-            cardPayables.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+            cardPayables.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             cardPayables.Controls.Add(cardPayablesSub);
             cardPayables.Controls.Add(cardPayablesValue);
             cardPayables.Controls.Add(cardPayablesTitle);
@@ -509,7 +509,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             // 
             // gbDetails
             // 
-            gbDetails.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+            gbDetails.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             gbDetails.Controls.Add(lblDetails);
             gbDetails.Controls.Add(lblDataStatus);
             gbDetails.Dock = DockStyle.Fill;

@@ -187,7 +187,9 @@ public class WarehouseService : IWarehouseService
             w.Phone,
             w.Address,
             w.Notes,
-            w.IsActive
+            w.IsActive,
+            w.CreatedByUserName,
+            w.UpdatedByUserName
         );
     }
 
