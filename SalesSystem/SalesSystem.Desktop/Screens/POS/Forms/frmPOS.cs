@@ -44,13 +44,17 @@ public partial class frmPOS : Form
     private readonly Dictionary<int, List<ProductUnitDto>> _unitsCache = new();
 
     private CartLine? _editingLine;      // السطر المحمّل في محرر pnlLine
+    private bool _inlineGridEditingEnabled = true;   // السماح بالتحرير المباشر داخل dgvCart (مثل شاشة المبيعات)
+    private CartLine? _gridEditLine;     // السطر الجاري تحرير خليته (snapshot)
+    private decimal _gridEditQuantity;
+    private decimal _gridEditUnitPrice;
+    private decimal _gridEditDiscount;
     private string? _lastAddedInfo;      // آخر صنف أُضيف (يظهر في lblInvoiceInfo)
     private bool _autoPaid = true;       // هل المدفوع مُزامَن تلقائياً مع الصافي (بيع نقدي)؟
     private bool _isBusy;                // حارس ضد الحفظ المزدوج
     private int _updateDepth;            // حارس إعادة الدخول (re-entrancy)
     private int? _pendingInvoiceId;      // فاتورة أُنشئت ولم تُرحَّل بعد
     private bool _draftChangedSinceSave; // تغيّرت بيانات الفاتورة بعد حفظ المسودة ⇒ لا تُرحَّل بلا تأكيد
-
     private bool IsUpdating => _updateDepth > 0;
 
     public frmPOS(IServiceProvider serviceProvider)
@@ -64,7 +68,7 @@ public partial class frmPOS : Form
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, ThemePalette.DefaultFor(ThemePalette.SelectionRowColor));   // RULE-N46 + RULE-N54b
         KeyboardHelper.WireArrowNavigation(this);                                     // RULE-N45
-        KeyboardHelper.WireButtonDisabledVisual(btnNew, btnSave, btnRemoveLine, btnApplyLine); // RULE-N43
+        KeyboardHelper.WireButtonDisabledVisual(btnNew, btnSave, btnRemoveLine, btnApplyLine, btnToggleGridEdit); // RULE-N43
         KeyboardHelper.WireGlobalShortcuts(this,                                      // RULE-N47
             (Keys.F2, () => btnNew.PerformClick()),
             (Keys.F4, () => btnSave.PerformClick()),
@@ -96,6 +100,7 @@ public partial class frmPOS : Form
 
         SyncAcceptButton();                       // RULE-N153 — حالة AcceptButton تُزامَن مع التركيز
         SetupGrid();
+        ApplyGridEditState();                     // حالة السماح بالتحرير داخل الشبكة عند بداية التشغيل
     }
 
     /// <summary>
@@ -175,7 +180,7 @@ public partial class frmPOS : Form
         ThemeHelper.ApplyButtonStyle(btnRefreshCatalog, ThemeHelper.ButtonType.Secondary);
 
         // أزرار نقطة البيع أكبر من القياسي — تُضبط بعد ApplyButtonStyle (يفرض AutoSize/ارتفاع 35)
-        foreach (var button in new[] { btnSave, btnNew, btnClose, btnApplyLine, btnRemoveLine, btnRefreshCatalog })
+        foreach (var button in new[] { btnSave, btnNew, btnClose, btnApplyLine, btnRemoveLine, btnRefreshCatalog, btnToggleGridEdit })
         {
             button.AutoSize = false;
             button.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -187,6 +192,7 @@ public partial class frmPOS : Form
         btnApplyLine.Size = new Size(100, 40);
         btnRemoveLine.Size = new Size(128, 40);
         btnRefreshCatalog.Size = new Size(142, 40);
+        btnToggleGridEdit.Size = new Size(190, 40);
         btnSave.Font = new Font("Tahoma", 12F, FontStyle.Bold);
 
         // RULE-N47 — كل زر يحمل اختصاره في ToolTip
@@ -196,9 +202,10 @@ public partial class frmPOS : Form
         toolTip.SetToolTip(btnRemoveLine, "حذف السطر المحدد [Delete]");
         toolTip.SetToolTip(btnApplyLine, "تطبيق الكمية/السعر/الخصم على السطر المحدد");
         toolTip.SetToolTip(btnRefreshCatalog, "إعادة تحميل قائمة الأصناف [F5]");
+        toolTip.SetToolTip(btnToggleGridEdit, "إيقاف/السماح بتحرير خلايا السلة (الكمية · السعر · الخصم)");
         toolTip.SetToolTip(txtBarcode, "امسح الباركود ثم اضغط Enter لإضافة الصنف");
         toolTip.SetToolTip(numQty, "كمية السطر المحدد (3 خانات عشرية)");
-        toolTip.SetToolTip(numUnitPrice, "سعر بيع الوحدة للسطر المحدد");
+        toolTip.SetToolTip(cbUnitPrice, "سعر الوحدة — الأعلى سعر التجزئة والأصغر سعر الجملة (اختر أو اكتب)");
         toolTip.SetToolTip(numLineDiscount, "خصم السطر المحدد (مبلغ)");
 
         // الألوان من الـ Helper فقط، وقيمها مطابقة حرفياً لما أُعلن في المصمّم
@@ -242,8 +249,11 @@ public partial class frmPOS : Form
         cbCategory.SelectedIndexChanged += cbCategory_SelectedIndexChanged;
         btnRefreshCatalog.Click += btnRefreshCatalog_Click;
 
+        // سعر الوحدة (كومبو قابل للكتابة): أسهم Up/Down تبدّل الاختيار دورة بلا فتح القائمة
+        cbUnitPrice.KeyDown += cbUnitPrice_KeyDown;
+
         dgvCart.SelectionChanged += dgvCart_SelectionChanged;
-        dgvCart.CellBeginEdit += (s, e) => SyncAcceptButton();     // RULE-N153 — لا زر أساسي أثناء تحرير خلية
+        dgvCart.CellBeginEdit += dgvCart_CellBeginEdit;            // RULE-N153 + حراسة التحرير المباشر (snapshot)
         dgvCart.CellEndEdit += dgvCart_CellEndEdit;
         dgvCart.CellValueChanged += dgvCart_CellValueChanged;
         dgvCart.DataError += dgvCart_DataError;
@@ -252,6 +262,7 @@ public partial class frmPOS : Form
 
         btnApplyLine.Click += btnApplyLine_Click;
         btnRemoveLine.Click += btnRemoveLine_Click;
+        btnToggleGridEdit.Click += btnToggleGridEdit_Click;
         btnNew.Click += btnNew_Click;
         btnSave.Click += btnSave_Click;
         btnClose.Click += btnClose_Click;
@@ -268,7 +279,7 @@ public partial class frmPOS : Form
         LiveTafqeetHelper.Attach(
             toolTip,
             (numQty, "الكمية", LiveTafqeetHelper.ReadMode.Quantity),
-            (numUnitPrice, "سعر الوحدة", LiveTafqeetHelper.ReadMode.Money),
+            (cbUnitPrice, "سعر الوحدة", LiveTafqeetHelper.ReadMode.Money),
             (numLineDiscount, "خصم السطر", LiveTafqeetHelper.ReadMode.Money),
             (numInvoiceDiscount, "خصم الفاتورة", LiveTafqeetHelper.ReadMode.Money),
             (numPaid, "المدفوع", LiveTafqeetHelper.ReadMode.Money));
@@ -817,6 +828,7 @@ public partial class frmPOS : Form
         {
             _cart.Clear();
             _editingLine = null;
+            _gridEditLine = null;
             _lastAddedInfo = null;
             _draftChangedSinceSave = false;
             lblSelectedProduct.Text = "لم يُحدد سطر";
@@ -824,8 +836,9 @@ public partial class frmPOS : Form
             _autoPaid = true;
             numPaid.Value = 0m;
             numQty.Value = 1m;
-            numUnitPrice.Value = 0m;
             numLineDiscount.Value = 0m;
+            FillUnitPriceChoices(null);
+            cbUnitPrice.Text = "0.00";
             // بيع جديد يعود إلى الإعدادات الافتراضية: نقدي + «عميل نقدي» (لا يورّث آجل/عميل من بيع سابق)
             rbtnCash.Checked = true;
             if (cbCustomer.Items.Count > 0) cbCustomer.SelectedIndex = 0;
@@ -872,15 +885,29 @@ public partial class frmPOS : Form
             {
                 lblSelectedProduct.Text = "لم يُحدد سطر";
                 numQty.Value = 1m;
-                numUnitPrice.Value = 0m;
                 numLineDiscount.Value = 0m;
+                FillUnitPriceChoices(null);
+                cbUnitPrice.Text = "0.00";
             }
             else
             {
                 lblSelectedProduct.Text = line.DisplayName;
                 numQty.Value = Clamp(line.Quantity, numQty);
-                numUnitPrice.Value = Clamp(line.UnitPrice, numUnitPrice);
                 numLineDiscount.Value = Clamp(line.Discount, numLineDiscount);
+
+                // قيم سعر الوحدة من وحدة السطر (التجزئة أولاً ثم الجملة الصغرى إن وُجدت) —
+                // بدون تغيير سعر السطر: يُعرض سعره المحفوظ ويُحدَّد فهرسه إن طابق قيمة
+                var unit = FindLineUnit(line);
+                if (unit is not null)
+                {
+                    FillUnitPriceChoices(unit, savedPrice: line.UnitPrice);
+                }
+                else
+                {
+                    // الوحدة غير محمّلة في الكاش: قائمة فارغة + نص السعر الحالي بلا تغيير
+                    FillUnitPriceChoices(null);
+                    cbUnitPrice.Text = PriceOptionHelper.FormatPrice(line.UnitPrice);
+                }
             }
         }
         finally
@@ -890,6 +917,74 @@ public partial class frmPOS : Form
 
         UpdateModeHeader();
         UpdateButtonState();
+    }
+
+    /// <summary>يبحث وحدة سطر السلة في الكاش المحمّل (بلا استدعاء خدمة — لا يكسر التحميل).</summary>
+    private ProductUnitDto? FindLineUnit(CartLine line)
+    {
+        if (!_unitsCache.TryGetValue(line.ProductId, out var units)) return null;
+        return units.FirstOrDefault(u => u.Id == line.ProductUnitId);
+    }
+
+    /// <summary>
+    /// يبني قيم سعر الوحدة من البيت الواحد <see cref="PriceOptionHelper"/> (<c>BuildPriceValues</c>:
+    /// التجزئة أولاً، ثم الجملة فقط إن كانت أكبر من صفر وأصغر تماماً من التجزئة) ويعرضها أرقاماً في
+    /// <see cref="cbUnitPrice"/> — للعرض والاختيار فقط؛ لا يغيّر سعر السطر المحفوظ.
+    /// <paramref name="savedPrice"/> يكتب السعر المحفوظ نصاً، ويحدّد فهرسه إن طابق أحد الأرقام وإلا
+    /// <c>SelectedIndex = -1</c>. وبلا <paramref name="savedPrice"/> يُختار الأول (التجزئة) إن وُجدت قيم.
+    /// </summary>
+    private void FillUnitPriceChoices(ProductUnitDto? unit, decimal? savedPrice = null)
+    {
+        var prices = PriceOptionHelper.BuildPriceValues(unit);
+
+        cbUnitPrice.BeginUpdate();
+        try
+        {
+            cbUnitPrice.Items.Clear();
+            foreach (var price in prices)
+                cbUnitPrice.Items.Add(PriceOptionHelper.FormatPrice(price));
+
+            if (savedPrice is decimal saved)
+            {
+                // لا يُغيَّر السعر المحفوظ: يُحدَّد الفهرس المطابق إن وُجد، ثم يُكتب النص كما هو
+                var savedText = PriceOptionHelper.FormatPrice(saved);
+                cbUnitPrice.SelectedIndex = cbUnitPrice.Items.IndexOf(savedText);
+                cbUnitPrice.Text = savedText;
+            }
+            else if (cbUnitPrice.Items.Count > 0)
+            {
+                cbUnitPrice.SelectedIndex = 0;      // التجزئة أولاً
+            }
+            else
+            {
+                cbUnitPrice.SelectedIndex = -1;
+            }
+        }
+        finally
+        {
+            cbUnitPrice.EndUpdate();
+        }
+    }
+
+    /// <summary>
+    /// أسهم Up/Down في <see cref="cbUnitPrice"/> تبدّل الاختيار دورة بلا فتح القائمة (لعرض التجزئة/الجملة
+    /// والكتابة اليدوية تبقى فعّالة)؛ وعند <c>DroppedDown</c> تبقى الأسهم لقائمة الاختيار المنسدلة.
+    /// لا معالج تغيير فهرس هنا: النص (.Text) يتحدث تلقائياً والقراءة منه عند «تطبيق».
+    /// </summary>
+    private void cbUnitPrice_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode is not (Keys.Up or Keys.Down)) return;
+        if (cbUnitPrice.DroppedDown || cbUnitPrice.Items.Count == 0) return;
+
+        var count = cbUnitPrice.Items.Count;
+        var current = cbUnitPrice.SelectedIndex;
+
+        cbUnitPrice.SelectedIndex = e.KeyCode == Keys.Down
+            ? (current < 0 || current >= count - 1 ? 0 : current + 1)
+            : (current <= 0 ? count - 1 : current - 1);
+
+        e.Handled = true;
+        e.SuppressKeyPress = true;
     }
 
     private void UpdateModeHeader()
@@ -906,11 +1001,54 @@ public partial class frmPOS : Form
         btnRemoveLine.Enabled = hasLine;
         btnApplyLine.Enabled = hasLine;
         numQty.Enabled = hasLine;
-        numUnitPrice.Enabled = hasLine;
+        cbUnitPrice.Enabled = hasLine;
         numLineDiscount.Enabled = hasLine;
+
+        // حالة السماح بالتحرير داخل الشبكة تتزامن مع _isBusy (وتعطيل الزر أثناء الحفظ)
+        ApplyGridEditState();
 
         // RULE-N147/N153 — AcceptButton يتبع الوضع الحالي: سلة فارغة أو تركيز داخل الشبكة ⇒ لا زر أساسي
         SyncAcceptButton();
+    }
+
+    /// <summary>
+    /// حالة «السماح بالتعديل داخل الشبكة» — نمط شاشة المبيعات: <c>dgvCart.ReadOnly</c> يُضبط هنا فقط
+    /// (لا في أي مكان آخر)، ونص زر التبديل وتمكينه يتبعان الحالة و<i>_isBusy</i>. عند المنع يبقى
+    /// اختيار السطر والنقر عليه يعملان لأن ReadOnly يمنع تحرير الخلايا فقط.
+    /// </summary>
+    private void ApplyGridEditState()
+    {
+        dgvCart.ReadOnly = !_inlineGridEditingEnabled;
+        btnToggleGridEdit.Text = _inlineGridEditingEnabled
+            ? "🔒 إيقاف التعديل داخل الشبكة"
+            : "✏ السماح بالتعديل داخل الشبكة";
+        btnToggleGridEdit.Enabled = !_isBusy;
+    }
+
+    /// <summary>
+    /// تبديل السماح/المنع للتحرير المباشر داخل شبكة السلة — مثل <c>btnToggleGridEdit</c> في شاشة المبيعات:
+    /// يُنهي أي تحرير جارٍ ثم يقلب الحالة ويعيد التركيز للشبكة دون تغيير شيء في السلة.
+    /// </summary>
+    private void btnToggleGridEdit_Click(object? sender, EventArgs e)
+    {
+        if (_isBusy) return;
+
+        try
+        {
+            if (dgvCart.IsCurrentCellInEditMode)
+                dgvCart.EndEdit();
+
+            _inlineGridEditingEnabled = !_inlineGridEditingEnabled;
+            UpdateButtonState();
+
+            if (dgvCart.CanFocus)
+                dgvCart.Focus();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تبديل السماح بالتحرير داخل شبكة السلة");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
     }
 
     private void btnApplyLine_Click(object? sender, EventArgs e)
@@ -929,8 +1067,17 @@ public partial class frmPOS : Form
             return;
         }
 
+        // السعر يُقرأ من نص الكومبو القابل للكتابة (اختيار من القائمة أو كتابة يدوية)
+        if (!clsValidation.TryParseDecimal(cbUnitPrice.Text, out decimal price) || price < 0m)
+        {
+            clsDialogs.Warning("الرجاء إدخال سعر صحيح.");
+            cbUnitPrice.Focus();
+            cbUnitPrice.SelectAll();
+            return;
+        }
+
         _editingLine.Quantity = numQty.Value;
-        _editingLine.UnitPrice = numUnitPrice.Value;
+        _editingLine.UnitPrice = price;
         _editingLine.Discount = numLineDiscount.Value;
 
         RefreshCartRow(_cart.IndexOf(_editingLine));
@@ -974,8 +1121,9 @@ public partial class frmPOS : Form
             _editingLine = null;
             lblSelectedProduct.Text = "لم يُحدد سطر";
             numQty.Value = 1m;
-            numUnitPrice.Value = 0m;
             numLineDiscount.Value = 0m;
+            FillUnitPriceChoices(null);
+            cbUnitPrice.Text = "0.00";
         }
         finally
         {
@@ -1007,33 +1155,72 @@ public partial class frmPOS : Form
             LoadLineEditor(line);
     }
 
+    /// <summary>
+    /// بدء تحرير خلية في شبكة السلة — نمط شاشة المبيعات: يُنهي حالة <c>AcceptButton</c> (RULE-N153)،
+    /// ثم يمنع التحرير عند الحفظ الجاري أو عند إيقاف التعديل من الزر، ويقصر التحرير على الأعمدة الآمنة
+    /// فقط (<c>Quantity</c> · <c>UnitPrice</c> · <c>Discount</c>)، ويلتقط snapshot للسطر قبل أي تعديل.
+    /// </summary>
+    private void dgvCart_CellBeginEdit(object? sender, DataGridViewCellCancelEventArgs e)
+    {
+        SyncAcceptButton();                        // RULE-N153 — لا زر أساسي أثناء تحرير خلية
+
+        if (_isBusy || !_inlineGridEditingEnabled)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        if (e.RowIndex < 0 || e.RowIndex >= _cart.Count) { e.Cancel = true; return; }
+        if (e.ColumnIndex < 0 || e.ColumnIndex >= dgvCart.Columns.Count) { e.Cancel = true; return; }
+
+        var property = dgvCart.Columns[e.ColumnIndex].DataPropertyName;
+        bool isEditableColumn = property == nameof(CartLine.Quantity)
+                                || property == nameof(CartLine.UnitPrice)
+                                || property == nameof(CartLine.Discount);
+        if (!isEditableColumn) { e.Cancel = true; return; }
+
+        var line = _cart[e.RowIndex];
+        _gridEditLine = line;
+        _gridEditQuantity = line.Quantity;
+        _gridEditUnitPrice = line.UnitPrice;
+        _gridEditDiscount = line.Discount;
+    }
+
     private void dgvCart_CellEndEdit(object? sender, DataGridViewCellEventArgs e)
     {
         if (IsUpdating) return;
-        if (e.RowIndex < 0 || e.RowIndex >= _cart.Count || e.ColumnIndex < 0) return;
-        if (e.ColumnIndex >= dgvCart.Columns.Count) return;
+        if (e.RowIndex < 0 || e.RowIndex >= _cart.Count || e.ColumnIndex < 0) { ClearGridEditSnapshot(); return; }
+        if (e.ColumnIndex >= dgvCart.Columns.Count) { ClearGridEditSnapshot(); return; }
 
         var property = dgvCart.Columns[e.ColumnIndex].DataPropertyName;
-        if (string.IsNullOrEmpty(property)) return;
+        if (string.IsNullOrEmpty(property)) { ClearGridEditSnapshot(); return; }
 
-        // حفظ جارٍ: لا تُقبل تعديلات على سلة أُرسلت بالفعل — تُعاد القيمة المحفوظة
+        var line = _cart[e.RowIndex];
+
+        // حفظ جارٍ: لا تُقبل تعديلات على سلة أُرسلت بالفعل — تُعاد القيمة المحفوظة (snapshot)
         if (_isBusy)
         {
+            RestoreGridEditSnapshot(line);
+            _gridEditLine = null;
             RefreshCartRow(e.RowIndex);
+            RecalculateTotals();
+            SyncLineEditorFromGridLine(line);
             return;
         }
 
         bool isQuantity = property == nameof(CartLine.Quantity);
         bool isMoney = property == nameof(CartLine.UnitPrice) || property == nameof(CartLine.Discount);
-        if (!isQuantity && !isMoney) return;
+        if (!isQuantity && !isMoney) { ClearGridEditSnapshot(); return; }
 
-        var line = _cart[e.RowIndex];
         var entered = dgvCart.Rows[e.RowIndex].Cells[e.ColumnIndex].Value;
 
         // القراءة من البيت الواحد (clsFormat) لا من نسخة محلية للتحليل الرقمي — RULE-N169
         if (!TryReadDecimal(entered, isMoney, out var value))
         {
-            RefreshCartRow(e.RowIndex);
+            RejectGridEdit(e.RowIndex, line,
+                isQuantity ? "الكمية يجب أن تكون أكبر من صفر."
+                : property == nameof(CartLine.UnitPrice) ? "الرجاء إدخال سعر صحيح."
+                : "قيمة الخصم غير صحيحة. يجب أن تكون رقماً أكبر من أو يساوي صفر.");
             return;
         }
 
@@ -1042,10 +1229,7 @@ public partial class frmPOS : Form
             if (value <= 0m)
             {
                 // كمية صفر/سالب في الشبكة: رفض عربي فوري وإرجاع القيمة السابقة — لا تحويل صامت
-                var error = "الكمية يجب أن تكون أكبر من صفر.";
-                errorProvider.SetError(dgvCart, error);
-                clsInputFeedback.ShowRejectTooltip(dgvCart, error, toolTip);
-                RefreshCartRow(e.RowIndex);
+                RejectGridEdit(e.RowIndex, line, "الكمية يجب أن تكون أكبر من صفر.");
                 return;
             }
 
@@ -1053,30 +1237,87 @@ public partial class frmPOS : Form
         }
         else if (property == nameof(CartLine.UnitPrice))
         {
+            if (value < 0m)
+            {
+                RejectGridEdit(e.RowIndex, line, "الرجاء إدخال سعر صحيح.");
+                return;
+            }
+
             line.UnitPrice = value;
         }
         else
         {
+            if (value < 0m)
+            {
+                RejectGridEdit(e.RowIndex, line, "قيمة الخصم غير صحيحة. يجب أن تكون رقماً أكبر من أو يساوي صفر.");
+                return;
+            }
+
             line.Discount = value;
         }
+
+        ClearGridEditSnapshot();
+        errorProvider.SetError(dgvCart, string.Empty);
 
         RefreshCartRow(e.RowIndex);   // يعكس أي تقييد طبّقه النموذج على القيمة
         RecalculateTotals();
         MarkDraftChanged();
+        SyncLineEditorFromGridLine(line);
+    }
 
-        if (ReferenceEquals(line, _editingLine))
+    /// <summary>يرفض تعديل الخلية: يسترجع snapshot السطر ثم يحدّث الشبكة والمجاميع ويعرض رفضاً عربياً.</summary>
+    private void RejectGridEdit(int rowIndex, CartLine line, string message)
+    {
+        RestoreGridEditSnapshot(line);
+        _gridEditLine = null;
+
+        RefreshCartRow(rowIndex);
+        RecalculateTotals();
+        SyncLineEditorFromGridLine(line);
+
+        errorProvider.SetError(dgvCart, message);
+        clsInputFeedback.ShowRejectTooltip(dgvCart, message, toolTip);
+        clsDialogs.Warning(message);
+    }
+
+    /// <summary>يستعيد قيم السطر الثلاث من snapshot التحرير (إن وُجد لذات السطر).</summary>
+    private void RestoreGridEditSnapshot(CartLine line)
+    {
+        if (_gridEditLine is null || !ReferenceEquals(_gridEditLine, line)) return;
+        line.RestoreValues(_gridEditQuantity, _gridEditUnitPrice, _gridEditDiscount);
+    }
+
+    private void ClearGridEditSnapshot()
+    {
+        _gridEditLine = null;
+    }
+
+    /// <summary>يعكس قيم السطر في محرر السطر (<c>pnlLine</c>) إن كان هو السطر المحمّل حالياً.</summary>
+    private void SyncLineEditorFromGridLine(CartLine line)
+    {
+        if (!ReferenceEquals(line, _editingLine)) return;
+
+        BeginUpdate();
+        try
         {
-            BeginUpdate();
-            try
+            numQty.Value = Clamp(line.Quantity, numQty);
+            numLineDiscount.Value = Clamp(line.Discount, numLineDiscount);
+
+            // أعِد ملء قائمة أسعار الوحدة بالسعر الجديد — بدون تغيير سطر السطر
+            var unit = FindLineUnit(line);
+            if (unit is not null)
             {
-                numQty.Value = Clamp(line.Quantity, numQty);
-                numUnitPrice.Value = Clamp(line.UnitPrice, numUnitPrice);
-                numLineDiscount.Value = Clamp(line.Discount, numLineDiscount);
+                FillUnitPriceChoices(unit, savedPrice: line.UnitPrice);
             }
-            finally
+            else
             {
-                EndUpdate();
+                FillUnitPriceChoices(null);
+                cbUnitPrice.Text = PriceOptionHelper.FormatPrice(line.UnitPrice);
             }
+        }
+        finally
+        {
+            EndUpdate();
         }
     }
 
@@ -1644,6 +1885,22 @@ public partial class frmPOS : Form
 
             _discount = Math.Round(Math.Max(0m, LineGross), 2, MidpointRounding.AwayFromZero);
             OnPropertyChanged(nameof(Discount));
+        }
+
+        /// <summary>
+        /// يستعيد قيم السطر الثلاث من snapshot التحرير دفعة واحدة (بعد رفض تعديل خلية)
+        /// ويطلق <c>PropertyChanged</c> للحقول الثلاثة وللإجمالي.
+        /// </summary>
+        public void RestoreValues(decimal quantity, decimal unitPrice, decimal discount)
+        {
+            _quantity = Math.Round(Math.Max(quantity, 0m), 3, MidpointRounding.AwayFromZero);
+            _unitPrice = Math.Round(unitPrice < 0m ? 0m : unitPrice, 2, MidpointRounding.AwayFromZero);
+            _discount = Math.Round(Math.Clamp(discount, 0m, Math.Max(0m, _quantity * _unitPrice)), 2, MidpointRounding.AwayFromZero);
+
+            OnPropertyChanged(nameof(Quantity));
+            OnPropertyChanged(nameof(UnitPrice));
+            OnPropertyChanged(nameof(Discount));
+            OnPropertyChanged(nameof(LineTotal));
         }
 
         /// <summary>إجمالي السطر: (الكمية × السعر) − الخصم.</summary>

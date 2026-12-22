@@ -53,8 +53,10 @@ partial class frmCRUDCProductMaster
         cmbMainUnit = new ComboBox();
         lblMainUnitCostPrice = new Label();
         numMainUnitCostPrice = new NumericUpDown();
-        lblMainUnitSalePrice = new Label();
-        numMainUnitSalePrice = new NumericUpDown();
+        lblMainUnitSalePrice = new Label();
+        numMainUnitSalePrice = new NumericUpDown();
+        lblMainUnitWholesalePrice = new Label();
+        numMainUnitWholesalePrice = new NumericUpDown();
         lblMainUnitBarcode = new Label();
         txtMainUnitBarcode = new TextBox();
         lblMainUnitMaxDiscount = new Label();
@@ -88,7 +90,8 @@ partial class frmCRUDCProductMaster
         ((System.ComponentModel.ISupportInitialize)numExpiryAlertDays).BeginInit();
         grpMainUnit.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numMainUnitCostPrice).BeginInit();
-        ((System.ComponentModel.ISupportInitialize)numMainUnitSalePrice).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numMainUnitSalePrice).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)numMainUnitWholesalePrice).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numMainUnitMaxDiscount).BeginInit();
         pnlButtons.SuspendLayout();
         pnlGrid.SuspendLayout();
@@ -338,16 +341,18 @@ partial class frmCRUDCProductMaster
         grpMainUnit.Controls.Add(cmbMainUnit);
         grpMainUnit.Controls.Add(lblMainUnitCostPrice);
         grpMainUnit.Controls.Add(numMainUnitCostPrice);
-        grpMainUnit.Controls.Add(lblMainUnitSalePrice);
-        grpMainUnit.Controls.Add(numMainUnitSalePrice);
-        grpMainUnit.Controls.Add(lblMainUnitBarcode);
-        grpMainUnit.Controls.Add(txtMainUnitBarcode);
-        grpMainUnit.Controls.Add(lblMainUnitMaxDiscount);
-        grpMainUnit.Controls.Add(numMainUnitMaxDiscount);
-        grpMainUnit.ImeMode = ImeMode.On;
-        grpMainUnit.Location = new Point(199, 3);
-        grpMainUnit.Name = "grpMainUnit";
-        grpMainUnit.Size = new Size(470, 170);
+        grpMainUnit.Controls.Add(lblMainUnitSalePrice);
+        grpMainUnit.Controls.Add(numMainUnitSalePrice);
+        grpMainUnit.Controls.Add(lblMainUnitWholesalePrice);
+        grpMainUnit.Controls.Add(numMainUnitWholesalePrice);
+        grpMainUnit.Controls.Add(lblMainUnitBarcode);
+        grpMainUnit.Controls.Add(txtMainUnitBarcode);
+        grpMainUnit.Controls.Add(lblMainUnitMaxDiscount);
+        grpMainUnit.Controls.Add(numMainUnitMaxDiscount);
+        grpMainUnit.ImeMode = ImeMode.On;
+        grpMainUnit.Location = new Point(39, 3);
+        grpMainUnit.Name = "grpMainUnit";
+        grpMainUnit.Size = new Size(630, 170);
         grpMainUnit.TabIndex = 4;
         grpMainUnit.TabStop = false;
         grpMainUnit.Text = "الوحدة الرئيسية";
@@ -355,7 +360,7 @@ partial class frmCRUDCProductMaster
         // lblMainUnit
         // 
         lblMainUnit.AutoSize = true;
-        lblMainUnit.Location = new Point(302, 27);
+        lblMainUnit.Location = new Point(314, 27);
         lblMainUnit.Name = "lblMainUnit";
         lblMainUnit.Size = new Size(140, 24);
         lblMainUnit.TabIndex = 5;
@@ -366,7 +371,7 @@ partial class frmCRUDCProductMaster
         lblMainUnitReq.AutoSize = true;
         lblMainUnitReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblMainUnitReq.ForeColor = System.Drawing.Color.Red;
-        lblMainUnitReq.Location = new Point(284, 27);
+        lblMainUnitReq.Location = new Point(296, 27);
         lblMainUnitReq.Name = "lblMainUnitReq";
         lblMainUnitReq.Size = new Size(23, 24);
         lblMainUnitReq.TabIndex = 6;
@@ -377,7 +382,7 @@ partial class frmCRUDCProductMaster
         cmbMainUnit.BackColor = System.Drawing.Color.White;
         cmbMainUnit.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbMainUnit.FlatStyle = FlatStyle.Flat;
-        cmbMainUnit.Location = new Point(302, 54);
+        cmbMainUnit.Location = new Point(314, 54);
         cmbMainUnit.Name = "cmbMainUnit";
         cmbMainUnit.Size = new Size(140, 32);
         cmbMainUnit.TabIndex = 0;
@@ -386,7 +391,7 @@ partial class frmCRUDCProductMaster
         // lblMainUnitCostPrice
         // 
         lblMainUnitCostPrice.AutoSize = true;
-        lblMainUnitCostPrice.Location = new Point(185, 28);
+        lblMainUnitCostPrice.Location = new Point(191, 28);
         lblMainUnitCostPrice.Name = "lblMainUnitCostPrice";
         lblMainUnitCostPrice.Size = new Size(111, 24);
         lblMainUnitCostPrice.TabIndex = 7;
@@ -394,7 +399,7 @@ partial class frmCRUDCProductMaster
         // 
         // numMainUnitCostPrice
         // 
-        numMainUnitCostPrice.Location = new Point(169, 54);
+        numMainUnitCostPrice.Location = new Point(175, 54);
         numMainUnitCostPrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
         numMainUnitCostPrice.DecimalPlaces = 2;
         numMainUnitCostPrice.Name = "numMainUnitCostPrice";
@@ -418,10 +423,30 @@ partial class frmCRUDCProductMaster
         numMainUnitSalePrice.DecimalPlaces = 2;
         numMainUnitSalePrice.Name = "numMainUnitSalePrice";
         numMainUnitSalePrice.BackColor = System.Drawing.Color.White;
-        numMainUnitSalePrice.Size = new Size(127, 32);
-        numMainUnitSalePrice.TabIndex = 2;
-        // 
-        // lblMainUnitBarcode
+        numMainUnitSalePrice.Size = new Size(127, 32);
+        numMainUnitSalePrice.TabIndex = 2;
+        // 
+        // lblMainUnitWholesalePrice
+        // 
+        lblMainUnitWholesalePrice.AutoSize = true;
+        lblMainUnitWholesalePrice.Location = new Point(482, 27);
+        lblMainUnitWholesalePrice.Name = "lblMainUnitWholesalePrice";
+        lblMainUnitWholesalePrice.Size = new Size(111, 24);
+        lblMainUnitWholesalePrice.TabIndex = 11;
+        lblMainUnitWholesalePrice.Text = "سعر الجملة";
+        // 
+        // numMainUnitWholesalePrice
+        // 
+        numMainUnitWholesalePrice.Location = new Point(466, 54);
+        numMainUnitWholesalePrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+        numMainUnitWholesalePrice.DecimalPlaces = 2;
+        numMainUnitWholesalePrice.Name = "numMainUnitWholesalePrice";
+        numMainUnitWholesalePrice.BackColor = System.Drawing.Color.White;
+        numMainUnitWholesalePrice.Size = new Size(127, 32);
+        numMainUnitWholesalePrice.TabIndex = 5;
+        toolTip.SetToolTip(numMainUnitWholesalePrice, "سعر الجملة للوحدة الرئيسية (اختياري — يجب ألا يتجاوز سعر التجزئة)");
+        // 
+        // lblMainUnitBarcode
         // 
         lblMainUnitBarcode.AutoSize = true;
         lblMainUnitBarcode.Location = new Point(76, 98);
@@ -442,15 +467,15 @@ partial class frmCRUDCProductMaster
         // lblMainUnitMaxDiscount
         // 
         lblMainUnitMaxDiscount.AutoSize = true;
-        lblMainUnitMaxDiscount.Location = new Point(260, 98);
-        lblMainUnitMaxDiscount.Name = "lblMainUnitMaxDiscount";
-        lblMainUnitMaxDiscount.Size = new Size(170, 24);
-        lblMainUnitMaxDiscount.TabIndex = 10;
-        lblMainUnitMaxDiscount.Text = "الخصم المسموح به";
-        // 
-        // numMainUnitMaxDiscount
-        // 
-        numMainUnitMaxDiscount.Location = new Point(282, 125);
+        lblMainUnitMaxDiscount.Location = new Point(444, 98);
+        lblMainUnitMaxDiscount.Name = "lblMainUnitMaxDiscount";
+        lblMainUnitMaxDiscount.Size = new Size(170, 24);
+        lblMainUnitMaxDiscount.TabIndex = 10;
+        lblMainUnitMaxDiscount.Text = "الخصم المسموح به";
+        // 
+        // numMainUnitMaxDiscount
+        // 
+        numMainUnitMaxDiscount.Location = new Point(466, 125);
         numMainUnitMaxDiscount.DecimalPlaces = 2;
         numMainUnitMaxDiscount.Name = "numMainUnitMaxDiscount";
         numMainUnitMaxDiscount.BackColor = System.Drawing.Color.White;
@@ -857,7 +882,8 @@ partial class frmCRUDCProductMaster
         grpMainUnit.ResumeLayout(false);
         grpMainUnit.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)numMainUnitCostPrice).EndInit();
-        ((System.ComponentModel.ISupportInitialize)numMainUnitSalePrice).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numMainUnitSalePrice).EndInit();
+        ((System.ComponentModel.ISupportInitialize)numMainUnitWholesalePrice).EndInit();
         ((System.ComponentModel.ISupportInitialize)numMainUnitMaxDiscount).EndInit();
         pnlButtons.ResumeLayout(false);
         pnlGrid.ResumeLayout(false);
@@ -901,8 +927,10 @@ partial class frmCRUDCProductMaster
     private System.Windows.Forms.ComboBox cmbMainUnit;
     private System.Windows.Forms.Label lblMainUnitCostPrice;
     private System.Windows.Forms.NumericUpDown numMainUnitCostPrice;
-    private System.Windows.Forms.Label lblMainUnitSalePrice;
-    private System.Windows.Forms.NumericUpDown numMainUnitSalePrice;
+    private System.Windows.Forms.Label lblMainUnitSalePrice;
+    private System.Windows.Forms.NumericUpDown numMainUnitSalePrice;
+    private System.Windows.Forms.Label lblMainUnitWholesalePrice;
+    private System.Windows.Forms.NumericUpDown numMainUnitWholesalePrice;
     private System.Windows.Forms.Label lblMainUnitBarcode;
     private System.Windows.Forms.TextBox txtMainUnitBarcode;
     private System.Windows.Forms.Label lblMainUnitMaxDiscount;

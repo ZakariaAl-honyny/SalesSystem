@@ -113,6 +113,7 @@ public partial class frmCRUDCProductMaster : Form
         LiveTafqeetHelper.Attach(toolTip,
             (numMainUnitCostPrice, "سعر التكلفة", LiveTafqeetHelper.ReadMode.Money),
             (numMainUnitSalePrice, "سعر التجزئة", LiveTafqeetHelper.ReadMode.Money),
+            (numMainUnitWholesalePrice, "سعر الجملة", LiveTafqeetHelper.ReadMode.Money),
             (numMainUnitMaxDiscount, "الخصم المسموح به", LiveTafqeetHelper.ReadMode.Money));
 
         // طيّ/إظهار صندوق التصفية (RULE-N63) — آخر سطر في المُنشئ.
@@ -582,6 +583,9 @@ public partial class frmCRUDCProductMaster : Form
 
             decimal salePrice = numMainUnitSalePrice.Value;
             decimal costPrice = numMainUnitCostPrice.Value;
+            decimal? wholesalePrice = numMainUnitWholesalePrice.Value > 0m
+                ? numMainUnitWholesalePrice.Value
+                : null;
             decimal? maxDiscount = numMainUnitMaxDiscount.Value > 0m
                 ? numMainUnitMaxDiscount.Value
                 : null;
@@ -594,7 +598,7 @@ public partial class frmCRUDCProductMaster : Form
                     IsBaseUnit: true,
                     Barcode: unitBarcode,
                     SalePrice: salePrice,
-                    WholesalePrice: null,
+                    WholesalePrice: wholesalePrice,
                     CostPrice: costPrice,
                     MaxDiscountAmount: maxDiscount));
 
@@ -603,9 +607,9 @@ public partial class frmCRUDCProductMaster : Form
                 Log.Error("تعذر إنشاء الوحدة الأساسية للصنف {ProductId}. السبب: {Error}",
                     productId, addUnit.Error);
 
-                // الرسالة تقول الحقيقة: الصنف محفوظ، لكن السعر/التكلفة/الخصم المُدخل لم يُحفظ.
+                // الرسالة تقول الحقيقة: الصنف محفوظ، لكن سعر البيع/سعر الجملة/التكلفة/الخصم المُدخل لم يُحفظ.
                 clsDialogs.Warning(
-                    $"تم حفظ الصنف، لكن تعذر إنشاء وحدته الرئيسية فلم يُحفظ سعر البيع/التكلفة/الخصم المُدخل.\n{addUnit.Error}\nأعد إدخالها من زر «الوحدات والأسعار».");
+                    $"تم حفظ الصنف، لكن تعذر إنشاء وحدته الرئيسية فلم يُحفظ سعر البيع/سعر الجملة/التكلفة/الخصم المُدخل.\n{addUnit.Error}\nأعد إدخالها من زر «الوحدات والأسعار».");
                 return;
             }
         }
@@ -613,18 +617,17 @@ public partial class frmCRUDCProductMaster : Form
         {
             Log.Error(ex, "خطأ أثناء إنشاء الوحدة الأساسية للصنف {ProductId}", productId);
 
-            // نفس تنبيه فرع فشل الخدمة: الصنف محفوظ، لكن السعر/التكلفة/الخصم المُدخل لم يُحفظ.
+            // نفس تنبيه فرع فشل الخدمة: الصنف محفوظ، لكن سعر البيع/سعر الجملة/التكلفة/الخصم المُدخل لم يُحفظ.
             clsDialogs.Warning(
-                "تم حفظ الصنف، لكن تعذر إنشاء وحدته الرئيسية فلم يُحفظ سعر البيع/التكلفة/الخصم المُدخل.\nأعد إدخالها من زر «الوحدات والأسعار».");
+                "تم حفظ الصنف، لكن تعذر إنشاء وحدته الرئيسية فلم يُحفظ سعر البيع/سعر الجملة/التكلفة/الخصم المُدخل.\nأعد إدخالها من زر «الوحدات والأسعار».");
         }
     }
 
     /// <summary>
-    /// حفظ <b>الباركود</b> · سعر البيع · سعر التكلفة · الخصم المسموح به على الوحدة الرئيسية للصنف
+    /// حفظ <b>الباركود</b> · سعر البيع · سعر الجملة · سعر التكلفة · الخصم المسموح به على الوحدة الرئيسية للصنف
     /// عبر <c>UpdateProductUnitAsync</c>.
     /// الباركود يُرسل إلى الوحدة وحدها لأنه يعيش على <c>ProductUnits.Barcode</c> فقط
     /// (لا يوجد عمود باركود على الصنف)، فيبقى مصدره الواحد هو الوحدة.
-    /// السعر بالجملة يُعاد كما هو (لا حقل له في الشاشة).
     /// </summary>
     private async Task _SaveMainUnitPricesAsync(int productId, string? barcode)
     {
@@ -636,7 +639,7 @@ public partial class frmCRUDCProductMaster : Form
             // نفس قناة التنبيه المستخدمة لفشل حفظ الوحدة: الصنف محفوظ، ومجموعة الوحدة الرئيسية لم تُحفظ.
             Log.Error("تعذر حفظ أسعار الوحدة الرئيسية للصنف {ProductId}: لا وحدة أساسية للصنف", productId);
             clsDialogs.Warning(
-                "تم حفظ بيانات الصنف، لكن لا توجد وحدة أساسية له فلم يُحفظ باركود/سعر/تكلفة/خصم الوحدة الرئيسية.\nافتح «الوحدات والأسعار» واضبط الوحدة الأساسية ثم أعد إدخالها.");
+                "تم حفظ بيانات الصنف، لكن لا توجد وحدة أساسية له فلم يُحفظ باركود/سعر البيع/سعر الجملة/التكلفة/الخصم للوحدة الرئيسية.\nافتح «الوحدات والأسعار» واضبط الوحدة الأساسية ثم أعد إدخالها.");
             return;
         }
 
@@ -646,7 +649,9 @@ public partial class frmCRUDCProductMaster : Form
                 UnitId: (short)unit.UnitId,
                 Barcode: barcode,            // الباركود المكتوب في الشاشة يُحفظ على الوحدة الأساسية وحدها (ProductUnits.Barcode)
                 SalePrice: numMainUnitSalePrice.Value,
-                WholesalePrice: unit.WholesalePrice,
+                WholesalePrice: numMainUnitWholesalePrice.Value > 0m
+                    ? numMainUnitWholesalePrice.Value
+                    : null,
                 CostPrice: numMainUnitCostPrice.Value,
                 MaxDiscountAmount: numMainUnitMaxDiscount.Value > 0m
                     ? (decimal?)numMainUnitMaxDiscount.Value
@@ -658,7 +663,7 @@ public partial class frmCRUDCProductMaster : Form
             {
                 Log.Error("تعذر حفظ أسعار الوحدة الرئيسية للصنف {ProductId}. السبب: {Error}",
                     productId, result.Error);
-                clsDialogs.Warning($"تم حفظ بيانات الصنف، لكن تعذر حفظ باركود/سعر/تكلفة/خصم الوحدة الرئيسية.\n{result.Error}");
+                clsDialogs.Warning($"تم حفظ بيانات الصنف، لكن تعذر حفظ باركود/سعر البيع/سعر الجملة/التكلفة/الخصم للوحدة الرئيسية.\n{result.Error}");
             }
             else
             {
@@ -675,7 +680,7 @@ public partial class frmCRUDCProductMaster : Form
                         productId, requestedText, storedText);
 
                     clsDialogs.Warning(
-                        "تم حفظ بيانات الصنف وسعر البيع والتكلفة والخصم المسموح به،\n" +
+                        "تم حفظ بيانات الصنف وسعر البيع وسعر الجملة والتكلفة والخصم المسموح به،\n" +
                         "لكن باركود الوحدة الرئيسية لم يُحفظ في خدمة الوحدات.\n\n" +
                         $"المُرسل من الشاشة: «{requestedText}»\n" +
                         $"المحفوظ فعلياً: «{storedText}»\n\n" +
@@ -687,7 +692,7 @@ public partial class frmCRUDCProductMaster : Form
         catch (Exception ex)
         {
             Log.Error(ex, "خطأ أثناء حفظ أسعار الوحدة الرئيسية للصنف {ProductId}", productId);
-            clsDialogs.Warning("تم حفظ بيانات الصنف، لكن تعذر حفظ باركود/سعر/تكلفة/خصم الوحدة الرئيسية.");
+            clsDialogs.Warning("تم حفظ بيانات الصنف، لكن تعذر حفظ باركود/سعر البيع/سعر الجملة/التكلفة/الخصم للوحدة الرئيسية.");
         }
     }
 
@@ -730,7 +735,7 @@ public partial class frmCRUDCProductMaster : Form
                 var baseUnit = units.FirstOrDefault(u => u.IsBaseUnit) ?? units[0];
                 cmbMainUnit.SelectedValue = baseUnit.UnitId;   // رقم الوحدة (متوافق مع وضع الإضافة)
 
-                _ApplyMainUnitPrices(baseUnit);                // سعر البيع + التكلفة + الخصم المسموح به
+                _ApplyMainUnitPrices(baseUnit);                // سعر البيع + سعر الجملة + التكلفة + الخصم المسموح به
             }
             else
             {
@@ -738,6 +743,7 @@ public partial class frmCRUDCProductMaster : Form
                 cmbMainUnit.DataSource = null;
                 cmbMainUnit.Enabled = false;
                 numMainUnitSalePrice.Value = 0;
+                numMainUnitWholesalePrice.Value = 0;
                 numMainUnitCostPrice.Value = 0;
                 numMainUnitMaxDiscount.Value = 0;
             }
@@ -753,8 +759,8 @@ public partial class frmCRUDCProductMaster : Form
     }
 
     /// <summary>
-    /// تطبيق أسعار الوحدة الرئيسية للصنف: سعر البيع · سعر التكلفة · الخصم المسموح به.
-    /// الأسعار الثلاثة تعيش على <see cref="ProductUnitDto"/> وحده (نفس ما تحفظه شاشة الوحدات والأسعار)
+    /// تطبيق أسعار الوحدة الرئيسية للصنف: سعر البيع · سعر الجملة · سعر التكلفة · الخصم المسموح به.
+    /// الأسعار تعيش على <see cref="ProductUnitDto"/> وحده (نفس ما تحفظه شاشة الوحدات والأسعار)
     /// — لا يوجد سجل أسعار منفصل يُقرأ منه أو يُكتب إليه.
     /// </summary>
     private void _ApplyMainUnitPrices(ProductUnitDto unit)
@@ -762,6 +768,9 @@ public partial class frmCRUDCProductMaster : Form
         try
         {
             numMainUnitSalePrice.Value = NumericInputHelper.Clamp(numMainUnitSalePrice, unit.SalePrice);
+            numMainUnitWholesalePrice.Value = unit.WholesalePrice is decimal wholesale
+                ? NumericInputHelper.Clamp(numMainUnitWholesalePrice, wholesale)
+                : 0m;
             numMainUnitCostPrice.Value = NumericInputHelper.Clamp(numMainUnitCostPrice, unit.CostPrice);
             numMainUnitMaxDiscount.Value = NumericInputHelper.Clamp(numMainUnitMaxDiscount, unit.MaxDiscountAmount);
         }
@@ -858,7 +867,7 @@ public partial class frmCRUDCProductMaster : Form
         txtName, txtForeignName, cmbCategory, btnAddCategory,
         numReorderLevel, chkTrackExpiry, numExpiryAlertDays,
         txtLocationInStore, txtNotes,
-        cmbMainUnit, numMainUnitCostPrice, numMainUnitSalePrice,
+        cmbMainUnit, numMainUnitCostPrice, numMainUnitSalePrice, numMainUnitWholesalePrice,
         txtMainUnitBarcode, numMainUnitMaxDiscount
     };
 
@@ -930,6 +939,7 @@ public partial class frmCRUDCProductMaster : Form
         numExpiryAlertDays.Value = 0;
         numMainUnitCostPrice.Value = 0;
         numMainUnitSalePrice.Value = 0;
+        numMainUnitWholesalePrice.Value = 0;
         numMainUnitMaxDiscount.Value = 0;
 
         if (cmbCategory.Items.Count > 0)
@@ -999,6 +1009,18 @@ public partial class frmCRUDCProductMaster : Form
         }
 
         // التحقق من الحقول المطلوبة صار في البيت الواحد RequiredFieldHelper (RULE-N172/RULE-N184) — لا نسخة ثانية هنا.
+        // سعر الجملة (اختياري): يجب أن يكون أقل تماماً من سعر التجزئة — الحكم في البيت الواحد PriceOptionHelper (RULE-N169).
+        string? wholesaleError = PriceOptionHelper.ValidateWholesale(
+            numMainUnitSalePrice.Value,
+            numMainUnitWholesalePrice.Value > 0m ? numMainUnitWholesalePrice.Value : (decimal?)null);
+        if (wholesaleError is not null)
+        {
+            clsDialogs.Warning(wholesaleError);
+            numMainUnitWholesalePrice.Focus();
+            numMainUnitWholesalePrice.Select(0, numMainUnitWholesalePrice.Text.Length);
+            return;
+        }
+
         int categoryId = cmbCategory.SelectedValue is int selectedCategoryId ? selectedCategoryId : 0;
 
         // رسالة تأكيد قبل التعديل (مثل رسالة تأكيد الحذف).

@@ -69,13 +69,14 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             numQty = new NumericUpDown();
             lblQtyCaption = new Label();
             flpPrice = new FlowLayoutPanel();
-            numUnitPrice = new NumericUpDown();
+            cbUnitPrice = new ComboBox();
             lblPriceCaption = new Label();
             flpLineDiscount = new FlowLayoutPanel();
             numLineDiscount = new NumericUpDown();
             lblLineDiscountCaption = new Label();
             btnApplyLine = new Button();
             btnRemoveLine = new Button();
+            btnToggleGridEdit = new Button();
             gbTotals = new GroupBox();
             pnlTotals = new Panel();
             flpTotals = new FlowLayoutPanel();
@@ -117,7 +118,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpQty.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)numQty).BeginInit();
             flpPrice.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)numUnitPrice).BeginInit();
             flpLineDiscount.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)numLineDiscount).BeginInit();
             gbTotals.SuspendLayout();
@@ -649,6 +649,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
             dgvCart.DefaultCellStyle = dataGridViewCellStyle6;
             dgvCart.Dock = DockStyle.Fill;
+            dgvCart.EditMode = DataGridViewEditMode.EditOnEnter;
             dgvCart.EnableHeadersVisualStyles = false;
             dgvCart.GridColor = Color.FromArgb(205, 225, 205);
             dgvCart.Location = new Point(0, 0);
@@ -770,6 +771,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpLine.Controls.Add(flpLineDiscount);
             flpLine.Controls.Add(btnApplyLine);
             flpLine.Controls.Add(btnRemoveLine);
+            flpLine.Controls.Add(btnToggleGridEdit);
             flpLine.Dock = DockStyle.Fill;
             flpLine.FlowDirection = FlowDirection.RightToLeft;
             flpLine.Location = new Point(6, 4);
@@ -789,7 +791,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpQty.Location = new Point(4, 4);
             flpQty.Margin = new Padding(4);
             flpQty.Name = "flpQty";
-            flpQty.Size = new Size(419, 46);
+            flpQty.Size = new Size(323, 46);
             flpQty.TabIndex = 1;
             flpQty.WrapContents = false;
             // 
@@ -801,7 +803,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblSelectedProduct.Location = new Point(169, 4);
             lblSelectedProduct.Margin = new Padding(4);
             lblSelectedProduct.Name = "lblSelectedProduct";
-            lblSelectedProduct.Size = new Size(246, 38);
+            lblSelectedProduct.Size = new Size(150, 38);
             lblSelectedProduct.TabIndex = 0;
             lblSelectedProduct.Text = "لم يُحدد سطر";
             lblSelectedProduct.TextAlign = ContentAlignment.MiddleRight;
@@ -840,34 +842,35 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpPrice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flpPrice.BackColor = Color.FromArgb(170, 220, 170);
             flpPrice.Controls.Add(lblPriceCaption);
-            flpPrice.Controls.Add(numUnitPrice);
-            flpPrice.Location = new Point(431, 4);
+            flpPrice.Controls.Add(cbUnitPrice);
+            flpPrice.Location = new Point(351, 4);
             flpPrice.Margin = new Padding(4);
             flpPrice.Name = "flpPrice";
-            flpPrice.Size = new Size(167, 38);
+            flpPrice.Size = new Size(189, 38);
             flpPrice.TabIndex = 2;
             flpPrice.WrapContents = false;
             // 
-            // numUnitPrice
+            // cbUnitPrice
             // 
-            numUnitPrice.BackColor = Color.White;
-            numUnitPrice.DecimalPlaces = 2;
-            numUnitPrice.Font = new Font("Tahoma", 10F);
-            numUnitPrice.ForeColor = Color.FromArgb(33, 37, 41);
-            numUnitPrice.Location = new Point(4, 3);
-            numUnitPrice.Margin = new Padding(4, 3, 4, 3);
-            numUnitPrice.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
-            numUnitPrice.Name = "numUnitPrice";
-            numUnitPrice.Size = new Size(88, 32);
-            numUnitPrice.TabIndex = 1;
-            numUnitPrice.TextAlign = HorizontalAlignment.Center;
+            cbUnitPrice.BackColor = Color.White;
+            cbUnitPrice.DropDownStyle = ComboBoxStyle.DropDown;
+            cbUnitPrice.FlatStyle = FlatStyle.Flat;
+            cbUnitPrice.Font = new Font("Tahoma", 10F);
+            cbUnitPrice.ForeColor = Color.FromArgb(33, 37, 41);
+            cbUnitPrice.FormattingEnabled = true;
+            cbUnitPrice.Location = new Point(4, 3);
+            cbUnitPrice.Margin = new Padding(4, 3, 4, 3);
+            cbUnitPrice.Name = "cbUnitPrice";
+            cbUnitPrice.Size = new Size(110, 32);
+            cbUnitPrice.TabIndex = 1;
+            cbUnitPrice.Text = "0.00";
             // 
             // lblPriceCaption
             // 
             lblPriceCaption.AutoSize = true;
             lblPriceCaption.Font = new Font("Tahoma", 10F);
             lblPriceCaption.ForeColor = Color.FromArgb(33, 37, 41);
-            lblPriceCaption.Location = new Point(100, 6);
+            lblPriceCaption.Location = new Point(122, 6);
             lblPriceCaption.Margin = new Padding(0, 6, 4, 0);
             lblPriceCaption.Name = "lblPriceCaption";
             lblPriceCaption.Size = new Size(67, 24);
@@ -882,11 +885,11 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpLineDiscount.BackColor = Color.FromArgb(170, 220, 170);
             flpLineDiscount.Controls.Add(lblLineDiscountCaption);
             flpLineDiscount.Controls.Add(numLineDiscount);
-            flpLineDiscount.Location = new Point(606, 4);
+            flpLineDiscount.Location = new Point(548, 4);
             flpLineDiscount.Margin = new Padding(4);
             flpLineDiscount.Name = "flpLineDiscount";
             flpLineDiscount.Size = new Size(171, 38);
-            flpLineDiscount.TabIndex = 3;
+            flpLineDiscount.TabIndex = 4;
             flpLineDiscount.WrapContents = false;
             // 
             // numLineDiscount
@@ -924,11 +927,11 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnApplyLine.FlatStyle = FlatStyle.Flat;
             btnApplyLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnApplyLine.ForeColor = Color.White;
-            btnApplyLine.Location = new Point(785, 4);
+            btnApplyLine.Location = new Point(727, 4);
             btnApplyLine.Margin = new Padding(4);
             btnApplyLine.Name = "btnApplyLine";
             btnApplyLine.Size = new Size(171, 40);
-            btnApplyLine.TabIndex = 4;
+            btnApplyLine.TabIndex = 5;
             btnApplyLine.Text = "تطبيق";
             btnApplyLine.UseVisualStyleBackColor = false;
             // 
@@ -940,13 +943,29 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnRemoveLine.FlatStyle = FlatStyle.Flat;
             btnRemoveLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRemoveLine.ForeColor = Color.White;
-            btnRemoveLine.Location = new Point(964, 4);
+            btnRemoveLine.Location = new Point(906, 4);
             btnRemoveLine.Margin = new Padding(4);
             btnRemoveLine.Name = "btnRemoveLine";
             btnRemoveLine.Size = new Size(157, 40);
-            btnRemoveLine.TabIndex = 5;
+            btnRemoveLine.TabIndex = 6;
             btnRemoveLine.Text = "حذف السطر [Del]";
             btnRemoveLine.UseVisualStyleBackColor = false;
+            // 
+            // btnToggleGridEdit
+            // 
+            btnToggleGridEdit.BackColor = Color.FromArgb(23, 162, 184);
+            btnToggleGridEdit.Cursor = Cursors.Hand;
+            btnToggleGridEdit.FlatAppearance.BorderSize = 0;
+            btnToggleGridEdit.FlatStyle = FlatStyle.Flat;
+            btnToggleGridEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnToggleGridEdit.ForeColor = Color.White;
+            btnToggleGridEdit.Location = new Point(1071, 4);
+            btnToggleGridEdit.Margin = new Padding(4);
+            btnToggleGridEdit.Name = "btnToggleGridEdit";
+            btnToggleGridEdit.Size = new Size(190, 40);
+            btnToggleGridEdit.TabIndex = 7;
+            btnToggleGridEdit.Text = "🔒 إيقاف التعديل داخل الشبكة";
+            btnToggleGridEdit.UseVisualStyleBackColor = false;
             // 
             // gbTotals
             // 
@@ -1218,7 +1237,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             ((System.ComponentModel.ISupportInitialize)numQty).EndInit();
             flpPrice.ResumeLayout(false);
             flpPrice.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)numUnitPrice).EndInit();
             flpLineDiscount.ResumeLayout(false);
             flpLineDiscount.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)numLineDiscount).EndInit();
@@ -1287,12 +1305,13 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
         private System.Windows.Forms.NumericUpDown numQty;
         private System.Windows.Forms.FlowLayoutPanel flpPrice;
         private System.Windows.Forms.Label lblPriceCaption;
-        private System.Windows.Forms.NumericUpDown numUnitPrice;
+        private System.Windows.Forms.ComboBox cbUnitPrice;
         private System.Windows.Forms.FlowLayoutPanel flpLineDiscount;
         private System.Windows.Forms.Label lblLineDiscountCaption;
         private System.Windows.Forms.NumericUpDown numLineDiscount;
         private System.Windows.Forms.Button btnApplyLine;
         private System.Windows.Forms.Button btnRemoveLine;
+        private System.Windows.Forms.Button btnToggleGridEdit;
         private System.Windows.Forms.Panel pnlProducts;
         private System.Windows.Forms.FlowLayoutPanel flpProducts;
         private System.Windows.Forms.GroupBox gbTotals;
