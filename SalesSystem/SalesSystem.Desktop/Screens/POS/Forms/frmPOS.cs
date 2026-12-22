@@ -54,6 +54,7 @@ public partial class frmPOS : Form
     private bool _isBusy;                // حارس ضد الحفظ المزدوج
     private int _updateDepth;            // حارس إعادة الدخول (re-entrancy)
     private int? _pendingInvoiceId;      // فاتورة أُنشئت ولم تُرحَّل بعد
+    private int? _pendingInvoiceNo;      // رقم فاتورة البيع الحقيقي للمسودة المعلّقة
     private bool _draftChangedSinceSave; // تغيّرت بيانات الفاتورة بعد حفظ المسودة ⇒ لا تُرحَّل بلا تأكيد
     private bool IsUpdating => _updateDepth > 0;
 
@@ -1493,14 +1494,16 @@ public partial class frmPOS : Form
         // مسودة لم تُرحَّل: تحذير واضح قبل بدء بيع جديد — ولا يُحذف شيء من هذه الشاشة
         if (_pendingInvoiceId is int pendingDraft)
         {
+            var pendingNo = _pendingInvoiceNo?.ToString() ?? "-";
             if (!clsDialogs.Confirm(
-                    $"توجد فاتورة محفوظة كمسودة برقم {pendingDraft} لم تُرحَّل بعد. " +
+                    $"توجد فاتورة محفوظة كمسودة برقم {pendingNo} لم تُرحَّل بعد. " +
                     "هل تريد إبقاءها كمسودة وبدء بيع جديد؟"))
             {
                 return;   // «لا» — البقاء على الحالة الحالية
             }
 
             _pendingInvoiceId = null;   // تبقى مسودة في النظام (لا يوجد حذف من نقطة البيع)
+            _pendingInvoiceNo = null;
             _draftChangedSinceSave = false;
         }
 
@@ -1540,11 +1543,12 @@ public partial class frmPOS : Form
             // فاتورة أُنشئت ولم تُرحَّل بعد: لا نُنشئ ثانية — نُعيد الترحيل فقط (يمنع ازدواج المخزون/النقد/القيد)
             if (_pendingInvoiceId is int pendingInvoiceId)
             {
+                var pendingNo = _pendingInvoiceNo?.ToString() ?? "-";
                 // تغيّرت بيانات الفاتورة بعد حفظ المسودة ⇒ الترحيل سيرسل المسودة المحفوظة لا ما يراه المستخدم.
                 // لا ترحيل صامت: تأكيد صريح يوضّح أن التعديلات الحالية لن تُحفظ (RULE-N167).
                 if (_draftChangedSinceSave &&
                     !clsDialogs.Confirm(
-                        $"الفاتورة رقم {pendingInvoiceId} محفوظة كمسودة ببياناتها السابقة، وقد تغيّرت بيانات الفاتورة بعد الحفظ " +
+                        $"الفاتورة رقم {pendingNo} محفوظة كمسودة ببياناتها السابقة، وقد تغيّرت بيانات الفاتورة بعد الحفظ " +
                         "(البنود أو الخصم أو المدفوع أو طريقة الدفع أو العميل أو المخزن أو الصندوق).\n" +
                         "سيتم ترحيل المسودة كما حُفظت (وليس التعديلات الحالية) ثم إفراغ الشاشة. هل تريد المتابعة؟"))
                 {
@@ -1554,21 +1558,22 @@ public partial class frmPOS : Form
                 _isBusy = true;
                 Cursor = Cursors.WaitCursor;
 
-                lblInvoiceInfo.Text = $"جارٍ ترحيل الفاتورة المحفوظة كمسودة رقم {pendingInvoiceId}…";
+                lblInvoiceInfo.Text = $"جارٍ ترحيل الفاتورة المحفوظة كمسودة رقم {pendingNo}…";
 
                 var retryPost = await SalesApi.PostAsync(pendingInvoiceId);
                 if (!retryPost.IsSuccess)
                 {
                     clsDialogs.Warning(
-                        $"الفاتورة رقم {pendingInvoiceId} محفوظة كمسودة ولم تُرحَّل بعد: {retryPost.Error}");
+                        $"الفاتورة رقم {pendingNo} محفوظة كمسودة ولم تُرحَّل بعد: {retryPost.Error}");
                     UpdateInvoiceInfoLabel();
                     return;
                 }
 
                 _pendingInvoiceId = null;
+                _pendingInvoiceNo = null;
                 PublishInvoiceChanged(pendingInvoiceId);                       // تحديث لوحة التحكم
 
-                clsDialogs.Success($"تم ترحيل الفاتورة المحفوظة كمسودة رقم {pendingInvoiceId} بنجاح.");
+                clsDialogs.Success($"تم ترحيل الفاتورة المحفوظة كمسودة رقم {pendingNo} بنجاح.");
 
                 ClearCart();                                                   // RULE-N85 — الشاشة تبقى مفتوحة
                 UpdateInvoiceInfoLabel();
@@ -1627,6 +1632,7 @@ public partial class frmPOS : Form
             if (created.Status == (byte)InvoiceStatus.Posted)
             {
                 _pendingInvoiceId = null;
+                _pendingInvoiceNo = null;
                 PublishInvoiceChanged(created.Id);                        // تحديث لوحة التحكم
                 clsDialogs.Success($"تم حفظ وترحيل الفاتورة رقم {created.InvoiceNo} بنجاح.");
                 ClearCart();                                               // RULE-N85 — الشاشة تبقى مفتوحة
@@ -1635,6 +1641,7 @@ public partial class frmPOS : Form
             }
 
             _pendingInvoiceId = created.Id;                                // لم تُرحَّل بعد — نحمي من إعادة الإنشاء
+            _pendingInvoiceNo = created.InvoiceNo;                        // رقم الفاتورة الحقيقي للرسائل
 
             var postResult = await SalesApi.PostAsync(created.Id);
             if (!postResult.IsSuccess)
@@ -1646,6 +1653,7 @@ public partial class frmPOS : Form
             }
 
             _pendingInvoiceId = null;                                      // تم الترحيل — لا مسودة معلّقة
+            _pendingInvoiceNo = null;
 
             PublishInvoiceChanged(created.Id);                             // تحديث لوحة التحكم
 

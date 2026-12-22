@@ -2324,7 +2324,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 {
                     // لا إغلاق عند فشل الترحيل: المرتجع محفوظ كمسودة، وإعادة المحاولة تُرحّل نفسه.
                     clsDialogs.Warning(
-                        $"أُنشئ المرتجع كمسودة برقم {_createdReturnId} وتعذر ترحيله. " +
+                        $"أُنشئ المرتجع كمسودة برقم {_returnDoc?.ReturnNo.ToString() ?? txtInvoiceNo.Text} وتعذر ترحيله. " +
                         "أعد الضغط على «ترحيل» لترحيل نفس المسودة.",
                         "لم يُرحَّل المرتجع");
                     return;
