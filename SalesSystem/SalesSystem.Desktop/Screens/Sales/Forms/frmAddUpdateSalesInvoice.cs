@@ -298,7 +298,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 }
                 else
                 {
-                    ResetForm();
+                    ResetForm(loadNextNumber: false);   // فتح الشاشة ليس ضغط «جديد» — لا يُولَّد رقم
                 }
             }
             else if (_invoice != null)
@@ -309,7 +309,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
             else
             {
-                ResetForm();
+                ResetForm(loadNextNumber: false);       // فتح الشاشة ليس ضغط «جديد» — لا يُولَّد رقم
             }
 
             UpdateUIState();
@@ -379,7 +379,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         ClearReturnSource();
         _documentMode = mode;
 
-        ResetForm();
+        ResetForm(loadNextNumber: false);   // فتح الشاشة ليس ضغط «جديد» — الرقم يُحمَّل من زر «فاتورة جديدة»
         _ApplyDocumentMode();   // الراديو + رؤية الحقول + العنوان + الحالة + الإجماليات
         UpdateUIState();
         CalculateTotals();
@@ -498,7 +498,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.CancelEdit();   // لا تبقى خلية قيد التحرير على سطور ستُمسح
         ResetEntryState();   // يُصفّر _editingLineKey ولوحة الإدخال — حالة التعديل لا تُورَّث للوضع الجديد
-        ResetForm();
+        ResetForm(loadNextNumber: false);   // تبديل الوضع لا يولّد رقماً — المستخدم يضغط «فاتورة جديدة»
         _ApplyDocumentMode();   // إظهار/إخفاء حقول الوضع + العنوان + الحالة + الإجماليات
         txtBarcode.Focus();
     }
@@ -1085,7 +1085,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private void ResetForm()
+    private void ResetForm(bool loadNextNumber = false)
     {
         // إعادة قراءة أرصدة المستودع عند إعادة تحميل البيانات
         _warehouseStockForWarehouseId = -1;
@@ -1102,10 +1102,13 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         UpdateModeHeader();
-        // D-08 — مستند جديد: حقل الرقم قابل للتعديل، ويُعرض الرقم التالي بلا استهلاك (PeekNext).
+        // D-08 — الرقم يُحمَّل فقط عند الضغط على «فاتورة جديدة» (loadNextNumber == true) بلا استهلاك (PeekNext).
+        // فتح الشاشة أو تبديل الوضع لا يولّد رقماً: الحقل يبقى فارغاً وقابلاً للكتابة اليدوية.
         txtInvoiceNo.Clear();
-        DocumentNumberHelper.SetEditable(txtInvoiceNo, true);
-        _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
+        if (loadNextNumber)
+        {
+            _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
+        }
         dtpDate.Value = DateTime.Now;
         SelectDefaultCashCustomer(); // "عميل نقدي" إن وُجد، وإلا "--- اختر عميل ---"
 
@@ -2882,7 +2885,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             _invoice = null;
             _returnDoc = null;
             _createdReturnId = null;
-            ResetForm();
+            ResetForm(loadNextNumber: true);   // هنا فقط يُحمَّل الرقم التالي الحقيقي من التسلسل
             UpdateUIState();
             CalculateTotals();
 
@@ -3885,7 +3888,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         pnlEntry.Enabled = editable;
         gbTotals.Enabled = editable;
 
-        // D-08 — رقم المستند قابل للتعديل في «جديد» فقط؛ المحفوظ (فاتورة أو مرتجع) للقراءة فقط.
+        // D-08 — رقم المستند قابل للتعديل في «جديد» فقط (المستخدم يستطيع كتابة رقم مختلف عن المولَّد)؛
+        // المحفوظ (فاتورة أو مرتجع) للقراءة فقط.
         bool isNewDocument = isReturn ? _returnDoc is null : _invoice is null;
         DocumentNumberHelper.SetEditable(txtInvoiceNo, editable && isNewDocument);
 
