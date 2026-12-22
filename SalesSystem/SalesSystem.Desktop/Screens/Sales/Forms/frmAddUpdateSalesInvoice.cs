@@ -33,6 +33,9 @@ public partial class frmAddUpdateSalesInvoice : Form
     private bool _isUpdating;
     private Guid? _editingLineKey = null;
     private InvoiceLineItem? _editingOriginalItem = null;
+    private bool _suppressUnitPrice;                 // يمنع معالج تغيير الوحدة من مسح/تغيير سعر السطر أثناء التعبئة البرمجية
+    private bool _isFillingUnitPriceChoices;         // حارس التعبئة البرمجية لقيم كومبو السعر (لا يُغيّر السعر المحفوظ أثناء التعبئة)
+    private bool _inlineGridEditingEnabled = true;   // السماح بالتحرير المباشر داخل dgvItems (الافتراضي: مسموح)
 
     // ── رصيد المستودع الحالي بالوحدات الأساسية (productId → qty) ──
     private readonly Dictionary<int, decimal> _warehouseStockBase = new();
@@ -40,8 +43,12 @@ public partial class frmAddUpdateSalesInvoice : Form
     private bool _warehouseStockAvailable;            // false = تعذّر التحقق ⇒ اسمح
 
     // ── Task 1/2/3/4 state ───────────────────────────────────────────
-    private decimal _discountBeforeEdit;          // قيمة الخصم قبل التحرير (لاسترجاعها عند إدخال غير صالح)
     private int _stockLookupToken;                // حارس التسابق (race guard) لاستعلام المخزون
+
+    // ── حالة تحرير الشبكة المباشر (snapshot كامل + حارس إعادة دخول) ──
+    private Guid? _gridEditLineKey;
+    private InvoiceLineItem? _gridEditSnapshot;
+    private bool _isApplyingGridEdit;
 
     // ── وضع المستند (TASK-017) — الشاشة نفسها لفاتورة البيع ومرتجع البيع ──
     private SalesDocumentMode _documentMode = SalesDocumentMode.Sale;
@@ -132,7 +139,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         // RULE-N43 — آلة حالة الأزرار (بعد تثبيت ألوان المصمّم ليسجّل اللون السليم للاستعادة).
         KeyboardHelper.WireButtonDisabledVisual(
             btnSaveDraft, btnPost, btnCancelInvoice, btnCancelLine,
-            btnAddLine, btnEditRow, btnDeleteRow, btnRefreshCatalog, btnPrintA4, btnPrintReceipt,
+            btnAddLine, btnEditRow, btnDeleteRow, btnRefreshCatalog, btnToggleGridEdit, btnPrintA4, btnPrintReceipt,
             btnPickInvoice);
 
         // RULE-N47 — اختصارات الشاشة (F4 داخل حقول الأصناف يبقى «بحث عن صنف» — RULE-N42).
@@ -153,10 +160,11 @@ public partial class frmAddUpdateSalesInvoice : Form
         dgvItems.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         dgvItems.DataSource = _lines;
 
-        // ترتيب أعمدة التحرير داخل الشبكة (#, باركود, وحدة, كمية, سعر, خصم, تاريخ الانتهاء)
+        // ترتيب أعمدة التحرير الآمنة داخل الشبكة (وحدة, كمية, سعر, خصم)
+        // الباركود وتاريخ الانتهاء للقراءة فقط داخل الشبكة — يُعدَّلان من لوحة الإدخال + زر «تعديل».
         EditableDgvColumns = new[]
         {
-            colBarcode.Index, colUnit.Index, colQuantity.Index, colUnitPrice.Index, colDiscount.Index, colExpiry.Index
+            colUnit.Index, colQuantity.Index, colUnitPrice.Index, colDiscount.Index
         };
 
         // Enable DoubleBuffered for flicker-free rendering
@@ -175,13 +183,13 @@ public partial class frmAddUpdateSalesInvoice : Form
         txtBarcode.KeyDown += txtBarcode_KeyDown;
         cmbUnit.KeyDown += cmbUnit_KeyDown;
         txtQuantity.KeyDown += txtQuantity_KeyDown;
-        txtUnitPrice.KeyDown += txtUnitPrice_KeyDown;
+        cmbUnitPrice.KeyDown += cmbUnitPrice_KeyDown;
         txtLineDiscount.KeyDown += txtLineDiscount_KeyDown;
         dtpLineExpiry.KeyDown += dtpLineExpiry_KeyDown;
 
         // Live recalc
         txtQuantity.TextChanged += RecalculateLineTotal;
-        txtUnitPrice.TextChanged += RecalculateLineTotal;
+        cmbUnitPrice.TextChanged += RecalculateLineTotal;
         txtLineDiscount.TextChanged += RecalculateLineTotal;
 
         // Numeric validation for discount
@@ -190,7 +198,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         // Select-all on Enter
         txtBarcode.Enter += NumericTextBox_Enter;
         txtQuantity.Enter += NumericTextBox_Enter;
-        txtUnitPrice.Enter += NumericTextBox_Enter;
+        cmbUnitPrice.Enter += NumericTextBox_Enter;
         txtLineDiscount.Enter += NumericTextBox_Enter;
         txtPaid.Enter += NumericTextBox_Enter;
         //txtBankAmount.Enter += NumericTextBox_Enter;
@@ -209,7 +217,6 @@ public partial class frmAddUpdateSalesInvoice : Form
         numInvoiceDiscount.KeyDown += FieldEnter_KeyDown;
 
         // DGV events (Inline Editing)
-        dgvItems.DefaultValuesNeeded += dgvItems_DefaultValuesNeeded;
         dgvItems.CellBeginEdit += dgvItems_CellBeginEdit;
         dgvItems.CellEndEdit += dgvItems_CellEndEdit;
         dgvItems.EditingControlShowing += dgvItems_EditingControlShowing;
@@ -220,8 +227,6 @@ public partial class frmAddUpdateSalesInvoice : Form
         dgvItems.CellFormatting += dgvItems_CellFormatting;
         dgvItems.CellClick += dgvItems_CellClick;
         dgvItems.CellDoubleClick += dgvItems_CellDoubleClick;
-        dgvItems.Scroll += (s, e) => HideCellExpiryPicker();
-        dgvItems.Leave += (s, e) => HideCellExpiryPicker();
 
         // RULE-N147 — لا يبقى Enter مرتبطاً بزر الحفظ ما دام التركيز داخل شبكة الأصناف (RULE-N22a).
         dgvItems.Enter += (s, e) => _SyncAcceptButton();
@@ -255,7 +260,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         LiveTafqeetHelper.Attach(
             liveTip,
             (txtQuantity, "الكمية", LiveTafqeetHelper.ReadMode.Quantity),
-            (txtUnitPrice, "السعر", LiveTafqeetHelper.ReadMode.Money),
+            (cmbUnitPrice, "السعر", LiveTafqeetHelper.ReadMode.Money),
             (txtLineDiscount, "خصم السطر", LiveTafqeetHelper.ReadMode.Money),
             (txtPaid, "المدفوع", LiveTafqeetHelper.ReadMode.Money),
             (txtExpenses, "المصاريف", LiveTafqeetHelper.ReadMode.Money),
@@ -634,18 +639,22 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         btnNew, btnPickInvoice, btnSaveDraft, btnPost, btnPrintA4, btnPrintReceipt,
         btnCancelInvoice, btnClose,
-        btnAddLine, btnEditRow, btnDeleteRow, btnRefreshCatalog, btnCancelLine
+        btnAddLine, btnEditRow, btnDeleteRow, btnRefreshCatalog, btnCancelLine, btnToggleGridEdit
     };
 
     /// <summary>
     /// سلوك شبكة الأصناف (RULE-N22a / RULE-N52): المساعد <see cref="GreenThemeHelper.ApplyGrid"/>
     /// لا يلمس <c>SelectionMode</c> ولا <c>MultiSelect</c> — الشاشة تُعلن سلوكها هنا:
-    /// تحرير داخل الخلية (CellSelect) وإضافة سطر جديد مسموحة.
+    /// تحرير مباشر لأعمدة آمنة فقط (وحدة · كمية · سعر · خصم)، والباركود وتاريخ الانتهاء للقراءة فقط
+    /// (يُعدَّلان من لوحة الإدخال + زر «تعديل»)، وإضافة السطور من لوحة الإدخال وزر «إضافة» فقط.
     /// </summary>
     private void ApplyGridBehaviour()
     {
         dgvItems.MultiSelect = false;
         dgvItems.SelectionMode = DataGridViewSelectionMode.CellSelect;   // تحرير داخل الخلية
+        dgvItems.AllowUserToAddRows = false;                              // الإضافة عبر لوحة الإدخال وزر «إضافة» فقط
+        colBarcode.ReadOnly = true;                                       // الباركود يُعدَّل من لوحة الإدخال + زر «تعديل»
+        colExpiry.ReadOnly = true;                                        // تاريخ الانتهاء يُعدَّل من لوحة الإدخال + زر «تعديل»
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -812,7 +821,54 @@ public partial class frmAddUpdateSalesInvoice : Form
     }
 
     /// <summary>
-    /// التحقق من كفاية المخزون بوحدات أساسية:
+    /// تقييم نقّي واحد لكفاية المخزون من كاش أرصدة المستودع المختار — يستهلكه المسار غير المتزامن
+    /// (<see cref="IsStockSufficientAsync"/>) والمسار المتزامن (تحرير الخلية <see cref="IsStockSufficientSync"/>)
+    /// فلا تتكرر المعادلة في موضعين (RULE-N172).
+    /// يُرجع false عندما يتعذّر التقييم (وضع المرتجع · كمية ≤ 0 · مستودع غير صالح · كاش غير محمَّل)
+    /// فيسمح المستدعي بالمرور — الخادم يحكم عند الترحيل.
+    /// </summary>
+    private bool TryEvaluateStock(
+        int productId, decimal newQty, decimal newConversionFactor, Guid? excludeLineKey,
+        out bool sufficient, out decimal neededBase, out decimal availableBase, out decimal availableInUnit)
+    {
+        sufficient = true;
+        neededBase = 0m;
+        availableBase = 0m;
+        availableInUnit = 0m;
+
+        // وضع المرتجع: المرتجع **يزيد** المخزون، ففحص كفاية البيع كان سيمنع إرجاع صنف رصيده صفر.
+        if (_documentMode == SalesDocumentMode.SaleReturn) return false;
+        if (newQty <= 0) return false;
+        if (newConversionFactor <= 0m) newConversionFactor = 1m;
+        if (cmbWarehouse.SelectedValue is not short wid || wid <= 0) return false;
+        if (_warehouseStockForWarehouseId != wid || !_warehouseStockAvailable) return false;
+
+        decimal otherBase = _lines
+            .Where(l => l.ProductId == productId
+                && (excludeLineKey == null || l.LineKey != excludeLineKey.Value))
+            .Sum(l => l.Quantity * (l.ConversionFactor > 0m ? l.ConversionFactor : 1m));
+
+        neededBase = otherBase + (newQty * newConversionFactor);
+
+        if (!_warehouseStockBase.TryGetValue(productId, out availableBase))
+        {
+            sufficient = true;
+            return true;
+        }
+
+        availableInUnit = availableBase / newConversionFactor;
+        sufficient = neededBase <= availableBase;
+        return true;
+    }
+
+    private static string BuildInsufficientStockMessage(
+        decimal newQty, decimal availableBase, decimal neededBase, decimal availableInUnit)
+        => "الكمية غير كافية في المخزون." +
+           $"\nالمتاح بالوحدة المختارة: {clsFormat.Quantity(availableInUnit)} — المطلوب: {clsFormat.Quantity(newQty)}" +
+           $"\nالمتاح بالوحدة الأساسية: {clsFormat.Quantity(availableBase)} — المطلوب: {clsFormat.Quantity(neededBase)}";
+
+    /// <summary>
+    /// التحقق من كفاية المخزون بوحدات أساسية (مسار لوحة الإدخال غير المتزامن):
     ///   neededBase = Σ(كميات السطور الأخرى لنفس المنتج × معامل تحويلها) + (الكمية الجديدة × معامل تحويلها)
     /// ويُقارن بالرصيد المخزني الأساسي للمستودع (من أرصدة IInventoryDesktopService.GetStockByWarehouseAsync).
     /// يُرجع true (السماح) عند تعذّر التحقق — الخادم يحكم عند الترحيل.
@@ -820,33 +876,39 @@ public partial class frmAddUpdateSalesInvoice : Form
     private async Task<bool> IsStockSufficientAsync(
         int productId, decimal newQty, decimal newConversionFactor, Guid? excludeLineKey = null)
     {
-        // وضع المرتجع: المرتجع **يزيد** المخزون، ففحص كفاية البيع كان سيمنع إرجاع صنف رصيده صفر.
         if (_documentMode == SalesDocumentMode.SaleReturn) return true;
-
         if (newQty <= 0) return true;
         if (newConversionFactor <= 0m) newConversionFactor = 1m;
         if (cmbWarehouse.SelectedValue is not short wid || wid <= 0) return true;
 
-        // Σ الكميات الأخرى القائمة لنفس المنتج بالوحدات الأساسية
-        decimal otherBase = _lines
-            .Where(l => l.ProductId == productId
-                && (excludeLineKey == null || l.LineKey != excludeLineKey.Value))
-            .Sum(l => l.Quantity * (l.ConversionFactor > 0m ? l.ConversionFactor : 1m));
-
-        decimal neededBase = otherBase + (newQty * newConversionFactor);
-
-        // رصيد المستودع بالوحدات الأساسية (من كاش أرصدة المستودع المختار)
         if (!await EnsureWarehouseStockAsync(wid)) return true; // can't verify here — server decides at posting
-        if (!_warehouseStockBase.TryGetValue(productId, out decimal availableBase)) return true;
 
-        if (neededBase <= availableBase) return true;
+        if (!TryEvaluateStock(productId, newQty, newConversionFactor, excludeLineKey,
+                out bool sufficient, out decimal neededBase, out decimal availableBase, out decimal availableInUnit))
+            return true;
 
-        decimal availableInUnit = availableBase / newConversionFactor;
+        if (sufficient) return true;
 
-        clsDialogs.Warning(
-            "الكمية غير كافية في المخزون." +
-            $"\nالمتاح بالوحدة المختارة: {clsFormat.Quantity(availableInUnit)} — المطلوب: {clsFormat.Quantity(newQty)}" +
-            $"\nالمتاح بالوحدة الأساسية: {clsFormat.Quantity(availableBase)} — المطلوب: {clsFormat.Quantity(neededBase)}");
+        clsDialogs.Warning(BuildInsufficientStockMessage(newQty, availableBase, neededBase, availableInUnit));
+        return false;
+    }
+
+    /// <summary>
+    /// فحص كفاية المخزون المتزامن لتحرير الخلية (لا ينتظر الشبكة): يقرأ الكاش المحمَّل للمستودع المختار فقط
+    /// وعند عدم توفّره يسمح بالمرور (الخادم يحكم عند الترحيل). يعيد false مع رسالة عربية عند النقص.
+    /// </summary>
+    private bool IsStockSufficientSync(
+        int productId, decimal newQty, decimal newConversionFactor, Guid? excludeLineKey, out string failureMessage)
+    {
+        failureMessage = string.Empty;
+
+        if (!TryEvaluateStock(productId, newQty, newConversionFactor, excludeLineKey,
+                out bool sufficient, out decimal neededBase, out decimal availableBase, out decimal availableInUnit))
+            return true;
+
+        if (sufficient) return true;
+
+        failureMessage = BuildInsufficientStockMessage(newQty, availableBase, neededBase, availableInUnit);
         return false;
     }
 
@@ -979,7 +1041,46 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             line.ConversionFactor = savedUnit.ConversionFactor > 0m ? savedUnit.ConversionFactor : 1m;
         }
+
+        // جهّز خلايا الوحدة لكل الصفوف (متزامن) بعد حلّ الوحدات — فلا انتظار داخل بدء التحرير.
+        for (int i = 0; i < _lines.Count && i < dgvItems.Rows.Count; i++)
+        {
+            var line = _lines[i];
+            if (line.ProductId <= 0) continue;
+            if (_productUnitsCache.TryGetValue(line.ProductId, out var units))
+                PrepareUnitComboCell(i, units, line.UnitName);
+        }
+
         dgvItems.Refresh();
+    }
+
+    /// <summary>
+    /// يجهّز قائمة وحدات خلية العمود <c>colUnit</c> متزامناً من كاش وحدات الصنف ويعيّن قيمتها الحالية
+    /// إن كانت ضمن القائمة. البيت الواحد لتجهيز خلية الوحدة (يستهلكه تحميل السطور وبدء التحرير و<b>ApplyProductToDgvRowAsync</b>).
+    /// </summary>
+    private void PrepareUnitComboCell(int rowIndex, IReadOnlyList<ProductUnitDto> units, string? unitName)
+    {
+        if (rowIndex < 0 || rowIndex >= dgvItems.Rows.Count) return;
+        if (dgvItems.Rows[rowIndex].Cells[colUnit.Index] is not DataGridViewComboBoxCell comboCell) return;
+
+        var unitNames = units
+            .Select(u => u.UnitName ?? string.Empty)
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Distinct()
+            .ToList();
+
+        bool previousGuard = _isApplyingGridEdit;
+        _isApplyingGridEdit = true;
+        try
+        {
+            comboCell.DataSource = unitNames;
+            if (!string.IsNullOrEmpty(unitName) && unitNames.Contains(unitName))
+                comboCell.Value = unitName;
+        }
+        finally
+        {
+            _isApplyingGridEdit = previousGuard;
+        }
     }
 
     private void ResetForm()
@@ -1169,6 +1270,81 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
+    /// <summary>
+    /// يملأ كومبو السعر (قابل للكتابة) بقيم الأسعار من وحدة الصنف عبر البيت الواحد <see cref="PriceOptionHelper"/>
+    /// (RULE-N169/N172 — لا شرط جملة ولا تنسيق سعر داخل الشاشة):
+    /// التجزئة أولاً دائماً، ثم الجملة فقط إذا كانت أصغر تماماً من التجزئة.
+    /// <para>
+    /// <c>setRetailPrice = true</c> (وحدة مختارة/تغيير الوحدة): يختار التجزئة (أول قيمة) ويضع نصها في الحقل؛
+    /// وحدة بلا قيم ⇒ قائمة فارغة وسعر «0» (نفس سلوك الوحدة بلا سعر القائم).
+    /// <c>setRetailPrice = false</c> (تحميل سطر محفوظ): يحدّد القيمة المطابقة إن وُجدت ولا يغيّر سعر السطر المحفوظ.
+    /// </para>
+    /// </summary>
+    private void FillUnitPriceChoices(ProductUnitDto? unit, bool setRetailPrice, decimal? savedPrice = null)
+    {
+        var values = PriceOptionHelper.BuildPriceValues(unit);
+
+        _isFillingUnitPriceChoices = true;
+        cmbUnitPrice.BeginUpdate();
+        try
+        {
+            cmbUnitPrice.Items.Clear();
+
+            foreach (decimal value in values)
+                cmbUnitPrice.Items.Add(PriceOptionHelper.FormatPrice(value));
+
+            if (values.Count == 0)
+            {
+                cmbUnitPrice.SelectedIndex = -1;
+                if (setRetailPrice) cmbUnitPrice.Text = "0";
+                return;
+            }
+
+            if (setRetailPrice)
+            {
+                cmbUnitPrice.SelectedIndex = 0;          // التجزئة أولاً — السعر الافتراضي للوحدة المختارة
+                cmbUnitPrice.Text = PriceOptionHelper.FormatPrice(values[0]);
+                return;
+            }
+
+            if (savedPrice is decimal saved)
+            {
+                string savedText = PriceOptionHelper.FormatPrice(saved);
+                int matchIndex = -1;
+                for (int i = 0; i < cmbUnitPrice.Items.Count; i++)
+                {
+                    if (string.Equals(cmbUnitPrice.Items[i]?.ToString(), savedText, StringComparison.Ordinal))
+                    {
+                        matchIndex = i;
+                        break;
+                    }
+                }
+                cmbUnitPrice.SelectedIndex = matchIndex;
+                cmbUnitPrice.Text = savedText;           // لا يُغيَّر سعر السطر المحفوظ
+            }
+            else
+            {
+                cmbUnitPrice.SelectedIndex = -1;
+            }
+        }
+        finally
+        {
+            cmbUnitPrice.EndUpdate();
+            _isFillingUnitPriceChoices = false;
+        }
+    }
+
+    /// <summary>
+    /// تحديد نص حقل السعر كاملاً (ComboBox قابل للكتابة — لا يملك SelectAll على نمط TextBox).
+    /// </summary>
+    private void SelectAllUnitPriceText()
+    {
+        if (!cmbUnitPrice.IsHandleCreated) return;
+        cmbUnitPrice.Focus();
+        cmbUnitPrice.SelectionStart = 0;
+        cmbUnitPrice.SelectionLength = cmbUnitPrice.Text.Length;
+    }
+
     private async Task FillProductDetails(ProductDto product, ProductUnitDto? preferredUnit = null)
     {
         try
@@ -1194,17 +1370,28 @@ public partial class frmAddUpdateSalesInvoice : Form
             // Store product ID in tag (before DataSource → avoids stale availability lookups)
             cmbUnit.Tag = product.Id;
 
-            // Populate unit combo
-            cmbUnit.DisplayMember = "UnitName";
-            cmbUnit.ValueMember = "Id";
-            cmbUnit.DataSource = new List<ProductUnitDto>(units);
-            if (unitToSelect != null)
-                cmbUnit.SelectedValue = unitToSelect.Id; // يحرّك معالج تغيير الوحدة ⇒ تحديث المتاح/السعر
+            // Populate unit combo — الحارس يمنع معالج الوحدة من مسح/تغيير السعر أثناء التعبئة البرمجية
+            _suppressUnitPrice = true;
+            try
+            {
+                cmbUnit.DisplayMember = "UnitName";
+                cmbUnit.ValueMember = "Id";
+                cmbUnit.DataSource = new List<ProductUnitDto>(units);
+                if (unitToSelect != null)
+                    cmbUnit.SelectedValue = unitToSelect.Id; // يحرّك معالج تغيير الوحدة ⇒ تحديث المتاح/السعر
+            }
+            finally
+            {
+                _suppressUnitPrice = false;
+            }
+
+            // قيم كومبو السعر (تجزئة أولاً ثم الجملة إن كانت أصغر) للوحدة المختارة — التجزئة افتراضياً
+            // (الوحدة المختارة في المنتقي/المسح إن وُجدت، وإلا الوحدة الأساسية)
+            FillUnitPriceChoices(unitToSelect, setRetailPrice: true);
 
             // Pre-fill defaults for new rows
             if (!_editingLineKey.HasValue)
             {
-                txtUnitPrice.Clear();
                 txtQuantity.Text = "1";
             }
 
@@ -1223,6 +1410,9 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     private async Task OpenProductSelectionPopupAsync()
     {
+        // ثبّت أي تحرير خلية جارٍ قبل فتح نافذة الاختيار (CellEndEdit متزامن)
+        if (dgvItems.IsCurrentCellInEditMode) dgvItems.EndEdit();
+
         var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
         if (cmbWarehouse.SelectedValue is short wid)
             dialog.WarehouseId = wid;
@@ -1314,8 +1504,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 txtQuantity.SelectAll();
                 return;
             }
-            txtUnitPrice.Focus();
-            BeginInvoke(() => txtUnitPrice.SelectAll());
+            SelectAllUnitPriceText();
         }
         else if (e.KeyCode == Keys.Escape)
         {
@@ -1324,17 +1513,35 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private void txtUnitPrice_KeyDown(object? sender, KeyEventArgs e)
+    private void cmbUnitPrice_KeyDown(object? sender, KeyEventArgs e)
     {
+        // التعبئة البرمجية جارية، أو القائمة المنسدلة مفتوحة: Enter والأسهم ملكها (اختيار العنصر وإغلاق القائمة)
+        if (_isFillingUnitPriceChoices || cmbUnitPrice.DroppedDown) return;
+
+        if (e.KeyCode is Keys.Up or Keys.Down)
+        {
+            if (cmbUnitPrice.Items.Count == 0) return;
+
+            int index = cmbUnitPrice.SelectedIndex;
+            if (e.KeyCode == Keys.Down)
+                index = index < 0 || index >= cmbUnitPrice.Items.Count - 1 ? 0 : index + 1;
+            else
+                index = index <= 0 ? cmbUnitPrice.Items.Count - 1 : index - 1;
+
+            cmbUnitPrice.SelectedIndex = index;      // يحدّث Text ⇒ TextChanged يعيد حساب إجمالي السطر
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            return;
+        }
+
         if (e.KeyCode == Keys.Enter)
         {
             e.Handled = true;                    // RULE-N191 — استهلك Enter فلا ينقله محرّك التنقل أيضاً
             e.SuppressKeyPress = true;
-            if (!clsValidation.TryParseDecimal(txtUnitPrice.Text, out decimal price) || price < 0)
+            if (!clsValidation.TryParseDecimal(cmbUnitPrice.Text, out decimal price) || price < 0)
             {
                 clsDialogs.Warning("الرجاء إدخال سعر صحيح.");
-                txtUnitPrice.Focus();
-                txtUnitPrice.SelectAll();
+                SelectAllUnitPriceText();
                 return;
             }
             // Move to discount field
@@ -1402,7 +1609,6 @@ public partial class frmAddUpdateSalesInvoice : Form
         _editingLineKey = null;
         _editingOriginalItem = null;
         tsmiCancelEdit.Enabled = false;
-        HideCellExpiryPicker();
         ClearEntryPanel();
         dgvItems.Refresh(); // تحديث عرض تاريخ الانتهاء/الخصم بعد التعديل (الخصائص لا تُطلق إشعارًا)
         foreach (DataGridViewRow r in dgvItems.Rows)
@@ -1416,7 +1622,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     private void RecalculateLineTotal(object? sender, EventArgs? e)
     {
         decimal qty = clsValidation.TryParseDecimal(txtQuantity.Text, out decimal q) ? q : 0m;
-        decimal price = clsValidation.TryParseDecimal(txtUnitPrice.Text, out decimal p) ? p : 0m;
+        decimal price = clsValidation.TryParseDecimal(cmbUnitPrice.Text, out decimal p) ? p : 0m;
         decimal discount = clsValidation.TryParseDecimal(txtLineDiscount.Text, out decimal d) ? d : 0m;
         decimal total = (qty * price) - discount;
         if (total < 0m) total = 0m;
@@ -1439,6 +1645,33 @@ public partial class frmAddUpdateSalesInvoice : Form
     private void btnCancelLine_Click(object? sender, EventArgs? e)
     {
         CancelEdit();
+    }
+
+    /// <summary>
+    /// تبديل السماح بالتحرير المباشر داخل شبكة الأصناف (منع/سماح) — لا يغيّر حالة المستند
+    /// ولا يمسّ لوحة الإدخال ولا زر «تعديل».
+    /// </summary>
+    private void btnToggleGridEdit_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (IsLocked || !IsEditable) return;
+
+            // إنهاء أي تحرير جارٍ قبل القفل/التبديل
+            if (dgvItems.IsCurrentCellInEditMode)
+                dgvItems.EndEdit();
+
+            _inlineGridEditingEnabled = !_inlineGridEditingEnabled;
+            UpdateUIState();
+
+            if (dgvItems.CanFocus)
+                dgvItems.Focus();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تبديل السماح بالتحرير داخل شبكة الأصناف");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
     }
 
     /// <summary>
@@ -1569,7 +1802,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         // القراءة من بيت التحقق نفسه الذي حكم في ValidateEntryFields (RULE-N169) —
         // فلا يمرّ حقل قرأه محرّك التحقق ويرفضه decimal.Parse بلغة أخرى.
         decimal quantity = clsValidation.TryParseDecimal(txtQuantity.Text, out decimal parsedQty) ? parsedQty : 0m;
-        decimal unitPrice = clsValidation.TryParseDecimal(txtUnitPrice.Text, out decimal up) ? up : 0m;
+        decimal unitPrice = clsValidation.TryParseDecimal(cmbUnitPrice.Text, out decimal up) ? up : 0m;
         decimal lineDiscount = clsValidation.TryParseDecimal(txtLineDiscount.Text, out decimal ld) ? ld : 0m;
         decimal conversionFactor = GetSelectedConversionFactor();
         // باركود السطر = باركود الوحدة المختارة في لوحة الإدخال (ProductUnits.Barcode)، لا نص الباركود
@@ -1701,8 +1934,18 @@ public partial class frmAddUpdateSalesInvoice : Form
         lblProductName.Text = "";
         cmbUnit.DataSource = null;
         cmbUnit.Tag = null;
+        _isFillingUnitPriceChoices = true;
+        try
+        {
+            cmbUnitPrice.Items.Clear();
+            cmbUnitPrice.SelectedIndex = -1;
+            cmbUnitPrice.Text = string.Empty;
+        }
+        finally
+        {
+            _isFillingUnitPriceChoices = false;
+        }
         txtQuantity.Text = "1";
-        txtUnitPrice.Clear();
         txtLineDiscount.Text = "0";
         lblLineTotal.Text = clsFormat.Money(0m);
 
@@ -1742,11 +1985,10 @@ public partial class frmAddUpdateSalesInvoice : Form
             return false;
         }
 
-        if (!clsValidation.TryParseDecimal(txtUnitPrice.Text, out decimal price) || price < 0)
+        if (!clsValidation.TryParseDecimal(cmbUnitPrice.Text, out decimal price) || price < 0)
         {
             clsDialogs.Warning("الرجاء إدخال سعر صحيح.");
-            txtUnitPrice.Focus();
-            txtUnitPrice.SelectAll();
+            SelectAllUnitPriceText();
             return false;
         }
 
@@ -1771,6 +2013,9 @@ public partial class frmAddUpdateSalesInvoice : Form
             case NumericUpDown num:
                 BeginInvoke(() => num.Select(0, num.Text.Length));
                 break;
+            case ComboBox cmb:
+                BeginInvoke(() => cmb.SelectAll());
+                break;
         }
     }
 
@@ -1778,17 +2023,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     //  DGV — INLINE EDITING & EVENTS
     // ═════════════════════════════════════════════════════════════════
 
-    private void dgvItems_DefaultValuesNeeded(object? sender, DataGridViewRowEventArgs e)
-    {
-        if (IsLocked) return; // الفاتورة مقفلة — لا إضافة سطور
-
-        e.Row.Cells[colQuantity.Index].Value = 1m;
-        e.Row.Cells[colUnitPrice.Index].Value = 0m;
-        e.Row.Cells[colDiscount.Index].Value = 0m;
-        e.Row.Cells[colLineTotal.Index].Value = 0m;
-    }
-
-    private async void dgvItems_CellBeginEdit(object? sender, DataGridViewCellCancelEventArgs e)
+    private void dgvItems_CellBeginEdit(object? sender, DataGridViewCellCancelEventArgs e)
     {
         try
         {
@@ -1801,31 +2036,30 @@ public partial class frmAddUpdateSalesInvoice : Form
                 return;
             }
 
-            // حفظ قيمة الخصم السابقة (لاسترجاعها عند إدخال غير صالح)
-            if (e.ColumnIndex == colDiscount.Index && e.RowIndex < _lines.Count)
-                _discountBeforeEdit = _lines[e.RowIndex].DiscountAmount;
+            if (e.ColumnIndex < 0 || e.ColumnIndex >= dgvItems.Columns.Count) { e.Cancel = true; return; }
+            if (_isApplyingGridEdit) { e.Cancel = true; return; }
 
-            // If editing unit combo column — load units and set selected value
-            if (e.ColumnIndex == colUnit.Index && e.RowIndex < _lines.Count)
+            // التحرير المباشر مقصور على الأعمدة الآمنة (وحدة · كمية · سعر · خصم)
+            if (!EditableDgvColumns.Contains(e.ColumnIndex)) { e.Cancel = true; return; }
+            if (e.RowIndex >= _lines.Count) { e.Cancel = true; return; }
+
+            var line = _lines[e.RowIndex];
+
+            // snapshot كامل للسطر قبل أي تعديل — لأي فشل تحقق لاحق
+            _gridEditLineKey = line.LineKey;
+            _gridEditSnapshot = line.Clone();
+
+            // خلية الوحدة: جهّز قائمتها من الكاش المحمّل فقط (متزامن — بلا انتظار)
+            if (e.ColumnIndex == colUnit.Index && line.ProductId > 0
+                && _productUnitsCache.TryGetValue(line.ProductId, out var units))
             {
-                var line = _lines[e.RowIndex];
-                if (line.ProductId > 0)
-                {
-                    var units = await LoadProductUnitsAsync(line.ProductId);
-                    var unitNames = units.Select(u => u.UnitName).ToList();
-                    var comboCell = (DataGridViewComboBoxCell)dgvItems.Rows[e.RowIndex].Cells[colUnit.Index];
-                    comboCell.DataSource = unitNames;
-
-                    // Set value after DataSource is applied
-                    if (!string.IsNullOrEmpty(line.UnitName) && unitNames.Contains(line.UnitName))
-                        BeginInvoke(() => comboCell.Value = line.UnitName);
-                }
+                PrepareUnitComboCell(e.RowIndex, units, line.UnitName);
             }
         }
         catch (Exception ex)
         {
             Log.Error(ex, "خطأ غير متوقع أثناء بدء تحرير خلية في شبكة الأصناف");
-            Cursor = Cursors.Default;
+            e.Cancel = true;
             clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
         }
     }
@@ -1834,15 +2068,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         if (dgvItems.CurrentCell == null) return;
 
-        if (dgvItems.CurrentCell.ColumnIndex == colBarcode.Index)
-        {
-            if (e.Control is TextBox txt)
-            {
-                txt.KeyDown -= BarcodeCell_KeyDown;
-                txt.KeyDown += BarcodeCell_KeyDown;
-            }
-        }
-        else if (dgvItems.CurrentCell.ColumnIndex == colUnit.Index)
+        if (dgvItems.CurrentCell.ColumnIndex == colUnit.Index)
         {
             if (e.Control is ComboBox cmb)
             {
@@ -1861,197 +2087,13 @@ public partial class frmAddUpdateSalesInvoice : Form
                 txt.KeyPress += NumericTextBox_KeyPress;
             }
         }
-        else if (dgvItems.CurrentCell.ColumnIndex == colExpiry.Index)
-        {
-            // محرر تاريخ الانتهاء: DateTimePicker (تنسيق yyyy/MM/dd) كعنصر تحرير عائم فوق الخلية
-            ShowCellExpiryPicker(dgvItems.CurrentCell.RowIndex);
-        }
     }
 
     // ═════════════════════════════════════════════════════════════════
-    //  محرر تاريخ الانتهاء داخل الشبكة (DateTimePicker فوق الخلية)
+    //  تاريخ الانتهاء داخل الشبكة — للعرض فقط (يُعدَّل من لوحة الإدخال + زر «تعديل»)
     // ═════════════════════════════════════════════════════════════════
-
-    private DateTimePicker? _cellExpiryPicker;
-    private bool _suspendCellExpiryCommit;
 
     private const string ExpiryDateFormat = "yyyy/MM/dd";
-
-    private void EnsureCellExpiryPicker()
-    {
-        if (_cellExpiryPicker != null && !_cellExpiryPicker.IsDisposed) return;
-
-        _cellExpiryPicker = new DateTimePicker
-        {
-            Name = "dtpCellExpiry",
-            Format = DateTimePickerFormat.Custom,
-            CustomFormat = ExpiryDateFormat,
-            ShowCheckBox = true,
-            Visible = false,
-            Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0),
-            RightToLeft = RightToLeft.Yes
-        };
-        _cellExpiryPicker.ValueChanged += CellExpiryPicker_ValueChanged;
-        dgvItems.Controls.Add(_cellExpiryPicker);
-    }
-
-    /// <summary>يُظهر منتقي التاريخ فوق خلية تاريخ الانتهاء ويحمّل قيمتها الحالية.</summary>
-    private void ShowCellExpiryPicker(int rowIndex)
-    {
-        if (rowIndex < 0 || IsLocked) return;
-
-        EnsureCellExpiryPicker();
-        var picker = _cellExpiryPicker!;
-
-        DateTime? current = rowIndex < _lines.Count ? _lines[rowIndex].ExpiryDate : null;
-
-        _suspendCellExpiryCommit = true;
-        picker.Checked = current.HasValue;
-        picker.Value = current ?? DateTime.Today;
-        _suspendCellExpiryCommit = false;
-
-        var cellRect = dgvItems.GetCellDisplayRectangle(colExpiry.Index, rowIndex, true);
-        if (cellRect.Width <= 0 || cellRect.Height <= 0) return;
-
-        picker.Bounds = new Rectangle(cellRect.X, cellRect.Y, Math.Max(cellRect.Width, 118), cellRect.Height);
-        picker.Visible = true;
-        picker.BringToFront();
-
-        // بعد عرض محرر الشبكة الافتراضي — أعِد تقديم المنتقي وامنحه التركيز
-        BeginInvoke(() =>
-        {
-            if (_cellExpiryPicker is { Visible: true, IsDisposed: false })
-            {
-                _cellExpiryPicker.BringToFront();
-                _cellExpiryPicker.Focus();
-            }
-        });
-    }
-
-    private void HideCellExpiryPicker()
-    {
-        if (_cellExpiryPicker == null || _cellExpiryPicker.IsDisposed) return;
-        _cellExpiryPicker.Visible = false;
-    }
-
-    private void CellExpiryPicker_ValueChanged(object? sender, EventArgs e)
-    {
-        if (_suspendCellExpiryCommit || _cellExpiryPicker == null) return;
-
-        // غير محدد ⇒ بدون تاريخ انتهاء (null)
-        CommitCellExpiry(_cellExpiryPicker.Checked ? _cellExpiryPicker.Value.Date : (DateTime?)null);
-    }
-
-    /// <summary>يكتب تاريخ الانتهاء في نموذج السطر وفي الخلية معاً.</summary>
-    private void CommitCellExpiry(DateTime? expiry)
-    {
-        if (IsLocked) return;   // الفاتورة مقفلة — لا تعديل
-        int rowIndex = dgvItems.CurrentCell?.RowIndex ?? -1;
-        if (rowIndex < 0 || rowIndex >= _lines.Count) return;
-
-        _lines[rowIndex].ExpiryDate = expiry;
-
-        var cell = dgvItems.Rows[rowIndex].Cells[colExpiry.Index];
-        var current = cell.Value is DateTime dt ? dt.Date : (DateTime?)null;
-        if (current != expiry) cell.Value = expiry;
-        dgvItems.InvalidateCell(cell);
-    }
-
-    /// <summary>تحليل نص تاريخ الانتهاء المكتوب يدوياً — الفراغ يعني "بدون تاريخ".</summary>
-    private static DateTime? ParseExpiryText(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text) || text.Trim() == "—") return null;
-
-        string raw = text.Trim();
-        string[] formats =
-        {
-            "yyyy/MM/dd", "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "MM/dd/yyyy"
-        };
-
-        if (DateTime.TryParseExact(raw, formats, System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out var exact))
-            return exact.Date;
-
-        return DateTime.TryParse(raw, out var parsed) ? parsed.Date : null;
-    }
-
-    private async void BarcodeCell_KeyDown(object? sender, KeyEventArgs e)
-    {
-        try
-        {
-            if (sender is not TextBox txt) return;
-
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.Handled = true;                // RULE-N22a/N153 — Enter داخل الشبكة لإدخال السطر، لا لأي زر
-                e.SuppressKeyPress = true;
-                string barcode = txt.Text.Trim();
-                int rowIndex = dgvItems.CurrentCell?.RowIndex ?? -1;
-                if (rowIndex < 0) return;
-
-                if (string.IsNullOrWhiteSpace(barcode))
-                {
-                    await SelectProductForDgvRowAsync(rowIndex);
-                }
-                else
-                {
-                    await LookupBarcodeForDgvRowAsync(rowIndex, barcode);
-                }
-            }
-            else if (e.KeyCode == Keys.F4)
-            {
-                e.SuppressKeyPress = true;
-                int rowIndex = dgvItems.CurrentCell?.RowIndex ?? -1;
-                if (rowIndex >= 0)
-                {
-                    await SelectProductForDgvRowAsync(rowIndex);
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "خطأ في إدخال الباركود داخل الشبكة");
-            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
-        }
-    }
-
-    private async Task LookupBarcodeForDgvRowAsync(int rowIndex, string barcode)
-    {
-        try
-        {
-            Cursor = Cursors.WaitCursor;
-            var (product, scannedUnit) = await FindProductByBarcodeAsync(barcode);
-
-            if (product != null)
-            {
-                await ApplyProductToDgvRowAsync(rowIndex, product, scannedUnit);
-            }
-            else
-            {
-                clsDialogs.Warning("لم يتم العثور على منتج بهذا الباركود.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "خطأ في البحث عن الباركود في DGV: {Barcode}", barcode);
-        }
-        finally
-        {
-            Cursor = Cursors.Default;
-        }
-    }
-
-    private async Task SelectProductForDgvRowAsync(int rowIndex)
-    {
-        var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
-        if (cmbWarehouse.SelectedValue is short wid)
-            dialog.WarehouseId = wid;
-
-        if (dialog.ShowDialog(this) == DialogResult.OK && dialog.SelectedProduct != null)
-        {
-            await ApplyProductToDgvRowAsync(rowIndex, dialog.SelectedProduct, dialog.SelectedUnit);
-        }
-    }
 
     private async Task ApplyProductToDgvRowAsync(int rowIndex, ProductDto product, ProductUnitDto? preferredUnit = null)
     {
@@ -2100,240 +2142,213 @@ public partial class frmAddUpdateSalesInvoice : Form
         line.UnitName = chosenUnit?.UnitName ?? product.UnitName ?? "";
         line.ProductUnitId = chosenUnit?.Id ?? 0;
         line.ConversionFactor = conversionFactor;
-        if (line.UnitPrice <= 0m)
-            line.UnitPrice = chosenUnit is { SalePrice: > 0m } ? chosenUnit.SalePrice : 0m;   // سعر الوحدة المسموحة
+        line.UnitPrice = chosenUnit is { SalePrice: > 0m } ? chosenUnit.SalePrice : 0m;   // السعر الحالي للوحدة المختارة
         if (line.Quantity <= 0) line.Quantity = 1m;
 
-        // Set combo cell data source AND selected value
+        // Set combo cell data source AND selected value (متزامن من الكاش المحمَّل)
         if (rowIndex < dgvItems.Rows.Count)
-        {
-            var comboCell = (DataGridViewComboBoxCell)dgvItems.Rows[rowIndex].Cells[colUnit.Index];
-            var unitNames = units.Select(u => u.UnitName).ToList();
-            comboCell.DataSource = unitNames;
-            if (!string.IsNullOrEmpty(line.UnitName) && unitNames.Contains(line.UnitName))
-                comboCell.Value = line.UnitName;
-        }
+            PrepareUnitComboCell(rowIndex, units, line.UnitName);
 
         CalculateTotals();
     }
 
-    private async void dgvItems_CellEndEdit(object? sender, DataGridViewCellEventArgs e)
+    /// <summary>
+    /// إنهاء تحرير خلية في شبكة الأصناف — متزامن (لا انتظار): يقرأ السطر عبر <see cref="_gridEditLineKey"/>،
+    /// يبني الحالة الجديدة من snapshot + قيمة الخلية المحرَّرة، يتحقق (وحدة · كمية · سعر · خصم · مخزون من كاش
+    /// أرصدة المستودع)، ثم يثبّت النموذج أو يُرجِع الحالة الأصلية كاملة ويعرض رسالة عربية واحدة.
+    /// </summary>
+    private void dgvItems_CellEndEdit(object? sender, DataGridViewCellEventArgs e)
     {
+        if (_isApplyingGridEdit) return;
+
+        var snapshot = _gridEditSnapshot;
+        var lineKey = _gridEditLineKey;
+        _gridEditSnapshot = null;
+        _gridEditLineKey = null;
+
+        if (snapshot == null || !lineKey.HasValue) return;
+
         try
         {
-            if (e.RowIndex < 0) return;
             if (IsLocked) return; // الفاتورة مقفلة — لا تحرير
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
 
-            // ── خانة الخصم: تحقق/تقييد + إعادة حساب ──
-            if (e.ColumnIndex == colDiscount.Index && e.RowIndex < _lines.Count)
-            {
-                ApplyDiscountCellEdit(e.RowIndex);
-                return;
-            }
+            int colIndex = e.ColumnIndex;
+            if (!EditableDgvColumns.Contains(colIndex)) return;
 
-            // ── خانة تاريخ الانتهاء: تثبيت القيمة في نموذج السطر (الفراغ ⇒ null) ──
-            if (e.ColumnIndex == colExpiry.Index)
+            var line = _lines.FirstOrDefault(l => l.LineKey == lineKey.Value);
+            if (line == null) return;
+
+            int rowIndex = _lines.IndexOf(line);
+            if (rowIndex < 0 || rowIndex >= dgvItems.Rows.Count) return;
+
+            var cell = dgvItems.Rows[rowIndex].Cells[colIndex];
+            var candidate = snapshot.Clone();
+            string? failureMessage = null;
+            bool stockRelevantChange = false;
+
+            if (colIndex == colUnit.Index)
             {
-                if (e.RowIndex >= 0 && e.RowIndex < _lines.Count)
+                string unitName = cell.Value?.ToString() ?? string.Empty;
+                if (string.Equals(unitName, snapshot.UnitName ?? string.Empty, StringComparison.Ordinal))
                 {
-                    DateTime? expiry = _cellExpiryPicker is { Visible: true }
-                        ? (_cellExpiryPicker.Checked ? _cellExpiryPicker.Value.Date : (DateTime?)null)
-                        : ParseExpiryText(dgvItems.Rows[e.RowIndex].Cells[colExpiry.Index].Value?.ToString());
-
-                    _lines[e.RowIndex].ExpiryDate = expiry;
-
-                    var expiryCell = dgvItems.Rows[e.RowIndex].Cells[colExpiry.Index];
-                    var expiryCurrent = expiryCell.Value is DateTime dt ? dt.Date : (DateTime?)null;
-                    if (expiryCurrent != expiry) expiryCell.Value = expiry;
-                    dgvItems.InvalidateCell(expiryCell);
+                    // لم تتغيّر الوحدة — لا حاجة لفحص جديد
                 }
-
-                HideCellExpiryPicker();
-                return;
-            }
-
-            // Handle new row added by AllowUserToAddRows
-            if (e.RowIndex >= _lines.Count)
-            {
-                var barcode = dgvItems.Rows[e.RowIndex].Cells[colBarcode.Index].Value?.ToString();
-                if (string.IsNullOrWhiteSpace(barcode)) return;
-
-                // المسح داخل خلية الشبكة يحلّ الباركود إلى الصنف ووحدته الممسوحة (ProductUnits.Barcode)
-                var (product, scannedUnit) = await FindProductByBarcodeAsync(barcode);
-                if (product == null)
+                else if (!_productUnitsCache.TryGetValue(candidate.ProductId, out var units) || units.Count == 0)
                 {
-                    // لا يُضاف سطر بلا صنف: السطر يبقى معروضاً في الشبكة وغير محسوب في الإجمالي
-                    // ولا يُحفظ ⇒ إبلاغ المستخدم بدل الإسقاط الصامت.
-                    clsDialogs.Warning("لم يتم العثور على صنف بهذا الباركود — لم تُضَف السطر.");
-                    return;
+                    failureMessage = "تعذر التحقق من وحدات الصنف — أعد اختيار الوحدة.";
                 }
-
-                if (IsDuplicateProduct(product.Id))
+                else
                 {
-                    WarnDuplicateProduct();
-                    return;
-                }
-
-                // حلّ الوحدة ومعامل التحويل للسطر الجديد: وحدة الخلية إن حُدِّدت، ثم الوحدة الممسوحة، ثم الأساسية
-                var lineUnits = await LoadProductUnitsAsync(product.Id);
-                string lineUnitName = dgvItems.Rows[e.RowIndex].Cells[colUnit.Index].Value?.ToString() ?? "";
-                var matchedUnit = lineUnits.FirstOrDefault(u => string.Equals(u.UnitName, lineUnitName, StringComparison.Ordinal))
-                               ?? scannedUnit
-                               ?? lineUnits.FirstOrDefault(u => u.IsBaseUnit)
-                               ?? lineUnits.FirstOrDefault();
-
-                // ── قراءة الكمية والسعر من الخلية عبر بيت القراءة الواحد (RULE-N169) ──
-                // لا Convert.ToDecimal على خلية محرَّرة حيّاً: الفراغ/الشرطة/الفاصل العربي كان يرمي
-                // FormatException فيلتقطه catch ويُفرَّغ السطر (فقدان بيانات صامت).
-                object? qtyCellValue = dgvItems.Rows[e.RowIndex].Cells[colQuantity.Index].Value;
-                decimal parsedQty = TryParseCellDecimal(qtyCellValue);
-                // الخلية غير مُدخلة (null · DBNull · فراغ) ⇒ الافتراضي 1؛ أما الصفر الحقيقي المكتوب فيبقى صفراً
-                if ((qtyCellValue is null or DBNull) ||
-                    (qtyCellValue is string qtyText && string.IsNullOrWhiteSpace(qtyText)))
-                    parsedQty = 1m;
-                decimal parsedUnitPrice = TryParseCellDecimal(dgvItems.Rows[e.RowIndex].Cells[colUnitPrice.Index].Value);
-
-                // خصم السطر الجديد لا يتجاوز قيمته (الكمية × السعر) — نفس تقييد خلية الخصم
-                // حتى لا يُحسب سطر بإجمالي سالب بينما المعروض مقصوص عند الصفر.
-                decimal parsedDiscount = TryParseCellDecimal(dgvItems.Rows[e.RowIndex].Cells[colDiscount.Index].Value);
-                decimal lineGross = parsedQty * parsedUnitPrice;
-                if (parsedDiscount < 0m) parsedDiscount = 0m;
-                if (parsedDiscount > lineGross) parsedDiscount = Math.Max(0m, lineGross);
-
-                var lineUnitBarcode = LineBarcodeFor(matchedUnit);
-                var line = new InvoiceLineItem
-                {
-                    ProductId = product.Id,
-                    ProductCode = lineUnitBarcode,
-                    Barcode = lineUnitBarcode,
-                    ProductName = product.Name,
-                    Quantity = parsedQty,
-                    UnitPrice = parsedUnitPrice,
-                    UnitName = matchedUnit?.UnitName ?? lineUnitName,
-                    ProductUnitId = matchedUnit?.Id ?? 0,
-                    ConversionFactor = matchedUnit != null && matchedUnit.ConversionFactor > 0m ? matchedUnit.ConversionFactor : 1m,
-                    DiscountAmount = parsedDiscount,
-                    ExpiryDate = ParseExpiryText(dgvItems.Rows[e.RowIndex].Cells[colExpiry.Index].Value?.ToString())
-                };
-
-                // ── Early stock validation for new inline row (وحدات أساسية) ──
-                if (!await IsStockSufficientAsync(product.Id, line.Quantity, line.ConversionFactor))
-                    return;
-
-                _lines.Add(line);
-                dgvItems.Rows[e.RowIndex].Cells[colLineTotal.Index].Value = line.LineTotal;
-                CalculateTotals();
-                return;
-            }
-
-            var existingLine = _lines[e.RowIndex];
-
-            // 1) الوحدة (قد تكون تغيّرت) → مزامنة UnitName + ProductUnitId + معامل التحويل
-            var unitVal = dgvItems.Rows[e.RowIndex].Cells[colUnit.Index].Value?.ToString();
-            if (!string.IsNullOrEmpty(unitVal))
-            {
-                existingLine.UnitName = unitVal;
-                if (_productUnitsCache.TryGetValue(existingLine.ProductId, out var cachedUnits))
-                {
-                    var matched = cachedUnits.FirstOrDefault(u => string.Equals(u.UnitName, unitVal, StringComparison.Ordinal));
-                    if (matched != null)
+                    var matched = units.FirstOrDefault(u => string.Equals(u.UnitName, unitName, StringComparison.Ordinal));
+                    if (matched == null)
                     {
-                        existingLine.ProductUnitId = matched.Id;
-                        existingLine.ConversionFactor = matched.ConversionFactor > 0m ? matched.ConversionFactor : 1m;
+                        failureMessage = $"الوحدة «{unitName}» غير موجودة لهذا الصنف.";
+                    }
+                    else
+                    {
+                        candidate.UnitName = matched.UnitName;
+                        candidate.ProductUnitId = matched.Id;
+                        candidate.ConversionFactor = matched.ConversionFactor > 0m ? matched.ConversionFactor : 1m;
+                        candidate.UnitPrice = matched.SalePrice > 0m ? matched.SalePrice : 0m;
+                        stockRelevantChange = true;
                     }
                 }
             }
-
-            // 2) الكمية + التحقق من المخزون بالوحدات الأساسية
-            decimal previousQty = existingLine.Quantity;
-            if (dgvItems.Rows[e.RowIndex].Cells[colQuantity.Index].Value != null)
-                existingLine.Quantity = TryParseCellDecimal(dgvItems.Rows[e.RowIndex].Cells[colQuantity.Index].Value);
-
-            // ── Early stock validation on direct quantity edit ──
-            if (existingLine.Quantity != previousQty)
+            else if (colIndex == colQuantity.Index)
             {
-                bool sufficient = await IsStockSufficientAsync(
-                    existingLine.ProductId, existingLine.Quantity, existingLine.ConversionFactor, existingLine.LineKey);
-                if (!sufficient)
+                if (!TryReadCellDecimal(cell.Value, out decimal qty) || qty <= 0m)
                 {
-                    existingLine.Quantity = previousQty; // revert to previous quantity
-                    dgvItems.Rows[e.RowIndex].Cells[colQuantity.Index].Value = previousQty;
-                    CalculateTotals();
-                    return;
+                    failureMessage = "الكمية يجب أن تكون أكبر من صفر.";
+                }
+                else
+                {
+                    candidate.Quantity = qty;
+                    stockRelevantChange = qty != snapshot.Quantity;
+                }
+            }
+            else if (colIndex == colUnitPrice.Index)
+            {
+                if (!TryReadCellDecimal(cell.Value, out decimal price) || price < 0m)
+                    failureMessage = "الرجاء إدخال سعر صحيح.";
+                else
+                    candidate.UnitPrice = price;
+            }
+            else if (colIndex == colDiscount.Index)
+            {
+                if (!TryReadCellDecimal(cell.Value, out decimal discount) || discount < 0m)
+                    failureMessage = "قيمة الخصم غير صحيحة. يجب أن تكون رقماً أكبر من أو يساوي صفر.";
+                else
+                    candidate.DiscountAmount = discount;
+            }
+
+            // فحص المخزون (متزامن من كاش أرصدة المستودع) عند تغيّر الكمية أو الوحدة فقط
+            if (failureMessage == null && stockRelevantChange
+                && !IsStockSufficientSync(candidate.ProductId, candidate.Quantity,
+                        candidate.ConversionFactor, candidate.LineKey, out string stockMessage))
+            {
+                failureMessage = stockMessage;
+            }
+
+            string? infoMessage = null;
+            string discountTooltip = string.Empty;
+
+            if (failureMessage == null)
+            {
+                decimal maxDiscount = Math.Max(0m, candidate.Quantity * candidate.UnitPrice);
+                if (candidate.DiscountAmount > maxDiscount)
+                {
+                    candidate.DiscountAmount = maxDiscount;
+                    discountTooltip = $"تم تقييد الخصم إلى {clsFormat.Money(maxDiscount)} (الكمية × السعر)";
+                    infoMessage = $"لا يمكن أن يتجاوز الخصم قيمة السطر ({clsFormat.Money(maxDiscount)}).\nتم تقييد الخصم إلى {clsFormat.Money(maxDiscount)}.";
                 }
             }
 
-            // 3) السعر
-            if (dgvItems.Rows[e.RowIndex].Cells[colUnitPrice.Index].Value != null)
-                existingLine.UnitPrice = TryParseCellDecimal(dgvItems.Rows[e.RowIndex].Cells[colUnitPrice.Index].Value);
-
-            // 4) تقييد الخصم داخل (الكمية × السعر) بعد أي تغيير
-            decimal maxDiscount = Math.Max(0m, existingLine.Quantity * existingLine.UnitPrice);
-            if (existingLine.DiscountAmount > maxDiscount)
+            if (failureMessage != null)
             {
-                existingLine.DiscountAmount = maxDiscount;
-                dgvItems.Rows[e.RowIndex].Cells[colDiscount.Index].Value = maxDiscount;
+                CopyLineValues(line, snapshot);
+                ApplyModelToGridRow(rowIndex, line);
+                SetDiscountCellTooltip(rowIndex, string.Empty);
+                CalculateTotals();
+                clsDialogs.Warning(failureMessage);
+                return;
             }
 
-            // Update displayed LineTotal
-            dgvItems.Rows[e.RowIndex].Cells[colLineTotal.Index].Value = existingLine.LineTotal;
-
+            CopyLineValues(line, candidate);
+            ApplyModelToGridRow(rowIndex, line);
+            SetDiscountCellTooltip(rowIndex, discountTooltip);
             CalculateTotals();
+            if (infoMessage != null) clsDialogs.Info(infoMessage);
         }
         catch (Exception ex)
         {
             Log.Error(ex, "خطأ في إنهاء تحرير خلية الفاتورة");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
         }
     }
 
-    /// <summary>
-    /// تحرير مباشر لخلية الخصم: قبول قيمة عشرية ≥ 0، تقييدها إلى (الكمية × السعر)،
-    /// وإعادة الحساب وتنسيق الخلية N2 — مع استرجاع القيمة السابقة عند إدخال غير صالح.
-    /// </summary>
-    private void ApplyDiscountCellEdit(int rowIndex)
+    /// <summary>نسخ كل حقول السطر (المربوطة وغير المربوطة) — البيت الواحد لاسترجاع snapshot أو تثبيت حالة ناجحة.</summary>
+    private static void CopyLineValues(InvoiceLineItem target, InvoiceLineItem source)
     {
-        if (rowIndex < 0 || rowIndex >= _lines.Count) return;
-
-        var line = _lines[rowIndex];
-        var cell = dgvItems.Rows[rowIndex].Cells[colDiscount.Index];
-        decimal maxDiscount = Math.Max(0m, line.Quantity * line.UnitPrice);
-
-        string raw = (cell.Value?.ToString() ?? string.Empty).Trim();
-        if (!clsValidation.TryParseDecimal(raw, out decimal value) || value < 0m)
-        {
-            line.DiscountAmount = Math.Max(0m, _discountBeforeEdit);
-            cell.Value = line.DiscountAmount;
-            cell.ToolTipText = "قيمة الخصم غير صحيحة — تم استرجاع القيمة السابقة";
-            clsDialogs.Warning("قيمة الخصم غير صحيحة. يجب أن تكون رقماً أكبر من أو يساوي صفر.");
-            CalculateTotals();
-            return;
-        }
-
-        bool clamped = false;
-        if (value > maxDiscount)
-        {
-            value = maxDiscount;
-            clamped = true;
-        }
-
-        line.DiscountAmount = value;
-        cell.Value = value; // التنسيق N2 يُطبَّق من نمط العمود
-        cell.ToolTipText = clamped
-            ? $"تم تقييد الخصم إلى {clsFormat.Money(maxDiscount)} (الكمية × السعر)"
-            : string.Empty;
-
-        if (clamped)
-        {
-            clsDialogs.Info($"لا يمكن أن يتجاوز الخصم قيمة السطر ({clsFormat.Money(maxDiscount)}).\nتم تقييد الخصم إلى {clsFormat.Money(maxDiscount)}.");
-        }
-
-        CalculateTotals();
+        target.ProductId = source.ProductId;
+        target.ProductCode = source.ProductCode;
+        target.Barcode = source.Barcode;
+        target.ProductName = source.ProductName;
+        target.UnitName = source.UnitName;
+        target.ProductUnitId = source.ProductUnitId;
+        target.ConversionFactor = source.ConversionFactor;
+        target.Quantity = source.Quantity;
+        target.UnitPrice = source.UnitPrice;
+        target.UnitCost = source.UnitCost;
+        target.DiscountAmount = source.DiscountAmount;
+        target.ExpiryDate = source.ExpiryDate;
     }
 
-    /// <summary>قراءة رقم من قيمة خلية (تقبل الأرقام مع الفواصل) — عبر بيت القراءة الواحد.</summary>
-    private static decimal TryParseCellDecimal(object? value)
-        => value == null || value == DBNull.Value ? 0m
-            : clsValidation.TryParseDecimal(value.ToString(), out decimal parsed) ? parsed : 0m;
+    /// <summary>يعيد تعبئة خلايا الصف من نموذج السطر تحت حارس إعادة الدخول.</summary>
+    private void ApplyModelToGridRow(int rowIndex, InvoiceLineItem line)
+    {
+        if (rowIndex < 0 || rowIndex >= dgvItems.Rows.Count) return;
+
+        bool previousGuard = _isApplyingGridEdit;
+        _isApplyingGridEdit = true;
+        try
+        {
+            var row = dgvItems.Rows[rowIndex];
+            row.Cells[colBarcode.Index].Value = line.Barcode;
+            row.Cells[colQuantity.Index].Value = line.Quantity;
+            row.Cells[colUnitPrice.Index].Value = line.UnitPrice;
+            row.Cells[colDiscount.Index].Value = line.DiscountAmount;
+            row.Cells[colLineTotal.Index].Value = line.LineTotal;
+            row.Cells[colExpiry.Index].Value = line.ExpiryDate;
+
+            if (_productUnitsCache.TryGetValue(line.ProductId, out var units))
+                PrepareUnitComboCell(rowIndex, units, line.UnitName);
+        }
+        finally
+        {
+            _isApplyingGridEdit = previousGuard;
+        }
+    }
+
+    private void SetDiscountCellTooltip(int rowIndex, string text)
+    {
+        if (rowIndex < 0 || rowIndex >= dgvItems.Rows.Count) return;
+        dgvItems.Rows[rowIndex].Cells[colDiscount.Index].ToolTipText = text;
+    }
+
+    /// <summary>قراءة رقم من قيمة خلية: الأرقام المباشرة تُقرأ كما هي، والنص يمرّ ببيت القراءة الواحد.</summary>
+    private static bool TryReadCellDecimal(object? value, out decimal result)
+    {
+        result = 0m;
+        if (value is null or DBNull) return false;
+        if (value is decimal dec) { result = dec; return true; }
+        if (value is int i) { result = i; return true; }
+        if (value is long l) { result = l; return true; }
+        if (value is short s) { result = s; return true; }
+        if (value is double dbl) { result = (decimal)dbl; return true; }
+        if (value is float fl) { result = (decimal)fl; return true; }
+        return clsValidation.TryParseDecimal(value.ToString(), out result);
+    }
 
     private void dgvItems_KeyDown(object? sender, KeyEventArgs e)
     {
@@ -2369,7 +2384,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             // تاريخ الانتهاء: yyyy/MM/dd — و"‏—" عند عدم تحديد تاريخ
             var expiry = e.RowIndex < _lines.Count
                 ? _lines[e.RowIndex].ExpiryDate
-                : ParseExpiryText(e.Value?.ToString());
+                : (DateTime?)null;
 
             e.Value = expiry.HasValue ? expiry.Value.ToString(ExpiryDateFormat) : "—";
             e.FormattingApplied = true;
@@ -2406,7 +2421,9 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (e.RowIndex >= _lines.Count) return;
         if (dgvItems.IsCurrentCellInEditMode) return;
 
+        bool wasEditing = _editingLineKey == _lines[e.RowIndex].LineKey;
         _lines.RemoveAt(e.RowIndex);
+        if (wasEditing) ResetEntryState();
         CalculateTotals();
     }
 
@@ -2435,7 +2452,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     // ═════════════════════════════════════════════════════════════════
     //  DGV KEYBOARD NAVIGATION ENGINE
-    //  Editable order: Barcode → Unit → Quantity → Price → Discount → Quick Input Barcode
+    //  Editable order: Unit → Quantity → Price → Discount → Quick Input Barcode
     //  (يُبنى في المُنشئ من فهارس الأعمدة الفعلية — لا فهارس ثابتة)
     // ═════════════════════════════════════════════════════════════════
 
@@ -2497,10 +2514,9 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         // ── Esc: Cancel DGV inline edit ──
-        if (keyData == Keys.Escape && (dgvItems.Focused || _cellExpiryPicker?.Visible == true) && dgvItems.IsCurrentCellInEditMode)
+        if (keyData == Keys.Escape && dgvItems.Focused && dgvItems.IsCurrentCellInEditMode)
         {
             dgvItems.CancelEdit();
-            HideCellExpiryPicker();
             return true;
         }
 
@@ -2512,7 +2528,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         // ── Enter: DGV keyboard navigation engine ──
-        if (keyData == Keys.Enter && (dgvItems.Focused || _cellExpiryPicker?.Visible == true) && dgvItems.CurrentCell != null)
+        if (keyData == Keys.Enter && dgvItems.Focused && dgvItems.CurrentCell != null)
         {
             int col = dgvItems.CurrentCell.ColumnIndex;
             int row = dgvItems.CurrentCell.RowIndex;
@@ -2611,16 +2627,25 @@ public partial class frmAddUpdateSalesInvoice : Form
             txtItemCode.Text = productId.ToString();
             cmbUnit.Tag = productId; // قبل DataSource — يمنع استعلام مخزون قديم
 
-            cmbUnit.DisplayMember = "UnitName";
-            cmbUnit.ValueMember = "Id";
-            cmbUnit.DataSource = new List<ProductUnitDto>(units);
-            if (selectedUnit != null)
-                cmbUnit.SelectedValue = selectedUnit.Id;
-            else if (units.Count > 0)
-                cmbUnit.SelectedIndex = 0;
+            _suppressUnitPrice = true;
+            try
+            {
+                cmbUnit.DisplayMember = "UnitName";
+                cmbUnit.ValueMember = "Id";
+                cmbUnit.DataSource = new List<ProductUnitDto>(units);
+                if (selectedUnit != null)
+                    cmbUnit.SelectedValue = selectedUnit.Id;
+                else if (units.Count > 0)
+                    cmbUnit.SelectedIndex = 0;
+            }
+            finally
+            {
+                _suppressUnitPrice = false;
+            }
 
             txtQuantity.Text = row.Quantity.ToString("G");
-            txtUnitPrice.Text = row.UnitPrice.ToString("G");
+            FillUnitPriceChoices(selectedUnit ?? cmbUnit.SelectedItem as ProductUnitDto,
+                setRetailPrice: false, savedPrice: row.UnitPrice);   // يحدّد القيمة المطابقة دون تغيير السعر المحفوظ
             txtLineDiscount.Text = row.DiscountAmount.ToString("G");
 
             // تاريخ انتهاء السطر — يُعرض في لوحة الإدخال كما هو محفوظ
@@ -2913,7 +2938,12 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         try
         {
-            if (_isUpdating || IsDisposed) return;
+            if (IsDisposed) return;
+
+            if (!_suppressUnitPrice && cmbUnit.SelectedItem is ProductUnitDto unit)
+                FillUnitPriceChoices(unit, setRetailPrice: true);   // قيم الوحدة الجديدة + عودة للتجزئة
+
+            if (_isUpdating) return;
             await RefreshAvailableStockAsync();
         }
         catch (Exception ex)
@@ -3113,6 +3143,9 @@ public partial class frmAddUpdateSalesInvoice : Form
             await SaveReturnAsync(post);
             return;
         }
+
+        // ثبّت أي تحرير خلية جارٍ قبل التحقق (CellEndEdit متزامن الآن)
+        if (dgvItems.IsCurrentCellInEditMode) dgvItems.EndEdit();
 
         // ── ما قبل الحفظ (تحقق + تأكيد) داخل حارس: المستدعي async void فلا يجوز تسريب استثناء ──
         int enteredInvoiceNo = 0;
@@ -3411,6 +3444,9 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// </summary>
     private async Task SaveReturnAsync(bool post)
     {
+        // ثبّت أي تحرير خلية جارٍ قبل التحقق (CellEndEdit متزامن الآن)
+        if (dgvItems.IsCurrentCellInEditMode) dgvItems.EndEdit();
+
         // ── (0) حالة المستند: مرحَّل/ملغي ⇒ لا شيء؛ مسودة محفوظة ⇒ «ترحيل» فقط ──
         if (_returnDoc != null && _returnDoc.Status != (byte)InvoiceStatus.Draft)
         {
@@ -3746,9 +3782,9 @@ public partial class frmAddUpdateSalesInvoice : Form
         // Minor #6 — تسمية حقل الرقم تتبع وضع المستند (فاتورة بيع / مرتجع بيع).
         lblInvoiceNoLabel.Text = isReturn ? "رقم المرتجع:" : "رقم الفاتورة:";
 
-        // ── الشبكة: قراءة فقط عند القفل، ولا إضافة سطور ──
-        dgvItems.ReadOnly = locked;
-        dgvItems.AllowUserToAddRows = !locked;
+        // ── الشبكة: قراءة فقط عند القفل/عدم التحرير، ولا إضافة سطور من الشبكة (الإضافة من لوحة الإدخال وزر «إضافة») ──
+        dgvItems.ReadOnly = locked || !editable || !_inlineGridEditingEnabled;
+        dgvItems.AllowUserToAddRows = false;
 
         // ── أوامر الأصناف: تتعطل عند القفل ──
         btnAddLine.Enabled = editable;
@@ -3756,6 +3792,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         btnDeleteRow.Enabled = editable;
         btnCancelLine.Enabled = editable && _editingLineKey.HasValue;
         btnRefreshCatalog.Enabled = editable;
+        btnToggleGridEdit.Enabled = editable;
+        btnToggleGridEdit.Text = _inlineGridEditingEnabled
+            ? "🔒 إيقاف التعديل داخل الشبكة"
+            : "✏ السماح بالتعديل داخل الشبكة";
 
         // ── مؤشر القفل (القفل تلقائي — لا زر) ──
         lblLockIndicator.Text = locked ? "🔒 مقفلة" : "✏ قابلة للتعديل";

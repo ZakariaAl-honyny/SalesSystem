@@ -46,6 +46,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnEditRow = new Button();
             btnDeleteRow = new Button();
             btnRefreshCatalog = new Button();
+            btnToggleGridEdit = new Button();
             lblDocMode = new Label();
             errorProvider = new ErrorProvider(components);
             tooltip = new ToolTip(components);
@@ -55,7 +56,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblProductName = new Label();
             cmbUnit = new ComboBox();
             txtQuantity = new TextBox();
-            txtUnitPrice = new TextBox();
+            cmbUnitPrice = new ComboBox();
             lblLineTotal = new Label();
             txtLineDiscount = new TextBox();
             dtpLineExpiry = new DateTimePicker();
@@ -401,6 +402,22 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnRefreshCatalog.UseVisualStyleBackColor = false;
             btnRefreshCatalog.Click += btnRefreshCatalog_Click;
             // 
+            // btnToggleGridEdit
+            // 
+            btnToggleGridEdit.BackColor = Color.FromArgb(23, 162, 184);
+            btnToggleGridEdit.FlatAppearance.BorderSize = 0;
+            btnToggleGridEdit.FlatStyle = FlatStyle.Flat;
+            btnToggleGridEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnToggleGridEdit.ForeColor = Color.White;
+            btnToggleGridEdit.Location = new Point(787, 9);
+            btnToggleGridEdit.Name = "btnToggleGridEdit";
+            btnToggleGridEdit.Size = new Size(305, 36);
+            btnToggleGridEdit.TabIndex = 9;
+            btnToggleGridEdit.Text = "🔒 إيقاف التعديل داخل الشبكة";
+            toolTip1.SetToolTip(btnToggleGridEdit, "منع/السماح بالتحرير المباشر لخلايا شبكة الأصناف");
+            btnToggleGridEdit.UseVisualStyleBackColor = false;
+            btnToggleGridEdit.Click += btnToggleGridEdit_Click;
+            // 
             // lblDocMode
             // 
             lblDocMode.AutoSize = true;
@@ -502,17 +519,19 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             txtQuantity.TextAlign = HorizontalAlignment.Center;
             tooltip.SetToolTip(txtQuantity, "الكمية المطلوبة");
             // 
-            // txtUnitPrice
+            // cmbUnitPrice
             // 
-            txtUnitPrice.BackColor = Color.White;
-            txtUnitPrice.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            txtUnitPrice.Location = new Point(534, 31);
-            txtUnitPrice.Name = "txtUnitPrice";
-            txtUnitPrice.Size = new Size(116, 34);
-            txtUnitPrice.TabIndex = 11;
-            txtUnitPrice.Text = "0.00";
-            txtUnitPrice.TextAlign = HorizontalAlignment.Center;
-            tooltip.SetToolTip(txtUnitPrice, "سعر الوحدة");
+            cmbUnitPrice.BackColor = Color.White;
+            cmbUnitPrice.DropDownStyle = ComboBoxStyle.DropDown;
+            cmbUnitPrice.FlatStyle = FlatStyle.Flat;
+            cmbUnitPrice.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            cmbUnitPrice.FormattingEnabled = true;
+            cmbUnitPrice.Location = new Point(534, 31);
+            cmbUnitPrice.Name = "cmbUnitPrice";
+            cmbUnitPrice.Size = new Size(116, 34);
+            cmbUnitPrice.TabIndex = 11;
+            cmbUnitPrice.Text = "0.00";
+            tooltip.SetToolTip(cmbUnitPrice, "سعر الوحدة — الأعلى سعر التجزئة والأصغر سعر الجملة (اختر من القائمة أو اكتب الرقم)");
             // 
             // lblLineTotal
             // 
@@ -599,10 +618,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblAvailable.BorderStyle = BorderStyle.FixedSingle;
             lblAvailable.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblAvailable.ForeColor = Color.FromArgb(33, 37, 41);
-            lblAvailable.Location = new Point(588, 66);
+            lblAvailable.Location = new Point(534, 66);
             lblAvailable.Name = "lblAvailable";
             lblAvailable.Padding = new Padding(4, 0, 4, 0);
-            lblAvailable.Size = new Size(430, 26);
+            lblAvailable.Size = new Size(484, 26);
             lblAvailable.TabIndex = 13;
             lblAvailable.Text = "المتاح: —";
             lblAvailable.TextAlign = ContentAlignment.MiddleCenter;
@@ -793,16 +812,15 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // txtInvoiceNo
             // 
-            txtInvoiceNo.BackColor = System.Drawing.Color.White;
+            txtInvoiceNo.BackColor = Color.White;
             txtInvoiceNo.BorderStyle = BorderStyle.FixedSingle;
             txtInvoiceNo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            txtInvoiceNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            txtInvoiceNo.ForeColor = Color.FromArgb(33, 37, 41);
             txtInvoiceNo.Location = new Point(1245, 32);
             txtInvoiceNo.MaxLength = 10;
             txtInvoiceNo.Name = "txtInvoiceNo";
             txtInvoiceNo.Size = new Size(200, 32);
             txtInvoiceNo.TabIndex = 1;
-            txtInvoiceNo.TextAlign = HorizontalAlignment.Left;
             // 
             // dtpDate
             // 
@@ -887,7 +905,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             pnlEntry.Controls.Add(lblProductName);
             pnlEntry.Controls.Add(cmbUnit);
             pnlEntry.Controls.Add(txtQuantity);
-            pnlEntry.Controls.Add(txtUnitPrice);
+            pnlEntry.Controls.Add(cmbUnitPrice);
             pnlEntry.Controls.Add(txtLineDiscount);
             pnlEntry.Controls.Add(dtpLineExpiry);
             pnlEntry.Controls.Add(lblLineTotal);
@@ -1213,6 +1231,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             flpItemActions.Controls.Add(btnDeleteRow);
             flpItemActions.Controls.Add(btnRefreshCatalog);
             flpItemActions.Controls.Add(btnCancelLine);
+            flpItemActions.Controls.Add(btnToggleGridEdit);
             flpItemActions.Controls.Add(lblLockIndicator);
             flpItemActions.Dock = DockStyle.Fill;
             flpItemActions.Location = new Point(0, 0);
@@ -1228,7 +1247,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblLockIndicator.BorderStyle = BorderStyle.FixedSingle;
             lblLockIndicator.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblLockIndicator.ForeColor = Color.FromArgb(14, 82, 52);
-            lblLockIndicator.Location = new Point(896, 12);
+            lblLockIndicator.Location = new Point(585, 12);
             lblLockIndicator.Margin = new Padding(3, 6, 3, 3);
             lblLockIndicator.Name = "lblLockIndicator";
             lblLockIndicator.Size = new Size(196, 28);
@@ -1462,7 +1481,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private System.Windows.Forms.Label lblProductName;
         private System.Windows.Forms.ComboBox cmbUnit;
         private System.Windows.Forms.TextBox txtQuantity;
-        private System.Windows.Forms.TextBox txtUnitPrice;
+        private System.Windows.Forms.ComboBox cmbUnitPrice;
         private System.Windows.Forms.TextBox txtLineDiscount;
         private System.Windows.Forms.DateTimePicker dtpLineExpiry;
         private System.Windows.Forms.Label lblLineTotal;
@@ -1476,6 +1495,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private System.Windows.Forms.Button btnEditRow;
         private System.Windows.Forms.Button btnDeleteRow;
         private System.Windows.Forms.Button btnRefreshCatalog;
+        private System.Windows.Forms.Button btnToggleGridEdit;
         private System.Windows.Forms.Label lblLockIndicator;
         private System.Windows.Forms.DataGridView dgvItems;
         private System.Windows.Forms.DataGridViewTextBoxColumn colRowNum;
