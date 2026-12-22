@@ -211,10 +211,10 @@ public partial class frmPurchaseInvoiceSelection : Form
                 Cursor = Cursors.Default;
         }
 
-        if (ct.IsCancellationRequested || IsDisposed)
+        if (ct.IsCancellationRequested || IsDisposed || !succeeded)
             return;
 
-        _invoices = succeeded ? loaded : new List<PurchaseInvoiceDto>();
+        _invoices = loaded;
         _PopulateInvoicesGrid();
     }
 

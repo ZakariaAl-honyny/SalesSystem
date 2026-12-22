@@ -105,13 +105,16 @@ public partial class frmListPurchases : Form
     {
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnAdd.PerformClick()),
-            (Keys.F3, () => { if (btnView.Enabled) btnView.PerformClick(); }),
-            (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }),
+            (Keys.F3, () => { if (btnView.Enabled) btnView.PerformClick(); }
+        ),
+            (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }
+        ),
             (Keys.Delete, () =>
             {
                 if (dgvPurchases.ContainsFocus && btnCancel.Enabled)
                     btnCancel.PerformClick();
-            }),
+            }
+        ),
             (Keys.F5, () => btnRefresh.PerformClick()),   // RULE-N148: تحديث = إعادة تحميل كاملة
             (Keys.Escape, _GlobalEscape));
     }
@@ -265,10 +268,10 @@ public partial class frmListPurchases : Form
                 Cursor = Cursors.Default;
         }
 
-        if (IsDisposed)
+        if (IsDisposed || !succeeded)
             return;
 
-        _allInvoices = succeeded ? loaded : new List<PurchaseInvoiceDto>();
+        _allInvoices = loaded;
         _ApplyFilter();
     }
 

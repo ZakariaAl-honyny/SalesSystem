@@ -16,46 +16,19 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            // RULE-N134: ألوان المصمّم = افتراضيات ThemePalette الحيّة حرفياً (المصمّم = وقت التشغيل).
-            // RULE-N204: كل لون بصيغة Convert.ToInt32، والألوان المسمّاة مؤهّلة System.Drawing.Color.*
-            // RULE-N79 (أ) — الإرساء حصراً (Dock): pnlHeader + gbToolbar + pnlFilters + pnlGrid + gbSummary + gbFooter.
-            // §2.34/RULE-N135…N138: كل كتلة وظيفية داخل صندوق مجموعة مُعنون على نمط المرجع frmAddUpdateSalesInvoice —
-            // «أوامر الشاشة» · «بحث وتصفية» · «فواتير الشراء» · «سطور الفاتورة» · «ملخص النتائج» · «تلميحات الاستخدام» —
-            // بلا صندوق داخل صندوق، وبالبنية الحرفية لشاشتها الشقيقة frmSalesInvoiceSelection (RULE-N125: ترتيب Controls.Add ملزم).
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
             tooltip = new ToolTip(components);
-            cmsRows = new ContextMenuStrip(components);
-            cmsSelect = new ToolStripMenuItem();
-            cmsSeparator = new ToolStripSeparator();
-            cmsRefresh = new ToolStripMenuItem();
-            pnlHeader = new Panel();
-            lblMode = new Label();
-            gbToolbar = new GroupBox();
-            pnlToolbar = new Panel();
-            flpToolbar = new FlowLayoutPanel();
             btnSelect = new Button();
             btnCancel = new Button();
             btnRefresh = new Button();
-            pnlFilters = new Panel();
-            gbFilter = new GroupBox();
-            lblSearch = new Label();
             txtSearch = new TextBox();
-            lblStatus = new Label();
             cbStatus = new ComboBox();
-            lblFrom = new Label();
-            dtpFrom = new DateTimePicker();
-            lblTo = new Label();
-            dtpTo = new DateTimePicker();
             btnClearFilters = new Button();
-            btnToggleFilters = new Button();
-            gbSummary = new GroupBox();
-            pnlSummary = new Panel();
-            flpSummary = new FlowLayoutPanel();
-            lblRecordsCount = new Label();
-            gbFooter = new GroupBox();
-            pnlFooter = new Panel();
-            lblHint = new Label();
-            pnlGrid = new Panel();
-            gbInvoices = new GroupBox();
             dgvInvoices = new DataGridView();
             colInvId = new DataGridViewTextBoxColumn();
             colInvNo = new DataGridViewTextBoxColumn();
@@ -66,15 +39,45 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             colInvPaid = new DataGridViewTextBoxColumn();
             colInvRemaining = new DataGridViewTextBoxColumn();
             colInvStatus = new DataGridViewTextBoxColumn();
-            lblInvoiceSummary = new Label();
-            gbLines = new GroupBox();
+            cmsRows = new ContextMenuStrip(components);
+            cmsSelect = new ToolStripMenuItem();
+            cmsSeparator = new ToolStripSeparator();
+            cmsRefresh = new ToolStripMenuItem();
             dgvLines = new DataGridView();
             colLineProduct = new DataGridViewTextBoxColumn();
             colLineQuantity = new DataGridViewTextBoxColumn();
             colLineCost = new DataGridViewTextBoxColumn();
             colLineDiscount = new DataGridViewTextBoxColumn();
             colLineTotal = new DataGridViewTextBoxColumn();
+            pnlHeader = new Panel();
+            lblMode = new Label();
+            gbToolbar = new GroupBox();
+            pnlToolbar = new Panel();
+            flpToolbar = new FlowLayoutPanel();
+            pnlFilters = new Panel();
+            gbFilter = new GroupBox();
+            lblSearch = new Label();
+            lblStatus = new Label();
+            lblFrom = new Label();
+            dtpFrom = new DateTimePicker();
+            lblTo = new Label();
+            dtpTo = new DateTimePicker();
+            btnToggleFilters = new Button();
+            gbSummary = new GroupBox();
+            pnlSummary = new Panel();
+            flpSummary = new FlowLayoutPanel();
+            lblRecordsCount = new Label();
+            gbFooter = new GroupBox();
+            pnlFooter = new Panel();
+            lblHint = new Label();
+            pnlGrid = new Panel();
+            gbLines = new GroupBox();
             lblNoData = new Label();
+            lblInvoiceSummary = new Label();
+            gbInvoices = new GroupBox();
+            ((System.ComponentModel.ISupportInitialize)dgvInvoices).BeginInit();
+            cmsRows.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvLines).BeginInit();
             pnlHeader.SuspendLayout();
             gbToolbar.SuspendLayout();
             pnlToolbar.SuspendLayout();
@@ -87,90 +90,20 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbFooter.SuspendLayout();
             pnlFooter.SuspendLayout();
             pnlGrid.SuspendLayout();
-            gbInvoices.SuspendLayout();
             gbLines.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)dgvInvoices).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)dgvLines).BeginInit();
+            gbInvoices.SuspendLayout();
             SuspendLayout();
-            // 
-            // pnlHeader
-            // 
-            pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlHeader.Controls.Add(lblMode);
-            pnlHeader.Dock = DockStyle.Top;
-            pnlHeader.Location = new Point(0, 0);
-            pnlHeader.Margin = new Padding(0);
-            pnlHeader.Name = "pnlHeader";
-            pnlHeader.Size = new Size(1200, 56);
-            pnlHeader.TabIndex = 0;
-            // 
-            // lblMode
-            // 
-            lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            lblMode.Dock = DockStyle.Fill;
-            lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-            lblMode.ForeColor = System.Drawing.Color.White;
-            lblMode.Location = new Point(0, 0);
-            lblMode.Margin = new Padding(0);
-            lblMode.Name = "lblMode";
-            lblMode.Size = new Size(1200, 56);
-            lblMode.TabIndex = 0;
-            lblMode.Text = "اختيار فاتورة شراء";
-            lblMode.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // gbToolbar
-            // 
-            // §2.34/RULE-N137: كتلة «أوامر الشاشة» في صندوق مُعنون على نمط المرجع frmAddUpdateSalesInvoice.
-            // RULE-N145: الصندوق مُعلَن هنا ويحتضن pnlToolbar — لا إنشاء وقت تشغيل ولا صندوق داخل صندوق.
-            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            gbToolbar.Controls.Add(pnlToolbar);
-            gbToolbar.Dock = DockStyle.Top;
-            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            gbToolbar.Location = new Point(0, 56);
-            gbToolbar.Name = "gbToolbar";
-            gbToolbar.Padding = new Padding(6, 4, 6, 4);
-            gbToolbar.Size = new Size(1200, 86);
-            gbToolbar.TabIndex = 1;
-            gbToolbar.TabStop = false;
-            gbToolbar.Text = "أوامر الشاشة";
-            // 
-            // pnlToolbar
-            // 
-            pnlToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlToolbar.Controls.Add(flpToolbar);
-            pnlToolbar.Dock = DockStyle.Fill;
-            pnlToolbar.Location = new Point(0, 56);
-            pnlToolbar.Margin = new Padding(0);
-            pnlToolbar.Name = "pnlToolbar";
-            pnlToolbar.Size = new Size(1200, 64);
-            pnlToolbar.TabIndex = 0;
-            // 
-            // flpToolbar
-            // 
-            flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            flpToolbar.Controls.Add(btnSelect);
-            flpToolbar.Controls.Add(btnCancel);
-            flpToolbar.Controls.Add(btnRefresh);
-            flpToolbar.Dock = DockStyle.Fill;
-            flpToolbar.Location = new Point(0, 0);
-            flpToolbar.Margin = new Padding(0);
-            flpToolbar.Name = "flpToolbar";
-            flpToolbar.Padding = new Padding(10);
-            flpToolbar.Size = new Size(1200, 64);
-            flpToolbar.TabIndex = 0;
-            flpToolbar.WrapContents = false;
             // 
             // btnSelect
             // 
-            btnSelect.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+            btnSelect.BackColor = Color.FromArgb(25, 135, 84);
             btnSelect.Cursor = Cursors.Hand;
             btnSelect.Enabled = false;
             btnSelect.FlatAppearance.BorderSize = 0;
             btnSelect.FlatStyle = FlatStyle.Flat;
             btnSelect.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnSelect.ForeColor = System.Drawing.Color.White;
-            btnSelect.Location = new Point(1062, 13);
+            btnSelect.ForeColor = Color.White;
+            btnSelect.Location = new Point(1046, 10);
             btnSelect.Margin = new Padding(4, 0, 4, 0);
             btnSelect.Name = "btnSelect";
             btnSelect.Size = new Size(118, 40);
@@ -182,14 +115,14 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnCancel
             // 
-            btnCancel.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            btnCancel.BackColor = Color.FromArgb(108, 117, 125);
             btnCancel.Cursor = Cursors.Hand;
             btnCancel.DialogResult = DialogResult.Cancel;
             btnCancel.FlatAppearance.BorderSize = 0;
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnCancel.ForeColor = System.Drawing.Color.White;
-            btnCancel.Location = new Point(936, 13);
+            btnCancel.ForeColor = Color.White;
+            btnCancel.Location = new Point(920, 10);
             btnCancel.Margin = new Padding(4, 0, 4, 0);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(118, 40);
@@ -201,13 +134,13 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnRefresh
             // 
-            btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
             btnRefresh.Cursor = Cursors.Hand;
             btnRefresh.FlatAppearance.BorderSize = 0;
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnRefresh.ForeColor = System.Drawing.Color.White;
-            btnRefresh.Location = new Point(810, 13);
+            btnRefresh.ForeColor = Color.White;
+            btnRefresh.Location = new Point(794, 10);
             btnRefresh.Margin = new Padding(4, 0, 4, 0);
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(118, 40);
@@ -217,60 +150,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnRefresh.UseVisualStyleBackColor = false;
             btnRefresh.Click += btnRefresh_Click;
             // 
-            // pnlFilters
-            // 
-            // RULE-N125/RULE-N63: gbFilter يُضاف أولاً فيملأ الباقي، وbtnToggleFilters بعده فيُقتطع على الحافة.
-            pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlFilters.Controls.Add(gbFilter);
-            pnlFilters.Controls.Add(btnToggleFilters);
-            pnlFilters.Dock = DockStyle.Top;
-            pnlFilters.Location = new Point(0, 142);
-            pnlFilters.Margin = new Padding(0);
-            pnlFilters.Name = "pnlFilters";
-            pnlFilters.Padding = new Padding(6, 4, 6, 4);
-            pnlFilters.Size = new Size(1200, 110);
-            pnlFilters.TabIndex = 2;
-            // 
-            // gbFilter
-            // 
-            gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            gbFilter.Controls.Add(lblSearch);
-            gbFilter.Controls.Add(txtSearch);
-            gbFilter.Controls.Add(lblStatus);
-            gbFilter.Controls.Add(cbStatus);
-            gbFilter.Controls.Add(lblFrom);
-            gbFilter.Controls.Add(dtpFrom);
-            gbFilter.Controls.Add(lblTo);
-            gbFilter.Controls.Add(dtpTo);
-            gbFilter.Controls.Add(btnClearFilters);
-            gbFilter.Dock = DockStyle.Fill;
-            gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            gbFilter.Location = new Point(146, 4);
-            gbFilter.Margin = new Padding(0);
-            gbFilter.Name = "gbFilter";
-            gbFilter.Padding = new Padding(10);
-            gbFilter.RightToLeft = RightToLeft.Yes;
-            gbFilter.Size = new Size(1048, 102);
-            gbFilter.TabIndex = 0;
-            gbFilter.TabStop = false;
-            gbFilter.Text = "بحث وتصفية";
-            // 
-            // lblSearch
-            // 
-            lblSearch.AutoSize = true;
-            lblSearch.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblSearch.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblSearch.Location = new Point(980, 34);
-            lblSearch.Margin = new Padding(0);
-            lblSearch.Name = "lblSearch";
-            lblSearch.Size = new Size(50, 24);
-            lblSearch.TabIndex = 0;
-            lblSearch.Text = "بحث:";
-            lblSearch.TextAlign = ContentAlignment.MiddleRight;
-            // 
             // txtSearch
             // 
-            txtSearch.BackColor = System.Drawing.Color.White;
+            txtSearch.BackColor = Color.White;
             txtSearch.BorderStyle = BorderStyle.FixedSingle;
             txtSearch.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             txtSearch.Location = new Point(560, 30);
@@ -281,22 +163,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tooltip.SetToolTip(txtSearch, "بحث فوري برقم الفاتورة أو اسم المورد — F5 لتحديث القائمة");
             txtSearch.TextChanged += txtSearch_TextChanged;
             // 
-            // lblStatus
-            // 
-            lblStatus.AutoSize = true;
-            lblStatus.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblStatus.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblStatus.Location = new Point(480, 34);
-            lblStatus.Margin = new Padding(0);
-            lblStatus.Name = "lblStatus";
-            lblStatus.Size = new Size(62, 24);
-            lblStatus.TabIndex = 2;
-            lblStatus.Text = "الحالة:";
-            lblStatus.TextAlign = ContentAlignment.MiddleRight;
-            // 
             // cbStatus
             // 
-            cbStatus.BackColor = System.Drawing.Color.White;
+            cbStatus.BackColor = Color.White;
             cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             cbStatus.FlatStyle = FlatStyle.Flat;
             cbStatus.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -309,65 +178,15 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tooltip.SetToolTip(cbStatus, "تصفية حسب حالة الفاتورة");
             cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
             // 
-            // lblFrom
-            // 
-            lblFrom.AutoSize = true;
-            lblFrom.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblFrom.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblFrom.Location = new Point(980, 70);
-            lblFrom.Margin = new Padding(0);
-            lblFrom.Name = "lblFrom";
-            lblFrom.Size = new Size(34, 24);
-            lblFrom.TabIndex = 4;
-            lblFrom.Text = "من:";
-            lblFrom.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // dtpFrom
-            // 
-            dtpFrom.BackColor = System.Drawing.Color.White;
-            dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            dtpFrom.Format = DateTimePickerFormat.Short;
-            dtpFrom.Location = new Point(810, 66);
-            dtpFrom.Margin = new Padding(0);
-            dtpFrom.Name = "dtpFrom";
-            dtpFrom.Size = new Size(154, 32);
-            dtpFrom.TabIndex = 5;
-            dtpFrom.ValueChanged += dtpFrom_ValueChanged;
-            // 
-            // lblTo
-            // 
-            lblTo.AutoSize = true;
-            lblTo.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblTo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblTo.Location = new Point(770, 70);
-            lblTo.Margin = new Padding(0);
-            lblTo.Name = "lblTo";
-            lblTo.Size = new Size(30, 24);
-            lblTo.TabIndex = 6;
-            lblTo.Text = "إلى:";
-            lblTo.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // dtpTo
-            // 
-            dtpTo.BackColor = System.Drawing.Color.White;
-            dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            dtpTo.Format = DateTimePickerFormat.Short;
-            dtpTo.Location = new Point(600, 66);
-            dtpTo.Margin = new Padding(0);
-            dtpTo.Name = "dtpTo";
-            dtpTo.Size = new Size(154, 32);
-            dtpTo.TabIndex = 7;
-            dtpTo.ValueChanged += dtpTo_ValueChanged;
-            // 
             // btnClearFilters
             // 
-            btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
             btnClearFilters.Cursor = Cursors.Hand;
             btnClearFilters.Enabled = false;
             btnClearFilters.FlatAppearance.BorderSize = 0;
             btnClearFilters.FlatStyle = FlatStyle.Flat;
             btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            btnClearFilters.ForeColor = System.Drawing.Color.White;
+            btnClearFilters.ForeColor = Color.White;
             btnClearFilters.Location = new Point(150, 66);
             btnClearFilters.Margin = new Padding(0);
             btnClearFilters.Name = "btnClearFilters";
@@ -378,183 +197,42 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClearFilters.UseVisualStyleBackColor = false;
             btnClearFilters.Click += btnClearFilters_Click;
             // 
-            // btnToggleFilters
-            // 
-            btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
-            btnToggleFilters.Cursor = Cursors.Hand;
-            btnToggleFilters.Dock = DockStyle.Left;
-            btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-            btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
-            btnToggleFilters.FlatStyle = FlatStyle.Flat;
-            btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-            btnToggleFilters.Location = new Point(6, 4);
-            btnToggleFilters.Name = "btnToggleFilters";
-            btnToggleFilters.Size = new Size(140, 102);
-            btnToggleFilters.TabIndex = 1;
-            btnToggleFilters.Text = "إخفاء التصفية";
-            btnToggleFilters.UseVisualStyleBackColor = false;
-            // 
-            // gbSummary
-            // 
-            // §2.34: كتلة «ملخص النتائج» في صندوق مُعنون (نمط المرجع — «الإجماليات»). الارتفاع 68 = pnlSummary 46 + 22.
-            gbSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            gbSummary.Controls.Add(pnlSummary);
-            gbSummary.Dock = DockStyle.Bottom;
-            gbSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            gbSummary.Location = new Point(0, 712);
-            gbSummary.Name = "gbSummary";
-            gbSummary.Padding = new Padding(6, 4, 6, 4);
-            gbSummary.Size = new Size(1200, 68);
-            gbSummary.TabIndex = 3;
-            gbSummary.TabStop = false;
-            gbSummary.Text = "ملخص النتائج";
-            // 
-            // pnlSummary
-            // 
-            pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlSummary.Controls.Add(flpSummary);
-            pnlSummary.Dock = DockStyle.Fill;
-            pnlSummary.Location = new Point(0, 712);
-            pnlSummary.Margin = new Padding(0);
-            pnlSummary.Name = "pnlSummary";
-            pnlSummary.Size = new Size(1200, 46);
-            pnlSummary.TabIndex = 3;
-            // 
-            // flpSummary
-            // 
-            flpSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            flpSummary.Controls.Add(lblRecordsCount);
-            flpSummary.Dock = DockStyle.Fill;
-            flpSummary.Location = new Point(0, 0);
-            flpSummary.Margin = new Padding(0);
-            flpSummary.Name = "flpSummary";
-            flpSummary.Padding = new Padding(10, 8, 10, 8);
-            flpSummary.Size = new Size(1200, 46);
-            flpSummary.TabIndex = 0;
-            flpSummary.WrapContents = false;
-            // 
-            // lblRecordsCount
-            // 
-            lblRecordsCount.AutoSize = true;
-            lblRecordsCount.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblRecordsCount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            lblRecordsCount.Location = new Point(1092, 8);
-            lblRecordsCount.Margin = new Padding(4, 0, 24, 0);
-            lblRecordsCount.Name = "lblRecordsCount";
-            lblRecordsCount.Size = new Size(98, 24);
-            lblRecordsCount.TabIndex = 0;
-            lblRecordsCount.Text = "النتائج: 0";
-            // 
-            // gbFooter
-            // 
-            // §2.34: كتلة التلميحات في صندوق مُعنون. الارتفاع 80 = pnlFooter 58 + 22.
-            gbFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            gbFooter.Controls.Add(pnlFooter);
-            gbFooter.Dock = DockStyle.Bottom;
-            gbFooter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbFooter.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            gbFooter.Location = new Point(0, 780);
-            gbFooter.Name = "gbFooter";
-            gbFooter.Padding = new Padding(6, 4, 6, 4);
-            gbFooter.Size = new Size(1200, 80);
-            gbFooter.TabIndex = 5;
-            gbFooter.TabStop = false;
-            gbFooter.Text = "تلميحات الاستخدام";
-            // 
-            // pnlFooter
-            // 
-            pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlFooter.Controls.Add(lblHint);
-            pnlFooter.Dock = DockStyle.Fill;
-            pnlFooter.Location = new Point(0, 780);
-            pnlFooter.Margin = new Padding(0);
-            pnlFooter.Name = "pnlFooter";
-            pnlFooter.Padding = new Padding(10, 0, 10, 0);
-            pnlFooter.Size = new Size(1200, 58);
-            pnlFooter.TabIndex = 5;
-            // 
-            // lblHint
-            // 
-            lblHint.Dock = DockStyle.Fill;
-            lblHint.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            lblHint.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblHint.Location = new Point(10, 0);
-            lblHint.Margin = new Padding(0);
-            lblHint.Name = "lblHint";
-            lblHint.Size = new Size(1180, 58);
-            lblHint.TabIndex = 0;
-            lblHint.Text = "↓ انتقال إلى القائمة · Enter اختيار · F5 تحديث · Esc إلغاء";
-            lblHint.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // pnlGrid
-            // 
-            // RULE-N125: عنصر Fill الوحيد (gbLines) يُضاف أولاً فيُرسى آخراً ويأخذ الباقي، والمراسي تُضاف بعده.
-            pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlGrid.Controls.Add(gbLines);
-            pnlGrid.Controls.Add(lblNoData);
-            pnlGrid.Controls.Add(lblInvoiceSummary);
-            pnlGrid.Controls.Add(gbInvoices);
-            pnlGrid.Dock = DockStyle.Fill;
-            pnlGrid.Location = new Point(0, 252);
-            pnlGrid.Margin = new Padding(0);
-            pnlGrid.Name = "pnlGrid";
-            pnlGrid.Padding = new Padding(0, 10, 0, 0);
-            pnlGrid.Size = new Size(1200, 460);
-            pnlGrid.TabIndex = 4;
-            // 
-            // gbInvoices
-            // 
-            // RULE-N137: صندوق واحد لا يحتضن صندوقاً — dgvInvoices فقط. lblInvoiceSummary يبقى عارياً في pnlGrid.
-            // ارتفاع مقيس: pnlGrid = 860 − 56 − 86 − 110 − 68 − 80 = 460، ومحتواه 460 − 10 (Padding) = 450.
-            // gbInvoices 208 + lblInvoiceSummary 28 + lblNoData 24 + gbLines 190 = 450 ⇒ dgvInvoices ~174 وdgvLines ~156،
-            // وكلتاهما فوق بوابة 150 بكسل. (الشقيقة بارتفاع 900 تحتمل 236 + 28 + 24 + 202 = 490؛ وهنا 450 فقط، فنزل الزوج
-            // 40 بكسل موزّعة −28 على الفواتير و−12 على السطور. الزوج 236/202 يفيض 40 بكسل ويُسقط dgvLines إلى ~128 ⇒ مرفوض.)
-            gbInvoices.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            gbInvoices.Controls.Add(dgvInvoices);
-            gbInvoices.Dock = DockStyle.Top;
-            gbInvoices.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbInvoices.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            gbInvoices.Location = new Point(0, 10);
-            gbInvoices.Name = "gbInvoices";
-            gbInvoices.Padding = new Padding(6, 4, 6, 4);
-            gbInvoices.Size = new Size(1200, 208);
-            gbInvoices.TabIndex = 0;
-            gbInvoices.TabStop = false;
-            gbInvoices.Text = "فواتير الشراء";
-            // 
             // dgvInvoices
             // 
             dgvInvoices.AllowUserToAddRows = false;
             dgvInvoices.AllowUserToDeleteRows = false;
             dgvInvoices.AllowUserToResizeRows = false;
-            dgvInvoices.AlternatingRowsDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+            dgvInvoices.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
             dgvInvoices.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvInvoices.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+            dgvInvoices.BackgroundColor = Color.FromArgb(220, 240, 220);
             dgvInvoices.BorderStyle = BorderStyle.None;
             dgvInvoices.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvInvoices.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dgvInvoices.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            dgvInvoices.ColumnHeadersDefaultCellStyle.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            dgvInvoices.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
-            dgvInvoices.ColumnHeadersDefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            dgvInvoices.ColumnHeadersDefaultCellStyle.SelectionForeColor = System.Drawing.Color.White;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            dataGridViewCellStyle2.ForeColor = Color.White;
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle2.SelectionForeColor = Color.White;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+            dgvInvoices.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvInvoices.ColumnHeadersHeight = 45;
             dgvInvoices.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvInvoices.Columns.AddRange(new DataGridViewColumn[] { colInvId, colInvNo, colInvDate, colInvSupplier, colInvPaymentType, colInvTotal, colInvPaid, colInvRemaining, colInvStatus });
             dgvInvoices.ContextMenuStrip = cmsRows;
-            dgvInvoices.DefaultCellStyle.BackColor = System.Drawing.Color.White;
-            dgvInvoices.DefaultCellStyle.Font = new Font("Tahoma", 10F);
-            dgvInvoices.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            dgvInvoices.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-            dgvInvoices.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            // RULE-N137 + RULE-N134: dgvInvoices داخل gbInvoices — الإرساء Fill كما في الشقيقة (لو بقي Top بارتفاع 300
-            // لاقتُطع داخل صندوق 208 فاختفى شريط التمرير الرأسي). الإرساء فقط تغيّر — لا سلوك شبكة ولا عمود.
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = Color.White;
+            dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
+            dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+            dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+            dgvInvoices.DefaultCellStyle = dataGridViewCellStyle3;
             dgvInvoices.Dock = DockStyle.Fill;
             dgvInvoices.EnableHeadersVisualStyles = false;
-            dgvInvoices.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-            dgvInvoices.Location = new Point(0, 10);
+            dgvInvoices.GridColor = Color.FromArgb(205, 225, 205);
+            dgvInvoices.Location = new Point(6, 29);
             dgvInvoices.Margin = new Padding(0);
             dgvInvoices.MultiSelect = false;
             dgvInvoices.Name = "dgvInvoices";
@@ -563,7 +241,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvInvoices.RowHeadersWidth = 62;
             dgvInvoices.RowTemplate.Height = 32;
             dgvInvoices.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvInvoices.Size = new Size(1200, 300);
+            dgvInvoices.Size = new Size(1188, 175);
             dgvInvoices.TabIndex = 0;
             tooltip.SetToolTip(dgvInvoices, "قائمة فواتير الشراء — انقر مرتين (أو Enter) للاختيار");
             dgvInvoices.SelectionChanged += dgvInvoices_SelectionChanged;
@@ -584,6 +262,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             colInvNo.MinimumWidth = 80;
             colInvNo.Name = "colInvNo";
             colInvNo.ReadOnly = true;
+            colInvNo.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colInvDate
             // 
@@ -592,6 +271,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             colInvDate.MinimumWidth = 90;
             colInvDate.Name = "colInvDate";
             colInvDate.ReadOnly = true;
+            colInvDate.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colInvSupplier
             // 
@@ -600,6 +280,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             colInvSupplier.MinimumWidth = 140;
             colInvSupplier.Name = "colInvSupplier";
             colInvSupplier.ReadOnly = true;
+            colInvSupplier.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colInvPaymentType
             // 
@@ -646,64 +327,69 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             colInvStatus.ReadOnly = true;
             colInvStatus.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
-            // lblInvoiceSummary
+            // cmsRows
             // 
-            lblInvoiceSummary.AutoEllipsis = true;
-            lblInvoiceSummary.Dock = DockStyle.Top;
-            lblInvoiceSummary.Font = new Font("Tahoma", 11F, FontStyle.Bold);
-            lblInvoiceSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            lblInvoiceSummary.Location = new Point(0, 218);
-            lblInvoiceSummary.Margin = new Padding(0);
-            lblInvoiceSummary.Name = "lblInvoiceSummary";
-            lblInvoiceSummary.Size = new Size(1200, 28);
-            lblInvoiceSummary.TabIndex = 1;
-            lblInvoiceSummary.Text = "لم تُحدَّد فاتورة";
-            lblInvoiceSummary.TextAlign = ContentAlignment.MiddleLeft;
+            cmsRows.ImageScalingSize = new Size(24, 24);
+            cmsRows.Items.AddRange(new ToolStripItem[] { cmsSelect, cmsSeparator, cmsRefresh });
+            cmsRows.Name = "cmsRows";
+            cmsRows.RightToLeft = RightToLeft.Yes;
+            cmsRows.Size = new Size(198, 74);
+            cmsRows.Opening += cmsRows_Opening;
             // 
-            // gbLines
+            // cmsSelect
             // 
-            // RULE-N137: صندوق واحد لا يحتضن صندوقاً — dgvLines فقط. lblNoData يبقى عارياً في pnlGrid (BringToFront في الشاشة).
-            gbLines.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            gbLines.Controls.Add(dgvLines);
-            gbLines.Dock = DockStyle.Fill;
-            gbLines.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            gbLines.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            gbLines.Location = new Point(0, 246);
-            gbLines.Name = "gbLines";
-            gbLines.Padding = new Padding(6, 4, 6, 4);
-            gbLines.Size = new Size(1200, 190);
-            gbLines.TabIndex = 2;
-            gbLines.TabStop = false;
-            gbLines.Text = "سطور الفاتورة";
+            cmsSelect.Name = "cmsSelect";
+            cmsSelect.Size = new Size(197, 32);
+            cmsSelect.Text = "✔ اختيار";
+            cmsSelect.Click += cmsSelect_Click;
+            // 
+            // cmsSeparator
+            // 
+            cmsSeparator.Name = "cmsSeparator";
+            cmsSeparator.Size = new Size(194, 6);
+            // 
+            // cmsRefresh
+            // 
+            cmsRefresh.Name = "cmsRefresh";
+            cmsRefresh.Size = new Size(197, 32);
+            cmsRefresh.Text = "🔄 تحديث (F5)";
+            cmsRefresh.Click += cmsRefresh_Click;
             // 
             // dgvLines
             // 
             dgvLines.AllowUserToAddRows = false;
             dgvLines.AllowUserToDeleteRows = false;
             dgvLines.AllowUserToResizeRows = false;
-            dgvLines.AlternatingRowsDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+            dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
+            dgvLines.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
             dgvLines.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvLines.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+            dgvLines.BackgroundColor = Color.FromArgb(220, 240, 220);
             dgvLines.BorderStyle = BorderStyle.None;
             dgvLines.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvLines.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dgvLines.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            dgvLines.ColumnHeadersDefaultCellStyle.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            dgvLines.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
-            dgvLines.ColumnHeadersDefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            dgvLines.ColumnHeadersDefaultCellStyle.SelectionForeColor = System.Drawing.Color.White;
+            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            dataGridViewCellStyle5.ForeColor = Color.White;
+            dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle5.SelectionForeColor = Color.White;
+            dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
+            dgvLines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             dgvLines.ColumnHeadersHeight = 45;
             dgvLines.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvLines.Columns.AddRange(new DataGridViewColumn[] { colLineProduct, colLineQuantity, colLineCost, colLineDiscount, colLineTotal });
-            dgvLines.DefaultCellStyle.BackColor = System.Drawing.Color.White;
-            dgvLines.DefaultCellStyle.Font = new Font("Tahoma", 10F);
-            dgvLines.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            dgvLines.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-            dgvLines.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle6.BackColor = Color.White;
+            dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
+            dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
+            dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
+            dgvLines.DefaultCellStyle = dataGridViewCellStyle6;
             dgvLines.Dock = DockStyle.Fill;
             dgvLines.EnableHeadersVisualStyles = false;
-            dgvLines.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-            dgvLines.Location = new Point(0, 338);
+            dgvLines.GridColor = Color.FromArgb(205, 225, 205);
+            dgvLines.Location = new Point(6, 29);
             dgvLines.Margin = new Padding(0);
             dgvLines.MultiSelect = false;
             dgvLines.Name = "dgvLines";
@@ -712,7 +398,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvLines.RowHeadersWidth = 62;
             dgvLines.RowTemplate.Height = 32;
             dgvLines.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvLines.Size = new Size(1200, 164);
+            dgvLines.Size = new Size(1188, 176);
             dgvLines.TabIndex = 2;
             tooltip.SetToolTip(dgvLines, "سطور الفاتورة المحددة");
             // 
@@ -760,14 +446,330 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             colLineTotal.ReadOnly = true;
             colLineTotal.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
+            // pnlHeader
+            // 
+            pnlHeader.BackColor = Color.FromArgb(170, 220, 170);
+            pnlHeader.Controls.Add(lblMode);
+            pnlHeader.Dock = DockStyle.Top;
+            pnlHeader.Location = new Point(0, 0);
+            pnlHeader.Margin = new Padding(0);
+            pnlHeader.Name = "pnlHeader";
+            pnlHeader.Size = new Size(1200, 56);
+            pnlHeader.TabIndex = 0;
+            // 
+            // lblMode
+            // 
+            lblMode.BackColor = Color.FromArgb(14, 165, 103);
+            lblMode.Dock = DockStyle.Fill;
+            lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
+            lblMode.ForeColor = Color.White;
+            lblMode.Location = new Point(0, 0);
+            lblMode.Margin = new Padding(0);
+            lblMode.Name = "lblMode";
+            lblMode.Size = new Size(1200, 56);
+            lblMode.TabIndex = 0;
+            lblMode.Text = "اختيار فاتورة شراء";
+            lblMode.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // gbToolbar
+            // 
+            gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            gbToolbar.Controls.Add(pnlToolbar);
+            gbToolbar.Dock = DockStyle.Top;
+            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+            gbToolbar.Location = new Point(0, 56);
+            gbToolbar.Name = "gbToolbar";
+            gbToolbar.Padding = new Padding(6, 4, 6, 4);
+            gbToolbar.Size = new Size(1200, 86);
+            gbToolbar.TabIndex = 1;
+            gbToolbar.TabStop = false;
+            gbToolbar.Text = "أوامر الشاشة";
+            // 
+            // pnlToolbar
+            // 
+            pnlToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            pnlToolbar.Controls.Add(flpToolbar);
+            pnlToolbar.Dock = DockStyle.Fill;
+            pnlToolbar.Location = new Point(6, 29);
+            pnlToolbar.Margin = new Padding(0);
+            pnlToolbar.Name = "pnlToolbar";
+            pnlToolbar.Size = new Size(1188, 53);
+            pnlToolbar.TabIndex = 0;
+            // 
+            // flpToolbar
+            // 
+            flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            flpToolbar.Controls.Add(btnSelect);
+            flpToolbar.Controls.Add(btnCancel);
+            flpToolbar.Controls.Add(btnRefresh);
+            flpToolbar.Dock = DockStyle.Fill;
+            flpToolbar.Location = new Point(0, 0);
+            flpToolbar.Margin = new Padding(0);
+            flpToolbar.Name = "flpToolbar";
+            flpToolbar.Padding = new Padding(10);
+            flpToolbar.Size = new Size(1188, 53);
+            flpToolbar.TabIndex = 0;
+            flpToolbar.WrapContents = false;
+            // 
+            // pnlFilters
+            // 
+            pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
+            pnlFilters.Controls.Add(gbFilter);
+            pnlFilters.Controls.Add(btnToggleFilters);
+            pnlFilters.Dock = DockStyle.Top;
+            pnlFilters.Location = new Point(0, 142);
+            pnlFilters.Margin = new Padding(0);
+            pnlFilters.Name = "pnlFilters";
+            pnlFilters.Padding = new Padding(6, 4, 6, 4);
+            pnlFilters.Size = new Size(1200, 110);
+            pnlFilters.TabIndex = 2;
+            // 
+            // gbFilter
+            // 
+            gbFilter.BackColor = Color.FromArgb(170, 220, 170);
+            gbFilter.Controls.Add(lblSearch);
+            gbFilter.Controls.Add(txtSearch);
+            gbFilter.Controls.Add(lblStatus);
+            gbFilter.Controls.Add(cbStatus);
+            gbFilter.Controls.Add(lblFrom);
+            gbFilter.Controls.Add(dtpFrom);
+            gbFilter.Controls.Add(lblTo);
+            gbFilter.Controls.Add(dtpTo);
+            gbFilter.Controls.Add(btnClearFilters);
+            gbFilter.Dock = DockStyle.Fill;
+            gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            gbFilter.Location = new Point(146, 4);
+            gbFilter.Margin = new Padding(0);
+            gbFilter.Name = "gbFilter";
+            gbFilter.Padding = new Padding(10);
+            gbFilter.RightToLeft = RightToLeft.Yes;
+            gbFilter.Size = new Size(1048, 102);
+            gbFilter.TabIndex = 0;
+            gbFilter.TabStop = false;
+            gbFilter.Text = "بحث وتصفية";
+            // 
+            // lblSearch
+            // 
+            lblSearch.AutoSize = true;
+            lblSearch.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblSearch.ForeColor = Color.FromArgb(33, 37, 41);
+            lblSearch.Location = new Point(980, 34);
+            lblSearch.Margin = new Padding(0);
+            lblSearch.Name = "lblSearch";
+            lblSearch.Size = new Size(60, 24);
+            lblSearch.TabIndex = 0;
+            lblSearch.Text = "بحث:";
+            lblSearch.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblStatus
+            // 
+            lblStatus.AutoSize = true;
+            lblStatus.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblStatus.ForeColor = Color.FromArgb(33, 37, 41);
+            lblStatus.Location = new Point(480, 34);
+            lblStatus.Margin = new Padding(0);
+            lblStatus.Name = "lblStatus";
+            lblStatus.Size = new Size(72, 24);
+            lblStatus.TabIndex = 2;
+            lblStatus.Text = "الحالة:";
+            lblStatus.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblFrom
+            // 
+            lblFrom.AutoSize = true;
+            lblFrom.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblFrom.ForeColor = Color.FromArgb(33, 37, 41);
+            lblFrom.Location = new Point(980, 70);
+            lblFrom.Margin = new Padding(0);
+            lblFrom.Name = "lblFrom";
+            lblFrom.Size = new Size(46, 24);
+            lblFrom.TabIndex = 4;
+            lblFrom.Text = "من:";
+            lblFrom.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // dtpFrom
+            // 
+            dtpFrom.BackColor = Color.White;
+            dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dtpFrom.Format = DateTimePickerFormat.Short;
+            dtpFrom.Location = new Point(810, 66);
+            dtpFrom.Margin = new Padding(0);
+            dtpFrom.Name = "dtpFrom";
+            dtpFrom.Size = new Size(154, 32);
+            dtpFrom.TabIndex = 5;
+            dtpFrom.ValueChanged += dtpFrom_ValueChanged;
+            // 
+            // lblTo
+            // 
+            lblTo.AutoSize = true;
+            lblTo.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblTo.ForeColor = Color.FromArgb(33, 37, 41);
+            lblTo.Location = new Point(750, 70);
+            lblTo.Margin = new Padding(0);
+            lblTo.Name = "lblTo";
+            lblTo.Size = new Size(52, 24);
+            lblTo.TabIndex = 6;
+            lblTo.Text = "إلى:";
+            lblTo.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // dtpTo
+            // 
+            dtpTo.BackColor = Color.White;
+            dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            dtpTo.Format = DateTimePickerFormat.Short;
+            dtpTo.Location = new Point(588, 66);
+            dtpTo.Margin = new Padding(0);
+            dtpTo.Name = "dtpTo";
+            dtpTo.Size = new Size(154, 32);
+            dtpTo.TabIndex = 7;
+            dtpTo.ValueChanged += dtpTo_ValueChanged;
+            // 
+            // btnToggleFilters
+            // 
+            btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
+            btnToggleFilters.Cursor = Cursors.Hand;
+            btnToggleFilters.Dock = DockStyle.Left;
+            btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+            btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
+            btnToggleFilters.FlatStyle = FlatStyle.Flat;
+            btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
+            btnToggleFilters.Location = new Point(6, 4);
+            btnToggleFilters.Name = "btnToggleFilters";
+            btnToggleFilters.Size = new Size(140, 102);
+            btnToggleFilters.TabIndex = 1;
+            btnToggleFilters.Text = "إخفاء التصفية";
+            btnToggleFilters.UseVisualStyleBackColor = false;
+            // 
+            // gbSummary
+            // 
+            gbSummary.BackColor = Color.FromArgb(170, 220, 170);
+            gbSummary.Controls.Add(pnlSummary);
+            gbSummary.Dock = DockStyle.Bottom;
+            gbSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            gbSummary.ForeColor = Color.FromArgb(33, 37, 41);
+            gbSummary.Location = new Point(0, 731);
+            gbSummary.Name = "gbSummary";
+            gbSummary.Padding = new Padding(6, 4, 6, 4);
+            gbSummary.Size = new Size(1200, 68);
+            gbSummary.TabIndex = 3;
+            gbSummary.TabStop = false;
+            gbSummary.Text = "ملخص النتائج";
+            // 
+            // pnlSummary
+            // 
+            pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
+            pnlSummary.Controls.Add(flpSummary);
+            pnlSummary.Dock = DockStyle.Fill;
+            pnlSummary.Location = new Point(6, 29);
+            pnlSummary.Margin = new Padding(0);
+            pnlSummary.Name = "pnlSummary";
+            pnlSummary.Size = new Size(1188, 35);
+            pnlSummary.TabIndex = 3;
+            // 
+            // flpSummary
+            // 
+            flpSummary.BackColor = Color.FromArgb(170, 220, 170);
+            flpSummary.Controls.Add(lblRecordsCount);
+            flpSummary.Dock = DockStyle.Fill;
+            flpSummary.Location = new Point(0, 0);
+            flpSummary.Margin = new Padding(0);
+            flpSummary.Name = "flpSummary";
+            flpSummary.Padding = new Padding(10, 8, 10, 8);
+            flpSummary.Size = new Size(1188, 35);
+            flpSummary.TabIndex = 0;
+            flpSummary.WrapContents = false;
+            // 
+            // lblRecordsCount
+            // 
+            lblRecordsCount.AutoSize = true;
+            lblRecordsCount.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblRecordsCount.ForeColor = Color.FromArgb(14, 82, 52);
+            lblRecordsCount.Location = new Point(1069, 8);
+            lblRecordsCount.Margin = new Padding(4, 0, 24, 0);
+            lblRecordsCount.Name = "lblRecordsCount";
+            lblRecordsCount.Size = new Size(95, 24);
+            lblRecordsCount.TabIndex = 0;
+            lblRecordsCount.Text = "النتائج: 0";
+            // 
+            // gbFooter
+            // 
+            gbFooter.BackColor = Color.FromArgb(170, 220, 170);
+            gbFooter.Controls.Add(pnlFooter);
+            gbFooter.Dock = DockStyle.Bottom;
+            gbFooter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            gbFooter.ForeColor = Color.FromArgb(33, 37, 41);
+            gbFooter.Location = new Point(0, 799);
+            gbFooter.Name = "gbFooter";
+            gbFooter.Padding = new Padding(6, 4, 6, 4);
+            gbFooter.Size = new Size(1200, 61);
+            gbFooter.TabIndex = 5;
+            gbFooter.TabStop = false;
+            gbFooter.Text = "تلميحات الاستخدام";
+            // 
+            // pnlFooter
+            // 
+            pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
+            pnlFooter.Controls.Add(lblHint);
+            pnlFooter.Dock = DockStyle.Fill;
+            pnlFooter.Location = new Point(6, 29);
+            pnlFooter.Margin = new Padding(0);
+            pnlFooter.Name = "pnlFooter";
+            pnlFooter.Padding = new Padding(10, 0, 10, 0);
+            pnlFooter.Size = new Size(1188, 28);
+            pnlFooter.TabIndex = 5;
+            // 
+            // lblHint
+            // 
+            lblHint.Dock = DockStyle.Fill;
+            lblHint.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            lblHint.ForeColor = Color.FromArgb(33, 37, 41);
+            lblHint.Location = new Point(10, 0);
+            lblHint.Margin = new Padding(0);
+            lblHint.Name = "lblHint";
+            lblHint.Size = new Size(1168, 28);
+            lblHint.TabIndex = 0;
+            lblHint.Text = "↓ انتقال إلى القائمة · Enter اختيار · F5 تحديث · Esc إلغاء";
+            lblHint.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // pnlGrid
+            // 
+            pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
+            pnlGrid.Controls.Add(gbLines);
+            pnlGrid.Controls.Add(lblNoData);
+            pnlGrid.Controls.Add(lblInvoiceSummary);
+            pnlGrid.Controls.Add(gbInvoices);
+            pnlGrid.Dock = DockStyle.Fill;
+            pnlGrid.Location = new Point(0, 252);
+            pnlGrid.Margin = new Padding(0);
+            pnlGrid.Name = "pnlGrid";
+            pnlGrid.Padding = new Padding(0, 10, 0, 0);
+            pnlGrid.Size = new Size(1200, 479);
+            pnlGrid.TabIndex = 4;
+            // 
+            // gbLines
+            // 
+            gbLines.BackColor = Color.FromArgb(170, 220, 170);
+            gbLines.Controls.Add(dgvLines);
+            gbLines.Dock = DockStyle.Fill;
+            gbLines.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            gbLines.ForeColor = Color.FromArgb(33, 37, 41);
+            gbLines.Location = new Point(0, 246);
+            gbLines.Name = "gbLines";
+            gbLines.Padding = new Padding(6, 4, 6, 4);
+            gbLines.Size = new Size(1200, 209);
+            gbLines.TabIndex = 2;
+            gbLines.TabStop = false;
+            gbLines.Text = "سطور الفاتورة";
+            // 
             // lblNoData
             // 
-            lblNoData.AutoSize = false;
-            lblNoData.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+            lblNoData.BackColor = Color.FromArgb(245, 252, 245);
             lblNoData.Dock = DockStyle.Bottom;
             lblNoData.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblNoData.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            lblNoData.Location = new Point(0, 436);
+            lblNoData.ForeColor = Color.FromArgb(14, 82, 52);
+            lblNoData.Location = new Point(0, 455);
             lblNoData.Name = "lblNoData";
             lblNoData.Size = new Size(1200, 24);
             lblNoData.TabIndex = 3;
@@ -775,39 +777,40 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblNoData.TextAlign = ContentAlignment.MiddleCenter;
             lblNoData.Visible = false;
             // 
-            // cmsRows
+            // lblInvoiceSummary
             // 
-            // RULE-N23: قائمة سياق على الشبكة — «اختيار» يستدعي نفس زر الشاشة (بلا منطق مكرر).
-            cmsRows.Items.AddRange(new ToolStripItem[] { cmsSelect, cmsSeparator, cmsRefresh });
-            cmsRows.Name = "cmsRows";
-            cmsRows.RightToLeft = RightToLeft.Yes;
-            cmsRows.Size = new Size(240, 104);
-            cmsRows.Opening += cmsRows_Opening;
+            lblInvoiceSummary.AutoEllipsis = true;
+            lblInvoiceSummary.Dock = DockStyle.Top;
+            lblInvoiceSummary.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblInvoiceSummary.ForeColor = Color.FromArgb(14, 82, 52);
+            lblInvoiceSummary.Location = new Point(0, 218);
+            lblInvoiceSummary.Margin = new Padding(0);
+            lblInvoiceSummary.Name = "lblInvoiceSummary";
+            lblInvoiceSummary.Size = new Size(1200, 28);
+            lblInvoiceSummary.TabIndex = 1;
+            lblInvoiceSummary.Text = "لم تُحدَّد فاتورة";
+            lblInvoiceSummary.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // cmsSelect
+            // gbInvoices
             // 
-            cmsSelect.Name = "cmsSelect";
-            cmsSelect.Size = new Size(239, 30);
-            cmsSelect.Text = "✔ اختيار";
-            cmsSelect.Click += cmsSelect_Click;
-            // 
-            // cmsSeparator
-            // 
-            cmsSeparator.Name = "cmsSeparator";
-            cmsSeparator.Size = new Size(236, 6);
-            // 
-            // cmsRefresh
-            // 
-            cmsRefresh.Name = "cmsRefresh";
-            cmsRefresh.Size = new Size(239, 30);
-            cmsRefresh.Text = "🔄 تحديث (F5)";
-            cmsRefresh.Click += cmsRefresh_Click;
+            gbInvoices.BackColor = Color.FromArgb(170, 220, 170);
+            gbInvoices.Controls.Add(dgvInvoices);
+            gbInvoices.Dock = DockStyle.Top;
+            gbInvoices.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            gbInvoices.ForeColor = Color.FromArgb(33, 37, 41);
+            gbInvoices.Location = new Point(0, 10);
+            gbInvoices.Name = "gbInvoices";
+            gbInvoices.Padding = new Padding(6, 4, 6, 4);
+            gbInvoices.Size = new Size(1200, 208);
+            gbInvoices.TabIndex = 0;
+            gbInvoices.TabStop = false;
+            gbInvoices.Text = "فواتير الشراء";
             // 
             // frmPurchaseInvoiceSelection
             // 
             AcceptButton = btnSelect;
             AutoScaleMode = AutoScaleMode.None;
-            BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            BackColor = Color.FromArgb(170, 220, 170);
             CancelButton = btnCancel;
             ClientSize = new Size(1200, 860);
             Controls.Add(pnlGrid);
@@ -825,32 +828,26 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             StartPosition = FormStartPosition.CenterParent;
             Text = "اختيار فاتورة شراء";
             Load += frmPurchaseInvoiceSelection_Load;
+            ((System.ComponentModel.ISupportInitialize)dgvInvoices).EndInit();
+            cmsRows.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)dgvLines).EndInit();
             pnlHeader.ResumeLayout(false);
             gbToolbar.ResumeLayout(false);
-            gbToolbar.PerformLayout();
             pnlToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
             gbFilter.PerformLayout();
             gbSummary.ResumeLayout(false);
-            gbSummary.PerformLayout();
             pnlSummary.ResumeLayout(false);
             flpSummary.ResumeLayout(false);
             flpSummary.PerformLayout();
             gbFooter.ResumeLayout(false);
-            gbFooter.PerformLayout();
             pnlFooter.ResumeLayout(false);
             pnlGrid.ResumeLayout(false);
-            gbInvoices.ResumeLayout(false);
-            gbInvoices.PerformLayout();
             gbLines.ResumeLayout(false);
-            gbLines.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)dgvInvoices).EndInit();
-            ((System.ComponentModel.ISupportInitialize)dgvLines).EndInit();
-            cmsRows.ResumeLayout(false);
+            gbInvoices.ResumeLayout(false);
             ResumeLayout(false);
-            PerformLayout();
         }
 
         private System.Windows.Forms.ToolTip tooltip;
