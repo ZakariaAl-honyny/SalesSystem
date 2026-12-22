@@ -68,6 +68,12 @@ public partial class frmOpeningStock : Form
     /// <summary>حارس نقر مزدوج على «حفظ وترحيل» أثناء عملية جارية.</summary>
     private bool _isSaving;
 
+    /// <summary>يمنع معالج تغيير الوحدة من إعادة تعبئة تكلفة الوحدة أثناء التعبئة البرمجية (تحميل صنف/سطر).</summary>
+    private bool _suppressUnitCost;
+
+    /// <summary>حارس التعبئة البرمجية لقيم كومبو تكلفة الوحدة (لا يُغيّر التكلفة المحفوظة أثناء التعبئة).</summary>
+    private bool _isFillingUnitCostChoices;
+
     /// <summary>نص شريط العنوان — يُحدَّث بعدّاد الأصناف (RULE-N44).</summary>
     private const string FormTitle = "بضاعة أول المدة";
 
@@ -128,7 +134,7 @@ public partial class frmOpeningStock : Form
         // RULE-N97 — التفقيط الحيّ: كمية وتكلفة السطر + إجمالي المستند.
         LiveTafqeetHelper.Attach(liveTip,
             (txtQuantity, "الكمية", LiveTafqeetHelper.ReadMode.Quantity),
-            (txtUnitCost, "تكلفة الوحدة", LiveTafqeetHelper.ReadMode.Money),
+            (cmbUnitCost, "تكلفة الوحدة", LiveTafqeetHelper.ReadMode.Money),
             (txtTotalCost, "إجمالي التكلفة", LiveTafqeetHelper.ReadMode.Money));
 
         ApplyUiTheme();
@@ -376,20 +382,93 @@ public partial class frmOpeningStock : Form
     {
         txtBarcode.KeyDown += txtBarcode_KeyDown;
         txtQuantity.KeyDown += txtQuantity_KeyDown;
-        txtUnitCost.KeyDown += txtUnitCost_KeyDown;
+        cmbUnitCost.KeyDown += cmbUnitCost_KeyDown;
 
-        // قرار المالك 2026-11-20: الباركود ملك الوحدة — تغيير الوحدة يتبع حقلَ الباركود بباركود الوحدة الجديدة.
-        cmbUnit.SelectedIndexChanged += (_, _) => _SyncBarcodeField();
+        // قرار المالك 2026-11-20: الباركود ملك الوحدة — تغيير الوحدة يتبع حقلَ الباركود بباركود الوحدة الجديدة،
+        // وتكلفة الوحدة تُعبَّأ من سعر التكلفة للوحدة الجديدة (RULE-N169 — عبر البيت الواحد PriceOptionHelper).
+        cmbUnit.SelectedIndexChanged += (_, _) =>
+        {
+            _SyncBarcodeField();
+            if (!_suppressUnitCost && cmbUnit.SelectedItem is ProductUnitDto unit)
+                FillUnitCostChoices(unit);
+        };
 
         txtQuantity.TextChanged += (_, _) => _RecalculateLineTotal();
-        txtUnitCost.TextChanged += (_, _) => _RecalculateLineTotal();
+        cmbUnitCost.TextChanged += (_, _) => _RecalculateLineTotal();
+    }
+
+    /// <summary>
+    /// يملأ كومبو تكلفة الوحدة (قابل للكتابة) بقيمة سعر التكلفة للوحدة المختارة عبر البيت الواحد
+    /// <see cref="PriceOptionHelper"/> (RULE-N169/N172 — لا صيغة تنسيق داخل الشاشة):
+    /// قيمة واحدة (<c>CostPrice</c>) — لا سعر جملة لفتح المخزون؛ وحدة <c>null</c> ⇒ قائمة فارغة.
+    /// <para>
+    /// <c>savedPrice</c> مُمرَّر (تحميل سطر محفوظ): يُحدَّد العنصر المطابق إن وُجد وإلا <c>-1</c>،
+    /// ويبقى نص التكلفة المحفوظة كما هو (لا يُستبدل).
+    /// غير مُمرَّر (اختيار صنف/تغيير وحدة): تُختار القيمة الافتراضية للوحدة (<c>CostPrice</c>) إن وُجدت.
+    /// </para>
+    /// </summary>
+    private void FillUnitCostChoices(ProductUnitDto? unit, decimal? savedPrice = null)
+    {
+        string? costText = unit is null ? null : PriceOptionHelper.FormatPrice(unit.CostPrice);
+
+        _isFillingUnitCostChoices = true;
+        cmbUnitCost.BeginUpdate();
+        try
+        {
+            cmbUnitCost.Items.Clear();
+
+            if (costText != null)
+                cmbUnitCost.Items.Add(costText);
+
+            if (savedPrice is decimal saved)
+            {
+                string savedText = PriceOptionHelper.FormatPrice(saved);
+                int matchIndex = -1;
+                for (int i = 0; i < cmbUnitCost.Items.Count; i++)
+                {
+                    if (string.Equals(cmbUnitCost.Items[i]?.ToString(), savedText, StringComparison.Ordinal))
+                    {
+                        matchIndex = i;
+                        break;
+                    }
+                }
+                cmbUnitCost.SelectedIndex = matchIndex;
+                cmbUnitCost.Text = savedText;           // لا يُغيَّر السعر المحفوظ
+            }
+            else if (costText != null)
+            {
+                cmbUnitCost.SelectedIndex = 0;          // القيمة الافتراضية للوحدة المختارة
+                cmbUnitCost.Text = costText;
+            }
+            else
+            {
+                cmbUnitCost.SelectedIndex = -1;
+                cmbUnitCost.Text = string.Empty;
+            }
+        }
+        finally
+        {
+            cmbUnitCost.EndUpdate();
+            _isFillingUnitCostChoices = false;
+        }
+    }
+
+    /// <summary>
+    /// تحديد نص حقل تكلفة الوحدة كاملاً (ComboBox قابل للكتابة — لا يملك SelectAll على نمط TextBox).
+    /// </summary>
+    private void SelectAllUnitCostText()
+    {
+        if (!cmbUnitCost.IsHandleCreated) return;
+        cmbUnitCost.Focus();
+        cmbUnitCost.SelectionStart = 0;
+        cmbUnitCost.SelectionLength = cmbUnitCost.Text.Length;
     }
 
     /// <summary>الكمية × تكلفة الوحدة — معاينة إجمالي السطر قبل إضافته.</summary>
     private void _RecalculateLineTotal()
     {
         decimal quantity = clsValidation.TryParseDecimal(txtQuantity.Text, out decimal q) ? q : 0m;
-        decimal unitCost = clsValidation.TryParseDecimal(txtUnitCost.Text, out decimal c) ? c : 0m;
+        decimal unitCost = clsValidation.TryParseDecimal(cmbUnitCost.Text, out decimal c) ? c : 0m;
 
         lblLineTotal.Text = clsFormat.Money(quantity * unitCost);
     }
@@ -568,15 +647,23 @@ public partial class frmOpeningStock : Form
 
         lblProductName.Text = product.Name;
         cmbUnit.Tag = product.Id;
-        cmbUnit.DisplayMember = "UnitName";
-        cmbUnit.ValueMember = "Id";
-        cmbUnit.DataSource = new List<ProductUnitDto>(units);
-        cmbUnit.SelectedValue = unitToSelect.Id;
+        _suppressUnitCost = true;
+        try
+        {
+            cmbUnit.DisplayMember = "UnitName";
+            cmbUnit.ValueMember = "Id";
+            cmbUnit.DataSource = new List<ProductUnitDto>(units);
+            cmbUnit.SelectedValue = unitToSelect.Id;
+        }
+        finally
+        {
+            _suppressUnitCost = false;
+        }
 
         _SyncBarcodeField();   // باركود الوحدة المختارة (قرار المالك 2026-11-20 — لا باركود للصنف)
 
         txtQuantity.Text = "1";
-        txtUnitCost.Clear();
+        FillUnitCostChoices(unitToSelect);   // تكلفة الوحدة تُعبَّأ تلقائياً من سعر التكلفة للوحدة المختارة
         dtpExpiry.Checked = false;   // RULE-N217 — لا تاريخ موروث من سطر سابق
         _RecalculateLineTotal();
 
@@ -625,12 +712,16 @@ public partial class frmOpeningStock : Form
     }
 
     /// <summary>
-    /// <c>RULE-N217</c> — حقل الانتهاء يظهر ويُلزَم فقط للصنف المسجّل «ينتهي؟ = نعم»؛
-    /// وغيره لا تاريخ له فلا يُرسل شيء إلى الباك-إند (الدفعة تبقى <c>NULL</c>).
+    /// <c>RULE-N217</c> — حقل الانتهاء ظاهر دائماً ولا يُخفى؛ ويُفعَّل ويُلزَم فقط للصنف
+    /// المسجّل «ينتهي؟ = نعم»؛ وغيره يُعطَّل بلا تاريخ عالق فلا يُرسل شيء إلى الباك-إند
+    /// (الدفعة تبقى <c>NULL</c>).
     /// </summary>
     private void ApplyExpiryPolicy()
     {
-        lblExpiryCaption.Visible = dtpExpiry.Visible = _productTracksExpiry;
+        lblExpiryCaption.Visible = true;
+        dtpExpiry.Visible = true;
+        dtpExpiry.Enabled = _productTracksExpiry;
+        if (!_productTracksExpiry) dtpExpiry.Checked = false;
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -653,15 +744,18 @@ public partial class frmOpeningStock : Form
             return;
         }
 
-        txtUnitCost.Focus();
-        txtUnitCost.SelectAll();
+        SelectAllUnitCostText();
     }
 
-    /// <summary>Enter في تكلفة الوحدة ⇒ إضافة/تحديث السطر ثم العودة إلى الباركود.</summary>
-    private void txtUnitCost_KeyDown(object? sender, KeyEventArgs e)
+    /// <summary>
+    /// Enter في تكلفة الوحدة ⇒ إضافة/تحديث السطر ثم العودة إلى الباركود.
+    /// والقائمة المنسدلة المفتوحة تملك Enter (تثبيت العنصر وإغلاق القائمة) فلا يُضاف سطر.
+    /// </summary>
+    private void cmbUnitCost_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.Enter) return;
         if (_isSaving) return;      // قفل إعادة الدخول — لا تعديل أسطر أثناء الحفظ
+        if (_isFillingUnitCostChoices || cmbUnitCost.DroppedDown) return;
 
         e.Handled = true;
         e.SuppressKeyPress = true;
@@ -703,11 +797,10 @@ public partial class frmOpeningStock : Form
             return false;
         }
 
-        if (!clsValidation.TryParseDecimal(txtUnitCost.Text, out decimal unitCost) || unitCost < 0m)
+        if (!clsValidation.TryParseDecimal(cmbUnitCost.Text, out decimal unitCost) || unitCost < 0m)
         {
             clsDialogs.Warning("الرجاء إدخال تكلفة صحيحة (صفر أو أكثر).");
-            txtUnitCost.Focus();
-            txtUnitCost.SelectAll();
+            SelectAllUnitCostText();
             return false;
         }
 
@@ -766,7 +859,7 @@ public partial class frmOpeningStock : Form
         int productId = (int)cmbUnit.Tag!;
         int productUnitId = (int)cmbUnit.SelectedValue!;
         decimal quantity = clsValidation.TryParseDecimal(txtQuantity.Text, out decimal parsedQuantity) ? parsedQuantity : 0m;
-        decimal unitCost = clsValidation.TryParseDecimal(txtUnitCost.Text, out decimal parsedCost) ? parsedCost : 0m;
+        decimal unitCost = clsValidation.TryParseDecimal(cmbUnitCost.Text, out decimal parsedCost) ? parsedCost : 0m;
 
         var row = _FindLineRow(_editingProductId > 0 ? _editingProductId : productId);
 
@@ -826,10 +919,20 @@ public partial class frmOpeningStock : Form
         cmbUnit.DataSource = null;
         cmbUnit.Tag = null;
         txtQuantity.Text = "1";
-        txtUnitCost.Clear();
+        _isFillingUnitCostChoices = true;
+        try
+        {
+            cmbUnitCost.Items.Clear();
+            cmbUnitCost.SelectedIndex = -1;
+            cmbUnitCost.Text = string.Empty;
+        }
+        finally
+        {
+            _isFillingUnitCostChoices = false;
+        }
         lblLineTotal.Text = clsFormat.Money(0m);
 
-        _productTracksExpiry = false;   // RULE-N217 — لا صنف محمَّل ⇒ حقل الانتهاء مخفي ومُفرَّغ
+        _productTracksExpiry = false;   // RULE-N217 — لا صنف محمَّل ⇒ حقل الانتهاء معطّل ومُفرَّغ
         dtpExpiry.Checked = false;
         ApplyExpiryPolicy();
 
@@ -918,22 +1021,33 @@ public partial class frmOpeningStock : Form
         lblProductName.Text = row["ProductName"]?.ToString() ?? string.Empty;
 
         cmbUnit.Tag = productId;
-        cmbUnit.DisplayMember = "UnitName";
-        cmbUnit.ValueMember = "Id";
-        cmbUnit.DataSource = new List<ProductUnitDto>(units);
+        _suppressUnitCost = true;
+        try
+        {
+            cmbUnit.DisplayMember = "UnitName";
+            cmbUnit.ValueMember = "Id";
+            cmbUnit.DataSource = new List<ProductUnitDto>(units);
 
-        int unitId = row["ProductUnitId"] is int savedUnitId ? savedUnitId : 0;
-        if (units.Any(u => u.Id == unitId)) cmbUnit.SelectedValue = unitId;
-        else if (cmbUnit.Items.Count > 0) cmbUnit.SelectedIndex = 0;
+            int unitId = row["ProductUnitId"] is int savedUnitId ? savedUnitId : 0;
+            if (units.Any(u => u.Id == unitId)) cmbUnit.SelectedValue = unitId;
+            else if (cmbUnit.Items.Count > 0) cmbUnit.SelectedIndex = 0;
+        }
+        finally
+        {
+            _suppressUnitCost = false;
+        }
 
         // باركود السطر المحفوظ يبقى كما حُفظ (قد يكون نصاً كتبه المستخدم) — ويُتبع بباركود الوحدة عند تغييرها.
         txtBarcode.Text = row["Barcode"]?.ToString() ?? string.Empty;
 
         txtQuantity.Text = _DecimalOf(row, "Quantity").ToString("G");
-        txtUnitCost.Text = _DecimalOf(row, "UnitCost").ToString("G");
 
-        // RULE-N217 — استعادة تاريخ انتهاء السطر المحفوظ (DBNull = بلا تاريخ ⇒ المربع غير مؤشَّر)
-        if (row["ExpiryDate"] is DateTime savedExpiry)
+        // تكلفة السطر المحفوظة تبقى كما هي: تُملأ قائمة الكومبو لوحدة السطر مع تحديد المطابق دون استبدال النص.
+        FillUnitCostChoices(cmbUnit.SelectedItem as ProductUnitDto, savedPrice: _DecimalOf(row, "UnitCost"));
+
+        // RULE-N217 — استعادة تاريخ انتهاء السطر المحفوظ (DBNull = بلا تاريخ ⇒ المربع غير مؤشَّر).
+        // الحقل المعطّل (صنف لا ينتهي) يبقى بلا تاريخ عالق حتى لو حمل الصف تاريخاً قديماً.
+        if (_productTracksExpiry && row["ExpiryDate"] is DateTime savedExpiry)
         {
             dtpExpiry.Value = savedExpiry;
             dtpExpiry.Checked = true;
@@ -1126,7 +1240,7 @@ public partial class frmOpeningStock : Form
         if (_editingProductId <= 0 && cmbUnit.Tag is int pendingProductId && pendingProductId > 0)
         {
             clsDialogs.Warning("هناك صنف في لوحة الإدخال لم يُضَف إلى المستند — أضِفه أو ألغِه أولاً.");
-            txtUnitCost.Focus();
+            cmbUnitCost.Focus();
             return false;
         }
 

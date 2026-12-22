@@ -32,7 +32,7 @@ partial class frmOpeningStock
         lblProductName = new Label();
         cmbUnit = new ComboBox();
         txtQuantity = new TextBox();
-        txtUnitCost = new TextBox();
+        cmbUnitCost = new ComboBox();
         lblLineTotal = new Label();
         dtpExpiry = new DateTimePicker();
         btnAddLine = new Button();
@@ -242,17 +242,19 @@ partial class frmOpeningStock
         txtQuantity.TextAlign = HorizontalAlignment.Center;
         tooltip.SetToolTip(txtQuantity, "الكمية الافتتاحية بالوحدة المختارة");
         // 
-        // txtUnitCost
+        // cmbUnitCost
         // 
-        txtUnitCost.BackColor = Color.White;
-        txtUnitCost.Font = new Font("Tahoma", 11F, FontStyle.Bold);
-        txtUnitCost.ForeColor = Color.FromArgb(33, 37, 41);
-        txtUnitCost.Location = new Point(550, 31);
-        txtUnitCost.Name = "txtUnitCost";
-        txtUnitCost.Size = new Size(110, 34);
-        txtUnitCost.TabIndex = 11;
-        txtUnitCost.TextAlign = HorizontalAlignment.Center;
-        tooltip.SetToolTip(txtUnitCost, "تكلفة الوحدة الافتتاحية — Enter هنا يضيف السطر");
+        cmbUnitCost.BackColor = Color.White;
+        cmbUnitCost.DropDownStyle = ComboBoxStyle.DropDown;
+        cmbUnitCost.FlatStyle = FlatStyle.Flat;
+        cmbUnitCost.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+        cmbUnitCost.ForeColor = Color.FromArgb(33, 37, 41);
+        cmbUnitCost.FormattingEnabled = true;
+        cmbUnitCost.Location = new Point(550, 31);
+        cmbUnitCost.Name = "cmbUnitCost";
+        cmbUnitCost.Size = new Size(110, 34);
+        cmbUnitCost.TabIndex = 11;
+        tooltip.SetToolTip(cmbUnitCost, "تكلفة الوحدة — اختر من القائمة أو اكتب الرقم");
         // 
         // lblLineTotal
         // 
@@ -272,6 +274,7 @@ partial class frmOpeningStock
         // 
         dtpExpiry.BackColor = Color.White;
         dtpExpiry.CalendarMonthBackground = Color.White;
+        dtpExpiry.Enabled = false;
         dtpExpiry.Font = new Font("Tahoma", 10F);
         dtpExpiry.Format = DateTimePickerFormat.Short;
         dtpExpiry.Location = new Point(550, 95);
@@ -281,7 +284,6 @@ partial class frmOpeningStock
         dtpExpiry.Size = new Size(236, 32);
         dtpExpiry.TabIndex = 15;
         tooltip.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية دفعة هذا الصنف — يُطلب للصنف المسجّل «ينتهي؟ = نعم»");
-        dtpExpiry.Visible = false;
         // 
         // btnAddLine
         // 
@@ -434,7 +436,6 @@ partial class frmOpeningStock
         lblExpiryCaption.TabIndex = 6;
         lblExpiryCaption.Text = "الانتهاء:";
         lblExpiryCaption.TextAlign = ContentAlignment.MiddleCenter;
-        lblExpiryCaption.Visible = false;
         // 
         // liveTip
         // 
@@ -554,7 +555,7 @@ partial class frmOpeningStock
         pnlEntry.Controls.Add(lblProductName);
         pnlEntry.Controls.Add(cmbUnit);
         pnlEntry.Controls.Add(txtQuantity);
-        pnlEntry.Controls.Add(txtUnitCost);
+        pnlEntry.Controls.Add(cmbUnitCost);
         pnlEntry.Controls.Add(lblLineTotal);
         pnlEntry.Controls.Add(dtpExpiry);
         pnlEntry.Controls.Add(btnAddLine);
@@ -821,7 +822,7 @@ partial class frmOpeningStock
     private Label lblQtyLabel;
     private TextBox txtQuantity;
     private Label lblCostLabel;
-    private TextBox txtUnitCost;
+    private ComboBox cmbUnitCost;
     private Label lblLineTotalHeaderLabel;
     private Label lblLineTotal;
     private Label lblExpiryCaption;
