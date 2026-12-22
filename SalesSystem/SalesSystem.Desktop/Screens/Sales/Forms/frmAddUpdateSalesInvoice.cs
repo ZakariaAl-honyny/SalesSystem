@@ -53,6 +53,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     // ── وضع المستند (TASK-017) — الشاشة نفسها لفاتورة البيع ومرتجع البيع ──
     private SalesDocumentMode _documentMode = SalesDocumentMode.Sale;
+    private bool _documentStarted;                // هل بدأ المستخدم مستنداً (زر «فاتورة جديدة») أو حُمِّل مستند محفوظ؟ false = وضع العرض (RULE-N149)
     private SalesReturnDto? _returnDoc;           // المرتجع المحمَّل/المُنشأ في وضع المرتجع
     private int? _createdReturnId;                // يمنع إنشاء مرتجع ثانٍ عند إعادة محاولة الترحيل
     private bool _isApplyingMode;                 // حارس إعادة الدخول على معالجات زرّي الوضع
@@ -315,7 +316,11 @@ public partial class frmAddUpdateSalesInvoice : Form
             UpdateUIState();
             CalculateTotals();
 
-            if (IsEditable)
+            if (IsEditable && !_documentStarted)
+            {
+                btnNew.Focus();   // وضع العرض: الحقول معطّلة حتى «فاتورة جديدة»
+            }
+            else if (IsEditable)
             {
                 txtBarcode.Focus();
             }
@@ -344,6 +349,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         ClearReturnSource();
 
         _invoice = invoice;
+        _documentStarted = invoice is not null;   // المستند المحفوظ مُبتدأ (قابل للتحرير إن كان مسودة)
         ApplyUiTheme();
         _ApplyDocumentMode();  // الراديو + رؤية الحقول + العنوان + الحالة + الإجماليات
         _SyncAcceptButton();   // RULE-N147 — الزر الافتراضي يتبع وضع الفاتورة المحمَّلة
@@ -357,6 +363,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         _documentMode = SalesDocumentMode.SaleReturn;
         _returnDoc = salesReturn;
+        _documentStarted = salesReturn is not null;   // المرتجع المحفوظ مُبتدأ ومقفل؛ الفتح الجديد يبدأ بوضع العرض
         _invoice = null;
         _createdReturnId = salesReturn?.Id;
         ClearReturnSource();
@@ -368,8 +375,9 @@ public partial class frmAddUpdateSalesInvoice : Form
     }
 
     /// <summary>
-    /// يبدأ مستنداً جديداً بالوضع المطلوب — يُستدعى من القائمة (مرتجع مبيعات) قبل العرض أو على نموذج مفتوح.
+    /// يفتح الشاشة على مستند جديد بالوضع المطلوب — يُستدعى من القائمة (مرتجع مبيعات) قبل العرض أو على نموذج مفتوح.
     /// لا تأكيد هنا: الطلب صريح من المستخدم، والتحرير غير المحفوظ يخصّ مستنداً آخر يبدأ من جديد.
+    /// يُفتح في «وضع العرض» (RULE-N149): الحقول مغلقة حتى يضغط المستخدم «فاتورة جديدة».
     /// </summary>
     public void StartNewDocument(SalesDocumentMode mode)
     {
@@ -378,6 +386,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         _createdReturnId = null;
         ClearReturnSource();
         _documentMode = mode;
+        _documentStarted = false;   // فتح الشاشة على مستند جديد = وضع العرض حتى يضغط «فاتورة جديدة»
 
         ResetForm(loadNextNumber: false);   // فتح الشاشة ليس ضغط «جديد» — الرقم يُحمَّل من زر «فاتورة جديدة»
         _ApplyDocumentMode();   // الراديو + رؤية الحقول + العنوان + الحالة + الإجماليات
@@ -456,17 +465,24 @@ public partial class frmAddUpdateSalesInvoice : Form
         CalculateTotals();
     }
 
-    /// <summary>عنوان الشاشة وشريط الوضع يتبعان المستند النشط في الوضع الحالي.</summary>
+    /// <summary>
+    /// عنوان الشاشة وشريط الوضع يتبعان المستند النشط في الوضع الحالي —
+    /// وعند فتح الشاشة بلا مستند مُبتدأ يعرض الشريط «وضع العرض» (RULE-N149) بينما يبقى عنوان النافذة كما هو.
+    /// </summary>
     private void UpdateModeHeader()
     {
         if (_documentMode == SalesDocumentMode.SaleReturn)
         {
-            lblMode.Text = _returnDoc == null ? "مرتجع بيع جديد" : $"مرتجع بيع - {_returnDoc.ReturnNo}";
+            lblMode.Text = _returnDoc != null
+                ? $"مرتجع بيع - {_returnDoc.ReturnNo}"
+                : _documentStarted ? "مرتجع بيع جديد" : "وضع العرض";
             Text = _returnDoc == null ? "مرتجع بيع جديد" : $"مرتجع بيع - {_returnDoc.ReturnNo}";
             return;
         }
 
-        lblMode.Text = _invoice == null ? "فاتورة بيع جديدة" : $"فاتورة بيع - {_invoice.InvoiceNo}";
+        lblMode.Text = _invoice != null
+            ? $"فاتورة بيع - {_invoice.InvoiceNo}"
+            : _documentStarted ? "فاتورة بيع جديدة" : "وضع العرض";
         Text = "فاتورة بيع";
     }
 
@@ -495,6 +511,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         _createdReturnId = null;
         ClearReturnSource();
         _documentMode = requested;
+        _documentStarted = false;   // تبديل الوضع يبدأ بوضع العرض — الرقم والمستند من «فاتورة جديدة»
 
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.CancelEdit();   // لا تبقى خلية قيد التحرير على سطور ستُمسح
         ResetEntryState();   // يُصفّر _editingLineKey ولوحة الإدخال — حالة التعديل لا تُورَّث للوضع الجديد
@@ -920,6 +937,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     private void BindInvoice()
     {
+        _documentStarted = true;   // المستند المحفوظ مُبتدأ — لا يُقفل بمنطق «لم تبدأ»
         _isUpdating = true;
         lblMode.Text = $"فاتورة بيع - {_invoice!.InvoiceNo}";
         DocumentNumberHelper.ShowStored(txtInvoiceNo, _invoice.InvoiceNo);
@@ -989,6 +1007,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// </summary>
     private void BindReturn()
     {
+        _documentStarted = true;   // المرتجع المحفوظ مُبتدأ — لا يُقفل بمنطق «لم تبدأ»
         _isUpdating = true;
 
         UpdateModeHeader();
@@ -2885,6 +2904,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             _invoice = null;
             _returnDoc = null;
             _createdReturnId = null;
+            _documentStarted = true;            // بدء المستند فعلياً — هنا فقط تُفتح الحقول ويُحمَّل الرقم
             ResetForm(loadNextNumber: true);   // هنا فقط يُحمَّل الرقم التالي الحقيقي من التسلسل
             UpdateUIState();
             CalculateTotals();
@@ -3250,6 +3270,10 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     private async Task SaveInvoiceAsync(bool post)
     {
+        // حارس «وضع العرض» (RULE-N149): Ctrl+Enter / Ctrl+S / F12 تستدعي الدالة مباشرة رغم تعطيل الزرّين —
+        // فلا حفظ لمستند لم يبدأه المستخدم بزر «فاتورة جديدة» ولا لمستند محفوظ لم يُربط.
+        if (!_documentStarted) return;
+
         // TASK-017 — الشاشة نفسها لمستندين: وضع المرتجع يذهب إلى مساره الخاص ولا يلمس مسار الفاتورة.
         if (_documentMode == SalesDocumentMode.SaleReturn)
         {
@@ -3557,6 +3581,9 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// </summary>
     private async Task SaveReturnAsync(bool post)
     {
+        // حارس «وضع العرض» (RULE-N149): لا حفظ/ترحيل قبل بدء المرتجع بزر «فاتورة جديدة» أو تحميل مستند محفوظ.
+        if (!_documentStarted) return;
+
         // ثبّت أي تحرير خلية جارٍ قبل التحقق (CellEndEdit متزامن الآن)
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.EndEdit();
 
@@ -3881,64 +3908,81 @@ public partial class frmAddUpdateSalesInvoice : Form
     private void UpdateUIState()
     {
         bool isReturn = _documentMode == SalesDocumentMode.SaleReturn;
-        bool editable = IsEditable;
+        bool canEdit = IsEditable;
         bool locked = IsLocked; // Posted / Cancelled → قفل تلقائي كامل (والمرتجع المحفوظ مقفل دائماً)
 
-        gbInvoiceInfo.Enabled = editable;
-        pnlEntry.Enabled = editable;
-        gbTotals.Enabled = editable;
+        // محاكاة وضع العرض (RULE-N149): بلا مستند مُبتدأ تبقى الحقول مغلقة والأزرار ظاهرة معطّلة حتى
+        // «فاتورة جديدة»، والمستند المحفوظ (مسودة/مرتجع) مُبتدأ فلا يخسر قابليته للتحرير.
+        bool fieldsEnabled = canEdit && _documentStarted;
+
+        gbInvoiceInfo.Enabled = fieldsEnabled;
+        pnlEntry.Enabled = fieldsEnabled;
+        gbTotals.Enabled = fieldsEnabled;
 
         // D-08 — رقم المستند قابل للتعديل في «جديد» فقط (المستخدم يستطيع كتابة رقم مختلف عن المولَّد)؛
         // المحفوظ (فاتورة أو مرتجع) للقراءة فقط.
         bool isNewDocument = isReturn ? _returnDoc is null : _invoice is null;
-        DocumentNumberHelper.SetEditable(txtInvoiceNo, editable && isNewDocument);
+        DocumentNumberHelper.SetEditable(txtInvoiceNo, fieldsEnabled && isNewDocument);
 
         // Minor #6 — تسمية حقل الرقم تتبع وضع المستند (فاتورة بيع / مرتجع بيع).
         lblInvoiceNoLabel.Text = isReturn ? "رقم المرتجع:" : "رقم الفاتورة:";
 
-        // ── الشبكة: قراءة فقط عند القفل/عدم التحرير، ولا إضافة سطور من الشبكة (الإضافة من لوحة الإدخال وزر «إضافة») ──
-        dgvItems.ReadOnly = locked || !editable || !_inlineGridEditingEnabled;
+        // ── الشبكة: قراءة فقط عند القفل/عدم التحرير/عدم بدء المستند، ولا إضافة سطور من الشبكة (الإضافة من لوحة الإدخال وزر «إضافة») ──
+        dgvItems.ReadOnly = locked || !fieldsEnabled || !_inlineGridEditingEnabled;
         dgvItems.AllowUserToAddRows = false;
 
-        // ── أوامر الأصناف: تتعطل عند القفل ──
-        btnAddLine.Enabled = editable;
-        btnEditRow.Enabled = editable;
-        btnDeleteRow.Enabled = editable;
-        btnCancelLine.Enabled = editable && _editingLineKey.HasValue;
-        btnRefreshCatalog.Enabled = editable;
-        btnToggleGridEdit.Enabled = editable;
+        // ── أوامر الأصناف: تتعطل عند القفل أو قبل بدء المستند ──
+        btnAddLine.Enabled = fieldsEnabled;
+        btnEditRow.Enabled = fieldsEnabled;
+        btnDeleteRow.Enabled = fieldsEnabled;
+        btnCancelLine.Enabled = fieldsEnabled && _editingLineKey.HasValue;
+        btnRefreshCatalog.Enabled = fieldsEnabled;
+        btnToggleGridEdit.Enabled = fieldsEnabled;
         btnToggleGridEdit.Text = _inlineGridEditingEnabled
             ? "🔒 إيقاف التعديل داخل الشبكة"
             : "✏ السماح بالتعديل داخل الشبكة";
 
         // ── مؤشر القفل (القفل تلقائي — لا زر) ──
-        lblLockIndicator.Text = locked ? "🔒 مقفلة" : "✏ قابلة للتعديل";
-        lblLockIndicator.BackColor = locked ? GreenThemeHelper.StatusDangerBack : GreenThemeHelper.StatusSuccessBack;
-        lblLockIndicator.ForeColor = locked ? GreenThemeHelper.StatusDangerStrong : GreenThemeHelper.StatusPositiveDeep;
+        if (locked || !fieldsEnabled)
+        {
+            lblLockIndicator.Text = locked ? "🔒 مقفلة" : "🔒 الحقول مغلقة — اضغط فاتورة جديدة";
+            lblLockIndicator.BackColor = GreenThemeHelper.StatusDangerBack;
+            lblLockIndicator.ForeColor = GreenThemeHelper.StatusDangerStrong;
+        }
+        else
+        {
+            lblLockIndicator.Text = "✏ قابلة للتعديل";
+            lblLockIndicator.BackColor = GreenThemeHelper.StatusSuccessBack;
+            lblLockIndicator.ForeColor = GreenThemeHelper.StatusPositiveDeep;
+        }
 
         if (isReturn)
         {
             // المرتجع: «حفظ» للجديد فقط، و«ترحيل» للجديد وللمسودة المحفوظة، و«إلغاء» للمرحّل فقط.
-            btnSaveDraft.Visible = editable;
+            btnSaveDraft.Visible = canEdit;
             btnPost.Visible = _returnDoc == null || _returnDoc.Status == (byte)InvoiceStatus.Draft;
             btnCancelInvoice.Visible = _returnDoc?.Status == (byte)InvoiceStatus.Posted;
         }
         else
         {
-            btnSaveDraft.Visible = editable;
-            btnPost.Visible = editable;
+            btnSaveDraft.Visible = canEdit;
+            btnPost.Visible = canEdit;
             btnCancelInvoice.Visible = _invoice != null && _invoice.Status == (byte)InvoiceStatus.Posted;
         }
+
+        // زرّا الحفظ يظهران معطّلين قبل بدء المستند وعند القفل (RULE-N43) — ويُبقيان كذلك لظهورهما بلا فتح الحقول.
+        btnSaveDraft.Enabled = fieldsEnabled;
+        btnPost.Enabled = fieldsEnabled;
 
         // زر «اختيار فاتورة» يخصّ المرتجع وحده (TASK-017): يظهر في وضع المرتجع
         // ويُفعّل ما دام المرتجع قابلاً للتحرير — فلا يُعبَّأ مرتجع محفوظ/مقفل.
         btnPickInvoice.Visible = isReturn;
-        btnPickInvoice.Enabled = isReturn && editable;
+        btnPickInvoice.Enabled = isReturn && fieldsEnabled;
 
         // ── قائمة السياق: تعطيل التعديل/الحذف عند القفل ──
-        tsmiEditRow.Enabled = !locked;
-        tsmiDeleteRow.Enabled = !locked;
-        tsmiCancelEdit.Enabled = !locked && _editingLineKey.HasValue;
+        tsmiEditRow.Enabled = fieldsEnabled;
+        tsmiDeleteRow.Enabled = fieldsEnabled;
+        tsmiCancelEdit.Enabled = fieldsEnabled && _editingLineKey.HasValue;
 
         byte? activeStatus = isReturn ? _returnDoc?.Status : _invoice?.Status;
 
