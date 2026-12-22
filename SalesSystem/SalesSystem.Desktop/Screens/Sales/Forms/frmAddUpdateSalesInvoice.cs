@@ -44,6 +44,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     // ── Task 1/2/3/4 state ───────────────────────────────────────────
     private int _stockLookupToken;                // حارس التسابق (race guard) لاستعلام المخزون
+    private int _expiryLookupToken;               // حارس التسابق (race guard) لاستعلام أقرب تاريخ انتهاء
 
     // ── حالة تحرير الشبكة المباشر (snapshot كامل + حارس إعادة دخول) ──
     private Guid? _gridEditLineKey;
@@ -91,6 +92,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     private IReceiptPrinter _receiptPrinter => _serviceProvider.GetRequiredService<IReceiptPrinter>();
     private ISettingsDesktopService _settingsApi => _serviceProvider.GetRequiredService<ISettingsDesktopService>();
     private IInventoryDesktopService _inventoryApi => _serviceProvider.GetRequiredService<IInventoryDesktopService>();
+    private IInventoryBatchDesktopService _inventoryBatchApi => _serviceProvider.GetRequiredService<IInventoryBatchDesktopService>();
     private ICashBoxDesktopService _cashBoxApi => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
     private IDocumentSequenceDesktopService _documentSequenceApi => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
     private IEventBus EventBus => _serviceProvider.GetRequiredService<IEventBus>();
@@ -1555,18 +1557,35 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private void txtLineDiscount_KeyDown(object? sender, KeyEventArgs e)
+    private async void txtLineDiscount_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.Enter)
+        try
         {
-            e.Handled = true;                    // RULE-N191 — استهلك Enter فلا ينقله محرّك التنقل أيضاً
-            e.SuppressKeyPress = true;
-            dtpLineExpiry.Focus();
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;               // RULE-N191 — استهلك Enter فلا ينقله محرّك التنقل أيضاً
+                e.SuppressKeyPress = true;
+
+                // الحقل المعطّل لا يستقبل تركيزاً ⇒ يُثبَّت السطر مباشرةً من حقل الخصم.
+                if (!dtpLineExpiry.Enabled)
+                {
+                    await AddOrUpdateRowAsync();
+                    return;
+                }
+
+                dtpLineExpiry.Focus();
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                e.SuppressKeyPress = true;
+                CancelEdit();
+            }
         }
-        else if (e.KeyCode == Keys.Escape)
+        catch (Exception ex)
         {
-            e.SuppressKeyPress = true;
-            CancelEdit();
+            Log.Error(ex, "خطأ غير متوقع في معالجة مفتاح حقل الخصم");
+            Cursor = Cursors.Default;
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
         }
     }
 
@@ -1949,12 +1968,14 @@ public partial class frmAddUpdateSalesInvoice : Form
         txtLineDiscount.Text = "0";
         lblLineTotal.Text = clsFormat.Money(0m);
 
-        // تاريخ الانتهاء: غير محدد افتراضياً (بدون تاريخ انتهاء)
+        // تاريخ الانتهاء: ظاهر دائماً لكنه معطّل إلى أن يوجد تاريخ انتهاء (غير محدد افتراضياً)
         dtpLineExpiry.Checked = false;
         dtpLineExpiry.Value = DateTime.Today;
+        dtpLineExpiry.Enabled = false;
 
         // إلغاء أي استعلام مخزون جارٍ + إعادة ضبط نص المتاح
         _stockLookupToken++;
+        _expiryLookupToken++;
         if (lblAvailable != null) lblAvailable.Text = "المتوفر في المخزن: —";
 
         // تفقيط حيّ — إخفاء التلميح عند بدء سطر جديد
@@ -2144,6 +2165,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         line.ConversionFactor = conversionFactor;
         line.UnitPrice = chosenUnit is { SalePrice: > 0m } ? chosenUnit.SalePrice : 0m;   // السعر الحالي للوحدة المختارة
         if (line.Quantity <= 0) line.Quantity = 1m;
+
+        // أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار — يُعبَّأ للسطر المُعيَّن إن وُجد.
+        if (await GetNearestExpiryDateAsync(product.Id) is DateOnly nearestExpiry)
+            line.ExpiryDate = nearestExpiry.ToDateTime(TimeOnly.MinValue);
 
         // Set combo cell data source AND selected value (متزامن من الكاش المحمَّل)
         if (rowIndex < dgvItems.Rows.Count)
@@ -2648,9 +2673,10 @@ public partial class frmAddUpdateSalesInvoice : Form
                 setRetailPrice: false, savedPrice: row.UnitPrice);   // يحدّد القيمة المطابقة دون تغيير السعر المحفوظ
             txtLineDiscount.Text = row.DiscountAmount.ToString("G");
 
-            // تاريخ انتهاء السطر — يُعرض في لوحة الإدخال كما هو محفوظ
+            // تاريخ انتهاء السطر — يُعرض في لوحة الإدخال كما هو محفوظ؛ مفعّل فقط عند وجود تاريخ
             dtpLineExpiry.Checked = row.ExpiryDate.HasValue;
             dtpLineExpiry.Value = row.ExpiryDate ?? DateTime.Today;
+            dtpLineExpiry.Enabled = row.ExpiryDate.HasValue;
 
             RecalculateLineTotal(null, null);
 
@@ -2889,8 +2915,9 @@ public partial class frmAddUpdateSalesInvoice : Form
     // ═════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// يحدّث lblAvailable من رصيد المستودع (وحدات أساسية) بعد قسمته على معامل تحويل الوحدة المختارة.
-    /// مثال: "المتوفر في المخزن: 12 كرتون (144 حبة)". يتجاهل النتائج القديمة (race guard).
+    /// يحدّث lblAvailable من رصيد المستودع (وحدات أساسية) بعد قسمته على معامل تحويل الوحدة المختارة،
+    /// ويضم بجانبه أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار.
+    /// مثال: "المتوفر في المخزن: 12 كرتون (144 حبة) | أقرب انتهاء: 2027/01/01" — ويتجاهل النتائج القديمة (race guard).
     /// </summary>
     private async Task RefreshAvailableStockAsync()
     {
@@ -2899,6 +2926,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         int productId = cmbUnit.Tag != null ? Convert.ToInt32(cmbUnit.Tag) : 0;
         if (productId <= 0 || cmbWarehouse.SelectedValue is not short wid || wid <= 0)
         {
+            _expiryLookupToken++;
             lblAvailable.Text = "المتوفر في المخزن: —";
             return;
         }
@@ -2912,16 +2940,31 @@ public partial class frmAddUpdateSalesInvoice : Form
             baseUnitName = units.FirstOrDefault(u => u.IsBaseUnit)?.UnitName ?? baseUnitName;
 
         int token = ++_stockLookupToken;
+        int expiryToken = ++_expiryLookupToken;
+
+        // أقرب تاريخ انتهاء ساري للصنف في المستودع المختار — لا يكسر مسار الإدخال عند فشله.
+        DateOnly? nearestExpiry = await GetNearestExpiryDateAsync(productId);
+        string expirySuffix = nearestExpiry.HasValue
+            ? $" | أقرب انتهاء: {nearestExpiry.Value.ToString(ExpiryDateFormat, System.Globalization.CultureInfo.InvariantCulture)}"
+            : " | بلا تاريخ انتهاء";
 
         // رصيد المستودع بالوحدات الأساسية — يُحمَّل مرة واحدة لكل مستودع
         if (!await EnsureWarehouseStockAsync(wid))
         {
-            if (token == _stockLookupToken) lblAvailable.Text = "المتوفر في المخزن: —";
+            if (token == _stockLookupToken)
+            {
+                lblAvailable.Text = "المتوفر في المخزن: —" + expirySuffix;
+                ApplyAutoEntryExpiry(nearestExpiry, productId, expiryToken);
+            }
             return;
         }
         if (!_warehouseStockBase.TryGetValue(productId, out decimal baseQty))
         {
-            if (token == _stockLookupToken) lblAvailable.Text = "المتوفر في المخزن: —";
+            if (token == _stockLookupToken)
+            {
+                lblAvailable.Text = "المتوفر في المخزن: —" + expirySuffix;
+                ApplyAutoEntryExpiry(nearestExpiry, productId, expiryToken);
+            }
             return;
         }
 
@@ -2931,7 +2974,74 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         decimal inUnit = factor > 0m ? baseQty / factor : baseQty;
         string unitLabel = string.IsNullOrWhiteSpace(unitName) ? baseUnitName : unitName.Trim();
-        lblAvailable.Text = $"المتوفر في المخزن: {clsFormat.Quantity(inUnit)} {unitLabel} ({clsFormat.Quantity(baseQty)} {baseUnitName})";
+        lblAvailable.Text = $"المتوفر في المخزن: {clsFormat.Quantity(inUnit)} {unitLabel} ({clsFormat.Quantity(baseQty)} {baseUnitName}){expirySuffix}";
+        ApplyAutoEntryExpiry(nearestExpiry, productId, expiryToken);
+    }
+
+    /// <summary>
+    /// أقرب تاريخ انتهاء ساري (غير منتهٍ) لدفعات الصنف ذات رصيد متبقٍ في المستودع المختار
+    /// (<c>cmbWarehouse.SelectedValue</c>) — النداء الفاشل يُسجَّل تحذيراً ويُعيد <c>null</c> فلا يكسر الإدخال.
+    /// </summary>
+    private async Task<DateOnly?> GetNearestExpiryDateAsync(int productId)
+    {
+        try
+        {
+            if (productId <= 0 || cmbWarehouse.SelectedValue is not short wid || wid <= 0) return null;
+
+            var result = await _inventoryBatchApi.GetByProductAsync(productId, wid);
+            if (!result.IsSuccess || result.Value is null)
+            {
+                Log.Warning("تعذر جلب دفعات الصنف {ProductId} من المستودع {WarehouseId}: {Error}",
+                    productId, wid, result.Error);
+                return null;
+            }
+
+            DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+            DateOnly? nearest = null;
+            foreach (var batch in result.Value)
+            {
+                if (batch.WarehouseId != wid) continue;
+                if (batch.QuantityRemaining <= 0m) continue;
+                if (!batch.ExpiryDate.HasValue) continue;
+
+                DateOnly expiry = batch.ExpiryDate.Value;
+                if (expiry < today) continue;                       // منتهي — لا يُحتسب
+
+                if (nearest is null || expiry < nearest.Value) nearest = expiry;
+            }
+
+            return nearest;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "تعذر جلب أقرب تاريخ انتهاء للصنف {ProductId}", productId);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// تعبئة حقل «تاريخ الانتهاء» تلقائياً للسطر الجديد فقط (لا يمسّ تاريخ سطر محفوظ أثناء التعديل)،
+    /// مع احترام حارس التسابق وعدم التعديل أثناء التعبئة البرمجية (<see cref="_isUpdating"/>).
+    /// </summary>
+    private void ApplyAutoEntryExpiry(DateOnly? nearestExpiry, int productId, int expiryToken)
+    {
+        if (expiryToken != _expiryLookupToken) return;
+        if (_isUpdating) return;
+        if (_editingLineKey.HasValue) return;
+        if (cmbUnit.Tag == null || Convert.ToInt32(cmbUnit.Tag) != productId) return;
+
+        if (nearestExpiry.HasValue)
+        {
+            dtpLineExpiry.Enabled = true;
+            dtpLineExpiry.Checked = true;
+            dtpLineExpiry.Value = nearestExpiry.Value.ToDateTime(TimeOnly.MinValue);
+        }
+        else
+        {
+            dtpLineExpiry.Checked = false;
+            dtpLineExpiry.Value = DateTime.Today;
+            dtpLineExpiry.Enabled = false;
+        }
     }
 
     private async void cmbUnit_SelectedIndexChanged(object? sender, EventArgs e)

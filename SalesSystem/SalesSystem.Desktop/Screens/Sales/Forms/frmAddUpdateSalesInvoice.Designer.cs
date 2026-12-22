@@ -564,6 +564,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dtpLineExpiry.BackColor = Color.White;
             dtpLineExpiry.CalendarMonthBackground = Color.White;
             dtpLineExpiry.CustomFormat = "yyyy/MM/dd";
+            dtpLineExpiry.Enabled = false;
             dtpLineExpiry.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             dtpLineExpiry.Format = DateTimePickerFormat.Custom;
             dtpLineExpiry.Location = new Point(211, 33);
@@ -618,10 +619,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblAvailable.BorderStyle = BorderStyle.FixedSingle;
             lblAvailable.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblAvailable.ForeColor = Color.FromArgb(33, 37, 41);
-            lblAvailable.Location = new Point(534, 66);
+            lblAvailable.Location = new Point(394, 66);
             lblAvailable.Name = "lblAvailable";
             lblAvailable.Padding = new Padding(4, 0, 4, 0);
-            lblAvailable.Size = new Size(484, 26);
+            lblAvailable.Size = new Size(760, 26);
             lblAvailable.TabIndex = 13;
             lblAvailable.Text = "المتاح: —";
             lblAvailable.TextAlign = ContentAlignment.MiddleCenter;

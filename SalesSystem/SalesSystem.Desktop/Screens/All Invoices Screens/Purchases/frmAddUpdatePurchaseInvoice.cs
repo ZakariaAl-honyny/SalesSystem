@@ -6,7 +6,6 @@ using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
 using SalesSystem.Common.Enums;
 using SalesSystem.Desktop.Services.Interfaces;
-using SalesSystem.Desktop.Controls.Common;
 using SalesSystem.Desktop.Models;
 using SalesSystem.Desktop.Messaging.Messages;
 using System.ComponentModel;
@@ -18,6 +17,9 @@ using SalesSystem.Desktop.Screens.Purchases;
 using SalesSystem.Desktop.Products.Forms;
 
 namespace SalesSystem.Desktop.Screens.Purchases.Forms;
+
+/// <summary>عنصر اختاره المستخدم من منتقي الأصناف.</summary>
+public sealed record PickedProduct(ProductDto Product, ProductUnitDto? Unit);
 
 public partial class frmAddUpdatePurchaseInvoice : Form
 {
@@ -90,46 +92,35 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// <summary>حارس إعادة الدخول على الحفظ: يمنع نقراً مزدوجاً أو تحرير سطر أثناء الإرسال.</summary>
     private bool _isSaving = false;
 
+    // ── حالة لوحة إدخال السطر (مدمجة في الشاشة — لا UserControl) ─────────────────────────────
+    /// <summary>معرّف الصنف المُعبَّأ حالياً — صفر = لا صنف.</summary>
+    private int _entryProductId;
+
+    /// <summary><c>LineKey</c> السطر المحمَّل للتعديل — <c>null</c> يعني «سطر جديد».</summary>
+    private Guid? _entryEditingLineKey;
+
+    /// <summary>حارس إعادة الدخول على حفظ السطر.</summary>
+    private bool _entryBusy;
+
+    /// <summary>يمنع معالج تغيير الوحدة من محو سعر محمَّل (تعديل سطر) أثناء ملء القائمة.</summary>
+    private bool _entrySuppressUnitPrice;
+
+    /// <summary>حارس تعبئة قائمة أسعار الكومبو برمجياً (لا يعالج مفاتيح/اختياراً أثناءها).</summary>
+    private bool _entryIsFillingPriceChoices;
+
+    /// <summary>هل صنف اللوحة الحالي مسجَّل «ينتهي؟ = نعم» (<c>Product.TrackExpiry</c> — <c>RULE-N217</c>)؟</summary>
+    private bool _entryTracksExpiry;
+
     public frmAddUpdatePurchaseInvoice(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
         InitializeComponent();
 
-        // ── لوحة «إضافة صنف» أعلى الشبكة (TASK-014 · بيت واحد ctrlLineEntryPanel) ──────────────
-        // الشاشة **تُسند مُفوَّداتها فقط** ولا تكتب سطراً من منطق الإدخال: الباركود والوحدات والدمج
-        // وحدّ الخصم وإعادة التركيز كلها في المكوّن (RULE-N169…RULE-N172). المكوّن يعرف «كيف يُدخل
-        // سطر»، والشاشة تعرف «من أين يأتي الصنف وكيف يُحسب المال».
-        ctrlLineEntry.Lines = _lines;
-        ctrlLineEntry.PriceCaption = "سعر التكلفة:";
+        // ── لوحة «إضافة صنف» أعلى الشبكة — لوحة الإدخال مدمجة في الشاشة (لا UserControl) ──────
+        // الشاشة نفسها تعرف «كيف يُدخل سطر» و«من أين يأتي الصنف وكيف يُحسب المال» في مكان واحد.
         // سعر الشراء = ProductUnitDto.CostPrice. ‏ProductDto نفسه يحمل سعري بيع/شراء مرميّين على 0m
         // (مقيس) — فالسعر يُقرأ من الوحدة حصراً وإلا مُلئ كل سطر بسعر صفر.
-        ctrlLineEntry.PriceSelector = u => u.CostPrice;
-        // حكم «هل يُسمح بالإدخال» بيت واحد في الشاشة (IsEditable) — يتبع وضع المستند حيّاً فلا
-        // نسخة ثانية من شرط «مسودة/مرتجع جديد» هنا (RULE-N172) ولا حاجة لإعادة إسناده عند تغيير الوضع.
-        ctrlLineEntry.IsEditable = () => IsEditable;
-        ctrlLineEntry.ResolveBarcodeAsync = ResolveBarcodeAsync;
-        ctrlLineEntry.LoadUnitsAsync = async id =>
-            (await _productApi.GetProductUnitsAsync(id)).Value ?? Array.Empty<ProductUnitDto>();
-        ctrlLineEntry.PickProductAsync = PickProductAsync;
-        ctrlLineEntry.TotalsChanged = CalculateTotals;
-
-        // RULE-N217 — «هل الصنف ينتهي؟» حكم الحاضن: تاريخ الصلاحية إلزامي في **فاتورة الشراء** وحدها
-        // (المرتجع لا يُنشئ دفعة إدخال فلا يُطالَب بتاريخ — RULE-N167: الواجهة لا تكذب)، والقيمة تُقرأ
-        // من كاش يُملأ عند حلّ الصنف، فلا نداء خدمة عند كل تلامس مع اللوحة.
-        ctrlLineEntry.TracksExpiry = productId =>
-            _documentMode == PurchaseDocumentMode.Purchase
-            && _trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry)
-            && tracksExpiry;
-
-        // في فاتورة الشراء سعر اللوحة هو التكلفة نفسها: تُزامن دائماً وإلا رفض الحفظ (UnitCost <= 0)
-        // أو رُحّل السعر القديم صامتاً بعد تعديل سطر مسودة (مراجعة TASK-014 — الحاجز #1/#2).
-        // المكوّن يُطلق LineCommitted على المسارات الثلاثة كلها — الإضافة · تعديل/تحديث سطر محمَّل ·
-        // دمج الكمية · والمسح السريع (+1) — و`CommittedLine` يحمل السطر المقصود، فالاشتراك الواحد يكفي.
-        ctrlLineEntry.LineCommitted += (_, _) =>
-        {
-            if (ctrlLineEntry.CommittedLine is { } line)
-                line.UnitCost = line.UnitPrice;
-        };
+        lblPriceCaption.Text = "سعر التكلفة:";
 
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط (4 من 6).
         // RULE-N191 — Enter داخل رأس الفاتورة (gbInvoiceInfo) يمشي بترتيب العرض حقلاً بحقل ثم «يُركِّز»
@@ -150,14 +141,15 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         // RULE-N43 — مظهر واضح للأزرار المعطّلة.
         KeyboardHelper.WireButtonDisabledVisual(
-            btnRemoveItem, btnSaveDraft, btnPost, btnCancelInvoice, btnPrintA4, btnClose, btnPickInvoice);
+            btnAddLine, btnEditRow, btnDeleteRow, btnCancelLine,
+            btnSaveDraft, btnPost, btnCancelInvoice, btnPrintA4, btnClose, btnPickInvoice);
 
         // RULE-N47 — الاختصارات الموحّدة على الأزرار الموجودة فعلاً في الشاشة.
         // F2 = «سطر صنف جديد» ⇒ إعادة المؤشر إلى باركود لوحة الإضافة (لا زر «إضافة صنف» بعد اليوم).
         // **F4 أُزيل من هنا عمداً:**WireGlobalShortcuts يعمل على Form.KeyDown مع KeyPreview فيبتلع
         // المفتاح قبل حقل الباركود، فيُقتل F4 = منتقي الأصناف في المكوّن. الترحيل يبقى على زرّه.
         KeyboardHelper.WireGlobalShortcuts(this,
-            (Keys.F2, ctrlLineEntry.FocusBarcode),             // جديد = سطر صنف جديد
+            (Keys.F2, FocusEntryBarcode),                      // جديد = سطر صنف جديد
             (Keys.F3, () => btnSaveDraft.PerformClick()),      // حفظ/عرض المسودة
             (Keys.F5, _RefreshAsync),                          // تحديث
             (Keys.Delete, _GlobalDelete),                      // حذف السطر المحدد
@@ -172,6 +164,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         SetupGrid();
         ApplyUiTheme();   // ينتهي بالثيم الأخضر (RULE-N50)
+        ResetEntryPanel();
     }
 
     public void LoadData(PurchaseInvoiceDto? invoice)
@@ -225,7 +218,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         UpdateUIState();
         CalculateTotals();
 
-        if (IsHandleCreated) ctrlLineEntry.FocusBarcode();
+        if (IsHandleCreated) FocusEntryBarcode();
     }
 
     /// <summary>
@@ -332,7 +325,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         ResetForm();
         _ApplyDocumentMode();
 
-        if (ctrlLineEntry.Enabled) ctrlLineEntry.FocusBarcode();
+        if (gbEntry.Enabled) FocusEntryBarcode();
     }
 
     // ── الاختصارات العامة (RULE-N47) ─────────────────────────────────────────
@@ -343,7 +336,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         if (dgvItems.IsCurrentCellInEditMode) return;
 
-        if (dgvItems.ContainsFocus && btnRemoveItem.Enabled) btnRemoveItem.PerformClick();
+        if (dgvItems.ContainsFocus && btnDeleteRow.Enabled) btnDeleteRow.PerformClick();
     }
 
     /// <summary>
@@ -363,9 +356,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
 
         // Esc داخل لوحة الإضافة = إلغاء السطر الجاري وتفريغها (نمط الشاشة المرجعية) — لا إغلاق.
-        if (ctrlLineEntry.ContainsFocus)
+        if (gbEntry.ContainsFocus)
         {
-            ctrlLineEntry.CancelEdit();
+            CancelEntryEdit();
             return;
         }
 
@@ -444,7 +437,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         if (dgvItems.ContainsFocus || dgvItems.IsCurrentCellInEditMode) return null;
 
         // لوحة الإضافة تحمّل سطراً للتعديل: Enter هناك يُثبّت السطر ولا يُنفّذ زر الوضع.
-        if (ctrlLineEntry.IsEditing) return null;
+        if (_entryEditingLineKey.HasValue) return null;
 
         // غير قابل للتحرير (مرحّلة/ملغاة · مرتجع محفوظ) ⇒ لا إجراء لـEnter.
         if (!IsEditable) return null;
@@ -634,7 +627,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             _lines.Clear();
             foreach (var item in _invoice.Items)
             {
-                _lines.Add(new InvoiceLineItem {
+                _lines.Add(new InvoiceLineItem
+                {
                     ProductId = item.ProductId,
                     ProductCode = item.ProductCode,
                     ProductName = item.ProductName,
@@ -747,8 +741,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         RequiredFieldHelper.Clear(this);
 
         // مستند جديد ⇒ لوحة الإضافة تبدأ من باركود فارغ — فلا يبقى سطر نصف مُدخل من مستند سابق.
-        ctrlLineEntry.ResetPanel();
-        ctrlLineEntry.FocusBarcode();
+        ResetEntryPanel();
+        FocusEntryBarcode();
 
         _UpdateModeHeader();
     }
@@ -760,7 +754,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        ctrlLineEntry.FocusBarcode();
+        FocusEntryBarcode();
     }
 
     /// <summary>
@@ -798,6 +792,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // النقر المزدوج يحمّل السطر في اللوحة (نمط frmAddUpdateSalesInvoice) — لا تحرير داخل الخلية.
         dgvItems.CellDoubleClick += DgvItems_CellDoubleClick;
 
+        // اختيار السطر يحدّث أزرار تعديل/حذف — دالة واحدة UpdateLineActions (RULE-N171/N172).
+        dgvItems.SelectionChanged += (_, _) => UpdateLineActions();
+
         // RULE-N217 — تاريخ الانتهاء يُعرض yyyy/MM/dd و«—» عند غيابه: **نفس آلية شاشة البيع**
         // (CellFormatting) لا أسلوب خلية محلي، فلا يختلف العرض بين الشاشتين (RULE-N169).
         dgvItems.CellFormatting += DgvItems_CellFormatting;
@@ -806,19 +803,21 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // AcceptButton يُفرَّغ عند دخول الشبكة ويُعاد عند مغادرتها.
         dgvItems.Enter += (_, _) => _SyncAcceptButton();
         dgvItems.Leave += (_, _) => _SyncAcceptButton();
+
+        UpdateLineActions();
     }
 
     /// <summary>
-    /// نقر مزدوج على سطر ⇒ تحميله في لوحة «إضافة صنف» لتعديله، بـ«تحديث السطر» و<c>Esc</c> للإلغاء.
-    /// الحكم على «هل التعديل مسموح» يأتي من <c>ctrlLineEntry.Enabled</c> نفسه الذي يضبطه
+    /// نقر مزدوج على سطر ⇒ تحميله في لوحة «إضافة صنف» لتعديله، و<c>Esc</c> للإلغاء.
+    /// الحكم على «هل التعديل مسموح» يأتي من <c>gbEntry.Enabled</c> نفسه الذي يضبطه
     /// <see cref="UpdateUIState"/> — فلا نسخة ثانية من شرط «مسودة» هنا (RULE-N172).
     /// </summary>
     private void DgvItems_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
     {
         if (e.RowIndex < 0 || e.RowIndex >= _lines.Count) return;
-        if (_isSaving || !ctrlLineEntry.Enabled) return;
+        if (_isSaving || !gbEntry.Enabled) return;
 
-        ctrlLineEntry.BeginEdit(_lines[e.RowIndex]);
+        BeginEditEntryLine(_lines[e.RowIndex]);
     }
 
     /// <summary>صيغة عرض تاريخ الانتهاء — نفس صيغة شاشة البيع حرفياً.</summary>
@@ -838,12 +837,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         e.FormattingApplied = true;
     }
 
-    // ── الربط مع لوحة «إضافة صنف» (المكوّن المشترك) ─────────────────────────
+    // ── لوحة إدخال السطر (مدمجة في الشاشة) ──────────────────────────────────
 
     /// <summary>
     /// بحث الباركود للوحة الإضافة: <b>حلّ باركود الوحدة</b> — مصدر الباركود الوحيد هو
     /// <c>ProductUnits.Barcode</c> (<c>TASK-031</c>)، فيُعاد مع الصنف الوحدةُ التي تملك الباركود
-    /// ومعامل تحويلها؛ واللوحة تختار وحدتها بالمعرّف (<c>ctrlLineEntryPanel.PickUnit</c>).
+    /// ومعامل تحويلها؛ واللوحة تختار وحدتها بالمعرّف (<c>PickUnit</c>).
     /// لا قائمة أصناف احتياطية: فشل الحلّ = باركود غير مسجّل ⇒ يفتح المكوّن منتقي الأصناف.
     /// السعر لا يأتي من هنا — <c>ProductDto</c> يحمل سعري بيع/شراء مرميّين على <c>0m</c> (مقيس)،
     /// والسعر من <see cref="ProductUnitDto.CostPrice"/>.
@@ -892,6 +891,783 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         return Task.FromResult<PickedProduct?>(
             new PickedProduct(dialog.SelectedProduct, dialog.SelectedUnit));
+    }
+
+    // ── لوحة إدخال السطر (مدمجة في الشاشة) ─────────────────────────────────
+
+    /// <summary>هل الصنف مسجَّل «ينتهي؟ = نعم»؟ تاريخ الصلاحية إلزامي في فاتورة الشراء وحدها (RULE-N217).</summary>
+    private bool EntryTracksExpiryFor(int productId) =>
+        _documentMode == PurchaseDocumentMode.Purchase
+        && _trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry)
+        && tracksExpiry;
+
+    /// <summary>
+    /// حقل «الانتهاء» ظاهر دائماً (لا يُخفى أبداً)؛ يُفعَّل فقط عند وجود/تتبّع تاريخ انتهاء،
+    /// وإلا يُعطَّل مع تصفير التاريخ العالق (المظهر الرمادي الموحّد من WireDisabledVisuals).
+    /// </summary>
+    private void ApplyExpiryVisibility()
+    {
+        lblExpiryCaption.Visible = true;
+        dtpExpiry.Visible = true;
+        dtpExpiry.Enabled = _entryTracksExpiry;
+        if (!_entryTracksExpiry) dtpExpiry.Checked = false;
+    }
+
+    /// <summary>يعيد المؤشر إلى الباركود مع تحديد ما فيه — نهاية كل سطر وبدايته.</summary>
+    private void FocusEntryBarcode()
+    {
+        txtBarcode.Focus();
+        txtBarcode.SelectAll();
+    }
+
+    /// <summary>
+    /// يحمّل سطراً موجوداً في اللوحة لتعديله. <b>لا يُعدَّل السطر هنا:</b> التغيير يقع في
+    /// الحفظ وحده، فـ<see cref="CancelEntryEdit"/> لا يحتاج نسخة احتياطية.
+    /// </summary>
+    private void BeginEditEntryLine(InvoiceLineItem line)
+    {
+        if (line is null) return;
+
+        _entryProductId = 0;                        // الهوية تأتي من السطر نفسه حتى يمسح المستخدم باركوداً
+        _entryEditingLineKey = line.LineKey;
+
+        txtBarcode.Text = line.Barcode ?? line.ProductCode ?? string.Empty;
+        txtItemCode.Text = line.ProductCode ?? string.Empty;
+        lblProductName.Text = line.ProductName ?? string.Empty;
+        txtQuantity.Text = line.Quantity.ToString("0.###");
+        FillPriceChoices(null, savedPrice: line.UnitPrice);   // السعر المحفوظ يبقى حتى تُحمَّل وحدات السطر
+        txtDiscount.Text = line.DiscountAmount.ToString("0.###");
+        dtpExpiry.Checked = line.ExpiryDate.HasValue;
+        if (line.ExpiryDate.HasValue) dtpExpiry.Value = line.ExpiryDate.Value;
+
+        // تعديل سطر لصنف «ينتهي؟ = نعم» ⇒ يُظهر حقل الانتهاء بتاريخه المحفوظ (RULE-N217).
+        _entryTracksExpiry = EntryTracksExpiryFor(line.ProductId);
+        ApplyExpiryVisibility();
+
+        UpdateLineActions();
+
+        txtQuantity.Focus();
+        txtQuantity.SelectAll();
+
+        // الوحدات تُحمَّل بلا حجب الواجهة؛ وقائمة الوحدات لا تمسّ سعر السطر المحمَّل (_entrySuppressUnitPrice).
+        _ = LoadUnitsForEditAsync(line);
+    }
+
+    /// <summary>يُلغي التعديل ويُفرّغ اللوحة ويعيد المؤشر إلى الباركود.</summary>
+    private void CancelEntryEdit()
+    {
+        ResetEntryPanel();
+        FocusEntryBarcode();
+    }
+
+    /// <summary>يُفرّغ اللوحة إلى حالة سطر جديد (بلا لمس سطور المستند).</summary>
+    private void ResetEntryPanel()
+    {
+        txtBarcode.Clear();
+        txtItemCode.Clear();
+        lblProductName.Text = string.Empty;
+
+        _entrySuppressUnitPrice = true;
+        try { cmbUnit.DataSource = null; }
+        finally { _entrySuppressUnitPrice = false; }
+
+        txtQuantity.Text = "1";
+        FillPriceChoices(null);          // تفريغ قائمة السعر والنص تحت الحارس (Items.Clear · SelectedIndex=-1 · Text="")
+        txtDiscount.Text = "0";
+        dtpExpiry.Checked = false;
+        lblLineTotal.Text = clsFormat.Money(0m);
+
+        _entryProductId = 0;
+        _entryEditingLineKey = null;
+
+        // سطر جديد = لا صنف ⇒ لا سياسة انتهاء.
+        _entryTracksExpiry = false;
+        ApplyExpiryVisibility();
+
+        UpdateLineActions();
+    }
+
+    /// <summary>
+    /// نقطة الدخول العامة للحفظ — يستدعيها زر «إضافة» في صف أوامر الأصناف
+    /// (نفس ما كان يفعله زر الإضافة داخل اللوحة سابقاً · <c>RULE-N205</c>).
+    /// </summary>
+    private async Task SubmitEntryLineAsync()
+    {
+        try
+        {
+            await AddOrUpdateEntryLineAsync();
+        }
+        catch (Exception)
+        {
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
+
+    /// <summary>
+    /// الحفظ الوحيد: تحقق ⇒ قصّ الخصم على قيمة السطر ⇒ <b>سطر مرشَّح</b> ⇒ <b>دمج كمية</b>
+    /// لسطر بنفس (الصنف + الوحدة) ⇒ إضافة/تحديث ⇒ تفريغ اللوحة ⇒ إعادة المجاميع ⇒ باركود.
+    /// </summary>
+    private async Task AddOrUpdateEntryLineAsync()
+    {
+        if (!IsEditable) return;
+        if (_entryBusy) return;
+
+        _entryBusy = true;
+        try
+        {
+            await CommitEntryLine();
+        }
+        finally
+        {
+            _entryBusy = false;
+        }
+    }
+
+    private async Task CommitEntryLine()
+    {
+        var lines = _lines;
+
+        var editingLine = _entryEditingLineKey is { } key
+            ? lines.FirstOrDefault(l => l.LineKey == key)
+            : null;
+
+        // في التعديل: السطر نفسه هو دليل الصنف (اللوحة لا تحمل هوية الصنف للوهلة الأولى).
+        if (_entryProductId == 0 && editingLine is null)
+        {
+            clsDialogs.Warning("اختر الصنف أولاً بالباركود أو بمفتاح F4.");
+            FocusEntryBarcode();
+            return;
+        }
+
+        // لا يُكتب نص باركود بجانب `ProductId` لصنف آخر: باركود مكتوب لم يمرّ على Enter يُحلّ الآن
+        // كما لو ضغط المستخدم Enter في حقل الباركود (وفي التعديل: أي نص يخالف هوية السطر المحمَّل).
+        // الهوية = **باركود الوحدة المختارة** (`ProductUnits.Barcode`) ثم باركود السطر المحمَّل — `TASK-031`.
+        string typedBarcode = txtBarcode.Text.Trim();
+        string identityBarcode = UnitBarcode(cmbUnit.SelectedItem as ProductUnitDto);
+        if (identityBarcode.Length == 0)
+            identityBarcode = (editingLine?.Barcode ?? editingLine?.ProductCode ?? string.Empty).Trim();
+
+        bool barcodeChanged = typedBarcode.Length > 0
+                              && !string.Equals(typedBarcode, identityBarcode, StringComparison.OrdinalIgnoreCase)
+                              && (editingLine is not null || identityBarcode.Length > 0);
+
+        if (barcodeChanged && !await ResolveTypedBarcodeEntryAsync(typedBarcode)) return;
+
+        if (!EnsureUnitSelected()) return;
+        if (!EnsureExpiry()) return;
+        if (!EnsureQuantity()) return;
+        if (!EnsurePrice()) return;
+        if (!EnsureDiscount()) return;
+
+        // الحكم وقع في Ensure* أعلاه — والقراءة هنا من نفس بيت التحقق (RULE-N169).
+        _ = clsValidation.TryParseDecimal(txtQuantity.Text, out decimal quantity);
+        _ = clsValidation.TryParseDecimal(cmbPrice.Text, out decimal price);
+        _ = clsValidation.TryParseDecimal(txtDiscount.Text, out decimal discount);
+
+        var unit = (ProductUnitDto)cmbUnit.SelectedItem!;
+        int productId = _entryProductId > 0 ? _entryProductId : editingLine!.ProductId;
+        // باركود السطر = ما مسحه المستخدم، وإلا باركود وحدته — ولا يُلفَّق باركود من الصنف (TASK-031).
+        string barcode = txtBarcode.Text.Trim();
+        if (barcode.Length == 0)
+            barcode = UnitBarcode(unit);
+        if (barcode.Length == 0)
+            barcode = editingLine?.Barcode ?? editingLine?.ProductCode ?? string.Empty;
+
+        // خصم السطر لا يتجاوز قيمة السطر (الكمية × السعر) — نفس تقييد الشاشة المرجعية.
+        decimal maxDiscount = Math.Max(0m, quantity * price);
+        if (discount > maxDiscount)
+        {
+            discount = maxDiscount;
+            txtDiscount.Text = discount.ToString("0.###");
+            clsDialogs.Info(
+                $"لا يمكن أن يتجاوز خصم السطر قيمة السطر ({clsFormat.Money(maxDiscount)}).\n" +
+                $"تم تقييد الخصم إلى {clsFormat.Money(maxDiscount)}.");
+        }
+
+        // السطر المرشَّح: كل قيم السطر قبل أي مساس بالسطور.
+        var candidate = new InvoiceLineItem
+        {
+            ProductId = productId,
+            ProductCode = barcode,
+            Barcode = barcode,
+            ProductName = lblProductName.Text,
+            UnitName = unit.UnitName ?? string.Empty,
+            ProductUnitId = unit.Id,
+            ConversionFactor = unit.ConversionFactor > 0m ? unit.ConversionFactor : 1m,
+            Quantity = quantity,
+            UnitPrice = price,
+            DiscountAmount = discount,
+            ExpiryDate = dtpExpiry.Checked ? dtpExpiry.Value.Date : (DateTime?)null
+        };
+
+        // ── دمج الكمية: نفس (الصنف + الوحدة) ⇒ لا سطر ثانٍ ──
+        if (editingLine is null)
+        {
+            var existing = lines.FirstOrDefault(
+                l => l.ProductId == candidate.ProductId && l.ProductUnitId == candidate.ProductUnitId);
+            if (existing is not null)
+            {
+                existing.Quantity += candidate.Quantity;
+                if (candidate.DiscountAmount > 0m) existing.DiscountAmount = candidate.DiscountAmount;
+                existing.ExpiryDate = candidate.ExpiryDate;
+
+                NotifyEntryCommitted(existing);
+                return;
+            }
+        }
+
+        InvoiceLineItem committedLine;
+
+        if (editingLine is not null)
+        {
+            editingLine.ProductId = candidate.ProductId;
+            editingLine.ProductCode = candidate.ProductCode;
+            editingLine.Barcode = candidate.Barcode;
+            editingLine.ProductName = candidate.ProductName;
+            editingLine.UnitName = candidate.UnitName;
+            editingLine.ProductUnitId = candidate.ProductUnitId;
+            editingLine.ConversionFactor = candidate.ConversionFactor;
+            editingLine.Quantity = candidate.Quantity;
+            editingLine.UnitPrice = candidate.UnitPrice;
+            editingLine.DiscountAmount = candidate.DiscountAmount;
+            editingLine.ExpiryDate = candidate.ExpiryDate;
+            committedLine = editingLine;
+        }
+        else
+        {
+            lines.Add(candidate);
+            committedLine = candidate;
+        }
+
+        NotifyEntryCommitted(committedLine);
+    }
+
+    /// <summary>
+    /// يحلّ باركوداً مكتوباً في اللوحة **وقت الحفظ** (لم يمرّ على <c>Enter</c>) ويطبّق وحدة صنفه على اللوحة.
+    /// <c>false</c> = الباركود غير مسجّل ⇒ لا يُغيَّر شيء ويبقى التركيز في حقل الباركود.
+    /// </summary>
+    private async Task<bool> ResolveTypedBarcodeEntryAsync(string typedBarcode)
+    {
+        var resolution = await ResolveBarcodeAsync(typedBarcode);
+        if (resolution is null)
+        {
+            clsDialogs.Warning("الباركود المكتوب غير مسجّل — امسح الباركود ثم اضغط Enter لتأكيد الصنف.");
+            txtBarcode.Focus();
+            txtBarcode.SelectAll();
+            return false;
+        }
+
+        var units = await LoadUnitsForEntryAsync(resolution.ProductId);
+        if (txtBarcode.IsDisposed) return false;
+
+        // لا مسار سريع هنا: تعبئة لتأكيد هوية السطر قبل تثبيته نفسه، والكمية تبقى كما كتبها المستخدم.
+        FillEntryPanel(
+            resolution.ProductId,
+            resolution.ProductName,
+            units,
+            PickUnit(units, null, resolution.ProductUnitId),
+            typedBarcode);
+
+        return true;
+    }
+
+    /// <summary>
+    /// نهاية أي حفظ ناجح: مزامنة التكلفة ⇒ تفريغ اللوحة ⇒ إعادة المجاميع ⇒ باركود ⇒ تحديث الأزرار.
+    /// </summary>
+    private void NotifyEntryCommitted(InvoiceLineItem line)
+    {
+        // مزامنة التكلفة: كل سطر يُثبَّت (إضافة · دمج · +1 · تعديل) يأخذ UnitCost = UnitPrice.
+        line.UnitCost = line.UnitPrice;
+        ResetEntryPanel();
+        CalculateTotals();
+        FocusEntryBarcode();
+        UpdateLineActions();
+    }
+
+    private async Task PickAndApplyEntryAsync()
+    {
+        var picked = await PickProductAsync();
+        if (picked is null) return;
+
+        await ApplyResolvedProductEntryAsync(picked.Product.Id, picked.Product.Name, picked.Unit, null, null);
+    }
+
+    /// <summary>
+    /// طريق الإدخال الواحد بعد حلّ الصنف (باركود أو منتقي): تُحمَّل الوحدات **مرة واحدة**،
+    /// ثم إما <b>المسار السريع</b> (+1 لسطر بنفس الصنف والوحدة) أو تعبئة اللوحة للمسار الكامل.
+    /// </summary>
+    private async Task ApplyResolvedProductEntryAsync(
+        int productId,
+        string productName,
+        ProductUnitDto? preferredUnit,
+        int? preferredUnitId,
+        string? typedBarcode)
+    {
+        var units = await LoadUnitsForEntryAsync(productId);
+        if (txtBarcode.IsDisposed) return;
+
+        var unitToSelect = PickUnit(units, preferredUnit, preferredUnitId);
+
+        // المسار السريع: إدخال الصنف نفسه مرة أخرى ⇒ الكمية +1 بلا لمس اللوحة.
+        if (!_entryEditingLineKey.HasValue && unitToSelect is not null && TryIncrementExistingEntry(productId, unitToSelect))
+        {
+            txtBarcode.Clear();
+            txtBarcode.Focus();
+            txtBarcode.SelectAll();
+            return;
+        }
+
+        FillEntryPanel(productId, productName, units, unitToSelect, typedBarcode);
+
+        txtQuantity.Text = "1";
+        txtQuantity.Focus();
+        txtQuantity.SelectAll();
+    }
+
+    /// <summary>المسار السريع: سطر قائم بنفس (الصنف + الوحدة) ⇒ كميته +1 بالضبط.</summary>
+    private bool TryIncrementExistingEntry(int productId, ProductUnitDto unit)
+    {
+        var existing = _lines.FirstOrDefault(l => l.ProductId == productId && l.ProductUnitId == unit.Id);
+        if (existing is null) return false;
+
+        existing.Quantity += 1m;
+        existing.UnitCost = existing.UnitPrice;
+
+        CalculateTotals();
+        UpdateLineActions();
+        return true;
+    }
+
+    /// <summary>
+    /// وحدة الصنف المختارة: وحدة المنتقي إن أُرسلت، ثم الوحدة التي تملك الباركود المسموح،
+    /// ثم الوحدة الأساسية، ثم الأولى — حكم واحد يستهلكه المساران (السريع والكامل) وتحميل التعديل.
+    /// </summary>
+    private static ProductUnitDto? PickUnit(
+        IReadOnlyList<ProductUnitDto> units,
+        ProductUnitDto? preferredUnit,
+        int? preferredUnitId = null)
+        => (preferredUnit is not null ? units.FirstOrDefault(u => u.Id == preferredUnit.Id) : null)
+           ?? (preferredUnitId is not null ? units.FirstOrDefault(u => u.Id == preferredUnitId.Value) : null)
+           ?? units.FirstOrDefault(u => u.IsBaseUnit)
+           ?? units.FirstOrDefault();
+
+    /// <summary>تحميل وحدات الصنف مع مؤشر انتظار — نقطة واحدة، فلا وحدة تُطلب مرتين في إدخال واحد.</summary>
+    private async Task<IReadOnlyList<ProductUnitDto>> LoadUnitsForEntryAsync(int productId)
+    {
+        IReadOnlyList<ProductUnitDto> units = Array.Empty<ProductUnitDto>();
+
+        Cursor = Cursors.WaitCursor;
+        try
+        {
+            var result = await _productApi.GetProductUnitsAsync(productId);
+            units = result.Value ?? Array.Empty<ProductUnitDto>();
+        }
+        finally
+        {
+            if (!IsDisposed) Cursor = Cursors.Default;
+        }
+
+        return units;
+    }
+
+    /// <summary>
+    /// تعبئة اللوحة بهوية السطر: الاسم والسعر من <b>الوحدة المختارة</b>، و<c>txtItemCode</c> و<c>txtBarcode</c>
+    /// يحملان باركود تلك الوحدة (<c>ProductUnits.Barcode</c> — <c>TASK-031</c>). الكمية لا تُمسّ هنا.
+    /// </summary>
+    private void FillEntryPanel(
+        int productId,
+        string productName,
+        IReadOnlyList<ProductUnitDto> units,
+        ProductUnitDto? unitToSelect,
+        string? scannedBarcode)
+    {
+        FillUnitCombo(units, unitToSelect);
+
+        _entryProductId = productId;
+        lblProductName.Text = productName;
+
+        // سياسة الصلاحية من الصنف المُثبَّت الآن — نقطة واحدة لكل مسارات الحلّ (باركود · منتقي) — RULE-N217.
+        _entryTracksExpiry = EntryTracksExpiryFor(productId);
+        ApplyExpiryVisibility();
+
+        string unitBarcode = UnitBarcode(unitToSelect);
+        txtItemCode.Text = unitBarcode.Length > 0 ? unitBarcode : productName;
+
+        string barcodeText = scannedBarcode?.Trim() ?? string.Empty;
+        txtBarcode.Text = barcodeText.Length > 0 ? barcodeText : unitBarcode;
+
+        FillPriceChoices(unitToSelect);   // سعر التكلفة للوحدة المختارة (قيمة واحدة) — أو قائمة فارغة بلا وحدة
+    }
+
+    /// <summary>
+    /// يملأ كومبو السعر (قابل للكتابة) بقيمة سعر وحدة الشراء المختارة (سعر التكلفة) عبر
+    /// <see cref="PriceOptionHelper"/> — لا تنسيق سعر محلياً. و<c>savedPrice</c> لتحميل سطر محفوظ.
+    /// </summary>
+    private void FillPriceChoices(ProductUnitDto? unit, decimal? savedPrice = null)
+    {
+        IReadOnlyList<decimal> values = unit is not null
+            ? new[] { unit.CostPrice }
+            : Array.Empty<decimal>();
+
+        _entryIsFillingPriceChoices = true;
+        cmbPrice.BeginUpdate();
+        try
+        {
+            cmbPrice.Items.Clear();
+
+            foreach (decimal value in values)
+                cmbPrice.Items.Add(PriceOptionHelper.FormatPrice(value));
+
+            if (savedPrice is decimal saved)
+            {
+                string savedText = PriceOptionHelper.FormatPrice(saved);
+                int matchIndex = -1;
+                for (int i = 0; i < cmbPrice.Items.Count; i++)
+                {
+                    if (string.Equals(cmbPrice.Items[i]?.ToString(), savedText, StringComparison.Ordinal))
+                    {
+                        matchIndex = i;
+                        break;
+                    }
+                }
+                cmbPrice.SelectedIndex = matchIndex;
+                cmbPrice.Text = savedText;           // لا يُغيَّر سعر السطر المحفوظ
+                return;
+            }
+
+            if (values.Count == 0)
+            {
+                cmbPrice.SelectedIndex = -1;
+                cmbPrice.Text = string.Empty;
+                return;
+            }
+
+            cmbPrice.SelectedIndex = 0;
+            cmbPrice.Text = PriceOptionHelper.FormatPrice(values[0]);
+        }
+        finally
+        {
+            cmbPrice.EndUpdate();
+            _entryIsFillingPriceChoices = false;
+        }
+    }
+
+    /// <summary>
+    /// باركود الوحدة — <b>مصدر هوية السطر الوحيد</b> (<c>ProductUnits.Barcode</c> — <c>TASK-031</c>).
+    /// </summary>
+    private static string UnitBarcode(ProductUnitDto? unit) => unit?.Barcode?.Trim() ?? string.Empty;
+
+    /// <summary>ملء قائمة الوحدات واختيار وحدة (بلا لمس السعر المعروض — يُعاد ضبطه بعد الاستدعاء).</summary>
+    private void FillUnitCombo(IReadOnlyList<ProductUnitDto> units, ProductUnitDto? selected)
+    {
+        _entrySuppressUnitPrice = true;
+        try
+        {
+            cmbUnit.DisplayMember = nameof(ProductUnitDto.UnitName);
+            cmbUnit.ValueMember = nameof(ProductUnitDto.Id);
+            cmbUnit.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbUnit.DataSource = new List<ProductUnitDto>(units);
+            if (selected is not null) cmbUnit.SelectedValue = selected.Id;
+        }
+        finally
+        {
+            _entrySuppressUnitPrice = false;
+        }
+    }
+
+    /// <summary>تحميل وحدات سطر محمَّل للتعديل — بلا حجب الواجهة وبلا مسّ السعر/الكمية.</summary>
+    private async Task LoadUnitsForEditAsync(InvoiceLineItem line)
+    {
+        try
+        {
+            var result = await _productApi.GetProductUnitsAsync(line.ProductId);
+            if (cmbUnit.IsDisposed) return;
+            if (_entryEditingLineKey != line.LineKey) return;   // أُلغي التعديل أو تغيّر السطر أثناء التحميل
+
+            var units = result.Value ?? Array.Empty<ProductUnitDto>();
+            FillUnitCombo(units, PickUnit(units, null, line.ProductUnitId));
+
+            // قائمة السعر تُملأ لوحدة السطر المختارة — والنص يبقى سعر السطر المحفوظ (لا سعر التكلفة).
+            FillPriceChoices(cmbUnit.SelectedItem as ProductUnitDto, savedPrice: line.UnitPrice);
+        }
+        catch (Exception)
+        {
+            // حدّ الخطأ لمسار بلا منتظِر: لا يُسقط الشاشة ولا يكشف تفاصيل الاستثناء.
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
+
+    // ── لوحة المفاتيح (لوحة الإدخال) ─────────────────────────────────────────
+
+    /// <summary>
+    /// <c>RULE-N193</c> — <c>Enter</c> يجب أن يُعلَن مفتاح إدخال على كل حقل، وإلا ابتلعه
+    /// <c>AcceptButton</c> في <c>ProcessDialogKey</c> قبل وصوله إلى <c>KeyDown</c>.
+    /// </summary>
+    private void Entry_PreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
+    {
+        if (e.KeyCode != Keys.Enter || e.Modifiers != Keys.None) return;
+
+        // القائمة المنسدلة المفتوحة تملك Enter (تُثبّت العنصر وتُغلق القائمة)
+        if (ReferenceEquals(sender, cmbUnit) && cmbUnit.DroppedDown) return;
+        if (ReferenceEquals(sender, cmbPrice) && cmbPrice.DroppedDown) return;
+
+        // تقويم الانتهاء: يُعلَن المفتاح فقط والحقل هو المركَّز — النافذة المنبثقة للتقويم
+        // نافذة مستقلة تملك Enter بنفسها (لا يوجد علم «منسدل» على DateTimePicker).
+        if (ReferenceEquals(sender, dtpExpiry) && !dtpExpiry.Focused) return;
+
+        e.IsInputKey = true;
+    }
+
+    private async void txtBarcode_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (cmbUnit.DroppedDown) return;
+
+        try
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+
+                string barcode = txtBarcode.Text.Trim();
+                if (barcode.Length == 0)
+                {
+                    await PickAndApplyEntryAsync();
+                    return;
+                }
+
+                var resolution = await ResolveBarcodeAsync(barcode);
+                if (resolution is null)
+                {
+                    // باركود غير مسجّل ⇒ منتقي الأصناف (نمط الشاشة المرجعية) لا تحذير نصف تعبئة
+                    await PickAndApplyEntryAsync();
+                    return;
+                }
+
+                // الوحدة المالكة للباركود تُختار داخل اللوحة وحدها (PickUnit) — TASK-031.
+                await ApplyResolvedProductEntryAsync(
+                    resolution.ProductId,
+                    resolution.ProductName,
+                    null,
+                    resolution.ProductUnitId,
+                    barcode);
+                return;
+            }
+
+            if (e.KeyCode == Keys.F4)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                await PickAndApplyEntryAsync();
+                return;
+            }
+
+            if (e.KeyCode == Keys.Escape)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                CancelEntryEdit();
+            }
+        }
+        catch (Exception)
+        {
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
+
+    /// <summary>
+    /// سلسلة <c>Enter</c>: وحدة ⇒ كمية ⇒ سعر ⇒ خصم ⇒ (الانتهاء إن ظهر) ⇒ إضافة السطر.
+    /// و<c>Esc</c> يُلغي.
+    /// </summary>
+    private async void Entry_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (cmbUnit.DroppedDown) return;
+        if (ReferenceEquals(sender, cmbPrice) && cmbPrice.DroppedDown) return;
+        // تقويم الانتهاء: لا يُعالَج Enter إلا والحقل هو المركَّز (المنبثقة تملك Enter بنفسها)
+        if (ReferenceEquals(sender, dtpExpiry) && !dtpExpiry.Focused) return;
+
+        try
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                CancelEntryEdit();
+                return;
+            }
+
+            // Up/Down على كومبو السعر (والقائمة مغلقة): تبديل العنصر إن وُجد أكثر من عنصر
+            if (ReferenceEquals(sender, cmbPrice) && e.Modifiers == Keys.None && e.KeyCode is (Keys.Up or Keys.Down))
+            {
+                if (_entryIsFillingPriceChoices || cmbPrice.Items.Count <= 1) return;
+
+                int index = cmbPrice.SelectedIndex;
+                if (e.KeyCode == Keys.Down)
+                    index = index < 0 || index >= cmbPrice.Items.Count - 1 ? 0 : index + 1;
+                else
+                    index = index <= 0 ? cmbPrice.Items.Count - 1 : index - 1;
+
+                cmbPrice.SelectedIndex = index;      // يحدّث Text ⇒ TextChanged يعيد حساب إجمالي السطر
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                return;
+            }
+
+            if (e.KeyCode != Keys.Enter || e.Modifiers != Keys.None) return;
+
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+
+            if (ReferenceEquals(sender, cmbUnit))
+            {
+                if (!EnsureUnitSelected()) return;
+                FocusAndSelect(txtQuantity);
+                return;
+            }
+
+            if (ReferenceEquals(sender, txtQuantity))
+            {
+                if (!EnsureQuantity()) return;
+                FocusAndSelectPrice();
+                return;
+            }
+
+            if (ReferenceEquals(sender, cmbPrice))
+            {
+                if (!EnsurePrice()) return;
+                FocusAndSelect(txtDiscount);
+                return;
+            }
+
+            if (ReferenceEquals(sender, txtDiscount))
+            {
+                if (!EnsureDiscount()) return;
+
+                if (dtpExpiry.Enabled)
+                {
+                    dtpExpiry.Focus();
+                    return;
+                }
+
+                await AddOrUpdateEntryLineAsync();
+                return;
+            }
+
+            if (ReferenceEquals(sender, dtpExpiry))
+            {
+                await AddOrUpdateEntryLineAsync();
+            }
+        }
+        catch (Exception)
+        {
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
+
+    // ── التحقق (حكم واحد لكل حقل — يُستهلك من السلسلة ومن الحفظ معاً) ─────────
+
+    private bool EnsureUnitSelected()
+    {
+        if (cmbUnit.SelectedItem is ProductUnitDto) return true;
+
+        clsDialogs.Warning("اختر وحدة الصنف.");
+        cmbUnit.Focus();
+        return false;
+    }
+
+    /// <summary>
+    /// <c>RULE-N217</c>: تاريخ الانتهاء إلزامي **فقط** للصنف المسجَّل «ينتهي؟ = نعم» — والحكم
+    /// يُقرأ من الصنف الحالي هنا (لا من تعبئة سابقة) فلا يمرّ صنف إنتهاؤه مطلوب.
+    /// </summary>
+    private bool EnsureExpiry()
+    {
+        // الصنف الحالي: المعبَّأ، وإلا صنف السطر المحمَّل للتعديل (اللوحة تُصفّر _entryProductId في BeginEditEntryLine).
+        int currentProductId = _entryProductId > 0
+            ? _entryProductId
+            : (_entryEditingLineKey is { } key
+                ? _lines.FirstOrDefault(l => l.LineKey == key)?.ProductId ?? 0
+                : 0);
+        _entryTracksExpiry = EntryTracksExpiryFor(currentProductId);
+        ApplyExpiryVisibility();
+
+        if (!_entryTracksExpiry) return true;
+        if (dtpExpiry.Checked) return true;
+
+        clsDialogs.Warning("تاريخ انتهاء الصلاحية مطلوب لهذا الصنف — الصنف مسجّل أنه ينتهي.");
+        dtpExpiry.Focus();
+        return false;
+    }
+
+    private bool EnsureQuantity()
+    {
+        if (clsValidation.TryParseDecimal(txtQuantity.Text, out decimal quantity) && quantity > 0m) return true;
+
+        clsDialogs.Warning("الكمية يجب أن تكون أكبر من صفر.");
+        txtQuantity.Focus();
+        txtQuantity.SelectAll();
+        return false;
+    }
+
+    private bool EnsurePrice()
+    {
+        if (clsValidation.TryParseDecimal(cmbPrice.Text, out decimal price) && price >= 0m) return true;
+
+        clsDialogs.Warning("السعر لا يمكن أن يكون سالباً.");
+        FocusAndSelectPrice();
+        return false;
+    }
+
+    private bool EnsureDiscount()
+    {
+        if (clsValidation.TryParseDecimal(txtDiscount.Text, out decimal discount) && discount >= 0m) return true;
+
+        clsDialogs.Warning("الخصم لا يمكن أن يكون سالباً.");
+        txtDiscount.Focus();
+        txtDiscount.SelectAll();
+        return false;
+    }
+
+    private static void FocusAndSelect(TextBox control)
+    {
+        control.Focus();
+        control.SelectAll();
+    }
+
+    /// <summary>
+    /// تحديد نص حقل السعر كاملاً (ComboBox قابل للكتابة — لا <c>SelectAll</c> على نمط <c>TextBox</c>)
+    /// — نفس نمط الشاشة المرجعية <c>frmAddUpdateSalesInvoice</c>.
+    /// </summary>
+    private void FocusAndSelectPrice()
+    {
+        if (!cmbPrice.IsHandleCreated) return;
+        cmbPrice.Focus();
+        cmbPrice.SelectionStart = 0;
+        cmbPrice.SelectionLength = cmbPrice.Text.Length;
+    }
+
+    // ── المعاينة الحيّة للوحة الإدخال ────────────────────────────────────────
+
+    private void cmbUnit_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_entrySuppressUnitPrice) return;
+        if (cmbUnit.SelectedItem is not ProductUnitDto unit) return;
+
+        // هوية السطر = باركود وحدته (TASK-031): يُزامن الحقل المرئي مع الوحدة المختارة — وإلا التُقط
+        // باركود وحدة أخرى عند الحفظ كأنه «باركود مكتوب لم يُحلّ» فأُعيدت الوحدة صامتة.
+        txtBarcode.Text = UnitBarcode(unit);
+
+        // قائمة السعر تُعاد لقيمة الوحدة الجديدة (سعر التكلفة للشراء) — لا سعر قديم من وحدة سابقة.
+        FillPriceChoices(unit);
+    }
+
+    /// <summary>معاينة إجمالي السطر: (كمية × سعر) − خصم، وما لا يُقرأ يُحسب صفراً.</summary>
+    private void Entry_Amount_TextChanged(object? sender, EventArgs e)
+    {
+        _ = clsValidation.TryParseDecimal(txtQuantity.Text, out decimal quantity);
+        _ = clsValidation.TryParseDecimal(cmbPrice.Text, out decimal price);
+        _ = clsValidation.TryParseDecimal(txtDiscount.Text, out decimal discount);
+
+        lblLineTotal.Text = clsFormat.Money((quantity * price) - discount);
     }
 
     // ── أحداث الحقول (كما كانت مربوطة في المصمّم) ────────────────────────────
@@ -948,16 +1724,16 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         lblInvoiceNoLabel.Text = isReturn ? "رقم المرتجع:" : "رقم الفاتورة:";
 
         // لوحة «إضافة صنف» هي مسار الإدخال الوحيد: تعطيلها يقفل الإدخال كله على مستند مرحّل/ملغى
-        // أو مرتجع محفوظ، وResetPanel يُلغي أي سطر نصف مُدخل فلا يبقى سطر لا يمكن حفظه.
-        ctrlLineEntry.Enabled = editable;
+        // أو مرتجع محفوظ، وResetEntryPanel يُلغي أي سطر نصف مُدخل فلا يبقى سطر لا يمكن حفظه.
+        gbEntry.Enabled = editable;
         if (!editable)
         {
-            ctrlLineEntry.ResetPanel();
+            ResetEntryPanel();
             // RULE-N183 — الانتقال إلى وضع العرض يزيل علامات «مطلوب» عن الحقول المعطّلة.
             RequiredFieldHelper.Clear(this);
         }
 
-        btnRemoveItem.Enabled = editable;
+        UpdateLineActions();
 
         if (isReturn)
         {
@@ -1005,14 +1781,63 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _SyncAcceptButton();
     }
 
-    private void btnRemoveItem_Click(object? sender, EventArgs e)
+    /// <summary>
+    /// حالة أزرار صف أوامر الأصناف (إضافة · تعديل · حذف · إلغاء التعديل) وبندي القائمة — <b>بيت واحد</b>
+    /// (<c>RULE-N171</c>/<c>RULE-N172</c>) يستدعيه تغيّر حالة التعديل في لوحة الإدخال
+    /// واختيار الشبكة و<see cref="UpdateUIState"/> وبعد الحذف/الحفظ.
+    /// </summary>
+    private void UpdateLineActions()
     {
-        if (dgvItems.CurrentRow?.DataBoundItem is InvoiceLineItem line)
+        bool editable = IsEditable && !_isSaving;
+        bool panelEnabled = gbEntry.Enabled;
+        bool hasRow = dgvItems.CurrentRow?.DataBoundItem is InvoiceLineItem;
+
+        btnAddLine.Enabled = editable && panelEnabled;
+        btnEditRow.Enabled = editable && panelEnabled && hasRow;
+        btnDeleteRow.Enabled = editable && panelEnabled && hasRow;
+        btnCancelLine.Enabled = _entryEditingLineKey.HasValue && IsEditable;
+
+        tsmiEditRow.Enabled = editable && panelEnabled && hasRow;
+        tsmiDeleteRow.Enabled = editable && panelEnabled && hasRow;
+        tsmiCancelEdit.Enabled = _entryEditingLineKey.HasValue && IsEditable;
+    }
+
+    /// <summary>زر «إضافة»: يفد إلى لوحة الإدخال — نفس مسار <c>Enter</c> الأخير (الحفظ الواحد في اللوحة).</summary>
+    private async void btnAddLine_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await SubmitEntryLineAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في إضافة/تعديل السطر");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
+
+    /// <summary>زر «تعديل» وبند القائمة: يحمّل السطر المحدد في لوحة الإدخال — نفس شرط النقر المزدوج.</summary>
+    private void btnEditRow_Click(object? sender, EventArgs e)
+    {
+        if (_isSaving || !gbEntry.Enabled) return;
+        if (dgvItems.CurrentRow?.DataBoundItem is not InvoiceLineItem line) return;
+
+        BeginEditEntryLine(line);
+    }
+
+    /// <summary>زر «حذف» وبند القائمة: يحذف السطر المحدد ويعيد حساب المجاميع (مستند قابل للتحرير فقط).</summary>
+    private void btnDeleteRow_Click(object? sender, EventArgs e)
+    {
+        if (dgvItems.CurrentRow?.DataBoundItem is InvoiceLineItem line && IsEditable && !_isSaving)
         {
             _lines.Remove(line);
             CalculateTotals();
+            UpdateLineActions();
         }
     }
+
+    /// <summary>زر «إلغاء التعديل» وبند القائمة: يُلغي تحميل السطر في اللوحة ويعيد المؤشر للباركود.</summary>
+    private void btnCancelLine_Click(object? sender, EventArgs e) => CancelEntryEdit();
 
     private async void btnSaveDraft_Click(object? sender, EventArgs e) => await SaveInvoiceAsync(false);
     private async void btnPost_Click(object? sender, EventArgs e) => await SaveInvoiceAsync(true);
@@ -1285,10 +2110,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             }
             else clsDialogs.Error(result.Error);
         }
-        catch (Exception ex) 
-        { 
+        catch (Exception ex)
+        {
             Log.Error(ex, "حدث خطأ أثناء حفظ فاتورة المشتريات");
-            clsDialogs.Error("حدث خطأ أثناء الحفظ. تم تسجيل التفاصيل للدعم الفني."); 
+            clsDialogs.Error("حدث خطأ أثناء الحفظ. تم تسجيل التفاصيل للدعم الفني.");
         }
         finally
         {
@@ -1668,7 +2493,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
             CalculateTotals();   // المسار القائم — لا جمع مالي في هذا المعالج
 
-            if (ctrlLineEntry.Enabled) ctrlLineEntry.FocusBarcode();
+            if (gbEntry.Enabled) FocusEntryBarcode();
         }
         catch (Exception ex)
         {
@@ -1679,5 +2504,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         {
             if (!IsDisposed) Cursor = Cursors.Default;
         }
+    }
+
+    private void lblModeDoc_Click(object sender, EventArgs e)
+    {
+
     }
 }
