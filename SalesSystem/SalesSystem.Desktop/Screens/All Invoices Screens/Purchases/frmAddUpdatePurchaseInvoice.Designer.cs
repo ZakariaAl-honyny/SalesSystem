@@ -63,7 +63,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmbSupplier = new ComboBox();
             lblWarehouse = new Label();
             cmbWarehouse = new ComboBox();
-            cmbPaymentType = new ComboBox();
+            flpPaymentType = new FlowLayoutPanel();
+            rbtnPaymentTypeCash = new RadioButton();
+            rbtnPaymentTypeCredit = new RadioButton();
             lblCashBox = new Label();
             cmbCashBox = new ComboBox();
             lblSupplierInvoiceNo = new Label();
@@ -110,6 +112,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlToolbar.SuspendLayout();
             gbInvoiceInfo.SuspendLayout();
             tableLayoutPanel1.SuspendLayout();
+            flpPaymentType.SuspendLayout();
             gbEntry.SuspendLayout();
             pnlEntry.SuspendLayout();
             gbItems.SuspendLayout();
@@ -540,7 +543,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tableLayoutPanel1.Controls.Add(cmbSupplier, 1, 1);
             tableLayoutPanel1.Controls.Add(lblWarehouse, 2, 1);
             tableLayoutPanel1.Controls.Add(cmbWarehouse, 3, 1);
-            tableLayoutPanel1.Controls.Add(cmbPaymentType, 5, 1);
+            tableLayoutPanel1.Controls.Add(flpPaymentType, 5, 1);
             tableLayoutPanel1.Controls.Add(lblCashBox, 0, 2);
             tableLayoutPanel1.Controls.Add(cmbCashBox, 1, 2);
             tableLayoutPanel1.Controls.Add(lblSupplierInvoiceNo, 2, 2);
@@ -651,18 +654,50 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmbWarehouse.Size = new Size(387, 32);
             cmbWarehouse.TabIndex = 8;
             // 
-            // cmbPaymentType
+            // flpPaymentType
             // 
-            cmbPaymentType.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            cmbPaymentType.BackColor = Color.White;
-            cmbPaymentType.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbPaymentType.FlatStyle = FlatStyle.Flat;
-            cmbPaymentType.Font = new Font("Tahoma", 10F);
-            cmbPaymentType.Items.AddRange(new object[] { "نقدي", "آجل", "مختلط" });
-            cmbPaymentType.Location = new Point(3, 42);
-            cmbPaymentType.Name = "cmbPaymentType";
-            cmbPaymentType.Size = new Size(399, 32);
-            cmbPaymentType.TabIndex = 10;
+            flpPaymentType.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            flpPaymentType.Controls.Add(rbtnPaymentTypeCash);
+            flpPaymentType.Controls.Add(rbtnPaymentTypeCredit);
+            flpPaymentType.Dock = DockStyle.Fill;
+            flpPaymentType.FlowDirection = FlowDirection.RightToLeft;
+            flpPaymentType.Location = new Point(3, 42);
+            flpPaymentType.Name = "flpPaymentType";
+            flpPaymentType.Padding = new Padding(6, 4, 6, 0);
+            flpPaymentType.RightToLeft = RightToLeft.Yes;
+            flpPaymentType.Size = new Size(399, 33);
+            flpPaymentType.TabIndex = 10;
+            flpPaymentType.WrapContents = false;
+            // 
+            // rbtnPaymentTypeCash
+            // 
+            rbtnPaymentTypeCash.AutoSize = true;
+            rbtnPaymentTypeCash.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbtnPaymentTypeCash.Checked = true;
+            rbtnPaymentTypeCash.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            rbtnPaymentTypeCash.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            rbtnPaymentTypeCash.Location = new Point(310, 4);
+            rbtnPaymentTypeCash.Margin = new Padding(6, 0, 6, 0);
+            rbtnPaymentTypeCash.Name = "rbtnPaymentTypeCash";
+            rbtnPaymentTypeCash.Size = new Size(65, 28);
+            rbtnPaymentTypeCash.TabIndex = 15;
+            rbtnPaymentTypeCash.TabStop = true;
+            rbtnPaymentTypeCash.Text = "نقد";
+            rbtnPaymentTypeCash.UseVisualStyleBackColor = false;
+            // 
+            // rbtnPaymentTypeCredit
+            // 
+            rbtnPaymentTypeCredit.AutoSize = true;
+            rbtnPaymentTypeCredit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbtnPaymentTypeCredit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            rbtnPaymentTypeCredit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            rbtnPaymentTypeCredit.Location = new Point(233, 4);
+            rbtnPaymentTypeCredit.Margin = new Padding(6, 0, 6, 0);
+            rbtnPaymentTypeCredit.Name = "rbtnPaymentTypeCredit";
+            rbtnPaymentTypeCredit.Size = new Size(72, 28);
+            rbtnPaymentTypeCredit.TabIndex = 16;
+            rbtnPaymentTypeCredit.Text = "آجل";
+            rbtnPaymentTypeCredit.UseVisualStyleBackColor = false;
             // 
             // lblCashBox
             // 
@@ -1232,6 +1267,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbInvoiceInfo.ResumeLayout(false);
             tableLayoutPanel1.ResumeLayout(false);
             tableLayoutPanel1.PerformLayout();
+            flpPaymentType.ResumeLayout(false);
+            flpPaymentType.PerformLayout();
             gbEntry.ResumeLayout(false);
             pnlEntry.ResumeLayout(false);
             pnlEntry.PerformLayout();
@@ -1266,7 +1303,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.Label lblCashBox, lblSupplierInvoiceNo;
         private System.Windows.Forms.TextBox txtInvoiceNo, txtSupplierInvoiceNo;
         private System.Windows.Forms.DateTimePicker dtpDate;
-        private System.Windows.Forms.ComboBox cmbSupplier, cmbWarehouse, cmbPaymentType, cmbCashBox;
+        private System.Windows.Forms.ComboBox cmbSupplier, cmbWarehouse, cmbCashBox;
+        private System.Windows.Forms.FlowLayoutPanel flpPaymentType;
+        private System.Windows.Forms.RadioButton rbtnPaymentTypeCash, rbtnPaymentTypeCredit;
         private System.Windows.Forms.DataGridView dgvItems;
         private System.Windows.Forms.TextBox txtNotes;
         private System.Windows.Forms.NumericUpDown numInvoiceDiscount;

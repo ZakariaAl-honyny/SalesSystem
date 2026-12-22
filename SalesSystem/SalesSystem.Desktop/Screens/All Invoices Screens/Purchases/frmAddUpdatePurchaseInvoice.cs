@@ -258,7 +258,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// </summary>
     private Control[] PurchaseOnlyControls => new Control[]
     {
-        lblPaymentType, cmbPaymentType,
+        lblPaymentType, flpPaymentType, rbtnPaymentTypeCash, rbtnPaymentTypeCredit,
         lblCashBox, cmbCashBox,
         lblSupplierInvoiceNo, txtSupplierInvoiceNo,
         lblPaid, txtPaid,
@@ -608,7 +608,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             cmbSupplier.SelectedValue = _invoice.SupplierId;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع المحفوظ.
             cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
-            cmbPaymentType.SelectedIndex = (byte)_invoice.PaymentType - 1;
+            // نوع الدفع يُستعاد من الفاتورة المحفوظة (نظير شاشة المبيعات): Cash ⇒ «نقد» وCredit/Mixed ⇒ «آجل».
+            // الشاشة تعرض نقد/آجل فقط ⇒ «مختلط» يُعامل آجلاً عند العرض، وأي حفظ يكتبه «آجل» (الدفع الجزئي مسموح والمتبقي على حساب المورد).
+            bool isCreditInvoice = _invoice.PaymentType is
+                (byte)SalesSystem.DTO.Enums.PaymentType.Credit or
+                (byte)SalesSystem.DTO.Enums.PaymentType.Mixed;
+            rbtnPaymentTypeCredit.Checked = isCreditInvoice;
+            rbtnPaymentTypeCash.Checked = !isCreditInvoice;
             // R-2: الصندوق ورقم فاتورة المورد المحفوظان يُعرضان كما هما.
             if (_invoice.CashBoxId is int savedCashBoxId && savedCashBoxId > 0)
                 cmbCashBox.SelectedValue = savedCashBoxId;
@@ -727,7 +733,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         if (!isReturn)
         {
-            cmbPaymentType.SelectedIndex = 0;
+            // نوع الدفع يعود إلى «نقد» في المستند الجديد — لا يورّث نوع المستند السابق المحمَّل.
+            rbtnPaymentTypeCash.Checked = true;
+            rbtnPaymentTypeCredit.Checked = false;
             numInvoiceDiscount.Value = 0;
             txtPaid.Text = "0";
             if (cmbCashBox.Items.Count > 0) cmbCashBox.SelectedIndex = 0;
@@ -1893,7 +1901,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             // الحساب من **نفس** مجموعة الأسطر المرسلة (ProductId > 0) — فالمعروض في الشاشة = المحفوظ.
             decimal subTotal = _lines.Where(l => l.ProductId > 0).Sum(l => l.LineTotal);
             decimal invoiceDiscount = numInvoiceDiscount.Value;
-            decimal netTotal = subTotal - invoiceDiscount;
+            decimal netTotal = Math.Round(subTotal - invoiceDiscount, 2, MidpointRounding.AwayFromZero);
 
             if (invoiceDiscount > subTotal)
             {
@@ -1912,6 +1920,15 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 const string paidMessage = "المبلغ المدفوع أكبر من إجمالي الفاتورة.";
                 errorProvider.SetError(txtPaid, paidMessage);
                 clsInputFeedback.ShowRejectTooltip(txtPaid, paidMessage, toolTip);
+                isValid = false;
+            }
+            else if (rbtnPaymentTypeCash.Checked && txtPaid.DecimalValue < netTotal)
+            {
+                // تكافؤ مع شاشة المبيعات: الشراء النقدي يتطلب دفع كامل المبلغ — الآجل يقبل 0 أو جزئياً.
+                const string cashMessage = "الشراء النقدي يتطلب دفع كامل المبلغ.";
+                errorProvider.SetError(txtPaid, cashMessage);
+                clsInputFeedback.ShowRejectTooltip(txtPaid, cashMessage, toolTip);
+                txtPaid.Focus();
                 isValid = false;
             }
             else
@@ -2034,7 +2051,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 _SelectedSupplierId,
                 enteredInvoiceNo,
                 dtpDate.Value,
-                (SalesSystem.DTO.Enums.PaymentType)(cmbPaymentType.SelectedIndex + 1),
+                rbtnPaymentTypeCash.Checked ? SalesSystem.DTO.Enums.PaymentType.Cash : SalesSystem.DTO.Enums.PaymentType.Credit,
                 numInvoiceDiscount.Value,
                 null,
                 null,
