@@ -71,26 +71,10 @@ public partial class frmStockBalanceReport : Form, IExportableReport
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
 
-        // RULE-N254 (§2.51) — «رقم الصنف» و«رقم المخزن» مفتاحا قاعدة البيانات: أول عمودين من اليمين ولا يُخفيان.
-        int displayIndex = 0;
-        if (dgvReport.Columns.Contains("ProductId"))
-        {
-            var colProductId = dgvReport.Columns["ProductId"];
-            colProductId.Visible = true;
-            colProductId.DisplayIndex = displayIndex++;
-            colProductId.MinimumWidth = 60;
-            colProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        }
-        if (dgvReport.Columns.Contains("WarehouseId"))
-        {
-            var colWarehouseId = dgvReport.Columns["WarehouseId"];
-            colWarehouseId.Visible = true;
-            colWarehouseId.DisplayIndex = displayIndex;
-            colWarehouseId.MinimumWidth = 60;
-            colWarehouseId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        }
-        SetHeader("ProductId", "رقم الصنف");
-        SetHeader("WarehouseId", "رقم المخزن");
+        // RULE-N254 (§2.51) — «رقم الصنف» و«رقم المخزن» مفتاحا قاعدة البيانات: أول عمودين من اليمين — من البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف", 0);
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "WarehouseId", "رقم المخزن", 1);
+
         SetHeader("ProductName", "المنتج"); SetHeader("CategoryName", "التصنيف"); SetHeader("WarehouseName", "المستودع");
         SetHeader("CurrentStock", "الكمية"); SetHeader("ReorderLevel", "حد إعادة الطلب"); SetHeader("Cost", "التكلفة"); SetHeader("TotalValue", "القيمة");
         SetHeader("BalanceStatus", "حالة الرصيد");

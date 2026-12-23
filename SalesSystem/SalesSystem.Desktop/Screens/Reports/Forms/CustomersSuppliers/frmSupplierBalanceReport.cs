@@ -92,11 +92,8 @@ public partial class frmSupplierBalanceReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        var hides = new[] { "SupplierId" };
-        foreach (var h in hides)
-        {
-            if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
-        }
+        // RULE-N254: «رقم المورد» = SupplierId من قاعدة البيانات يُعرض أولاً (كان مخفياً).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "SupplierId", "رقم المورد");
 
         SetHeader("SupplierCode", "كود المورد");
         SetHeader("SupplierName", "اسم المورد");

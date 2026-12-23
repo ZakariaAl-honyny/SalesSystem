@@ -167,13 +167,16 @@ public partial class frmInventoryReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // أعمدة داخلية وفارغة لا تُعرض: المعرّفات، و«كود المنتج» يعيده الـDTO بقيمة null دائماً
+        // أعمدة داخلية وفارغة لا تُعرض: «كود المنتج» يعيده الـDTO بقيمة null دائماً
         // (RULE-N28 — لا يظهر للمستخدم عمود إنجليزي ولا عمود فارغ بلا معنى).
-        var hides = new[] { "ProductId", "WarehouseId", "ProductCode" };
+        // RULE-N254: «رقم الصنف» = ProductId من قاعدة البيانات يُعرض أولاً عبر ShowKeyColumn.
+        var hides = new[] { "WarehouseId", "ProductCode" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
+
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف");
 
         SetHeader("ProductName", "اسم المنتج");
         SetHeader("CategoryName", "التصنيف");

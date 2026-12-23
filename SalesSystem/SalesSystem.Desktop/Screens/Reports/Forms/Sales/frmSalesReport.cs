@@ -113,31 +113,20 @@ public partial class frmSalesReport : Form, IExportableReport
         if (dgvReport.Columns.Count == 0) return;
 
         // الأعمدة التقنية المحسوبة وحدها تبقى مخفية في التقرير المالي (SubTotal · DiscountAmount).
-        // RULE-N254 (§2.51 · TASK-079): مفاتيح قاعدة البيانات لا تُخفى في التقارير — «الرقم» = Id
-        // (ورقم الفاتورة المرئي هو InvoiceNo).
+        // RULE-N254 (§2.51 · TASK-079): مفتاح قاعدة البيانات يُعرض عبر البيت الواحد (RULE-N169).
         var hides = new[] { "SubTotal", "DiscountAmount" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
 
-        SetHeader("Id", "الرقم");
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "Id", "الرقم");
         SetHeader("InvoiceNo", "رقم الفاتورة");
         SetHeader("InvoiceDate", "التاريخ");
         SetHeader("CustomerName", "العميل");
         SetHeader("TotalAmount", "الإجمالي");
         SetHeader("PaidAmount", "المدفوع");
         SetHeader("DueAmount", "المتبقي");
-
-        // «الرقم» أول عمود من اليمين — توسيط + حدّ أدنى للعرض ضمن وضع Fill (RULE-N254).
-        if (dgvReport.Columns.Contains("Id"))
-        {
-            var idColumn = dgvReport.Columns["Id"];
-            idColumn.DisplayIndex = 0;
-            idColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            idColumn.MinimumWidth = 55;
-            idColumn.FillWeight = 5F;
-        }
 
         foreach (var col in new[] { "TotalAmount", "PaidAmount", "DueAmount" })
         {

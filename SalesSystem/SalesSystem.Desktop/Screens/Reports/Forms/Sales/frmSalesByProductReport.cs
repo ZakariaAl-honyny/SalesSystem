@@ -91,20 +91,11 @@ public partial class frmSalesByProductReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // RULE-N254 (§2.51 · TASK-079): مفتاح الصنف لا يُخفى في التقارير — «رقم الصنف» = ProductId.
-        SetHeader("ProductId", "رقم الصنف");
+        // RULE-N254 (§2.51 · TASK-079): مفتاح الصنف يُعرض عبر البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف");
         SetHeader("ProductName", "اسم المنتج"); SetHeader("Quantity", "الكمية"); SetHeader("TotalAmount", "إجمالي المبيعات");
         SetHeader("TotalCost", "التكلفة"); SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "نسبة الربح");
 
-        // «رقم الصنف» أول عمود من اليمين — توسيط + حدّ أدنى للعرض ضمن وضع Fill (RULE-N254).
-        if (dgvReport.Columns.Contains("ProductId"))
-        {
-            var idColumn = dgvReport.Columns["ProductId"];
-            idColumn.DisplayIndex = 0;
-            idColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            idColumn.MinimumWidth = 55;
-            idColumn.FillWeight = 5F;
-        }
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "Quantity");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalAmount", "TotalCost", "TotalProfit");
         // ProfitMargin نسبة على مقياس 0..100 (الربح ÷ المبيعات × 100) — «Ratio» لا «Money» ولا «Percent»

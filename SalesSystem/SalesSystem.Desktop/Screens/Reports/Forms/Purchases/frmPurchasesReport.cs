@@ -119,9 +119,8 @@ public partial class frmPurchasesReport : Form, IExportableReport
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
 
-        // RULE-N254 (AGENTS.md §2.51 — TASK-079): مفتاح قاعدة البيانات يُعرض أول عمود من اليمين بعنوان عربي.
-        SetHeader("Id", "الرقم");
-        if (dgvReport.Columns.Contains("Id")) dgvReport.Columns["Id"].DisplayIndex = 0;
+        // RULE-N254 (AGENTS.md §2.51 — TASK-079): مفتاح قاعدة البيانات يُعرض أول عمود من اليمين — من البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "Id", "الرقم");
 
         SetHeader("InvoiceNo", "رقم الفاتورة");
         SetHeader("InvoiceDate", "التاريخ");

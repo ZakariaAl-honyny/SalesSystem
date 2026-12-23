@@ -173,11 +173,14 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
 
         // أسماء الحقول كما في CustomerBalanceReportDto (المعرّف Id لا CustomerId)،
         // وتُخفى الأعمدة المكرّرة والقيم الثابتة صفراً بدل عرضها كأرقام حقيقية.
-        var hides = new[] { "Id", "Phone", "Name", "OpeningBalance", "TotalSales", "TotalPayments" };
+        // RULE-N254: «الرقم» = Id من قاعدة البيانات يُعرض أولاً عبر ShowKeyColumn.
+        var hides = new[] { "Phone", "Name", "OpeningBalance", "TotalSales", "TotalPayments" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
+
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "Id", "الرقم");
 
         SetHeader("CustomerCode", "كود العميل");
         SetHeader("CustomerName", "اسم العميل");

@@ -86,9 +86,8 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // RULE-N254 (AGENTS.md §2.51 — TASK-079): مفتاح قاعدة البيانات يُعرض أول عمود من اليمين بعنوان عربي.
-        SetHeader("CustomerId", "رقم العميل");
-        if (dgvReport.Columns.Contains("CustomerId")) dgvReport.Columns["CustomerId"].DisplayIndex = 0;
+        // RULE-N254 (§2.51 · TASK-079): مفتاح العميل يُعرض عبر البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "CustomerId", "رقم العميل");
 
         SetHeader("CustomerName", "العميل"); SetHeader("TotalAmount", "المبيعات"); SetHeader("PaidAmount", "المدفوع");
         SetHeader("DueAmount", "المستحق"); SetHeader("InvoiceCount", "عدد الفواتير");

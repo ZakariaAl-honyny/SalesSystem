@@ -67,7 +67,8 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
         if (dgvReport.Columns.Count == 0) return;
         SetHeader("ProductName", "المنتج"); SetHeader("CategoryName", "التصنيف"); SetHeader("WarehouseName", "المستودع");
         SetHeader("CurrentStock", "الكمية"); SetHeader("ExpirationDate", "تاريخ الانتهاء"); SetHeader("DaysExpired", "الأيام المنتهية");
-        if (dgvReport.Columns.Contains("ProductId")) dgvReport.Columns["ProductId"].Visible = false;
+        // RULE-N254: «رقم الصنف» = ProductId من قاعدة البيانات يُعرض أولاً (ReadOnly · توسيط · عرض أدنى).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "CurrentStock");
         GridFormatHelper.ApplyColumn(dgvReport, "ExpirationDate", GridFormatKind.DateDayMonthYear);
     }

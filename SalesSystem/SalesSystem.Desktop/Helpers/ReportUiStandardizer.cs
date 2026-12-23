@@ -2107,4 +2107,66 @@ public static class ReportUiStandardizer
         if (!grid.Columns.Contains(column)) return;
         grid.Columns[column].HeaderText = text;
     }
+
+    /// <summary>
+    /// RULE-N254 (§2.51) — يُظهر عمود مفتاح قاعدة البيانات في شبكة تقرير: عنوان عربي،
+    /// أول اليمين، للقراءة فقط، غير قابل للفرز، موسَّط، وعرضه ≈ 60 بكسل.
+    /// بيت واحد لكل التقارير (RULE-N169 — لا نسخة ثانية في أي تقرير).
+    /// <para>دفاعية بالكامل: شبكة null أو اسم عمود فارغ أو عمود غير موجود ⇒ خروج صامت
+    /// بلا استثناء. وزن التعبئة يُضبط فقط عندما تكون الشبكة
+    /// <see cref="DataGridViewAutoSizeColumnsMode.Fill"/> وإلا يُترك كما هو.
+    /// والترتيب عبر <see cref="DataGridViewColumn.DisplayIndex"/> الذي يتولّى إزاحة
+    /// بقية الأعمدة بنفسه.</para>
+    /// </summary>
+    /// <param name="grid">شبكة التقرير — قد تكون null.</param>
+    /// <param name="columnName">اسم العمود في <see cref="DataGridView.Columns"/> (اسم المصمّم مثل colId).</param>
+    /// <param name="header">العنوان العربي المعروض («الرقم» عادةً).</param>
+    /// <param name="displayIndex">موضع العرض (0 = أول اليمين في RTL) — يُقصّ إلى آخر عمود إن تجاوز المدى.</param>
+    /// <param name="minimumWidth">الحد الأدنى للعرض بالبكسل (≈60).</param>
+    /// <param name="fillWeight">وزن التعبئة عند وضع Fill فقط (1–100).</param>
+    public static void ShowKeyColumn(
+        DataGridView? grid,
+        string? columnName,
+        string header,
+        int displayIndex = 0,
+        int minimumWidth = 60,
+        float fillWeight = 5F)
+    {
+        if (grid is null || grid.IsDisposed) return;
+        if (string.IsNullOrWhiteSpace(columnName)) return;
+
+        try
+        {
+            if (!grid.Columns.Contains(columnName)) return;
+
+            var col = grid.Columns[columnName];
+            if (col is null) return;
+
+            col.Visible = true;
+            col.HeaderText = header;
+            col.ReadOnly = true;
+            col.SortMode = DataGridViewColumnSortMode.NotSortable;
+            col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            col.MinimumWidth = minimumWidth;
+
+            // وزن التعبئة يُضبط في وضع Fill فقط — وإلا يُترك وزن المصمّم كما هو.
+            if (grid.AutoSizeColumnsMode == DataGridViewAutoSizeColumnsMode.Fill
+                && fillWeight >= 1F && fillWeight <= 100F)
+            {
+                col.FillWeight = fillWeight;
+            }
+
+            // الترتيب: أول اليمين في RTL — DisplayIndex يتولّى إزاحة بقية الأعمدة.
+            if (displayIndex >= 0 && displayIndex < grid.Columns.Count)
+            {
+                int target = Math.Min(displayIndex, grid.Columns.Count - 1);
+                if (col.DisplayIndex != target) col.DisplayIndex = target;
+            }
+        }
+        catch (Exception ex)
+        {
+            // لا نُفشل فتح تقرير بسبب عمود: نسجّل الخطأ فقط.
+            Serilog.Log.Error(ex, "تعذر إظهار عمود مفتاح قاعدة البيانات: {Column}", columnName);
+        }
+    }
 }

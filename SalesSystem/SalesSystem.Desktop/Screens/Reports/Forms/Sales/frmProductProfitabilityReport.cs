@@ -77,9 +77,8 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // RULE-N254 (AGENTS.md §2.51 — TASK-079): مفتاح قاعدة البيانات يُعرض أول عمود من اليمين بعنوان عربي.
-        SetHeader("ProductId", "رقم الصنف");
-        if (dgvReport.Columns.Contains("ProductId")) dgvReport.Columns["ProductId"].DisplayIndex = 0;
+        // RULE-N254 (§2.51 · TASK-079): مفتاح الصنف يُعرض عبر البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف");
 
         SetHeader("ProductName", "المنتج"); SetHeader("Quantity", "الكمية"); SetHeader("TotalAmount", "المبيعات");
         SetHeader("TotalCost", "التكلفة"); SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "نسبة الربح");

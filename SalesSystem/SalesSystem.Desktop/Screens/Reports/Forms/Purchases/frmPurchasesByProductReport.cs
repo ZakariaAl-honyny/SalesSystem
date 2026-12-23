@@ -74,17 +74,9 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // RULE-N254 (§2.51) — «رقم الصنف» = ProductId من قاعدة البيانات: أول عمود من اليمين ولا يُخفى.
-        if (dgvReport.Columns.Contains("ProductId"))
-        {
-            var colProductId = dgvReport.Columns["ProductId"];
-            colProductId.Visible = true;
-            colProductId.DisplayIndex = 0;
-            colProductId.MinimumWidth = 60;
-            colProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        }
+        // RULE-N254 (§2.51) — «رقم الصنف» = ProductId من قاعدة البيانات: أول عمود من اليمين — من البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف");
 
-        SetHeader("ProductId", "رقم الصنف");
         SetHeader("ProductName", "اسم المنتج"); SetHeader("Quantity", "الكمية"); SetHeader("TotalCost", "التكلفة");
         GridFormatHelper.ApplyColumn(dgvReport, "Quantity", GridFormatKind.Quantity);
         GridFormatHelper.ApplyColumn(dgvReport, "TotalCost", GridFormatKind.Money);
