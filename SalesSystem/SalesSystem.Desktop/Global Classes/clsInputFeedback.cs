@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Media;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 using SalesSystem.Desktop.Helpers;
 
@@ -10,7 +11,8 @@ namespace SalesSystem.Desktop.GlobalClasses
     /// <summary>
     /// تغذية بصرية موحّدة لحقول الإدخال: وميض لون قصير يُعاد بعده لون المصمّم + تلميح فوق الحقل.
     /// البيت الواحد لكل تلميح حقل في النظام (<c>RULE-N169</c>): تلميح مشترك واحد لكل حقل، ومؤقّت استعادة
-    /// واحد لكل وميض، والتلميح الذي يمرّره المستدعي لا يُتلف أبداً.
+    /// واحد لكل وميض، والتلميح الذي يمرّره المستدعي لا يُتلف أبداً. وعند تدمير العنصر يُنظَّف مدخله
+    /// ويُتلف تلميحه المشترك ومؤقّته (لا <c>ObjectDisposedException</c> بعد إغلاق النموذج).
     /// </summary>
     public static class clsInputFeedback
     {
@@ -31,6 +33,12 @@ namespace SalesSystem.Desktop.GlobalClasses
 
         /// <summary>تلميح مشترك واحد لكل حقل (يُنشأ هنا ويُتلف هنا فقط).</summary>
         private static readonly Dictionary<Control, ToolTip> SharedToolTips = new();
+
+        /// <summary>
+        /// حارس الإغلاق — توصيلة واحدة لكل عنصر عند أول استخدام (مفتاح ضعيف فلا تسريب)،
+        /// وعند تدمير العنصر يُنظَّف مدخله فوراً (RULE-N169/RULE-N172).
+        /// </summary>
+        private static readonly ConditionalWeakTable<Control, object> DisposalHooks = new();
 
         /// <summary>مؤقّت الاستعادة الحالي لكل حقل — يُوقَف ويُتلف قبل بدء وميض جديد.</summary>
         private static readonly Dictionary<Control, System.Windows.Forms.Timer> RestoreTimers = new();
@@ -68,6 +76,7 @@ namespace SalesSystem.Desktop.GlobalClasses
         {
             if (control is null || control.IsDisposed) return;
 
+            HookDisposal(control);
             PruneDisposedEntries();
 
             if (playAlert) SystemSounds.Exclamation.Play();
@@ -115,6 +124,8 @@ namespace SalesSystem.Desktop.GlobalClasses
         /// <summary>يُومض الحقل بلون الرفض ويستعيد لون المصمّم بعد <see cref="FlashIntervalMs"/>.</summary>
         private static void Flash(Control control, Color flashColor)
         {
+            if (control.IsDisposed) return;
+
             // لون المصمّم يُحفظ مرة واحدة حتى لا يتحوّل وميض متكرر إلى اللون الأصلي.
             if (!OriginalBackColors.ContainsKey(control))
             {
@@ -132,23 +143,37 @@ namespace SalesSystem.Desktop.GlobalClasses
             timer.Start();
         }
 
-        /// <summary>يستعيد لون المصمّم ويتلف مؤقّته — يُستدعى من المؤقّت نفسه.</summary>
+        /// <summary>
+        /// يستعيد لون المصمّم ويتلف مؤقّته — يُستدعى من المؤقّت نفسه. عنصر مُتلَف لا يُلمس لونه إطلاقاً
+        /// وتُنظَّف مدخلاته فقط (RULE-N169/RULE-N172).
+        /// </summary>
         private static void RestoreColor(Control control, System.Windows.Forms.Timer timer)
         {
-            timer.Stop();
-            timer.Dispose();
+            DisposeTimer(timer);
 
-            if (RestoreTimers.TryGetValue(control, out System.Windows.Forms.Timer? current) &&
-                ReferenceEquals(current, timer))
+            if (control.IsDisposed)
             {
-                RestoreTimers.Remove(control);
+                CleanupControl(control);
+                return;
             }
 
-            if (!OriginalBackColors.TryGetValue(control, out Color original)) return;
+            try
+            {
+                if (RestoreTimers.TryGetValue(control, out System.Windows.Forms.Timer? current) &&
+                    ReferenceEquals(current, timer))
+                {
+                    RestoreTimers.Remove(control);
+                }
 
-            OriginalBackColors.Remove(control);
+                if (!OriginalBackColors.TryGetValue(control, out Color original)) return;
 
-            if (!control.IsDisposed) control.BackColor = original;
+                OriginalBackColors.Remove(control);
+                control.BackColor = original;
+            }
+            catch
+            {
+                // الاستعادة تغذية بصرية فقط: فشلها لا يُفشل الإدخال ولا يُظهر رسالة للمستخدم (RULE-N169).
+            }
         }
 
         /// <summary>يوقف أي وميض جارٍ على الحقل ويتلف مؤقّته قبل بدء وميض جديد (بلا تسريب مؤقّتات).</summary>
@@ -156,12 +181,90 @@ namespace SalesSystem.Desktop.GlobalClasses
         {
             if (!RestoreTimers.TryGetValue(control, out System.Windows.Forms.Timer? running)) return;
 
-            running.Stop();
-            running.Dispose();
             RestoreTimers.Remove(control);
+            DisposeTimer(running);
         }
 
-        /// <summary>يُنظّف مدخلات الحقول المُتلفة كي لا تتراكم التلميحات والمؤقّتات في الذاكرة.</summary>
+        /// <summary>يوقف المؤقّت ويتلفه بأمان — لا يسمح لأي استثناء بالخروج (RULE-N169).</summary>
+        private static void DisposeTimer(System.Windows.Forms.Timer? timer)
+        {
+            if (timer is null) return;
+
+            try
+            {
+                timer.Stop();
+                timer.Dispose();
+            }
+            catch
+            {
+                // مؤقّت مُتلَف أو سبق إتلافه — نتجاهل بصمت (RULE-N169).
+            }
+        }
+
+        /// <summary>
+        /// توصيلة واحدة فقط لكل عنصر عند أول استخدام: عند تدمير العنصر يُنظَّف مدخله كي لا يبقى
+        /// ToolTip حياً بمؤقّته الداخلي يحاول الإخفاء على عنصر مُتلَف (RULE-N169/RULE-N172).
+        /// </summary>
+        private static void HookDisposal(Control control)
+        {
+            DisposalHooks.GetValue(control, static key =>
+            {
+                key.Disposed += OnControlDisposed;
+                return new object();
+            });
+        }
+
+        private static void OnControlDisposed(object? sender, EventArgs e)
+        {
+            if (sender is Control control) CleanupControl(control);
+        }
+
+        /// <summary>
+        /// التنظيف الواحد لكل مدخلات عنصر (RULE-N172): يوقف المؤقّت ويحذف المدخلات ويتلف التلميح المشترك
+        /// الذي يملكه المساعد فقط — ولا يمسّ تلميح المستدعي، ولا يسمح لأي استثناء بالخروج (RULE-N169).
+        /// </summary>
+        private static void CleanupControl(Control control)
+        {
+            try
+            {
+                if (RestoreTimers.TryGetValue(control, out System.Windows.Forms.Timer? timer))
+                {
+                    RestoreTimers.Remove(control);
+                    DisposeTimer(timer);
+                }
+
+                OriginalBackColors.Remove(control);
+
+                if (SharedToolTips.TryGetValue(control, out ToolTip? tip))
+                {
+                    SharedToolTips.Remove(control);
+                    DisposeOwnedToolTip(tip);
+                }
+
+                DisposalHooks.Remove(control);
+            }
+            catch
+            {
+                // التنظيف تغذية بصرية فقط: لا يسمح لأي استثناء بالخروج من مسار الإغلاق (RULE-N169).
+            }
+        }
+
+        /// <summary>يُتلف التلميح المشترك الذي يملكه المساعد فقط — RemoveAll ثم Dispose ضمن try/catch.</summary>
+        private static void DisposeOwnedToolTip(ToolTip? toolTip)
+        {
+            if (toolTip is null) return;
+
+            try { toolTip.RemoveAll(); }
+            catch { /* تلميح مُتلَف مسبقاً — نتجاهل بصمت (RULE-N169). */ }
+
+            try { toolTip.Dispose(); }
+            catch { /* تلميح مُتلَف مسبقاً — نتجاهل بصمت (RULE-N169). */ }
+        }
+
+        /// <summary>
+        /// يُنظّف مدخلات الحقول المُتلَفة كي لا تتراكم التلميحات والمؤقّتات في الذاكرة — عبر دالة
+        /// التنظيف الواحدة نفسها (RULE-N169/RULE-N172).
+        /// </summary>
         private static void PruneDisposedEntries()
         {
             List<Control> dead = new();
@@ -183,20 +286,7 @@ namespace SalesSystem.Desktop.GlobalClasses
 
             foreach (Control key in dead)
             {
-                if (SharedToolTips.TryGetValue(key, out ToolTip? tip))
-                {
-                    tip.Dispose();
-                    SharedToolTips.Remove(key);
-                }
-
-                if (RestoreTimers.TryGetValue(key, out System.Windows.Forms.Timer? timer))
-                {
-                    timer.Stop();
-                    timer.Dispose();
-                    RestoreTimers.Remove(key);
-                }
-
-                OriginalBackColors.Remove(key);
+                CleanupControl(key);
             }
         }
     }
