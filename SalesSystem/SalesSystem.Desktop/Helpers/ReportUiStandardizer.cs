@@ -2112,8 +2112,8 @@ public static class ReportUiStandardizer
     /// RULE-N254 (§2.51) — يُظهر عمود مفتاح قاعدة البيانات في شبكة تقرير: عنوان عربي،
     /// أول اليمين، للقراءة فقط، غير قابل للفرز، موسَّط، وعرضه ≈ 60 بكسل.
     /// بيت واحد لكل التقارير (RULE-N169 — لا نسخة ثانية في أي تقرير).
-    /// <para>دفاعية بالكامل: شبكة null أو اسم عمود فارغ أو عمود غير موجود ⇒ خروج صامت
-    /// بلا استثناء. وزن التعبئة يُضبط فقط عندما تكون الشبكة
+    /// <para>دفاعية بالكامل: شبكة null أو اسم عمود فارغ ⇒ خروج صامت، وعمود غير موجود ⇒
+    /// تحذير في سجل Serilog ثم خروج بلا استثناء. وزن التعبئة يُضبط فقط عندما تكون الشبكة
     /// <see cref="DataGridViewAutoSizeColumnsMode.Fill"/> وإلا يُترك كما هو.
     /// والترتيب عبر <see cref="DataGridViewColumn.DisplayIndex"/> الذي يتولّى إزاحة
     /// بقية الأعمدة بنفسه.</para>
@@ -2137,7 +2137,13 @@ public static class ReportUiStandardizer
 
         try
         {
-            if (!grid.Columns.Contains(columnName)) return;
+            if (!grid.Columns.Contains(columnName))
+            {
+                Serilog.Log.Warning(
+                    "RULE-N254: عمود المفتاح {Column} غير موجود في الشبكة {Grid}",
+                    columnName, grid.Name);
+                return;
+            }
 
             var col = grid.Columns[columnName];
             if (col is null) return;

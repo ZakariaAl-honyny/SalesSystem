@@ -597,7 +597,8 @@ public partial class frmAddUpdateSalesInvoice : Form
                 {
                     var line = new InvoiceLineItem
                     {
-                        LineId = item.Id,                          // RULE-N254 (TASK-079): «رقم السطر» = معرّف بند الفاتورة المختارة من قاعدة البيانات
+                        // RULE-N254 (TASK-079): سطر مرتجع جديد غير محفوظ ⇒ LineId يبقى 0 («رقم السطر» فارغ)
+                        // ولا يُعرض معرّف بند الفاتورة الأصلية — مرجعه يُحفظ في _sourceLines وحدها (SalesInvoiceLineId).
                         ProductId = item.ProductId,
                         ProductCode = item.ProductCode ?? string.Empty,
                         ProductName = item.ProductName,
@@ -2815,7 +2816,9 @@ public partial class frmAddUpdateSalesInvoice : Form
             btnAddLine.BackColor = ThemeHelper.Warning;    // وضع التعديل — نفس لون المصمّم (RULE-N134)
             btnCancelLine.Enabled = true;
             tsmiCancelEdit.Enabled = true;
-            gbEntry.Text = $"تعديل السطر #{rowIndex + 1} — {productName}";
+            gbEntry.Text = row.LineId > 0
+                ? $"تعديل السطر {row.LineId} — {productName}"
+                : $"تعديل السطر — {productName}";   // RULE-N254: لا رقم مشتق من ترتيب الصف
 
             foreach (DataGridViewRow r in dgvItems.Rows)
             {

@@ -170,7 +170,7 @@ public partial class frmInventoryReport : Form, IExportableReport
         // أعمدة داخلية وفارغة لا تُعرض: «كود المنتج» يعيده الـDTO بقيمة null دائماً
         // (RULE-N28 — لا يظهر للمستخدم عمود إنجليزي ولا عمود فارغ بلا معنى).
         // RULE-N254: «رقم الصنف» = ProductId من قاعدة البيانات يُعرض أولاً عبر ShowKeyColumn.
-        var hides = new[] { "WarehouseId", "ProductCode" };
+        var hides = new[] { "ProductCode" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;

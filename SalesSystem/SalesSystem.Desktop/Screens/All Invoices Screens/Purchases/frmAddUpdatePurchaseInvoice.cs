@@ -2804,7 +2804,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             {
                 var line = new InvoiceLineItem
                 {
-                    LineId = item.Id,   // RULE-N254 (TASK-079): «رقم السطر» = معرّف بند الفاتورة المختارة من قاعدة البيانات
+                    // RULE-N254 (TASK-079): سطر مرتجع جديد غير محفوظ ⇒ LineId يبقى 0 («رقم السطر» فارغ)
+                    // ولا يُعرض معرّف بند الفاتورة الأصلية — مرجعه يُحفظ في _sourcePurchaseLines وحدها (PurchaseInvoiceLineId).
                     ProductId = item.ProductId,
                     ProductCode = item.ProductCode,
                     ProductName = item.ProductName,
