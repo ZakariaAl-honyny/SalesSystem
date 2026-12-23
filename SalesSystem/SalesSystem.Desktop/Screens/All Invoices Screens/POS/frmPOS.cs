@@ -712,7 +712,6 @@ public partial class frmPOS : Form
         {
             line = new CartLine
             {
-                LineNo = _cart.Count + 1,
                 ProductId = product.Id,
                 ProductUnitId = unit.Id,
                 Name = product.Name,
@@ -886,12 +885,6 @@ public partial class frmPOS : Form
         dgvCart.CurrentCell = dgvCart.Rows[index].Cells[colQuantity.Index];
         dgvCart.Rows[index].Selected = true;
         LoadLineEditor(line);
-    }
-
-    private void RenumberLines()
-    {
-        for (var i = 0; i < _cart.Count; i++)
-            _cart[i].LineNo = i + 1;
     }
 
     /// <summary>يفرّغ السلة ويعيد الشاشة لبيع جديد (RULE-N85).</summary>
@@ -1198,7 +1191,6 @@ public partial class frmPOS : Form
         if (index < 0) return;
 
         _cart.RemoveAt(index);
-        RenumberLines();
         MarkDraftChanged();
 
         BeginUpdate();
@@ -2086,7 +2078,6 @@ public partial class frmPOS : Form
     /// <summary>سطر سلة البيع — حالة عرض داخل الشاشة فقط.</summary>
     private sealed class CartLine : INotifyPropertyChanged
     {
-        private int _lineNo;
         private decimal _quantity = 1m;
         private decimal _unitPrice;
         private decimal _discount;
@@ -2098,17 +2089,6 @@ public partial class frmPOS : Form
         public string Barcode { get; init; } = string.Empty;
 
         public string DisplayName => string.IsNullOrWhiteSpace(UnitName) ? Name : $"{Name} ({UnitName})";
-
-        public int LineNo
-        {
-            get => _lineNo;
-            set
-            {
-                if (_lineNo == value) return;
-                _lineNo = value;
-                OnPropertyChanged();
-            }
-        }
 
         /// <summary>
         /// الكمية decimal(18,3) — تُقرَّب إلى 3 منازل، والقيمة غير الموجبة تبقى <c>0</c> لتُرفض

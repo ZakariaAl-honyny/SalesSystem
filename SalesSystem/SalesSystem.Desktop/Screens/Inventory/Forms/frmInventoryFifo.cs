@@ -19,6 +19,11 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 /// سوى مجموع الصفوف المعروضة نفسها في شريط الإجماليات.
 /// </para>
 /// <para>
+/// <b>RULE-N254 (`TASK-079`):</b> العمود الأول من اليمين «الرقم» = <see cref="InventoryBatchDto.Id"/> —
+/// المفتاح الأساسي للدفعة من قاعدة البيانات (لا ترقيم وهمي مشتق من ترتيب الصف — أُزيل عمود رقم الطبقة المتسلسل)،
+/// وعمود «أولوية الصرف» يبقى حقل عمل (ترتيب الصرف) لا معرّف سجل.
+/// </para>
+/// <para>
 /// <b>اختيار الصنف:</b> عبر منتقي الأصناف القائم <see cref="frmProductSelection"/> (لا عنصر جديد يُبنى
 /// وقت التشغيل — RULE-N145): يُفتح بـ <c>F2</c> أو بالنقر المزدوج على الشبكة، وعند الإلغاء تبقى
 /// الشبكة فارغة بسطر «لا توجد بيانات» (لا تُختلق صفوف).
@@ -144,7 +149,12 @@ public partial class frmInventoryFifo : Form
         dgvLayers.AutoGenerateColumns = false;
         dgvLayers.Columns.Clear();
 
-        dgvLayers.Columns.Add(_MakeColumn("LayerNo", "الطبقة #", 5, 55));
+        // RULE-N254 (`TASK-079`) — العمود الأول من اليمين «الرقم» = المفتاح الأساسي للدفعة من قاعدة البيانات
+        // (InventoryBatchDto.Id) بدل الترقيم الوهمي المتسلسل لرقم الطبقة — للقراءة فقط · ≈60–70 بكسل · توسيط.
+        var idColumn = _MakeColumn("Id", "الرقم", 5, 60);
+        idColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dgvLayers.Columns.Add(idColumn);
+
         dgvLayers.Columns.Add(_MakeColumn("Warehouse", "المستودع", 11, 80));
         dgvLayers.Columns.Add(_MakeColumn("ExpiryDate", "تاريخ الصلاحية", 10, 80));
         dgvLayers.Columns.Add(_MakeColumn("ExpiryStatus", "حالة الصلاحية", 8, 70));
@@ -164,7 +174,7 @@ public partial class frmInventoryFifo : Form
     private static DataTable _CreateLayerTable()
     {
         var table = new DataTable();
-        table.Columns.Add("LayerNo", typeof(int));
+        table.Columns.Add("Id", typeof(int));   // RULE-N254 — مفتاح الدفعة من قاعدة البيانات (InventoryBatchDto.Id)
         table.Columns.Add("Warehouse", typeof(string));
         table.Columns.Add("ExpiryDate", typeof(string));
         table.Columns.Add("ExpiryStatus", typeof(string));
@@ -201,7 +211,7 @@ public partial class frmInventoryFifo : Form
         foreach (var batch in layers)
         {
             _dtLayers.Rows.Add(
-                priority,
+                batch.Id,   // RULE-N254 — «الرقم» = المفتاح الأساسي للدفعة من قاعدة البيانات (لا ترقيم وهمي)
                 string.IsNullOrWhiteSpace(batch.WarehouseName) ? "—" : batch.WarehouseName,
                 batch.ExpiryDate is DateOnly expiry
                     ? clsFormat.DateToShort(expiry.ToDateTime(TimeOnly.MinValue))
@@ -444,8 +454,8 @@ public partial class frmInventoryFifo : Form
         if (!drv.Row.Field<bool>("IsTotal"))
             return;
 
-        // عرض نص "الإجمالي" في خلية رقم الطبقة بصف الإجمالي
-        if (e.ColumnIndex == dgvLayers.Columns["LayerNo"].Index)
+        // عرض نص "الإجمالي" في خلية «الرقم» (Id) بصف الإجمالي — الصف ليس دفعة فلا معرّف له في قاعدة البيانات
+        if (dgvLayers.Columns[e.ColumnIndex].Name == "Id")
         {
             e.Value = "الإجمالي";
             e.FormattingApplied = true;

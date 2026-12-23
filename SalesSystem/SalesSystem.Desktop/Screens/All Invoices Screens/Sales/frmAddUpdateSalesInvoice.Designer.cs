@@ -61,9 +61,11 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             txtLineDiscount = new TextBox();
             dtpLineExpiry = new DateTimePicker();
             cmbCashBox = new ComboBox();
+            chkDefaultCashBox = new CheckBox();
             cmbDiscountType = new ComboBox();
             lblTafqitValue = new Label();
             lblAvailable = new Label();
+            chkDefaultWarehouse = new CheckBox();
             liveTip = new ToolTip(components);
             lblNotes = new Label();
             lblCashBox = new Label();
@@ -76,8 +78,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             cmbCustomer = new ComboBox();
             lblWarehouse = new Label();
             cmbWarehouse = new ComboBox();
-            chkDefaultWarehouse = new CheckBox();
-            chkDefaultCashBox = new CheckBox();
             lblPaymentType = new Label();
             lblInvoiceNoLabel = new Label();
             lblDate = new Label();
@@ -109,7 +109,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             colDiscount = new DataGridViewTextBoxColumn();
             colLineTotal = new DataGridViewTextBoxColumn();
             colExpiry = new DataGridViewTextBoxColumn();
-            colRowNum = new DataGridViewTextBoxColumn();
+            colLineId = new DataGridViewTextBoxColumn();
             cmsGridContext = new ContextMenuStrip(components);
             tsmiEditRow = new ToolStripMenuItem();
             tsmiCancelEdit = new ToolStripMenuItem();
@@ -529,13 +529,12 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // cmbUnitPrice
             // 
             cmbUnitPrice.BackColor = Color.White;
-            cmbUnitPrice.DropDownStyle = ComboBoxStyle.DropDown;
             cmbUnitPrice.FlatStyle = FlatStyle.Flat;
             cmbUnitPrice.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
             cmbUnitPrice.FormattingEnabled = true;
             cmbUnitPrice.Location = new Point(534, 31);
             cmbUnitPrice.Name = "cmbUnitPrice";
-            cmbUnitPrice.Size = new Size(116, 34);
+            cmbUnitPrice.Size = new Size(116, 35);
             cmbUnitPrice.TabIndex = 11;
             cmbUnitPrice.Text = "0.00";
             tooltip.SetToolTip(cmbUnitPrice, "سعر الوحدة — الأعلى سعر التجزئة والأصغر سعر الجملة (اختر من القائمة أو اكتب الرقم)");
@@ -576,7 +575,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dtpLineExpiry.Format = DateTimePickerFormat.Custom;
             dtpLineExpiry.Location = new Point(211, 33);
             dtpLineExpiry.Name = "dtpLineExpiry";
-            dtpLineExpiry.ShowCheckBox = false;
             dtpLineExpiry.Size = new Size(197, 32);
             dtpLineExpiry.TabIndex = 13;
             tooltip.SetToolTip(dtpLineExpiry, "تاريخ انتهاء صلاحية السطر — يُفعَّل تلقائياً للصنف المسجّل «ينتهي؟ = نعم»");
@@ -596,13 +594,13 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // chkDefaultCashBox
             // 
             chkDefaultCashBox.AutoSize = true;
-            chkDefaultCashBox.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            chkDefaultCashBox.BackColor = Color.FromArgb(170, 220, 170);
             chkDefaultCashBox.Cursor = Cursors.Hand;
             chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            chkDefaultCashBox.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
             chkDefaultCashBox.Location = new Point(20, 36);
             chkDefaultCashBox.Name = "chkDefaultCashBox";
-            chkDefaultCashBox.Size = new Size(100, 22);
+            chkDefaultCashBox.Size = new Size(112, 26);
             chkDefaultCashBox.TabIndex = 20;
             chkDefaultCashBox.Text = "افتراضي";
             tooltip.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
@@ -649,6 +647,21 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblAvailable.Text = "المتاح: —";
             lblAvailable.TextAlign = ContentAlignment.MiddleCenter;
             tooltip.SetToolTip(lblAvailable, "الكمية المتاحة في المستودع للوحدة المختارة");
+            // 
+            // chkDefaultWarehouse
+            // 
+            chkDefaultWarehouse.AutoSize = true;
+            chkDefaultWarehouse.BackColor = Color.FromArgb(170, 220, 170);
+            chkDefaultWarehouse.Cursor = Cursors.Hand;
+            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultWarehouse.ForeColor = Color.FromArgb(14, 82, 52);
+            chkDefaultWarehouse.Location = new Point(730, 79);
+            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
+            chkDefaultWarehouse.Size = new Size(112, 26);
+            chkDefaultWarehouse.TabIndex = 19;
+            chkDefaultWarehouse.Text = "افتراضي";
+            tooltip.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultWarehouse.UseVisualStyleBackColor = false;
             // 
             // liveTip
             // 
@@ -759,9 +772,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             rbtnPaymentTypeMixed.BackColor = Color.FromArgb(170, 220, 170);
             rbtnPaymentTypeMixed.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             rbtnPaymentTypeMixed.ForeColor = Color.FromArgb(33, 37, 41);
-            rbtnPaymentTypeMixed.Location = new Point(493, 33);
+            rbtnPaymentTypeMixed.Location = new Point(472, 34);
             rbtnPaymentTypeMixed.Name = "rbtnPaymentTypeMixed";
-            rbtnPaymentTypeMixed.Size = new Size(76, 28);
+            rbtnPaymentTypeMixed.Size = new Size(95, 28);
             rbtnPaymentTypeMixed.TabIndex = 17;
             rbtnPaymentTypeMixed.TabStop = true;
             rbtnPaymentTypeMixed.Text = "مختلط";
@@ -813,21 +826,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             cmbWarehouse.Name = "cmbWarehouse";
             cmbWarehouse.Size = new Size(195, 32);
             cmbWarehouse.TabIndex = 8;
-            // 
-            // chkDefaultWarehouse
-            // 
-            chkDefaultWarehouse.AutoSize = true;
-            chkDefaultWarehouse.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            chkDefaultWarehouse.Cursor = Cursors.Hand;
-            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            chkDefaultWarehouse.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            chkDefaultWarehouse.Location = new Point(730, 79);
-            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
-            chkDefaultWarehouse.Size = new Size(100, 22);
-            chkDefaultWarehouse.TabIndex = 19;
-            chkDefaultWarehouse.Text = "افتراضي";
-            tooltip.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
-            chkDefaultWarehouse.UseVisualStyleBackColor = false;
             // 
             // lblPaymentType
             // 
@@ -1105,7 +1103,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dgvItems.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvItems.ColumnHeadersHeight = 45;
             dgvItems.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvItems.Columns.AddRange(new DataGridViewColumn[] { colDelete, colBarcode, colItemCode, colProductName, colUnit, colQuantity, colUnitPrice, colDiscount, colLineTotal, colExpiry, colRowNum });
+            dgvItems.Columns.AddRange(new DataGridViewColumn[] { colDelete, colBarcode, colItemCode, colProductName, colUnit, colQuantity, colUnitPrice, colDiscount, colLineTotal, colExpiry, colLineId });
             dgvItems.ContextMenuStrip = cmsGridContext;
             dataGridViewCellStyle13.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle13.BackColor = Color.White;
@@ -1233,14 +1231,19 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             colExpiry.MinimumWidth = 8;
             colExpiry.Name = "colExpiry";
             // 
-            // colRowNum
+            // colLineId
             // 
+            // RULE-N254 (TASK-079): «رقم السطر» = LineId من قاعدة البيانات — بديل الترقيم الوهمي «#» (كان RowIndex + 1).
+            colLineId.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            colLineId.DataPropertyName = "LineId";
             dataGridViewCellStyle12.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            colRowNum.DefaultCellStyle = dataGridViewCellStyle12;
-            colRowNum.HeaderText = "#";
-            colRowNum.MinimumWidth = 8;
-            colRowNum.Name = "colRowNum";
-            colRowNum.ReadOnly = true;
+            colLineId.DefaultCellStyle = dataGridViewCellStyle12;
+            colLineId.HeaderText = "رقم السطر";
+            colLineId.MinimumWidth = 60;
+            colLineId.Name = "colLineId";
+            colLineId.ReadOnly = true;
+            colLineId.SortMode = DataGridViewColumnSortMode.NotSortable;
+            colLineId.Width = 70;
             // 
             // cmsGridContext
             // 
@@ -1460,10 +1463,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             tlpRoot.Location = new Point(0, 0);
             tlpRoot.Margin = new Padding(0);
             tlpRoot.Name = "tlpRoot";
-            tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpRoot.Size = new Size(1845, 889);
+            tlpRoot.Size = new Size(1900, 889);
             tlpRoot.TabIndex = 0;
             // 
             // pnlContent
@@ -1477,10 +1479,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             pnlContent.Controls.Add(gbToolbar);
             pnlContent.Controls.Add(lblMode);
             pnlContent.Dock = DockStyle.Fill;
-            pnlContent.Location = new Point(0, 0);
+            pnlContent.Location = new Point(28, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Padding = new Padding(0);
             pnlContent.Size = new Size(1845, 889);
             pnlContent.TabIndex = 0;
             // 
@@ -1489,12 +1490,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             AutoScaleMode = AutoScaleMode.None;
             AutoValidate = AutoValidate.EnableAllowFocusChange;
             BackColor = Color.FromArgb(170, 220, 170);
-            ClientSize = new Size(1845, 889);
+            ClientSize = new Size(1900, 889);
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = true;
-            MinimizeBox = true;
             Name = "frmAddUpdateSalesInvoice";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -1519,7 +1518,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             flpToolbar.PerformLayout();
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
-            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -1589,7 +1587,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private System.Windows.Forms.Button btnToggleGridEdit;
         private System.Windows.Forms.Label lblLockIndicator;
         private System.Windows.Forms.DataGridView dgvItems;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colRowNum;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colLineId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colBarcode;
         private System.Windows.Forms.DataGridViewTextBoxColumn colProductName;
         private System.Windows.Forms.DataGridViewTextBoxColumn colItemCode;

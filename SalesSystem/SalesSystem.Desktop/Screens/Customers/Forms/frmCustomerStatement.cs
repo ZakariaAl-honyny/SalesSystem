@@ -19,6 +19,8 @@ public partial class frmCustomerStatement : Form
     // ── نموذج حركة الكشف ────────────────────────────────────────────────────────
     private sealed class StatementMovement
     {
+        // RULE-N254: معرّف المستند الأصلي من قاعدة البيانات (فاتورة/مرتجع/سند) — وليس ترتيب الصف.
+        public int Id { get; set; }
         public DateTime Date { get; set; }
         public string Type { get; set; } = "";
         public string Reference { get; set; } = "";
@@ -188,6 +190,18 @@ public partial class frmCustomerStatement : Form
         dgvStatement.AutoGenerateColumns = false;
         dgvStatement.Columns.Clear();
 
+        // RULE-N254: عمود «الرقم» = المفتاح الأساسي من قاعدة البيانات (Id) أولاً من اليمين.
+        dgvStatement.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "ColId",
+            HeaderText = "الرقم",
+            FillWeight = 7,
+            MinimumWidth = 65,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable,
+            DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
+        });
+
         dgvStatement.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "ColDate",
@@ -344,6 +358,7 @@ public partial class frmCustomerStatement : Form
                     // المدين = إجمالي الفاتورة
                     rawMovements.Add(new StatementMovement
                     {
+                        Id = inv.Id,
                         Date = inv.InvoiceDate,
                         Type = "فاتورة بيع",
                         Reference = inv.InvoiceNo.ToString(),
@@ -357,6 +372,7 @@ public partial class frmCustomerStatement : Form
                     {
                         rawMovements.Add(new StatementMovement
                         {
+                            Id = inv.Id,
                             Date = inv.InvoiceDate,
                             Type = "دفعة مع الفاتورة",
                             Reference = $"DP-{inv.InvoiceNo}",
@@ -371,6 +387,7 @@ public partial class frmCustomerStatement : Form
                     // بيع نقدي مرتبط بالعميل — مدين ودائن متساويان
                     rawMovements.Add(new StatementMovement
                     {
+                        Id = inv.Id,
                         Date = inv.InvoiceDate,
                         Type = "فاتورة بيع نقدية",
                         Reference = inv.InvoiceNo.ToString(),
@@ -383,6 +400,7 @@ public partial class frmCustomerStatement : Form
                 {
                     rawMovements.Add(new StatementMovement
                     {
+                        Id = inv.Id,
                         Date = inv.InvoiceDate,
                         Type = "فاتورة بيع",
                         Reference = inv.InvoiceNo.ToString(),
@@ -395,6 +413,7 @@ public partial class frmCustomerStatement : Form
                     {
                         rawMovements.Add(new StatementMovement
                         {
+                            Id = inv.Id,
                             Date = inv.InvoiceDate,
                             Type = "دفعة مختلطة",
                             Reference = $"DP-{inv.InvoiceNo}",
@@ -411,6 +430,7 @@ public partial class frmCustomerStatement : Form
             {
                 rawMovements.Add(new StatementMovement
                 {
+                    Id = ret.Id,
                     Date = ret.ReturnDate,
                     Type = "مردود مبيعات",
                     Reference = ret.ReturnNo.ToString(),
@@ -426,6 +446,7 @@ public partial class frmCustomerStatement : Form
                 string payMethod = receipt.PaymentMethodName ?? "نقدي";
                 rawMovements.Add(new StatementMovement
                 {
+                    Id = receipt.Id,
                     Date = receipt.ReceiptDate,
                     Type = "سند قبض",
                     Reference = receipt.ReceiptNo.ToString(),
@@ -463,6 +484,7 @@ public partial class frmCustomerStatement : Form
             if (openingBalance != 0)
             {
                 int rowIdx = dgvStatement.Rows.Add(
+                    "",                           // ColId — صف الرصيد السابق بلا مستند (RULE-N254: بلا اختلاق رقم)
                     clsFormat.DateToDayMonthYear(from),
                     "رصيد سابق",
                     "—",
@@ -484,6 +506,7 @@ public partial class frmCustomerStatement : Form
                 totalCredit += m.Credit;
 
                 dgvStatement.Rows.Add(
+                    m.Id,                          // ColId — معرّف المستند الأصلي من قاعدة البيانات (RULE-N254)
                     clsFormat.DateToDayMonthYear(m.Date),
                     m.Type,
                     m.Reference,

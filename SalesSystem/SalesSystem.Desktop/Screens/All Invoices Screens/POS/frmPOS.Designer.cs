@@ -54,7 +54,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             gbCart = new GroupBox();
             pnlCart = new Panel();
             dgvCart = new DataGridView();
-            colLineNo = new DataGridViewTextBoxColumn();
+            colProductId = new DataGridViewTextBoxColumn();
             colProduct = new DataGridViewTextBoxColumn();
             colBarcode = new DataGridViewTextBoxColumn();
             colQuantity = new DataGridViewTextBoxColumn();
@@ -660,7 +660,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
             dgvCart.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvCart.ColumnHeadersHeight = 45;
-            dgvCart.Columns.AddRange(new DataGridViewColumn[] { colLineNo, colProduct, colBarcode, colQuantity, colUnitPrice, colDiscount, colTotal });
+            dgvCart.Columns.AddRange(new DataGridViewColumn[] { colProductId, colProduct, colBarcode, colQuantity, colUnitPrice, colDiscount, colTotal });
             dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle3.BackColor = Color.White;
             dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
@@ -683,15 +683,17 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             dgvCart.Size = new Size(989, 366);
             dgvCart.TabIndex = 0;
             // 
-            // colLineNo
+            // colProductId
             // 
-            colLineNo.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            colLineNo.DataPropertyName = "LineNo";
-            colLineNo.FillWeight = 6F;
-            colLineNo.HeaderText = "م";
-            colLineNo.MinimumWidth = 8;
-            colLineNo.Name = "colLineNo";
-            colLineNo.ReadOnly = true;
+            colProductId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colProductId.DataPropertyName = "ProductId";
+            colProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colProductId.FillWeight = 7F;
+            colProductId.HeaderText = "رقم الصنف";
+            colProductId.MinimumWidth = 60;
+            colProductId.Name = "colProductId";
+            colProductId.ReadOnly = true;
+            colProductId.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colProduct
             // 
@@ -1122,7 +1124,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblTafqit.Size = new Size(388, 34);
             lblTafqit.TabIndex = 4;
             lblTafqit.Text = "—";
-            lblTafqit.TextAlign = ContentAlignment.MiddleRight;
+            lblTafqit.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // pnlActions
             // 
@@ -1214,7 +1216,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             tlpRoot.Location = new Point(0, 0);
             tlpRoot.Margin = new Padding(0);
             tlpRoot.Name = "tlpRoot";
-            tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpRoot.Size = new Size(1381, 900);
@@ -1233,7 +1234,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Padding = new Padding(0);
             pnlContent.Size = new Size(1381, 900);
             pnlContent.TabIndex = 0;
             // 
@@ -1246,9 +1246,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
-            MaximizeBox = true;
             MinimumSize = new Size(1024, 800);
-            MinimizeBox = true;
             Name = "frmPOS";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -1306,7 +1304,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
-            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -1348,7 +1345,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
         private System.Windows.Forms.GroupBox gbCart;
         private System.Windows.Forms.Panel pnlCart;
         private System.Windows.Forms.DataGridView dgvCart;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colLineNo;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colProductId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colProduct;
         private System.Windows.Forms.DataGridViewTextBoxColumn colBarcode;
         private System.Windows.Forms.DataGridViewTextBoxColumn colQuantity;

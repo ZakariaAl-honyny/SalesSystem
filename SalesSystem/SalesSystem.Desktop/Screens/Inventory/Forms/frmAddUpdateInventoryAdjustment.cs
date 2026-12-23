@@ -231,9 +231,10 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>
-    /// جدول البنود — المصدر الوحيد لبيانات الشبكة وللطلب (RULE-N169): أعمدة <c>LineId</c>/
-    /// <c>ProductUnitId</c> مخفيّة عن الشبكة (لا عمود لها في المصمّم و<c>AutoGenerateColumns = false</c>)
-    /// ويستهلكها <c>_FlushPendingLinesAsync</c> وحارس التكرار.
+    /// جدول البنود — المصدر الوحيد لبيانات الشبكة وللطلب (RULE-N169): <c>LineId</c> هو مفتاح البند من
+    /// قاعدة البيانات ويُعرض أول عمود من اليمين بعنوان «رقم السطر» (<c>RULE-N254</c> — لا ترقيم وهمي)،
+    /// و<c>ProductUnitId</c> مخفيّ عن الشبكة (لا عمود له و<c>AutoGenerateColumns = false</c>)
+    /// ويستهلكانه <c>_FlushPendingLinesAsync</c> وحارس التكرار.
     /// </summary>
     private void _CreateLinesTable()
     {
@@ -254,9 +255,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     {
         _CreateLinesTable();
 
-        // RULE-N22/N179 — الأعمدة معلنة أدناه؛ AutoGenerateColumns يمنع ظهور LineId/ProductUnitId الداخليين.
+        // RULE-N22/N179 — الأعمدة معلنة أدناه؛ AutoGenerateColumns يمنع ظهور ProductUnitId الداخلي.
+        // RULE-N254 (TASK-079): العمود الأول من اليمين «رقم السطر» = LineId — المفتاح الأساسي للبند من
+        // قاعدة البيانات (لا ترقيم وهمي مشتق من ترتيب الصف) · للقراءة فقط · ≈60–70 بكسل · توسيط.
         dgvLines.AutoGenerateColumns = false;
         dgvLines.Columns.Clear();
+
+        var lineIdColumn = _MakeColumn("LineId", "رقم السطر", 6, 65);
+        lineIdColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dgvLines.Columns.Add(lineIdColumn);
 
         dgvLines.Columns.Add(_MakeColumn("ProductUnitName", "المنتج/الوحدة", 25, 200));
         dgvLines.Columns.Add(_MakeColumn("ExpectedQuantity", "الكمية المتوقعة", 15, 100));
@@ -273,6 +280,26 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         if (dgvLines.Columns["ExpiryDate"] is { } expiryColumn) expiryColumn.DefaultCellStyle.NullValue = "—";   // سطر بلا تاريخ (فرق سالب/صنف لا ينتهي)
 
         dgvLines.DataSource = _linesView;
+
+        // RULE-N254 — السطر المعلّق (لم يُرسل للخدمة بعد، LineId = 0) لا معرّف له في قاعدة البيانات فلا يُعرض «0».
+        dgvLines.CellFormatting -= dgvLines_CellFormatting;
+        dgvLines.CellFormatting += dgvLines_CellFormatting;
+    }
+
+    /// <summary>
+    /// RULE-N254 (TASK-079): خلية «رقم السطر» = <c>LineId</c> من قاعدة البيانات — تُعرض كما جاءت من الخدمة،
+    /// والسطر المعلّق الذي لم يُحفظ بعد (<c>LineId = 0</c>) لا معرّف له في قاعدة البيانات فيُعرض «—» بدل الصفر
+    /// (ولا يُشتق أي رقم من ترتيب الصف)؛ ويظهر المعرّف الحقيقي بعد الحفظ وإعادة التحميل من الخدمة.
+    /// </summary>
+    private void dgvLines_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+        if (dgvLines.Columns[e.ColumnIndex].Name != "LineId") return;
+
+        if (e.Value is int lineId && lineId > 0) return;   // معرّف حقيقي من قاعدة البيانات
+
+        e.Value = "—";
+        e.FormattingApplied = true;
     }
 
     /// <summary>يضيف سطراً واحداً إلى جدول البنود — الفرق يُحسب مرة واحدة هنا (RULE-N172).</summary>

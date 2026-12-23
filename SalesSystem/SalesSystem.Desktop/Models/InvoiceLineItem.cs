@@ -6,6 +6,14 @@ public class InvoiceLineItem : INotifyPropertyChanged
 {
     public Guid LineKey { get; private set; } = Guid.NewGuid();
 
+    private int _lineId;
+    /// <summary>معرّف سطر الفاتورة/المرتجع في قاعدة البيانات (0 للسطر الجديد غير المحفوظ) — RULE-N254.</summary>
+    public int LineId
+    {
+        get => _lineId;
+        set { _lineId = value; OnPropertyChanged(nameof(LineId)); }
+    }
+
     private int _productId;
     public int ProductId { get => _productId; set { _productId = value; OnPropertyChanged(nameof(ProductId)); } }
 
@@ -93,6 +101,7 @@ public class InvoiceLineItem : INotifyPropertyChanged
     {
         var copy = new InvoiceLineItem
         {
+            LineId = LineId,
             ProductId = ProductId,
             ProductCode = ProductCode,
             ProductName = ProductName,

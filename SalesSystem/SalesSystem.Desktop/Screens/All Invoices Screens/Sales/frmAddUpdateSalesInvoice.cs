@@ -597,6 +597,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 {
                     var line = new InvoiceLineItem
                     {
+                        LineId = item.Id,                          // RULE-N254 (TASK-079): «رقم السطر» = معرّف بند الفاتورة المختارة من قاعدة البيانات
                         ProductId = item.ProductId,
                         ProductCode = item.ProductCode ?? string.Empty,
                         ProductName = item.ProductName,
@@ -1018,6 +1019,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         {
             _lines.Add(new InvoiceLineItem
             {
+                LineId = item.Id,   // RULE-N254 (TASK-079): «رقم السطر» = LineId من قاعدة البيانات (0 للحفظ الجديد)
                 ProductId = item.ProductId,
                 ProductCode = item.ProductCode ?? "",
                 ProductName = item.ProductName,
@@ -1068,6 +1070,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         {
             _lines.Add(new InvoiceLineItem
             {
+                LineId = item.Id,   // RULE-N254 (TASK-079): «رقم السطر» = LineId لسطر المرتجع المحفوظ
                 ProductId = item.ProductId,
                 ProductCode = string.Empty,   // غير موجود في SalesReturnItemDto
                 ProductName = item.ProductName,
@@ -2054,6 +2057,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 row.UnitPrice = _editingOriginalItem.UnitPrice;
                 row.DiscountAmount = _editingOriginalItem.DiscountAmount;
                 row.ExpiryDate = _editingOriginalItem.ExpiryDate;
+                row.LineId = _editingOriginalItem.LineId;   // RULE-N254: يُحفظ LineId المحفوظ عند إلغاء التعديل
             }
         }
 
@@ -2433,6 +2437,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// <summary>نسخ كل حقول السطر (المربوطة وغير المربوطة) — البيت الواحد لاسترجاع snapshot أو تثبيت حالة ناجحة.</summary>
     private static void CopyLineValues(InvoiceLineItem target, InvoiceLineItem source)
     {
+        target.LineId = source.LineId;   // RULE-N254: معرّف السطر من قاعدة البيانات (0 للجديد) لا يُفقد عند التحرير/الاسترجاع
         target.ProductId = source.ProductId;
         target.ProductCode = source.ProductCode;
         target.Barcode = source.Barcode;
@@ -2506,10 +2511,14 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     private void dgvItems_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
-        if (e.ColumnIndex == colRowNum.Index && e.RowIndex >= 0)
+        if (e.ColumnIndex == colLineId.Index && e.RowIndex >= 0)
         {
-            e.Value = e.RowIndex + 1;
-            e.FormattingApplied = true;
+            // «رقم السطر» = LineId من قاعدة البيانات (RULE-N254 · TASK-079) — السطر الجديد غير المحفوظ (LineId = 0) يظهر فارغاً
+            if (e.Value is int lineId && lineId <= 0)
+            {
+                e.Value = string.Empty;
+                e.FormattingApplied = true;
+            }
         }
         else if (e.ColumnIndex == colDelete.Index && e.RowIndex >= 0)
         {
