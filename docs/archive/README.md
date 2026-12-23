@@ -83,3 +83,14 @@ docs/archive/
 - **المسار:** `docs/archive/deferred-v2-2026-12-18/` — الأصل باقٍ في مكانه ولم يُحذف أي ملف؛ إزالة الأصل من المجلد النشط يقوم بها المالك وحده، وإزالة مراجع القائمة/DI مسؤولية `ui-agent`.
 - **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (قسم 2026-12-18 — إضافة إلى `deferred-v2-2026-12-18` · 6 صفوف) · **القيد:** `docs/CHANGELOG.md` (2026-12-18).
 - **تحديث 2026-12-18:** أُزيلت الأصول الستة من `SalesSystem/**` بأمر المالك («نفّذ الحذف») عبر `implement-agent` — الأرشيف هو النسخة المرجعية الوحيدة؛ البناء بعد الحذف 0 Error(s) · 73 Warning(s) (incremental).
+
+### 2026-12-23 — dead-code-2026-12-23 (أرشفة frmCalculator قبل الإزالة)
+
+- **التاريخ:** 2026-12-23
+- **السبب:** قرار المالك 2026-12-23 — استبدال شاشة الآلة الحاسبة الداخلية `frmCalculator` بآلة حاسبة ويندوز تُفتح من «الأدوات ← الآلة الحاسبة» في `frmMain` عبر `calc.exe`؛ فتُؤرشف الشاشة قبل إزالتها من المشروع.
+- **العدد:** **3 ملفات** — `frmCalculator.cs` · `frmCalculator.Designer.cs` · `frmCalculator.resx` (نسخ كاملة المحتوى).
+- **المسار:** `docs/archive/dead-code-2026-12-23/SalesSystem.Desktop/Screens/Tools/Forms/` (مسار يحاكي الأصل تحت `SalesSystem.Desktop/`). الأرشفة سبقت الإزالة (EMP-007 لا يحذف).
+- **الحالة وقت القيد (2026-12-23):** أرشفة مسبقة — الأصول الثلاثة كانت لا تزال في `SalesSystem.Desktop/Screens/Tools/Forms/`، و`frmCalculator` كان مسجّلاً في DI (`Program.cs:354`) ومفتوحاً من `frmMain.cs:423`، ولا ذكر لـ`calc.exe` في الكود آنذاك. **[مُتجاوَز بالتحديث أدناه]**
+- **تحديث 2026-12-23 — الأصل أُزيل من المشروع بعد الأرشفة:** نُقلت الملفات الثلاثة فعلياً إلى الحزمة وحُذف المصدر من `SalesSystem.Desktop/Screens/Tools/Forms/` — **النسخة الأرشيفية هي المرجع الوحيد**؛ `Program.cs` لم يعد يسجّل `frmCalculator` · `frmMain.msbtnCalculator_Click` يفتح `calc.exe` عبر `ProcessStartInfo` مع `UseShellExecute = true` (و`try/catch` + `Log.Error` + `clsDialogs.Error` برسالة عربية) — أداة «الأدوات ← الآلة الحاسبة» الآن **آلة حاسبة ويندوز**.
+- **البناء بعد الإزالة (2026-12-23):** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` ⇒ **0 Error(s) · 91 Warning(s)** (مخرَج البناء من تقرير التنفيذ — لم أُعِد البناء بنفسي).
+- **دليل الحزمة:** `docs/archive/dead-code-2026-12-23/README.md` · **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (أعلى الملف — 3 صفوف) · **القيد:** `docs/CHANGELOG.md` (2026-12-23).

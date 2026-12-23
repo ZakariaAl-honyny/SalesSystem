@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-23 — أرشفة شاشة frmCalculator وإزالتها من المشروع واستبدالها بآلة حاسبة ويندوز (قرار المالك)
+
+- **السبب:** قرار المالك 2026-12-23 — إزالة شاشة الآلة الحاسبة الداخلية `frmCalculator` من المشروع، واستبدال أداة «الأدوات ← الآلة الحاسبة» في `frmMain` بـ**آلة حاسبة ويندوز** تُفتح عبر `calc.exe`.
+- **القيد (أرشفة):** أرشفة **3 ملفات** نسخاً كاملة المحتوى قبل الإزالة — `frmCalculator.cs` · `frmCalculator.Designer.cs` · `frmCalculator.resx` — من `SalesSystem.Desktop/Screens/Tools/Forms/`.
+- **مسار الأرشيف:** `docs/archive/dead-code-2026-12-23/SalesSystem.Desktop/Screens/Tools/Forms/` — 3 ملفات بمسار يحاكي الأصل (الأرشفة سبقت الإزالة؛ EMP-007 لا يحذف). دليل الحزمة: `docs/archive/dead-code-2026-12-23/README.md`.
+- **ما نُفِّذ في `SalesSystem/**` (شريحة `ui-agent` بأمر المالك — وليس EMP-007):**
+  - إزالة شاشة `frmCalculator` من المشروع: حذف ملفاتها الثلاثة من `SalesSystem.Desktop/Screens/Tools/Forms/` · إزالة سطر DI في `Program.cs` · إزالة مرجع `OpenScreen<frmCalculator>()` من `frmMain.cs`.
+  - زر «الأدوات ← الآلة الحاسبة» في `frmMain` يفتح **آلة حاسبة ويندوز** (`calc.exe`) عبر `ProcessStartInfo` مع `UseShellExecute = true`، مع **رسالة عربية** عند الفشل (بدل صندوق استثناء).
+  - المرجع الوثائقي: `AGENTS.md` §8 (خريطة الملفات — `Screens/Tools/`) و§9 (حالة الوحدات — ملاحظة أداة الآلة الحاسبة تُفتح عبر `calc.exe`).
+- **الحالة وقت القيد (2026-12-23 — `RULE-N196`):** أرشفة مسبقة — الأصول الثلاثة كانت لا تزال في `SalesSystem.Desktop/Screens/Tools/Forms/` · `Program.cs:354` كان يسجّل `services.AddTransient<frmCalculator>()` · `frmMain.cs:423` كان `=> OpenScreen<frmCalculator>()` · لا ذكر لـ`calc.exe` في الكود آنذاك. **[مُتجاوَز بالتحديث أدناه]**
+- **تحديث 2026-12-23 — الإزالة الفعلية تمّت بعد الأرشفة:** نُقلت الملفات الثلاثة فعلياً إلى `docs/archive/dead-code-2026-12-23/SalesSystem.Desktop/Screens/Tools/Forms/` وحُذف المصدر من `SalesSystem.Desktop/Screens/Tools/Forms/` — **النسخة الأرشيفية هي المرجع الوحيد**. `Program.cs` لم يعد يسجّل `frmCalculator` ولا يستورد `Screens.Tools.Forms` · `frmMain.msbtnCalculator_Click` يفتح `calc.exe` عبر `Process.Start(new ProcessStartInfo("calc.exe") { UseShellExecute = true })` مع `try/catch` و`Log.Error` و`clsDialogs.Error` برسالة عربية («تعذر فتح آلة حاسبة ويندوز. يرجى المحاولة مرة أخرى.») · أداة «الأدوات ← الآلة الحاسبة» الآن آلة حاسبة ويندوز.
+- **البناء بعد الإزالة (2026-12-23):** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` ⇒ **0 Error(s) · 91 Warning(s)**. (مخرَج البناء من تقرير التنفيذ؛ تحقّق EMP-007 بالقراءة فقط: `Screens/Tools/**` بلا ملفات · `Program.cs` بلا `frmCalculator` · `frmMain.cs:426` = `calc.exe` — ولم أُعِد البناء بنفسي.)
+- **الفهرس:** `docs/archive/ARCHIVE-INDEX.md` (أعلى الملف — قسم 2026-12-23 · 3 صفوف) · `docs/archive/README.md` §8 · `docs/archive/dead-code-2026-12-23/README.md`.
+
+---
+
 ## 2026-12-18 — إزالة الأصول الستة المؤرشفة `frmListPayments`/`frmInventoryList` ومجلد Accounting القديم في OneDrive (بعد الأرشفة — أمر المالك)
 
 - **السبب:** أمر المالك («نفّذ الحذف») بعد «عدل الصلاحيات» — إزالة الأصول الستة المؤرشفة من `SalesSystem/**` عبر `implement-agent` (exit 0)، فالنسخة الأرشيفية في `docs/archive/deferred-v2-2026-12-18/` هي النسخة المرجعية الوحيدة.

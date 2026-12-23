@@ -46,7 +46,7 @@
 | 21 | حركات الصندوق — `frmListCashBoxTransactions` | ⬜ | ⬜ | — | — |
 | 22 | المستخدمون — `frmCRUDUserMaster` | ⬜ | ⬜ | — | — |
 | 23 | تغيير كلمة المرور — `frmPasswordChange` | ⬜ | ⬜ | — | — |
-| 24 | النسخ الاحتياطي — `frmBackup` | ⬜ | ⬜ | — | — |
+| 24 | النسخ الاحتياطي — `frmBackup` | ⬜ | ⬜ | — | نُقلت إلى `Screens/Settings/Forms/` — 2026-12-23 |
 | 25 | المشتريات — `frmListPurchases` / `frmAddUpdatePurchaseInvoice` | ⬜ | ⬜ | — | — |
 | 26 | منتقي فاتورة الشراء — `frmPurchaseInvoiceSelection` | ⬜ | ⬜ | — | — |
 | 27 | المبيعات — `frmListSales` / `frmAddUpdateSalesInvoice` | ⬜ | ⬜ | — | — |
@@ -64,7 +64,7 @@
 | 39 | باركود المخزون — `frmInventoryBarcode` | ⬜ | ⬜ | — | — |
 | 40 | التقارير — `Screens/Reports/Forms/**` | ⬜ | ⬜ | — | تُعدّ وتُسجَّل شاشةً شاشة عند بدء اختبارها |
 | 41 | الإعدادات — `frmChangeSystemColorsSettings` / `frmFormatingSetting` | ⬜ | ⬜ | — | — |
-| 42 | الأدوات — `frmCalculator` | ⬜ | ⬜ | — | — |
+| 42 | الأدوات — آلة حاسبة ويندوز (`calc.exe`) | ⬜ | ⬜ | — | أداة نظام — أُزيلت شاشة `frmCalculator` وأُرشفت 2026-12-23 |
 
 > **ملاحظة قياس (2026-12-22):** الصفوف أعلاه مأخوذة من شجرة الشاشات الفعلية (`glob` على `SalesSystem/SalesSystem.Desktop/Screens/**/frm*.cs`) — ولا يُدرج في المصفوفة إلا اسم شاشة موجود فعلاً في الشجرة.
 

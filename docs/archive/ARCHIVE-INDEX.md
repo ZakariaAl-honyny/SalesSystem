@@ -2,6 +2,26 @@
 
 > يملكه `EMP-007` — أمين الأرشيف والتوثيق. كل صف = نسخة أرشيفية بتاريخ وسبب ومسار أصل ومسار نسخة ومرجع.
 
+## 2026-12-23 — حزمة `dead-code-2026-12-23` (أرشفة شاشة frmCalculator قبل إزالتها — قرار المالك)
+
+- **التاريخ:** 2026-12-23
+- **السبب:** استبدال شاشة الآلة الحاسبة الداخلية `frmCalculator` بأداة **آلة حاسبة ويندوز** تُفتح من «الأدوات ← الآلة الحاسبة» في `frmMain` عبر `calc.exe` — قرار المالك 2026-12-23؛ فتُؤرشف الشاشة بملفاتها الثلاثة قبل إزالتها من المشروع.
+- **الموظف المنفّذ:** `EMP-007` — أمين الأرشيف والتوثيق.
+- **عدد الملفات:** 3 ملفات (`frmCalculator` × `.cs` + `.Designer.cs` + `.resx`).
+- **ملاحظة:** نسخ كاملة المحتوى تحت `docs/archive/dead-code-2026-12-23/` بمسار يحاكي الأصل تحت `SalesSystem.Desktop/`؛ الأرشفة سبقت الإزالة (EMP-007 لا يحذف).
+- **الحالة وقت القيد (2026-12-23):** أرشفة مسبقة — الأصول الثلاثة كانت لا تزال في `SalesSystem.Desktop/Screens/Tools/Forms/` · `Program.cs:354` كان يسجّل `frmCalculator` في DI · `frmMain.cs:423` كان يفتح `frmCalculator` · لا ذكر لـ`calc.exe` في الكود آنذاك. **[مُتجاوَز بالتحديث أدناه]**
+- **تحديث 2026-12-23 — الأصل أُزيل من `SalesSystem/**` بعد الأرشفة:** نُقلت الملفات الثلاثة فعلياً إلى `docs/archive/dead-code-2026-12-23/SalesSystem.Desktop/Screens/Tools/Forms/` وحُذف المصدر من `SalesSystem.Desktop/Screens/Tools/Forms/` (المجلد خالٍ منها) — **النسخة الأرشيفية هي المرجع الوحيد**. `Program.cs` لم يعد يسجّل `frmCalculator` ولا يستورد `Screens.Tools.Forms` · `frmMain.msbtnCalculator_Click` يفتح `calc.exe` عبر `Process.Start(new ProcessStartInfo("calc.exe") { UseShellExecute = true })` مع `try/catch` و`Log.Error` و`clsDialogs.Error` برسالة عربية.
+- **البناء بعد الإزالة (2026-12-23):** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` ⇒ **0 Error(s) · 91 Warning(s)** (مخرَج البناء من تقرير التنفيذ؛ تحقّق EMP-007 بالقراءة فقط — لم أُعِد البناء بنفسي).
+
+| # | الشاشة | الملف | مسار الأصل (تحت `SalesSystem/`) | مسار النسخة (تحت `docs/archive/dead-code-2026-12-23/`) |
+|---|---|---|---|---|
+| 1 | `frmCalculator` | `.cs` | `SalesSystem.Desktop/Screens/Tools/Forms/frmCalculator.cs` | `SalesSystem.Desktop/Screens/Tools/Forms/frmCalculator.cs` |
+| 2 | `frmCalculator` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Tools/Forms/frmCalculator.Designer.cs` | `SalesSystem.Desktop/Screens/Tools/Forms/frmCalculator.Designer.cs` |
+| 3 | `frmCalculator` | `.resx` | `SalesSystem.Desktop/Screens/Tools/Forms/frmCalculator.resx` | `SalesSystem.Desktop/Screens/Tools/Forms/frmCalculator.resx` |
+
+- **دليل الحزمة:** `docs/archive/dead-code-2026-12-23/README.md`.
+- **القيد في `CHANGELOG`:** `docs/CHANGELOG.md` — 2026-12-23 — «أرشفة شاشة `frmCalculator` وإزالتها من المشروع واستبدالها بآلة حاسبة ويندوز (قرار المالك)».
+
 ## 2026-12-18 — حزمة `dead-code-2026-12-18` (TASK-057 · المرحلة أ: الأرشفة المسبقة)
 
 - **التاريخ:** 2026-12-18

@@ -24,7 +24,7 @@ using SalesSystem.Desktop.Suppliers.Forms;
 using SalesSystem.Desktop.Screens.Reports.Forms;
 using SalesSystem.Desktop.Screens.Settings.Forms;
 using SalesSystem.Desktop.Screens.Dashboard.Forms;
-using SalesSystem.Desktop.Screens.Tools.Forms;
+using System.Diagnostics;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Configuration;
  
@@ -420,7 +420,17 @@ public partial class frmMain : Form
     // ── أدوات (Tools) ────────────────────────────────────────────────────────
 
     private void msbtnCalculator_Click(object sender, EventArgs e)
-        => OpenScreen<frmCalculator>();
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("calc.exe") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر فتح آلة حاسبة ويندوز");
+            clsDialogs.Error("تعذر فتح آلة حاسبة ويندوز. يرجى المحاولة مرة أخرى.");
+        }
+    }
 
     // ── الإعدادات (Settings) ──────────────────────────────────────────────────
 

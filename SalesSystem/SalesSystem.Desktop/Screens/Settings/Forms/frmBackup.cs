@@ -25,7 +25,7 @@ using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using Serilog;
 
-namespace SalesSystem.Desktop.Screens.Users.Forms;
+namespace SalesSystem.Desktop.Screens.Settings.Forms;
 
 /// <summary>
 /// إدارة النسخ الاحتياطي: عرض المتاح + إنشاء نسخة جديدة + استعادة نسخة محددة.

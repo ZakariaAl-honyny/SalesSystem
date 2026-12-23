@@ -34,7 +34,6 @@ using SalesSystem.Desktop.Screens;
 using SalesSystem.Desktop.Screens.Dashboard.Forms;
 using SalesSystem.Desktop.Screens.Reports.Forms;
 using SalesSystem.Desktop.Screens.Settings.Forms;
-using SalesSystem.Desktop.Screens.Tools.Forms;
 using Microsoft.EntityFrameworkCore;
 using SalesSystem.DTO.Common;
 using SalesSystem.DataAccess;
@@ -297,10 +296,10 @@ static class Program
                     services.AddTransient<frmDailyClosureReport>();
                     // Users/Admin Forms
                     services.AddTransient<frmPasswordChange>();
-                    services.AddTransient<frmBackup>();
                     // إعدادات — شاشة ألوان النظام (تُفتح من msbtnSystemColors في frmMain)
                     services.AddTransient<frmChangeSystemColorsSettings>();
                     services.AddTransient<frmFormatingSetting>();
+                    services.AddTransient<frmBackup>();
                     // Master forms — replace the removed frmList* / frmAddUpdate* screens
                     services.AddTransient<frmCRUDUserMaster>();
 
@@ -350,8 +349,6 @@ static class Program
                     services.AddTransient<frmCustomerSelection>();
                     services.AddTransient<frmCustomerStatement>();
                     services.AddTransient<frmSupplierSelection>();
-                    // الأدوات
-                    services.AddTransient<frmCalculator>();
                 })
                 .Build();
 

@@ -1,4 +1,4 @@
-namespace SalesSystem.Desktop.Screens.Users.Forms;
+namespace SalesSystem.Desktop.Screens.Settings.Forms;
 
 partial class frmBackup
 {

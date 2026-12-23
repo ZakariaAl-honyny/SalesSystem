@@ -265,7 +265,7 @@ There are no HTTP controllers, no routes, no JWT policies to configure for data 
 
 ### 2.13 المستخدمون (Users) — مصادقة MVP + الصلاحيات مؤجلة إلى V2 (§2.29)
 
-النظام في MVP أحادي المستخدم: مصادقة واحدة (دخول + كلمة سر) بلا نظام صلاحيات. الشاشات: `frmUserMaster` (الدليل المدمج) + `frmPasswordChange` + `frmBackup`.
+النظام في MVP أحادي المستخدم: مصادقة واحدة (دخول + كلمة سر) بلا نظام صلاحيات. الشاشات: `frmUserMaster` (الدليل المدمج) + `frmPasswordChange` + `frmBackup` (في `Screens/Settings/Forms/` منذ 2026-12-23).
 
 | RULE | DIRECTIVE |
 |------|-----------|
@@ -1395,11 +1395,17 @@ SalesSystem.slnx
 │
 ├── SalesSystem.Desktop/              ← WinForms Desktop Client
 │   ├── Program.cs                    ← DI container, entry point
-│   ├── Screens/                      ← 23 module folders (Sales, Products, Customers, etc.)
-│   │   ├── Sales/                    ← frm* forms for sales
+│   ├── Screens/                      ← module folders (All Invoices Screens, Products, Customers, Inventory, Reports, Settings, Tools, Users, …)
+│   │   ├── All Invoices Screens/     ← كل شاشات الفواتير — الـnamespace يبقى كما هو: SalesSystem.Desktop.Screens.<Module>.Forms (لا يُشتق من المجلد)
+│   │   │   ├── Sales/                ← frmAddUpdateSalesInvoice · frmListSales · frmSalesInvoiceSelection
+│   │   │   ├── Purchases/            ← frmAddUpdatePurchaseInvoice · frmListPurchases · frmPurchaseInvoiceSelection
+│   │   │   ├── Returns/              ← frmListReturns
+│   │   │   └── POS/                  ← frmPOS
+│   │   ├── Settings/Forms/           ← frmChangeSystemColorsSettings · frmFormatingSetting · frmBackup (نُقلت من Users/Forms — 2026-12-23 · namespace: SalesSystem.Desktop.Screens.Settings.Forms)
+│   │   ├── Tools/                    ← أدوات frmMain — بلا frmCalculator (أُزيلت 2026-12-23: أداة الآلة الحاسبة تُفتح من ويندوز عبر calc.exe)
 │   │   ├── Products/                 ← frm* forms for products
 │   │   ├── Customers/                ← frm* forms for customers
-│   │   └── ... (23 modules)
+│   │   └── ... (بقية الوحدات: CashBoxes · Categories · Inventory · Reports · Users · …)
 │   ├── Services/                     ← Service implementations
 │   │   ├── Direct/                   ← Direct*Service wrappers (I*DesktopService → BLL)
 │   │   ├── Interfaces/               ← I*DesktopService interfaces
@@ -1419,10 +1425,10 @@ SalesSystem.slnx
 
 | Module | Status | Desktop Screens | Business | DB |
 |--------|--------|-----------------|----------|----|
-| Users | ✅ Done | `frmUserMaster`, `frmPasswordChange`, `frmBackup` | ✅ `UserService` · `AuthService` | ✅ `Users` |
+| Users | ✅ Done | `frmUserMaster`, `frmPasswordChange` | ✅ `UserService` · `AuthService` | ✅ `Users` |
 | Roles & Permissions | 🔒 V2 (§2.29) | — (لا `frmRoles`) | — | — (لا كيان `Role`/`PermissionsMask`) |
 | Employees | 🔄 Mock فقط | `frmEmployeeMaster` | ❌ لا خدمة BLL | ❌ لا كيان `Employee` |
-| Settings | 🔒 V2 (قرار المالك — §2.29 بند 4) | — (لا شاشة — §2.29 بند 4) | ✅ `CompanySettingsService` · `StoreSettingsService` | ✅ `SystemSettings` |
+| Settings | 🔒 V2 (قرار المالك — §2.29 بند 4) | — (لا شاشة — §2.29 بند 4) · **يُستثنى:** `frmBackup` صار في `Screens/Settings/Forms/` (نُقلت من `Users/Forms/` — 2026-12-23، وزر «النسخ الاحتياطي» باقٍ تحت قائمة «الإعدادات») | ✅ `CompanySettingsService` · `StoreSettingsService` | ✅ `SystemSettings` |
 | Currencies | 🔒 V2 (قرار المالك — §2.29 بند 4) | — (لا `frmCurrencies`) | ❌ | ❌ |
 | Accounting (دليل الحسابات · القيود · السندات اليدوية) | 🔒 **V2 — لا كود في V1** (أُزيل 2026-11-17 · أُغلقت بقاياه 2026-11-18 — `TASK-011` §13 · `TASK-020` §5) | — (لا شاشة) | — (لا خدمة) | — (كتالوج الموديل **33** جدولاً · التصميم في `docs/database-schema-v2-deferred.md`) |
 | Customers | ✅ Done | `frmCustomerMaster`, `frmCustomerSelection`, `frmCustomerStatement` | ✅ `CustomerService` | ✅ `Customers` |
@@ -1450,11 +1456,13 @@ SalesSystem.slnx
 | System Colors (Theme) | ✅ Stage A + Stage B — 2026-11-15 · ✅ **الجيل الرابع — أخضر أصلي 2026-11-16** | `frmChangeSystemColorsSettings` + `ThemePalette` (**24 لوناً في ست مجموعات** — التحديد والحقل النشط لون واحد `(255,255,180)` + `ColorSuggestionHelper` للاقتراح الذكي) — مسجَّلة في DI وتُفتح من «الإعدادات ← ألوان النظام» · **2026-11-16:** جرّب المالك المحايد ثم الأزرق و«المحاسب سوفت» + تدرّج الشريط، ثم قرّر **العودة الكاملة للأخضر الأصلي وإزالة التدرّج** (§2.19) · `RetiredDefaults` = **53** زوجاً يحفظ كل ما جُرِّب ⇒ وقت التشغيل صحيح في 95/95 مصمّماً بلا مسّها | ✅ `IStoreSettingsService` القائم (بلا خدمة BLL جديدة) + `DirectThemeColorService` | ✅ حفظ حقيقي في `SystemSettings` (فارغ/ترحيل: لا) — يُطبَّق عند الإقلاع |
 | Formatting Settings | ✅ Stage A + Stage B — 2026-11-15 | `frmFormatingSetting` (**10 إعدادات في مجموعتين** + معاينة فورية بالمسودة) + `clsFormat` (البيت الواحد: `Definitions`/القيم الحيّة/`Validate`/`ValidateAll`/`TryApplyAll`/المنسّقات) — مسجَّلة في DI وتُفتح من «الإعدادات ← إعدادات التنسيق» | ✅ `IStoreSettingsService` القائم (بلا خدمة BLL جديدة) + `DirectFormatSettingsService` | ✅ حفظ حقيقي في `SystemSettings` (بلا كيان/ترحيل) — يُطبَّق عند الإقلاع |
 
+> **أداة الآلة الحاسبة (2026-12-23):** تُفتح من «الأدوات ← الآلة الحاسبة» عبر `calc.exe` من ويندوز (`Process.Start` بـ`UseShellExecute`) — أُزيلت شاشة `frmCalculator` من المشروع وأُرشفت في `docs/archive/dead-code-2026-12-23/`.
+
 > The former `API` column was removed — there is no HTTP/API layer; every module's Desktop layer goes straight to Business.
 >
 > **قاعدة:** كل صف في هذا الجدول يُتحقَّق من وجود نموذجه فعلياً في `Screens/<Module>/` قبل ادّعاء «Done» — أسماء لا وجود لها (`frmUsers`, `frmRoles`, `frmSettings`, `frmCurrencies`, `frmTaxes`, `frmBanks`, `frmCategories`, `frmProducts`, `frmWarehouses`, `frmCashBoxes`, `frmSuppliers`, `frmCustomers`, `frmUnits`, `frmSales`, `frmReturns`, `frmReceipts`, `frmPayments`) أُزيلت أو استُبدلت بالاسم الحقيقي (`frm*Master`).
 >
-> **تحقّق 2026-11-13 (DI + القائمة):** **93 نموذجاً `frm*` آنذاك** في `Screens/**` — كلها مسجَّلة في حاوية DI داخل `Program.cs` (93/93؛ منها ما بالاسم المؤهَّل `Products.Forms.frmProductSelection`) — و`ctrlDashboard` مسجَّل أيضاً (`RULE-N67`). **العدد الحالي 95 نموذجاً `frm*`** (ارتفع بشاشتين)، ويُعاد التحقق من اكتمال تسجيل DI والتقاط الفرق في الموجة القادمة (`RULE-N120`). والشاشات التي جرى التحقق منها مسجَّلة في DI وتُفتح من `frmMain` عبر `OpenScreen<T>()`: `frmStocktakingNew` · `frmWarehouseTransferNew` · `frmInventoryFifo` · `frmInventoryBarcode` · `frmImportProductsExcel` · `frmCalculator` (الأخيرة ضمن أدوات `frmMain` ولا صف مستقل لها في هذا الجدول).
+> **تحقّق 2026-11-13 (DI + القائمة):** **93 نموذجاً `frm*` آنذاك** في `Screens/**` — كلها مسجَّلة في حاوية DI داخل `Program.cs` (93/93؛ منها ما بالاسم المؤهَّل `Products.Forms.frmProductSelection`) — و`ctrlDashboard` مسجَّل أيضاً (`RULE-N67`). **العدد الحالي 94 نموذجاً `frm*`** (95 بعد الارتفاع بشاشتين، ثم أُزيلت `frmCalculator` في 2026-12-23)، ويُعاد التحقق من اكتمال تسجيل DI والتقاط الفرق في الموجة القادمة (`RULE-N120`). والشاشات التي جرى التحقق منها مسجَّلة في DI وتُفتح من `frmMain` عبر `OpenScreen<T>()`: `frmStocktakingNew` · `frmWarehouseTransferNew` · `frmInventoryFifo` · `frmInventoryBarcode` · `frmImportProductsExcel`.
 
 > **تغطية الوضع التجريبي (2026-11-14 — تدقيق `mock-qa` بعد موجة Auth/Backup):** المصفوفة الكاملة والحكم لكل عقد وكل وحدة والفجوات ودليل المراجعة في **`docs/MOCK-COVERAGE.md` — لا تُنسخ أرقامه هنا** (`RULE-N169`/`RULE-N174`). الحكم الإجمالي **`مؤهل جزئياً — تكافؤ الرفض ناقص`** (كثير من الـMocks لا يرفض بعدُ كمية `0`/المدفوع > الإجمالي/التكرار)، و**لا عقد `غير مؤهل` بعد اليوم**: `IAuthDesktopService` و`IBackupDesktopService` صارا `مؤهل للمراجعة` بدخول `MockAuthDesktopService` و`MockBackupDesktopService`، والإصلاح يبقى داخل الـMock وحده بلا باك-إند (`RULE-N176`).
 
