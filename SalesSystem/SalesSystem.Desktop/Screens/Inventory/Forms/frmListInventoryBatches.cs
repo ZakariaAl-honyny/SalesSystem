@@ -7,13 +7,17 @@ using SalesSystem.DTO.Responses;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
+using SalesSystem.Common.Helpers;
 
 namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 
 /// <summary>
-/// شاشة عرض دفعات المخزون (قراءة فقط).
+/// شاشة عرض دفعات المخزون (قراءة فقط) — بأولوية الصرف (FEFO/FIFO).
 /// التصفية موحّدة داخل <c>gbFilter</c> (§2.22) وفورية بلا زر بحث،
 /// والتاريخ المستخدم في النطاق الزمني هو <b>تاريخ انتهاء الدفعة (ExpiryDate)</b>.
+/// وتُعرض الدفعات مرتّبة تلقائياً بأولوية الصرف (FEFO: الأقرب انتهاءً أولاً وبلا تاريخ آخراً،
+/// ثم FIFO بـId) عبر البيت الواحد <c>FefoFifoOrder.OrderForDispatch</c> (RULE-N210 · RULE-N169/N172)،
+/// مع فلتر «تاريخ الانتهاء:» (الكل / لها تاريخ انتهاء / بلا تاريخ انتهاء) — قرار المالك 2026-12-23.
 /// </summary>
 public partial class frmListInventoryBatches : Form
 {
@@ -142,6 +146,7 @@ public partial class frmListInventoryBatches : Form
         toolTip1.SetToolTip(cbStatus, "حالة الصلاحية المشتقة من تاريخ الانتهاء");
         toolTip1.SetToolTip(dtpFrom, "بداية نطاق تاريخ الانتهاء");
         toolTip1.SetToolTip(dtpTo, "نهاية نطاق تاريخ الانتهاء");
+        toolTip1.SetToolTip(cbExpiryPresence, "تصفية الدفعات: لها تاريخ انتهاء / بلا تاريخ انتهاء");
 
         GreenThemeHelper.ApplyHeader(lblMode);
         GreenThemeHelper.ApplyGrid(dgvBatches);
@@ -198,6 +203,7 @@ public partial class frmListInventoryBatches : Form
             {
                 cbFilterBy.SelectedIndex = 0;
                 cbStatus.SelectedIndex = 0;
+                cbExpiryPresence.SelectedIndex = 0;
                 _SetRangeToThisMonth();
                 _dateRangeActive = false;
             }
@@ -321,7 +327,12 @@ public partial class frmListInventoryBatches : Form
                 }
             }
 
-            _BuildBatchesTable(allBatches);
+            // ترتيب العرض التلقائي (قرار المالك 2026-12-23 — RULE-N210 · RULE-N169/N172):
+            // FEFO (الأقرب انتهاءً أولاً، وبلا تاريخ آخراً) ثم FIFO بـId عبر البيت الواحد FefoFifoOrder.
+            var (_, orderedBatches) = FefoFifoOrder.OrderForDispatch(
+                allBatches, b => b.ExpiryDate, b => b.Id);
+
+            _BuildBatchesTable(orderedBatches);
             _batchesView = new DataView(_batchesTable);
             dgvBatches.DataSource = _batchesView;
 
@@ -432,6 +443,13 @@ public partial class frmListInventoryBatches : Form
             case 1: conditions.Add(_ValidCondition); break;
             case 2: conditions.Add(_ExpiringSoonCondition); break;
             case 3: conditions.Add(_ExpiredCondition); break;
+        }
+
+        // (2b) نوع تاريخ الانتهاء (قرار المالك 2026-12-23): الكل / لها تاريخ انتهاء / بلا تاريخ انتهاء.
+        switch (cbExpiryPresence.SelectedIndex)
+        {
+            case 1: conditions.Add($"ExpiryDate <> '{NoExpiryToken}'"); break;
+            case 2: conditions.Add($"ExpiryDate = '{NoExpiryToken}'"); break;
         }
 
         // (3) النطاق الزمني على تاريخ انتهاء الدفعة — يُطبَّق بعد أن يلمسه المستخدم.
@@ -558,6 +576,7 @@ public partial class frmListInventoryBatches : Form
             txtFilterValue.Clear();
             cbFilterBy.SelectedIndex = 0;
             cbStatus.SelectedIndex = 0;
+            cbExpiryPresence.SelectedIndex = 0;
             chkOnlyExpiringSoon.Checked = false;
             chkOnlyExpired.Checked = false;
             dtpFrom.Value = _defaultRangeFrom;
@@ -584,6 +603,7 @@ public partial class frmListInventoryBatches : Form
             !string.IsNullOrWhiteSpace(txtFilterValue.Text)
             || cbFilterBy.SelectedIndex > 0
             || cbStatus.SelectedIndex > 0
+            || cbExpiryPresence.SelectedIndex > 0
             || chkOnlyExpiringSoon.Checked
             || chkOnlyExpired.Checked
             || _dateRangeActive;
@@ -661,6 +681,14 @@ public partial class frmListInventoryBatches : Form
     }
 
     private void cbStatus_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (_isInitializing)
+            return;
+
+        _ApplyFilter();
+    }
+
+    private void cbExpiryPresence_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (_isInitializing)
             return;

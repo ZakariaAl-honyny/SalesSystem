@@ -46,6 +46,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             chkOnlyExpired = new CheckBox();
             lblProduct = new Label();
             cmbProduct = new ComboBox();
+            lblExpiryPresence = new Label();
+            cbExpiryPresence = new ComboBox();
             btnToggleFilters = new Button();
             pnlGrid = new GroupBox();
             dgvBatches = new DataGridView();
@@ -121,7 +123,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblMode.Name = "lblMode";
             lblMode.Size = new Size(1564, 56);
             lblMode.TabIndex = 0;
-            lblMode.Text = "دفعات المخزون";
+            lblMode.Text = "دفعات المخزون — أولوية الصرف (FEFO/FIFO)";
             lblMode.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // gbCommands
@@ -225,6 +227,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.Controls.Add(chkOnlyExpired);
             gbFilter.Controls.Add(lblProduct);
             gbFilter.Controls.Add(cmbProduct);
+            gbFilter.Controls.Add(lblExpiryPresence);
+            gbFilter.Controls.Add(cbExpiryPresence);
             gbFilter.Dock = DockStyle.Fill;
             gbFilter.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             gbFilter.Location = new Point(146, 4);
@@ -463,6 +467,33 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cmbProduct.TabIndex = 15;
             cmbProduct.SelectedIndexChanged += cmbProduct_SelectedIndexChanged;
             // 
+            // lblExpiryPresence
+            // 
+            lblExpiryPresence.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblExpiryPresence.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblExpiryPresence.Location = new Point(268, 64);
+            lblExpiryPresence.Margin = new Padding(0);
+            lblExpiryPresence.Name = "lblExpiryPresence";
+            lblExpiryPresence.Size = new Size(110, 26);
+            lblExpiryPresence.TabIndex = 18;
+            lblExpiryPresence.Text = "تاريخ الانتهاء:";
+            lblExpiryPresence.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // cbExpiryPresence
+            // 
+            cbExpiryPresence.BackColor = System.Drawing.Color.White;
+            cbExpiryPresence.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbExpiryPresence.FlatStyle = FlatStyle.Flat;
+            cbExpiryPresence.Font = new Font("Tahoma", 9F);
+            cbExpiryPresence.FormattingEnabled = true;
+            cbExpiryPresence.Items.AddRange(new object[] { "الكل", "لها تاريخ انتهاء", "بلا تاريخ انتهاء" });
+            cbExpiryPresence.Location = new Point(64, 62);
+            cbExpiryPresence.Margin = new Padding(0);
+            cbExpiryPresence.Name = "cbExpiryPresence";
+            cbExpiryPresence.Size = new Size(200, 30);
+            cbExpiryPresence.TabIndex = 17;
+            cbExpiryPresence.SelectedIndexChanged += cbExpiryPresence_SelectedIndexChanged;
+            // 
             // btnToggleFilters
             // 
             btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
@@ -637,7 +668,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "دفعات المخزون";
+            Text = "دفعات المخزون — أولوية الصرف (FEFO/FIFO)";
             Load += frmListInventoryBatches_Load;
             contextMenuStrip.ResumeLayout(false);
             pnlHeader.ResumeLayout(false);
@@ -688,6 +719,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private System.Windows.Forms.CheckBox chkOnlyExpired;
         private System.Windows.Forms.Label lblProduct;
         private System.Windows.Forms.ComboBox cmbProduct;
+        private System.Windows.Forms.Label lblExpiryPresence;
+        private System.Windows.Forms.ComboBox cbExpiryPresence;
         private System.Windows.Forms.GroupBox pnlGrid;
         private System.Windows.Forms.Label lblEmpty;
         private System.Windows.Forms.Panel pnlSummary;

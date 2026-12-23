@@ -242,7 +242,7 @@ namespace SalesSystem.Desktop.Screens
             // 
             msbtnInventoryBatches.Name = "msbtnInventoryBatches";
             msbtnInventoryBatches.Size = new Size(300, 38);
-            msbtnInventoryBatches.Text = "دفعات المخزون (الصلاحية)";
+            msbtnInventoryBatches.Text = "دفعات المخزون — أولوية الصرف (FEFO/FIFO)";
             msbtnInventoryBatches.Click += msbtnInventoryBatches_Click;
             // 
             // msbtnOpeningStockMenu
