@@ -238,7 +238,12 @@ public static class ReportUiStandardizer
             EnsureFilterGroup(root);
 
             // RULE-N96: الثيم الأخضر آخر خطوة — بعد أي تنسيق سابق في المُنشئ.
-            GreenThemeHelper.Apply(root);
+            // RULE-N248 / §2.49: نموذج التقرير يجب أن يمرّ بمسار Apply(Form) لا Apply(Control)
+            // حتى يُشغِّل WindowLayoutHelper.Apply(form) فيطبّق إطار النافذة وتوسيط عمود المحتوى.
+            if (root is Form form)
+                GreenThemeHelper.Apply(form);
+            else
+                GreenThemeHelper.Apply(root);
         }
         catch (Exception ex)
         {
@@ -767,6 +772,15 @@ public static class ReportUiStandardizer
             //     لكن لوحة التحميل تبقى في المقدمة كما في المسار المبني (RULE-N79 أ).
             if (FindChildByName(form, ShellRootControlName) is not null)
             {
+                KeepLoadingOverlayOnTop(form);
+                return;
+            }
+
+            // (1ب) حارس الغلاف: تقرير يحمل غلاف التوسيط (tlpRoot — §2.49 / RULE-N248) بلا
+            //      هيكل التقرير ⇒ لا يُبنى هيكل احتياطي ثانٍ فوق الغلاف، فتلتزم الشاشة بغلافها.
+            if (FindChildByName(form, WindowLayoutOptions.RootControlName) is not null)
+            {
+                Serilog.Log.Warning("تقرير يحمل غلاف توسيط بلا {Shell} — تخطّي بناء هيكل احتياطي ثانٍ: {Form}", ShellRootControlName, form.GetType().Name);
                 KeepLoadingOverlayOnTop(form);
                 return;
             }

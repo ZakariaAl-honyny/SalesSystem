@@ -212,9 +212,11 @@ public static class ReportNavigationHelper
             //     نبني الشريط كاملاً قبل تغيير مقاس النموذج: أي فشل في البناء يترك الشاشة كما هي.
             var panel = BuildPanel(form, category, serviceProvider);
 
-            // (5) نُكبّر النموذج بمقدار ارتفاع الشريط ثم نُثبّته في الأسفل.
+            // (5) نُكبّر النموذج بمقدار ارتفاع الشريط ثم نُثبّته في الأسفل — وداخل حاوية المحتوى
+            //     (pnlContent — §2.49) إن وُجدت، فيبقى الشريط داخل غلاف التوسيط لا خارجه.
+            Control navHost = (FindControlByName(form, WindowLayoutOptions.ContentControlName) as Panel) ?? (Control)form;
             ReserveNavSpace(form, NavPanelHeight);
-            form.Controls.Add(panel);
+            navHost.Controls.Add(panel);
 
             // (6) الثيم الأخضر على الشريط من مصدره الوحيد (RULE-N54 / RULE-N96) —
             //     وهو وحده مالك لون سطح الشريط (RULE-N171): لا يُفرض لون شريطي بعده.
