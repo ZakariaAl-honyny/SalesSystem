@@ -943,7 +943,11 @@ public partial class frmOpeningStock : Form
 
         // RULE-N217 — تاريخ انتهاء دفعة السطر (بلا جزء وقت): مؤشَّر ⇒ التاريخ · غير مؤشَّر ⇒ NULL.
         // شرط «الصنف ينتهي؟» معه حتى لا يتسرّب تاريخ حقل مخفي إلى سطر صنف لا ينتهي (نفس القاعدة، تفشل مغلقة).
-        row["ExpiryDate"] = _productTracksExpiry && dtpExpiry.Checked ? dtpExpiry.Value.Date : (DateTime?)null;
+        // عمود الجدول من نوع DateTime فالقيمة الفارغة تُسند DBNull.Value لا null — إسناد null يرمي ArgumentException
+        // (نفس نمط frmAddUpdateInventoryAdjustment._AddLineRow).
+        row["ExpiryDate"] = _productTracksExpiry && dtpExpiry.Checked
+            ? dtpExpiry.Value.Date
+            : (object)DBNull.Value;
 
         _EndLineEdit();
         _UpdateTotals();
