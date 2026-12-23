@@ -45,7 +45,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             chkOnlyExpiringSoon = new CheckBox();
             chkOnlyExpired = new CheckBox();
             lblProduct = new Label();
-            cmbProduct = new ComboBox();
+            lblSelectedProduct = new Label();
+            btnPickProduct = new Button();
             lblExpiryPresence = new Label();
             cbExpiryPresence = new ComboBox();
             btnToggleFilters = new Button();
@@ -226,7 +227,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.Controls.Add(chkOnlyExpiringSoon);
             gbFilter.Controls.Add(chkOnlyExpired);
             gbFilter.Controls.Add(lblProduct);
-            gbFilter.Controls.Add(cmbProduct);
+            gbFilter.Controls.Add(lblSelectedProduct);
+            gbFilter.Controls.Add(btnPickProduct);
             gbFilter.Controls.Add(lblExpiryPresence);
             gbFilter.Controls.Add(cbExpiryPresence);
             gbFilter.Dock = DockStyle.Fill;
@@ -271,10 +273,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             txtFilterValue.BackColor = System.Drawing.Color.White;
             txtFilterValue.Font = new Font("Tahoma", 9F);
-            txtFilterValue.Location = new Point(949, 23);
+            txtFilterValue.Location = new Point(969, 23);
             txtFilterValue.Margin = new Padding(0);
             txtFilterValue.Name = "txtFilterValue";
-            txtFilterValue.Size = new Size(200, 29);
+            txtFilterValue.Size = new Size(180, 29);
             txtFilterValue.TabIndex = 2;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
             txtFilterValue.KeyPress += txtFilterValue_KeyPress;
@@ -283,7 +285,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             label1.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             label1.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            label1.Location = new Point(873, 26);
+            label1.Location = new Point(893, 26);
             label1.Margin = new Padding(0);
             label1.Name = "label1";
             label1.Size = new Size(70, 26);
@@ -299,7 +301,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cbStatus.Font = new Font("Tahoma", 9F);
             cbStatus.FormattingEnabled = true;
             cbStatus.Items.AddRange(new object[] { "الكل", "سارية", "قاربت الانتهاء", "منتهية" });
-            cbStatus.Location = new Point(737, 23);
+            cbStatus.Location = new Point(757, 23);
             cbStatus.Margin = new Padding(0);
             cbStatus.Name = "cbStatus";
             cbStatus.Size = new Size(130, 30);
@@ -310,7 +312,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             label3.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             label3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            label3.Location = new Point(687, 26);
+            label3.Location = new Point(707, 26);
             label3.Margin = new Padding(0);
             label3.Name = "label3";
             label3.Size = new Size(44, 26);
@@ -323,7 +325,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dtpFrom.BackColor = System.Drawing.Color.White;
             dtpFrom.Font = new Font("Tahoma", 9F);
             dtpFrom.Format = DateTimePickerFormat.Short;
-            dtpFrom.Location = new Point(556, 23);
+            dtpFrom.Location = new Point(576, 23);
             dtpFrom.Margin = new Padding(0);
             dtpFrom.Name = "dtpFrom";
             dtpFrom.Size = new Size(125, 29);
@@ -334,7 +336,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             label4.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             label4.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            label4.Location = new Point(506, 26);
+            label4.Location = new Point(526, 26);
             label4.Margin = new Padding(0);
             label4.Name = "label4";
             label4.Size = new Size(44, 26);
@@ -347,7 +349,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dtpTo.BackColor = System.Drawing.Color.White;
             dtpTo.Font = new Font("Tahoma", 9F);
             dtpTo.Format = DateTimePickerFormat.Short;
-            dtpTo.Location = new Point(375, 23);
+            dtpTo.Location = new Point(395, 23);
             dtpTo.Margin = new Padding(0);
             dtpTo.Name = "dtpTo";
             dtpTo.Size = new Size(125, 29);
@@ -445,7 +447,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             lblProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblProduct.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            lblProduct.Location = new Point(305, 26);
+            lblProduct.Location = new Point(325, 26);
             lblProduct.Margin = new Padding(0);
             lblProduct.Name = "lblProduct";
             lblProduct.Size = new Size(64, 26);
@@ -453,19 +455,40 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblProduct.Text = "الصنف:";
             lblProduct.TextAlign = ContentAlignment.MiddleRight;
             // 
-            // cmbProduct
+            // lblSelectedProduct
             // 
-            cmbProduct.BackColor = System.Drawing.Color.White;
-            cmbProduct.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbProduct.FlatStyle = FlatStyle.Flat;
-            cmbProduct.Font = new Font("Tahoma", 9F);
-            cmbProduct.FormattingEnabled = true;
-            cmbProduct.Location = new Point(64, 23);
-            cmbProduct.Margin = new Padding(0);
-            cmbProduct.Name = "cmbProduct";
-            cmbProduct.Size = new Size(235, 30);
-            cmbProduct.TabIndex = 15;
-            cmbProduct.SelectedIndexChanged += cmbProduct_SelectedIndexChanged;
+            lblSelectedProduct.AutoEllipsis = true;
+            lblSelectedProduct.AutoSize = false;
+            lblSelectedProduct.BackColor = System.Drawing.Color.White;
+            lblSelectedProduct.BorderStyle = BorderStyle.FixedSingle;
+            lblSelectedProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblSelectedProduct.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblSelectedProduct.Location = new Point(64, 23);
+            lblSelectedProduct.Margin = new Padding(0);
+            lblSelectedProduct.Name = "lblSelectedProduct";
+            lblSelectedProduct.Size = new Size(150, 30);
+            lblSelectedProduct.TabIndex = 19;
+            lblSelectedProduct.Text = "كل الأصناف";
+            lblSelectedProduct.TextAlign = ContentAlignment.MiddleCenter;
+            toolTip1.SetToolTip(lblSelectedProduct, "الصنف المختار للتصفية — «كل الأصناف» افتراضياً");
+            // 
+            // btnPickProduct
+            // 
+            btnPickProduct.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnPickProduct.Cursor = Cursors.Hand;
+            btnPickProduct.FlatAppearance.BorderSize = 0;
+            btnPickProduct.FlatStyle = FlatStyle.Flat;
+            btnPickProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnPickProduct.ForeColor = System.Drawing.Color.White;
+            btnPickProduct.Location = new Point(219, 23);
+            btnPickProduct.Margin = new Padding(0);
+            btnPickProduct.Name = "btnPickProduct";
+            btnPickProduct.Size = new Size(100, 30);
+            btnPickProduct.TabIndex = 15;
+            btnPickProduct.Text = "اختيار صنف";
+            toolTip1.SetToolTip(btnPickProduct, "اختيار صنف من قائمة الأصناف بالبحث (F4)");
+            btnPickProduct.UseVisualStyleBackColor = false;
+            btnPickProduct.Click += btnPickProduct_Click;
             // 
             // lblExpiryPresence
             // 
@@ -718,7 +741,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private System.Windows.Forms.CheckBox chkOnlyExpiringSoon;
         private System.Windows.Forms.CheckBox chkOnlyExpired;
         private System.Windows.Forms.Label lblProduct;
-        private System.Windows.Forms.ComboBox cmbProduct;
+        private System.Windows.Forms.Label lblSelectedProduct;
+        private System.Windows.Forms.Button btnPickProduct;
         private System.Windows.Forms.Label lblExpiryPresence;
         private System.Windows.Forms.ComboBox cbExpiryPresence;
         private System.Windows.Forms.GroupBox pnlGrid;

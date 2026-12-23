@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Responses;
+using SalesSystem.Desktop.Products.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
@@ -71,6 +72,12 @@ public partial class frmListInventoryBatches : Form
     /// </summary>
     private string _loadScopeNotice = string.Empty;
 
+    /// <summary>معرّف الصنف المختار من منتقي الأصناف — <c>null</c> = «كل الأصناف» (الافتراضي).</summary>
+    private int? _selectedProductId;
+
+    /// <summary>اسم الصنف المختار — للعرض في التسمية المقروءة فقط.</summary>
+    private string _selectedProductName = string.Empty;
+
     public frmListInventoryBatches(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -92,6 +99,7 @@ public partial class frmListInventoryBatches : Form
         // RULE-N43 / RULE-N47 — مظهر التعطيل واختصارات الشاشة.
         KeyboardHelper.WireButtonDisabledVisual(btnRefresh, btnClose, btnClearFilters);
         KeyboardHelper.WireGlobalShortcuts(this,
+            (Keys.F4, () => btnPickProduct.PerformClick()),
             (Keys.F5, () => btnRefresh.PerformClick()),
             (Keys.Escape, () => _ClearAllFilters()));
 
@@ -147,6 +155,8 @@ public partial class frmListInventoryBatches : Form
         toolTip1.SetToolTip(dtpFrom, "بداية نطاق تاريخ الانتهاء");
         toolTip1.SetToolTip(dtpTo, "نهاية نطاق تاريخ الانتهاء");
         toolTip1.SetToolTip(cbExpiryPresence, "تصفية الدفعات: لها تاريخ انتهاء / بلا تاريخ انتهاء");
+        toolTip1.SetToolTip(btnPickProduct, "اختيار صنف من قائمة الأصناف بالبحث (F4)");
+        _UpdateProductDisplay();
 
         GreenThemeHelper.ApplyHeader(lblMode);
         GreenThemeHelper.ApplyGrid(dgvBatches);
@@ -228,7 +238,6 @@ public partial class frmListInventoryBatches : Form
         try
         {
             _SetupGridColumns();
-            await _LoadProductsAsync();
         }
         finally
         {
@@ -236,33 +245,6 @@ public partial class frmListInventoryBatches : Form
         }
 
         await _RefreshListAsync();
-    }
-
-    private async Task _LoadProductsAsync()
-    {
-        try
-        {
-            var api = _serviceProvider.GetRequiredService<IProductDesktopService>();
-            var result = await api.GetAllAsync();
-
-            if (!result.IsSuccess || result.Value is not { Count: > 0 })
-                return;
-
-            var items = new List<KeyValuePair<int, string>>
-            {
-                new(0, "--- الجميع ---")
-            };
-            items.AddRange(result.Value.Select(p => new KeyValuePair<int, string>(p.Id, p.Name)));
-
-            cmbProduct.DisplayMember = "Value";
-            cmbProduct.ValueMember = "Key";
-            cmbProduct.DataSource = items;
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.Error(ex, "فشل تحميل قائمة الأصناف في شاشة دفعات المخزون");
-            clsDialogs.Error("تعذر تحميل قائمة الأصناف. يرجى إعادة المحاولة.");
-        }
     }
 
     private async Task _RefreshListAsync()
@@ -282,7 +264,7 @@ public partial class frmListInventoryBatches : Form
             var api = _serviceProvider.GetRequiredService<IInventoryBatchDesktopService>();
             var allBatches = new List<InventoryBatchDto>();
 
-            int? filterProductId = cmbProduct.SelectedValue is int pid && pid > 0 ? pid : null;
+            int? filterProductId = _selectedProductId is > 0 ? _selectedProductId : null;
 
             if (filterProductId.HasValue)
             {
@@ -577,6 +559,9 @@ public partial class frmListInventoryBatches : Form
             dtpFrom.Value = _defaultRangeFrom;
             dtpTo.Value = _defaultRangeTo;
             _dateRangeActive = false;
+            _selectedProductId = null;
+            _selectedProductName = string.Empty;
+            _UpdateProductDisplay();
         }
         finally
         {
@@ -584,11 +569,20 @@ public partial class frmListInventoryBatches : Form
         }
     }
 
-    /// <summary>يمسح كل أدوات التصفية ثم يُعيد تطبيق الوضع الافتراضي على الشبكة — بلا أي إعادة تحميل (RULE-N148).</summary>
+    /// <summary>
+    /// يمسح كل أدوات التصفية ثم يُعيد تطبيق الوضع الافتراضي على الشبكة — بلا أي إعادة تحميل (RULE-N148).
+    /// إن كان هناك صنف مختار فالعودة إلى «كل الأصناف» تغيّر نطاق البيانات فيلزم إعادة التحميل.
+    /// </summary>
     private void _ClearAllFilters()
     {
+        bool hadProduct = _selectedProductId.HasValue;
+
         _ClearFilterInputs();
-        _ApplyFilter();
+
+        if (hadProduct)
+            _ = _RefreshListAsync();
+        else
+            _ApplyFilter();
     }
 
     /// <summary>RULE-N43 / RULE-N148: زر «مسح التصفية» مفعّل فقط عند وجود تصفية تخالف الافتراضي.</summary>
@@ -601,7 +595,8 @@ public partial class frmListInventoryBatches : Form
             || cbExpiryPresence.SelectedIndex > 0
             || chkOnlyExpiringSoon.Checked
             || chkOnlyExpired.Checked
-            || _dateRangeActive;
+            || _dateRangeActive
+            || _selectedProductId.HasValue;
     }
 
     private void _SetRangeToThisMonth()
@@ -781,12 +776,51 @@ public partial class frmListInventoryBatches : Form
 
     private void btnClose_Click(object sender, EventArgs e) => Close();
 
-    private void cmbProduct_SelectedIndexChanged(object sender, EventArgs e)
+    /// <summary>
+    /// «اختيار صنف» (F4) — يفتح منتقي الأصناف القائم <see cref="frmProductSelection"/> بالبحث.
+    /// الإلغاء يترك الاختيار الحالي كما هو. الاختيار يعيد تحميل دفعات الصنف المحدد فقط.
+    /// </summary>
+    private async void btnPickProduct_Click(object sender, EventArgs e)
     {
-        if (_isInitializing)
-            return;
+        try
+        {
+            Cursor = Cursors.WaitCursor;
 
-        _ = _RefreshListAsync();
+            using var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
+            // تصفية فقط: لا منتقي مخزن على الشاشة ولا تأكيد رصيد صفري.
+            dialog.ShowWarehouseWarning = false;
+            dialog.ConfirmZeroStock = false;
+
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is not ProductDto product)
+                return;
+
+            _selectedProductId = product.Id;
+            _selectedProductName = product.Name ?? string.Empty;
+            _UpdateProductDisplay();
+
+            await _RefreshListAsync();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل فتح قائمة الأصناف في شاشة دفعات المخزون");
+            clsDialogs.Error("تعذر فتح قائمة الأصناف. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>يعرض الصنف المختار في التسمية المقروءة — «كل الأصناف» عند عدم الاختيار.</summary>
+    private void _UpdateProductDisplay()
+    {
+        bool hasProduct = _selectedProductId is > 0 && !string.IsNullOrWhiteSpace(_selectedProductName);
+
+        lblSelectedProduct.Text = hasProduct ? _selectedProductName : "كل الأصناف";
+        toolTip1.SetToolTip(
+            lblSelectedProduct,
+            hasProduct ? _selectedProductName : "الصنف المختار للتصفية — «كل الأصناف» افتراضياً");
     }
 
     // ── قائمة السياق والنقر المزدوج (RULE-N23) ────────────────────────────────────
