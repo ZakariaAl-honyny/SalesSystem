@@ -8,7 +8,7 @@
 | `الحجم / النوع` | `L` · تعديل شامل لواجهة Desktop (`*.Designer.cs` + `*.cs`) — بلا باك-إند ولا هيكل |
 | `المرحلة` | `—` (UI فقط — لا Stage A/B) |
 | `المالك` | `orchestrator` (EMP-001) · الكاتب: EMP-008 (منسق المهام) |
-| `الحالة` | **`awaiting-owner`** — **53/62 مطابق/منجز** (19 مطابق أصلاً + 34 موجة UI W1–W4) · **9 عقود** ⛔ بانتظار قرار/موافقة المالك (`RULE-N177`) · مرفوع على `origin/master` حتى **`299ca95`** (جولة 5) · البناء **0 Error(s) / 91 Warning(s)** |
+| `الحالة` | **`awaiting-owner`** — **53/62 مطابق/منجز** (19 مطابق أصلاً + 34 موجة UI W1–W4) · **9 عقود** ⛔ بانتظار قرار/موافقة المالك (`RULE-N177`) · مرفوع على `origin/master` حتى **`820b55e`** (جولة 6) · البناء **0 Error(s) / 91 Warning(s)** · **المراجعة المستقلة أُغلقت (جولة 6): 0 Blocker · 0 Major مفتوح** (2 Major + 3 Minor أُغلقت في `820b55e`) · 4 ملاحظات مؤجَّلة للمالك |
 
 ## الأعداد
 
@@ -19,6 +19,8 @@
 > **قيد الجرد (P0 — مكتمل 2026-12-23):** الأعداد أعلاه **مقيسة** من فحص قراءة الكود (61 شاشة · 67 شبكة `DataGridView`) وتُقرأ بمطابقة `RULE-N201`: `المُكتشَف (67) = داخل (62) + معفى (5)` · `داخل (62) = مُنجَز (53) + متبقٍ (9)` — التفصيل الكامل في §10. (كانت الأعداد المؤقتة 0 قبل P0.)
 >
 > **الأعداد المحدَّثة (جولة 5 — 2026-12-23):** `المُكتشَف (67) = داخل (62) + معفى (5)` · `داخل (62) = مُنجَز (53: 19 أصلي + 34 UI بموجات W1–W4) + متبقٍ (9 عقود DTO/استعلام)` · `بقايا = 0`. المتبقي الـ9 تتطلب **قرار/موافقة مالك مستقلة** (`RULE-N177`) — تفصيلها في §10.3، والموجات المنفَّذة في §10.6.
+>
+> **جولة 6 — 2026-12-23:** **الأعداد كما هي بلا تغيير** — `67 = 62 + 5` · `62 = 53 + 9` · `بقايا = 0`. ما جرى في الجولة 6 إغلاقُ ملاحظات المراجعة المستقلة في الكومِت `820b55e` (تفصيلها §7 و§9).
 
 ## 1. النطاق — داخل (قائمة مغلقة)
 
@@ -54,6 +56,8 @@
 | W5 | فريق التنفيذ — موجة **W3** | `frmAddUpdatePurchaseInvoice` («رقم السطر» = `LineId` + «رقم الصنف» = `ProductId`) + **12 تقريراً** (مبيعات/مشتريات/مخزون) تُظهر أعمدة مفاتيح قاعدة البيانات | ✅ | كومِت `59c8f86` · بناء **0 Error(s) / 91 Warning(s)** (§6) | 2026-12-23 | 2026-12-23 |
 | W6 | فريق التنفيذ — موجة **W4** | بيت واحد `Helpers/ReportUiStandardizer.ShowKeyColumn` (`RULE-N169`…`RULE-N172`) + توحيد **16 تقريراً** على استدعائه + آخر 4 تقارير (`frmInventoryReport` · `frmExpiredProductsReport` · `frmCustomerBalanceReport` · `frmSupplierBalanceReport`) | ✅ | كومِت `299ca95` · بناء **0 Error(s) / 91 Warning(s)** · `ShowKeyColumn` مستدعاة في **16 تقريراً** (§6) | 2026-12-23 | 2026-12-23 |
 | W7 | <بعد قرار المالك> | 9 عقود DTO/استعلام (§10.3) | ⛔ | بانتظار قرار/موافقة مالك مستقلة (`RULE-N177`) — لا تُلمس قبلها | | |
+| W8 | `code-reviewer` (EMP-006) — مراجعة مستقلة | الشريحة حتى `299ca95` | ✅ | «مقبول مع ملاحظات» — **0 Blocker · 2 Major · 5 Minor** · `ShowKeyColumn` مستدعاة **18 مرة في 16 تقريراً** · Security Pass غير مُشغَّل (§7) | 2026-12-23 | 2026-12-23 |
+| W9 | فريق التنفيذ — إغلاق ملاحظات المراجعة | مسارا المرتجع الجديد من فاتورة مختارة (بيع/شراء) · عنوان محرر فاتورة البيع · `ShowKeyColumn` · مخفيات `frmInventoryReport` | ✅ | كومِت `820b55e` · بناء **0 Error(s) / 91 Warning(s)** · أُغلق 2 Major + 3 Minor · 4 ملاحظات مؤجَّلة للمالك (§7) | 2026-12-23 | 2026-12-23 |
 
 > الحالات: ⬜ لم يبدأ · 🔄 يعمل · ✅ أُنجز ودليله مسجَّل · ⛔ متوقف (العائق في §8)
 
@@ -70,6 +74,7 @@
 | 7 | **الكومِتات المرفوعة لـ`TASK-079`** (جولة 4 — 2026-12-23، نطاق `16fc171..6e0c78f`) | داخل | ✅ | `afd5c4c` (توثيق القاعدة `RULE-N254` — 14 ملفاً وفق بيان الرفع) · `bf67841` (`frmListSales.Designer.cs` + `frmListSales.cs` + `frmOpeningStock.cs`) · `6e0c78f` (`frmAddUpdateInventoryAdjustment.Designer.cs` — مهمة سابقة أُنجزت ووافق المالك على رفعها) | `origin/master` = `6e0c78f` · المحلي = `origin/master` |
 | 8 | **موجات الـUI الأربع (W1–W4)** — 34 شبكة UI المغلقة في §10.2 | داخل | ✅ | W1 `b5dc7d8` (14 ملفاً) · W2 `8fe50f1` · W3 `59c8f86` · W4 `299ca95` — كل موجة ببناء **0 Error(s) / 91 Warning(s)** · التحقق: `grep "RowIndex + 1\|colRowNum\|colLineNo\|LayerNo\|LineNo\|RowNum"` في `Screens/**/*.cs` = **0 مخالفة** (المتبقي: `row.RowNumber()` في شاشتي الاستيراد المعفيتين + تعليق واحد في `frmAddUpdateSalesInvoice.Designer.cs`) · `ShowKeyColumn` مستدعاة في **16 تقريراً** (§6 · §10.6) | `origin/master` حتى `299ca95` |
 | 9 | **العقود الـ9** (§10.3) — شبكات تحتاج عقد/DTO | داخل — لكن **خارج UI** (عقد/DTO) | ⛔ | متبقٍ **9** — تتطلب قرار/موافقة مالك مستقلة قبل أي مساس بالباك-إند (`RULE-N177`) | — |
+| 10 | **كومِت إغلاق ملاحظات المراجعة (جولة 6)** | داخل | ✅ | `820b55e` — إزالة `LineId = item.Id` في مسارَي المرتجع الجديد · عنوان محرر فاتورة البيع بلا `rowIndex + 1` · `Serilog.Log.Warning` في `ShowKeyColumn` · إزالة `"WarehouseId"` الميت — بناء **0 Error(s) / 91 Warning(s)** | `820b55e` |
 
 ## 5. العقود وأثر قاعدة البيانات
 
@@ -89,12 +94,14 @@
 | موجات الـUI الأربع (جولة 5 — 2026-12-23) | **4 كومِتات** — `b5dc7d8` · `8fe50f1` · `59c8f86` · `299ca95` | — (بيان الرفع؛ لم يُشغَّل أمر من EMP-008) | كل موجة ببناء **0 Error(s) / 91 Warning(s)** — `origin/master` = `299ca95` (§10.6) |
 | التحقق من إزالة الترقيم الوهمي (جولة 5) | **0 مخالفة** | `grep "RowIndex + 1\|colRowNum\|colLineNo\|LayerNo\|LineNo\|RowNum"` في `Screens/**/*.cs` | المتبقي: `row.RowNumber()` في شاشتي استيراد Excel المعفيتين + تعليق واحد في `frmAddUpdateSalesInvoice.Designer.cs` |
 | بيت واحد لعرض مفاتيح التقارير (جولة 5) | `ShowKeyColumn` مستدعاة في **16 تقريراً** | `Helpers/ReportUiStandardizer.ShowKeyColumn` — `RULE-N169`…`RULE-N172` | — |
+| المراجعة المستقلة (جولة 6 — 2026-12-23) | **مقبول مع ملاحظات — 0 Blocker · 2 Major · 5 Minor** | تقرير `code-reviewer` على الشريحة حتى `299ca95` (لم يُشغَّل أي أمر من EMP-008) | `ShowKeyColumn` مستدعاة **18 مرة في 16 تقريراً** · أسماء المفاتيح كلها موجودة بالـDTO · Security Pass غير مُشغَّل (لا مساس بالأمن) |
+| بناء ما بعد إغلاق الملاحظات (جولة 6) | **0 Error(s) / 91 Warning(s)** | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` (من مجلد `SalesSystem` تحت المسار الرسمي) | `0 Error(s) / 91 Warning(s)` بعد الكومِت `820b55e` |
 
 ## 7. المراجعة
 
 | المراجع | الحكم | ملاحظات مغلقة | ملاحظات مؤجلة |
 |---|---|---|---|
-| `code-reviewer` | ⬜ | — | — |
+| `code-reviewer` (EMP-006) — الشريحة حتى `299ca95` (جولة 6 — 2026-12-23) | ✅ **مقبول مع ملاحظات — 0 Blocker · 2 Major · 5 Minor** (نصّها الكامل في تقرير المراجعة) · `ShowKeyColumn` مستدعاة **18 مرة في 16 تقريراً** وأسماء المفاتيح كلها موجودة بالـDTO · **Security Pass غير مُشغَّل** (لا مساس بالأمن) | **2 Major** في `820b55e`: إزالة إسناد `LineId = item.Id` في مسارَي «مرتجع جديد من فاتورة مختارة» (بيع/شراء) مع إبقاء `_sourceLines`/`_sourcePurchaseLines` — لم يكن يظهر معرّف بند الفاتورة الأصلية في «رقم السطر» · **3 Minor** في `820b55e`: استبدال `rowIndex + 1` في عنوان محرر فاتورة البيع بـ`LineId` عند وجوده أو بلا رقم · `Serilog.Log.Warning` في `ShowKeyColumn` عند غياب العمود (بدل الخروج الصامت) · إزالة `"WarehouseId"` الميت من مخفيات `frmInventoryReport` | **4 ملاحظات مؤجَّلة/للمالك:** (1) ترتيب عمودَي «رقم السطر/رقم الصنف» في `frmAddUpdateSalesInvoice.Designer.cs` — أُبقي الترتيب القائم حفاظاً على عمود الحذف والباركود ويحتاج قرار مالك · (2) تكرار عمودَي «الرقم» و«رقم الفاتورة» في `frmSalesReport`/`frmPurchasesReport` — قرار مالك · (3) `DispatchPriority` في FIFO بقي حقل عمل (أولوية صرف لا معرّف) · (4) أرقام ترتيبية في رسائل تحقق شاشتَي الفاتورة (ليست معرّف عرض — شريحة مستقلة إن رغب المالك) |
 
 ## 8. الموافقات والعوائق
 
@@ -110,6 +117,8 @@
 | A6 | رفع منفَّذ بموافقة المالك (ملخص — النص الحرفي للموافقة لم يُنقل في هذا السجل) | 4 كومِتات لموجات الـUI الأربع على `origin/master`: `b5dc7d8` · `8fe50f1` · `59c8f86` · `299ca95` (`RULE-N232`/`RULE-N233`/`RULE-N244`) | 2026-12-23 |
 | B3 | ملاحظة شجرية (`RULE-N252`) | **7 ملفات** مصمّمات/resx في الشجرة ليست من تعديلات هذه المهمة (`frmPOS.Designer.cs` · `frmAddUpdatePurchaseInvoice.Designer.cs` · `frmAddUpdatePurchaseInvoice.resx` · `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` · `frmImportProductsExcel.Designer.cs`) — **لم تُلمس في كومِتات `TASK-079`** | 2026-12-23 |
 | B4 | متبقٍّ بانتظار المالك | **9 شبكات** تحتاج عقد/DTO (§10.3) — لا تُلمس قبل قرار/موافقة مالك مستقلة (`RULE-N177`) | 2026-12-23 |
+| A7 | رفع منفَّذ بموافقة المالك (ملخص — النص الحرفي للموافقة لم يُنقل في هذا السجل) | كومِت إغلاق ملاحظات المراجعة **`820b55e`** على `origin/master` (`RULE-N232`/`RULE-N233`/`RULE-N244`) | 2026-12-23 |
+| B5 | ملاحظات مؤجَّلة للمالك (من المراجعة المستقلة — جولة 6) | 4 ملاحظات: ترتيب عمودَي «رقم السطر/رقم الصنف» في `frmAddUpdateSalesInvoice.Designer.cs` · تكرار «الرقم»/«رقم الفاتورة» في `frmSalesReport`/`frmPurchasesReport` · `DispatchPriority` في FIFO (أولوية صرف لا معرّف) · أرقام ترتيبية في رسائل تحقق شاشتَي الفاتورة (ليست معرّف عرض) | 2026-12-23 |
 
 ## 9. السجل (append-only)
 
@@ -160,6 +169,19 @@
 - **ملاحظة شجرية (`RULE-N252`):** **7 ملفات** مصمّمات/resx في الشجرة ليست من تعديلات هذه المهمة (`frmPOS.Designer.cs` · `frmAddUpdatePurchaseInvoice.Designer.cs` · `frmAddUpdatePurchaseInvoice.resx` · `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` · `frmImportProductsExcel.Designer.cs`) — لم تُلمس في كومِتات `TASK-079` (§8 B3).
 - **الحالة:** **`awaiting-owner`** — 53/62 مطابق/منجز · 9 عقود بانتظار موافقة مالك (`RULE-N177`) · مرفوع على `origin/master` حتى `299ca95` · البناء **0 Errors / 91 Warning(s)**.
 - **الملفات:** `docs/TASKS/TASK-079-grid-id-manifest.md` (الأعداد + §2/§3/§4/§5/§6/§8 + §10.6 الجديد + هذا السجل) · `docs/TASKS/TASK-079-grid-database-id-display.md` · `docs/TASKS/INDEX.md`.
+- **لا اختبارات آلية:** لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31).
+
+### جولة 6 — 2026-12-23
+
+- **ما جرى:** **المراجعة المستقلة (`code-reviewer`) على الشريحة حتى `299ca95` أُغلقت** — الحكم **«مقبول مع ملاحظات» — 0 Blocker · 2 Major · 5 Minor** (نصّها الكامل في تقرير المراجعة) · `ShowKeyColumn` مستدعاة **18 مرة في 16 تقريراً** وأسماء المفاتيح كلها موجودة بالـDTO · **Security Pass غير مُشغَّل** (لا مساس بالأمن) (§7).
+- **الملاحظات المغلقة — في الكومِت `820b55e` (مرفوع على `origin/master`):**
+  1. **Major (2):** إزالة إسناد `LineId = item.Id` في مسارَي «مرتجع جديد من فاتورة مختارة» (شاشتا البيع والشراء) — كان يُظهر معرّف بند الفاتورة الأصلية في «رقم السطر» — مع إبقاء `_sourceLines`/`_sourcePurchaseLines`.
+  2. **Minor:** `rowIndex + 1` في عنوان محرر فاتورة البيع ⇒ `LineId` عند وجوده أو بلا رقم · `Serilog.Log.Warning` في `ShowKeyColumn` عند غياب العمود · إزالة `"WarehouseId"` الميت من مخفيات `frmInventoryReport`.
+- **الملاحظات المؤجَّلة/للمالك (4):** (1) ترتيب عمودَي «رقم السطر/رقم الصنف» في `frmAddUpdateSalesInvoice.Designer.cs` — أُبقي الترتيب القائم حفاظاً على عمود الحذف والباركود ويحتاج قرار مالك · (2) تكرار عمودَي «الرقم» و«رقم الفاتورة» في `frmSalesReport`/`frmPurchasesReport` — قرار مالك · (3) `DispatchPriority` في FIFO بقي حقل عمل (أولوية صرف لا معرّف) · (4) أرقام ترتيبية في رسائل تحقق شاشتَي الفاتورة (ليست معرّف عرض — شريحة مستقلة إن رغب المالك).
+- **البناء:** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` من مجلد `SalesSystem` تحت المسار الرسمي ⇒ **0 Error(s) / 91 Warning(s)**.
+- **الأعداد كما هي (لا تغيير):** `المُكتشَف 67 = داخل 62 + معفى 5` · `داخل 62 = 53 مطابق/منجز + 9 عقود ⛔` · بقايا **0**.
+- **الملفات:** `docs/TASKS/TASK-079-grid-id-manifest.md` (الرأس + §3/§4/§6/§7/§8 + هذا السجل) · `docs/TASKS/TASK-079-grid-database-id-display.md` · `docs/TASKS/INDEX.md` — **ولا ملف خارج `docs/TASKS/**`**.
+- **الحالة:** **`awaiting-owner`** — **المراجعة أُغلقت (`0B/0M` مفتوح)** · الكومِت `820b55e` · **53/62** · 9 عقود بانتظار موافقة المالك (`RULE-N177`) · البناء **0 Error(s) / 91 Warning(s)**.
 - **لا اختبارات آلية:** لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31).
 
 ---
