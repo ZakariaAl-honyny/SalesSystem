@@ -112,3 +112,14 @@ dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local
 - **P0 الجرد مكتمل (مقيس):** 61 شاشة · 67 شبكة — `67 = 19 مطابق + 34 تغيير UI + 9 عقد + 5 معفى` · منجز 2 (P1/P2) · متبقٍ 41 (32 UI + 9 عقد) · بقايا 0 — التفصيل الكامل (جداول المطابق/التغيير/العقد/المعفى + الموجات المقترحة W1/W2) في `docs/TASKS/TASK-079-grid-id-manifest.md` §10، والأعداد في §الأعداد.
 - **الحالة:** تبقى `in-progress` (P1/P2 مبنيان بانتظار اختبار المالك · P3 لم يبدأ) — **لم يُنفَّذ commit/push** (`RULE-N232`) · لم يتغيّر كود (البناء السابق 0 Errors / 91 Warning(s)).
 - **لا اختبارات آلية:** لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31).
+
+### جولة 4 — 2026-12-23
+
+- **الرفع إلى `origin/master` (نطاق `16fc171..6e0c78f` — 3 كومِتات مستقلة `RULE-N233`):**
+  1. `afd5c4c` — `docs: adopt database ID display law for DataGridViews (RULE-N254 · TASK-079)` — *14 ملفاً* (وفق بيان الرفع): `AGENTS.md` (§2.51 + `RULE-N254` + §2.21 بند 33 + §4 FORBIDDEN) · ملفات الوكلاء الأربعة (`ui-agent` · `implement-agent` · `code-reviewer` · `orchestrator`) · `docs/prompts/ROLE-PROMPTS.md` · `docs/team/DIRECTION-PROTOCOL.md` · `docs/team/UI-UX-TEST-MATRIX.md` · `docs/GOVERNANCE/PROJECT-STANDARDS.md` (P-20) · `docs/CHANGELOG.md` · سجلا `TASK-079` · صف `TASK-079` في `docs/TASKS/INDEX.md`.
+     - **ملاحظة دقة (`RULE-N196`):** بيان الرفع ذكر **14** ملفاً والقائمة المسرودة أعلاه **13** بنداً — يُحسم بالأمر `git show --stat afd5c4c` عند أول مساس (لم يُشغَّل أي أمر من EMP-008).
+  2. `bf67841` — `fix(sales,inventory): show database ID columns in grid views (RULE-N254 · TASK-079)` — `frmListSales.Designer.cs` · `frmListSales.cs` · `frmOpeningStock.cs`.
+  3. `6e0c78f` — `style(inventory): unify adjustment line-entry row with sales entry layout` — `frmAddUpdateInventoryAdjustment.Designer.cs` (مهمة سابقة أُنجزت ووافق المالك على رفعها).
+- **الحالة:** `origin/master` = `6e0c78f` · المحلي = `origin/master` · البناء **0 Error(s) / 91 Warning(s)** · المهمة تبقى **`in-progress`** — P1/P2 (`frmListSales` · `frmOpeningStock`) مرفوعان وبانتظار اختبار المالك اليدوي (بوابة `RULE-N184`) · **P3 التعميم على بقية الشاشات لم يبدأ بعد** (32 شبكة UI + 9 عقود).
+- **ملاحظة متبقية (`RULE-N252`):** **3 ملفات قديمة** في الشجرة غير مرفوعة ولم تكن من عمل `TASK-079` — `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` — عُزلت عن الكومِتات وبانتظار قرار المالك. (أما `frmAddUpdateInventoryAdjustment.Designer.cs` فخرج من قائمة التعايش برفعه في `6e0c78f`.)
+- **لا اختبارات آلية:** لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31).

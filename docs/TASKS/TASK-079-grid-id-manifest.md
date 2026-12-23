@@ -8,7 +8,7 @@
 | `الحجم / النوع` | `L` · تعديل شامل لواجهة Desktop (`*.Designer.cs` + `*.cs`) — بلا باك-إند ولا هيكل |
 | `المرحلة` | `—` (UI فقط — لا Stage A/B) |
 | `المالك` | `orchestrator` (EMP-001) · الكاتب: EMP-008 (منسق المهام) |
-| `الحالة` | قيد التنفيذ — **P0 الجرد مكتمل (مقيس 2026-12-23: 61 شاشة · 67 شبكة — انظر §10)** · P1/P2 **مبنيان بانتظار اختبار المالك اليدوي** (بوابة `RULE-N184`) · P3 لم يبدأ (32 تغيير UI + 9 عقد) |
+| `الحالة` | قيد التنفيذ — **P0 الجرد مكتمل (مقيس 2026-12-23: 61 شاشة · 67 شبكة — انظر §10)** · P1/P2 **مرفوعان (`bf67841`) بانتظار اختبار المالك اليدوي** (بوابة `RULE-N184`) · P3 لم يبدأ (32 تغيير UI + 9 عقد) · ✅ الكومِتات مرفوعة: `afd5c4c` · `bf67841` · `6e0c78f` — `origin/master` = `6e0c78f` (جولة 4) |
 
 ## الأعداد
 
@@ -61,6 +61,7 @@
 | 4 | `frmImportProductsExcel` · `frmImportOpeningStockExcel` | معفى — رقم صف مصدر Excel | ⬛ | أمر المالك 2026-12-23 | — |
 | 5 | `frmListSales` (`frmListSales.Designer.cs` + `frmListSales.cs`) — **Pilot P1** | داخل | ✅ | أُضيف عمود «الرقم» = `inv.Id` أول اليمين · بناء 0 Error(s) / 91 Warning(s) · ⏳ اختبار المالك | — (لم يُنفَّذ commit — `RULE-N232`) |
 | 6 | `frmOpeningStock` (`frmOpeningStock.cs`) — **Pilot P2** | داخل | ✅ | أُزيل عمود «م» الوهمي (`RowNum`/`colRowNum`/`rowNumber`) واستُبدل بأول عمود «رقم الصنف» = `ProductId` · بناء 0 Error(s) / 91 Warning(s) · ⏳ اختبار المالك | — (لم يُنفَّذ commit — `RULE-N232`) |
+| 7 | **الكومِتات المرفوعة لـ`TASK-079`** (جولة 4 — 2026-12-23، نطاق `16fc171..6e0c78f`) | داخل | ✅ | `afd5c4c` (توثيق القاعدة `RULE-N254` — 14 ملفاً وفق بيان الرفع) · `bf67841` (`frmListSales.Designer.cs` + `frmListSales.cs` + `frmOpeningStock.cs`) · `6e0c78f` (`frmAddUpdateInventoryAdjustment.Designer.cs` — مهمة سابقة أُنجزت ووافق المالك على رفعها) | `origin/master` = `6e0c78f` · المحلي = `origin/master` |
 
 ## 5. العقود وأثر قاعدة البيانات
 
@@ -76,6 +77,7 @@
 | جرد شبكات `DataGridView` (P0) | **61 شاشة · 67 شبكة** — مطابقة 67 = 19 مطابق + 34 تغيير UI + 9 عقد + 5 معفى | فحص قراءة الكود (جرد P0 — 2026-12-23، §10) | مطابقة كاملة · المنجز 2 · المتبقي 41 (32 UI + 9 عقد) · بقايا 0 |
 | البناء (P1 + P2 + التوثيق) | **0 Error(s) / 91 Warning(s)** | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` (من مجلد `SalesSystem` تحت المسار الرسمي) | `0 Error(s) / 91 Warning(s)` |
 | التوثيق وملفات الوكلاء (RULE-N254) | **8 ملفات** | — (تسجيل قاعدة §2.51 في 2026-12-23) | `AGENTS.md` (§2.51 + `RULE-N254` + §2.21 بند 33 + §4 FORBIDDEN) · `.opencode/agents/ui-agent.md` · `.opencode/agents/implement-agent.md` · `.opencode/agents/code-reviewer.md` · `.opencode/agents/orchestrator.md` · `docs/prompts/ROLE-PROMPTS.md` · `docs/team/DIRECTION-PROTOCOL.md` · `docs/team/UI-UX-TEST-MATRIX.md` |
+| الرفع (جولة 4 — 2026-12-23) | **3 كومِتات** على `origin/master` (نطاق `16fc171..6e0c78f`) | — (بيان الرفع؛ لم يُشغَّل أمر من EMP-008) | `afd5c4c` (`docs: adopt database ID display law…`, 14 ملفاً) · `bf67841` (`fix(sales,inventory): show database ID columns in grid views`) · `6e0c78f` (`style(inventory): unify adjustment line-entry row…`) — `origin/master` = `6e0c78f` |
 
 ## 7. المراجعة
 
@@ -92,6 +94,8 @@
 | A3 | موافقة مالك | «رقم الصنف (ProductId) دائماً + رقم السطر (LineId) عند وجوده» | 2026-12-23 |
 | A4 | موافقة مالك — اعتماد التوثيق (`RULE-N254`) | «نقوم بتعديل التوثيق وتعديله في جميع ملفات النظام وملفات الـ AI من أجل أنهم يعتمدوها لأن هذا واقعي وشفت فيه أرقامه في السوق. هذا يستخدمون كذا يعني، يستخدم الـID تبع القواعد البيانات» — اعتماد قاعدة عرض ID قاعدة البيانات في التوثيق وملفات الوكلاء (`AGENTS.md` §2.51) | 2026-12-23 |
 | B1 | قيد تعايش | تعديلات غير مرفوعة في الشجرة لمهام أخرى تُعزل ولا تدخل في commits TASK-079 (`RULE-N252`) | 2026-12-23 |
+| A5 | رفع منفَّذ بموافقة المالك (ملخص — النص الحرفي للموافقة لم يُنقل في هذا السجل) | 3 كومِتات مرفوعة على `origin/master` في نطاق `16fc171..6e0c78f`: `afd5c4c` · `bf67841` · `6e0c78f` (`RULE-N232`/`RULE-N233`/`RULE-N244`) | 2026-12-23 |
+| B2 | ملاحظة متبقية (`RULE-N252`) | **3 ملفات قديمة** في الشجرة غير مرفوعة ولم تكن من عمل `TASK-079` — `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` — عُزلت وبانتظار قرار المالك (و`frmAddUpdateInventoryAdjustment.Designer.cs` خرج منها برفعه في `6e0c78f`) | 2026-12-23 |
 
 ## 9. السجل (append-only)
 
@@ -120,6 +124,14 @@
 - **البناء:** لم يتغيّر كود — البناء السابق يبقى **0 Error(s) / 91 Warning(s)** · **لم يُنفَّذ commit/push** (`RULE-N232`).
 - **الحالة:** P0 ✅ مكتمل · P1/P2 ✅ مبنيان بانتظار اختبار المالك · P3 ⬜ لم يبدأ (الموجات المقترحة W1/W2 في §10 بند 5).
 - **على الجولة القادمة:** اختبار المالك اليدوي للـPilot ثم شهادته (`RULE-N184`) ثم بدء موجات P3 (≤ 4 وكلاء لكل موجة) — والعقد الـ9 تُعزل لموافقة مستقلة (`RULE-N177`).
+
+### جولة 4 — 2026-12-23
+
+- **الرفع إلى `origin/master` (نطاق `16fc171..6e0c78f` — 3 كومِتات مستقلة `RULE-N233`):** `afd5c4c` `docs: adopt database ID display law for DataGridViews (RULE-N254 · TASK-079)` — 14 ملفاً وفق بيان الرفع (`AGENTS.md` §2.51 + `RULE-N254` + §2.21 بند 33 + §4 FORBIDDEN · ملفات الوكلاء الأربعة · `docs/prompts/ROLE-PROMPTS.md` · `docs/team/DIRECTION-PROTOCOL.md` · `docs/team/UI-UX-TEST-MATRIX.md` · `docs/GOVERNANCE/PROJECT-STANDARDS.md` P-20 · `docs/CHANGELOG.md` · سجلا `TASK-079` · `docs/TASKS/INDEX.md`) · `bf67841` `fix(sales,inventory): show database ID columns in grid views (RULE-N254 · TASK-079)` (`frmListSales.Designer.cs` · `frmListSales.cs` · `frmOpeningStock.cs`) · `6e0c78f` `style(inventory): unify adjustment line-entry row with sales entry layout` (`frmAddUpdateInventoryAdjustment.Designer.cs` — مهمة سابقة أُنجزت ووافق المالك على رفعها).
+- **ملاحظة دقة (`RULE-N196`):** بيان الرفع ذكر **14** ملفاً والقائمة المسرودة **13** بنداً — يُحسم بـ`git show --stat afd5c4c` (لم يُشغَّل أي أمر من EMP-008).
+- **الحالة:** `origin/master` = `6e0c78f` · المحلي = `origin/master` · البناء **0 Error(s) / 91 Warning(s)** · المهمة تبقى **`in-progress`** — P1/P2 مرفوعان بانتظار اختبار المالك اليدوي · **P3 التعميم لم يبدأ** (32 شبكة UI + 9 عقود).
+- **تعايش الشجرة المتبقي (`RULE-N252`):** **3 ملفات قديمة** غير مرفوعة ولم تكن من عمل `TASK-079` — `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` — بانتظار قرار المالك (و`frmAddUpdateInventoryAdjustment.Designer.cs` خرج منها برفعه في `6e0c78f`).
+- **على الجولة القادمة:** اختبار المالك اليدوي للـPilot ثم قراره ببدء موجات P3.
 
 ---
 
