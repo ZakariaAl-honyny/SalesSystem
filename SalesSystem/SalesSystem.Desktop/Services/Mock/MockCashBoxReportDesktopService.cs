@@ -11,12 +11,12 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// (<see cref="MockFinancialReportDesktopService"/>) وملخص الصناديق (هنا) معاً — مصدر واحد لا نسختان (RULE-N169/N172).
 /// <para>
 /// داخل الصندوق: فواتير بيع مرحّلة بها <c>PaidAmount &gt; 0</c> و<c>CashBoxId != null</c> (تشمل المختلط) ·
-/// سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (الفاتورة الأصلية <b>مرحّلة</b> وغير آجلة ولها صندوق).
+/// سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (الفاتورة الأصلية <b>مرحّلة ونقدية فقط</b> — غير آجلة ولا مختلطة — ولها صندوق).
 /// </para>
 /// <para>
 /// خارج الصندوق: سندات صرف الموردين المرحّلة المرتبطة بصندوق · فواتير شراء مرحّلة بها <c>PaidAmount &gt; 0</c> و<c>CashBoxId != null</c> ·
 /// المصروفات المرحّلة ·
-/// مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية <b>مرحّلة</b> وغير آجلة ولها صندوق) = <c>max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)</c>.
+/// مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية <b>مرحّلة ونقدية فقط</b> — غير آجلة ولا مختلطة — ولها صندوق) = <c>max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)</c>.
 /// </para>
 /// <para>
 /// R-1 (TASK-066): <c>SupplierPaymentDto</c> يحمل الآن <c>Status</c> و<c>CashBoxId</c> — فصارت دفعات الموردين
@@ -31,6 +31,9 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
 
     /// <summary>طريقة دفع آجلة (PaymentType.Credit = 2) — الفاتورة الآجلة لا تُحرّك نقداً.</summary>
     private const byte CreditPaymentType = 2;
+
+    /// <summary>طريقة دفع مختلطة (PaymentType.Mixed = 3) — قرار المالك (TASK-070): رد النقد التلقائي عند المرتجع للفاتورة النقدية فقط؛ الآجل والمختلط يُسوَّيان على الحساب ولا يخرج نقد تلقائياً.</summary>
+    private const byte MixedPaymentType = 3;
 
     private const string SummaryError = "حدث خطأ أثناء إنشاء ملخص الصناديق النقدية";
 
@@ -188,7 +191,7 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
                 receipt.ReceiptDate.Date, ReceiptsGroup, Money(receipt.Amount), 0m));
         }
 
-        // ─── 3) داخل: استرداد مرتجع شراء نقدي (الفاتورة الأصلية غير آجلة ولها صندوق) ───
+        // ─── 3) داخل: استرداد مرتجع شراء نقدي فقط (الفاتورة الأصلية غير آجلة ولا مختلطة ولها صندوق — TASK-070) ───
         foreach (var purchaseReturn in MockReturnsData.PurchaseReturns
                      .Where(r => r.Status == Posted)
                      .Where(r => !toDate.HasValue || r.ReturnDate.ToDateTime(TimeOnly.MinValue).Date <= toDate.Value))
@@ -197,10 +200,10 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
                 ? MockPurchasesData.Purchases.FirstOrDefault(p => p.Id == purchaseInvoiceId)
                 : null;
 
-            // S-2 (Major #1): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة وغير آجلة وعلى صندوق مطابق
+            // S-2 (Major #1): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة ونقدية فقط (غير آجلة ولا مختلطة — TASK-070) وعلى صندوق مطابق
             if (original is null
                 || original.Status != Posted
-                || original.PaymentType == CreditPaymentType
+                || original.PaymentType is CreditPaymentType or MixedPaymentType
                 || original.CashBoxId is null)
                 continue;
             if (cashBoxId.HasValue && original.CashBoxId != cashBoxId.Value)
@@ -240,7 +243,7 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
             movements.Add(new CashMovement(expense.ExpenseDate.Date, ExpensesGroup, 0m, Money(expense.Amount)));
         }
 
-        // ─── 7) خارج: مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية غير آجلة ولها صندوق) ───
+        // ─── 7) خارج: مردودات مرتجعات البيع المرحّلة (الفاتورة الأصلية نقدية فقط ولها صندوق — TASK-070) ───
         foreach (var salesReturn in MockReturnsData.SalesReturns
                      .Where(r => r.Status == Posted)
                      .Where(r => !toDate.HasValue || r.ReturnDate.Date <= toDate.Value))
@@ -249,10 +252,10 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
                 ? MockData.Invoices.FirstOrDefault(i => i.Id == salesInvoiceId)
                 : null;
 
-            // S-2 (Major #1): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة وغير آجلة وعلى صندوق مطابق
+            // S-2 (Major #1): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة ونقدية فقط (غير آجلة ولا مختلطة — TASK-070) وعلى صندوق مطابق
             if (original is null
                 || original.Status != Posted
-                || original.PaymentType == CreditPaymentType
+                || original.PaymentType is CreditPaymentType or MixedPaymentType
                 || original.CashBoxId is null)
                 continue;
             if (cashBoxId.HasValue && original.CashBoxId != cashBoxId.Value)

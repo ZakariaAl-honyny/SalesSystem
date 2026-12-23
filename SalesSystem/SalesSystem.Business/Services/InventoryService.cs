@@ -307,7 +307,6 @@ public class InventoryService : IInventoryService
                 null,
                 l.Quantity,
                 l.UnitCost,
-                l.BatchNo,
                 l.ExpiryDate,
                 l.WarehouseId
             )).ToList()

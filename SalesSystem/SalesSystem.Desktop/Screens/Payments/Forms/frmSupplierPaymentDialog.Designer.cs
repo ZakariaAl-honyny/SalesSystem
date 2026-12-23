@@ -27,6 +27,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             numAmount = new NumericUpDown();
             lblCashBox = new Label();
             cmbCashBox = new ComboBox();
+            pnlCashBoxDefault = new Panel();
+            chkDefaultCashBox = new CheckBox();
             lblDate = new Label();
             dtpDate = new DateTimePicker();
             lblNotes = new Label();
@@ -43,6 +45,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             errorProvider = new ErrorProvider(components);
             gbPaymentInfo.SuspendLayout();
             tlpInfo.SuspendLayout();
+            pnlCashBoxDefault.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)numAmount).BeginInit();
             pnlFooter.SuspendLayout();
             flpButtons.SuspendLayout();
@@ -84,7 +87,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             tlpInfo.Controls.Add(lblAmount, 0, 4);
             tlpInfo.Controls.Add(numAmount, 1, 4);
             tlpInfo.Controls.Add(lblCashBox, 0, 5);
-            tlpInfo.Controls.Add(cmbCashBox, 1, 5);
+            tlpInfo.Controls.Add(pnlCashBoxDefault, 1, 5);
             tlpInfo.Controls.Add(lblDate, 0, 6);
             tlpInfo.Controls.Add(dtpDate, 1, 6);
             tlpInfo.Controls.Add(lblNotes, 0, 7);
@@ -254,17 +257,44 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             // cmbCashBox
             // 
+            cmbCashBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             cmbCashBox.BackColor = System.Drawing.Color.White;
-            cmbCashBox.Dock = DockStyle.Fill;
             cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbCashBox.FlatStyle = FlatStyle.Flat;
             cmbCashBox.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             cmbCashBox.FormattingEnabled = true;
-            cmbCashBox.Location = new Point(174, 238);
-            cmbCashBox.Margin = new Padding(4, 8, 4, 6);
+            cmbCashBox.Location = new Point(104, 0);
             cmbCashBox.Name = "cmbCashBox";
-            cmbCashBox.Size = new Size(438, 32);
+            cmbCashBox.Size = new Size(334, 32);
             cmbCashBox.TabIndex = 11;
+            // 
+            // chkDefaultCashBox
+            // 
+            chkDefaultCashBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            chkDefaultCashBox.AutoSize = true;
+            chkDefaultCashBox.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            chkDefaultCashBox.Cursor = Cursors.Hand;
+            chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            chkDefaultCashBox.Location = new Point(0, 5);
+            chkDefaultCashBox.Name = "chkDefaultCashBox";
+            chkDefaultCashBox.Size = new Size(100, 22);
+            chkDefaultCashBox.TabIndex = 16;
+            chkDefaultCashBox.Text = "افتراضي";
+            toolTip1.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultCashBox.UseVisualStyleBackColor = false;
+            // 
+            // pnlCashBoxDefault
+            // 
+            pnlCashBoxDefault.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            pnlCashBoxDefault.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlCashBoxDefault.Controls.Add(cmbCashBox);
+            pnlCashBoxDefault.Controls.Add(chkDefaultCashBox);
+            pnlCashBoxDefault.Location = new Point(174, 238);
+            pnlCashBoxDefault.Margin = new Padding(4, 8, 4, 6);
+            pnlCashBoxDefault.Name = "pnlCashBoxDefault";
+            pnlCashBoxDefault.Size = new Size(438, 32);
+            pnlCashBoxDefault.TabIndex = 11;
             // 
             // lblDate
             // 
@@ -463,6 +493,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             gbPaymentInfo.ResumeLayout(false);
             tlpInfo.ResumeLayout(false);
             tlpInfo.PerformLayout();
+            pnlCashBoxDefault.ResumeLayout(false);
+            pnlCashBoxDefault.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)numAmount).EndInit();
             pnlFooter.ResumeLayout(false);
             flpButtons.ResumeLayout(false);
@@ -478,6 +510,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
         private System.Windows.Forms.Label lblPaymentNo, lblSupplier, lblBalance, lblBalanceVal, lblInvoice, lblAmount, lblCashBox, lblDate, lblNotes;
         private System.Windows.Forms.TextBox txtPaymentNo, txtNotes;
         private System.Windows.Forms.ComboBox cmbSupplier, cmbInvoice, cmbCashBox;
+        private System.Windows.Forms.Panel pnlCashBoxDefault;
+        private System.Windows.Forms.CheckBox chkDefaultCashBox;
         private System.Windows.Forms.NumericUpDown numAmount;
         private System.Windows.Forms.DateTimePicker dtpDate;
         private System.Windows.Forms.Panel pnlFooter;

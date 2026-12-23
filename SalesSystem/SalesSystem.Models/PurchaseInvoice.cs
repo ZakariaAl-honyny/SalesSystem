@@ -1,6 +1,7 @@
 ﻿using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
+using SalesSystem.Common.Helpers;
 
 namespace SalesSystem.Models;
 
@@ -199,19 +200,6 @@ public class PurchaseInvoice : DocumentEntity
         UpdateTimestamp();
     }
 
-    /// <summary>
-    /// Updates payment-related details (cash box and supplier invoice number) for a draft invoice only.
-    /// </summary>
-    public void UpdatePaymentDetails(int? cashBoxId, string? supplierInvoiceNo)
-    {
-        if (Status != InvoiceStatus.Draft)
-            throw new DomainException("لا يمكن تعديل بيانات دفع فاتورة غير مسودة.");
-
-        CashBoxId = cashBoxId;
-        SupplierInvoiceNo = string.IsNullOrWhiteSpace(supplierInvoiceNo) ? null : supplierInvoiceNo.Trim();
-        UpdateTimestamp();
-    }
-
     public void Post()
     {
         if (Status != InvoiceStatus.Draft)
@@ -257,6 +245,48 @@ public class PurchaseInvoice : DocumentEntity
         DiscountAmount = DiscountType == DiscountType.Percentage ? 0 : discountAmount;
         OtherCharges = otherCharges;
         RecalculateTotals();
+        UpdateTimestamp();
+    }
+
+    /// <summary>
+    /// يتحقق من مطابقة المبلغ المدفوع لشروط نوع الدفع (نقدي = دفع كامل · آجل = صفر · مختلط = 0 &lt; paid &lt; total)
+    /// عبر البيت الواحد <see cref="PaymentTypeRules"/>.
+    /// </summary>
+    public void ValidatePaymentTerms()
+    {
+        var error = PaymentTypeRules.ValidatePaymentAmount(PaymentType, PaidAmount, NetTotal, isPurchase: true);
+        if (!string.IsNullOrWhiteSpace(error))
+            throw new DomainException(error);
+    }
+
+    /// <summary>
+    /// تحديث رأس الفاتورة (المسودة فقط): المورد · المستودع · التاريخ · نوع الدفع · الصندوق · رقم فاتورة المورد · الملاحظات · المرفق.
+    /// </summary>
+    public void UpdateDraftHeader(
+        int supplierId,
+        short warehouseId,
+        DateOnly invoiceDate,
+        PaymentType paymentType,
+        int? cashBoxId,
+        string? supplierInvoiceNo,
+        string? notes,
+        string? attachmentPath)
+    {
+        if (Status != InvoiceStatus.Draft)
+            throw new DomainException("يمكن تعديل الفواتير المسودة فقط.");
+        if (supplierId <= 0)
+            throw new DomainException("المورد مطلوب.");
+        if (warehouseId <= 0)
+            throw new DomainException("المستودع مطلوب.");
+
+        SupplierId = supplierId;
+        WarehouseId = warehouseId;
+        InvoiceDate = invoiceDate;
+        PaymentType = paymentType;
+        CashBoxId = cashBoxId;
+        SupplierInvoiceNo = string.IsNullOrWhiteSpace(supplierInvoiceNo) ? null : supplierInvoiceNo.Trim();
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        AttachmentPath = string.IsNullOrWhiteSpace(attachmentPath) ? null : attachmentPath.Trim();
         UpdateTimestamp();
     }
 

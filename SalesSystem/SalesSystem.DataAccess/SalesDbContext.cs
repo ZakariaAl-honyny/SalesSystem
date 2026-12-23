@@ -33,6 +33,7 @@ public class SalesDbContext : DbContext
     public DbSet<SupplierPaymentApplication> SupplierPaymentApplications => Set<SupplierPaymentApplication>();
     public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
     public DbSet<InventoryTransactionLine> InventoryTransactionLines => Set<InventoryTransactionLine>();
+    public DbSet<InventoryTransactionLineBatch> InventoryTransactionLineBatches => Set<InventoryTransactionLineBatch>();
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
     public DbSet<SystemLog> SystemLogs => Set<SystemLog>();
     public DbSet<ProductUnit> ProductUnits => Set<ProductUnit>();

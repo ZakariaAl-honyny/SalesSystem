@@ -14,7 +14,6 @@ public static class DocumentSequenceKeys
     public const string SupplierPayment = "SupplierPayment";
     public const string Expense = "Expense";
     public const string InventoryAdjustment = "InventoryAdjustment";
-    public const string InventoryBatch = "InventoryBatch";
     public const string InventoryTransaction = "InventoryTransaction";
 
     /// <summary>Every sequence key, used by the seeder/sync (D-08).</summary>
@@ -22,6 +21,6 @@ public static class DocumentSequenceKeys
     {
         SalesInvoice, PurchaseInvoice, SalesReturn, PurchaseReturn,
         CustomerReceipt, SupplierPayment, Expense, InventoryAdjustment,
-        InventoryBatch, InventoryTransaction
+        InventoryTransaction
     };
 }

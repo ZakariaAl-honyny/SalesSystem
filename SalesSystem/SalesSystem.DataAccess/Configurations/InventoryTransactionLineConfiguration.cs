@@ -9,7 +9,7 @@ namespace SalesSystem.DataAccess.Configurations;
 /// Maps to "InventoryTransactionLines" table.
 /// Schema: int PK, int InventoryTransactionId FK, int ProductUnitId FK,
 /// decimal(18,3) Quantity, decimal(18,2) UnitCost,
-/// nvarchar(50) BatchNo (nullable), date ExpiryDate (nullable), smallint WarehouseId (nullable).
+/// date ExpiryDate (nullable), smallint WarehouseId (nullable).
 /// Entity (no audit).
 /// </summary>
 public class InventoryTransactionLineConfiguration : IEntityTypeConfiguration<InventoryTransactionLine>
@@ -29,11 +29,6 @@ public class InventoryTransactionLineConfiguration : IEntityTypeConfiguration<In
             .HasPrecision(18, 2)
             .IsRequired()
             .HasComment("تكلفة الوحدة");
-
-        builder.Property(x => x.BatchNo)
-            .HasMaxLength(50)
-            .IsRequired(false)
-            .HasComment("رقم الدفعة");
 
         builder.Property(x => x.ExpiryDate)
             .HasColumnType("date")

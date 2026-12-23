@@ -76,6 +76,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             cmbCustomer = new ComboBox();
             lblWarehouse = new Label();
             cmbWarehouse = new ComboBox();
+            chkDefaultWarehouse = new CheckBox();
+            chkDefaultCashBox = new CheckBox();
             lblPaymentType = new Label();
             lblInvoiceNoLabel = new Label();
             lblDate = new Label();
@@ -591,6 +593,21 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             cmbCashBox.TabIndex = 18;
             tooltip.SetToolTip(cmbCashBox, "الصندوق الذي تُقبض فيه نقدية الفاتورة");
             // 
+            // chkDefaultCashBox
+            // 
+            chkDefaultCashBox.AutoSize = true;
+            chkDefaultCashBox.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            chkDefaultCashBox.Cursor = Cursors.Hand;
+            chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultCashBox.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            chkDefaultCashBox.Location = new Point(20, 36);
+            chkDefaultCashBox.Name = "chkDefaultCashBox";
+            chkDefaultCashBox.Size = new Size(100, 22);
+            chkDefaultCashBox.TabIndex = 20;
+            chkDefaultCashBox.Text = "افتراضي";
+            tooltip.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultCashBox.UseVisualStyleBackColor = false;
+            // 
             // cmbDiscountType
             // 
             cmbDiscountType.BackColor = Color.White;
@@ -686,8 +703,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbInvoiceInfo.Controls.Add(cmbCustomer);
             gbInvoiceInfo.Controls.Add(lblWarehouse);
             gbInvoiceInfo.Controls.Add(cmbWarehouse);
+            gbInvoiceInfo.Controls.Add(chkDefaultWarehouse);
             gbInvoiceInfo.Controls.Add(lblCashBox);
             gbInvoiceInfo.Controls.Add(cmbCashBox);
+            gbInvoiceInfo.Controls.Add(chkDefaultCashBox);
             gbInvoiceInfo.Controls.Add(lblPaymentType);
             gbInvoiceInfo.Controls.Add(lblInvoiceNoLabel);
             gbInvoiceInfo.Controls.Add(lblDate);
@@ -794,6 +813,21 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             cmbWarehouse.Name = "cmbWarehouse";
             cmbWarehouse.Size = new Size(195, 32);
             cmbWarehouse.TabIndex = 8;
+            // 
+            // chkDefaultWarehouse
+            // 
+            chkDefaultWarehouse.AutoSize = true;
+            chkDefaultWarehouse.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            chkDefaultWarehouse.Cursor = Cursors.Hand;
+            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultWarehouse.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            chkDefaultWarehouse.Location = new Point(730, 79);
+            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
+            chkDefaultWarehouse.Size = new Size(100, 22);
+            chkDefaultWarehouse.TabIndex = 19;
+            chkDefaultWarehouse.Text = "افتراضي";
+            tooltip.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultWarehouse.UseVisualStyleBackColor = false;
             // 
             // lblPaymentType
             // 
@@ -1511,8 +1545,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private System.Windows.Forms.ComboBox cmbCustomer;
         private System.Windows.Forms.Label lblWarehouse;
         private System.Windows.Forms.ComboBox cmbWarehouse;
+        private System.Windows.Forms.CheckBox chkDefaultWarehouse;
         private System.Windows.Forms.Label lblCashBox;
         private System.Windows.Forms.ComboBox cmbCashBox;
+        private System.Windows.Forms.CheckBox chkDefaultCashBox;
         private System.Windows.Forms.Label lblPaymentType;
 
         private System.Windows.Forms.TextBox txtNotes;

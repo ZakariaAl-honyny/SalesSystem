@@ -28,6 +28,7 @@ partial class frmCashBoxTransactions
         gbFilter = new GroupBox();
         lblCashBox = new Label();
         cmbCashBox = new ComboBox();
+        chkDefaultCashBox = new CheckBox();
         lblFilterBy = new Label();
         cbFilterBy = new ComboBox();
         txtFilterValue = new TextBox();
@@ -171,7 +172,7 @@ partial class frmCashBoxTransactions
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
-        pnlFilters.Size = new Size(1320, 112);
+        pnlFilters.Size = new Size(1320, 144);
         pnlFilters.TabIndex = 2;
         // 
         // gbFilter
@@ -179,6 +180,7 @@ partial class frmCashBoxTransactions
         gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbFilter.Controls.Add(lblCashBox);
         gbFilter.Controls.Add(cmbCashBox);
+        gbFilter.Controls.Add(chkDefaultCashBox);
         gbFilter.Controls.Add(lblFilterBy);
         gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtFilterValue);
@@ -201,7 +203,7 @@ partial class frmCashBoxTransactions
         gbFilter.Margin = new Padding(0);
         gbFilter.Name = "gbFilter";
         gbFilter.Padding = new Padding(10);
-        gbFilter.Size = new Size(1168, 104);
+        gbFilter.Size = new Size(1168, 136);
         gbFilter.TabIndex = 1;
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
@@ -232,6 +234,21 @@ partial class frmCashBoxTransactions
         cmbCashBox.Size = new Size(185, 32);
         cmbCashBox.TabIndex = 1;
         cmbCashBox.SelectedIndexChanged += cmbCashBox_SelectedIndexChanged;
+        // 
+        // chkDefaultCashBox
+        // 
+        chkDefaultCashBox.AutoSize = true;
+        chkDefaultCashBox.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        chkDefaultCashBox.Cursor = Cursors.Hand;
+        chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        chkDefaultCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        chkDefaultCashBox.Location = new Point(855, 104);
+        chkDefaultCashBox.Name = "chkDefaultCashBox";
+        chkDefaultCashBox.Size = new Size(100, 22);
+        chkDefaultCashBox.TabIndex = 17;
+        chkDefaultCashBox.Text = "افتراضي";
+        toolTip1.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
+        chkDefaultCashBox.UseVisualStyleBackColor = false;
         // 
         // lblFilterBy
         // 
@@ -469,7 +486,7 @@ partial class frmCashBoxTransactions
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Controls.Add(lblRecordsCount);
         pnlSummary.Dock = DockStyle.Top;
-        pnlSummary.Location = new Point(0, 238);
+        pnlSummary.Location = new Point(0, 270);
         pnlSummary.Margin = new Padding(0);
         pnlSummary.Name = "pnlSummary";
         pnlSummary.Size = new Size(1320, 40);
@@ -508,11 +525,11 @@ partial class frmCashBoxTransactions
         pnlGrid.Controls.Add(dgvTransactions);
         pnlGrid.Controls.Add(lblEmpty);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 278);
+        pnlGrid.Location = new Point(0, 310);
         pnlGrid.Margin = new Padding(0);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(6);
-        pnlGrid.Size = new Size(1320, 416);
+        pnlGrid.Size = new Size(1320, 384);
         pnlGrid.TabIndex = 4;
         // 
         // dgvTransactions
@@ -723,6 +740,7 @@ partial class frmCashBoxTransactions
     private GroupBox gbFilter;
     private Label lblCashBox;
     private ComboBox cmbCashBox;
+    private CheckBox chkDefaultCashBox;
     private Label lblFilterBy;
     private ComboBox cbFilterBy;
     private TextBox txtFilterValue;

@@ -299,8 +299,7 @@ public class SalesReturnService : ISalesReturnService
                     }
                 }
 
-                // Return batch per line — batch number from DocumentSequence (D-08), kept in the audit line
-                var returnBatchNos = new string?[linesList.Count];
+                // Return batch per line — TASK-077: بلا رقم دفعة نصي، الدفعة مرتبطة بسطر المرتجع (SalesReturnLineId)
                 for (int i = 0; i < linesList.Count; i++)
                 {
                     var line = linesList[i];
@@ -311,14 +310,14 @@ public class SalesReturnService : ISalesReturnService
                     if (productId <= 0 || baseQuantity <= 0) continue;
 
                     var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
-                        productId,
-                        sr.WarehouseId,
-                        baseQuantity,
-                        baseUnitCost,
-                        batchNo: null,
+                        productId: productId,
+                        warehouseId: sr.WarehouseId,
+                        quantity: baseQuantity,
+                        unitCost: baseUnitCost,
                         expiryDate: originalLine.ExpiryDate.ToDateOnlyOrNull(),
                         purchaseInvoiceId: null,
                         isOpeningBatch: false,
+                        salesReturnLineId: line.Id,
                         ct: ct);
 
                     if (!batchResult.IsSuccess)
@@ -328,8 +327,6 @@ public class SalesReturnService : ISalesReturnService
                         return Result<SalesReturnDto>.Failure(
                             batchResult.Error ?? "تعذر إنشاء دفعة المرتجع");
                     }
-
-                    returnBatchNos[i] = batchResult.Value?.FirstOrDefault()?.BatchNo;
                 }
 
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
@@ -356,13 +353,12 @@ public class SalesReturnService : ISalesReturnService
                         var line = linesList[i];
                         var originalLine = line.SalesInvoiceLine;
                         if (originalLine == null) continue;
-                        // RULE-N207: السطر يحفظ كمية المستخدم وتكلفته + ProductUnitId ورقم دفعة المرتجع
+                        // RULE-N207: السطر يحفظ كمية المستخدم وتكلفته + ProductUnitId (والدفعة مربوطة بالـFK)
                         srInvTx.AddLine(InventoryTransactionLine.Create(
                             srInvTx.Id,
                             originalLine.ProductUnitId,
                             line.Quantity,
                             FinancialRounding.Money(line.Amount / line.Quantity),
-                            returnBatchNos[i],
                             originalLine.ExpiryDate.ToDateOnlyOrNull(),
                             sr.WarehouseId));
                     }
@@ -439,30 +435,8 @@ public class SalesReturnService : ISalesReturnService
             {
                 if (sr.Status == InvoiceStatus.Posted)
                 {
-                    // D-08: return batch numbers are read from the posted audit transaction — no composed names
-                    var originalTxList = await _uow.InventoryTransactions.ToListAsync(
-                        t => t.ReferenceType == InventoryReferenceType.SalesReturn && t.ReferenceId == sr.Id,
-                        q => q.OrderBy(t => t.Id), ct, false, "Lines");
-                    var originalInvTx = originalTxList.FirstOrDefault();
-
-                    var postedBatchNosByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<string>>();
-                    if (originalInvTx != null)
-                    {
-                        foreach (var txLine in originalInvTx.Lines.OrderBy(l => l.Id))
-                        {
-                            if (string.IsNullOrWhiteSpace(txLine.BatchNo)) continue;
-                            var key = (txLine.ProductUnitId, txLine.Quantity);
-                            if (!postedBatchNosByKey.TryGetValue(key, out var queue))
-                            {
-                                queue = new Queue<string>();
-                                postedBatchNosByKey[key] = queue;
-                            }
-                            queue.Enqueue(txLine.BatchNo);
-                        }
-                    }
-
+                    // TASK-077: دفعة المرتجع تُطابق بربطها بسطر المرتجع (SalesReturnLineId) — لا رقم دفعة نصي
                     // Resolve + validate every return batch BEFORE any write (fast fail)
-                    var returnBatchNos = new string?[linesList.Count];
                     var returnBatches = new InventoryBatch?[linesList.Count];
                     for (int i = 0; i < linesList.Count; i++)
                     {
@@ -472,22 +446,16 @@ public class SalesReturnService : ISalesReturnService
                         var baseQuantity = lineBaseQuantities[i];
                         if (productId <= 0 || baseQuantity <= 0) continue;
 
-                        var allocationKey = (originalLine.ProductUnitId, line.Quantity);
-                        if (!postedBatchNosByKey.TryGetValue(allocationKey, out var batchQueue) || batchQueue.Count == 0)
+                        var returnBatch = await _uow.InventoryBatches.FirstOrDefaultAsync(
+                            b => b.SalesReturnLineId == line.Id && b.ProductId == productId && b.WarehouseId == sr.WarehouseId, ct);
+                        if (returnBatch == null)
                         {
-                            _logger.LogWarning("Original return batch number not found for sales return {Id}, line {LineId}", sr.Id, line.Id);
+                            _logger.LogWarning("Original return batch not found for sales return {Id}, line {LineId}", sr.Id, line.Id);
                             return Result<SalesReturnDto>.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
                         }
-
-                        var returnBatchNo = batchQueue.Dequeue();
-                        var returnBatch = await _uow.InventoryBatches.FirstOrDefaultAsync(
-                            b => b.BatchNo == returnBatchNo && b.ProductId == productId && b.WarehouseId == sr.WarehouseId, ct);
-                        if (returnBatch == null)
-                            return Result<SalesReturnDto>.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
                         if (returnBatch.QuantityRemaining < baseQuantity - 0.0001m)
                             return Result<SalesReturnDto>.Failure("لا يمكن إلغاء المرتجع بعد استهلاك كميته من المخزون");
 
-                        returnBatchNos[i] = returnBatchNo;
                         returnBatches[i] = returnBatch;
                     }
 
@@ -547,7 +515,6 @@ public class SalesReturnService : ISalesReturnService
                                 originalLine.ProductUnitId,
                                 line.Quantity,
                                 FinancialRounding.Money(line.Amount / line.Quantity),
-                                returnBatchNos[i],
                                 originalLine.ExpiryDate.ToDateOnlyOrNull(),
                                 sr.WarehouseId));
                         }

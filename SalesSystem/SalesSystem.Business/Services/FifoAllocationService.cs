@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -23,16 +22,13 @@ public class FifoAllocationService : IFifoAllocationService
 {
     private readonly IUnitOfWork _uow;
     private readonly ILogger<FifoAllocationService> _logger;
-    private readonly IDocumentSequenceService _documentSequenceService;
 
     public FifoAllocationService(
         IUnitOfWork uow,
-        ILogger<FifoAllocationService> logger,
-        IDocumentSequenceService documentSequenceService)
+        ILogger<FifoAllocationService> logger)
     {
         _uow = uow;
         _logger = logger;
-        _documentSequenceService = documentSequenceService;
     }
 
     // ─── Add Purchase Batches ──────────────────────────────────────────
@@ -42,11 +38,12 @@ public class FifoAllocationService : IFifoAllocationService
         short warehouseId,
         decimal quantity,
         decimal unitCost,
-        string? batchNo,
         DateOnly? expiryDate,
         int? purchaseInvoiceId,
         bool isOpeningBatch,
         int? purchaseInvoiceLineId = null,
+        int? inventoryAdjustmentLineId = null,
+        int? salesReturnLineId = null,
         CancellationToken ct = default)
     {
         if (quantity <= 0)
@@ -57,37 +54,24 @@ public class FifoAllocationService : IFifoAllocationService
 
         try
         {
-            // D-08: batch numbers are plain integers from DocumentSequence (no ticks/random).
-            // No SaveChangesAsync here — the caller saves inside its transaction (sequence row included).
-            string lotNumberStr;
-            if (string.IsNullOrWhiteSpace(batchNo))
-            {
-                var lotSeq = await _documentSequenceService.ReserveAsync(
-                    DocumentSequenceKeys.InventoryBatch, null, ct);
-                if (!lotSeq.IsSuccess)
-                    return Result<List<InventoryBatch>>.Failure(lotSeq.Error ?? "فشل في توليد رقم الدفعة");
-                lotNumberStr = lotSeq.Value.ToString(CultureInfo.InvariantCulture);
-            }
-            else
-            {
-                lotNumberStr = batchNo;
-            }
-
+            // TASK-077: بلا رقم دفعة نصي — InventoryBatches.Id هو رقم الدفعة الوحيد.
+            // No SaveChangesAsync here — the caller saves inside its transaction.
             var batch = InventoryBatch.Create(
-                lotNumberStr,
-                productId,
-                warehouseId,
-                quantity,
-                unitCost,
-                purchaseInvoiceId,
+                productId: productId,
+                warehouseId: warehouseId,
+                quantityReceived: quantity,
+                unitCost: unitCost,
+                purchaseInvoiceId: purchaseInvoiceId,
                 purchaseInvoiceLineId: purchaseInvoiceLineId,
-                expiryDate: expiryDate);
+                expiryDate: expiryDate,
+                inventoryAdjustmentLineId: inventoryAdjustmentLineId,
+                salesReturnLineId: salesReturnLineId);
 
             await _uow.InventoryBatches.AddAsync(batch, ct);
 
             _logger.LogInformation(
-                "InventoryBatch {LotNumber} created: Product {ProductId}, Qty {Quantity}, Cost {UnitCost}, Warehouse {WarehouseId}",
-                lotNumberStr, productId, quantity, unitCost, warehouseId);
+                "InventoryBatch created: Product {ProductId}, Qty {Quantity}, Cost {UnitCost}, Warehouse {WarehouseId}",
+                productId, quantity, unitCost, warehouseId);
 
             return Result<List<InventoryBatch>>.Success(new List<InventoryBatch> { batch });
         }
@@ -173,9 +157,9 @@ public class FifoAllocationService : IFifoAllocationService
                     SalesInvoiceLineId: SalesInvoiceLineId));
 
                 _logger.LogInformation(
-                    "FIFO allocation: {Quantity} units from Batch {BatchId} ({BatchNo}) " +
+                    "FIFO allocation: {Quantity} units from Batch {BatchId} " +
                     "for Product {ProductId}, InvoiceItem {InvoiceItemId}",
-                    takeQuantity, batch.Id, batch.BatchNo, productId, SalesInvoiceLineId);
+                    takeQuantity, batch.Id, productId, SalesInvoiceLineId);
 
                 remaining -= takeQuantity;
             }
@@ -217,7 +201,7 @@ public class FifoAllocationService : IFifoAllocationService
     public async Task<Result> ReturnToBatchAsync(
         int batchId,
         decimal quantityReturned,
-        int? salesReturnItemId,
+        int? salesReturnLineId,
         int? createdByUserId,
         CancellationToken ct)
     {
@@ -230,30 +214,24 @@ public class FifoAllocationService : IFifoAllocationService
             if (batch == null)
                 return Result.Failure("الدفعة غير موجودة", ErrorCodes.NotFound);
 
-            // D-08: a new return batch takes the next plain integer number from DocumentSequence
-            var seqResult = await _documentSequenceService.ReserveAsync(
-                DocumentSequenceKeys.InventoryBatch, null, ct);
-            if (!seqResult.IsSuccess)
-                return Result.Failure(seqResult.Error ?? "فشل في توليد رقم الدفعة");
-            var returnBatchNo = seqResult.Value.ToString(CultureInfo.InvariantCulture);
-
+            // TASK-077: بلا رقم دفعة نصي — الدفعة الجديدة مرتبطة بسطر المرتجع (SalesReturnLineId)
             var newBatch = InventoryBatch.Create(
-                batchNo: returnBatchNo,
                 productId: batch.ProductId,
                 warehouseId: batch.WarehouseId,
                 quantityReceived: quantityReturned,
                 unitCost: batch.UnitCost,
                 purchaseInvoiceId: null,
                 purchaseInvoiceLineId: null,
-                supplierBatchNo: null,
-                expiryDate: batch.ExpiryDate);
+                expiryDate: batch.ExpiryDate,
+                inventoryAdjustmentLineId: null,
+                salesReturnLineId: salesReturnLineId);
 
             await _uow.InventoryBatches.AddAsync(newBatch, ct);
 
             _logger.LogInformation(
-                "Return stock: {Quantity} units returned to Batch {BatchId} ({BatchNo}) " +
-                "via new batch {NewBatchNo} for ReturnItem {ReturnItemId}",
-                quantityReturned, batchId, batch.BatchNo, returnBatchNo, salesReturnItemId);
+                "Return stock: {Quantity} units returned to Batch {BatchId} " +
+                "for ReturnLine {ReturnLineId}",
+                quantityReturned, batchId, salesReturnLineId);
 
             return Result.Success();
         }
@@ -285,7 +263,6 @@ public class FifoAllocationService : IFifoAllocationService
 
             var breakdown = batches.Select(b => new BatchStockInfo(
                 BatchId: b.Id,
-                BatchNo: b.BatchNo,
                 RemainingQuantity: b.QuantityRemaining,
                 OriginalQuantity: b.QuantityReceived,
                 UnitCost: b.UnitCost,

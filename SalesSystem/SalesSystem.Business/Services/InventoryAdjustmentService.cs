@@ -171,7 +171,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 // الزيادة تُجمَّع لكل صنف لأن WarehouseStocks عليه فهرس فريد (WarehouseId, ProductId)
                 // وسطران لنفس الصنف في نفس المستند يُنشئان صفين قبل الحفظ ⇒ مخالفة الفهرس.
                 var increaseTotals = new Dictionary<int, decimal>();
-                var batchNumbers = new Dictionary<int, string>();
+                var allocationsByLine = new Dictionary<int, List<InventoryBatchAllocation>>();
 
                 foreach (var line in adjustment.Lines)
                 {
@@ -200,14 +200,20 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                             return expiryCheck;
 
                         var baseQuantity = productUnit.ToBaseUnitQuantity(delta);
-                        // D-08: batch number comes from DocumentSequence (null input), kept in the audit line
+                        // TASK-077: بلا رقم دفعة نصي — الدفعة مرتبطة بسطر التسوية (InventoryAdjustmentLineId)
                         var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
-                            productId, adjustment.WarehouseId, baseQuantity, baseUnitCost,
-                            batchNo: null, line.ExpiryDate.ToDateOnlyOrNull(), null, isOpeningBatch: isOpening, ct: ct);
+                            productId: productId,
+                            warehouseId: adjustment.WarehouseId,
+                            quantity: baseQuantity,
+                            unitCost: baseUnitCost,
+                            expiryDate: line.ExpiryDate.ToDateOnlyOrNull(),
+                            purchaseInvoiceId: null,
+                            isOpeningBatch: isOpening,
+                            inventoryAdjustmentLineId: line.Id,
+                            ct: ct);
                         if (!batchResult.IsSuccess)
                             return Result.Failure(batchResult.Error ?? "تعذر إنشاء دفعة المخزون", batchResult.ErrorCode);
 
-                        batchNumbers[line.Id] = batchResult.Value?.FirstOrDefault()?.BatchNo ?? string.Empty;
                         increaseTotals[productId] = increaseTotals.GetValueOrDefault(productId) + baseQuantity;
                     }
                     else if (delta < 0)
@@ -228,11 +234,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
                         var allocations = fifoResult.Value ?? new List<InventoryBatchAllocation>();
                         if (allocations.Count > 0)
-                        {
-                            // نفس ترميز البيع: batchId:qty — يُستخدم لاستعادة الدفعات نفسها عند الإلغاء
-                            batchNumbers[line.Id] = string.Join(",", allocations.Select(a =>
-                                $"{a.BatchId}:{a.Quantity.ToString(CultureInfo.InvariantCulture)}"));
-                        }
+                            allocationsByLine[line.Id] = allocations;
                     }
                 }
 
@@ -275,14 +277,24 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                         // TASK-053: الكمية المحرَّكة فعلاً = |الفرق الموقّع| (لا ActualQuantity)
                         var qty = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
                         if (qty == 0) continue;
-                        // RULE-N207: السطر يحفظ الكمية والتكلفة كما أدخلها المستخدم + رقم الدفعة الناتج
+                        // RULE-N207: السطر يحفظ الكمية والتكلفة كما أدخلها المستخدم + ProductUnitId
                         // RULE-N217: تاريخ الانتهاء يُنسخ من السطر ليطابق سجل الحركة الدفعةَ الناتجة
-                        adjInvTx.AddLine(InventoryTransactionLine.Create(
+                        var invLine = InventoryTransactionLine.Create(
                             adjInvTx.Id,
                             line.ProductUnitId,
                             Math.Abs(qty),
                             line.UnitCost,
-                            batchNumbers.GetValueOrDefault(line.Id), line.ExpiryDate.ToDateOnlyOrNull(), adjustment.WarehouseId));
+                            line.ExpiryDate.ToDateOnlyOrNull(),
+                            adjustment.WarehouseId);
+
+                        // TASK-077: تخصيصات الدفعات (عند الخصم) تُسجَّل صفوفاً في جدول الربط
+                        if (allocationsByLine.TryGetValue(line.Id, out var lineAllocations))
+                        {
+                            foreach (var allocation in lineAllocations)
+                                invLine.AddBatchAllocation(allocation.BatchId, allocation.Quantity);
+                        }
+
+                        adjInvTx.AddLine(invLine);
                     }
                 }
 
@@ -318,43 +330,27 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 // ─── Reverse Stock Changes (if Posted) ───────────────────────────
                 if (adjustment.Status == InventoryCountStatus.Posted)
                 {
-                    var batchNumbers = new Dictionary<int, string>();
-
                     // RULE-N207: إعادة الرصيد تُجمَّع لكل صنف (فهرس WarehouseStocks فريد)
                     var reverseIncreaseTotals = new Dictionary<int, decimal>();
 
-                    // F-07-1 + D-08: توزيعات الدفعات المسجَّلة عند الترحيل (BatchNo = batchId:qty للخصم،
-                    // ورقم دفعة بسيط للزيادة) — تُقرأ من سجل الحركة بدل تركيب النص
-                    var postedAllocationsByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<string>>();
-                    var postedBatchNosByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<string>>();
+                    // TASK-077: توزيعات الدفعات المسجَّلة عند الترحيل تُقرأ من جدول الربط (Lines.BatchAllocations)
+                    var postedAllocationsByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<IReadOnlyCollection<InventoryTransactionLineBatch>>>();
                     var originalTxList = await _uow.InventoryTransactions.ToListAsync(
                         t => t.ReferenceType == InventoryReferenceType.Adjustment && t.ReferenceId == adjustment.Id,
-                        q => q.OrderBy(t => t.Id), ct, false, "Lines");
+                        q => q.OrderBy(t => t.Id), ct, false, "Lines", "Lines.BatchAllocations");
                     var originalInvTx = originalTxList.FirstOrDefault();
                     if (originalInvTx != null)
                     {
                         foreach (var txLine in originalInvTx.Lines.OrderBy(l => l.Id))
                         {
-                            if (string.IsNullOrWhiteSpace(txLine.BatchNo)) continue;
+                            if (txLine.BatchAllocations.Count == 0) continue;
                             var key = (txLine.ProductUnitId, txLine.Quantity);
-                            if (txLine.BatchNo.Contains(':'))
+                            if (!postedAllocationsByKey.TryGetValue(key, out var allocationQueue))
                             {
-                                if (!postedAllocationsByKey.TryGetValue(key, out var allocationQueue))
-                                {
-                                    allocationQueue = new Queue<string>();
-                                    postedAllocationsByKey[key] = allocationQueue;
-                                }
-                                allocationQueue.Enqueue(txLine.BatchNo);
+                                allocationQueue = new Queue<IReadOnlyCollection<InventoryTransactionLineBatch>>();
+                                postedAllocationsByKey[key] = allocationQueue;
                             }
-                            else
-                            {
-                                if (!postedBatchNosByKey.TryGetValue(key, out var batchQueue))
-                                {
-                                    batchQueue = new Queue<string>();
-                                    postedBatchNosByKey[key] = batchQueue;
-                                }
-                                batchQueue.Enqueue(txLine.BatchNo);
-                            }
+                            allocationQueue.Enqueue(txLine.BatchAllocations);
                         }
                     }
 
@@ -380,20 +376,22 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                         if (delta > 0)
                         {
                             // Reverse: decrease what was added — and its batch (RULE-N206)
-                            // D-08: رقم الدفعة يُقرأ من سجل الحركة الأصلي
-                            var allocationKey = (line.ProductUnitId, delta);
-                            if (!postedBatchNosByKey.TryGetValue(allocationKey, out var batchQueue) || batchQueue.Count == 0)
+                            // TASK-077: الدفعة الأصلية تُطابق بربطها بسطر التسوية (InventoryAdjustmentLineId)
+                            var adjustmentBatch = await _uow.InventoryBatches.FirstOrDefaultAsync(
+                                b => b.InventoryAdjustmentLineId == line.Id
+                                     && b.ProductId == productId
+                                     && b.WarehouseId == adjustment.WarehouseId, ct);
+                            if (adjustmentBatch == null)
                             {
                                 _logger.LogWarning(
-                                    "Original batch number not found for adjustment {Id}, line {LineId}", adjustment.Id, line.Id);
+                                    "Original batch not found for adjustment {Id}, line {LineId}", adjustment.Id, line.Id);
                                 return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
                             }
-                            var batchNo = batchQueue.Dequeue();
                             var reverseResult = await ReverseIncreaseAsync(
-                                productId, adjustment.WarehouseId, productUnit.ToBaseUnitQuantity(delta), baseUnitCost, batchNo, ct);
+                                productId, adjustment.WarehouseId, productUnit.ToBaseUnitQuantity(delta), baseUnitCost,
+                                adjustmentBatch.Id, ct);
                             if (!reverseResult.IsSuccess)
                                 return reverseResult;
-                            batchNumbers[line.Id] = batchNo;
                         }
                         else if (delta < 0)
                         {
@@ -405,25 +403,38 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                             var allocationKey = (line.ProductUnitId, Math.Abs(delta));
                             if (postedAllocationsByKey.TryGetValue(allocationKey, out var allocatedQueue) && allocatedQueue.Count > 0)
                             {
-                                var batchPairs = allocatedQueue.Dequeue();
-                                var restoreResult = await RestoreBatchesFromAllocationPairsAsync(batchPairs, ct);
-                                if (!restoreResult.IsSuccess)
-                                    return Result.Failure(restoreResult.Error!, restoreResult.ErrorCode);
-                                // Minor #9: تسجيل أرقام الدفعات المستعادة في سطر حركة الإلغاء
-                                var restoredNos = restoreResult.Value ?? new List<string>();
-                                if (restoredNos.Count > 0)
-                                    batchNumbers[line.Id] = string.Join(",", restoredNos);
+                                var allocations = allocatedQueue.Dequeue();
+                                // تحقق أولاً من وجود كل الدفعات قبل أي كتابة
+                                var batchesToRestore = new List<(InventoryBatch Batch, decimal Quantity)>(allocations.Count);
+                                foreach (var allocation in allocations)
+                                {
+                                    var batch = await _uow.InventoryBatches.GetByIdAsync(allocation.InventoryBatchId, ct);
+                                    if (batch == null)
+                                        return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
+                                    batchesToRestore.Add((batch, allocation.Quantity));
+                                }
+                                foreach (var (batch, quantity) in batchesToRestore)
+                                    batch.IncreaseRemaining(quantity);
                             }
                             else
                             {
+                                // RULE-N217: صنف «ينتهي؟ = نعم» يستلزم تاريخ انتهاء قبل إنشاء دفعة — نفس حكم مسار الزيادة
+                                var expiryCheck = await EnsureExpiryForIncreaseAsync(productId, line, ct);
+                                if (!expiryCheck.IsSuccess)
+                                    return expiryCheck;
+
                                 // مستند سُجّل قبل الإصلاح بلا توزيع دفعات — أنشئ دفعة مطابقة للكمية/التاريخ/التكلفة
-                                // D-08: batch number from DocumentSequence (null input), kept in the audit line
                                 var fallbackResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
-                                    productId, adjustment.WarehouseId, baseQuantity, baseUnitCost,
-                                    batchNo: null, line.ExpiryDate.ToDateOnlyOrNull(), null, isOpeningBatch: false, ct: ct);
+                                    productId: productId,
+                                    warehouseId: adjustment.WarehouseId,
+                                    quantity: baseQuantity,
+                                    unitCost: baseUnitCost,
+                                    expiryDate: line.ExpiryDate.ToDateOnlyOrNull(),
+                                    purchaseInvoiceId: null,
+                                    isOpeningBatch: false,
+                                    ct: ct);
                                 if (!fallbackResult.IsSuccess)
                                     return Result.Failure(fallbackResult.Error ?? "تعذر إنشاء دفعة المخزون", fallbackResult.ErrorCode);
-                                batchNumbers[line.Id] = fallbackResult.Value?.FirstOrDefault()?.BatchNo ?? string.Empty;
                             }
                         }
                     }
@@ -473,7 +484,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                                 line.ProductUnitId,
                                 Math.Abs(qty),
                                 line.UnitCost,
-                                batchNumbers.GetValueOrDefault(line.Id), null, adjustment.WarehouseId));
+                                null,
+                                adjustment.WarehouseId));
                         }
                     }
                 }
@@ -500,32 +512,6 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
     // ─── Private Helpers ─────────────────────────────────
 
     /// <summary>
-    /// F-07-1: استعادة الدفعات التي خُصمت عند ترحيل تسوية النقص من ترميز <c>batchId:qty</c>.
-    /// </summary>
-    private async Task<Result<List<string>>> RestoreBatchesFromAllocationPairsAsync(string batchPairs, CancellationToken ct)
-    {
-        var restoredBatchNos = new List<string>();
-        foreach (var pair in batchPairs.Split(',', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var parts = pair.Split(':');
-            if (parts.Length != 2
-                || !int.TryParse(parts[0], out var batchId)
-                || !decimal.TryParse(parts[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var batchQuantity)
-                || batchQuantity <= 0)
-                continue;
-
-            var batch = await _uow.InventoryBatches.GetByIdAsync(batchId, ct);
-            if (batch == null)
-                return Result<List<string>>.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
-
-            batch.IncreaseRemaining(batchQuantity);
-            restoredBatchNos.Add(batch.BatchNo ?? batchId.ToString(CultureInfo.InvariantCulture));
-        }
-
-        return Result<List<string>>.Success(restoredBatchNos);
-    }
-
-    /// <summary>
     /// حكم `RULE-N217` لمسار **الزيادة** وحده — لكل نوع حين يكون الفرق الموقّع موجباً (<c>delta &gt; 0</c>):
     /// الصنف يُقرأ من <c>ProductUnits.ProductId</c> ← <c>Products</c> (لا تخمين)، ويُرفض الترحيل
     /// برسالة عربية عندما <c>TrackExpiry = true</c> بلا تاريخ. مسارات الخصم لا تُستدعي هذا الحكم.
@@ -548,11 +534,10 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
     /// </summary>
     private async Task<Result> ReverseIncreaseAsync(
         int productId, short warehouseId, decimal baseQuantity, decimal baseUnitCost,
-        string batchNo, CancellationToken ct)
+        int batchId, CancellationToken ct)
     {
-        var batch = await _uow.InventoryBatches.FirstOrDefaultAsync(
-            b => b.BatchNo == batchNo && b.ProductId == productId && b.WarehouseId == warehouseId, ct);
-        if (batch == null)
+        var batch = await _uow.InventoryBatches.GetByIdAsync(batchId, ct);
+        if (batch == null || batch.ProductId != productId || batch.WarehouseId != warehouseId)
             return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
 
         var decreaseResult = await _inventoryService.DecreaseStockAsync(

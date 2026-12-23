@@ -223,6 +223,11 @@ public sealed class StoreSettingsService : IStoreSettingsService
                         return "المستودع الافتراضي يجب أن يكون رقماً موجباً أكبر من 0";
                     break;
 
+                case "DefaultCashBox":
+                    if (!int.TryParse(value, out var cashBoxVal) || cashBoxVal < 1)
+                        return "الصندوق الافتراضي يجب أن يكون رقماً موجباً أكبر من 0";
+                    break;
+
                 case "PaperSize":
                     if (value != "A4" && value != "Letter" && value != "Thermal")
                         return $"قيمة '{kvp.Key}' يجب أن تكون A4 أو Letter أو Thermal";

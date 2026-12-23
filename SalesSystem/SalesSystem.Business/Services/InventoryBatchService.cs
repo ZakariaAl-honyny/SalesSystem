@@ -87,10 +87,8 @@ public class InventoryBatchService : IInventoryBatchService
         batch.PurchaseInvoiceLineId,
         batch.WarehouseId,
         batch.Warehouse?.Name,
-        batch.BatchNo,
         batch.QuantityReceived,
         batch.QuantityRemaining,
         batch.UnitCost,
-        batch.ExpiryDate,
-        batch.SupplierBatchNo);
+        batch.ExpiryDate);
 }

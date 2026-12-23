@@ -296,7 +296,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private Control[] PurchaseOnlyControls => new Control[]
     {
         lblPaymentType, flpPaymentType, rbtnPaymentTypeCash, rbtnPaymentTypeCredit, rbtnPaymentTypeMixed,
-        lblCashBox, cmbCashBox,
+        lblCashBox, cmbCashBox, chkDefaultCashBox,
         lblSupplierInvoiceNo, txtSupplierInvoiceNo,
         lblPaid, txtPaid,
         lblDue, lblDueVal,
@@ -414,12 +414,34 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             // نحفظ الاختيارات قبل إعادة الربط حتى لا تتغير بيانات الفاتورة الحالية.
             int supplierId = _SelectedSupplierId;
             int warehouseId = _SelectedWarehouseId;
+            // TASK-075 — هل كان «افتراضي» مقفولاً قبل التحديث؟ (مستند جديد: القفل يبقى كما هو بعد التحديث).
+            bool wasDefaultLocked = chkDefaultWarehouse.Checked;
 
             await LoadLookups();
 
             if (supplierId > 0) cmbSupplier.SelectedValue = supplierId;
-            // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيضيع المستودع بعد التحديث.
-            if (warehouseId > 0) cmbWarehouse.SelectedValue = Convert.ToInt16(warehouseId);
+
+            if (_invoice != null || _returnDoc != null)
+            {
+                // مستند محفوظ: السلوك القائم — إلغاء قفل مربع «افتراضي» أولاً حتى لا تُستعاد القيمة المختارة
+                // على قائمة مقفلة، ثم تُستعاد قيمة المستودع المحفوظة (WarehouseDto.Id من نوع short —
+                // الإسناد بقيمة int لا يطابق أي عنصر).
+                if (warehouseId > 0)
+                {
+                    chkDefaultWarehouse.Checked = false;
+                    cmbWarehouse.SelectedValue = Convert.ToInt16(warehouseId);
+                }
+            }
+            else if (!wasDefaultLocked)
+            {
+                // TASK-075 — مستند جديد لم يكن «افتراضي» فيه مقفولاً: يُستعاد اختيار المستخدم اليدوي كما هو
+                // (أو بلا اختيار إن لم يختر) — أما إن كان القفل قائماً فيُترك ما ضبطه LoadLookups (الافتراضي مقفول).
+                chkDefaultWarehouse.Checked = false;
+                if (warehouseId > 0)
+                    cmbWarehouse.SelectedValue = Convert.ToInt16(warehouseId);
+                else
+                    cmbWarehouse.SelectedIndex = -1;
+            }
 
             CalculateTotals();
         }
@@ -606,14 +628,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             var warehouseRes = await _warehouseApi.GetAllAsync();
             if (warehouseRes.IsSuccess && warehouseRes.Value is not null)
             {
-                cmbWarehouse.DataSource = warehouseRes.Value;
-                cmbWarehouse.DisplayMember = "Name";
-                cmbWarehouse.ValueMember = "Id";
-                if (_invoice == null)
-                {
-                    var def = warehouseRes.Value.FirstOrDefault(w => w.IsDefault);
-                    if (def != null) cmbWarehouse.SelectedValue = def.Id;
-                }
+                // TASK-075 — الاختيار الافتراضي ومربع «افتراضي» في البيت الواحد DefaultSelectionHelper (RULE-N169):
+                // «الاسم (الرقم) — افتراضي» + قفل القائمة على الافتراضي في المستند الجديد، وأول نشط عند غيابه.
+                await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+                    _serviceProvider, chkDefaultWarehouse, cmbWarehouse,
+                    warehouseRes.Value.ToList(), isNewDocument: _invoice == null && _returnDoc == null);
             }
             else
             {
@@ -625,10 +644,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             if (cashBoxRes.IsSuccess && cashBoxRes.Value is not null)
             {
                 var cashBoxes = cashBoxRes.Value.Where(c => c.IsActive).ToList();
-                cmbCashBox.DataSource = cashBoxes;
-                cmbCashBox.DisplayMember = "Name";
-                cmbCashBox.ValueMember = "Id";
-                if (_invoice == null && cashBoxes.Count > 0) cmbCashBox.SelectedIndex = 0;
+                // TASK-075 — الافتراضي ببيت واحد DefaultSelectionHelper (RULE-N169): «الاسم (الرقم) — افتراضي»
+                // + قفل القائمة على الافتراضي بمربع chkDefaultCashBox في المستند الجديد، وأول نشط عند غيابه.
+                await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
+                    _serviceProvider, chkDefaultCashBox, cmbCashBox,
+                    cashBoxes, isNewDocument: _invoice == null && _returnDoc == null);
             }
             else
             {
@@ -659,6 +679,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             DocumentNumberHelper.ShowStored(txtInvoiceNo, _invoice.InvoiceNo);
             dtpDate.Value = _invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue);
             cmbSupplier.SelectedValue = _invoice.SupplierId;
+            // TASK-075 — فاتورة محفوظة: إلغاء قفل «افتراضي» أولاً حتى لا تُستعاد قيمة المستند على قائمة مقفلة.
+            chkDefaultWarehouse.Checked = false;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع المحفوظ.
             cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
             // TASK-069 — نوع الدفع المحفوظ يُستعاد بدقة: 1=نقدي · 2=آجل · 3=مختلط · غير المعروف ⇒ نقدي.
@@ -671,6 +693,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             _SetPaymentTypeRadio(savedType);
             _autoConvertedCreditToMixed = false;
             // R-2: الصندوق ورقم فاتورة المورد المحفوظان يُعرضان كما هما.
+            // TASK-075 — إلغاء قفل «افتراضي» أولاً ثم عرض الصندوق المحفوظ (أو بلا اختيار).
+            chkDefaultCashBox.Checked = false;
             if (_invoice.CashBoxId is int savedCashBoxId && savedCashBoxId > 0)
                 cmbCashBox.SelectedValue = savedCashBoxId;
             else
@@ -736,6 +760,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             DocumentNumberHelper.ShowStored(txtInvoiceNo, _returnDoc.ReturnNo);
             dtpDate.Value = _returnDoc.ReturnDate.ToDateTime(TimeOnly.MinValue);
             cmbSupplier.SelectedValue = _returnDoc.SupplierId;
+            // TASK-075 — مرتجع محفوظ: إلغاء قفل «افتراضي» أولاً حتى لا تُستعاد قيمة المستند على قائمة مقفلة.
+            chkDefaultWarehouse.Checked = false;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع المحفوظ.
             cmbWarehouse.SelectedValue = Convert.ToInt16(_returnDoc.WarehouseId);
             txtNotes.Text = _returnDoc.Notes ?? string.Empty;
@@ -796,9 +822,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             _autoConvertedCreditToMixed = false;
             numInvoiceDiscount.Value = 0;
             txtPaid.Text = "0";
-            if (cmbCashBox.Items.Count > 0) cmbCashBox.SelectedIndex = 0;
+            // TASK-075 — مستند جديد: حالة «افتراضي» للصندوق من آخر ربط في البيت الواحد
+            // DefaultSelectionHelper (محدد + قائمة مقفلة على الافتراضي النشط، أو غير محدد + قائمة مفعّلة على أول نشط).
+            DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox);
             txtSupplierInvoiceNo.Clear();
         }
+
+        // TASK-075 — المخزن يعود لاختياره الافتراضي في المستند الجديد (نفس المسار في وضعي الفاتورة والمرتجع).
+        DefaultSelectionHelper.ReapplyDefaultState(chkDefaultWarehouse);
 
         _lines.Clear();
         txtNotes.Clear();
@@ -950,6 +981,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// </summary>
     private Task<PickedProduct?> PickProductAsync()
     {
+        // TASK-075 — الحارس الثاني: لا يُفتح منتقي الأصناف بلا مخزن محدد (إشعار عربي + تركيز على المخزن).
+        if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse))
+            return Task.FromResult<PickedProduct?>(null);
+
         var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
         if (_SelectedWarehouseId > 0) dialog.WarehouseId = Convert.ToInt16(_SelectedWarehouseId);
 
@@ -2711,6 +2746,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
             // (1) الرأس: المورد والمستودع من الفاتورة (التاريخ والملاحظات كما هي).
             if (invoice.SupplierId > 0) cmbSupplier.SelectedValue = invoice.SupplierId;
+            // TASK-075 — تعبئة المرتجع من فاتورة: إلغاء قفل «افتراضي» أولاً حتى يُعرض مخزن الفاتورة المختارة.
+            chkDefaultWarehouse.Checked = false;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع.
             cmbWarehouse.SelectedValue = Convert.ToInt16(invoice.WarehouseId);
 

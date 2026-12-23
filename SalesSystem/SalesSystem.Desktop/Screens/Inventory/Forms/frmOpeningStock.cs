@@ -242,7 +242,8 @@ public partial class frmOpeningStock : Form
         if (!_documentStarted) RequiredFieldHelper.Clear(this);
 
         // حقول رأس المستند (تاريخ الترحيل يبقى معطّلاً كما في المصمّم — يُسجَّل تلقائياً بتاريخ اليوم).
-        cmbWarehouse.Enabled = fieldsEnabled;
+        // RULE-N169 — حالة مربع «افتراضي» وقائمة المخزن معاً عبر البيت الواحد DefaultSelectionHelper.
+        DefaultSelectionHelper.ApplyToggleEnabled(chkDefaultWarehouse, cmbWarehouse, fieldsEnabled);
         dtpDate.Enabled = false;
 
         // لوحة الإدخال
@@ -422,15 +423,12 @@ public partial class frmOpeningStock : Form
             return;
         }
 
-        // سطر نائب بمعرّف صفر: يجعل «المخزن» حقلاً مطلوباً حقيقياً (البيت الواحد RequiredFieldHelper
-        // يعدّ الصفر «فارغاً» — RULE-N181)، فلا يُختار مخزن بالنيابة عن المستخدم.
-        var warehouses = new List<WarehouseDto> { new(0, "— اختر المخزن —", null, null, null, true) };
-        warehouses.AddRange(result.Value);
-
-        cmbWarehouse.DisplayMember = "Name";
-        cmbWarehouse.ValueMember = "Id";
-        cmbWarehouse.DataSource = warehouses;
-        cmbWarehouse.SelectedIndex = 0;
+        // القرار (2026-12-23): لا عنصر نائب — القائمة تعرض المخازن النشطة فقط بلا صفر،
+        // والاختيار التلقائي للافتراضي وقفل المربع/القائمة عبر البيت الواحد
+        // DefaultSelectionHelper (RULE-N169…RULE-N172).
+        await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+            ServiceProvider, chkDefaultWarehouse, cmbWarehouse,
+            result.Value.Where(w => w.IsActive).ToList(), isNewDocument: true);
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -629,13 +627,26 @@ public partial class frmOpeningStock : Form
         => (units.FirstOrDefault(u => u.IsBaseUnit) ?? units.FirstOrDefault())?.Barcode?.Trim() ?? string.Empty;
 
     /// <summary>
-    /// منتقي الأصناف (D5) — <b>دون تمرير المخزن عمداً:</b> بضاعة أول المدة هي مَن يُثبّت أول كمية،
-    /// و<see cref="frmProductSelection"/> يرفض الأصناف التي رصيدها صفر في مخزن مُمرَّر — فيُحجب
-    /// بالضبط الصنف الذي جاء المستخدم ليُدخله. المخزن يُختار في «بيانات المستند» ويُستعمل عند الترحيل فقط.
+    /// منتقي الأصناف (D5): يُمرَّر مخزن المستند المحدد لعرض المتاح الحقيقي منه، ويُلغى تأكيد
+    /// الرصيد الصفري — بضاعة أول المدة هي مَن يُثبّت أول كمية فلا معنى للتأكيد.
+    /// <para>
+    /// <b>جدار الحماية الثاني (قرار المالك 2026-12-23):</b> بلا مخزن محدد لا يُفتح المنتقي —
+    /// إشعار عربي واحد («لم تقم بتحديد المخزن…») والتركيز يعود إلى <c>cmbWarehouse</c>
+    /// عبر البيت الواحد <see cref="DefaultSelectionHelper.EnsureWarehouseSelected"/>.
+    /// </para>
     /// </summary>
     private async Task _PickProductAsync()
     {
+        if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
+
         var dialog = ServiceProvider.GetRequiredService<frmProductSelection>();
+
+        // المتاح الحقيقي للمخزن المختار — يُمرَّر لقراءة الأرصدة فقط، والقرار النهائي عند الترحيل.
+        if (cmbWarehouse.SelectedValue is short warehouseId && warehouseId > 0)
+            dialog.WarehouseId = warehouseId;
+
+        // تأكيد الرصيد الصفري غير منطبق هنا (إنشاء أول رصيد) — قرار المالك (2026-12-23).
+        dialog.ConfirmZeroStock = false;
 
         if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct == null)
         {
@@ -1322,6 +1333,11 @@ public partial class frmOpeningStock : Form
     /// <summary>
     /// D4 — إعادة الشاشة إلى «مستند جديد» على نفس النموذج المفتوح: تفريغ الأسطر ولوحة الإدخال،
     /// إبقاء المخزن المختار، تاريخ اليوم، شريط الوضع «مستند جديد (عدد الأصناف: 0)»، والمؤشر على الباركود.
+    /// <para>
+    /// المخزن المختار يُستعاد بمعرّفه من نوع <c>short</c> (نفس نوع <c>WarehouseDto.Id</c> في ربط
+    /// <see cref="DefaultSelectionHelper"/>)؛ وحالة مربع «افتراضي» تبقى كما ضبطها الربط — فالمربع
+    /// لا يكون محدداً إلا والاختيار هو الافتراضي نفسه (RULE-N169).
+    /// </para>
     /// </summary>
     private void _ResetDocument(bool keepWarehouse)
     {

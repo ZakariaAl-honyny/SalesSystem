@@ -19,6 +19,12 @@ public partial class frmCustomerSelection : Form
     private DataTable? _customersTable;
     private DataView? _customersView;
 
+    // TASK-069: وضع «اختيار عميل للبيع الآجل أو المختلط» — يُفعَّل عبر ConfigureForDeferredSale قبل ShowDialog.
+    private bool _deferredSaleMode;
+    private const string DeferredSaleTitle = "اختيار عميل للبيع الآجل أو المختلط";
+    private const string DeferredSaleHint =
+        "اختر حساب العميل الذي سيُسجَّل عليه باقي الفاتورة (بعد الدفعة النقدية إن وُجدت). ↓ انتقال إلى القائمة · Enter اختيار · Esc إلغاء · F5 تحديث";
+
     /// <summary>سجلات الخدمة الحقيقية — مصدر <see cref="SelectedCustomer"/> (لا يُبنى العميل من نص الشبكة).</summary>
     private readonly List<CustomerDto> _customers = [];
 
@@ -59,9 +65,30 @@ public partial class frmCustomerSelection : Form
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
+    /// <summary>
+    /// يُفعّل وضع «اختيار عميل للبيع الآجل أو المختلط» (TASK-069): عنوان وتلميح توضيحيان
+    /// واستبعاد «عميل نقدي» من القائمة — يُستدعى قبل ShowDialog، ولا يغيّر السلوك الافتراضي إن لم يُستدعَ.
+    /// </summary>
+    public void ConfigureForDeferredSale()
+    {
+        _deferredSaleMode = true;
+        _ApplyDeferredSaleTexts();
+    }
+
+    /// <summary>يطبّق عنوان/تلميح وضع الآجل المخزنين — بلا تأثير في الوضع الافتراضي.</summary>
+    private void _ApplyDeferredSaleTexts()
+    {
+        if (!_deferredSaleMode) return;
+
+        Text = DeferredSaleTitle;
+        lblMode.Text = DeferredSaleTitle;
+        lblHint.Text = DeferredSaleHint;
+    }
+
     private void frmCustomerSelection_Load(object sender, EventArgs e)
     {
         _LoadCustomers();
+        _ApplyDeferredSaleTexts();
         ApplyGreenTheme();
 
         // بعد الربط والثيم: ضبط ActiveControl هنا هو المسار الموثوق لبدء المؤشر في حقل التصفية،
@@ -105,7 +132,14 @@ public partial class frmCustomerSelection : Form
             }
 
             _customers.Clear();
-            _customers.AddRange(result.Value);
+
+            // TASK-069: وضع البيع الآجل/المختلط يستبعد «عميل نقدي» — يُطبَّق على كل تحميل/F5.
+            // TASK-070 (Minor): الحكم من البيت الواحد PaymentEntryHelper.IsCashCustomerName (RULE-N172).
+            IEnumerable<CustomerDto> customers = result.Value;
+            if (_deferredSaleMode)
+                customers = customers.Where(c => !PaymentEntryHelper.IsCashCustomerName(c.Name));
+
+            _customers.AddRange(customers);
 
             _customersTable = new DataTable();
             _customersTable.Columns.Add("Id", typeof(int));

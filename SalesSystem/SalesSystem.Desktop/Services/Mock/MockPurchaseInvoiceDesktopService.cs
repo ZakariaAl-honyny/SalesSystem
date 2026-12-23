@@ -176,6 +176,8 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 out decimal effectiveDiscount, out decimal netTotal, out _);
             decimal remaining = MockInvoiceMath.Money(netTotal - r.PaidAmount);
 
+            // Minor #8 — parity مع PurchaseService.UpdateAsync: الحقول الاختيارية null في الطلب لا تُمحى
+            // بل تُبقي القيمة القائمة (SupplierInvoiceNo · AttachmentPath · CashBoxId).
             var updated = existing with
             {
                 SupplierId = r.SupplierId,
@@ -193,9 +195,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 PaidAmount = r.PaidAmount,
                 RemainingAmount = remaining,
                 Notes = r.Notes,
-                SupplierInvoiceNo = r.SupplierInvoiceNo,
-                AttachmentPath = r.AttachmentPath,
-                CashBoxId = r.CashBoxId,
+                SupplierInvoiceNo = r.SupplierInvoiceNo ?? existing.SupplierInvoiceNo,
+                AttachmentPath = r.AttachmentPath ?? existing.AttachmentPath,
+                CashBoxId = r.CashBoxId ?? existing.CashBoxId,
                 Items = items
             };
 
@@ -334,7 +336,7 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
 
     /// <summary>
     /// RULE-N206 + RULE-N217 — دفعات فاتورة الشراء عند الترحيل: دفعة لكل سطر بالوحدة الأساسية وبتاريخ
-    /// انتهاء سطره، برقم حتمي من الفاتورة (<c>PUR-{رقم الفاتورة}-{رقم السطر}</c>) — البيت الواحد لإنشاء
+    /// انتهاء سطره، بلا رقم دفعة نصي (معرّف الدفعة <c>Id</c> هو مرجعها) — البيت الواحد لإنشاء
     /// الدفعات <see cref="MockStockLedger.RecordIncreaseBatches"/>.
     /// </summary>
     private static List<MockStockLedger.InboundBatch> BuildInboundBatches(PurchaseInvoiceDto invoice)
@@ -349,7 +351,6 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             batches.Add(new MockStockLedger.InboundBatch(
                 ProductId: line.ProductId,
                 WarehouseId: (short)invoice.WarehouseId,
-                BatchNo: $"PUR-{invoice.InvoiceNo}-{line.Id}",
                 BaseQuantity: line.Quantity,
                 BaseUnitCost: line.LandedUnitCost,
                 ExpiryDate: line.ExpiryDate.ToDateOnlyOrNull()));
@@ -390,11 +391,11 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 out _, out decimal netTotal, out string? headerError))
             return headerError;
 
-        if (r.PaidAmount < 0m)
-            return MockInvoiceMath.NegativePaidMessage;
-
-        if (r.PaidAmount > netTotal)
-            return MockInvoiceMath.PaidExceedsTotalMessage;
+        // قواعد الأنواع الثلاثة (نقدي=كامل · آجل=صفر · مختلط=جزئي) — البيت الواحد PaymentEntryHelper (RULE-N172)
+        string? paymentError = PaymentEntryHelper.ValidatePaymentAmount(
+            (PaymentType)r.PaymentType, r.PaidAmount, netTotal, isPurchase: true);
+        if (paymentError is not null)
+            return paymentError;
 
         return null;
     }

@@ -21,7 +21,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <b>تكافؤ الوحدة الأساسية (<c>RULE-N207</c> / <c>BR-200</c>):</b> كل سطر يُحوَّل إلى الوحدة الأساسية
 /// (<c>BaseQuantity = round(InputQuantity × Factor, 3)</c> و<c>BaseUnitCost = round(UnitCost ÷ Factor, 2)</c>)
 /// من <c>MockData.ProductUnits.ConversionFactor</c> لوحدة السطر نفسها — <b>قبل</b> أي كتابة على الرصيد،
-/// والزيادة تُنشئ <b>دفعة لكل سطر</b> عبر <see cref="MockStockLedger.RecordIncreaseBatches"/> —
+/// والزيادة تُنشئ <b>دفعة لكل سطر</b> عبر <see cref="MockStockLedger.RecordIncreaseBatchesForDocument"/> —
 /// تماماً كما يفعل <c>InventoryAdjustmentService.PostAsync</c> في المرحلة ب.
 /// </para>
 /// </remarks>
@@ -30,7 +30,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
     /// <summary>نص رفض معامل الوحدة غير الصالح — مطابق لرسالة BLL (<c>RULE-N207</c>).</summary>
     private const string InvalidFactorMessage = "معامل تحويل الوحدة غير صالح — راجع وحدات الصنف";
 
-    /// <summary>نمط التسوية «رصيد افتتاحي» (AdjustmentType = 4) — يصطبغ برقم الدفعة <c>OPN-…</c>.</summary>
+    /// <summary>نمط التسوية «رصيد افتتاحي» (AdjustmentType = 4) — حركة المخزون تُسجَّل بنوع <c>OpeningBalance</c>.</summary>
     private const byte OpeningType = 4;
 
     public Task<Result<IReadOnlyList<InventoryAdjustmentDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
@@ -173,7 +173,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
                 : InventoryTxType.Adjustment;
 
             // RULE-N206 — دفعة لكل سطر زيادة بالوحدة الأساسية، قبل زيادة الرصيد (ترتيب المرحلة ب).
-            MockStockLedger.RecordIncreaseBatches(_InboundBatchesOf(existing, effects, existing.WarehouseId));
+            MockStockLedger.RecordIncreaseBatchesForDocument(existing.Id, _InboundBatchesOf(effects, existing.WarehouseId));
 
             // RULE-N206 — الخصم يستهلك الدفعات FIFO **ويسجّل** الدفعات التي أُخذت منها الكمية لهذا المستند،
             // فيُعيدها الإلغاء إلى دفعاتها نفسها (MockStockLedger هو البيت الواحد للسجل والكتابة).
@@ -211,10 +211,6 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
 
                 var (inboundTotals, outboundTotals) = _Aggregate(effects);
 
-                // RULE-N206 — إلغاء الزيادة يقرأ **دفعة المستند نفسها**: غيابها أو استهلاك كميتها ⇒ رفض
-                // عربي قبل أي كتابة (لا نجاح كاذب يخصم رصيداً بلا دفعة — نفس حكم المرحلة ب).
-                var increaseBatches = _InboundBatchesOf(existing, effects, existing.WarehouseId);
-
                 // RULE-N206 — إلغاء الخصم يعيد الكمية إلى **الدفعات التي أُخذت منها** عند الترحيل؛ غياب سجل
                 // الاستهلاك (مستند رُحّل قبل تسجيله أو بيانات مزروعة) ⇒ رفض عربي قبل أي كتابة (اختيار الرفض
                 // الآمن: الكميات المأخوذة من كل دفعة غير قابلة للاسترجاع بثقة، فلا يكسر الإلغاء الثابت الذهبي).
@@ -230,8 +226,9 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
                 if (!MockStockLedger.HasSufficientStock(inboundTotals))
                     return Task.FromResult(Result.Failure(MockStockLedger.ShortageMessage));
 
-                // فحص الدفعات قبل الكتابة (بلا تعديل): يُغلق كل دفعة زيادة عند صفرها.
-                var closeBatches = MockStockLedger.ReverseIncreaseBatches(increaseBatches);
+                // RULE-N206 — إلغاء الزيادة يقرأ **دفعات المستند نفسها** بالـId (سجل الزيادات لهذا المستند):
+                // غيابها أو استهلاك كميتها ⇒ رفض عربي قبل أي كتابة (يُغلق كل دفعة زيادة عند صفرها).
+                var closeBatches = MockStockLedger.ReverseIncreaseBatches(existing.Id);
                 if (!closeBatches.IsSuccess)
                     return Task.FromResult(closeBatches);
 
@@ -327,7 +324,6 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
     /// (<c>ProductUnitId</c> ← <c>MockData.ProductUnits.ConversionFactor</c>) لا من ثابت مخمَّن.
     /// </summary>
     private readonly record struct _BaseLineEffect(
-        int LineId,
         int ProductId,
         decimal SignedBaseQuantity,
         decimal BaseUnitCost,
@@ -363,7 +359,6 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
             decimal signedInput = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
 
             effects.Add(new _BaseLineEffect(
-                LineId: line.Id,
                 ProductId: productUnit.ProductId,
                 SignedBaseQuantity: Math.Round(signedInput * factor, 3, MidpointRounding.AwayFromZero),
                 BaseUnitCost: Math.Round(line.UnitCost / factor, 2, MidpointRounding.AwayFromZero),
@@ -425,12 +420,11 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
     }
 
     /// <summary>
-    /// <c>RULE-N206</c> — دفعة لكل سطر زيادة بالوحدة الأساسية، برقم حتمي من المستند نفسه
-    /// (<c>OPN-{الرقم}-{السطر}</c> للرصيد الافتتاحي و<c>ADJ-…</c> خلافه) — مطابق لـ
-    /// <c>InventoryAdjustmentService.BuildBatchNo</c> في المرحلة ب، فيُقرأ به عند الإلغاء بلا تخمين.
+    /// <c>RULE-N206</c> — دفعة لكل سطر زيادة بالوحدة الأساسية، بلا رقم دفعة نصي: معرّف الدفعة
+    /// (<c>Id</c> من <see cref="MockStockLedger.RecordIncreaseBatches"/>) هو مرجعها ويُسجَّل للمستند
+    /// فيُقرأ به عند الإلغاء بلا تخمين (<see cref="MockStockLedger.RecordIncreaseBatchesForDocument"/>).
     /// </summary>
     private static List<MockStockLedger.InboundBatch> _InboundBatchesOf(
-        InventoryAdjustmentDto adjustment,
         IReadOnlyList<_BaseLineEffect> effects,
         short warehouseId)
     {
@@ -444,7 +438,6 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
             batches.Add(new MockStockLedger.InboundBatch(
                 ProductId: effect.ProductId,
                 WarehouseId: warehouseId,
-                BatchNo: _BatchNoOf(adjustment, effect.LineId),
                 BaseQuantity: effect.SignedBaseQuantity,
                 BaseUnitCost: effect.BaseUnitCost,
                 ExpiryDate: effect.ExpiryDate));
@@ -452,12 +445,6 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
 
         return batches;
     }
-
-    /// <summary>رقم الدفعة الحتمي لسطر — نفس اصطلاح المرحلة ب (<c>BuildBatchNo</c>).</summary>
-    private static string _BatchNoOf(InventoryAdjustmentDto adjustment, int lineId)
-        => adjustment.AdjustmentType == OpeningType
-            ? $"OPN-{adjustment.AdjustmentNo}-{lineId}"
-            : $"ADJ-{adjustment.AdjustmentNo}-{lineId}";
 
     /// <summary>الرصيد المتاح = مجموع الكمية المتبقية من دفعات الصنف في المخزن المحدد.</summary>
     private static decimal _AvailableStock(int productId, short warehouseId)

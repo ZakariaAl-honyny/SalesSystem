@@ -26,6 +26,7 @@ partial class frmOpeningStock
         btnSave = new Button();
         btnClose = new Button();
         cmbWarehouse = new ComboBox();
+        chkDefaultWarehouse = new CheckBox();
         dtpDate = new DateTimePicker();
         txtBarcode = new TextBox();
         btnPickProduct = new Button();
@@ -165,6 +166,21 @@ partial class frmOpeningStock
         cmbWarehouse.Size = new Size(240, 32);
         cmbWarehouse.TabIndex = 0;
         tooltip.SetToolTip(cmbWarehouse, "المخزن الذي تُضاف إليه الأرصدة الافتتاحية");
+        // 
+        // chkDefaultWarehouse
+        // 
+        chkDefaultWarehouse.AutoSize = true;
+        chkDefaultWarehouse.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        chkDefaultWarehouse.Cursor = Cursors.Hand;
+        chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        chkDefaultWarehouse.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        chkDefaultWarehouse.Location = new Point(1310, 58);
+        chkDefaultWarehouse.Name = "chkDefaultWarehouse";
+        chkDefaultWarehouse.Size = new Size(100, 22);
+        chkDefaultWarehouse.TabIndex = 4;
+        chkDefaultWarehouse.Text = "افتراضي";
+        tooltip.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
+        chkDefaultWarehouse.UseVisualStyleBackColor = false;
         // 
         // dtpDate
         // 
@@ -522,6 +538,7 @@ partial class frmOpeningStock
         // 
         gbInfo.BackColor = Color.FromArgb(170, 220, 170);
         gbInfo.Controls.Add(cmbWarehouse);
+        gbInfo.Controls.Add(chkDefaultWarehouse);
         gbInfo.Controls.Add(lblWarehouse);
         gbInfo.Controls.Add(dtpDate);
         gbInfo.Controls.Add(lblDate);
@@ -873,6 +890,7 @@ partial class frmOpeningStock
     private GroupBox gbInfo;
     private Label lblWarehouse;
     private ComboBox cmbWarehouse;
+    private CheckBox chkDefaultWarehouse;
     private Label lblDate;
     private DateTimePicker dtpDate;
 

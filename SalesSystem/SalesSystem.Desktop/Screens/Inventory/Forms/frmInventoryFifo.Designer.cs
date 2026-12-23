@@ -22,7 +22,6 @@ partial class frmInventoryFifo
         tooltip = new ToolTip(components);
         dgvLayers = new DataGridView();
         cmsLayers = new ContextMenuStrip(components);
-        miCopyBatch = new ToolStripMenuItem();
         miClose = new ToolStripMenuItem();
         btnClose = new Button();
         pnlTitle = new Panel();
@@ -115,17 +114,10 @@ partial class frmInventoryFifo
         // 
         cmsLayers.Font = new Font("Tahoma", 10F);
         cmsLayers.ImageScalingSize = new Size(24, 24);
-        cmsLayers.Items.AddRange(new ToolStripItem[] { miCopyBatch, miClose });
+        cmsLayers.Items.AddRange(new ToolStripItem[] { miClose });
         cmsLayers.Name = "cmsLayers";
         cmsLayers.RightToLeft = RightToLeft.Yes;
         cmsLayers.Size = new Size(237, 64);
-        // 
-        // miCopyBatch
-        // 
-        miCopyBatch.Name = "miCopyBatch";
-        miCopyBatch.Size = new Size(236, 30);
-        miCopyBatch.Text = "نسخ رقم التشغيلة";
-        miCopyBatch.Click += miCopyBatch_Click;
         // 
         // miClose
         // 
@@ -408,7 +400,7 @@ partial class frmInventoryFifo
         lblNote.Name = "lblNote";
         lblNote.Size = new Size(1139, 29);
         lblNote.TabIndex = 5;
-        lblNote.Text = "ملاحظة: يُصرف الأقدم أولاً (أو الأقرب صلاحية عند تفعيل FEFO) — التشغيلة التالية للصرف: B-2026-001";
+        lblNote.Text = "ملاحظة: يُصرف الأقدم أولاً (أو الأقرب صلاحية عند تفعيل FEFO)";
         lblNote.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // tlpRoot
@@ -479,7 +471,6 @@ partial class frmInventoryFifo
 
     private ToolTip tooltip;
     private ContextMenuStrip cmsLayers;
-    private ToolStripMenuItem miCopyBatch;
     private ToolStripMenuItem miClose;
     private Panel pnlTitle;
     private Label lblMode;

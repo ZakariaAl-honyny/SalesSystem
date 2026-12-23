@@ -38,6 +38,7 @@ partial class frmCRUDCExpensesMaster
         lblCashBox = new Label();
         lblCashBoxReq = new Label();
         cmbCashBox = new ComboBox();
+        chkDefaultCashBox = new CheckBox();
         lblAmount = new Label();
         lblAmountReq = new Label();
         numAmount = new NumericUpDown();
@@ -188,6 +189,7 @@ partial class frmCRUDCExpensesMaster
         gbDocument.Controls.Add(lblCashBox);
         gbDocument.Controls.Add(lblCashBoxReq);
         gbDocument.Controls.Add(cmbCashBox);
+        gbDocument.Controls.Add(chkDefaultCashBox);
         gbDocument.Controls.Add(lblAmount);
         gbDocument.Controls.Add(lblAmountReq);
         gbDocument.Controls.Add(numAmount);
@@ -278,6 +280,21 @@ partial class frmCRUDCExpensesMaster
         cmbCashBox.Name = "cmbCashBox";
         cmbCashBox.Size = new Size(168, 32);
         cmbCashBox.TabIndex = 1;
+        // 
+        // chkDefaultCashBox
+        // 
+        chkDefaultCashBox.AutoSize = true;
+        chkDefaultCashBox.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        chkDefaultCashBox.Cursor = Cursors.Hand;
+        chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        chkDefaultCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        chkDefaultCashBox.Location = new Point(728, 172);
+        chkDefaultCashBox.Name = "chkDefaultCashBox";
+        chkDefaultCashBox.Size = new Size(80, 22);
+        chkDefaultCashBox.TabIndex = 4;
+        chkDefaultCashBox.Text = "افتراضي";
+        toolTip.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
+        chkDefaultCashBox.UseVisualStyleBackColor = false;
         // 
         // lblAmount
         // 
@@ -1000,6 +1017,7 @@ partial class frmCRUDCExpensesMaster
     private System.Windows.Forms.Label lblCashBox;
     private System.Windows.Forms.Label lblCashBoxReq;
     private System.Windows.Forms.ComboBox cmbCashBox;
+    private System.Windows.Forms.CheckBox chkDefaultCashBox;
     private System.Windows.Forms.Label lblAmount;
     private System.Windows.Forms.Label lblAmountReq;
     private System.Windows.Forms.NumericUpDown numAmount;

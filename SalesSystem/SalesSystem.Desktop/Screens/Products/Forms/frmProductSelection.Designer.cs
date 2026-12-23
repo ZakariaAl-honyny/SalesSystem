@@ -48,6 +48,7 @@ namespace SalesSystem.Desktop.Products.Forms
             colId = new DataGridViewTextBoxColumn();
             colName = new DataGridViewTextBoxColumn();
             colCategory = new DataGridViewTextBoxColumn();
+            colStockValue = new DataGridViewTextBoxColumn();
             colStock = new DataGridViewTextBoxColumn();
             lblNoData = new Label();
             lblSelectedProduct = new Label();
@@ -315,7 +316,7 @@ namespace SalesSystem.Desktop.Products.Forms
             lblHint.Size = new Size(980, 58);
             lblHint.TabIndex = 0;
             lblHint.Text = "↓ انتقال إلى القائمة · Enter اختيار · Esc إلغاء · F5 تحديث";
-            lblHint.TextAlign = ContentAlignment.MiddleRight;
+            lblHint.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // pnlGrid
             // 
@@ -345,6 +346,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvProducts.BorderStyle = BorderStyle.None;
             dgvProducts.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvProducts.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            dgvProducts.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dgvProducts.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
             dgvProducts.ColumnHeadersDefaultCellStyle.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             dgvProducts.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
@@ -352,7 +354,8 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvProducts.ColumnHeadersDefaultCellStyle.SelectionForeColor = System.Drawing.Color.White;
             dgvProducts.ColumnHeadersHeight = 45;
             dgvProducts.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvProducts.Columns.AddRange(new DataGridViewColumn[] { colId, colName, colCategory, colStock });
+            dgvProducts.Columns.AddRange(new DataGridViewColumn[] { colId, colName, colCategory, colStockValue, colStock });
+            dgvProducts.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dgvProducts.DefaultCellStyle.BackColor = System.Drawing.Color.White;
             dgvProducts.DefaultCellStyle.Font = new Font("Tahoma", 10F);
             dgvProducts.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
@@ -403,14 +406,25 @@ namespace SalesSystem.Desktop.Products.Forms
             colCategory.MinimumWidth = 8;
             colCategory.Name = "colCategory";
             colCategory.ReadOnly = true;
-            // 
+            //
+            // colStockValue
+            //
+            // «المتاح (رقم)» قيمة رقمية (decimal) بجانب «المتاح (تفكيك)» النصي — لا شرطة ولا DBNull للصفر.
+            colStockValue.DataPropertyName = "AvailableValue";
+            colStockValue.FillWeight = 80F;
+            colStockValue.HeaderText = "المتاح (رقم)";
+            colStockValue.MinimumWidth = 8;
+            colStockValue.Name = "colStockValue";
+            colStockValue.ReadOnly = true;
+            colStockValue.SortMode = DataGridViewColumnSortMode.NotSortable;
+            //
             // colStock
-            // 
+            //
             // BR-200…BR-204: العنوان بلا قيد «وحدة أساسية» لأن العمود يعرض التفكيك الهرمي
             // («2 كرتون و 1 باكت و 1 حبة»)، وFillWeight يوسّعه ليقرأه المستخدم كاملاً.
             colStock.DataPropertyName = "Available";
-            colStock.FillWeight = 160F;
-            colStock.HeaderText = "المتاح";
+            colStock.FillWeight = 140F;
+            colStock.HeaderText = "المتاح (تفكيك)";
             colStock.MinimumWidth = 8;
             colStock.Name = "colStock";
             colStock.ReadOnly = true;
@@ -443,8 +457,8 @@ namespace SalesSystem.Desktop.Products.Forms
             lblSelectedProduct.Name = "lblSelectedProduct";
             lblSelectedProduct.Size = new Size(1000, 28);
             lblSelectedProduct.TabIndex = 1;
-            lblSelectedProduct.Text = "المنتج المحدد: —";
-            lblSelectedProduct.TextAlign = ContentAlignment.MiddleLeft;
+            lblSelectedProduct.Text = "المنتج المحدد: لم يتم الاختيار";
+            lblSelectedProduct.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // dgvUnits
             // 
@@ -457,6 +471,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvUnits.BorderStyle = BorderStyle.None;
             dgvUnits.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvUnits.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            dgvUnits.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dgvUnits.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
             dgvUnits.ColumnHeadersDefaultCellStyle.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             dgvUnits.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
@@ -465,6 +480,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvUnits.ColumnHeadersHeight = 45;
             dgvUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvUnits.Columns.AddRange(new DataGridViewColumn[] { colUnitId, colUnitName, colConversion, colAvailable, colSalePrice });
+            dgvUnits.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dgvUnits.DefaultCellStyle.BackColor = System.Drawing.Color.White;
             dgvUnits.DefaultCellStyle.Font = new Font("Tahoma", 10F);
             dgvUnits.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
@@ -665,6 +681,7 @@ namespace SalesSystem.Desktop.Products.Forms
         private DataGridViewTextBoxColumn colId;
         private DataGridViewTextBoxColumn colName;
         private DataGridViewTextBoxColumn colCategory;
+        private DataGridViewTextBoxColumn colStockValue;
         private DataGridViewTextBoxColumn colStock;
         private DataGridViewTextBoxColumn colUnitId;
         private DataGridViewTextBoxColumn colUnitName;

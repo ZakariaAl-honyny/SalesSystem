@@ -118,7 +118,7 @@ MovementType: يحتوي على القيم من 1 إلى 7 فقط (آخرها Ad
 
 أدخل كمية بالوحدة الأساسية (مثلاً 50 حبة بسعر تكلفة 10).
 
-التحقق في SQL: تأكد أن WarehouseStocks.Quantity = 50، وأن InventoryBatches أنشأ دفعة برقم BatchNo و QuantityRemaining = 50 و UnitCost = 10 و ExpiryDate = NULL.
+التحقق في SQL: تأكد أن WarehouseStocks.Quantity = 50، وأن InventoryBatches أنشأ دفعة (معرّفها `Id` هو رقم الدفعة الوحيد — لا `BatchNo` نصي بعد `TASK-077`) و QuantityRemaining = 50 و UnitCost = 10 و ExpiryDate = NULL.
 
 اختبار إضافة رصيد بوحدة كبرى (كرتون مثلاً Factor = 12):
 
@@ -591,7 +591,7 @@ database-schema.md
 
 InventoryTransactionLines (السطور):
 
-نسجل ProductUnitId والكمية بالوحدة التي باعها الكاشير، مع BatchNo و ExpiryDate و UnitCost الخاصة بالدفعة (أو الدفعات) التي سُحب منها. (ملاحظة: إذا سُحب السطر الواحد من دفعتين مختلفتين، يُفضّل تسجيل سطر حركة لكل دفعة في InventoryTransactionLines لتتبع كل BatchNo بدقة).   
+نسجل ProductUnitId والكمية بالوحدة التي باعها الكاشير، مع ExpiryDate و UnitCost الخاصة بالدفعة (أو الدفعات) التي سُحب منها. وربط السطر بالدفعات التي سُحب منها يُسجَّل **بأرقام صحيحة** في جدول الربط `InventoryTransactionLineBatches` (`InventoryBatchId` + `Quantity`) — لا `BatchNo` نصي (`TASK-077`).   
 database-schema.md
 
 4. رابعاً: تحديث سطر الفاتورة (SalesInvoiceLines)
@@ -770,7 +770,7 @@ Markdown
    - **الرصيد الإجمالي (`WarehouseStocks`):** البحث عن `(WarehouseId, ProductId)`؛ إن وُجد يُزاد `Quantity += baseQuantity`، وإن لم يوجد يُنشأ سجل جديد بـ `Quantity = baseQuantity`.
    - **سجل الحركات التاريخي (`InventoryTransactions` + `Lines`):**
      - الرأس: `MovementType = 10` (`OpeningBalance`), `ReferenceType` (تسوية مخزنية), `ReferenceId = inventoryAdjustment.Id`.
-     - السطور: حفظ `ProductUnitId` والكمية والتكلفة المدخلة مع `BatchNo` و `ExpiryDate`.
+     - السطور: حفظ `ProductUnitId` والكمية والتكلفة المدخلة مع `ExpiryDate` (وربط الدفعة بـ`InventoryAdjustmentLineId` على `InventoryBatches` وبصف تخصيص في `InventoryTransactionLineBatches` — `TASK-077`).
 
 ## 5. معيار الاكتمال (Definition of Done)
 - نجاح البناء (`dotnet build`) بـ **0 أخطاء**.
@@ -968,7 +968,7 @@ ProductId = productUnit.ProductId[cite: 17]
 
 WarehouseId = warehouseId[cite: 17]
 
-BatchNo (المدخل أو المولّد تلقائياً)[cite: 17]
+InventoryAdjustmentLineId (سطر التسوية الذي أنشأ الدفعة — `TASK-077`؛ لا `BatchNo` نصي و`Id` هو رقم الدفعة)[cite: 17]
 
 ExpiryDate (كما أدخله المستخدم أو null)[cite: 17]
 
@@ -986,7 +986,7 @@ IsClosed = false[cite: 17]
 
 أنشئ رأس حركة في InventoryTransactions بـ: TransactionNo, WarehouseId, MovementType = 10 (OpeningBalance), ReferenceType = 8 (Adjustment), ReferenceId = adjustment.Id[cite: 17].
 
-أنشئ سطراً في InventoryTransactionLines بـ: ProductUnitId, Quantity = inputQuantity, UnitCost = inputUnitCost, BatchNo, ExpiryDate, WarehouseId[cite: 17].
+أنشئ سطراً في InventoryTransactionLines بـ: ProductUnitId, Quantity = inputQuantity, UnitCost = inputUnitCost, ExpiryDate, WarehouseId[cite: 17]، وسجّل تخصيص الدفعة في `InventoryTransactionLineBatches` (`InventoryBatchId` = معرّف الدفعة، `Quantity` = الكمية)[cite: 17].
 
 نفذ الأمر dotnet build وتأكد أن النتيجة 0 أخطاء (0 Errors).
 
@@ -1083,7 +1083,7 @@ Markdown
 | `AdjustmentType` = `Opening=1 · Increase=2 · Shortage=3 · Damage=4` (المخطط §5) | ❌ **الكود:** `Addition=1 · Deduction=2 · Correction=3 · Opening=4` (أُضيف `Opening=4` في `TASK-033` بلا إعادة ترقيم) | `Common/Enums/InventoryAdjustmentType.cs` |
 | `AccountId` / `ExpenseAccountId` ما زالت `NOT NULL` في العملاء/الموردين/الصناديق/المصروفات | ❌ **لا وجود لها في الكود** — أُزيلت مع الوحدة المحاسبية (`TASK-011`/`TASK-020`) | `grep AccountId` في `Models/**` = 0 |
 | حفظ الرصيد الافتتاحي **غير ذرّي** (Dual-Write) | ⚠️ **نصف صحيح، ومصحَّح الآن بالقياس:** الحفظ داخل معاملة (`ExecuteTransactionAsync`) — لكن **الذرّية عند الاستثناء وحده**؛ أي `return Result.Failure` داخل المعاملة **يُودِع** ما كُتب قبلها (بند 15) — والدفعة لا تُنشأ أصلاً (بند 5) | `InventoryAdjustmentService.PostAsync` · `UnitOfWork.cs:146-148` |
-| `InventoryAdjustmentLines` تحمل `ExpiryDate`/`BatchNo` | ❌ **لا** — الأعمدة: `Id · InventoryAdjustmentId · ProductUnitId · ExpectedQuantity · ActualQuantity · UnitCost` فقط | `docs/database-schema.md` §5.6 |
+| `InventoryAdjustmentLines` تحمل `ExpiryDate`/`BatchNo` | ⚠️ **`ExpiryDate` نعم (`TASK-046`) · `BatchNo` لا** — الأعمدة: `Id · InventoryAdjustmentId · ProductUnitId · ExpectedQuantity · ActualQuantity · UnitCost · ExpiryDate`؛ وربط الدفعة بسطر التسوية عبر `InventoryBatches.InventoryAdjustmentLineId` (`int NULL`) — `TASK-077` | `docs/database-schema.md` §5.6 · §5.2 |
 | `WarehouseStocks` قد تتكرر صفوفها | ✅ محميّ: فهرس **فريد** `IX_WarehouseStocks_Warehouse_Product` على `(WarehouseId, ProductId)` | `WarehouseStockConfiguration.cs:23` |
 
 ## 12.2 خريطة جداول المخزون — دور كل جدول
@@ -1131,9 +1131,9 @@ frmOpeningStock.btnSave_Click
   └─ PostAsync(id)
         └─ ExecuteTransactionAsync            ← ذرّي بالفعل ✅
               ├─ تحويل الوحدة الأساسية: BaseQuantity = Quantity × Factor · BaseUnitCost = round(UnitCost ÷ Factor, 2)
-              ├─ دفعة لكل سطر زيادة (AddPurchaseBatchesAsync) برقم OPN-/ADJ-<رقم المستند>-<رقم السطر>
+              ├─ دفعة لكل سطر زيادة (AddPurchaseBatchesAsync) بلا رقم نصي — Id هو رقم الدفعة، ومرتبطة بـInventoryAdjustmentLineId (TASK-077)
               ├─ تجميع الزيادة لكل (مخزن، صنف) ثم IncreaseStockAsync مرة واحدة
-              ├─ InventoryTransactions (نوع 10) + Lines (الكمية والتكلفة كما أدخلها المستخدم + رقم الدفعة)
+              ├─ InventoryTransactions (نوع 10) + Lines (الكمية والتكلفة كما أدخلها المستخدم) + تخصيص الدفعة في InventoryTransactionLineBatches (InventoryBatchId + Quantity)
               └─ حفظ واحد (ExecuteTransactionAsync) — والتراجع عند أي Result.Failure (RULE-N213)
 ```
 
@@ -1180,10 +1180,16 @@ FROM InventoryTransactions
 WHERE MovementType = 10;                                      -- يجب أن تظهر «رصيد افتتاحي»
 
 -- (3) تحويل الوحدة: كمية أساسية = مدخلة × Factor
-SELECT b.BatchNo, b.ProductId, b.QuantityReceived, b.UnitCost,
+SELECT b.Id AS BatchId, b.ProductId, b.QuantityReceived, b.UnitCost,
        pu.Factor, pu.IsBaseUnit
 FROM InventoryBatches b
 JOIN ProductUnits pu ON pu.ProductId = b.ProductId AND pu.IsBaseUnit = 1;
+
+-- (4) تخصيصات الدفعات لكل سطر حركة (أرقام صحيحة لا نص — TASK-077)
+SELECT l.Id AS LineId, l.InventoryTransactionId, lb.InventoryBatchId, lb.Quantity
+FROM InventoryTransactionLineBatches lb
+JOIN InventoryTransactionLines l ON l.Id = lb.InventoryTransactionLineId
+ORDER BY l.Id, lb.Id;
 ```
 
 ## 12.7 مرجع التعدادات المعتمدة (لا يُكرَّر في أي ملف)
@@ -1212,6 +1218,7 @@ InventoryReferenceType   : PurchaseInvoice=1 · SalesInvoice=2 · PurchaseReturn
 | 2026-11-23 | **`TASK-037`** — فحص الكفاية قبل الخصم في مساري المرتجع + قراءة `Result` | `TASK-037` | ✅ مبني 0 Errors — بانتظار الاختبار |
 | 2026-11-23 | تسجيل **بند 14** (سجل الحركة بمعرّف أب = 0) و**بند 15** (المعاملة تُودَع عند `Result.Failure`) — كشفهما وكيلان أثناء التنفيذ وقيسا | `TASK-038` · `TASK-039` | 🔄 **Blocker مفتوح — إصلاح جارٍ** |
 | 2026-12-23 | اعتماد قاعدة FEFO/FIFO الجديدة: FEFO تلقائياً عند وجود ExpiryDate على أي دفعة متبقية وإلا FIFO بـId — بلا شرط إعداد + مواءمة المحاكاة | `TASK-074` | ✅ منفَّذ — بناء 0 Errors · بانتظار اختبار المالك |
+| 2026-12-23 | **إزالة رقم الدفعة/رقم التشغيلة النصي والاعتماد على `Id`:** حُذف `InventoryBatches.BatchNo`/`SupplierBatchNo` وفهرس `IX_InventoryBatches_BatchNo`، وحُذف `InventoryTransactionLines.BatchNo` النصي (ترميز `batchId:qty`) · أُضيف `InventoryAdjustmentLineId`/`SalesReturnLineId` (`int NULL` — FK اختياريان) على `InventoryBatches` · **جدول ربط جديد `InventoryTransactionLineBatches`** (`InventoryBatchId` + `Quantity decimal(18,3)` CHECK `Quantity > 0`) — الخصم يسجّل صفاً لكل تخصيص والإلغاء يستعيد بالـ`Id` · `InventoryBatches.Id` هو رقم الدفعة الوحيد (1, 2, 3…) | `TASK-077` | 🔄 قيد التنفيذ — بموافقة المالك المكتوبة · الترحيل للمالك (`RULE-N216`) |
 
 ## 12.9 مسار الخصم (بيع · مرتجع مشتريات · تلف) — الترتيب المقيس
 
@@ -1243,10 +1250,15 @@ FIFO      : خلاف ذلك — Id تصاعدياً (ترتيب الاستلام
 النقص     : remaining > 0 ⇒ رفض عربي «الكمية المتاحة في المخزون غير كافية…»       (FifoAllocationService.cs:183-193)
 ```
 
-### (ج) ماذا يُكتب في `InventoryTransactionLines.BatchNo` عند البيع؟
+### (ج) أين يُسجَّل ربط سطر الحركة بالدفعات عند البيع؟ (`TASK-077` — 2026-12-23)
 
-`BatchNo` **لا يحمل رقم دفعة واحداً** — بل **أزواج `batchId:qty` مفصولة بفواصل** لكل دفعة سُحب منها السطر، وهذا هو ما يسمح بإرجاع الكمية إلى الدفعة الصحيحة عند إلغاء الفاتورة (`SalesService.cs:524-529`).
-مثال: `"41:2,42:3"` = 2 من الدفعة 41 و3 من الدفعة 42.
+**لا `BatchNo` نصي بعد اليوم** — حُذف عمود `InventoryTransactionLines.BatchNo` نهائياً (ومن `InventoryTransactionLineDto` و`CreateInventoryTransactionLineRequest`). و**`InventoryBatches.Id` هو رقم الدفعة الوحيد (1, 2, 3…)**.
+
+الربط صار **بأرقام صحيحة** في **جدول الربط `InventoryTransactionLineBatches`** (`Id` · `InventoryTransactionLineId` FK → `InventoryTransactionLines(Id)` · `InventoryBatchId` FK → `InventoryBatches(Id)` · `Quantity decimal(18,3)` CHECK `Quantity > 0`):
+
+- **عند الخصم (بيع/POS/مرتجع):** كل تخصيص `(InventoryBatchId, Quantity)` يُسجَّل **صفاً** في جدول الربط — مثال: الدفعة 41 بكمية 2 ⇒ صف `(41, 2)`، والدفعة 42 بكمية 3 ⇒ صف `(42, 3)`.
+- **عند الإلغاء:** تُقرأ صفوف الربط للسطر ويُعاد `IncreaseRemaining(Quantity)` على `InventoryBatches` **بالـ`Id` مباشرة** — وهذا ما يضمن إرجاع الكمية إلى الدفعة الصحيحة.
+- **إلغاء/الربط للزيادة:** الدفعة الناتجة عن تسوية/رصيد افتتاحي أو مرتجع بيع تُربط بسطر المستند عبر `InventoryBatches.InventoryAdjustmentLineId` / `SalesReturnLineId` (`int NULL`) بدل أي رقم نصي.
 
 ### (د) تصحيحات على مقدّمات التحليل النظري (بالقياس)
 
@@ -1269,7 +1281,11 @@ FROM SalesInvoiceLines sil
 JOIN SalesInvoices si ON si.Id = sil.SalesInvoiceId
 WHERE sil.UnitCost = 0 AND sil.Quantity > 0;      -- يجب أن يفرغ بعد إصلاح البند 10
 
--- حركات البيع تحمل ترميز الدفعات في BatchNo
-SELECT TOP 20 TransactionNo, MovementType, ReferenceType, ReferenceId, Notes
-FROM InventoryTransactions WHERE MovementType = 3;
+-- حركات البيع مع تخصيصات الدفعات في جدول الربط (لا BatchNo نصي — TASK-077)
+SELECT TOP 20 t.TransactionNo, t.MovementType, t.ReferenceType, t.ReferenceId,
+       l.Id AS LineId, lb.InventoryBatchId, lb.Quantity
+FROM InventoryTransactions t
+JOIN InventoryTransactionLines l ON l.InventoryTransactionId = t.Id
+JOIN InventoryTransactionLineBatches lb ON lb.InventoryTransactionLineId = l.Id
+WHERE t.MovementType = 3;
 ```

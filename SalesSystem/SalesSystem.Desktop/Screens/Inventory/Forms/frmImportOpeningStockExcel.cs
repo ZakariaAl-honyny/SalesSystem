@@ -249,7 +249,8 @@ public partial class frmImportOpeningStockExcel : Form
 
         bool hasWarehouse = _SelectedWarehouseId != 0;
 
-        cmbWarehouse.Enabled = !_isBusy;
+        // RULE-N169 — حالة مربع «افتراضي» وقائمة المخزن معاً عبر البيت الواحد DefaultSelectionHelper.
+        DefaultSelectionHelper.ApplyToggleEnabled(chkDefaultWarehouse, cmbWarehouse, !_isBusy);
         btnDownloadTemplate.Enabled = !_isBusy;
         btnSelectFile.Enabled = !_isBusy;
         btnPost.Enabled = !_isBusy && hasWarehouse && validCount > 0 && errorCount == 0;
@@ -299,6 +300,7 @@ public partial class frmImportOpeningStockExcel : Form
     {
         if (_isBusy) return;
 
+        bool lookupsLoaded = false;
         _SetBusy(true);
         try
         {
@@ -306,6 +308,7 @@ public partial class frmImportOpeningStockExcel : Form
 
             _RefreshProductFilter();
             _UpdateModeHeader();
+            lookupsLoaded = true;
         }
         catch (Exception ex)
         {
@@ -316,6 +319,12 @@ public partial class frmImportOpeningStockExcel : Form
         {
             _SetBusy(false);
         }
+
+        // TASK-075 (قرار المالك 2026-12-23) — المخزن الافتراضي يُختار تلقائياً عند التحميل:
+        // يُستدعى معالج اختيار المخزن نفسه بعد رفع راية الانشغال فيُحمَّل رصيد المخزن وتُحدَّث
+        // التصفية والملخص كما لو اختاره المستخدم — بلا نسخ منطقه (RULE-N172).
+        if (lookupsLoaded && !IsDisposed && !Disposing)
+            cmbWarehouse_SelectedIndexChanged(cmbWarehouse, EventArgs.Empty);
     }
 
     /// <summary>
@@ -343,13 +352,12 @@ public partial class frmImportOpeningStockExcel : Form
         {
             _categories = categoryRes.Value.ToList();
 
-            // سطر نائب بمعرّف صفر: يجعل «المخزن» حقلاً مطلوباً حقيقياً (RequiredFieldHelper يعدّ الصفر فارغاً).
-            var warehouseList = new List<WarehouseDto> { new((short)0, "— اختر المخزن —", null, null, null, true) };
-            warehouseList.AddRange(warehouseRes.Value);
-            cmbWarehouse.DisplayMember = "Name";
-            cmbWarehouse.ValueMember = "Id";
-            cmbWarehouse.DataSource = warehouseList;
-            cmbWarehouse.SelectedIndex = 0;
+            // TASK-075 (قرار المالك 2026-12-23): لا عنصر نائب — القائمة تعرض المخازن النشطة فقط بلا صفر،
+            // ويُختار المخزن الافتراضي تلقائياً ويُربط مربع «افتراضي» عبر البيت الواحد DefaultSelectionHelper
+            // (RULE-N169…RULE-N172).
+            await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+                _serviceProvider, chkDefaultWarehouse, cmbWarehouse,
+                warehouseRes.Value.Where(w => w.IsActive).ToList(), isNewDocument: true);
 
             var categoryList = new List<CategoryDto> { new(0, "— كل التصنيفات —", null, true) };
             categoryList.AddRange(_categories);
@@ -377,7 +385,7 @@ public partial class frmImportOpeningStockExcel : Form
         => cmbWarehouse.SelectedValue is short id ? id : (short)0;
 
     private string _SelectedWarehouseName
-        => cmbWarehouse.SelectedItem is WarehouseDto warehouse && warehouse.Id != 0 ? warehouse.Name : "مخزن";
+        => cmbWarehouse.SelectedItem is WarehouseOption warehouse ? warehouse.Name : "مخزن";
 
     private async void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
@@ -455,12 +463,17 @@ public partial class frmImportOpeningStockExcel : Form
         return true;
     }
 
+    /// <summary>
+    /// جدار الحماية الثاني (قرار المالك 2026-12-23 — TASK-075): لا يُنفَّذ أي إجراء يحتاج مخزناً
+    /// بلا مخزن محدد — التحذير العربي والتركيز على <c>cmbWarehouse</c> من البيت الواحد
+    /// <see cref="DefaultSelectionHelper.EnsureWarehouseSelected"/>، وتغذية الحقل المطلوب من
+    /// <see cref="RequiredFieldHelper"/> (RULE-N180…N183).
+    /// </summary>
     private bool _ValidateWarehouseSelected()
     {
-        if (RequiredFieldHelper.Validate(this)) return true;
+        if (DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return true;
 
-        if (RequiredFieldHelper.FirstMissing(this) is Control firstMissing) firstMissing.Focus();
-        clsDialogs.Warning("يرجى اختيار المخزن أولاً قبل المتابعة.", "المخزن مطلوب");
+        RequiredFieldHelper.Validate(this);
         return false;
     }
 

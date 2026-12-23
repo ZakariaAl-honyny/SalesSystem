@@ -58,15 +58,15 @@ internal static class MockStockLedger
 
     /// <summary>
     /// بند زيادة واحد محوَّل إلى الوحدة الأساسية — مدخل <see cref="RecordIncreaseBatches"/> و
-    /// <see cref="ReverseIncreaseBatches"/>: دفعة لكل سطر زيادة برقم حتمي من المستند نفسه
-    /// (مطابق لـ<c>InventoryAdjustmentService.BuildBatchNo</c> في المرحلة ب — <c>RULE-N206</c>/<c>RULE-N207</c>).
+    /// <see cref="RecordIncreaseBatchesForDocument"/>: دفعة لكل سطر زيادة، و«رقم الدفعة» هو معرّفها
+    /// الرقمي <c>Id</c> (1, 2, 3…) الذي يُسنده <see cref="NextBatchId"/> — لا حقل نصي لرقم الدفعة
+    /// (<c>RULE-N206</c>/<c>RULE-N207</c>).
     /// وحقل <c>ExpiryDate</c> هو تاريخ انتهاء الدفعة المولَّدة من سطر المستند (<c>RULE-N217</c>):
     /// <c>null</c> لصنف «لا ينتهي» أو حين لا يُدخل المستخدم تاريخاً.
     /// </summary>
     internal readonly record struct InboundBatch(
         int ProductId,
         short WarehouseId,
-        string BatchNo,
         decimal BaseQuantity,
         decimal BaseUnitCost,
         DateOnly? ExpiryDate = null);
@@ -83,6 +83,22 @@ internal static class MockStockLedger
     /// فتُعاد الكمية إلى كل دفعة أُخذت منها ويبقى <c>CurrentStock == SUM(QuantityRemaining)</c>.
     /// </summary>
     private static readonly Dictionary<int, List<ConsumedBatch>> _consumedBatchesByDocument = new();
+
+    /// <summary>
+    /// <b>سجل دفعات الزيادة لكل مستند (<c>RULE-N206</c>):</b> معرّف المستند ← الدفعات التي أنشأتها زيادةُه
+    /// (<c>BatchId</c> = <c>InventoryBatches.Id</c> + الكمية) — يعيش هنا في البيت الواحد فيقرأه الإلغاء
+    /// بالـ<c>Id</c> مباشرة (<see cref="ReverseIncreaseBatches(int)"/>) بلا تخمين نصي.
+    /// </summary>
+    private static readonly Dictionary<int, List<ConsumedBatch>> _increaseBatchesByDocument = new();
+
+    /// <summary>
+    /// بذرة سجل زيادات التسوية المزروعة المرحّلة (تسوية <c>Id = 1</c> — ADJ-2026-001):
+    /// دفعة السكر المزروعة <c>Id = 7</c> بكمية <c>3</c> — ليعمل إلغاء التسوية المزروعة بنفس مسار الإلغاء العادي.
+    /// </summary>
+    static MockStockLedger()
+    {
+        _increaseBatchesByDocument[1] = new List<ConsumedBatch> { new(7, 3m) };
+    }
 
     /// <summary>اسم مستخدم بيانات التجربة الذي تُنسب إليه الحركات المولَّدة (مطابق للمستخدم المزروع في الحركات الأولى).</summary>
     private const string MockUserName = "مدير النظام";
@@ -215,29 +231,31 @@ internal static class MockStockLedger
     /// <summary>
     /// يُنشئ <b>دفعة لكل سطر زيادة</b> بالوحدة الأساسية (<c>RULE-N206</c>/<c>RULE-N207</c>): الكمية
     /// <c>QuantityReceived = QuantityRemaining = BaseQuantity</c> والتكلفة <c>UnitCost = BaseUnitCost</c>،
-    /// ورقم الدفعة الحتمي من المستند (<c>OPN-…</c>/<c>ADJ-…</c>) فيُقرأ به عند الإلغاء بلا تخمين.
+    /// و«رقم الدفعة» هو معرّفها الرقمي <c>Id</c> من <see cref="NextBatchId"/>. يُعيد الدفعات المنشأة.
     /// <para>
     /// <b>بيت واحد لكتابة دفعات مسار الترحيل (التسويات/الرصيد الافتتاحي) (<c>RULE-N171</c>):</b>
     /// خدمة هذا المسار <see cref="MockInventoryAdjustmentDesktopService"/> لا تُضيف دفعةً بنفسها — تُنشئها
-    /// هنا وتستهلكها عبر <see cref="ConsumeBatches"/> وتُغلقها عبر <see cref="ReverseIncreaseBatches"/>.
+    /// هنا (عبر <see cref="RecordIncreaseBatchesForDocument"/>) وتستهلكها عبر <see cref="ConsumeBatches"/>
+    /// وتُغلقها عبر <see cref="ReverseIncreaseBatches(int)"/>.
     /// (شاشة الدفعات اليدوية <c>MockInventoryBatchDesktopService</c> تُضيف دفعاتها مباشرة، ودفعات الشراء
     /// تُنشأ من <c>MockPurchaseInvoiceDesktopService.PostAsync</c> عبر هذا الموضع نفسه — <c>RULE-N217</c>.)
     /// </para>
     /// </summary>
-    internal static void RecordIncreaseBatches(IReadOnlyList<InboundBatch>? batches)
+    internal static List<InventoryBatchDto> RecordIncreaseBatches(IReadOnlyList<InboundBatch>? batches)
     {
+        var created = new List<InventoryBatchDto>();
         if (batches is null || batches.Count == 0)
-            return;
+            return created;
 
         foreach (var item in batches)
         {
-            if (item.BaseQuantity <= 0m || string.IsNullOrWhiteSpace(item.BatchNo))
+            if (item.BaseQuantity <= 0m)
                 continue;
 
             var product = MockData.Products.FirstOrDefault(p => p.Id == item.ProductId);
             var warehouseName = MockData.Warehouses.FirstOrDefault(w => w.Id == item.WarehouseId)?.Name;
 
-            MockInventoryData.Batches.Add(new InventoryBatchDto(
+            var batch = new InventoryBatchDto(
                 Id: NextBatchId(),
                 ProductId: item.ProductId,
                 ProductName: product?.Name,
@@ -245,42 +263,58 @@ internal static class MockStockLedger
                 PurchaseInvoiceLineId: null,
                 WarehouseId: item.WarehouseId,
                 WarehouseName: warehouseName,
-                BatchNo: item.BatchNo,
                 QuantityReceived: item.BaseQuantity,
                 QuantityRemaining: item.BaseQuantity,
                 UnitCost: item.BaseUnitCost,
-                ExpiryDate: item.ExpiryDate,
-                SupplierBatchNo: null));
+                ExpiryDate: item.ExpiryDate);
+
+            MockInventoryData.Batches.Add(batch);
+            created.Add(batch);
         }
+
+        return created;
     }
 
     /// <summary>
-    /// يعكس زيادات مستند <b>من دفعاته هو</b> (<c>RULE-N206</c> عكسياً — مطابق لـ<c>ReverseIncreaseAsync</c>):
-    /// تُخصم الكمية من دفعة السطر المطابقة فقط (فتُغلق عند الصفر) — <b>لا FEFO ولا FIFO</b>، فلا يُخصم من دفعة سطر آخر.
+    /// ينشئ دفعات زيادة المستند (<see cref="RecordIncreaseBatches"/>) <b>ويسجّل معرّفاتها</b> في
+    /// <see cref="_increaseBatchesByDocument"/> — فيُغلقها الإلغاء بالـ<c>Id</c> مباشرة (<see cref="ReverseIncreaseBatches(int)"/>).
+    /// </summary>
+    internal static void RecordIncreaseBatchesForDocument(int documentId, IReadOnlyList<InboundBatch>? batches)
+    {
+        var created = RecordIncreaseBatches(batches);
+        _increaseBatchesByDocument[documentId] = created
+            .Select(b => new ConsumedBatch(b.Id, b.QuantityReceived))
+            .ToList();
+    }
+
+    /// <summary>
+    /// يعكس زيادات المستند <b>من دفعاته هو بالـ<c>Id</c></b> (<c>RULE-N206</c> عكسياً — مطابق لـ<c>ReverseIncreaseAsync</c>):
+    /// يُقرأ سجل <see cref="_increaseBatchesByDocument"/> للمستند وتُخصم الكمية من كل دفعة سُجّلت فيه (فتُغلق عند الصفر)
+    /// — <b>لا FEFO ولا FIFO</b>، فلا يُخصم من دفعة سطر آخر. مستند بلا سجل زيادات ⇒ لا شيء يُعكس (نجاح).
     /// <para>
     /// <b>لا كتابة جزئية (<c>RULE-N167</c>):</b> يُتحقق من <b>كل</b> الدفعات أولاً — غياب دفعة ⇒
     /// <see cref="MissingBatchMessage"/>، وكمية متبقية أقل من المسحوبة ⇒ <see cref="ConsumedBatchMessage"/>.
     /// </para>
     /// </summary>
-    internal static Result ReverseIncreaseBatches(IReadOnlyList<InboundBatch>? batches)
+    internal static Result ReverseIncreaseBatches(int documentId)
     {
-        if (batches is null || batches.Count == 0)
+        if (!_increaseBatchesByDocument.TryGetValue(documentId, out var batches) || batches.Count == 0)
             return Result.Success();
 
         foreach (var item in batches)
         {
-            var batch = FindIncreaseBatch(item.ProductId, item.WarehouseId, item.BatchNo);
+            var batch = MockInventoryData.Batches.FirstOrDefault(b => b.Id == item.BatchId);
             if (batch is null)
                 return Result.Failure(MissingBatchMessage);
 
-            if (batch.QuantityRemaining + 0.0001m < item.BaseQuantity)
+            if (batch.QuantityRemaining + 0.0001m < item.Quantity)
                 return Result.Failure(ConsumedBatchMessage);
         }
 
         foreach (var item in batches)
         {
-            var batch = FindIncreaseBatch(item.ProductId, item.WarehouseId, item.BatchNo)!;
-            decimal remaining = batch.QuantityRemaining - item.BaseQuantity;
+            var batch = MockInventoryData.Batches.First(b => b.Id == item.BatchId);
+            decimal remaining = batch.QuantityRemaining - item.Quantity;
 
             MockInventoryData.Batches[MockInventoryData.Batches.IndexOf(batch)] =
                 batch with { QuantityRemaining = remaining < 0m ? 0m : remaining };
@@ -288,13 +322,6 @@ internal static class MockStockLedger
 
         return Result.Success();
     }
-
-    /// <summary>الدفعة التي أنشأها المستند نفسه — بنفس شرط البحث في المرحلة ب (رقم الدفعة + الصنف + المخزن).</summary>
-    private static InventoryBatchDto? FindIncreaseBatch(int productId, short warehouseId, string batchNo)
-        => MockInventoryData.Batches.FirstOrDefault(b =>
-            b.ProductId == productId
-            && b.WarehouseId == warehouseId
-            && string.Equals(b.BatchNo, batchNo, StringComparison.Ordinal));
 
     /// <summary>
     /// يستهلك <paramref name="quantity"/> من دفعات (الصنف، المخزن) وفق <see cref="FefoFifoOrder"/>:
@@ -408,7 +435,6 @@ internal static class MockStockLedger
             ProductUnitName: unit?.UnitName,
             Quantity: SignedQuantity(change, type),
             UnitCost: unit?.CostPrice ?? 0m,
-            BatchNo: null,
             ExpiryDate: null,
             WarehouseId: warehouseId);
 

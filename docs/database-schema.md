@@ -3,11 +3,11 @@
 # Sales Management System — v5.0.0 (2-Tier WinForms · N-Layer)
 
 **Platform:** SQL Server 2019+ · EF Core 10
-**الجداول (هدف V3):** **33** · decimal-only financials · nvarchar text · soft delete · all FK `Restrict`
+**الجداول (هدف V3):** **34** · decimal-only financials · nvarchar text · soft delete · all FK `Restrict`
 **Module boundary:** `Users` وحدة مستقلة — **لا FK إليها**، وهويات المنفّذ نصوص `nvarchar(100)` (§2)
 **نطاق V1 (Pure POS & Inventory):** عملاء وموردون ومستخدمون وتنظيم وأصناف ومخزون ومبيعات ومشتريات وصندوق ومصروفات وسجلات — ولا شيء غير ذلك. كل ما هو خارج هذه الحلقة في `docs/database-schema-v2-deferred.md` (**مرجع تصميم فقط — لا كود ولا كيان ولا ترحيل**).
 
-> **العدد المقيس اليوم (2026-11-20) — لا يُنقل من موجة سابقة (`RULE-N195`/`RULE-N196`):** كتالوج الموديل = **33 جدولاً** بالضبط، وكل جدول في هذا الملف موجود في `Configurations/` والعكس. **لا ملف ترحيل ولا `ModelSnapshot` في المستودع** (`Migrations/` = **0 ملف** و**0 مسار في git**؛ قد يبقى المجلد فارغاً على القرص المحلي) — أزالها المالك بأمره («and remove all migrations») وهو من يولّد `InitialCreate` بنفسه.
+> **العدد المقيس اليوم (2026-12-23 — `TASK-077`) — لا يُنقل من موجة سابقة (`RULE-N195`/`RULE-N196`):** كتالوج الموديل = **34 جدولاً** بالضبط (33 + `InventoryTransactionLineBatches` الجديد)، وكل جدول في هذا الملف موجود في `Configurations/` والعكس. **لا ملف ترحيل ولا `ModelSnapshot` في المستودع** (`Migrations/` = **0 ملف** و**0 مسار في git**؛ قد يبقى المجلد فارغاً على القرص المحلي) — أزالها المالك بأمره («and remove all migrations») وهو من يولّد `InitialCreate` بنفسه.
 
 ---
 
@@ -17,9 +17,9 @@
 
 | الإصدار | معناه | أين يعيش | العدد |
 |---|---|---|---|
-| **V1 (MVP)** | نواة التشغيل فقط: عملاء · موردون · مستخدمون · تنظيم · أصناف ووحدات · مخزون · مبيعات · مشتريات · صندوق ومصروفات · سجلات | **هذا الملف** | **33** |
+| **V1 (MVP)** | نواة التشغيل فقط: عملاء · موردون · مستخدمون · تنظيم · أصناف ووحدات · مخزون · مبيعات · مشتريات · صندوق ومصروفات · سجلات | **هذا الملف** | **34** |
 | **V2 (مؤجل)** | كل ما هو خارج الحلقة الأساسية: أدوار وجلسات · ضرائب وسنوات مالية · إشعارات ومرفقات · بنوك ومراكز تكلفة · تحويلات مخزنية وجرد · عملات وأسعار صرف · جهات اتصال · عروض أسعار | `docs/database-schema-v2-deferred.md` | **29** |
-| **V3 (هذا الإصدار)** | قرار المالك 2026-11-17: تضييق V1 إلى «بيع → خصم مخزون → صندوق» · ثم 2026-11-18: إزالة `TaxAmount`/`TaxNumber` · ثم إزالة `ProductPrices` (الأسعار على `ProductUnits`) | هذا الملف (النسخة الحالية) | 33 |
+| **V3 (هذا الإصدار)** | قرار المالك 2026-11-17: تضييق V1 إلى «بيع → خصم مخزون → صندوق» · ثم 2026-11-18: إزالة `TaxAmount`/`TaxNumber` · ثم إزالة `ProductPrices` (الأسعار على `ProductUnits`) · ثم 2026-12-23: `TASK-077` إزالة `BatchNo`/`SupplierBatchNo` وإضافة جدول الربط `InventoryTransactionLineBatches` | هذا الملف (النسخة الحالية) | 34 |
 
 > **كل جدول مذكور هنا في §4 له كيان وتكوين في المستودع.**
 > الجداول المؤجلة كلها في ملف واحد: `docs/database-schema-v2-deferred.md` (مرجع تصميم فقط — **لا كود ولا كيان ولا ترحيل** لأي منها).
@@ -35,7 +35,7 @@
 >  Sort-Object -Unique).Count
 > ```
 >
-> - **الناتج المتوقع: 33** — أي رقم آخر = الملف خاطئ ويُصحَّح، لا العكس.
+> - **الناتج المتوقع: 34** — أي رقم آخر = الملف خاطئ ويُصحَّح، لا العكس.
 > - لا `Migrations/` ولا `ModelSnapshot` في المستودع (المالك يدير الترحيلات) ⇒ **ممنوع** الاستشهاد بعدد جداول «من الـsnapshot».
 > - **الترحيل عمل المالك وحده (`RULE-N216`، قراره 2026-11-23):** لا وكيل يكتب/يعدّل/يشغّل أي ملف في `Migrations/**` ولا `dotnet ef …`. الوكيل يحدّث `Models/**` + `Configurations/**` ويسلّم جدول التغيير الحرفي (الجدول · العمود · النوع · Nullability)، والمالك يولّد الترحيل ويشغّله. **وكل عمود جديد لا وجود له في القاعدة حتى يطبّقه المالك** ⇒ لا يُوصف أي مسار يعتمد عليه بأنه «جاهز للاستخدام» قبله.
 
@@ -134,7 +134,7 @@
 
 ---
 
-# 3) جرد الجداول (33 جدولاً)
+# 3) جرد الجداول (34 جدولاً)
 
 | # | الوحدة | العدد | الجداول |
 |---|---|---|---|
@@ -142,13 +142,13 @@
 | 2 | التنظيم والإعدادات | 4 | `Warehouses` · `CompanySettings` · `SystemSettings` · `DocumentSequences` |
 | 3 | المنتجات | 4 | `ProductCategories` · `Products` · `Units` · `ProductUnits` |
 | 4 | الصندوق والمصروفات (**تشغيلي**) | 2 | `CashBoxes` · `Expenses` |
-| 5 | المخزون | 6 | `WarehouseStocks` · `InventoryBatches` · `InventoryTransactions` · `InventoryTransactionLines` · `InventoryAdjustments` · `InventoryAdjustmentLines` |
+| 5 | المخزون | 7 | `WarehouseStocks` · `InventoryBatches` · `InventoryTransactions` · `InventoryTransactionLines` · `InventoryTransactionLineBatches` · `InventoryAdjustments` · `InventoryAdjustmentLines` |
 | 6 | المبيعات | 6 | `SalesInvoices` · `SalesInvoiceLines` · `SalesReturns` · `SalesReturnLines` · `CustomerReceipts` · `CustomerReceiptApplications` |
 | 7 | المشتريات | 6 | `PurchaseInvoices` · `PurchaseInvoiceLines` · `PurchaseReturns` · `PurchaseReturnLines` · `SupplierPayments` · `SupplierPaymentApplications` |
 | 8 | البنية التحتية | 2 | `AuditLogs` · `SystemLogs` |
-| | **الإجمالي** | **33** | |
+| | **الإجمالي** | **34** | |
 
-> **العدّ:** 3 + 4 + 4 + 2 + 6 + 6 + 6 + 2 = **33** — مطابق للقياس على `Configurations/` (2026-11-20: **33** `ToTable` فريدة، صفر جدول زائد، وصفر ذكر لـ`ProductPrices`).
+> **العدّ:** 3 + 4 + 4 + 2 + 7 + 6 + 6 + 2 = **34** — مطابق للقياس على `Configurations/` (2026-11-20: **33** `ToTable` فريدة، + `InventoryTransactionLineBatches` الجديد في 2026-12-23 — `TASK-077` ⇒ **34**، صفر جدول زائد، وصفر ذكر لـ`ProductPrices`).
 
 > **`CashBoxes` و`Expenses` تشغيليان:** الكاشير يسجّل في أي صندوق باع، والمصروف يُسجَّل بمبلغه وتاريخه وبيانه — ولا يحتاج أيٌّ منهما آلية قيد. ولهذا بقيا في V1.
 > **⚠️ القاعدة الحيّة قد تحمل بقايا هيكل ملغى** (أعمدة/جداول لم تُسقَط بعد)، لأن الإسقاط لم يُنفَّذ. الخطر العملي: الإدراج في جدول كان له عمود `NOT NULL` ملغى يفشل حتى يُسقَط العمود أو تُعاد إنشاء القاعدة. **الإسقاط مسؤولية المالك وحده** بموافقة `DROP` مكتوبة (`RULE-N198`) — وسجل ما أُزيل من **الكود** في `docs/TASKS/TASK-011-schema-v3-accounting-deferred.md` §13.
@@ -403,8 +403,8 @@
 > 2. **الوحدة الأساسية في التخزين:** `WarehouseStocks` و`InventoryBatches` بالوحدة الأساسية فقط — `BaseQuantity = InputQuantity × ProductUnits.Factor`، `BaseUnitCost = round(InputUnitCost ÷ Factor, 2)`؛ و`InventoryTransactionLines` تحفظ الكمية/التكلفة **كما أدخلها المستخدم**.
 > 3. **`InventoryAdjustments.AdjustmentType`** يأخذ `InventoryAdjustmentType`: `Addition=1 · Deduction=2 · Correction=3 · Opening=4` — و`Opening` هي «بضاعة أول المدة» وتُنتج حركة `OpeningBalance=10`.
 > 4. **`InventoryTransactions.MovementType`** يأخذ `InventoryTransactionType` وحده (12 قيمة) — لا تعداد ثانٍ (`RULE-N172`).
-> 5. **`InventoryAdjustmentLines.ExpiryDate` (`date NULL`) — أُضيف 2026-11-23 بموافقة المالك** (كان البند المؤجَّل رقم 8 في `docs/Inventory.md` §12.5): الدفعة الناتجة عن رصيد افتتاحي/تسوية تحمل تاريخ الانتهاء **من سطر المستند**، وعند `TrackExpiry = true` يكون التاريخ **إلزامياً** وإلا رُفض الترحيل عربياً (`RULE-N217`). **`BatchNo` يبقى غير مخزَّن على السطر** — يُولَّد معلومياً في الخدمة بصيغة `OPN-/ADJ-<رقم المستند>-<رقم السطر>`.
-> 6. **ترتيب الخصم (`RULE-N210`):** `ValidateStockAsync` **قبل** المعاملة ← `WarehouseStocks` ← `InventoryBatches` (FIFO/FEFO) ← `InventoryTransactions` + `Lines` ← حفظ واحد. المرشِّح `QuantityRemaining > 0` وحده؛ **FEFO تلقائياً** إذا كانت أي دفعة متبقية للصنف في المستودع تحمل `ExpiryDate` — `ExpiryDate` تصاعدياً (وبلا تاريخ آخراً) ثم `Id` — وإلا **FIFO** بـ`Id`، بلا شرط إعداد (قرار المالك 2026-12-23). و`InventoryTransactionLines.BatchNo` عند البيع = أزواج `batchId:qty` مفصولة بفواصل. **وكمية سطر البيع بالوحدة الأساسية أصلاً فلا تُضرب في `Factor`** — الضرب في `Factor` يخص الإدخال وحده.
+> 5. **`InventoryAdjustmentLines.ExpiryDate` (`date NULL`) — أُضيف 2026-11-23 بموافقة المالك** (كان البند المؤجَّل رقم 8 في `docs/Inventory.md` §12.5): الدفعة الناتجة عن رصيد افتتاحي/تسوية تحمل تاريخ الانتهاء **من سطر المستند**، وعند `TrackExpiry = true` يكون التاريخ **إلزامياً** وإلا رُفض الترحيل عربياً (`RULE-N217`). **لا يوجد `BatchNo` نصي** (`TASK-077` — 2026-12-23): الدفعة مرتبطة بسطر التسوية عبر **`InventoryBatches.InventoryAdjustmentLineId`** (`int NULL`) وبسطر مرتجع البيع عبر **`SalesReturnLineId`** (`int NULL`)، و**`InventoryBatches.Id` هو رقم الدفعة الوحيد (1, 2, 3…)**.
+> 6. **ترتيب الخصم (`RULE-N210`):** `ValidateStockAsync` **قبل** المعاملة ← `WarehouseStocks` ← `InventoryBatches` (FIFO/FEFO) ← `InventoryTransactions` + `Lines` + `InventoryTransactionLineBatches` ← حفظ واحد. المرشِّح `QuantityRemaining > 0` وحده؛ **FEFO تلقائياً** إذا كانت أي دفعة متبقية للصنف في المستودع تحمل `ExpiryDate` — `ExpiryDate` تصاعدياً (وبلا تاريخ آخراً) ثم `Id` — وإلا **FIFO** بـ`Id`، بلا شرط إعداد (قرار المالك 2026-12-23). **وربط سطور الحركة بالدفعات في جدول `InventoryTransactionLineBatches`** (`InventoryBatchId int` + `Quantity decimal(18,3)` — أرقام صحيحة لا نص؛ حُذف `InventoryTransactionLines.BatchNo` نهائياً — `TASK-077`)، وعند الإلغاء تُقرأ صفوف الربط ويُعاد `IncreaseRemaining(Quantity)` على `InventoryBatches` بالـ`Id` مباشرة. **وكمية سطر البيع بالوحدة الأساسية أصلاً فلا تُضرب في `Factor`** — الضرب في `Factor` يخص الإدخال وحده.
 > 7. **`SalesInvoiceLines.UnitCost`/`ProfitAmount` = 0 اليوم** (`SetUnitCost`/`SetProfitAmount` صفر مستهلك — عيب مفتوح `docs/Inventory.md` §12.5 بند 10 · `RULE-N211`) ⇒ **لا تُبنَ تقارير ربح على هذين العمودين قبل إصلاحه**؛ والمصدر الصحيح المؤقت هو `InventoryBatchAllocation.UnitCost` من استهلاك الدفعات.
 > 8. **الزيادة على رصيد غير موجود تُنشئه بالكمية لا بصفر (`RULE-N212` — ✅ مُصلَح في `TASK-035`):** كان `IncreaseStockAsync` ينشئ الصف بـ`Create(…, 0)` ولا ينادي `IncreaseQuantity` ⇒ أول إدخال لأي (مخزن، صنف) = **0**. صار `Create(…, quantity)`. **وبعده يجب أن يُرجع الاستعلام (1) صفر صفوف.**
 > 9. **المعاملة تتراجع عند `Result.Failure` (`RULE-N213` — `TASK-039`) وسجل الحركة يُربَط بأبيه (`RULE-N214` — `TASK-038`):** بلا أي تغيير في الهيكل — `InventoryTransactionId` يُسنَد من الـnavigation عند الحفظ، ولذلك يبقى العمود `NOT NULL` كما هو.
@@ -429,21 +429,23 @@
 | العمود | النوع | Nullability |
 |---|---|---|
 | `Id` | `int` | NOT NULL |
-| `BatchNo` | `nvarchar(50)` | NOT NULL |
 | `CreatedAt` | `datetime2` | NOT NULL |
 | `CreatedByUserName` | `nvarchar(100)` | NULL |
 | `ExpiryDate` | `date` | NULL |
+| `InventoryAdjustmentLineId` | `int` | NULL |
 | `IsClosed` | `bit` | NOT NULL |
 | `ProductId` | `int` | NOT NULL |
 | `PurchaseInvoiceId` | `int` | NULL |
 | `PurchaseInvoiceLineId` | `int` | NULL |
 | `QuantityReceived` | `decimal(18,3)` | NOT NULL |
 | `QuantityRemaining` | `decimal(18,3)` | NOT NULL |
-| `SupplierBatchNo` | `nvarchar(100)` | NULL |
+| `SalesReturnLineId` | `int` | NULL |
 | `UnitCost` | `decimal(18,2)` | NOT NULL |
 | `UpdatedAt` | `datetime2` | NULL |
 | `UpdatedByUserName` | `nvarchar(100)` | NULL |
 | `WarehouseId` | `smallint` | NOT NULL |
+
+> **`TASK-077` (2026-12-23 — بموافقة المالك المكتوبة):** حُذف عمودا `BatchNo` و`SupplierBatchNo` وفهرسهما `IX_InventoryBatches_BatchNo`؛ وأُضيف عمودان **اختياريان** (`NULL`): `InventoryAdjustmentLineId` → FK `InventoryAdjustmentLines(Id)` (الدفعة الناتجة عن رصيد افتتاحي/تسوية) و`SalesReturnLineId` → FK `SalesReturnLines(Id)` (الدفعة الناتجة عن مرتجع بيع). **`InventoryBatches.Id` هو رقم الدفعة الوحيد (1, 2, 3…)**. **الترحيل يولّده ويشغّله المالك وحده** (`RULE-N216`).
 
 ### 5.3 InventoryTransactions
 **المفتاح:** `int IDENTITY` · **الفئة:** `AuditableEntity` · **الأعمدة:** 9
@@ -461,18 +463,19 @@
 | `WarehouseId` | `smallint` | NOT NULL |
 
 ### 5.4 InventoryTransactionLines
-**المفتاح:** `int IDENTITY` · **الفئة:** `Entity` · **الأعمدة:** 8
+**المفتاح:** `int IDENTITY` · **الفئة:** `Entity` · **الأعمدة:** 7
 
 | العمود | النوع | Nullability |
 |---|---|---|
 | `Id` | `int` | NOT NULL |
-| `BatchNo` | `nvarchar(50)` | NULL |
 | `ExpiryDate` | `date` | NULL |
 | `InventoryTransactionId` | `int` | NOT NULL |
 | `ProductUnitId` | `int` | NOT NULL |
 | `Quantity` | `decimal(18,3)` | NOT NULL |
 | `UnitCost` | `decimal(18,2)` | NOT NULL |
 | `WarehouseId` | `smallint` | NULL |
+
+> **`TASK-077` (2026-12-23):** حُذف عمود `BatchNo` النصي (`nvarchar(50)`) نهائياً — لا ترميز `batchId:qty` في أي عمود نصي؛ ربط السطر بدفعاته صار في جدول `InventoryTransactionLineBatches` (§5.7) بأرقام صحيحة.
 
 ### 5.5 InventoryAdjustments
 **المفتاح:** `int IDENTITY` · **الفئة:** `DocumentEntity` · **الأعمدة:** 10
@@ -504,6 +507,25 @@
 | `UnitCost` | `decimal(18,2)` | NOT NULL |
 
 > **`ExpiryDate` جديد (2026-11-23):** زيادة آمنة `NULL` بموافقة مالك مكتوبة — تحمل تاريخ انتهاء الدفعة الناتجة عن الرصيد الافتتاحي/التسوية (`RULE-N217`). الصفوف القائمة تبقى `NULL`. **الترحيل يولّده ويشغّله المالك وحده** (`RULE-N216`).
+
+### 5.7 InventoryTransactionLineBatches
+**المفتاح:** `int IDENTITY` · **الفئة:** `Entity` (جدول ربط بلا أعمدة تدقيق) · **الأعمدة:** 4
+
+| العمود | النوع | Nullability |
+|---|---|---|
+| `Id` | `int` | NOT NULL |
+| `InventoryBatchId` | `int` | NOT NULL |
+| `InventoryTransactionLineId` | `int` | NOT NULL |
+| `Quantity` | `decimal(18,3)` | NOT NULL |
+
+**القيود والفهارس:**
+- `InventoryTransactionLineId` → FK `InventoryTransactionLines(Id)` (`Restrict`)
+- `InventoryBatchId` → FK `InventoryBatches(Id)` (`Restrict`)
+- `CHECK ([Quantity] > 0)`
+- `IX_InvTxLineBatches_LineId` على `InventoryTransactionLineId`
+- `IX_InvTxLineBatches_BatchId` على `InventoryBatchId`
+
+> **`TASK-077` (2026-12-23 — جدول جديد بموافقة المالك المكتوبة):** يُسجَّل فيه **كل تخصيص `(InventoryBatchId, Quantity)`** عند خصم الكمية (بيع/POS/مرتجع) — أرقام صحيحة لا نص. وعند إلغاء المستند تُقرأ صفوف الربط للسطر ويُعاد `IncreaseRemaining(Quantity)` على `InventoryBatches` بالـ`Id` مباشرة. **الترحيل يولّده ويشغّله المالك وحده** (`RULE-N216`).
 
 ## Module 6: المبيعات
 
@@ -900,9 +922,9 @@ WHERE pu.SalePrice = 0;
 | # | العنصر | الملاحظة المقيسة |
 |---|---|---|
 | 1 | `InventoryTransactions` | لا يوجد `TransactionDate` ولا `Status`؛ الرقم `TransactionNo` نصي `nvarchar(50)`، والحركة يُشار إليها بـ`MovementType` + `ReferenceType`/`ReferenceId` |
-| 2 | `InventoryTransactionLines` | لا يوجد `ProductId`/`BatchId`/`TotalCost` — السطر يحمل `ProductUnitId` والدفعة **نصياً** بـ`BatchNo` + `ExpiryDate` |
+| 2 | `InventoryTransactionLines` | لا يوجد `ProductId`/`BatchId`/`TotalCost` — السطر يحمل `ProductUnitId` + `ExpiryDate`، وربطُه بالدفعات في جدول `InventoryTransactionLineBatches` (`InventoryBatchId` + `Quantity`) — لا `BatchNo` نصي (حُذف في `TASK-077` — 2026-12-23) |
 | 3 | `InventoryAdjustments` | الرقم `AdjustmentNo` نصي `nvarchar(50)` لا `int`، ولا يوجد `AdjustmentDate` |
-| 4 | `InventoryBatches.BatchNo` | نصي `nvarchar(50)` (لا `int`) |
+| 4 | `InventoryBatches` | لا رقم دفعة نصي: **`Id` (1, 2, 3…) هو رقم الدفعة الوحيد** — حُذف `BatchNo`/`SupplierBatchNo` في `TASK-077` (2026-12-23)، وأُضيف `InventoryAdjustmentLineId` و`SalesReturnLineId` (`int NULL` — FK اختياريان) |
 | 5 | أعمدة التدقيق | ✅ **منفَّذ — نصّية الآن** (`CreatedByUserName` · `UpdatedByUserName` `nvarchar(100)`)؛ قياس 2026-11-18: **صفر** عمود معرّف مستخدم رقمي في `Models/**` و`Configurations/**` — والتعبئة الرجعية على القاعدة الحيّة مسؤولية المالك |
 | 6 | `Products.Barcode` | ❌ **أُزيل (2026-11-20 — `TASK-031`)** من الكيان والتهيئة ومن هذا المخطط بموافقة المالك المكتوبة؛ المصدر الرسمي والوحيد للباركود هو `ProductUnits.Barcode` — وإسقاط العمود من القاعدة الحيّة مسؤولية المالك (`RULE-N198`) |
 | 7 | `ProductUnits.Barcode` | `nvarchar(50)` في القاعدة (يوافق `varchar(50)` عملياً لكونه ASCII) |
@@ -913,11 +935,11 @@ WHERE pu.SalePrice = 0;
 
 | # | الخطوة | النتيجة المتوقعة |
 |---|---|---|
-| 1 | `Select-String -Path 'SalesSystem/SalesSystem.DataAccess/Configurations/*.cs' -Pattern 'ToTable\("'` وعدّ الأسماء الفريدة | **33** بالضبط — أي رقم آخر = خطأ في الملف |
+| 1 | `Select-String -Path 'SalesSystem/SalesSystem.DataAccess/Configurations/*.cs' -Pattern 'ToTable\("'` وعدّ الأسماء الفريدة | **34** بالضبط — أي رقم آخر = خطأ في الملف |
 | 2 | ابحث في الملف عن `V2 DEFERRED` أو `Branches` أو `CurrencyId` أو `BaseNetTotal` | **صفر** نتيجة |
 | 3 | افتح `docs/database-schema-v2-deferred.md` | مرجع تصميم ما هو خارج V1 — ولا يُستشهد بعدده من هذا الملف (`RULE-N174`) |
 | 4 | `Get-ChildItem SalesSystem\SalesSystem.DataAccess\Migrations -File -Recurse` | **0 ملف** و**0 مسار في git** — المجلد قد يوجد فارغاً على القرص المحلي (git لا يتتبّع المجلدات الفارغة)، والمالك يولّد `InitialCreate` بنفسه |
-| 5 | تحقق أن §3 يجمع 33: 3 + 4 + 4 + 2 + 6 + 6 + 6 + 2 | **33** |
+| 5 | تحقق أن §3 يجمع 34: 3 + 4 + 4 + 2 + 7 + 6 + 6 + 2 | **34** |
 | 6 | ابحث في §4 عن `### 4.x` تحت `## Module 4` | **جدولان فقط**: `4.1 CashBoxes` · `4.2 Expenses` |
 | 7 | `Select-String -Path 'docs/database-schema.md' -Pattern 'Accounts\b|JournalEntry|JournalEntryLines|SystemAccountMappings|ReceiptVouchers|PaymentVouchers'` | **صفر** — لا تعريف ولا إشارة إلى جدول أو وحدة خارج V1. (كلمة «محاسب» وحدها ليست فحصاً: تظهر في أسماء أدوار بشرية وفي توقيع ورقة جرد — تصنيفها الكامل في `TASK-024` §2) |
 | 8 | ابحث في الملف عن `Debit`/`Credit` | **صفر** في المعادلات — المعادلات تشغيلية بحتة (§6) |
@@ -936,9 +958,10 @@ WHERE pu.SalePrice = 0;
 | 6 | 2026-11-20 | **إزالة `Products.Barcode` — الباركود على وحدة الصنف وحدها:** حُذف العمود من `Product`/`ProductConfiguration` ومن هذا المخطط (16 عموداً)، وحُذف حقل `Barcode` من `CreateProductRequest`/`UpdateProductRequest`، وحُذف عمود «الباركود» من شبكات الأصناف؛ وكل مسار مسح (`GetByBarcodeAsync` · `ResolveBarcodeAsync` · `BarcodeLookupService`) يقرأ **`ProductUnits.Barcode`**، و`ProductDto.Barcode` صار مُشتقاً (الوحدة الأساسية) | **إزالة** (لا `DROP` على القاعدة الحيّة) | «remove the Barcode for Product the Barcode for per procuct unit @docs/database-schema.md update code and database schema now by using many subagents» + اختياره «حذف عمود الباركود من شبكات الأصناف» | ✅ **الكود مُزال** — بناء 0 Errors · صفر ترحيل من الوكلاء · SQL التعبئة الرجعية + `DROP` جاهز في `TASK-031` للمالك (`RULE-N198`) |
 | 7 | 2026-11-23 | **توحيد تعداد حركة المخزون + `Opening=4` (صفر تغيير هيكلي):** حُذف تعداد `MovementType` المكرّر من `DTO/Enums` (كان ترقيمه متعارضاً مع `InventoryTransactionType` على نفس العمود `tinyint`)، وأُضيف `InventoryAdjustmentType.Opening = 4` كعضو **جديد فقط** بلا إعادة ترقيم، وصار ترحيل «بضاعة أول المدة» يكتب `MovementType = 10` بدل `8` | **كود فقط — لا عمود ولا جدول ولا فهرس ولا `CHECK` جديد، وصفر ترحيل** (العمودان `tinyint` يقبلان القيمتين أصلاً، ولا قيد على `AdjustmentType`) | «the TASK-01 frist and after you finished stop and give me summery» + «we work on backend and UI» | ✅ **منفَّذ في الكود (`TASK-033`)** — بناء **0 Errors** · مراجعة واحدة · ⏳ بانتظار اختبار المالك. **لا `DROP` ولا `ALTER` على القاعدة الحيّة** |
 | 8 | 2026-11-23 | **تاريخ انتهاء الدفعة على سطر المستند:** `PurchaseInvoiceLines.ExpiryDate` (`date NULL`) و`InventoryAdjustmentLines.ExpiryDate` (`date NULL`) — عمودان **اختياريان** يُغذّيان `InventoryBatches.ExpiryDate` عند الترحيل، وإلزاميان عندما `Products.TrackExpiry = 1` (`RULE-N217`) | **إضافة فقط (زيادة آمنة)** — صفوف قائمة تبقى `NULL`، ولا `DROP` ولا `ALTER COLUMN` ولا إعادة تسمية، ولا فهرس جديد | «we must set ExpiryDate for each and every Batch of any Product depending on if this product expired or not … and any screen needs to set ExpiryDate» + إجابته «نعم — أضف العمودين» + «I will create and do everything about migration you just update code» | ✅ **موافقة مسجَّلة · الكود يُنفَّذ (`TASK-046`)** · ⏸ **الترحيل للمالك وحده** (`RULE-N216`): الكيان + التهيئة فقط من الوكلاء |
+| 9 | 2026-12-23 | **إزالة رقم الدفعة/رقم التشغيلة بالكامل والاعتماد على `Id` (`TASK-077`):** حُذف `InventoryBatches.BatchNo` و`SupplierBatchNo` وفهرسهما `IX_InventoryBatches_BatchNo`، وحُذف `InventoryTransactionLines.BatchNo` النصي (ترميز `batchId:qty`)؛ وأُضيف على `InventoryBatches` عمودان اختياريان `InventoryAdjustmentLineId`/`SalesReturnLineId` (FK إلى `InventoryAdjustmentLines`/`SalesReturnLines`)، وأُضيف **جدول ربط جديد `InventoryTransactionLineBatches`** (`Id` · `InventoryTransactionLineId` FK · `InventoryBatchId` FK · `Quantity decimal(18,3)` CHECK `Quantity > 0` + فهرسان `IX_InvTxLineBatches_LineId`/`IX_InvTxLineBatches_BatchId`) ⇒ **V1 = 34 جدولاً** | **إزالة + إضافة (هيكل مُعطِّل للأعمدة المحذوفة)** — لا `DROP` على القاعدة الحيّة من أي وكيل | «نعم نفذ الان» + «الأرقام صحيحة مش نص… عبارة عن أرقام دفعات مثل 1 2 3» + اختياره «جدول ربط صغير بأرقام صحيحة (موصى به)» | 🔄 **قيد التنفيذ (`TASK-077`) — موافقة مسجَّلة** · ⏸ **الترحيل للمالك وحده** (`RULE-N216`) |
 
 > **ملاحظة إلزامية على أي مراجعة:** المصدر الواقعي هو **الكيانات والتهيئات في المستودع** (`Models/**` + `Configurations/**`) — **لا يوجد snapshot**. أي مراجعة تفترض عموداً غير معلن هناك مراجعة على أساس خاطئ.
 
 ---
 
-**الإصدار:** **MVP V1 — Pure POS & Inventory** · **التاريخ:** 2026-11-18 · **الملف المرجعي المؤجل:** `docs/database-schema-v2-deferred.md`
+**الإصدار:** **MVP V1 — Pure POS & Inventory** · **التاريخ:** 2026-12-23 · **الملف المرجعي المؤجل:** `docs/database-schema-v2-deferred.md`

@@ -265,18 +265,14 @@ public partial class frmCashBoxTransactions : Form
                 _isInitializing = true;
                 try
                 {
-                    cmbCashBox.DataSource = _cashBoxes.Select(b => new { b.Id, b.Name }).ToList();
-                    cmbCashBox.DisplayMember = "Name";
-                    cmbCashBox.ValueMember = "Id";
+                    // RULE-N169: البيت الواحد للاختيار الافتراضي + مربع «افتراضي» — الفتح الأول (بلا اختيار
+                    // سابق) يختار الصندوق الافتراضي ويقفل القائمة بالمربع؛ ومع اختيار سابق يُحترم الاختيار (RULE-N148).
+                    await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
+                        _serviceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes,
+                        isNewDocument: previousCashBoxId <= 0);
 
-                    int index = 0;
                     if (previousCashBoxId > 0)
-                    {
-                        int found = _cashBoxes.FindIndex(b => b.Id == previousCashBoxId);
-                        if (found >= 0) index = found;
-                    }
-
-                    cmbCashBox.SelectedIndex = _cashBoxes.Count > 0 ? index : -1;
+                        cmbCashBox.SelectedValue = previousCashBoxId;
                 }
                 finally
                 {

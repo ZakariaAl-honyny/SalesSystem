@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Represents a batch/lot of inventory for FIFO/FEFO cost allocation.
-/// Schema: nvarchar(50) BatchNo, date ExpiryDate (nullable),
+/// Schema: date ExpiryDate (nullable),
 /// decimal(18,3) QuantityReceived, decimal(18,3) QuantityRemaining, decimal(18,2) UnitCost,
 /// int? PurchaseInvoiceId, int? PurchaseInvoiceLineId.
 /// AuditableEntity — hard-deleted, no IsActive.
@@ -15,12 +15,10 @@ public record InventoryBatchDto(
     int? PurchaseInvoiceLineId,
     short WarehouseId,
     string? WarehouseName,
-    string BatchNo,
     decimal QuantityReceived,
     decimal QuantityRemaining,
     decimal UnitCost,
-    DateOnly? ExpiryDate,
-    string? SupplierBatchNo)
+    DateOnly? ExpiryDate)
 {
     public decimal TotalValue => QuantityRemaining * UnitCost;
     public bool IsFullyConsumed => QuantityRemaining <= 0.0001m;

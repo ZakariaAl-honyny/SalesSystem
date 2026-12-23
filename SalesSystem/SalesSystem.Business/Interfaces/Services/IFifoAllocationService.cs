@@ -19,11 +19,12 @@ public interface IFifoAllocationService
         short warehouseId,
         decimal quantity,
         decimal unitCost,
-        string? batchNo,
         DateOnly? expiryDate,
         int? purchaseInvoiceId,
         bool isOpeningBatch,
         int? purchaseInvoiceLineId = null,
+        int? inventoryAdjustmentLineId = null,
+        int? salesReturnLineId = null,
         CancellationToken ct = default);
 
     /// <summary>
@@ -47,7 +48,7 @@ public interface IFifoAllocationService
     Task<Result> ReturnToBatchAsync(
         int batchId,
         decimal quantityReturned,
-        int? salesReturnItemId,
+        int? salesReturnLineId,
         int? createdByUserId,
         CancellationToken ct);
 
@@ -82,7 +83,6 @@ public record InventoryBatchAllocation(
 /// </summary>
 public record BatchStockInfo(
     int BatchId,
-    string? BatchNo,
     decimal RemainingQuantity,
     decimal OriginalQuantity,
     decimal UnitCost,

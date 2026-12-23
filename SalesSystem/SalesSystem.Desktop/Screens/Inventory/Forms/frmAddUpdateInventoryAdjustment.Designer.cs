@@ -36,6 +36,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtAdjustmentNo = new TextBox();
             lblWarehouse = new Label();
             cmbWarehouse = new ComboBox();
+            chkDefaultWarehouse = new CheckBox();
             lblAdjustmentType = new Label();
             cmbAdjustmentType = new ComboBox();
             lblReason = new Label();
@@ -224,6 +225,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupHeader.Controls.Add(txtAdjustmentNo);
             groupHeader.Controls.Add(lblWarehouse);
             groupHeader.Controls.Add(cmbWarehouse);
+            groupHeader.Controls.Add(chkDefaultWarehouse);
             groupHeader.Controls.Add(lblAdjustmentType);
             groupHeader.Controls.Add(cmbAdjustmentType);
             groupHeader.Controls.Add(lblReason);
@@ -285,6 +287,21 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cmbWarehouse.Name = "cmbWarehouse";
             cmbWarehouse.Size = new Size(200, 32);
             cmbWarehouse.TabIndex = 3;
+            // 
+            // chkDefaultWarehouse
+            // 
+            chkDefaultWarehouse.AutoSize = true;
+            chkDefaultWarehouse.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            chkDefaultWarehouse.Cursor = Cursors.Hand;
+            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultWarehouse.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            chkDefaultWarehouse.Location = new Point(690, 61);
+            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
+            chkDefaultWarehouse.Size = new Size(75, 21);
+            chkDefaultWarehouse.TabIndex = 8;
+            chkDefaultWarehouse.Text = "افتراضي";
+            chkDefaultWarehouse.UseVisualStyleBackColor = false;
+            toolTip1.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
             // 
             // lblAdjustmentType
             // 
@@ -774,6 +791,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private TextBox txtAdjustmentNo;
         private Label lblWarehouse;
         private ComboBox cmbWarehouse;
+        private CheckBox chkDefaultWarehouse;
         private Label lblAdjustmentType;
         private ComboBox cmbAdjustmentType;
         private Label lblReason;

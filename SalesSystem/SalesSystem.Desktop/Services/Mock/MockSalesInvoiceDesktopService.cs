@@ -227,6 +227,13 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             var index = MockData.Invoices.IndexOf(existing);
 
             // ── التحقق أولاً ثم الحركة: لا خصم جزئي — كل الأصناف تُفحص قبل أي تغيير (RULE-N167) ──
+            // قواعد الأنواع الثلاثة (نقدي=كامل · آجل=صفر · مختلط=جزئي) تُفحص عند الترحيل أيضاً — البيت الواحد
+            // PaymentEntryHelper (RULE-N172 · Minor #6): مسودة قديمة مخالفة لا تُرحَّل — فلا رصيد ولا حركة.
+            string? paymentError = PaymentEntryHelper.ValidatePaymentAmount(
+                (PaymentType)existing.PaymentType, existing.PaidAmount, existing.NetTotal, isPurchase: false);
+            if (paymentError is not null)
+                return Task.FromResult(Result.Failure(paymentError));
+
             var quantities = QuantitiesOf(existing);
             if (!MockStockLedger.HasSufficientStock(quantities))
                 return Task.FromResult(Result.Failure(InsufficientStockMessage));
@@ -328,10 +335,20 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
         if (r.Items is null || r.Items.Count == 0)
             return EmptyLinesMessage;
 
-        // العميل مطلوب في البيع الآجل — والبيع النقدي بلا عميل يُسنَد للعميل النقدي الافتراضي
-        // (نفس SalesInvoice.Create وSalesService.CreateAsync — RULE-N167).
-        if (r.CustomerId <= 0 && (PaymentType)r.PaymentType != PaymentType.Cash)
-            return "العميل مطلوب.";
+        // العميل مطلوب في البيع الآجل/المختلط (TASK-070 — تكافؤ Mock RULE-N167): معرّف موجب لا يكفي —
+        // العميل النقدي الافتراضي (DefaultCashCustomerId أو اسم «عميل نقدي») مرفوض لغير النقدي.
+        var paymentType = (PaymentType)r.PaymentType;
+        if (PaymentEntryHelper.RequiresParty(paymentType))
+        {
+            var customer = r.CustomerId > 0
+                ? MockData.Customers.FirstOrDefault(c => c.Id == r.CustomerId)
+                : null;
+
+            if (r.CustomerId <= 0
+                || r.CustomerId == MockData.DefaultCashCustomerId
+                || (customer is not null && PaymentEntryHelper.IsCashCustomerName(customer.Name)))
+                return "البيع الآجل أو المختلط يتطلب اختيار حساب عميل (غير «عميل نقدي»).";
+        }
 
         if (r.Items.Any(line => line.Quantity <= 0m))
             return ZeroQuantityMessage;
@@ -356,11 +373,11 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
                 out _, out decimal netTotal, out string? headerError))
             return headerError;
 
-        if (r.PaidAmount < 0m)
-            return MockInvoiceMath.NegativePaidMessage;
-
-        if (r.PaidAmount > netTotal)
-            return MockInvoiceMath.PaidExceedsTotalMessage;
+        // قواعد الأنواع الثلاثة (نقدي=كامل · آجل=صفر · مختلط=جزئي) — البيت الواحد PaymentEntryHelper (RULE-N172)
+        string? paymentError = PaymentEntryHelper.ValidatePaymentAmount(
+            paymentType, r.PaidAmount, netTotal, isPurchase: false);
+        if (paymentError is not null)
+            return paymentError;
 
         var quantities = MockStockLedger.QuantitiesByProduct(r.Items.Select(line => (line.ProductId, line.Quantity)));
         if (!MockStockLedger.HasSufficientStock(quantities))

@@ -56,6 +56,11 @@ public partial class frmPOS : Form
     private int? _pendingInvoiceId;      // فاتورة أُنشئت ولم تُرحَّل بعد
     private int? _pendingInvoiceNo;      // رقم فاتورة البيع الحقيقي للمسودة المعلّقة
     private bool _draftChangedSinceSave; // تغيّرت بيانات الفاتورة بعد حفظ المسودة ⇒ لا تُرحَّل بلا تأكيد
+    private int? _nextInvoiceNo;         // الرقم التالي للفاتورة من تسلسل SalesInvoice (Peek بلا استهلاك)
+    private DtoPaymentType _lastPaymentType = DtoPaymentType.Cash;   // آخر نوع دفع مُثبَّت (للرجوع عند إلغاء منتقي العميل)
+    private bool _suppressPaymentEvents; // كتم أحداث الراديو المدفوع أثناء التبديل البرمجي/التراجع
+    private bool _autoConvertedCreditToMixed; // «مختلط» نتج تلقائياً من «آجل» بعد إدخال دفعة جزئية
+    private bool _isReady;               // اكتمل تحميل البيانات — لا يُفتح منتقي العميل قبلها
     private bool IsUpdating => _updateDepth > 0;
 
     public frmPOS(IServiceProvider serviceProvider)
@@ -80,11 +85,11 @@ public partial class frmPOS : Form
         // RULE-N180…N183 — تغذية الحقول المطلوبة حيّاً: أيقونة ✗ + رسالة عربية + ومضة رفض تعود إلى لون المصمّم.
         // ترتيب الاستدعاء إلزامي: بعد WireFocusHighlight (ترتيب اشتراك Leave يحسم مَن يرسم الخلفية أخيراً).
         // الشاشة تُعلن القواعد فقط — لا أيقونة ولا لون ولا استعادة خلفية هنا (RULE-N181).
-        // «عميل نقدي» معرّفه صفر فيُعدّ فارغاً، ولذلك قاعدة العميل مشروطة بالبيع الآجل فقط.
+        // «عميل نقدي» معرّفه صفر فيُعدّ فارغاً، ولذلك قاعدة العميل مشروطة بالبيع الآجل أو المختلط.
         RequiredFieldHelper.Attach(this, errorProvider,
             new RequiredField(cbWarehouse, "اختر المخزن أولاً."),
             new RequiredField(cbCashBox, "اختر الصندوق النقدي أولاً."),
-            new RequiredField(cbCustomer, "البيع الآجل يتطلب اختيار عميل.", () => rbtnCredit.Checked));
+            new RequiredField(cbCustomer, "البيع الآجل أو المختلط يتطلب اختيار عميل.", () => rbtnCredit.Checked || rbtnMixed.Checked));
 
         // RULE-N147 — Enter = الزر الأساسي للشاشة («حفظ وترحيل»)، ولا يعمل داخل حقل أو شبكة
         // (Enter في الباركود = بحث فوري RULE-N42، وفي السلة = تنقّل بين السطور RULE-N80/N85).
@@ -147,6 +152,7 @@ public partial class frmPOS : Form
     private IWarehouseDesktopService WarehouseApi => _serviceProvider.GetRequiredService<IWarehouseDesktopService>();
     private ICashBoxDesktopService CashBoxApi => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
     private IEventBus EventBus => _serviceProvider.GetRequiredService<IEventBus>();
+    private IDocumentSequenceDesktopService DocumentSequenceApi => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
 
     /// <summary>
     /// ينشر تحديث «تغيّرت فاتورة بيع» بعد نجاح الترحيل. الفشل في النشر (خطأ في مستمع لوحة التحكم)
@@ -208,6 +214,10 @@ public partial class frmPOS : Form
         toolTip.SetToolTip(numQty, "كمية السطر المحدد (3 خانات عشرية)");
         toolTip.SetToolTip(cbUnitPrice, "سعر الوحدة — الأعلى سعر التجزئة والأصغر سعر الجملة (اختر أو اكتب)");
         toolTip.SetToolTip(numLineDiscount, "خصم السطر المحدد (مبلغ)");
+        // تلميح كل نوع دفع من البيت الواحد PaymentEntryHelper (RULE-N169…N172)
+        toolTip.SetToolTip(rbtnCash, PaymentEntryHelper.HintText(DtoPaymentType.Cash));
+        toolTip.SetToolTip(rbtnCredit, PaymentEntryHelper.HintText(DtoPaymentType.Credit));
+        toolTip.SetToolTip(rbtnMixed, PaymentEntryHelper.HintText(DtoPaymentType.Mixed));
 
         // الألوان من الـ Helper فقط، وقيمها مطابقة حرفياً لما أُعلن في المصمّم
         // (RULE-N54 / RULE-N134 / RULE-N140…N144): المصمّم = وقت التشغيل.
@@ -272,6 +282,7 @@ public partial class frmPOS : Form
         numPaid.ValueChanged += Paid_ValueChanged;
         rbtnCash.CheckedChanged += PaymentType_CheckedChanged;
         rbtnCredit.CheckedChanged += PaymentType_CheckedChanged;
+        rbtnMixed.CheckedChanged += PaymentType_CheckedChanged;
         cbCustomer.SelectedIndexChanged += Lookup_SelectedIndexChanged;
         cbWarehouse.SelectedIndexChanged += Lookup_SelectedIndexChanged;
         cbCashBox.SelectedIndexChanged += Lookup_SelectedIndexChanged;
@@ -295,6 +306,8 @@ public partial class frmPOS : Form
 
             await LoadCatalogAsync();
             await LoadLookupsAsync();
+            await LoadNextInvoiceNumberAsync();       // رقم الفاتورة التالي للقراءة فقط (Peek بلا استهلاك)
+            _isReady = true;
 
             UpdateInvoiceInfoLabel();
             RecalculateTotals();
@@ -369,7 +382,7 @@ public partial class frmPOS : Form
         var customers = new List<CustomerDto> { new(0, "عميل نقدي", null, null, null, 0m, true, 0) };
         if (customersResult.IsSuccess && customersResult.Value is not null)
             customers.AddRange(customersResult.Value.Where(c =>
-                c.IsActive && !string.Equals(c.Name?.Trim(), DocumentTextHelper.CashCustomerName, StringComparison.Ordinal)));
+                c.IsActive && !PaymentEntryHelper.IsCashCustomerName(c.Name)));
 
         BeginUpdate();
         try
@@ -768,13 +781,17 @@ public partial class frmPOS : Form
     {
         if (IsUpdating) return;
 
+        decimal subTotal = ComputeSubTotal();
+        decimal invoiceDiscount = NormalizeInvoiceDiscount(subTotal);
+        decimal netTotal = subTotal - invoiceDiscount;
+
+        // TASK-070 (Minor): إعادة تقييم تحويل «آجل + مبلغ مدفوع» لو تغيّر إجمالي السلة بعد إدخال المدفوع —
+        // قبل رسم الشرائح في نفس المرور، بلا استدعاء متبادل مع RecalculateTotals (RULE-N172).
+        TryAutoConvertCreditWithPaid(netTotal);
+
         BeginUpdate();
         try
         {
-            decimal subTotal = ComputeSubTotal();
-            decimal invoiceDiscount = NormalizeInvoiceDiscount(subTotal);
-            decimal netTotal = subTotal - invoiceDiscount;
-
             lblSubTotal.Text = $"المجموع الفرعي: {clsFormat.Money(subTotal)}";
             lblDiscountTotal.Text = $"إجمالي الخصم: {clsFormat.Money(invoiceDiscount)}";
             lblNetTotal.Text = $"الصافي: {clsFormat.Money(netTotal)}";
@@ -799,6 +816,62 @@ public partial class frmPOS : Form
         {
             EndUpdate();
         }
+    }
+
+    /// <summary>
+    /// إعادة تقييم تحويل نوع الدفع لو تغيّر إجمالي السلة/الخصم بعد إدخال مبلغ مدفوع أثناء «آجل» (TASK-070 — Minor):
+    /// «آجل» + جزئي ⇒ «مختلط» · «آجل» + كامل المبلغ ⇒ «نقدي» عبر البيت الواحد
+    /// <see cref="PaymentEntryHelper.ResolveAfterPaidEdit"/> — وكذلك «مختلط» الناتج تلقائياً من «آجل» إذا صار
+    /// المبلغ المدفوع ≥ الإجمالي بعد انخفاض الإجمالي ⇒ «نقدي». بلا استدعاء متبادل مع <see cref="RecalculateTotals"/>،
+    /// والتحويل يقع مرة واحدة لأن الراديو يغادر «آجل»/«مختلط» (فلا يتكرّر التنبيه).
+    /// </summary>
+    private void TryAutoConvertCreditWithPaid(decimal netTotal)
+    {
+        if (_isBusy || _suppressPaymentEvents || !_isReady) return;
+
+        // نفس تقريب الإجمالي المستخدم في Paid_ValueChanged والتحقق عند الحفظ (ValidatePaymentAmount)
+        // حتى لا يبقى «مختلط» بمدفوع ≥ الصافي المقرَّب فترفضه قواعد الأنواع الثلاثة عند الحفظ.
+        decimal roundedNetTotal = Math.Round(netTotal, 2, MidpointRounding.AwayFromZero);
+        if (roundedNetTotal <= 0m || numPaid.Value <= 0m) return;
+
+        var currentType = SelectedPaymentType();
+        DtoPaymentType newType;
+
+        if (rbtnCredit.Checked && currentType == DtoPaymentType.Credit)
+        {
+            // «آجل» + جزئي ⇒ «مختلط» · «آجل» + كامل المبلغ ⇒ «نقدي»
+            newType = PaymentEntryHelper.ResolveAfterPaidEdit(DtoPaymentType.Credit, numPaid.Value, roundedNetTotal);
+            if (newType == DtoPaymentType.Credit) return;
+        }
+        else if (currentType == DtoPaymentType.Mixed
+                 && _autoConvertedCreditToMixed
+                 && numPaid.Value >= roundedNetTotal)
+        {
+            // «مختلط» تحوّل تلقائياً من «آجل»، ثم صار المدفوع ≥ الإجمالي ⇒ «نقدي»
+            newType = DtoPaymentType.Cash;
+        }
+        else
+        {
+            return;
+        }
+
+        _suppressPaymentEvents = true;
+        try
+        {
+            ApplyPaymentRadio(newType);
+            _lastPaymentType = newType;
+            _autoPaid = newType == DtoPaymentType.Cash;
+            _autoConvertedCreditToMixed = newType == DtoPaymentType.Mixed;
+        }
+        finally
+        {
+            _suppressPaymentEvents = false;
+        }
+
+        clsDialogs.Info(PaymentEntryHelper.ConversionMessage(newType), "تحويل نوع الدفع");
+        errorProvider.SetError(numPaid, string.Empty);      // أخطاء المبلغ القديمة لم تعد صالحة
+        RequiredFieldHelper.Clear(this);
+        MarkDraftChanged();
     }
 
     private static decimal Clamp(decimal value, NumericUpDown nud)
@@ -840,8 +913,20 @@ public partial class frmPOS : Form
             numLineDiscount.Value = 0m;
             FillUnitPriceChoices(null);
             cbUnitPrice.Text = "0.00";
-            // بيع جديد يعود إلى الإعدادات الافتراضية: نقدي + «عميل نقدي» (لا يورّث آجل/عميل من بيع سابق)
-            rbtnCash.Checked = true;
+            // بيع جديد يعود إلى الإعدادات الافتراضية: نقدي + «عميل نقدي» (لا يورّث آجل/عميل من بيع سابق).
+            // الكتم تحت حارس _suppressPaymentEvents كي لا يُفتح منتقي العميل عند تبديل الراديو برمجياً.
+            _suppressPaymentEvents = true;
+            try
+            {
+                rbtnCash.Checked = true;
+                _lastPaymentType = DtoPaymentType.Cash;
+                _autoConvertedCreditToMixed = false;
+            }
+            finally
+            {
+                _suppressPaymentEvents = false;
+            }
+
             if (cbCustomer.Items.Count > 0) cbCustomer.SelectedIndex = 0;
         }
         finally
@@ -1426,8 +1511,58 @@ public partial class frmPOS : Form
     {
         if (IsUpdating) return;
         if (_isBusy) return;                      // حفظ جارٍ — المدفوع أُرسل بالفعل
+        if (_suppressPaymentEvents) return;       // تبديل برمجي لنوع الدفع
 
         _autoPaid = false;        // المستخدم عدّل المبلغ يدوياً
+
+        // «آجل» + مبلغ جزئي ⇒ «مختلط» · «آجل» + كامل المبلغ ⇒ «نقدي»، ثم «مختلط» الناتج تلقائياً من
+        // «آجل» + صار المبلغ كاملاً ⇒ «نقدي». القرار والنص من البيت الواحد PaymentEntryHelper (RULE-N169…N172).
+        // لا تحويل من «نقدي» ولا من «مختلط» المختار يدوياً (يُحكم بعلم _autoConvertedCreditToMixed)،
+        // ولا تحويل عندما يكون الإجمالي صفراً أو أقل.
+        var currentType = SelectedPaymentType();
+        decimal netTotal = Math.Round(ComputeNetTotal(), 2, MidpointRounding.AwayFromZero);
+        decimal paid = numPaid.Value;
+        DtoPaymentType? newType = null;
+
+        if (netTotal > 0m)
+        {
+            if (currentType == DtoPaymentType.Credit && paid > 0m)
+            {
+                var resolved = PaymentEntryHelper.ResolveAfterPaidEdit(DtoPaymentType.Credit, paid, netTotal);
+                if (resolved != DtoPaymentType.Credit)
+                {
+                    newType = resolved;
+                    _autoConvertedCreditToMixed = resolved == DtoPaymentType.Mixed;
+                }
+            }
+            else if (currentType == DtoPaymentType.Mixed
+                     && _autoConvertedCreditToMixed
+                     && paid >= netTotal)
+            {
+                newType = DtoPaymentType.Cash;
+                _autoConvertedCreditToMixed = false;
+            }
+        }
+
+        if (newType is DtoPaymentType converted && converted != currentType)
+        {
+            _suppressPaymentEvents = true;
+            try
+            {
+                ApplyPaymentRadio(converted);
+                _lastPaymentType = converted;
+                _autoPaid = converted == DtoPaymentType.Cash;
+            }
+            finally
+            {
+                _suppressPaymentEvents = false;
+            }
+
+            clsDialogs.Info(PaymentEntryHelper.ConversionMessage(converted), "تحويل نوع الدفع");
+            errorProvider.SetError(numPaid, string.Empty);      // أخطاء المبلغ القديمة لم تعد صالحة
+            RequiredFieldHelper.Clear(this);
+        }
+
         MarkDraftChanged();
         RecalculateTotals();
     }
@@ -1436,33 +1571,128 @@ public partial class frmPOS : Form
     {
         if (IsUpdating) return;
         if (_isBusy) return;                      // حفظ جارٍ — طريقة الدفع أُرسلت بالفعل
+        if (_suppressPaymentEvents) return;       // تبديل برمجي/تراجع
+
+        // الراديو يرفع الحدث مرتين عند التبديل (فكّ القديم ثم تحديد الجديد) — نتفاعل مع المحدَّد وحده.
+        if (sender is not RadioButton radio || !radio.Checked) return;
+
+        var selectedType = radio == rbtnCash ? DtoPaymentType.Cash
+            : radio == rbtnCredit ? DtoPaymentType.Credit
+            : DtoPaymentType.Mixed;
+
+        if (selectedType == _lastPaymentType) return;
+
+        var previousType = _lastPaymentType;
+
+        // اختيار يدوي لنوع الدفع ⇒ لا يُورَّث علم «مختلط ناتج تلقائياً من آجل»
+        _autoConvertedCreditToMixed = false;
+
+        // «آجل» أو «مختلط» بلا عميل حقيقي ⇒ افتح منتقي العميل تلقائياً (لا أثناء التحميل/البدء)
+        if (_isReady
+            && PaymentEntryHelper.RequiresParty(selectedType)
+            && !PaymentEntryHelper.HasRealCustomer(cbCustomer))
+        {
+            var customer = PaymentEntryHelper.PickCustomerForDeferredSale(_serviceProvider, this);
+            if (customer is null)
+            {
+                // إلغاء المنتقي ⇒ رجوع إلى نوع الدفع السابق (نقدي افتراضاً) مع تنبيه عربي
+                _autoConvertedCreditToMixed = false;
+                _suppressPaymentEvents = true;
+                try
+                {
+                    ApplyPaymentRadio(previousType);
+                    ApplyPaymentAmountsForType(previousType, ComputeNetTotal());
+                }
+                finally
+                {
+                    _suppressPaymentEvents = false;
+                }
+
+                clsDialogs.Info("لم يتم اختيار عميل؛ تم الرجوع إلى نوع الدفع السابق.", "نوع الدفع");
+                RequiredFieldHelper.Clear(this);
+                UpdateInvoiceInfoLabel();
+                RecalculateTotals();
+                return;
+            }
+
+            BeginUpdate();
+            try
+            {
+                cbCustomer.SelectedValue = customer.Id;   // لا يُعيد الحدث الدخول (IsUpdating)
+            }
+            finally
+            {
+                EndUpdate();
+            }
+        }
+
         MarkDraftChanged();
+        _lastPaymentType = selectedType;
 
         BeginUpdate();
         try
         {
-            if (rbtnCash.Checked)
-            {
-                _autoPaid = true;
-                numPaid.Enabled = true;
-            }
-            else
-            {
-                _autoPaid = false;
-                numPaid.Value = 0m;
-                numPaid.Enabled = true;
-            }
+            ApplyPaymentAmountsForType(selectedType, ComputeNetTotal());
         }
         finally
         {
             EndUpdate();
         }
 
-        // تغيّرت شروط قاعدة «العميل المطلوب» (البيع الآجل) ⇒ تُمسح العلامات القديمة كي لا تبقى ✗
+        // تغيّرت شروط قاعدة «العميل المطلوب» (البيع الآجل/المختلط) ⇒ تُمسح العلامات القديمة كي لا تبقى ✗
         // على حقل لم يعد مطلوباً؛ وإعادة الوسم تحدث عند مغادرة الحقل أو عند الحفظ (RULE-N183).
         RequiredFieldHelper.Clear(this);
-
+        UpdateInvoiceInfoLabel();
         RecalculateTotals();
+
+        if (selectedType is DtoPaymentType.Credit or DtoPaymentType.Mixed)
+            numPaid.Focus();      // لإدخال دفعة جزئية اختيارية (مختلط) أو تعديل المدفوع
+    }
+
+    /// <summary>نوع الدفع المحدَّد حالياً من الراديو الثلاثي (نقدي · آجل · مختلط).</summary>
+    private DtoPaymentType SelectedPaymentType()
+        => rbtnCash.Checked ? DtoPaymentType.Cash
+            : rbtnCredit.Checked ? DtoPaymentType.Credit
+            : DtoPaymentType.Mixed;
+
+    /// <summary>يحدد الراديو الموافق لنوع الدفع — يُستدعى تحت حارس <see cref="_suppressPaymentEvents"/>.</summary>
+    private void ApplyPaymentRadio(DtoPaymentType type)
+    {
+        switch (type)
+        {
+            case DtoPaymentType.Cash: rbtnCash.Checked = true; break;
+            case DtoPaymentType.Credit: rbtnCredit.Checked = true; break;
+            case DtoPaymentType.Mixed: rbtnMixed.Checked = true; break;
+        }
+    }
+
+    /// <summary>
+    /// يضبط <see cref="_autoPaid"/> والمبلغ المدفوع حسب نوع الدفع المختار:
+    /// نقدي = مزامنة تلقائية مع الصافي · آجل = صفر · مختلط = صفر إن كان خارج المدى (0، الصافي) مع التركيز عليه.
+    /// يُستدعى داخل حارس التحديث/الكتم.
+    /// </summary>
+    private void ApplyPaymentAmountsForType(DtoPaymentType type, decimal netTotal)
+    {
+        switch (type)
+        {
+            case DtoPaymentType.Cash:
+                _autoPaid = true;
+                numPaid.Enabled = true;
+                break;
+
+            case DtoPaymentType.Credit:
+                _autoPaid = false;
+                numPaid.Value = Clamp(0m, numPaid);
+                numPaid.Enabled = true;
+                break;
+
+            case DtoPaymentType.Mixed:
+                _autoPaid = false;
+                if (numPaid.Value <= 0m || numPaid.Value >= netTotal)
+                    numPaid.Value = Clamp(0m, numPaid);
+                numPaid.Enabled = true;
+                break;
+        }
     }
 
     private void Lookup_SelectedIndexChanged(object? sender, EventArgs e)
@@ -1472,10 +1702,38 @@ public partial class frmPOS : Form
         UpdateInvoiceInfoLabel();
     }
 
+    /// <summary>
+    /// يقرأ الرقم التالي لفاتورة البيع من التسلسل (<c>SalesInvoice</c>) بلا استهلاك (Peek)
+    /// ويعرضه للقراءة فقط في شريط معلومات الفاتورة. أي فشل يُسجَّل تحذيراً ويُترك الرقم <c>null</c>
+    /// (يُعرض «—») ولا يرمي — قراءة الرقم للعرض لا يجوز أن تُسقط شاشة البيع (RULE-N167).
+    /// </summary>
+    private async Task LoadNextInvoiceNumberAsync()
+    {
+        try
+        {
+            var result = await DocumentSequenceApi.GetNextNumberAsync(SalesSystem.Common.DocumentSequenceKeys.SalesInvoice);
+            if (result.IsSuccess && result.Value > 0)
+            {
+                _nextInvoiceNo = result.Value;
+            }
+            else
+            {
+                _nextInvoiceNo = null;
+                Log.Warning("تعذر قراءة رقم فاتورة البيع التالي — {Error}", result.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _nextInvoiceNo = null;
+            Log.Warning(ex, "تعذر قراءة رقم فاتورة البيع التالي");
+        }
+    }
+
     private void UpdateInvoiceInfoLabel()
     {
+        var invoiceNo = _pendingInvoiceNo?.ToString() ?? _nextInvoiceNo?.ToString() ?? "—";
         var text =
-            $"{clsFormat.DateToShort(DateTime.Today)}   |   المخزن: {cbWarehouse.Text}   |   الصندوق: {cbCashBox.Text}   |   العميل: {cbCustomer.Text}";
+            $"رقم الفاتورة: {invoiceNo}   |   {clsFormat.DateToShort(DateTime.Today)}   |   المخزن: {cbWarehouse.Text}   |   الصندوق: {cbCashBox.Text}   |   العميل: {cbCustomer.Text}";
 
         if (!string.IsNullOrWhiteSpace(_lastAddedInfo))
             text += $"   |   آخر صنف: {_lastAddedInfo}";
@@ -1487,34 +1745,43 @@ public partial class frmPOS : Form
     //  جديد / إغلاق
     // ═════════════════════════════════════════════════════════════════
 
-    private void btnNew_Click(object? sender, EventArgs e)
+    private async void btnNew_Click(object? sender, EventArgs e)
     {
-        if (_isBusy) return;                      // حفظ جارٍ — لا تفريغ للسلة المُرسَلة للخدمة
-
-        // مسودة لم تُرحَّل: تحذير واضح قبل بدء بيع جديد — ولا يُحذف شيء من هذه الشاشة
-        if (_pendingInvoiceId is int pendingDraft)
+        try
         {
-            var pendingNo = _pendingInvoiceNo?.ToString() ?? "-";
-            if (!clsDialogs.Confirm(
-                    $"توجد فاتورة محفوظة كمسودة برقم {pendingNo} لم تُرحَّل بعد. " +
-                    "هل تريد إبقاءها كمسودة وبدء بيع جديد؟"))
+            if (_isBusy) return;                      // حفظ جارٍ — لا تفريغ للسلة المُرسَلة للخدمة
+
+            // مسودة لم تُرحَّل: تحذير واضح قبل بدء بيع جديد — ولا يُحذف شيء من هذه الشاشة
+            if (_pendingInvoiceId is int pendingDraft)
             {
-                return;   // «لا» — البقاء على الحالة الحالية
+                var pendingNo = _pendingInvoiceNo?.ToString() ?? "-";
+                if (!clsDialogs.Confirm(
+                        $"توجد فاتورة محفوظة كمسودة برقم {pendingNo} لم تُرحَّل بعد. " +
+                        "هل تريد إبقاءها كمسودة وبدء بيع جديد؟"))
+                {
+                    return;   // «لا» — البقاء على الحالة الحالية
+                }
+
+                _pendingInvoiceId = null;   // تبقى مسودة في النظام (لا يوجد حذف من نقطة البيع)
+                _pendingInvoiceNo = null;
+                _draftChangedSinceSave = false;
             }
 
-            _pendingInvoiceId = null;   // تبقى مسودة في النظام (لا يوجد حذف من نقطة البيع)
-            _pendingInvoiceNo = null;
-            _draftChangedSinceSave = false;
-        }
+            if (_cart.Count > 0 &&
+                !clsDialogs.Confirm("سيتم إفراغ سلة البيع وبدء فاتورة جديدة. هل تريد المتابعة؟"))
+            {
+                return;
+            }
 
-        if (_cart.Count > 0 &&
-            !clsDialogs.Confirm("سيتم إفراغ سلة البيع وبدء فاتورة جديدة. هل تريد المتابعة؟"))
+            ClearCart();
+            await LoadNextInvoiceNumberAsync();      // الرقم التالي بعد تفريغ الشاشة لبيع جديد
+            UpdateInvoiceInfoLabel();
+        }
+        catch (Exception ex)
         {
-            return;
+            Log.Error(ex, "خطأ أثناء بدء فاتورة جديدة في نقطة البيع");
+            clsDialogs.Error("حدث خطأ أثناء بدء فاتورة جديدة. يرجى المحاولة مرة أخرى.");
         }
-
-        ClearCart();
-        UpdateInvoiceInfoLabel();
     }
 
     private void btnClose_Click(object? sender, EventArgs e)
@@ -1576,6 +1843,7 @@ public partial class frmPOS : Form
                 clsDialogs.Success($"تم ترحيل الفاتورة المحفوظة كمسودة رقم {pendingNo} بنجاح.");
 
                 ClearCart();                                                   // RULE-N85 — الشاشة تبقى مفتوحة
+                await LoadNextInvoiceNumberAsync();                            // الرقم التالي بعد الترحيل
                 UpdateInvoiceInfoLabel();
                 return;
             }
@@ -1636,6 +1904,7 @@ public partial class frmPOS : Form
                 PublishInvoiceChanged(created.Id);                        // تحديث لوحة التحكم
                 clsDialogs.Success($"تم حفظ وترحيل الفاتورة رقم {created.InvoiceNo} بنجاح.");
                 ClearCart();                                               // RULE-N85 — الشاشة تبقى مفتوحة
+                await LoadNextInvoiceNumberAsync();                        // الرقم التالي بعد الحفظ
                 UpdateInvoiceInfoLabel();
                 return;
             }
@@ -1649,6 +1918,7 @@ public partial class frmPOS : Form
                 // لا نُسقط نجاح الإنشاء: الفاتورة محفوظة كمسودة، ونحتفظ بمعرّفها لإعادة الترحيل فقط
                 clsDialogs.Warning(
                     $"تم إنشاء الفاتورة رقم {created.InvoiceNo} وحفظها كمسودة، لكن تعذر ترحيلها: {postResult.Error}");
+                UpdateInvoiceInfoLabel();                                  // يظهر رقم المسودة المعلّقة
                 return;
             }
 
@@ -1660,6 +1930,7 @@ public partial class frmPOS : Form
             clsDialogs.Success($"تم حفظ وترحيل الفاتورة رقم {created.InvoiceNo} بنجاح.");
 
             ClearCart();                                                   // RULE-N85 — الشاشة تبقى مفتوحة
+            await LoadNextInvoiceNumberAsync();                            // الرقم التالي بعد الحفظ
             UpdateInvoiceInfoLabel();
         }
         catch (Exception ex)
@@ -1692,7 +1963,9 @@ public partial class frmPOS : Form
         out DtoPaymentType paymentType,
         out string? error)
     {
-        paymentType = rbtnCash.Checked ? DtoPaymentType.Cash : DtoPaymentType.Credit;
+        paymentType = rbtnCash.Checked ? DtoPaymentType.Cash
+            : rbtnCredit.Checked ? DtoPaymentType.Credit
+            : DtoPaymentType.Mixed;
 
         // المعرّفات تُقرأ مرة واحدة هنا — قواعد «الاختيار المطلوب» صارت في RequiredFieldHelper،
         // فلا يبقى في الشاشة حكم ثانٍ على «فارغ/غير مختار» (RULE-N172).
@@ -1775,15 +2048,20 @@ public partial class frmPOS : Form
             return false;
         }
 
-        // المدفوع مقيَّد بالصافي في الوضعين (نقدي وآجل) — نفس رفض الخدمة (RULE-N167)
-        if (numPaid.Value < 0m || numPaid.Value > netTotal)
+        // المدفوع حسب نوع الدفع (نقدي · آجل · مختلط) — القاعدة واحدة في البيت الواحد PaymentEntryHelper
+        // (تغطي السالب والزيادة ونقدي بأقل من الكامل وآجل بمبلغ ومختلط خارج المدى — RULE-N167/N172).
+        decimal roundedNetTotal = Math.Round(netTotal, 2, MidpointRounding.AwayFromZero);
+        var paymentError = PaymentEntryHelper.ValidatePaymentAmount(
+            SelectedPaymentType(), numPaid.Value, roundedNetTotal, isPurchase: false);
+        if (paymentError is not null)
         {
-            error = $"المبلغ المدفوع يجب أن يكون بين {clsFormat.Money(0m)} و {clsFormat.Money(netTotal)}.";
+            error = paymentError;
             errorProvider.SetError(numPaid, error);
-            clsInputFeedback.ShowRejectTooltip(numPaid, error!, toolTip);   // GAP-08b
+            clsInputFeedback.ShowRejectTooltip(numPaid, error, toolTip);
             return false;
         }
 
+        errorProvider.SetError(numPaid, string.Empty);
         return true;
     }
 

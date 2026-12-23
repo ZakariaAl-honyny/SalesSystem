@@ -64,12 +64,16 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmbSupplier = new ComboBox();
             lblWarehouse = new Label();
             cmbWarehouse = new ComboBox();
+            pnlWarehouseDefault = new Panel();
+            chkDefaultWarehouse = new CheckBox();
             flpPaymentType = new FlowLayoutPanel();
             rbtnPaymentTypeCash = new RadioButton();
             rbtnPaymentTypeCredit = new RadioButton();
             rbtnPaymentTypeMixed = new RadioButton();
             lblCashBox = new Label();
             cmbCashBox = new ComboBox();
+            pnlCashBoxDefault = new Panel();
+            chkDefaultCashBox = new CheckBox();
             lblSupplierInvoiceNo = new Label();
             txtSupplierInvoiceNo = new TextBox();
             lblPaymentType = new Label();
@@ -116,6 +120,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlToolbar.SuspendLayout();
             gbInvoiceInfo.SuspendLayout();
             tableLayoutPanel1.SuspendLayout();
+            pnlWarehouseDefault.SuspendLayout();
+            pnlCashBoxDefault.SuspendLayout();
             flpPaymentType.SuspendLayout();
             gbEntry.SuspendLayout();
             pnlEntry.SuspendLayout();
@@ -566,10 +572,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tableLayoutPanel1.Controls.Add(lblSupplier, 0, 1);
             tableLayoutPanel1.Controls.Add(cmbSupplier, 1, 1);
             tableLayoutPanel1.Controls.Add(lblWarehouse, 2, 1);
-            tableLayoutPanel1.Controls.Add(cmbWarehouse, 3, 1);
+            tableLayoutPanel1.Controls.Add(pnlWarehouseDefault, 3, 1);
             tableLayoutPanel1.Controls.Add(flpPaymentType, 5, 1);
             tableLayoutPanel1.Controls.Add(lblCashBox, 0, 2);
-            tableLayoutPanel1.Controls.Add(cmbCashBox, 1, 2);
+            tableLayoutPanel1.Controls.Add(pnlCashBoxDefault, 1, 2);
             tableLayoutPanel1.Controls.Add(lblSupplierInvoiceNo, 2, 2);
             tableLayoutPanel1.Controls.Add(txtSupplierInvoiceNo, 3, 2);
             tableLayoutPanel1.Controls.Add(lblPaymentType, 4, 1);
@@ -668,15 +674,42 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // cmbWarehouse
             // 
-            cmbWarehouse.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            cmbWarehouse.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             cmbWarehouse.BackColor = Color.White;
             cmbWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbWarehouse.FlatStyle = FlatStyle.Flat;
             cmbWarehouse.Font = new Font("Tahoma", 10F);
-            cmbWarehouse.Location = new Point(540, 42);
+            cmbWarehouse.Location = new Point(104, 0);
             cmbWarehouse.Name = "cmbWarehouse";
-            cmbWarehouse.Size = new Size(387, 32);
-            cmbWarehouse.TabIndex = 8;
+            cmbWarehouse.Size = new Size(283, 32);
+            cmbWarehouse.TabIndex = 0;
+            // 
+            // pnlWarehouseDefault
+            // 
+            pnlWarehouseDefault.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            pnlWarehouseDefault.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlWarehouseDefault.Controls.Add(cmbWarehouse);
+            pnlWarehouseDefault.Controls.Add(chkDefaultWarehouse);
+            pnlWarehouseDefault.Location = new Point(540, 42);
+            pnlWarehouseDefault.Margin = new Padding(3, 3, 3, 3);
+            pnlWarehouseDefault.Name = "pnlWarehouseDefault";
+            pnlWarehouseDefault.Size = new Size(387, 33);
+            pnlWarehouseDefault.TabIndex = 8;
+            // 
+            // chkDefaultWarehouse
+            // 
+            chkDefaultWarehouse.AutoSize = true;
+            chkDefaultWarehouse.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            chkDefaultWarehouse.Cursor = Cursors.Hand;
+            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultWarehouse.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            chkDefaultWarehouse.Location = new Point(0, 5);
+            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
+            chkDefaultWarehouse.Size = new Size(100, 22);
+            chkDefaultWarehouse.TabIndex = 1;
+            chkDefaultWarehouse.Text = "افتراضي";
+            toolTip.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultWarehouse.UseVisualStyleBackColor = false;
             // 
             // flpPaymentType
             // 
@@ -751,15 +784,42 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // cmbCashBox
             // 
-            cmbCashBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            cmbCashBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             cmbCashBox.BackColor = Color.White;
             cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbCashBox.FlatStyle = FlatStyle.Flat;
             cmbCashBox.Font = new Font("Tahoma", 10F);
-            cmbCashBox.Location = new Point(1084, 89);
+            cmbCashBox.Location = new Point(104, 0);
             cmbCashBox.Name = "cmbCashBox";
-            cmbCashBox.Size = new Size(387, 32);
-            cmbCashBox.TabIndex = 12;
+            cmbCashBox.Size = new Size(283, 32);
+            cmbCashBox.TabIndex = 0;
+            // 
+            // pnlCashBoxDefault
+            // 
+            pnlCashBoxDefault.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            pnlCashBoxDefault.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlCashBoxDefault.Controls.Add(cmbCashBox);
+            pnlCashBoxDefault.Controls.Add(chkDefaultCashBox);
+            pnlCashBoxDefault.Location = new Point(1084, 89);
+            pnlCashBoxDefault.Margin = new Padding(3, 3, 3, 3);
+            pnlCashBoxDefault.Name = "pnlCashBoxDefault";
+            pnlCashBoxDefault.Size = new Size(387, 33);
+            pnlCashBoxDefault.TabIndex = 12;
+            // 
+            // chkDefaultCashBox
+            // 
+            chkDefaultCashBox.AutoSize = true;
+            chkDefaultCashBox.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            chkDefaultCashBox.Cursor = Cursors.Hand;
+            chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultCashBox.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            chkDefaultCashBox.Location = new Point(0, 5);
+            chkDefaultCashBox.Name = "chkDefaultCashBox";
+            chkDefaultCashBox.Size = new Size(100, 22);
+            chkDefaultCashBox.TabIndex = 1;
+            chkDefaultCashBox.Text = "افتراضي";
+            toolTip.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultCashBox.UseVisualStyleBackColor = false;
             // 
             // lblSupplierInvoiceNo
             // 
@@ -1337,6 +1397,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbInvoiceInfo.ResumeLayout(false);
             tableLayoutPanel1.ResumeLayout(false);
             tableLayoutPanel1.PerformLayout();
+            pnlWarehouseDefault.ResumeLayout(false);
+            pnlWarehouseDefault.PerformLayout();
+            pnlCashBoxDefault.ResumeLayout(false);
+            pnlCashBoxDefault.PerformLayout();
             flpPaymentType.ResumeLayout(false);
             flpPaymentType.PerformLayout();
             gbEntry.ResumeLayout(false);
@@ -1377,6 +1441,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.TextBox txtInvoiceNo, txtSupplierInvoiceNo;
         private System.Windows.Forms.DateTimePicker dtpDate;
         private System.Windows.Forms.ComboBox cmbSupplier, cmbWarehouse, cmbCashBox;
+        private System.Windows.Forms.Panel pnlWarehouseDefault, pnlCashBoxDefault;
+        private System.Windows.Forms.CheckBox chkDefaultWarehouse, chkDefaultCashBox;
         private System.Windows.Forms.FlowLayoutPanel flpPaymentType;
         private System.Windows.Forms.RadioButton rbtnPaymentTypeCash, rbtnPaymentTypeCredit, rbtnPaymentTypeMixed;
         private System.Windows.Forms.DataGridView dgvItems;

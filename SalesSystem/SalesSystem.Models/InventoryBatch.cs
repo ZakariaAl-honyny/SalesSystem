@@ -4,21 +4,18 @@ using SalesSystem.Common.Exceptions;
 namespace SalesSystem.Models;
 
 /// <summary>
-/// Represents a batch/lot of inventory received via a single purchase.
+/// Represents a batch/lot of inventory received via a single purchase/adjustment/sales-return line.
 /// Enables FIFO/FEFO cost allocation.
 /// Maps to "InventoryBatches" table.
-/// Schema: nvarchar(50) BatchNo, date ExpiryDate (nullable),
+/// Schema: date ExpiryDate (nullable),
 /// decimal(18,3) QuantityReceived, decimal(18,3) QuantityRemaining, decimal(18,2) UnitCost,
-/// int? PurchaseInvoiceLineId FK (nullable).
+/// int? PurchaseInvoiceId FK (nullable), int? PurchaseInvoiceLineId FK (nullable),
+/// int? InventoryAdjustmentLineId FK (nullable), int? SalesReturnLineId FK (nullable).
+/// «رقم الدفعة» هو <see cref="SalesSystem.Common.Entity.Id"/> وحده (1, 2, 3…) — لا عمود نصي.
 /// AuditableEntity — hard-deleted, no IsActive.
 /// </summary>
 public class InventoryBatch : AuditableEntity
 {
-    /// <summary>
-    /// Batch/lot number (nvarchar(50)).
-    /// </summary>
-    public string BatchNo { get; private set; } = string.Empty;
-
     /// <summary>
     /// FK to Product.
     /// </summary>
@@ -40,9 +37,14 @@ public class InventoryBatch : AuditableEntity
     public int? PurchaseInvoiceLineId { get; private set; }
 
     /// <summary>
-    /// Supplier's batch/lot reference number. nvarchar(100).
+    /// FK اختياري إلى سطر تسوية المخزون الذي أنشأ الدفعة (لا رقم دفعة نصي — الاعتماد على Id).
     /// </summary>
-    public string? SupplierBatchNo { get; private set; }
+    public int? InventoryAdjustmentLineId { get; private set; }
+
+    /// <summary>
+    /// FK اختياري إلى سطر مرتجع البيع الذي أنشأ الدفعة (لا رقم دفعة نصي — الاعتماد على Id).
+    /// </summary>
+    public int? SalesReturnLineId { get; private set; }
 
     /// <summary>
     /// Expiry date (if applicable). Used for FEFO picking.
@@ -73,7 +75,7 @@ public class InventoryBatch : AuditableEntity
     /// <summary>
     /// Indicates whether this batch is closed for further mutations.
     /// Set to true when QuantityRemaining reaches zero (fully consumed).
-    /// Once closed, no further Deduct, UpdateExpiry, or UpdateBatchNo
+    /// Once closed, no further Deduct or UpdateExpiry
     /// operations are allowed — IncreaseRemaining reopens the batch.
     /// </summary>
     public bool IsClosed { get; private set; }
@@ -98,21 +100,21 @@ public class InventoryBatch : AuditableEntity
 
     /// <summary>
     /// Creates a new inventory batch record.
+    /// «رقم الدفعة» هو المعرّف <see cref="SalesSystem.Common.Entity.Id"/> الذي يولّده قاعدة البيانات
+    /// (بلا عمود نصي).
     /// </summary>
     public static InventoryBatch Create(
-        string batchNo,
         int productId,
         short warehouseId,
         decimal quantityReceived,
         decimal unitCost,
         int? purchaseInvoiceId = null,
         int? purchaseInvoiceLineId = null,
-        string? supplierBatchNo = null,
         DateOnly? expiryDate = null,
-        string? createdByUserName = null)
+        string? createdByUserName = null,
+        int? inventoryAdjustmentLineId = null,
+        int? salesReturnLineId = null)
     {
-        if (string.IsNullOrWhiteSpace(batchNo))
-            throw new DomainException("رقم الدفعة مطلوب.");
         if (productId <= 0)
             throw new DomainException("معرف المنتج مطلوب.");
         if (warehouseId <= 0)
@@ -124,12 +126,12 @@ public class InventoryBatch : AuditableEntity
 
         var batch = new InventoryBatch
         {
-            BatchNo = batchNo.Trim(),
             ProductId = productId,
             WarehouseId = warehouseId,
             PurchaseInvoiceId = purchaseInvoiceId,
             PurchaseInvoiceLineId = purchaseInvoiceLineId,
-            SupplierBatchNo = supplierBatchNo?.Trim(),
+            InventoryAdjustmentLineId = inventoryAdjustmentLineId,
+            SalesReturnLineId = salesReturnLineId,
             ExpiryDate = expiryDate,
             QuantityReceived = quantityReceived,
             QuantityRemaining = quantityReceived,
@@ -179,18 +181,6 @@ public class InventoryBatch : AuditableEntity
     {
         IsClosedGuard();
         ExpiryDate = newExpiryDate;
-        UpdateTimestamp();
-    }
-
-    /// <summary>
-    /// Updates the batch number.
-    /// </summary>
-    public void UpdateBatchNo(string newBatchNo)
-    {
-        IsClosedGuard();
-        if (string.IsNullOrWhiteSpace(newBatchNo))
-            throw new DomainException("رقم الدفعة مطلوب.");
-        BatchNo = newBatchNo.Trim();
         UpdateTimestamp();
     }
 }

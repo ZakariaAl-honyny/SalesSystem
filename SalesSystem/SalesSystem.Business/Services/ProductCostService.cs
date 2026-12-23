@@ -98,7 +98,6 @@ public class ProductCostService : IProductCostService
 
                 layers.Add(new FifoLayerDto(
                     BatchId: batch.Id,
-                    BatchNo: batch.BatchNo.ToString(),
                     QuantityConsumed: consumed,
                     UnitCost: batch.UnitCost,
                     TotalCost: totalCost
@@ -160,8 +159,8 @@ public class ProductCostService : IProductCostService
                 return Result<decimal>.Success(0m);
 
             _logger.LogDebug(
-                "Latest cost for product {ProductId}: {UnitCost} (from batch #{BatchId}, batch no: {BatchNo})",
-                productId, latest.UnitCost, latest.Id, latest.BatchNo);
+                "Latest cost for product {ProductId}: {UnitCost} (from batch #{BatchId})",
+                productId, latest.UnitCost, latest.Id);
 
             return Result<decimal>.Success(latest.UnitCost);
         }

@@ -16,11 +16,6 @@ public class InventoryBatchConfiguration : IEntityTypeConfiguration<InventoryBat
         builder.HasKey(x => x.Id);
 
         // Properties
-        builder.Property(x => x.BatchNo)
-            .HasMaxLength(50)
-            .IsRequired()
-            .HasComment("رقم الدفعة (nvarchar 50)");
-
         builder.Property(x => x.WarehouseId)
             .HasColumnType("smallint")
             .IsRequired()
@@ -41,10 +36,13 @@ public class InventoryBatchConfiguration : IEntityTypeConfiguration<InventoryBat
             .IsRequired()
             .HasComment("تكلفة الوحدة عند الشراء");
 
-        builder.Property(x => x.SupplierBatchNo)
-            .HasMaxLength(100)
+        builder.Property(x => x.InventoryAdjustmentLineId)
             .IsRequired(false)
-            .HasComment("رقم الدفعة من المورد");
+            .HasComment("سطر تسوية المخزون الذي أنشأ الدفعة (FK اختياري — بلا رقم دفعة نصي)");
+
+        builder.Property(x => x.SalesReturnLineId)
+            .IsRequired(false)
+            .HasComment("سطر مرتجع البيع الذي أنشأ الدفعة (FK اختياري — بلا رقم دفعة نصي)");
 
         builder.Property(x => x.ExpiryDate)
             .HasColumnType("date")
@@ -93,12 +91,21 @@ public class InventoryBatchConfiguration : IEntityTypeConfiguration<InventoryBat
             .HasForeignKey(x => x.WarehouseId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne<InventoryAdjustmentLine>()
+            .WithMany()
+            .HasForeignKey(x => x.InventoryAdjustmentLineId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .IsRequired(false);
+
+        builder.HasOne<SalesReturnLine>()
+            .WithMany()
+            .HasForeignKey(x => x.SalesReturnLineId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .IsRequired(false);
+
         // Indexes for query performance
         builder.HasIndex(x => new { x.ProductId, x.WarehouseId })
             .HasDatabaseName("IX_InventoryBatches_Product_Warehouse");
-
-        builder.HasIndex(x => x.BatchNo)
-            .HasDatabaseName("IX_InventoryBatches_BatchNo");
 
         builder.HasIndex(x => x.ExpiryDate)
             .HasDatabaseName("IX_InventoryBatches_ExpiryDate")

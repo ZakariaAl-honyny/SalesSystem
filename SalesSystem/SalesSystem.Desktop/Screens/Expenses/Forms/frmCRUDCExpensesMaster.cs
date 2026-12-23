@@ -268,21 +268,18 @@ public partial class frmCRUDCExpensesMaster : Form
         }
     }
 
-    /// <summary>تحميل الصناديق النشطة في القائمة المنسدلة (إلزامي: <c>DisplayMember</c> و<b>ValueMember</b>).</summary>
+    /// <summary>تحميل الصناديق النشطة في القائمة المنسدلة (RULE-N169/N172 — عبر البيت الواحد).</summary>
     private async Task _LoadCashBoxesAsync()
     {
         var result = await CashBoxService.GetAllAsync();
 
         if (result.IsSuccess && result.Value != null)
         {
-            var cashBoxes = result.Value.Where(b => b.IsActive)
-                .Select(b => new { b.Id, b.Name })
-                .ToList();
-
-            cmbCashBox.DisplayMember = "Name";
-            cmbCashBox.ValueMember = "Id";
-            cmbCashBox.DataSource = cashBoxes;
-            cmbCashBox.SelectedIndex = -1;
+            // البيت الواحد DefaultSelectionHelper: عرض «الاسم (الرقم) — افتراضي» + ربط مربع «افتراضي»
+            // (سجل جديد ⇒ المربع محدد والقائمة مقفلة على الصندوق الافتراضي النشط) — لا ربط محلي.
+            await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
+                _serviceProvider, chkDefaultCashBox, cmbCashBox,
+                result.Value.Where(b => b.IsActive).ToList(), isNewDocument: true);
         }
         else
         {
@@ -665,6 +662,8 @@ public partial class frmCRUDCExpensesMaster : Form
     /// <summary>اختيار الصندوق المحفوظ في القائمة المنسدلة (بلا طرح استثناء عند غيابه).</summary>
     private void _SelectCashBox(int cashBoxId)
     {
+        // سجل محفوظ: تحرير قفل «افتراضي» أولاً (المربع غير محدد والقائمة مفعّلة) ثم تُعيَّن قيمة السجل.
+        chkDefaultCashBox.Checked = false;
         cmbCashBox.SelectedValue = cashBoxId;
 
         if (cmbCashBox.SelectedValue is not int selected || selected != cashBoxId)
@@ -739,7 +738,7 @@ public partial class frmCRUDCExpensesMaster : Form
     /// <summary>حقول المحرر التي تُعطَّل في وضع العرض وتُفعَّل عند «جديد» أو عند مسودة محددة.</summary>
     private Control[] _EditorInputs() => new Control[]
     {
-        dtpDate, cmbCashBox, numAmount, txtNotes
+        dtpDate, numAmount, txtNotes
     };
 
     /// <summary>تفعيل أو تعطيل حقول المحرر دفعة واحدة (رقم المصروف يبقى للقراءة دائماً).</summary>
@@ -747,6 +746,10 @@ public partial class frmCRUDCExpensesMaster : Form
     {
         foreach (var input in _EditorInputs())
             input.Enabled = enabled;
+
+        // RULE-N169 — حالة مربع «افتراضي» وقائمة الصندوق معاً عبر البيت الواحد DefaultSelectionHelper
+        // (المربع محدد ⇒ القائمة معطّلة دائماً، وغير محدد ⇒ تتبع تفعيل المحرر).
+        DefaultSelectionHelper.ApplyToggleEnabled(chkDefaultCashBox, cmbCashBox, enabled);
     }
 
     /// <summary>
@@ -793,8 +796,9 @@ public partial class frmCRUDCExpensesMaster : Form
         dtpDate.Value = DateTime.Today;
         lblStatusValue.Text = "—";
 
-        if (cmbCashBox.Items.Count > 0)
-            cmbCashBox.SelectedIndex = -1;
+        // سجل جديد/إعادة ضبط: حالة «جديد» من آخر ربط عبر البيت الواحد (المربع محدد والقائمة مقفلة
+        // على الصندوق الافتراضي النشط إن وُجد — RULE-N169) بدل التصفير اليدوي.
+        DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox);
 
         _UpdateNetTotal();
         dgvMain.ClearSelection();

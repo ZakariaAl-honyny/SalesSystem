@@ -11,6 +11,7 @@ using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
 using SalesSystem.Common;
 using SalesSystem.Common.Enums;
+using SalesSystem.Common.Helpers;
 using SalesSystem.Models;
 using DomainDiscountType = SalesSystem.Common.Enums.DiscountType;
 using SalesSystem.Common.Exceptions;
@@ -128,12 +129,22 @@ public class SalesService : ISalesService
                 if (duplicateInvoiceNo)
                     return Result<SalesInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل");
 
-                // Auto-assign default cash customer if none specified
+                // Auto-assign default cash customer for cash sales only; Credit/Mixed require a real customer account
+                var paymentType = (PaymentType)request.PaymentType;
+                var defaultCashCustomerId = await _systemSettingsRepo.GetIntAsync("DefaultCashCustomerId", 1, ct);
                 var customerId = request.CustomerId;
-                if (customerId <= 0 && (PaymentType)request.PaymentType == PaymentType.Cash)
+                if (paymentType == PaymentType.Cash)
                 {
-                    customerId = await _systemSettingsRepo.GetIntAsync("DefaultCashCustomerId", 1, ct);
-                    _logger.LogInformation("Auto-assigned DefaultCashCustomerId={CustomerId} for cash sale", customerId);
+                    if (customerId <= 0)
+                    {
+                        customerId = defaultCashCustomerId;
+                        _logger.LogInformation("Auto-assigned DefaultCashCustomerId={CustomerId} for cash sale", customerId);
+                    }
+                }
+                else if (PaymentTypeRules.RequiresParty(paymentType)
+                         && (customerId <= 0 || customerId == defaultCashCustomerId))
+                {
+                    return Result<SalesInvoiceDto>.Failure("البيع الآجل أو المختلط يتطلب اختيار حساب عميل (غير «عميل نقدي»).");
                 }
 
                 // Apply DefaultWarehouse fallback when WarehouseId is not provided
@@ -152,7 +163,7 @@ public class SalesService : ISalesService
                     invoiceNo: invoiceNo,
                     customerId: customerId,
                     invoiceDate: request.InvoiceDate,
-                    paymentType: (PaymentType)request.PaymentType,
+                    paymentType: paymentType,
                     discountAmount: discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
                     otherCharges: request.OtherCharges,
                     notes: request.Notes,
@@ -160,6 +171,10 @@ public class SalesService : ISalesService
                     discountType: discountType,
                     discountRate: request.DiscountRate
                 );
+
+                // TASK-070 (review Major): صفّر الخصم الثابت قبل إضافة السطور — AddItem يعيد الحساب بالخصم القديم
+                // بينما المجموع الفرعي الجزئي أصغر منه فيرمي «الخصم لا يمكن أن يتجاوز…». النسبة ≤100 لا تتجاوز الجزئي.
+                invoice.UpdateTotals(0m, invoice.OtherCharges, invoice.DiscountType, invoice.DiscountRate);
                 foreach (var item in request.Items)
                 {
                     var invoiceItem = SalesInvoiceLine.Create(
@@ -174,7 +189,15 @@ public class SalesService : ISalesService
                     invoice.AddItem(invoiceItem);
                 }
 
+                // TASK-070 (review Major): أعِد تطبيق الخصم النهائي من الطلب بعد بناء السطور (AddItem أعاد الحساب بخصم صفري)
+                invoice.UpdateTotals(
+                    discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
+                    request.OtherCharges,
+                    discountType,
+                    request.DiscountRate);
+
                 invoice.SetPaidAmount(request.PaidAmount);
+                invoice.ValidatePaymentTerms();
 
                 // ── Price Enforcement (server-side) ─────────────────────
                 var preventBelowRetailPrice = await _systemSettingsRepo.GetBoolAsync("PreventBelowRetailPrice", false, ct);
@@ -243,54 +266,86 @@ public class SalesService : ISalesService
         if (invoice.Status != InvoiceStatus.Draft)
             return Result<SalesInvoiceDto>.Failure("يمكن تعديل الفواتير المسودة فقط");
 
-        try
+        // RULE-N213 — أي رفض داخل المعاملة يتراجع ويُفرغ ChangeTracker (فتُسقط تعديلات المسودة المرفوضة)
+        return await _uow.ExecuteTransactionAsync<Result<SalesInvoiceDto>>(async () =>
         {
-            if (request.CustomerId > 0)
+            try
             {
-                var customer = await _uow.Customers.GetByIdAsync(request.CustomerId, ct);
-                if (customer == null)
-                    return Result<SalesInvoiceDto>.Failure("العميل غير موجود");
+                var paymentType = (PaymentType)request.PaymentType;
+                var defaultCashCustomerId = await _systemSettingsRepo.GetIntAsync("DefaultCashCustomerId", 1, ct);
+                var customerId = request.CustomerId;
+                if (paymentType == PaymentType.Cash)
+                {
+                    if (customerId <= 0)
+                        customerId = defaultCashCustomerId;
+                }
+                else if (PaymentTypeRules.RequiresParty(paymentType)
+                         && (customerId <= 0 || customerId == defaultCashCustomerId))
+                {
+                    return Result<SalesInvoiceDto>.Failure("البيع الآجل أو المختلط يتطلب اختيار حساب عميل (غير «عميل نقدي»).");
+                }
+
+                if (customerId > 0)
+                {
+                    var customer = await _uow.Customers.GetByIdAsync(customerId, ct);
+                    if (customer == null)
+                        return Result<SalesInvoiceDto>.Failure("العميل غير موجود");
+                }
+
+                invoice.UpdateDraftHeader(
+                    customerId,
+                    (short)request.WarehouseId,
+                    request.InvoiceDate ?? invoice.InvoiceDate,
+                    paymentType,
+                    request.CashBoxId,
+                    request.Notes);
+
+                // Re-create items FIRST (so totals & paid are computed over the new lines)
+                _uow.SalesInvoiceLines.DeleteRange(invoice.Items);
+                invoice.Items.Clear();
+
+                // TASK-070 (review Major): صفّر الخصم الثابت قبل إضافة السطور — AddItem يعيد الحساب بالخصم القديم
+                // بينما المجموع الفرعي الجزئي أصغر منه فيرمي «الخصم لا يمكن أن يتجاوز…». النسبة ≤100 لا تتجاوز الجزئي.
+                invoice.UpdateTotals(0m, invoice.OtherCharges, invoice.DiscountType, invoice.DiscountRate);
+                foreach (var item in request.Items)
+                {
+                    var invoiceItem = SalesInvoiceLine.Create(
+                        item.ProductId,
+                        item.ProductUnitId,
+                        item.Quantity,
+                        item.UnitPrice,
+                        (DiscountType)item.DiscountType,
+                        item.DiscountRate,
+                        item.ExpiryDate
+                    );
+                    invoice.AddItem(invoiceItem);
+                }
+
+                var discountType = (DiscountType)request.DiscountType;
+                invoice.UpdateTotals(
+                    discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
+                    request.OtherCharges,
+                    discountType,
+                    request.DiscountRate);
+                invoice.SetPaidAmount(request.PaidAmount);
+
+                invoice.ValidatePaymentTerms();
+
+                await _uow.SalesInvoices.UpdateAsync(invoice, ct);
+                await _uow.SaveChangesAsync(ct);
+
+                return await GetByIdAsync(invoice.Id, ct);
             }
-
-            var discountType = (DiscountType)request.DiscountType;
-            invoice.UpdateTotals(
-                discountType == DiscountType.Percentage ? 0m : request.DiscountAmount,
-                request.OtherCharges,
-                discountType,
-                request.DiscountRate);
-            invoice.SetPaidAmount(request.PaidAmount);
-
-            // Re-create items (simplest way for draft)
-            _uow.SalesInvoiceLines.DeleteRange(invoice.Items);
-            invoice.Items.Clear();
-            foreach (var item in request.Items)
+            catch (DomainException ex)
             {
-                var invoiceItem = SalesInvoiceLine.Create(
-                    item.ProductId,
-                    item.ProductUnitId,
-                    item.Quantity,
-                    item.UnitPrice,
-                    (DiscountType)item.DiscountType,
-                    item.DiscountRate,
-                    item.ExpiryDate
-                );
-                invoice.AddItem(invoiceItem);
+                return Result<SalesInvoiceDto>.Failure(ex.Message);
             }
-
-            await _uow.SalesInvoices.UpdateAsync(invoice, ct);
-            await _uow.SaveChangesAsync(ct);
-
-            return await GetByIdAsync(invoice.Id, ct);
-        }
-        catch (DomainException ex)
-        {
-            return Result<SalesInvoiceDto>.Failure(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating sales invoice {Id}", id);
-            return Result<SalesInvoiceDto>.Failure("حدث خطأ أثناء تحديث الفاتورة");
-        }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating sales invoice {Id}", id);
+                return Result<SalesInvoiceDto>.Failure("حدث خطأ أثناء تحديث الفاتورة");
+            }
+        }, ct);
     }
 
     public async Task<Result<SalesInvoiceDto>> PostAsync(int id, PostSalesInvoiceRequest request, int userId, CancellationToken ct)
@@ -322,6 +377,17 @@ public class SalesService : ISalesService
         {
             _logger.LogWarning("Cannot post invoice {Id} because status is {Status}", invoice.Id, invoice.Status);
             return Result<SalesInvoiceDto>.Failure("يمكن فقط ترحيل الفواتير المسودة");
+        }
+
+        // ── TASK-070: شروط أنواع الدفع الثلاثة قبل أي خصم/معاملة ──────────
+        try
+        {
+            invoice.ValidatePaymentTerms();
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Payment terms validation failed posting sales invoice {Id}: {Message}", id, ex.Message);
+            return Result<SalesInvoiceDto>.Failure(ex.Message);
         }
 
         var allowNegativeStock = await _systemSettingsRepo.GetBoolAsync("AllowNegativeStock", false, ct);
@@ -491,7 +557,7 @@ public class SalesService : ISalesService
                     item.SetProfitAmount(FinancialRounding.Money(item.LineTotal - (item.Quantity * enteredUnitCost)));
                 }
 
-                // 3b. Create InventoryTransaction audit trail for stock decrease (with batch allocation info in BatchNo)
+                // 3b. Create InventoryTransaction audit trail for stock decrease (batch allocations recorded in InventoryTransactionLineBatches)
                 var invTxSeq = await _documentSequenceService.ReserveAsync(
                     DocumentSequenceKeys.InventoryTransaction, null, ct);
                 if (!invTxSeq.IsSuccess)
@@ -515,17 +581,15 @@ public class SalesService : ISalesService
                         var item = itemsList[i];
                         var allocations = fifoAllocationsPerItem[i];
 
-                        // Encode FIFO batch allocations as "batchId:qty" pairs in BatchNo — enables restoration on cancel
-                        string? batchNo = null;
-                        if (allocations.Count > 0)
-                        {
-                            batchNo = string.Join(",", allocations.Select(a =>
-                                $"{a.BatchId}:{a.Quantity.ToString(CultureInfo.InvariantCulture)}"));
-                        }
-
                         // RULE-N207: السطر يحفظ كمية المستخدم وتكلفته + ProductUnitId (والدفعات بالوحدة الأساسية)
-                        invTx.AddLine(InventoryTransactionLine.Create(
-                            invTx.Id, item.ProductUnitId, item.Quantity, item.UnitPrice, batchNo, null, (short)invoice.WarehouseId));
+                        var invLine = InventoryTransactionLine.Create(
+                            invTx.Id, item.ProductUnitId, item.Quantity, item.UnitPrice, null, (short)invoice.WarehouseId);
+
+                        // TASK-077: تخصيصات الدفعات تُسجَّل صفوفاً (InventoryBatchId, Quantity) — بلا عمود نصي
+                        foreach (var allocation in allocations)
+                            invLine.AddBatchAllocation(allocation.BatchId, allocation.Quantity);
+
+                        invTx.AddLine(invLine);
                     }
                     await _uow.InventoryTransactions.AddAsync(invTx, ct);
                 }
@@ -601,6 +665,39 @@ public class SalesService : ISalesService
             {
                 if (invoice.Status == InvoiceStatus.Posted)
                 {
+                    // 3a. Load original InventoryTransaction + its batch allocations BEFORE any write (fast fail)
+                    var originalInvTx = await _uow.InventoryTransactions.FirstOrDefaultAsync(
+                        t => t.ReferenceType == InventoryReferenceType.SalesInvoice
+                             && t.ReferenceId == id,
+                        ct, "Lines", "Lines.BatchAllocations");
+
+                    if (originalInvTx == null
+                        || originalInvTx.Lines.Count == 0
+                        || originalInvTx.Lines.Any(l => l.BatchAllocations.Count == 0))
+                    {
+                        _logger.LogWarning(
+                            "Sales invoice cancel refused — batch consumption record missing for invoice {Id} (Tx found: {HasTx}, Lines: {LineCount})",
+                            id, originalInvTx != null, originalInvTx?.Lines.Count ?? 0);
+                        return Result<SalesInvoiceDto>.Failure(
+                            "سجل استهلاك دفعات هذه الفاتورة غير متوفر لإعادة الكمية — لا يمكن إلغاؤها بأمان");
+                    }
+
+                    // تحقق من وجود كل دفعة في التخصيصات قبل أي كتابة
+                    var batchesById = new Dictionary<int, InventoryBatch>();
+                    foreach (var allocation in originalInvTx.Lines.SelectMany(l => l.BatchAllocations))
+                    {
+                        if (batchesById.ContainsKey(allocation.InventoryBatchId)) continue;
+                        var batch = await _uow.InventoryBatches.GetByIdAsync(allocation.InventoryBatchId, ct);
+                        if (batch == null)
+                        {
+                            _logger.LogWarning(
+                                "Sales invoice cancel refused — original batch {BatchId} not found for invoice {Id}",
+                                allocation.InventoryBatchId, id);
+                            return Result<SalesInvoiceDto>.Failure("الدفعة الأصلية لهذه الفاتورة غير موجودة — لا يمكن إلغاؤها بأمان");
+                        }
+                        batchesById[allocation.InventoryBatchId] = batch;
+                    }
+
                     // Reverse Stock (بالوحدة الأساسية — D-03/RULE-N207)
                     for (int i = 0; i < itemsList.Count; i++)
                     {
@@ -620,44 +717,14 @@ public class SalesService : ISalesService
                         }
                     }
 
-                    // 3a. Restore FIFO batch quantities — read original InventoryTransaction to get batch allocations
-                    var originalInvTx = await _uow.InventoryTransactions.FirstOrDefaultAsync(
-                        t => t.ReferenceType == InventoryReferenceType.SalesInvoice
-                             && t.ReferenceId == id,
-                        ct, "Lines");
-
-                    if (originalInvTx != null)
+                    // 3a-1. Restore FIFO batch quantities from the pre-loaded batches
+                    foreach (var allocation in originalInvTx.Lines.SelectMany(l => l.BatchAllocations))
                     {
-                        foreach (var line in originalInvTx.Lines)
-                        {
-                            if (string.IsNullOrWhiteSpace(line.BatchNo))
-                                continue;
-
-                            // Parse "batchId:qty" pairs stored during PostAsync
-                            var pairs = line.BatchNo.Split(',', StringSplitOptions.RemoveEmptyEntries);
-                            foreach (var pair in pairs)
-                            {
-                                var parts = pair.Split(':');
-                                if (parts.Length == 2
-                                    && int.TryParse(parts[0], out var batchId)
-                                    && decimal.TryParse(parts[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var batchQty)
-                                    && batchQty > 0)
-                                {
-                                    var batch = await _uow.InventoryBatches.GetByIdAsync(batchId, ct);
-                                    if (batch != null)
-                                    {
-                                        batch.IncreaseRemaining(batchQty);
-                                        _logger.LogInformation(
-                                            "FIFO batch restored: Batch {BatchId} +{Quantity} for cancelled sales invoice {InvoiceId}",
-                                            batchId, batchQty, id);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        _logger.LogWarning("Original InventoryTransaction not found for sales invoice {Id} — batch restoration skipped", id);
+                        var batch = batchesById[allocation.InventoryBatchId];
+                        batch.IncreaseRemaining(allocation.Quantity);
+                        _logger.LogInformation(
+                            "FIFO batch restored: Batch {BatchId} +{Quantity} for cancelled sales invoice {InvoiceId}",
+                            batch.Id, allocation.Quantity, id);
                     }
 
                     // 3b. Create InventoryTransaction audit trail for stock reversal (cancellation)
@@ -682,7 +749,7 @@ public class SalesService : ISalesService
                         foreach (var item in invoice.Items)
                         {
                             invTx.AddLine(InventoryTransactionLine.Create(
-                                invTx.Id, item.ProductUnitId, item.Quantity, item.UnitPrice, null, null, (short)invoice.WarehouseId));
+                                invTx.Id, item.ProductUnitId, item.Quantity, item.UnitPrice, null, (short)invoice.WarehouseId));
                         }
                         await _uow.InventoryTransactions.AddAsync(invTx, ct);
                     }

@@ -269,7 +269,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         if (cashBoxes.IsSuccess && cashBoxes.Value is not null)
         {
             _cashBoxes = cashBoxes.Value.Where(b => b.IsActive).ToList();
-            _BindCashBoxes();
+            await _BindCashBoxesAsync();
         }
         else
         {
@@ -286,13 +286,15 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         cmbCustomer.SelectedIndex = -1;
     }
 
-    /// <summary>ربط الصناديق: <c>DisplayMember</c> إلزامي لأن العناصر كائنات لا نصوص.</summary>
-    private void _BindCashBoxes()
+    /// <summary>
+    /// ربط الصناديق عبر البيت الواحد <see cref="DefaultSelectionHelper"/> (RULE-N169/N172):
+    /// عرض «الاسم (الرقم) — افتراضي» + ربط مربع «افتراضي» (سند جديد ⇒ المربع محدد والقائمة مقفلة
+    /// على الصندوق الافتراضي النشط) — لا ربط محلي ولا قائمة مجهولة.
+    /// </summary>
+    private async Task _BindCashBoxesAsync()
     {
-        cmbCashBox.DisplayMember = "Name";
-        cmbCashBox.ValueMember = "Id";
-        cmbCashBox.DataSource = _cashBoxes.Select(b => new { b.Id, b.Name }).ToList();
-        cmbCashBox.SelectedIndex = -1;
+        await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
+            _serviceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true);
     }
 
     /// <summary>
@@ -661,6 +663,8 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
     private void _SelectCashBox(int cashBoxId)
     {
+        // سند محفوظ: تحرير قفل «افتراضي» أولاً (المربع غير محدد والقائمة مفعّلة) ثم تُعيَّن قيمة السند.
+        chkDefaultCashBox.Checked = false;
         cmbCashBox.SelectedValue = cashBoxId;
 
         if (cmbCashBox.SelectedValue is not int selected || selected != cashBoxId)
@@ -729,13 +733,17 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     /// <summary>حقول المحرر التي تُعطَّل في وضع العرض وتُفعَّل عند «جديد» أو عند تحرير مسودة.</summary>
     private Control[] _EditorInputs() => new Control[]
     {
-        dtpDate, cmbCustomer, cmbCashBox, numAmount, txtNotes
+        dtpDate, cmbCustomer, numAmount, txtNotes
     };
 
     private void _SetEditorEnabled(bool enabled)
     {
         foreach (var input in _EditorInputs())
             input.Enabled = enabled;
+
+        // RULE-N169 — حالة مربع «افتراضي» وقائمة الصندوق معاً عبر البيت الواحد DefaultSelectionHelper
+        // (المربع محدد ⇒ القائمة معطّلة دائماً، وغير محدد ⇒ تتبع تفعيل المحرر).
+        DefaultSelectionHelper.ApplyToggleEnabled(chkDefaultCashBox, cmbCashBox, enabled);
     }
 
     /// <summary>شريط الوضع (RULE-N44): وضع العرض · سند جديد · تعديل رقم … · عرض (غير قابل للتعديل).</summary>
@@ -773,7 +781,10 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         lblPaymentMethodValue.Text = "—";
 
         if (cmbCustomer.Items.Count > 0) cmbCustomer.SelectedIndex = -1;
-        if (cmbCashBox.Items.Count > 0) cmbCashBox.SelectedIndex = -1;
+
+        // سند جديد/إعادة ضبط: حالة «جديد» من آخر ربط عبر البيت الواحد (المربع محدد والقائمة مقفلة
+        // على الصندوق الافتراضي النشط إن وُجد — RULE-N169) بدل التصفير اليدوي.
+        DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox);
 
         _UpdateAmountValue();
         dgvMain.ClearSelection();

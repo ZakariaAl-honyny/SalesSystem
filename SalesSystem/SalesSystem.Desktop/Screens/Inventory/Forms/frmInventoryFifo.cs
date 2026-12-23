@@ -145,7 +145,6 @@ public partial class frmInventoryFifo : Form
         dgvLayers.Columns.Clear();
 
         dgvLayers.Columns.Add(_MakeColumn("LayerNo", "الطبقة #", 5, 55));
-        dgvLayers.Columns.Add(_MakeColumn("BatchNo", "رقم التشغيلة", 12, 95));
         dgvLayers.Columns.Add(_MakeColumn("Warehouse", "المستودع", 11, 80));
         dgvLayers.Columns.Add(_MakeColumn("ExpiryDate", "تاريخ الصلاحية", 10, 80));
         dgvLayers.Columns.Add(_MakeColumn("ExpiryStatus", "حالة الصلاحية", 8, 70));
@@ -166,7 +165,6 @@ public partial class frmInventoryFifo : Form
     {
         var table = new DataTable();
         table.Columns.Add("LayerNo", typeof(int));
-        table.Columns.Add("BatchNo", typeof(string));
         table.Columns.Add("Warehouse", typeof(string));
         table.Columns.Add("ExpiryDate", typeof(string));
         table.Columns.Add("ExpiryStatus", typeof(string));
@@ -204,7 +202,6 @@ public partial class frmInventoryFifo : Form
         {
             _dtLayers.Rows.Add(
                 priority,
-                batch.BatchNo,
                 string.IsNullOrWhiteSpace(batch.WarehouseName) ? "—" : batch.WarehouseName,
                 batch.ExpiryDate is DateOnly expiry
                     ? clsFormat.DateToShort(expiry.ToDateTime(TimeOnly.MinValue))
@@ -224,7 +221,7 @@ public partial class frmInventoryFifo : Form
         {
             // صف الإجمالي محسوب من الصفوف المعروضة نفسها (لا من رقم ثابت).
             _dtLayers.Rows.Add(
-                DBNull.Value, "", "", "", "",
+                DBNull.Value, "", "", "",
                 layers.Sum(b => b.QuantityRemaining),
                 DBNull.Value,
                 layers.Sum(b => b.TotalValue),
@@ -300,6 +297,10 @@ public partial class frmInventoryFifo : Form
             Cursor = Cursors.WaitCursor;
 
             using var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
+            // قرار المالك (2026-12-23): الشاشة بلا منتقي مخزن — يُكتَّم تحذير المخزن ويُلغى تأكيد
+            // الرصيد الصفري فلا رسالة ولا حجب، والكميات تُعرض 0 كما هي.
+            dialog.ShowWarehouseWarning = false;
+            dialog.ConfirmZeroStock = false;
             if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is not ProductDto product)
             {
                 _UpdateEmptyState();
@@ -452,29 +453,6 @@ public partial class frmInventoryFifo : Form
     }
 
     // ── Context menu (RULE-N23) ───────────────────────────────────────
-
-    private void miCopyBatch_Click(object? sender, EventArgs e)
-    {
-        if (dgvLayers.CurrentRow?.DataBoundItem is not DataRowView drv) return;
-
-        string batchNo = drv.Row.Field<string>("BatchNo") ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(batchNo))
-        {
-            clsDialogs.Warning("السطر المحدد لا يحتوي رقم تشغيلة.");
-            return;
-        }
-
-        try
-        {
-            Clipboard.SetText(batchNo);
-            clsDialogs.Success($"تم نسخ رقم التشغيلة: {batchNo}");
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "تعذر نسخ رقم التشغيلة");
-            clsDialogs.Error("تعذر نسخ رقم التشغيلة. يرجى المحاولة مرة أخرى.");
-        }
-    }
 
     private void miClose_Click(object? sender, EventArgs e)
         => Close();

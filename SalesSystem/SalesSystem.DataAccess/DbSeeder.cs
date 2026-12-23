@@ -11,6 +11,8 @@ public static class DbSeeder
 {
     public static async Task SeedAsync(SalesDbContext db, ILogger? logger = null)
     {
+        await NormalizeLegacyPaymentTypesAsync(db, logger);
+
         if (!await db.Set<ProductCategory>().AnyAsync())
         {
             var generalCategory = ProductCategory.Create("عام", description: "التصنيف الافتراضي لجميع المنتجات");
@@ -68,6 +70,7 @@ public static class DbSeeder
                 // ─── New Settings (v4.10.7+) ─────────────────────────────
                 // Inventory
                 SystemSetting.Create("DefaultWarehouse", "1", settingType: 2, category: "Inventory", displayName: "المخزن الافتراضي", description: "معرف المخزن الافتراضي للمعاملات"),
+                SystemSetting.Create("DefaultCashBox", "1", settingType: 2, category: "CashBox", displayName: "الصندوق الافتراضي", description: "معرف الصندوق الافتراضي للمعاملات"),
                 // Sales
                 SystemSetting.Create("AutoPrintAfterPosting", "false", settingType: 4, category: "Sales", displayName: "طباعة تلقائية بعد الترحيل", description: "طباعة الفاتورة تلقائياً بعد الترحيل"),
                 // Purchases
@@ -222,8 +225,6 @@ public static class DbSeeder
                 .MaxAsync(x => (int?)x.ExpenseNo, ct) ?? 0,
             [DocumentSequenceKeys.InventoryAdjustment] = await MaxNumericStringAsync(
                 db.InventoryAdjustments.IgnoreQueryFilters().AsNoTracking().Select(x => x.AdjustmentNo), ct),
-            [DocumentSequenceKeys.InventoryBatch] = await MaxNumericStringAsync(
-                db.InventoryBatches.AsNoTracking().Select(x => x.BatchNo), ct),
             [DocumentSequenceKeys.InventoryTransaction] = await MaxNumericStringAsync(
                 db.InventoryTransactions.AsNoTracking().Select(x => x.TransactionNo), ct),
         };
@@ -258,6 +259,44 @@ public static class DbSeeder
         {
             await db.SaveChangesAsync(ct);
             logger?.LogInformation("Synchronized {Count} DocumentSequences from document maxima.", changed);
+        }
+    }
+
+    /// <summary>
+    /// TASK-070 — تصحيح المفاهيم القديمة: كل فاتورة محفوظة سابقاً بنوع Credit (2) ومدفوع > 0
+    /// تُصحَّح إلى Mixed (3) إن كان المدفوع جزئياً، أو إلى Cash (1) إن كان كاملاً.
+    /// idempotent: التشغيل التالي لا يجد صفوفاً — بلا Migration وبلا تغيير هيكل (موافقة المالك §8).
+    /// </summary>
+    private static async Task NormalizeLegacyPaymentTypesAsync(SalesDbContext db, ILogger? logger)
+    {
+        // TASK-070 (review Minor #10) — المعالجة الأربع في معاملة واحدة حتى لا يترك فشلٌ في المنتصف تطبيعاً جزئياً
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        var salesToMixed = await db.SalesInvoices.IgnoreQueryFilters()
+            .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount < i.NetTotal)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed));
+
+        var salesToCash = await db.SalesInvoices.IgnoreQueryFilters()
+            .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount >= i.NetTotal)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash));
+
+        var purchasesToMixed = await db.PurchaseInvoices.IgnoreQueryFilters()
+            .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount < i.NetTotal)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed));
+
+        var purchasesToCash = await db.PurchaseInvoices.IgnoreQueryFilters()
+            .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount >= i.NetTotal)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash));
+
+        await transaction.CommitAsync();
+
+        var fixedToMixed = salesToMixed + purchasesToMixed;
+        var fixedToCash = salesToCash + purchasesToCash;
+        if (fixedToMixed > 0 || fixedToCash > 0)
+        {
+            logger?.LogWarning(
+                "TASK-070 — Corrected legacy payment types: Credit→Mixed {ToMixed} (Sales {SalesMixed}, Purchases {PurchasesMixed}) · Credit→Cash {ToCash} (Sales {SalesCash}, Purchases {PurchasesCash}).",
+                fixedToMixed, salesToMixed, purchasesToMixed, fixedToCash, salesToCash, purchasesToCash);
         }
     }
 

@@ -5,9 +5,24 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// محاكاة خدمة الإعدادات — تعيد إعدادات افتراضية صالحة.
+/// إعدادات <c>SystemSettings</c> تُحفظ في قاموس ذاكرة واحد للجلسة (بلا قاعدة بيانات)
+/// فتُقرأ وتُحدَّث معاً — ومنها <c>DefaultWarehouse</c> و<c>DefaultCashBox</c>.
 /// </summary>
 public class MockSettingsDesktopService : ISettingsDesktopService
 {
+    // المخزن الواحد في الذاكرة لكل استدعاءات الخدمة — لا نسخة تُسلَّم للمستدعي بل نسخة منه.
+    private static readonly Dictionary<string, string> SystemSettings = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["StoreName"] = "محل التجريبي",
+        ["Phone"] = "01-234567",
+        ["Address"] = "شارع الستين - صنعاء",
+        ["EnableStockAlerts"] = "true",
+        ["AllowNegativeStock"] = "false",
+        ["InvoicePrefix"] = "INV",
+        ["DefaultWarehouse"] = "1",
+        ["DefaultCashBox"] = "1"
+    };
+
     public Task<Result<dynamic>> GetSettingsAsync(CancellationToken ct = default)
     {
         dynamic settings = new System.Dynamic.ExpandoObject();
@@ -35,20 +50,37 @@ public class MockSettingsDesktopService : ISettingsDesktopService
 
     public Task<Result<Dictionary<string, string>>> GetAllSystemSettingsAsync(CancellationToken ct = default)
     {
-        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["StoreName"] = "محل التجريبي",
-            ["Phone"] = "01-234567",
-            ["Address"] = "شارع الستين - صنعاء",
-            ["EnableStockAlerts"] = "true",
-            ["AllowNegativeStock"] = "false",
-            ["InvoicePrefix"] = "INV"
-        };
+        // نسخة منفصلة حتى لا يعدّل المستدعي المخزن المشترك.
+        var dict = new Dictionary<string, string>(SystemSettings, StringComparer.OrdinalIgnoreCase);
         return Task.FromResult(Result<Dictionary<string, string>>.Success(dict));
     }
 
     public Task<Result> UpdateSystemSettingsAsync(Dictionary<string, string> settings, CancellationToken ct = default)
     {
+        if (settings is not null)
+        {
+            // تكافؤ رفض المفاتيح الرقمية الموجبة مع StoreSettingsService.ValidateSystemSettings (RULE-N167).
+            foreach (var kvp in settings)
+            {
+                if (string.Equals(kvp.Key, "DefaultWarehouse", StringComparison.OrdinalIgnoreCase)
+                    && (!int.TryParse(kvp.Value, out var warehouseVal) || warehouseVal < 1))
+                {
+                    return Task.FromResult(Result.Failure(
+                        "المستودع الافتراضي يجب أن يكون رقماً موجباً أكبر من 0"));
+                }
+
+                if (string.Equals(kvp.Key, "DefaultCashBox", StringComparison.OrdinalIgnoreCase)
+                    && (!int.TryParse(kvp.Value, out var cashBoxVal) || cashBoxVal < 1))
+                {
+                    return Task.FromResult(Result.Failure(
+                        "الصندوق الافتراضي يجب أن يكون رقماً موجباً أكبر من 0"));
+                }
+            }
+
+            foreach (var kvp in settings)
+                SystemSettings[kvp.Key] = kvp.Value;
+        }
+
         return Task.FromResult(Result.Success());
     }
 

@@ -58,7 +58,7 @@ public class InvoicePrintDtoBuilder
             {
                 PaymentType.Cash => "نقدي",
                 PaymentType.Credit => "آجل",
-                PaymentType.Mixed => "نقدي + آجل",
+                PaymentType.Mixed => "مختلط",
                 _ => "نقدي"
             },
             AmountPaid = invoice.PaidAmount,
@@ -108,7 +108,7 @@ public class InvoicePrintDtoBuilder
             {
                 PaymentType.Cash => "نقدي",
                 PaymentType.Credit => "آجل",
-                PaymentType.Mixed => "نقدي + آجل",
+                PaymentType.Mixed => "مختلط",
                 _ => "نقدي"
             },
             AmountPaid = invoice.PaidAmount,

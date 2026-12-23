@@ -9,8 +9,8 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// محاكاة خدمة دفعات المخزون — تعيد بيانات من MockInventoryData.
 /// </summary>
 /// <remarks>
-/// RULE-N167 — تكافؤ الرفض: رقم الدفعة/الصنف/المخزن إلزامية · كمية الدفعة أكبر من صفر ·
-/// لا تكرار لرقم الدفعة لنفس الصنف.
+/// RULE-N167 — تكافؤ الرفض: الصنف/المخزن إلزاميان · كمية الدفعة أكبر من صفر.
+/// «رقم الدفعة» هو معرّفها الرقمي <c>Id</c> (1, 2, 3…) — لا حقل نصي لرقم الدفعة.
 /// </remarks>
 public class MockInventoryBatchDesktopService : IInventoryBatchDesktopService
 {
@@ -38,9 +38,6 @@ public class MockInventoryBatchDesktopService : IInventoryBatchDesktopService
         try
         {
             // RULE-N167 — الحقول الإلزامية.
-            if (string.IsNullOrWhiteSpace(request.BatchNo))
-                return Task.FromResult(Result<InventoryBatchDto>.Failure("رقم الدفعة مطلوب"));
-
             if (request.ProductId <= 0)
                 return Task.FromResult(Result<InventoryBatchDto>.Failure("الصنف مطلوب"));
 
@@ -50,13 +47,6 @@ public class MockInventoryBatchDesktopService : IInventoryBatchDesktopService
             // RULE-N167 — كمية الدفعة أكبر من صفر.
             if (request.QuantityReceived <= 0m)
                 return Task.FromResult(Result<InventoryBatchDto>.Failure("الكمية يجب أن تكون أكبر من صفر"));
-
-            string batchNo = request.BatchNo.Trim();
-
-            // RULE-N167 — لا رقم دفعة مكرر لنفس الصنف.
-            if (MockInventoryData.Batches.Any(b => b.ProductId == request.ProductId
-                    && string.Equals(b.BatchNo, batchNo, StringComparison.OrdinalIgnoreCase)))
-                return Task.FromResult(Result<InventoryBatchDto>.Failure("رقم الدفعة مستخدم بالفعل لهذا الصنف"));
 
             var nextId = MockInventoryData.Batches.Select(b => b.Id).DefaultIfEmpty(0).Max() + 1;
             var product = MockData.Products.FirstOrDefault(p => p.Id == request.ProductId);
@@ -70,12 +60,10 @@ public class MockInventoryBatchDesktopService : IInventoryBatchDesktopService
                 PurchaseInvoiceLineId: request.PurchaseInvoiceLineId,
                 WarehouseId: request.WarehouseId,
                 WarehouseName: warehouse?.Name ?? $"مستودع {request.WarehouseId}",
-                BatchNo: batchNo,
                 QuantityReceived: request.QuantityReceived,
                 QuantityRemaining: request.QuantityReceived,
                 UnitCost: request.UnitCost,
-                ExpiryDate: request.ExpiryDate,
-                SupplierBatchNo: request.SupplierBatchNo);
+                ExpiryDate: request.ExpiryDate);
 
             MockInventoryData.Batches.Add(batch);
             return Task.FromResult(Result<InventoryBatchDto>.Success(batch));

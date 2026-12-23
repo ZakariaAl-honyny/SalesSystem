@@ -180,10 +180,10 @@ public partial class frmSupplierPaymentDialog : Form
                 // Minor #8: الصناديق النشطة فقط — لا يُختار صندوق معطّل.
                 var boxes = res.Value?.Where(b => b.IsActive).ToList() ?? new List<CashBoxDto>();
 
-                cmbCashBox.DataSource = boxes;
-                cmbCashBox.DisplayMember = "Name";
-                cmbCashBox.ValueMember = "Id";
-                cmbCashBox.SelectedIndex = -1;
+                // RULE-N169: البيت الواحد للاختيار الافتراضي + مربع «افتراضي» (عرض «الاسم (الرقم) — افتراضي»،
+                // اختيار الافتراضي تلقائياً في سند جديد، وقفل القائمة ما دام المربع محدداً).
+                await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
+                    _serviceProvider, chkDefaultCashBox, cmbCashBox, boxes, isNewDocument: !_documentStarted);
             }
             else
             {
@@ -207,6 +207,7 @@ public partial class frmSupplierPaymentDialog : Form
         if (IsDisposed) return;
         await _LoadSuppliersAsync();
         await _LoadCashBoxesAsync();
+        _ApplyStartedState();   // إعادة تطبيق حالة وضع العرض/الإدخال بعد الربط (Bind يضبط combo.Enabled)
     }
 
     /// <summary>تفريغ حقول السند وقيمه إلى الحالة الافتراضية (بلا تحميل رقم ولا تغيير حالة).</summary>
@@ -218,7 +219,8 @@ public partial class frmSupplierPaymentDialog : Form
         cmbSupplier.SelectedIndex = -1;
         cmbInvoice.DataSource = null;
         numAmount.Value = 0m;
-        cmbCashBox.SelectedIndex = -1;
+        // RULE-N169: سند جديد ⇒ الصندوق الافتراضي مقفول إن وُجد (وإلا أول نشط بلا قفل) — من البيت الواحد.
+        DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox);
         dtpDate.Value = DateTime.Today;
         txtNotes.Clear();
         lblBalanceVal.Text = BalanceUnavailable;                                                  // لا رصيد حقيقي من العقد
@@ -255,7 +257,8 @@ public partial class frmSupplierPaymentDialog : Form
         cmbSupplier.Enabled = fieldsEnabled;
         cmbInvoice.Enabled = fieldsEnabled;
         numAmount.Enabled = fieldsEnabled;
-        cmbCashBox.Enabled = fieldsEnabled;
+        // RULE-N169: الحكم الواحد لتفعيل مربع «افتراضي» وقائمة الصندوق (القائمة معطّلة متى كان المربع محدداً).
+        DefaultSelectionHelper.ApplyToggleEnabled(chkDefaultCashBox, cmbCashBox, fieldsEnabled);
         dtpDate.Enabled = fieldsEnabled;
         txtNotes.Enabled = fieldsEnabled;
 

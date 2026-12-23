@@ -6,7 +6,6 @@
 /// </summary>
 public record FifoLayerDto(
     int BatchId,
-    string? BatchNo,
     decimal QuantityConsumed,
     decimal UnitCost,
     decimal TotalCost  // computed: QuantityConsumed * UnitCost

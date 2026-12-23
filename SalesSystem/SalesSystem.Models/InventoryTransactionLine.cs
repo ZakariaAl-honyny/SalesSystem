@@ -5,11 +5,12 @@ namespace SalesSystem.Models;
 
 /// <summary>
 /// A single line within an inventory transaction.
-/// Stores ProductUnitId, Quantity, UnitCost, and optional batch info.
+/// Stores ProductUnitId, Quantity, UnitCost, optional expiry info, and batch allocations
+/// (<see cref="InventoryTransactionLineBatch"/> — ربط الدفعات بأرقام صحيحة).
 /// Maps to "InventoryTransactionLines" table.
 /// Schema: int PK, int InventoryTransactionId FK, int ProductUnitId FK,
 /// decimal(18,3) Quantity, decimal(18,2) UnitCost,
-/// nvarchar(50) BatchNo (nullable), date ExpiryDate (nullable), smallint WarehouseId (nullable).
+/// date ExpiryDate (nullable), smallint WarehouseId (nullable).
 /// Entity (no audit).
 /// </summary>
 public class InventoryTransactionLine : Entity
@@ -29,11 +30,6 @@ public class InventoryTransactionLine : Entity
     public decimal UnitCost { get; private set; }
 
     /// <summary>
-    /// Optional batch number for FIFO/FEFO tracking.
-    /// </summary>
-    public string? BatchNo { get; private set; }
-
-    /// <summary>
     /// Optional expiry date for batch tracking.
     /// </summary>
     public DateOnly? ExpiryDate { get; private set; }
@@ -46,6 +42,23 @@ public class InventoryTransactionLine : Entity
     // Navigation properties
     public virtual InventoryTransaction? InventoryTransaction { get; private set; }
     public virtual ProductUnit? ProductUnit { get; private set; }
+
+    /// <summary>
+    /// تخصيصات الدفعات المستهلكة لهذا السطر (كل صف = دفعة + كمية بأرقام صحيحة).
+    /// </summary>
+    private readonly List<InventoryTransactionLineBatch> _batchAllocations = new();
+    public IReadOnlyCollection<InventoryTransactionLineBatch> BatchAllocations => _batchAllocations.AsReadOnly();
+
+    /// <summary>
+    /// يسجّل تخصيص دفعة على هذا السطر: ينشئ <see cref="InventoryTransactionLineBatch"/>،
+    /// يربطه بالأب (<see cref="AttachTo"/>) ثم يضيفه إلى القائمة.
+    /// </summary>
+    public void AddBatchAllocation(int inventoryBatchId, decimal quantity)
+    {
+        var allocation = InventoryTransactionLineBatch.Create(Id, inventoryBatchId, quantity);
+        allocation.AttachTo(this);
+        _batchAllocations.Add(allocation);
+    }
 
     /// <summary>يربط السطر بأبيه فيُسنِد EF المفتاح الأجنبي عند الحفظ.</summary>
     internal void AttachTo(InventoryTransaction parent)
@@ -66,7 +79,6 @@ public class InventoryTransactionLine : Entity
         int productUnitId,
         decimal quantity,
         decimal unitCost,
-        string? batchNo = null,
         DateOnly? expiryDate = null,
         short? warehouseId = null)
     {
@@ -85,7 +97,6 @@ public class InventoryTransactionLine : Entity
             ProductUnitId = productUnitId,
             Quantity = quantity,
             UnitCost = unitCost,
-            BatchNo = batchNo?.Trim(),
             ExpiryDate = expiryDate,
             WarehouseId = warehouseId
         };

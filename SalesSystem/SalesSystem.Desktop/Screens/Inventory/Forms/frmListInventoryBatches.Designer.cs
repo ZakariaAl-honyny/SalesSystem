@@ -259,7 +259,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cbFilterBy.FlatStyle = FlatStyle.Flat;
             cbFilterBy.Font = new Font("Tahoma", 9F);
             cbFilterBy.FormattingEnabled = true;
-            cbFilterBy.Items.AddRange(new object[] { "الكل", "الصنف", "رقم الدفعة", "المستودع" });
+            cbFilterBy.Items.AddRange(new object[] { "الكل", "الصنف", "المستودع" });
             cbFilterBy.Location = new Point(1155, 23);
             cbFilterBy.Margin = new Padding(0);
             cbFilterBy.Name = "cbFilterBy";

@@ -8,6 +8,7 @@ permissions:
   - { action: "edit", resource: "SalesSystem/SalesSystem.Models/**", effect: "allow" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Configurations/**", effect: "allow" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Seeders/**", effect: "allow" }
+  - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/DbSeeder.cs", effect: "allow" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.Tests/**", effect: "deny" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
@@ -111,7 +112,7 @@ Entities, configurations and seeders exist **only in Stage B**, after the owner 
 3. **NO TESTS** — never create, edit or run tests.
 4. **DIRECT & FAST OUTPUT** — code first, then a 1–3 line summary plus `قائمة اختبار يدوي` (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`) and the line `لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31)`.
 
-**Your scope:** entities (`SalesSystem.Models`), Fluent API configurations (`SalesSystem.DataAccess/Configurations`), `Seeders`.
+**Your scope:** entities (`SalesSystem.Models`), Fluent API configurations (`SalesSystem.DataAccess/Configurations`), `SalesSystem.DataAccess/Seeders/**`, `SalesSystem.DataAccess/DbSeeder.cs`.
 **Out of scope:** BLL services, DTOs, `SalesSystem.Common`, any `frm*.cs`, `Program.cs`, `Direct*Service`.
 **Never yours:** `SalesSystem.DataAccess/Migrations/**` — no file there is created, edited or deleted by you, and you never run `dotnet ef migrations add` or `database update`. The owner alone generates and runs migrations (`RULE-N216`).
 

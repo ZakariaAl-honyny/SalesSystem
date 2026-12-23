@@ -11,8 +11,8 @@ namespace SalesSystem.Business.Helpers;
 /// و<c>FinancialReportService.GetCashFlowReportAsync</c>.
 /// <para>الحركات كلها تنتمي إلى صندوق (<c>CashBoxId != null</c>) — وعند عدم تمرير صندوق تُجمع كل الصناديق (فتتطابق النتائج مع مجموع ملخص الصناديق).</para>
 /// <list type="bullet">
-/// <item>داخل: فواتير بيع مرحّلة بـ<c>PaidAmount &gt; 0</c> · سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (فاتورة الشراء غير آجلة ومرتبطة بصندوق).</item>
-/// <item>خارج: سندات صرف/دفعات موردين مرحّلة · مصروفات مرحّلة · فواتير شراء مرحّلة بـ<c>PaidAmount &gt; 0</c> · مردودات مرتجع بيع مرحّلة (فاتورة البيع غير آجلة ومرتبطة بصندوق) = <c>max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)</c>.</item>
+/// <item>داخل: فواتير بيع مرحّلة بـ<c>PaidAmount &gt; 0</c> · سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (فاتورة الشراء نقدية فقط — Credit/Mixed مستثنيان — ومرتبطة بصندوق).</item>
+/// <item>خارج: سندات صرف/دفعات موردين مرحّلة · مصروفات مرحّلة · فواتير شراء مرحّلة بـ<c>PaidAmount &gt; 0</c> · مردودات مرتجع بيع مرحّلة (فاتورة البيع نقدية فقط — Credit/Mixed مستثنيان — ومرتبطة بصندوق) = <c>max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)</c>.</item>
 /// </list>
 /// </summary>
 public static class CashMovementCalculator
@@ -112,10 +112,11 @@ public static class CashMovementCalculator
         foreach (var purchaseReturn in purchaseReturns)
         {
             var originalInvoice = purchaseReturn.PurchaseInvoice;
-            // S-2 (Major #3): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة وغير آجلة وعلى صندوق مطابق
+            // S-2 (Major #3): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة ونقدية وعلى صندوق مطابق
+            // TASK-070 (قرار المالك): رد النقد التلقائي للفاتورة النقدية فقط — Credit/Mixed يُسوَّيان على الحساب
             if (originalInvoice == null
                 || originalInvoice.Status != InvoiceStatus.Posted
-                || originalInvoice.PaymentType == PaymentType.Credit)
+                || originalInvoice.PaymentType is PaymentType.Credit or PaymentType.Mixed)
                 continue;
             if (!originalInvoice.CashBoxId.HasValue)
                 continue;
@@ -139,10 +140,11 @@ public static class CashMovementCalculator
         foreach (var salesReturn in salesReturns)
         {
             var originalInvoice = salesReturn.SalesInvoice;
-            // S-2 (Major #3): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة وغير آجلة وعلى صندوق مطابق
+            // S-2 (Major #3): مردود المرتجع لا يُحتسب إلا إذا كانت الفاتورة الأصلية مرحّلة ونقدية وعلى صندوق مطابق
+            // TASK-070 (قرار المالك): رد النقد التلقائي للفاتورة النقدية فقط — Credit/Mixed يُسوَّيان على الحساب
             if (originalInvoice == null
                 || originalInvoice.Status != InvoiceStatus.Posted
-                || originalInvoice.PaymentType == PaymentType.Credit)
+                || originalInvoice.PaymentType is PaymentType.Credit or PaymentType.Mixed)
                 continue;
             if (!originalInvoice.CashBoxId.HasValue)
                 continue;

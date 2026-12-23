@@ -38,6 +38,5 @@ public record CreateInventoryTransactionLineRequest(
     int ProductUnitId,
     decimal Quantity,
     decimal UnitCost,
-    string? BatchNo = null,
     DateOnly? ExpiryDate = null,
     short? WarehouseId = null);

@@ -64,6 +64,7 @@ permissions:
 - **حدود الطبقات ملزمة:** UI فقط = Screens/Controls/Helpers · Backend فقط = Business/DTO/Common/Models/DataAccess · تحليل/مكبدات = Services/Mock فقط — ممنوع قراءة/تعديل طبقة أخرى إلا بضرورة معلنة في البطاقة وبموافقة. أي توسيع نطاق وسط العمل ⇒ توقّف وسؤال سريع. (`RULE-N230`)
 - **المكبدات (Mock) لا تُعدَّل افتراضيًا:** فقط في مهمة تحليل/مكبدات، أو طلب مالك صريح، أو خطأ مانع للبناء/التشغيل — وبموافقة مذكورة في البطاقة. (`RULE-N231`)
 - **الإغلاق:** بعد الإنجاز: بناء 0 Errors إن تغيّر كود ← ملخص للمالك ← **اسأله «هل انتهينا؟ هل نرفع الآن؟»** ← بعد موافقته: `git add` للمسارات المعنية فقط ← commit **واحد مستقل** لهذا الإصلاح (قابل للتراجع `git revert`) ← push origin master — تقرير بالمسار الرسمي + خطوات إعادة الاختبار. (`RULE-N232` · `RULE-N233`)
+- **رؤوس أقلام الخطة التنفيذية إلزامية:** كل خطة تنفيذية تُختم بـ**رؤوس أقلام** مختصرة (**سطر واحد لكل بند** — 8–15 سطراً: الهدف · الطبقة · الملفات المغلقة · خارج النطاق · المسؤول · الخطة · معيار القبول · أمر التحقق · الإغلاق) يعرضها المدير على المالك **قبل** التحويل إلى وكيل التنفيذ ويعتمدها المالك — فلا يُقرأ التفصيل الطويل قبل الرفع. (`RULE-N253` · `TASK-078`)
 - **التفصيل والقوالب:** `docs/team/DIRECTION-PROTOCOL.md`.
 
 ## 0.0 Team System Bridge (EMP-001) — 2026-12-17
@@ -309,7 +310,7 @@ Size is measured on four axes: **file count** · **screen count** · **does it c
 | Task type | Subagent | May write ONLY |
 |-----------|----------|----------------|
 | BLL contract & services | `backend-architect` | `Business/**`, `DTO/**`, `Common/**`, `Services/Direct/**`, `Services/Interfaces/**` |
-| DB / entities / config | `database-engineer` | `Models/**`, `DataAccess/Configurations/**`, `Seeders/**` — **`Migrations/**` has no agent owner: the owner alone generates and runs it (`RULE-N216`)** |
+| DB / entities / config | `database-engineer` | `Models/**`, `DataAccess/Configurations/**`, `DataAccess/Seeders/**`, `DataAccess/DbSeeder.cs` — **`Migrations/**` has no agent owner: the owner alone generates and runs it (`RULE-N216`)** |
 | Feature implementation (any layer) | `implement-agent` | the exact files named in the brief |
 | WinForms UI | `ui-agent` | `Screens/**`, `Controls/**`, `Helpers/**`, `Services/Mock/**`, DI block in `Program.cs` |
 | Small fixes / mojibake | `implement-agent` (fast path) | the exact file(s) named in the brief |

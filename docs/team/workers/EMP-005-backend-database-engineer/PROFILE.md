@@ -8,7 +8,7 @@
 | الاسم/الدور | مهندس الباك-إند وقاعدة البيانات — `backend-architect` + `database-engineer` |
 | الوكيل/الوكلاء | `.opencode/agents/backend-architect.md` + `.opencode/agents/database-engineer.md` — **قائمان** |
 | يتبع | EMP-001 (المدير) |
-| نطاق الكتابة | `SalesSystem.Business/**` · `SalesSystem.DTO/**` · `SalesSystem.Common/**` · `SalesSystem.Models/**` · `SalesSystem.DataAccess/Configurations/**` · `DataAccess/Seeders/**` · `SalesSystem.Desktop/Services/Interfaces/**` (بكاتب واحد لكل مهمة) · `SalesSystem.Desktop/Services/Direct/**` |
+| نطاق الكتابة | `SalesSystem.Business/**` · `SalesSystem.DTO/**` · `SalesSystem.Common/**` · `SalesSystem.Models/**` · `SalesSystem.DataAccess/Configurations/**` · `DataAccess/Seeders/**` · `SalesSystem.DataAccess/DbSeeder.cs` · `SalesSystem.Desktop/Services/Interfaces/**` (بكاتب واحد لكل مهمة) · `SalesSystem.Desktop/Services/Direct/**` |
 | Shell | محدود — `dotnet build` للتحقق فقط؛ لا tests/run/migrations/git |
 | Subagent | لا |
 | موافقة المالك | نعم — تغييرات الباك-إند والهيكل والبيانات وأي مساس حساس |
@@ -30,7 +30,7 @@
 
 ## 4. نطاق الكتابة
 
-- `SalesSystem.Business/**` · `SalesSystem.DTO/**` · `SalesSystem.Common/**` · `SalesSystem.Models/**` · `SalesSystem.DataAccess/Configurations/**` · `SalesSystem.DataAccess/Seeders/**` · `SalesSystem.Desktop/Services/Interfaces/**` (بكاتب واحد لكل مهمة) · `SalesSystem.Desktop/Services/Direct/**`.
+- `SalesSystem.Business/**` · `SalesSystem.DTO/**` · `SalesSystem.Common/**` · `SalesSystem.Models/**` · `SalesSystem.DataAccess/Configurations/**` · `SalesSystem.DataAccess/Seeders/**` · `SalesSystem.DataAccess/DbSeeder.cs` · `SalesSystem.Desktop/Services/Interfaces/**` (بكاتب واحد لكل مهمة) · `SalesSystem.Desktop/Services/Direct/**`.
 - عملياً: فقط الملفات المذكورة في قائمة «الملفات المسموحة» المغلقة في بطاقة المهمة، وضمن الصلاحيات الفعلية للوكيل القائم وبطاقة المهمة.
 - `SalesSystem.Desktop/Services/Interfaces/**` مشترك مع EMP-004: الكاتب الواحد لكل مهمة يُثبت في البطاقة (EMP-005 افتراضياً لتغييرات العقود المشتركة مع الباك-إند؛ EMP-004 لتغيير Stage A Mock-only بشرط عدم مشاركة EMP-005 في المهمة).
 - `SalesSystem.Tests/**` و`SalesSystem.DataAccess/Migrations/**` **خارج النطاق تماماً** (المالك وحده).

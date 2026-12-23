@@ -42,6 +42,5 @@ public record InventoryTransactionLineDto(
     string? ProductUnitName,
     decimal Quantity,
     decimal UnitCost,
-    string? BatchNo,
     DateOnly? ExpiryDate,
     short? WarehouseId);

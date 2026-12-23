@@ -7,12 +7,6 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <summary>
 /// بيانات تجريبية للمخزون (دفعات + تسويات) — بيانات عربية واقعية.
 /// </summary>
-/// <remarks>
-/// TODO: الحقول التالية أُزيلت من DTOs المخزون ولم تُعد موجودة:
-/// InventoryBatchDto → ProductCode, ProductBarcode, ProductCategoryName, ProductUnitName, PurchaseInvoiceNo, SupplierName
-/// InventoryAdjustmentDto → ApprovedBy
-/// InventoryAdjustmentLineDto → ProductName, ProductCode, ProductId, UnitName, BatchNo, Notes
-/// </remarks>
 internal static class MockInventoryData
 {
     // ═══════════════════════════════════════════════
@@ -29,12 +23,10 @@ internal static class MockInventoryData
             PurchaseInvoiceLineId: 1,
             WarehouseId: 1,
             WarehouseName: "المخزن الرئيسي",
-            BatchNo: "KBS-2025-01",
             QuantityReceived: 100m,
             QuantityRemaining: 45m,
             UnitCost: 1400m,
-            ExpiryDate: new DateOnly(2026, 12, 31),
-            SupplierBatchNo: "KBS-2025-01-SUP"),
+            ExpiryDate: new DateOnly(2026, 12, 31)),
 
         // ── 2: شاي ليبتون — دفعة جديدة (سارية) ──
         new InventoryBatchDto(
@@ -45,12 +37,10 @@ internal static class MockInventoryData
             PurchaseInvoiceLineId: 5,
             WarehouseId: 1,
             WarehouseName: "المخزن الرئيسي",
-            BatchNo: "KBS-2026-03",
             QuantityReceived: 80m,
             QuantityRemaining: 80m,
             UnitCost: 1550m,
-            ExpiryDate: new DateOnly(2027, 6, 30),
-            SupplierBatchNo: null),
+            ExpiryDate: new DateOnly(2027, 6, 30)),
 
         // ── 3: زيت نباتي — دفعة كاملة (لم تُستهل) ──
         new InventoryBatchDto(
@@ -61,12 +51,10 @@ internal static class MockInventoryData
             PurchaseInvoiceLineId: 3,
             WarehouseId: 1,
             WarehouseName: "المخزن الرئيسي",
-            BatchNo: "OIL-2026-A",
             QuantityReceived: 50m,
             QuantityRemaining: 50m,
             UnitCost: 1350m,
-            ExpiryDate: new DateOnly(2027, 3, 15),
-            SupplierBatchNo: "OIL-FAC-77"),
+            ExpiryDate: new DateOnly(2027, 3, 15)),
 
         // ── 4: أرز بسمتي — دفعة مخزن المعرض ──
         new InventoryBatchDto(
@@ -77,12 +65,10 @@ internal static class MockInventoryData
             PurchaseInvoiceLineId: 8,
             WarehouseId: 2,
             WarehouseName: "مخزن المعرض",
-            BatchNo: "RICE-2026-02",
             QuantityReceived: 30m,
             QuantityRemaining: 12m,
             UnitCost: 3200m,
-            ExpiryDate: new DateOnly(2027, 9, 1),
-            SupplierBatchNo: null),
+            ExpiryDate: new DateOnly(2027, 9, 1)),
 
         // ── 5: حليب مجفف — دفعة منتهية الصلاحية ──
         new InventoryBatchDto(
@@ -93,12 +79,10 @@ internal static class MockInventoryData
             PurchaseInvoiceLineId: 12,
             WarehouseId: 1,
             WarehouseName: "المخزن الرئيسي",
-            BatchNo: "MLK-EXP-01",
             QuantityReceived: 40m,
             QuantityRemaining: 8m,
             UnitCost: 4200m,
-            ExpiryDate: new DateOnly(2026, 6, 1),
-            SupplierBatchNo: "MLK-FAC-2025"),
+            ExpiryDate: new DateOnly(2026, 6, 1)),
 
         // ── 6: مناديل ورقية — صنف بدون صلاحية (FIFO فقط) ──
         new InventoryBatchDto(
@@ -109,17 +93,15 @@ internal static class MockInventoryData
             PurchaseInvoiceLineId: 15,
             WarehouseId: 1,
             WarehouseName: "المخزن الرئيسي",
-            BatchNo: "TISS-2026-Q1",
             QuantityReceived: 120m,
             QuantityRemaining: 95m,
             UnitCost: 380m,
-            ExpiryDate: null,
-            SupplierBatchNo: null),
+            ExpiryDate: null),
 
-        // ── 7: دفعة تسوية فائض السكر المرحّلة ADJ-2026-001 (سكر 1 كغ · إضافة) ──
-        // رقم الدفعة حتمي من نمط MockInventoryAdjustmentDesktopService._BatchNoOf للمستند (ADJ-{AdjustmentNo}-{LineId})،
+        // ── 7: دفعة تسوية فائض السكر المرحّلة (تسوية Id = 1 · سكر 1 كغ · إضافة) ──
+        // رقم الدفعة هو معرّفها (Id = 7) — بها يُغلقها إلغاء التسوية (MockStockLedger._increaseBatchesByDocument[1])،
         // والكمية = (الفعلي − المتوقع) × معامل الوحدة = (203 − 200) × 1 = 3، وتكلفتها = 800 ÷ 1 = 800.
-        // بلا استهلاك (QuantityRemaining = QuantityReceived)؛ تُوجد برقمها عند الإلغاء فيغلقها الإلغاء بلا استهلاك FIFO.
+        // بلا استهلاك (QuantityRemaining = QuantityReceived)؛ فيغلقها الإلغاء بلا استهلاك FIFO.
         // ملاحظة: رصيد السكر المزروع (480) غير مفصول بالكامل إلى دفعات (الافتتاحي 477 بلا دفعة — تبسيط محاكاة قائم).
         new InventoryBatchDto(
             Id: 7,
@@ -129,12 +111,10 @@ internal static class MockInventoryData
             PurchaseInvoiceLineId: null,
             WarehouseId: 1,
             WarehouseName: "المخزن الرئيسي",
-            BatchNo: "ADJ-ADJ-2026-001-1",
             QuantityReceived: 3m,
             QuantityRemaining: 3m,
             UnitCost: 800m,
-            ExpiryDate: null,
-            SupplierBatchNo: null)
+            ExpiryDate: null)
     };
 
     // ═══════════════════════════════════════════════
@@ -257,10 +237,10 @@ internal static class MockInventoryData
                 new(Id: 1, InventoryTransactionId: 1, ProductUnitId: 4,
                     ProductUnitName: "سكر أبيض 1 كغ — كيس",
                     Quantity: 477.000m, UnitCost: 180m,
-                    BatchNo: null, ExpiryDate: null, WarehouseId: 1)
+                    ExpiryDate: null, WarehouseId: 1)
             }),
 
-        // ── 2: مشتريات — شاي ليبتون (الدفعة الأولى · KBS-2025-01) ──
+        // ── 2: مشتريات — شاي ليبتون (الدفعة الأولى · دفعة Id 1) ──
         new InventoryTransactionDto(
             Id: 2,
             TransactionNo: "000002",
@@ -277,10 +257,10 @@ internal static class MockInventoryData
                 new(Id: 2, InventoryTransactionId: 2, ProductUnitId: 1,
                     ProductUnitName: "شاي ليبتون 250غ — قطعة",
                     Quantity: 100.000m, UnitCost: 120m,
-                    BatchNo: "KBS-2025-01", ExpiryDate: new DateOnly(2026, 12, 31), WarehouseId: 1)
+                    ExpiryDate: new DateOnly(2026, 12, 31), WarehouseId: 1)
             }),
 
-        // ── 3: مشتريات — مناديل ورقية (TISS-2026-Q1) ──
+        // ── 3: مشتريات — مناديل ورقية (دفعة Id 6) ──
         new InventoryTransactionDto(
             Id: 3,
             TransactionNo: "000003",
@@ -297,10 +277,10 @@ internal static class MockInventoryData
                 new(Id: 3, InventoryTransactionId: 3, ProductUnitId: 9,
                     ProductUnitName: "مناديل ورقية 150 ورقة — علبة",
                     Quantity: 120.000m, UnitCost: 170m,
-                    BatchNo: "TISS-2026-Q1", ExpiryDate: null, WarehouseId: 1)
+                    ExpiryDate: null, WarehouseId: 1)
             }),
 
-        // ── 4: مشتريات — حليب مجفف (MLK-EXP-01) ──
+        // ── 4: مشتريات — حليب مجفف (دفعة Id 5) ──
         new InventoryTransactionDto(
             Id: 4,
             TransactionNo: "000004",
@@ -317,10 +297,10 @@ internal static class MockInventoryData
                 new(Id: 4, InventoryTransactionId: 4, ProductUnitId: 8,
                     ProductUnitName: "حليب مجفف 900غ — علبة",
                     Quantity: 40.000m, UnitCost: 25m,
-                    BatchNo: "MLK-EXP-01", ExpiryDate: new DateOnly(2026, 6, 1), WarehouseId: 1)
+                    ExpiryDate: new DateOnly(2026, 6, 1), WarehouseId: 1)
             }),
 
-        // ── 5: مشتريات — زيت نباتي (OIL-2026-A) ──
+        // ── 5: مشتريات — زيت نباتي (دفعة Id 3) ──
         new InventoryTransactionDto(
             Id: 5,
             TransactionNo: "000005",
@@ -337,10 +317,10 @@ internal static class MockInventoryData
                 new(Id: 5, InventoryTransactionId: 5, ProductUnitId: 2,
                     ProductUnitName: "زيت نباتي 1 لتر — زجاجة",
                     Quantity: 50.000m, UnitCost: 65m,
-                    BatchNo: "OIL-2026-A", ExpiryDate: new DateOnly(2027, 3, 15), WarehouseId: 1)
+                    ExpiryDate: new DateOnly(2027, 3, 15), WarehouseId: 1)
             }),
 
-        // ── 6: مشتريات — شاي ليبتون (الدفعة الثانية · KBS-2026-03) ──
+        // ── 6: مشتريات — شاي ليبتون (الدفعة الثانية · دفعة Id 2) ──
         new InventoryTransactionDto(
             Id: 6,
             TransactionNo: "000006",
@@ -357,10 +337,10 @@ internal static class MockInventoryData
                 new(Id: 6, InventoryTransactionId: 6, ProductUnitId: 1,
                     ProductUnitName: "شاي ليبتون 250غ — قطعة",
                     Quantity: 80.000m, UnitCost: 120m,
-                    BatchNo: "KBS-2026-03", ExpiryDate: new DateOnly(2027, 6, 30), WarehouseId: 1)
+                    ExpiryDate: new DateOnly(2027, 6, 30), WarehouseId: 1)
             }),
 
-        // ── 7: مشتريات — أرز بسمتي (مخزن المعرض · RICE-2026-02) ──
+        // ── 7: مشتريات — أرز بسمتي (مخزن المعرض · دفعة Id 4) ──
         new InventoryTransactionDto(
             Id: 7,
             TransactionNo: "000007",
@@ -377,7 +357,7 @@ internal static class MockInventoryData
                 new(Id: 7, InventoryTransactionId: 7, ProductUnitId: 3,
                     ProductUnitName: "أرز بسمتي 5 كغ — كيس",
                     Quantity: 30.000m, UnitCost: 50m,
-                    BatchNo: "RICE-2026-02", ExpiryDate: new DateOnly(2027, 9, 1), WarehouseId: 2)
+                    ExpiryDate: new DateOnly(2027, 9, 1), WarehouseId: 2)
             }),
 
         // ── 8: تسوية — فائض جرد السكر (مرحّلة · ADJ-2026-001) ──
@@ -397,7 +377,7 @@ internal static class MockInventoryData
                 new(Id: 8, InventoryTransactionId: 8, ProductUnitId: 4,
                     ProductUnitName: "سكر أبيض 1 كغ — كيس",
                     Quantity: 3.000m, UnitCost: 180m,
-                    BatchNo: null, ExpiryDate: null, WarehouseId: 1)
+                    ExpiryDate: null, WarehouseId: 1)
             }),
 
         // ── 9: مبيعات — أرز بسمتي (مخزن المعرض) ──
@@ -417,7 +397,7 @@ internal static class MockInventoryData
                 new(Id: 9, InventoryTransactionId: 9, ProductUnitId: 3,
                     ProductUnitName: "أرز بسمتي 5 كغ — كيس",
                     Quantity: 18.000m, UnitCost: 50m,
-                    BatchNo: "RICE-2026-02", ExpiryDate: new DateOnly(2027, 9, 1), WarehouseId: 2)
+                    ExpiryDate: new DateOnly(2027, 9, 1), WarehouseId: 2)
             }),
 
         // ── 10: مبيعات — شاي ليبتون ──
@@ -437,7 +417,7 @@ internal static class MockInventoryData
                 new(Id: 10, InventoryTransactionId: 10, ProductUnitId: 1,
                     ProductUnitName: "شاي ليبتون 250غ — قطعة",
                     Quantity: 45.000m, UnitCost: 120m,
-                    BatchNo: "KBS-2025-01", ExpiryDate: new DateOnly(2026, 12, 31), WarehouseId: 1)
+                    ExpiryDate: new DateOnly(2026, 12, 31), WarehouseId: 1)
             }),
 
         // ── 11: مبيعات — حليب مجفف ──
@@ -457,7 +437,7 @@ internal static class MockInventoryData
                 new(Id: 11, InventoryTransactionId: 11, ProductUnitId: 8,
                     ProductUnitName: "حليب مجفف 900غ — علبة",
                     Quantity: 30.000m, UnitCost: 25m,
-                    BatchNo: "MLK-EXP-01", ExpiryDate: new DateOnly(2026, 6, 1), WarehouseId: 1)
+                    ExpiryDate: new DateOnly(2026, 6, 1), WarehouseId: 1)
             }),
 
         // ── 12: مبيعات — مناديل ورقية ──
@@ -477,7 +457,7 @@ internal static class MockInventoryData
                 new(Id: 12, InventoryTransactionId: 12, ProductUnitId: 9,
                     ProductUnitName: "مناديل ورقية 150 ورقة — علبة",
                     Quantity: 25.000m, UnitCost: 170m,
-                    BatchNo: "TISS-2026-Q1", ExpiryDate: null, WarehouseId: 1)
+                    ExpiryDate: null, WarehouseId: 1)
             }),
 
         // ── 13: مبيعات — شاي ليبتون (إتمام عجز الجرد) ──
@@ -497,7 +477,7 @@ internal static class MockInventoryData
                 new(Id: 13, InventoryTransactionId: 13, ProductUnitId: 1,
                     ProductUnitName: "شاي ليبتون 250غ — قطعة",
                     Quantity: 8.000m, UnitCost: 120m,
-                    BatchNo: "KBS-2025-01", ExpiryDate: new DateOnly(2026, 12, 31), WarehouseId: 1)
+                    ExpiryDate: new DateOnly(2026, 12, 31), WarehouseId: 1)
             }),
 
         // ── 14: تسوية — عجز جرد الشاي والحليب (مرحّلة · ADJ-2026-002) ──
@@ -517,11 +497,11 @@ internal static class MockInventoryData
                 new(Id: 14, InventoryTransactionId: 14, ProductUnitId: 1,
                     ProductUnitName: "شاي ليبتون 250غ — قطعة",
                     Quantity: -2.000m, UnitCost: 120m,
-                    BatchNo: "KBS-2025-01", ExpiryDate: new DateOnly(2026, 12, 31), WarehouseId: 1),
+                    ExpiryDate: new DateOnly(2026, 12, 31), WarehouseId: 1),
                 new(Id: 15, InventoryTransactionId: 14, ProductUnitId: 8,
                     ProductUnitName: "حليب مجفف 900غ — علبة",
                     Quantity: -2.000m, UnitCost: 25m,
-                    BatchNo: "MLK-EXP-01", ExpiryDate: new DateOnly(2026, 6, 1), WarehouseId: 1)
+                    ExpiryDate: new DateOnly(2026, 6, 1), WarehouseId: 1)
             })
     };
 }

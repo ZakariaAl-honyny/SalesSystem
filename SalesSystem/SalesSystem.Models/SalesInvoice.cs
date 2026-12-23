@@ -1,6 +1,7 @@
 ﻿using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
+using SalesSystem.Common.Helpers;
 
 namespace SalesSystem.Models;
 
@@ -228,6 +229,44 @@ public class SalesInvoice : DocumentEntity
         DiscountAmount = DiscountType == DiscountType.Percentage ? 0 : discountAmount;
         OtherCharges = otherCharges;
         RecalculateTotals();
+        UpdateTimestamp();
+    }
+
+    /// <summary>
+    /// يتحقق من مطابقة المبلغ المدفوع لشروط نوع الدفع (نقدي = دفع كامل · آجل = صفر · مختلط = 0 &lt; paid &lt; total)
+    /// عبر البيت الواحد <see cref="PaymentTypeRules"/>.
+    /// </summary>
+    public void ValidatePaymentTerms()
+    {
+        var error = PaymentTypeRules.ValidatePaymentAmount(PaymentType, PaidAmount, NetTotal, isPurchase: false);
+        if (!string.IsNullOrWhiteSpace(error))
+            throw new DomainException(error);
+    }
+
+    /// <summary>
+    /// تحديث رأس الفاتورة (المسودة فقط): العميل · المستودع · التاريخ · نوع الدفع · الصندوق · الملاحظات.
+    /// </summary>
+    public void UpdateDraftHeader(
+        int customerId,
+        short warehouseId,
+        DateTime invoiceDate,
+        PaymentType paymentType,
+        int? cashBoxId,
+        string? notes)
+    {
+        if (Status != InvoiceStatus.Draft)
+            throw new DomainException("يمكن تعديل الفواتير المسودة فقط.");
+        if (customerId <= 0)
+            throw new DomainException("العميل مطلوب.");
+        if (warehouseId <= 0)
+            throw new DomainException("المستودع مطلوب.");
+
+        CustomerId = customerId;
+        WarehouseId = warehouseId;
+        InvoiceDate = invoiceDate;
+        PaymentType = paymentType;
+        CashBoxId = cashBoxId;
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
         UpdateTimestamp();
     }
 }

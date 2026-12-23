@@ -349,8 +349,8 @@ public class PurchaseReturnService : IPurchaseReturnService
                 await _uow.SaveChangesAsync(ct);
 
                 // ─── FIFO Batch Deduction (بالوحدة الأساسية) ─────────────────────
-                // Minor #8: ترميز توزيع الدفعات (batchId:qty) في سطر الحركة مثل البيع/التسوية
-                var lineBatchNos = new string?[linesList.Count];
+                // TASK-077: تخصيصات الدفعات (BatchId, Quantity) تُسجَّل صفوفاً في جدول الربط — بلا عمود نصي
+                var lineAllocations = new List<InventoryBatchAllocation>?[linesList.Count];
                 for (int i = 0; i < linesList.Count; i++)
                 {
                     var productId = lineProductIds[i];
@@ -373,10 +373,7 @@ public class PurchaseReturnService : IPurchaseReturnService
 
                     var allocations = fifoResult.Value ?? new List<InventoryBatchAllocation>();
                     if (allocations.Count > 0)
-                    {
-                        lineBatchNos[i] = string.Join(",", allocations.Select(a =>
-                            $"{a.BatchId}:{a.Quantity.ToString(CultureInfo.InvariantCulture)}"));
-                    }
+                        lineAllocations[i] = allocations;
                 }
 
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
@@ -403,12 +400,22 @@ public class PurchaseReturnService : IPurchaseReturnService
                         var line = linesList[i];
                         if (lineProductIds[i] <= 0) continue;
                         // RULE-N207: السطر يحفظ كمية المستخدم وتكلفته + ProductUnitId المشتق
-                        prInvTx.AddLine(InventoryTransactionLine.Create(
+                        var invLine = InventoryTransactionLine.Create(
                             prInvTx.Id,
                             lineUnitIds[i],
                             line.Quantity,
                             FinancialRounding.Money(line.Amount / line.Quantity),
-                            lineBatchNos[i], null, pr.WarehouseId));
+                            null, pr.WarehouseId);
+
+                        // TASK-077: تخصيصات الدفعات تُسجَّل صفوفاً في جدول الربط
+                        var allocations = lineAllocations[i];
+                        if (allocations != null)
+                        {
+                            foreach (var allocation in allocations)
+                                invLine.AddBatchAllocation(allocation.BatchId, allocation.Quantity);
+                        }
+
+                        prInvTx.AddLine(invLine);
                     }
                     await _uow.InventoryTransactions.AddAsync(prInvTx, ct);
                 }
@@ -536,20 +543,17 @@ public class PurchaseReturnService : IPurchaseReturnService
                     }
 
                     // ─── FIFO Batch Restoration (بالوحدة الأساسية + تاريخ الأصل + التكلفة) ───
-                    // D-08: batch number from DocumentSequence (null input), kept in the audit line
-                    var restoredBatchNos = new string?[linesList.Count];
+                    // TASK-077: بلا رقم دفعة نصي
                     for (int i = 0; i < linesList.Count; i++)
                     {
-                        var line = linesList[i];
                         var productId = lineProductIds[i];
                         if (productId <= 0 || lineBaseQuantities[i] <= 0) continue;
 
                         var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
-                            productId,
-                            pr.WarehouseId,
-                            lineBaseQuantities[i],
-                            lineBaseCosts[i],
-                            batchNo: null,
+                            productId: productId,
+                            warehouseId: pr.WarehouseId,
+                            quantity: lineBaseQuantities[i],
+                            unitCost: lineBaseCosts[i],
                             expiryDate: lineExpiries[i],
                             purchaseInvoiceId: null,
                             isOpeningBatch: false,
@@ -561,8 +565,6 @@ public class PurchaseReturnService : IPurchaseReturnService
                                 pr.Id, productId, batchResult.Error);
                             return Result<PurchaseReturnDto>.Failure(batchResult.Error!);
                         }
-
-                        restoredBatchNos[i] = batchResult.Value?.FirstOrDefault()?.BatchNo;
                     }
 
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
@@ -593,7 +595,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                                 lineUnitIds[i],
                                 line.Quantity,
                                 FinancialRounding.Money(line.Amount / line.Quantity),
-                                restoredBatchNos[i], null, pr.WarehouseId));
+                                null, pr.WarehouseId));
                         }
                         await _uow.InventoryTransactions.AddAsync(prCancelInvTx, ct);
                     }

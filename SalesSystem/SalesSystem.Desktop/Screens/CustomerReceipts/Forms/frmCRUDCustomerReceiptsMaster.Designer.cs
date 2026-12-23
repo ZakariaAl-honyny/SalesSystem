@@ -38,6 +38,7 @@ partial class frmCRUDCustomerReceiptsMaster
         cmbCustomer = new ComboBox();
         lblCashBox = new Label();
         cmbCashBox = new ComboBox();
+        chkDefaultCashBox = new CheckBox();
         gbAmount = new GroupBox();
         lblAmount = new Label();
         numAmount = new NumericUpDown();
@@ -177,6 +178,7 @@ partial class frmCRUDCustomerReceiptsMaster
         gbDocument.Controls.Add(cmbCustomer);
         gbDocument.Controls.Add(lblCashBox);
         gbDocument.Controls.Add(cmbCashBox);
+        gbDocument.Controls.Add(chkDefaultCashBox);
         gbDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         gbDocument.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         gbDocument.Location = new Point(720, 3);
@@ -261,6 +263,21 @@ partial class frmCRUDCustomerReceiptsMaster
         cmbCashBox.Name = "cmbCashBox";
         cmbCashBox.Size = new Size(330, 32);
         cmbCashBox.TabIndex = 3;
+        // 
+        // chkDefaultCashBox
+        // 
+        chkDefaultCashBox.AutoSize = true;
+        chkDefaultCashBox.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        chkDefaultCashBox.Cursor = Cursors.Hand;
+        chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        chkDefaultCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        chkDefaultCashBox.Location = new Point(20, 138);
+        chkDefaultCashBox.Name = "chkDefaultCashBox";
+        chkDefaultCashBox.Size = new Size(80, 22);
+        chkDefaultCashBox.TabIndex = 4;
+        chkDefaultCashBox.Text = "افتراضي";
+        toolTip.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
+        chkDefaultCashBox.UseVisualStyleBackColor = false;
         // 
         // gbAmount
         // 
@@ -938,6 +955,7 @@ partial class frmCRUDCustomerReceiptsMaster
     private System.Windows.Forms.ComboBox cmbCustomer;
     private System.Windows.Forms.Label lblCashBox;
     private System.Windows.Forms.ComboBox cmbCashBox;
+    private System.Windows.Forms.CheckBox chkDefaultCashBox;
     private System.Windows.Forms.GroupBox gbAmount;
     private System.Windows.Forms.Label lblAmount;
     private System.Windows.Forms.NumericUpDown numAmount;

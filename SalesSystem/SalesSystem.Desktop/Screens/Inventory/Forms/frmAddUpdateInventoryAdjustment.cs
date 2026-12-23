@@ -316,6 +316,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         DocumentNumberHelper.ShowStored(txtAdjustmentNo, adj.AdjustmentNo);
 
         // الاختيار بالمفتاح لا بالنص: القائمة مُقيَّدة (DropDownList) فلا يعمل إسناد Text فيها.
+        // مستند محفوظ: مربع «افتراضي» غير محدد (فلا يبقى القفل على الافتراضي) ثم يُختار مخزن المستند المحفوظ.
+        chkDefaultWarehouse.Checked = false;
         cmbWarehouse.SelectedValue = adj.WarehouseId;
         if (cmbWarehouse.SelectedIndex < 0 && !string.IsNullOrEmpty(adj.WarehouseName))
             cmbWarehouse.Text = adj.WarehouseName;
@@ -360,9 +362,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         if (result.IsSuccess && result.Value is { Count: > 0 })
         {
-            cmbWarehouse.DisplayMember = "Name";
-            cmbWarehouse.ValueMember = "Id";
-            cmbWarehouse.DataSource = result.Value.ToList();
+            // RULE-N169/N172 — البيت الواحد: عرض «الاسم (الرقم) — افتراضي» + ربط مربع «افتراضي»
+            // (تحديد وقفل القائمة على الافتراضي في المستند الجديد فقط). الاختيار في مستند محفوظ
+            // تضبطه شاشة التحميل (_LoadAdjustmentDataAsync) من مخزن المستند نفسه.
+            await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+                _serviceProvider, chkDefaultWarehouse, cmbWarehouse,
+                result.Value.Where(w => w.IsActive).ToList(), isNewDocument: _adjustmentId is null);
             return;
         }
 
@@ -426,7 +431,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         bool fieldsEnabled = isNewDocument && _documentStarted;   // RULE-N149 — وضع العرض قبل «🆕 جديد»
         bool canEditLines = _CanEditLines();
 
-        cmbWarehouse.Enabled = fieldsEnabled;
+        // RULE-N169/N172 — الحكم الواحد لتفعيل القائمة ومربع «افتراضي»: القائمة معطّلة متى كان المربع محدداً.
+        DefaultSelectionHelper.ApplyToggleEnabled(chkDefaultWarehouse, cmbWarehouse, fieldsEnabled);
         cmbAdjustmentType.Enabled = fieldsEnabled;
         txtReason.Enabled = fieldsEnabled;
 
@@ -601,7 +607,10 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _CreateLinesTable();
             dgvLines.DataSource = _linesView;
             txtAdjustmentNo.Clear();
-            cmbWarehouse.SelectedIndex = -1;
+            // RULE-N169/N172 — حالة «مستند جديد» لمربع «افتراضي» وقائمة المخزن من البيت الواحد:
+            // افتراضي نشط ⇒ المربع محدد والقائمة معطّلة عليه؛ وإلا ⇒ المربع غير محدد والقائمة مفعّلة على أول نشط
+            // (ويُعاد الضبط بعد أن ألغى المستخدم المربع وقلب على «جديد»، فلا يبقى التصفير بلا افتراضي).
+            DefaultSelectionHelper.ReapplyDefaultState(chkDefaultWarehouse);
             cmbAdjustmentType.SelectedIndex = -1;
             txtReason.Clear();
             _ResetEntry();
@@ -632,7 +641,18 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// </summary>
     private async void btnPickProduct_Click(object sender, EventArgs e)
     {
+        // الحارس الثاني (قرار المالك 2026-12-23): بلا مستودع محدد لا يُفتح منتقي الأصناف —
+        // إشعار عربي واحد من البيت الواحد + التركيز يعود إلى cmbWarehouse.
+        if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
+
         var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
+
+        // المتاح الحقيقي من المستودع المحدد في رأس التسوية.
+        if (cmbWarehouse.SelectedValue is short warehouseId && warehouseId > 0)
+            dialog.WarehouseId = warehouseId;
+
+        // تسوية المخزون قد تُنشئ رصيداً — تأكيد الرصيد الصفري غير منطبق (قرار المالك 2026-12-23).
+        dialog.ConfirmZeroStock = false;
 
         if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is null)
             return;

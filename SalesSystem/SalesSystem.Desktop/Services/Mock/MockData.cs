@@ -23,8 +23,9 @@ internal static class MockData
     //   5 عبدالله حسن المقطري      → لا فاتورة مرحّلة (1003 ملغاة) = 0
     //   6 محلات البدر              → لا فاتورة مرحّلة (1006 مسودة) = 0
     //   7 سالم أحمد باوزير         → لا فواتير = 0
-    // R-14 (TASK-066): الفواتير النقدية/المختلطة المُرحّلة تحمل CashBoxId (1002 · 1007 نقدي · 1005 مختلط)،
+    // R-14 (TASK-066): الفواتير المُرحّلة تحمل CashBoxId (1005 مختلط مدفوع 20,000 · 1002 و1007 آجل بدفع 0)،
     // والمدفوع مع الفاتورة (1002 · 1007) = 0 لأن التحصيل جاء بسندي القبض المرحّلين — فلا رصيد سالب في المحاكاة.
+    // TASK-070 (Minor #6): 1001 · 1002 · 1007 كانت «نقدي» بدفع 0 وهو مخالف لقاعدة «نقدي = دفع كامل» فصارت «آجل».
     // ممنوع تعديل هذه القيم وحدها: أي تغيير هنا يجب أن يقابله مستند مرحّل بنفس المتبقي.
     public static List<CustomerDto> Customers { get; } = new()
     {
@@ -156,11 +157,11 @@ internal static class MockData
     {
         return new List<SalesInvoiceDto>
         {
-            // فاتورة 1: مسودة — أحمد محمد — بدون خصم — لم تُدفع
+            // فاتورة 1: مسودة — أحمد محمد — بدون خصم — آجل (لم تُدفع؛ كانت «نقدي» بدفع 0 — TASK-070 Minor #6)
             CreateInvoice(
                 id: 1, invoiceNo: 1001, custId: 1, custName: "أحمد محمد علي",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-5),
-                payType: 1, status: 1, paid: 0m, disc: 0m, other: 0m, notes: null,
+                payType: 2, status: 1, paid: 0m, disc: 0m, other: 0m, notes: null,
                 lines: new[]
                 {
                     (1, 1, "شاي ليبتون 250غ",  5m,  500m,  1),
@@ -168,11 +169,11 @@ internal static class MockData
                     (3, 4, "سكر أبيض 1 كغ",   10m,  800m,  4)
                 }),
 
-            // فاتورة 2: مرحل — شركة النور — بدون خصم — محصّلة بسند القبض 1002 (125,000 بعد مرتجع البيع 50,000)
+            // فاتورة 2: مرحل — شركة النور — بدون خصم — آجل (TASK-070 Minor #6) — محصّلة بسند القبض 1002 (125,000 بعد مرتجع البيع 50,000)
             CreateInvoice(
                 id: 2, invoiceNo: 1002, custId: 2, custName: "شركة النور للتجارة",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-3),
-                payType: 1, status: 2, paid: 0m, disc: 0m, other: 0m, notes: "بيع جملة", cashBoxId: 1,
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m, notes: "بيع جملة", cashBoxId: 1,
                 lines: new[]
                 {
                     (4, 3, "أرز بسمتي 5 كغ",    20m, 3500m,  3),
@@ -226,11 +227,11 @@ internal static class MockData
                     (16, 7, "تونا معلبة 185غ",  100m, 1000m, 7)
                 }),
 
-            // فاتورة 7: مرحل — أحمد محمد — محصّلة بسند القبض 1001
+            // فاتورة 7: مرحل — أحمد محمد — آجل (TASK-070 Minor #6) — محصّلة بسند القبض 1001
             CreateInvoice(
                 id: 7, invoiceNo: 1007, custId: 1, custName: "أحمد محمد علي",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today,
-                payType: 1, status: 2, paid: 0m, disc: 0m, other: 0m, notes: null, cashBoxId: 1,
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m, notes: null, cashBoxId: 1,
                 lines: new[]
                 {
                     (17, 1, "شاي ليبتون 250غ",           20m, 500m, 1),

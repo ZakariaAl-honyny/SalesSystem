@@ -14,8 +14,6 @@ namespace SalesSystem.Desktop.Products.Forms;
 
 public partial class frmProductSelection : Form
 {
-    private const string EmptyValue = "—";
-
     /// <summary>
     /// سقف تمريرة تفكيك الكميات في الشبكة: فوقه تُعرض كميات البقية رقماً خاماً ويُسجَّل السبب —
     /// شاشة الاختيار تُفتح سريعاً ولا تنتظر نداءً لكل صنف في الدليل كله.
@@ -50,6 +48,21 @@ public partial class frmProductSelection : Form
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public short WarehouseId { get; set; }
+
+    /// <summary>
+    /// هل تُعرض رسالة المخزن الإرشادية داخل الشاشة حين لا يوجد مخزن محدد؟ (الافتراضي <c>true</c>).
+    /// عند <c>false</c> (مثل شاشة طبقات FIFO/FEFO التي بلا منتقي مخزن) لا تُعرض أي رسالة مخزن
+    /// وتبقى الكميات رقماً <c>0</c> بلا تحذير.
+    /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool ShowWarehouseWarning { get; set; } = true;
+
+    /// <summary>
+    /// هل يُطلب تأكيد اختيار وحدة رصيدها صفر في المخزن المحدد؟ (الافتراضي <c>true</c>).
+    /// عند <c>false</c> (بضاعة أول المدة · تسويات المخزون · شاشة الطبقات) يُختار الصنف بلا تأكيد.
+    /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool ConfirmZeroStock { get; set; } = true;
 
     private frmProductSelection()
     {
@@ -141,12 +154,16 @@ public partial class frmProductSelection : Form
         _LoadProducts();
 
         ApplyGreenTheme();   // RULE-N50 — آمن للاستدعاء المتكرر (idempotent)
+        _UpdateSelectedProductLabel();
 
         // بعد الربط والثيم: ضبط ActiveControl هنا هو المسار الموثوق لبدء المؤشر في حقل التصفية،
         // لأن أول DataSource يُلغي أي تركيز سابق. الكتابة مقصودة — التحذير الموثَّق يخصّ **قراءة**
         // Form.ActiveControl كحارس (تُرجع الحاوية لا الحقل)، لا إسنادها.
         ActiveControl = txtSearch;   // المؤشر جاهز في حقل التصفية عند الفتح
         txtSearch.Focus();
+
+        // بلا مخزن محدد: رسالة إرشادية داخل الشاشة فقط عبر _UpdateSelectedProductLabel — بلا تحذير
+        // نمطي ولا حجب ولا إغلاق، ويبقى اختيار الصنف متاحاً والكميات تظهر 0 (قرار المالك 2026-12-23).
     }
 
     /// <summary>الثيم الأخضر (RULE-N50…RULE-N53) — أخيراً بعد ThemeHelper.</summary>
@@ -157,6 +174,8 @@ public partial class frmProductSelection : Form
         GreenThemeHelper.ApplyGrid(dgvUnits);
         lblRecordsCount.ForeColor = GreenThemeHelper.TextStrong;   // RULE-N53
         GridFormatHelper.ApplyColumn(dgvUnits, "colSalePrice", GridFormatKind.Money);   // RULE-N179 — تنسيق العمود يتبع إعدادات التنسيق الحيّة
+        GridFormatHelper.ApplyColumn(dgvUnits, "colAvailable", GridFormatKind.Quantity);   // RULE-N179 — اسم العمود لا اسم حقل البيانات
+        GridFormatHelper.ApplyColumn(dgvProducts, "colStockValue", GridFormatKind.Quantity);   // RULE-N179 — اسم العمود لا اسم حقل البيانات
 
         // RULE-N22/RULE-N52: سلوك الشبكتين تعلنه الشاشة نفسها — ApplyGrid لا يلمسه.
         dgvProducts.ReadOnly = true;
@@ -190,6 +209,7 @@ public partial class frmProductSelection : Form
                 productsTable.Columns.Add("Name", typeof(string));
                 productsTable.Columns.Add("CategoryName", typeof(string));
                 productsTable.Columns.Add("Available", typeof(string));
+                productsTable.Columns.Add("AvailableValue", typeof(decimal));
 
                 _productsById.Clear();
                 _unitsByProduct.Clear();   // سلّم الوحدات يُعاد جلبه للقائمة الجديدة فلا يبقى تفكيك قديم
@@ -199,11 +219,14 @@ public partial class frmProductSelection : Form
                     _productsById[p.Id] = p;
 
                     // لا عمود باركود في شبكة الأصناف: الباركود على وحدة الصنف وحدها (قرار المالك 2026-11-20).
+                    // عمودان للمتاح: «المتاح (رقم)» قيمة رقمية دائماً (0 بلا مخزن/رصيد — لا DBNull ولا «—»)،
+                    // و«المتاح (تفكيك)» نص التفكيك الهرمي.
                     productsTable.Rows.Add(
                         p.Id,
                         p.Name,
                         p.CategoryName ?? string.Empty,
-                        _FormatBaseAvailable(p.Id));
+                        _FormatBaseAvailable(p.Id),
+                        _GetBaseAvailable(p.Id));
                 }
 
                 _productsTable = productsTable;
@@ -326,12 +349,9 @@ public partial class frmProductSelection : Form
 
     private string _FormatBaseAvailable(int productId)
     {
-        if (WarehouseId <= 0)
-            return EmptyValue;
-
         decimal baseAvailable = _GetBaseAvailable(productId);
 
-        // سلّم الصنف معروف ⇒ تفكيك هرمي؛ وإلا فالكمية الخام، والصفر يبقى «0» لا «0.000»
+        // سلّم الصنف معروف ⇒ تفكيك هرمي؛ وإلا فالكمية الخام، والصفر يبقى «0» لا «0.000» ولا «—»
         // (التنسيقان كلاهما من الـHelper — لا صيغة رقمية ولا صفر مكتوب داخل الشاشة).
         return _unitsByProduct.TryGetValue(productId, out var units)
             ? QuantityBreakdownHelper.Describe(units, baseAvailable)
@@ -340,10 +360,6 @@ public partial class frmProductSelection : Form
 
     private decimal _GetBaseAvailable(int productId)
         => _stockByProduct.TryGetValue(productId, out decimal quantity) ? quantity : 0m;
-
-    /// <summary>الكمية المعروضة بصيغة النظام الموحّدة (منازل الكميات من إعدادات التنسيق — §2.30).</summary>
-    private static string _FormatQuantity(decimal value)
-        => clsFormat.Quantity(value);
 
     // ── شبكة الوحدات (التفصيل) ───────────────────────────────────────────────
     private async Task _RefreshUnitsAsync()
@@ -360,6 +376,7 @@ public partial class frmProductSelection : Form
         {
             // الوحدات المعروضة لهذا الصنف محمَّلة فعلاً — فشل سابق لصنف آخر لا ينطبق عليها.
             _unitsLoadFailed = false;
+            _UpdateSelectedProductLabel();
             _UpdateButtonsState();
             return;
         }
@@ -382,10 +399,8 @@ public partial class frmProductSelection : Form
 
                 decimal baseAvailable = _GetBaseAvailable(productId);
 
-                // BR-200: المتاح يُقرأ تفكيكاً هرمياً في ترويسة الوحدات أيضاً، لا رقماً أساسياً خاماً.
-                lblSelectedProduct.Text = WarehouseId > 0
-                    ? $"المنتج المحدد: {_CurrentProductName()} — المتاح: {QuantityBreakdownHelper.Describe(_units, baseAvailable)}"
-                    : $"المنتج المحدد: {_CurrentProductName()}";
+                // BR-200: الترويسة تُحدَّث من البيت الواحد (تحذير المخزن · الاسم + التفكيك + الرقم معاً).
+                _UpdateSelectedProductLabel();
 
                 var unitsTable = _CreateUnitsTable();
 
@@ -394,11 +409,12 @@ public partial class frmProductSelection : Form
                     decimal factor = unit.ConversionFactor;
                     decimal available = factor > 0 ? baseAvailable / factor : 0m;
 
+                    // «الكمية المتاحة» رقمية دائماً (0 بلا مخزن/رصيد — لا «—» ولا نص).
                     unitsTable.Rows.Add(
                         unit.Id,
                         QuantityBreakdownHelper.UnitDisplayName(unit),
                         factor,
-                        WarehouseId > 0 ? _FormatQuantity(available) : EmptyValue,
+                        available,
                         unit.SalePrice);
                 }
 
@@ -437,7 +453,7 @@ public partial class frmProductSelection : Form
         table.Columns.Add("UnitId", typeof(int));
         table.Columns.Add("UnitName", typeof(string));
         table.Columns.Add("ConversionFactor", typeof(decimal));
-        table.Columns.Add("Available", typeof(string));
+        table.Columns.Add("Available", typeof(decimal));
         table.Columns.Add("SalePrice", typeof(decimal));
         return table;
     }
@@ -448,7 +464,7 @@ public partial class frmProductSelection : Form
         dgvUnits.DataSource = null;
         _unitsProductId = 0;
         _unitsLoadFailed = false;
-        lblSelectedProduct.Text = $"المنتج المحدد: {EmptyValue}";
+        _UpdateSelectedProductLabel();
         lblNoUnits.Visible = false;
         _UpdateButtonsState();
     }
@@ -466,6 +482,41 @@ public partial class frmProductSelection : Form
         if (dgvProducts.CurrentRow?.DataBoundItem is not DataRowView row) return string.Empty;
 
         return row["Name"] as string ?? string.Empty;
+    }
+
+    /// <summary>
+    /// البيت الواحد لنص الترويسة «المنتج المحدد» (<c>RULE-N169</c>…<c>RULE-N172</c>):
+    /// بلا مخزن و<see cref="ShowWarehouseWarning"/> مُفعَّل يُعرض تحذير
+    /// <see cref="WarehouseMessageHelper.SelectWarehouseFirstMessage"/>؛ وبلا مخزن والتحذير مُكتَّم
+    /// (مثل شاشة الطبقات) يُعرض الاسم والمتاح صفراً؛ وبمخزن وصنف محدد يُعرض الاسم + المتاح تفكيكاً
+    /// هرمياً + الكمية الرقمية معاً. تُستدعى من كل مسارات التحديث (التحميل · اختيار سطر · مسح الوحدات)
+    /// فلا تُكرَّر صياغة النص في الشاشة.
+    /// </summary>
+    private void _UpdateSelectedProductLabel()
+    {
+        if (WarehouseId <= 0 && ShowWarehouseWarning)
+        {
+            lblSelectedProduct.Text = WarehouseMessageHelper.SelectWarehouseFirstMessage;
+            return;
+        }
+
+        int productId = _CurrentProductId();
+        if (productId <= 0)
+        {
+            lblSelectedProduct.Text = "المنتج المحدد: لم يتم الاختيار";
+            return;
+        }
+
+        if (WarehouseId <= 0)
+        {
+            lblSelectedProduct.Text = $"المنتج المحدد: {_CurrentProductName()} — المتاح: 0";
+            return;
+        }
+
+        decimal baseAvailable = _GetBaseAvailable(productId);
+
+        lblSelectedProduct.Text =
+            $"المنتج المحدد: {_CurrentProductName()} — المتاح: {QuantityBreakdownHelper.Describe(_units, baseAvailable)} ({clsFormat.Quantity(baseAvailable)})";
     }
 
     private decimal _GetAvailableForUnit(ProductUnitDto unit)
@@ -695,7 +746,7 @@ public partial class frmProductSelection : Form
 
         if (unit == null) return;
 
-        if (WarehouseId > 0 && _GetAvailableForUnit(unit) <= 0)
+        if (ConfirmZeroStock && WarehouseId > 0 && _GetAvailableForUnit(unit) <= 0)
         {
             // قرار المالك (2026-11-23): لا حجب صامت — تحقّق «نعم/لا» والافتراضي «لا».
             var proceed = clsDialogs.Confirm(

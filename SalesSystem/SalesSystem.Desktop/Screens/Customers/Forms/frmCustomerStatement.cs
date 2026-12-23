@@ -386,7 +386,7 @@ public partial class frmCustomerStatement : Form
                         Date = inv.InvoiceDate,
                         Type = "فاتورة بيع",
                         Reference = inv.InvoiceNo.ToString(),
-                        Description = $"فاتورة بيع — دفع مختلط [{clsFormat.Number(inv.Items.Count)} صنف]",
+                        Description = $"فاتورة بيع مختلطة [{clsFormat.Number(inv.Items.Count)} صنف]",
                         Debit = inv.NetTotal,
                         Credit = 0
                     });
@@ -398,7 +398,7 @@ public partial class frmCustomerStatement : Form
                             Date = inv.InvoiceDate,
                             Type = "دفعة مختلطة",
                             Reference = $"DP-{inv.InvoiceNo}",
-                            Description = "جزء نقدي مدفوع مع الفاتورة",
+                            Description = "دفعة نقدية مع فاتورة مختلطة",
                             Debit = 0,
                             Credit = inv.PaidAmount
                         });
@@ -531,10 +531,10 @@ public partial class frmCustomerStatement : Form
 
     private void _CalculateAging(int customerId, DateTime asOfDate)
     {
-        // فواتير بيع آجلةمرحلة بها مبلغ متبقي
+        // فواتير بيع آجلة أو مختلطة مرحلة بها مبلغ متبقي (TASK-069: المختلط جزء نقدي والباقي على الحساب)
         var creditInvoices = _allInvoices.Where(inv =>
             inv.CustomerId == customerId &&
-            inv.PaymentType == 2 &&
+            inv.PaymentType is 2 or 3 &&
             inv.Status == 2 &&
             inv.RemainingAmount > 0).ToList();
 

@@ -178,7 +178,6 @@ public partial class frmListInventoryBatches : Form
 
         dgvBatches.Columns.Add(_MakeColumn("Id", "رقم", 4, 50));
         dgvBatches.Columns.Add(_MakeColumn("ProductName", "المنتج", 18, 180));
-        dgvBatches.Columns.Add(_MakeColumn("BatchNo", "رقم الدفعة", 10, 120));
         dgvBatches.Columns.Add(_MakeColumn("WarehouseName", "المستودع", 10, 120));
         dgvBatches.Columns.Add(_MakeColumn("QuantityReceived", "الكمية المستلمة", 10, 100));
         dgvBatches.Columns.Add(_MakeColumn("QuantityRemaining", "الكمية المتبقية", 10, 100));
@@ -363,7 +362,6 @@ public partial class frmListInventoryBatches : Form
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
         table.Columns.Add("ProductName", typeof(string));
-        table.Columns.Add("BatchNo", typeof(string));
         table.Columns.Add("WarehouseName", typeof(string));
         table.Columns.Add("QuantityReceived", typeof(decimal));
         table.Columns.Add("QuantityRemaining", typeof(decimal));
@@ -377,7 +375,6 @@ public partial class frmListInventoryBatches : Form
             table.Rows.Add(
                 b.Id,
                 b.ProductName ?? string.Empty,
-                b.BatchNo,
                 b.WarehouseName ?? string.Empty,
                 b.QuantityReceived,
                 b.QuantityRemaining,
@@ -425,15 +422,13 @@ public partial class frmListInventoryBatches : Form
         if (text.Length > 0)
         {
             string productName = RowFilterHelper.Like("ProductName", text);
-            string batchNo = RowFilterHelper.Like("BatchNo", text);
             string warehouse = RowFilterHelper.Like("WarehouseName", text);
 
             conditions.Add(cbFilterBy.SelectedIndex switch
             {
                 1 => productName,
-                2 => batchNo,
-                3 => warehouse,
-                _ => $"({productName} OR {batchNo} OR {warehouse})"
+                2 => warehouse,
+                _ => $"({productName} OR {warehouse})"
             });
         }
 
@@ -839,7 +834,6 @@ public partial class frmListInventoryBatches : Form
             // والأرقام تُنسَّق من clsFormat لا كنص خام.
             var details = new System.Text.StringBuilder();
             details.AppendLine($"المنتج: {GridRowHelper.GetText(row, "ProductName", NoExpiryToken)}");
-            details.AppendLine($"رقم الدفعة: {GridRowHelper.GetText(row, "BatchNo", NoExpiryToken)}");
             details.AppendLine($"المستودع: {GridRowHelper.GetText(row, "WarehouseName", NoExpiryToken)}");
             details.AppendLine($"الكمية المستلمة: {clsFormat.Quantity(GridRowHelper.GetDecimal(row, "QuantityReceived"))}");
             details.AppendLine($"الكمية المتبقية: {clsFormat.Quantity(GridRowHelper.GetDecimal(row, "QuantityRemaining"))}");
