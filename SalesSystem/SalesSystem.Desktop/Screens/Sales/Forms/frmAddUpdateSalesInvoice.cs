@@ -37,6 +37,16 @@ public partial class frmAddUpdateSalesInvoice : Form
     private bool _isFillingUnitPriceChoices;         // حارس التعبئة البرمجية لقيم كومبو السعر (لا يُغيّر السعر المحفوظ أثناء التعبئة)
     private bool _inlineGridEditingEnabled = true;   // السماح بالتحرير المباشر داخل dgvItems (الافتراضي: مسموح)
 
+    // ── تاريخ انتهاء السطر — يُقرأ تلقائياً من «هل الصنف ينتهي؟» المحفوظ في بيانات الصنف (RULE-N217) ──
+    /// <summary>
+    /// كاش «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لكل معرّف صنف — يُقرأ مرة واحدة عند الحاجة،
+    /// وفشل القراءة لا يكسر الشاشة (لا يُخزَّن في الكاش ويُفترض false مع تسجيل تحذير).
+    /// </summary>
+    private readonly Dictionary<int, bool> _trackExpiryByProduct = new();
+
+    /// <summary>هل صنف لوحة الإدخال الحالي مسجَّل «ينتهي؟ = نعم»؟</summary>
+    private bool _entryTracksExpiry;
+
     // ── رصيد المستودع الحالي بالوحدات الأساسية (productId → qty) ──
     private readonly Dictionary<int, decimal> _warehouseStockBase = new();
     private int _warehouseStockForWarehouseId = -1;   // -1 = غير محمّل
@@ -57,6 +67,11 @@ public partial class frmAddUpdateSalesInvoice : Form
     private SalesReturnDto? _returnDoc;           // المرتجع المحمَّل/المُنشأ في وضع المرتجع
     private int? _createdReturnId;                // يمنع إنشاء مرتجع ثانٍ عند إعادة محاولة الترحيل
     private bool _isApplyingMode;                 // حارس إعادة الدخول على معالجات زرّي الوضع
+
+    // ── أنواع الدفع الثلاثة (TASK-069) — نقدي · آجل · مختلط ──
+    private SalesSystem.DTO.Enums.PaymentType _lastPaymentType = SalesSystem.DTO.Enums.PaymentType.Cash;
+    private bool _suppressPaymentTypeEvents;      // حارس عدم إعادة الدخول على معالجات نوع الدفع/المدفوع
+    private bool _autoConvertedCreditToMixed;     // «مختلط» الحالي نتج تلقائياً من «آجل» لا اختياراً يدوياً
 
     // ── مرجع الفاتورة الأصلية في وضع المرتجع (F-10-1) — معرّف الفاتورة والعميل ومعرّف كل بند أصلي،
     //    مربوطة بـ LineKey (لا بالفهرس) فتبقى صحيحة بعد الحذف/إعادة الترتيب/تحرير السطر نفسه.
@@ -133,7 +148,9 @@ public partial class frmAddUpdateSalesInvoice : Form
         // إلى لون المصمّم تلقائياً. إلزامي: **بعد** WireFocusHighlight (ترتيب Leave يحسم مَن يرسم
         // الخلفية أخيراً) و**قبل** الثيم. الشاشة تُعلن قواعدها فقط — لا أيقونة ولا لون هنا.
         RequiredFieldHelper.Attach(this, errorProvider,
-            new RequiredField(cmbCustomer, "يجب اختيار العميل"),
+            new RequiredField(cmbCustomer, "البيع الآجل أو المختلط يتطلب اختيار عميل",
+                When: () => _documentMode == SalesDocumentMode.Sale
+                    && (rbtnPaymentTypeCredit.Checked || rbtnPaymentTypeMixed.Checked)),
             new RequiredField(cmbWarehouse, "يجب اختيار المستودع"));
 
         ApplyUiTheme();          // RULE-N50 — ينتهي بالثيم الأخضر حصراً
@@ -250,6 +267,16 @@ public partial class frmAddUpdateSalesInvoice : Form
         // Payment area — Enter triggers next field
         txtPaid.KeyDown += FieldEnter_KeyDown;
         //txtBankAmount.KeyDown += FieldEnter_KeyDown;
+
+        // ── أنواع الدفع الثلاثة (TASK-069): الأحداث · التلميحات · التحويل التلقائي عند تعديل المدفوع ──
+        rbtnPaymentTypeCash.CheckedChanged += PaymentType_CheckedChanged;
+        rbtnPaymentTypeCredit.CheckedChanged += PaymentType_CheckedChanged;
+        rbtnPaymentTypeMixed.CheckedChanged += PaymentType_CheckedChanged;
+        txtPaid.TextChanged += txtPaid_TextChanged_PaymentTypeConversion;
+
+        toolTip1.SetToolTip(rbtnPaymentTypeCash, PaymentEntryHelper.HintText(SalesSystem.DTO.Enums.PaymentType.Cash));
+        toolTip1.SetToolTip(rbtnPaymentTypeCredit, PaymentEntryHelper.HintText(SalesSystem.DTO.Enums.PaymentType.Credit));
+        toolTip1.SetToolTip(rbtnPaymentTypeMixed, PaymentEntryHelper.HintText(SalesSystem.DTO.Enums.PaymentType.Mixed));
 
         // Notes / date — داخل نطاق رأس الفاتورة ⇒ Enter فيهما يملكه KeyboardHelper (RULE-N191) لا هذه المعالجات.
 
@@ -434,7 +461,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// </summary>
     private Control[] SaleOnlyControls => new Control[]
     {
-        lblCashBox, cmbCashBox, lblPaymentType, rbtnPaymentTypeCash, rbtnPaymentTypeCredit,
+        lblCashBox, cmbCashBox, lblPaymentType, rbtnPaymentTypeCash, rbtnPaymentTypeCredit, rbtnPaymentTypeMixed,
         lblPaid, txtPaid, lblExpensesLabel, txtExpenses, label1, numInvoiceDiscount, cmbDiscountType,
         btnPrintA4, btnPrintReceipt, chkPrintSummary
     };
@@ -950,14 +977,18 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (_invoice.CashBoxId is int cashBoxId && cashBoxId > 0)
             cmbCashBox.SelectedValue = cashBoxId;
 
-        // نوع الدفع يُستعاد من الفاتورة المحفوظة: كانت الأزرار تبقى على «نقدي» الافتراضي
-        // فتُرفض مسودة آجلة غير مدفوعة بقاعدة «الدفع الكامل»، أو تُحفظ الآجلة كنقدية فيضيع رصيد العميل.
-        // الشاشة تعرض نقدي/آجل فقط ⇒ «مختلط» يُعامل آجلاً (الدفع الجزئي مسموح والمتبقي يبقى على الحساب).
-        bool isCreditInvoice = _invoice.PaymentType is
-            (byte)SalesSystem.DTO.Enums.PaymentType.Credit or
-            (byte)SalesSystem.DTO.Enums.PaymentType.Mixed;
-        rbtnPaymentTypeCredit.Checked = isCreditInvoice;
-        rbtnPaymentTypeCash.Checked = !isCreditInvoice;
+        // نوع الدفع يُستعاد بدقّة (TASK-069): 1=نقدي · 2=آجل · 3=مختلط — وغير المعروف ⇒ نقدي.
+        // يُستعاد تحت حارس فلا تُفتح نافذة منتقي العميل أثناء التحميل (RULE-N167: الواجهة لا تكذب).
+        var savedPaymentType = _invoice.PaymentType switch
+        {
+            (byte)SalesSystem.DTO.Enums.PaymentType.Cash => SalesSystem.DTO.Enums.PaymentType.Cash,
+            (byte)SalesSystem.DTO.Enums.PaymentType.Credit => SalesSystem.DTO.Enums.PaymentType.Credit,
+            (byte)SalesSystem.DTO.Enums.PaymentType.Mixed => SalesSystem.DTO.Enums.PaymentType.Mixed,
+            _ => SalesSystem.DTO.Enums.PaymentType.Cash
+        };
+        SetPaymentTypeChecked(savedPaymentType);
+        _lastPaymentType = savedPaymentType;
+        _autoConvertedCreditToMixed = false;
 
         // Restore discount type (مبلغ / نسبة) then its value
         var discType = (SalesSystem.DTO.Enums.DiscountType)_invoice.DiscountType;
@@ -1135,8 +1166,9 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (!isReturn)
         {
             // نوع الدفع يعود إلى «نقدي» في الفاتورة الجديدة — لا يورّث نوع الفاتورة السابقة المحمَّلة.
-            rbtnPaymentTypeCash.Checked = true;
-            rbtnPaymentTypeCredit.Checked = false;
+            SetPaymentTypeChecked(SalesSystem.DTO.Enums.PaymentType.Cash);
+            _lastPaymentType = SalesSystem.DTO.Enums.PaymentType.Cash;
+            _autoConvertedCreditToMixed = false;
 
             // الصندوق الافتراضي = أول صندوق نشط
             if (cmbCashBox.Items.Count > 0) cmbCashBox.SelectedIndex = 0;
@@ -1171,8 +1203,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         for (int i = 0; i < cmbCustomer.Items.Count; i++)
         {
             if (cmbCustomer.Items[i] is CustomerDto customer
-                && !string.IsNullOrWhiteSpace(customer.Name)
-                && customer.Name.Contains("عميل نقدي", StringComparison.Ordinal))
+                && PaymentEntryHelper.IsCashCustomerName(customer.Name))
             {
                 cmbCustomer.SelectedIndex = i;
                 return;
@@ -1418,6 +1449,12 @@ public partial class frmAddUpdateSalesInvoice : Form
             {
                 txtQuantity.Text = "1";
             }
+
+            // «هل الصنف ينتهي؟» من بيانات الصنف المحفوظة — يفعّل حقل التاريخ تلقائياً بلا سؤال (RULE-N217)
+            _trackExpiryByProduct[product.Id] = product.TrackExpiry;
+            _entryTracksExpiry = product.TrackExpiry;
+            dtpLineExpiry.Enabled = _entryTracksExpiry;
+            dtpLineExpiry.Value = DateTime.Today;
 
             // عرض المتاح في المخزون للوحدة المختارة
             _ = RefreshAvailableStockAsync();
@@ -1851,7 +1888,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         string barcode = LineBarcodeFor(cmbUnit.SelectedItem as ProductUnitDto);
         string productName = lblProductName.Text;
         string unitName = cmbUnit.Text;
-        DateTime? lineExpiry = dtpLineExpiry.Checked ? dtpLineExpiry.Value.Date : (DateTime?)null;
+        DateTime? lineExpiry = _entryTracksExpiry ? dtpLineExpiry.Value.Date : (DateTime?)null;
 
         // خصم السطر لا يتجاوز قيمة السطر (الكمية × السعر) — نفس تقييد شبكة الأصناف.
         // بدونه يُعرض إجمالي السطر مقصوصاً عند الصفر بينما يُرسل إجمالي سالب (شاشة ≠ محفوظ).
@@ -1990,8 +2027,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         txtLineDiscount.Text = "0";
         lblLineTotal.Text = clsFormat.Money(0m);
 
-        // تاريخ الانتهاء: ظاهر دائماً لكنه معطّل إلى أن يوجد تاريخ انتهاء (غير محدد افتراضياً)
-        dtpLineExpiry.Checked = false;
+        // تاريخ الانتهاء: يُفعَّل تلقائياً لصنف «ينتهي؟ = نعم» فقط (غير محدد افتراضياً)
+        _entryTracksExpiry = false;
         dtpLineExpiry.Value = DateTime.Today;
         dtpLineExpiry.Enabled = false;
 
@@ -2188,9 +2225,12 @@ public partial class frmAddUpdateSalesInvoice : Form
         line.UnitPrice = chosenUnit is { SalePrice: > 0m } ? chosenUnit.SalePrice : 0m;   // السعر الحالي للوحدة المختارة
         if (line.Quantity <= 0) line.Quantity = 1m;
 
-        // أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار — يُعبَّأ للسطر المُعيَّن إن وُجد.
-        if (await GetNearestExpiryDateAsync(product.Id) is DateOnly nearestExpiry)
-            line.ExpiryDate = nearestExpiry.ToDateTime(TimeOnly.MinValue);
+        // أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار — لصنف «ينتهي؟ = نعم» فقط (RULE-N217)
+        _trackExpiryByProduct[product.Id] = product.TrackExpiry;
+        DateOnly? nearestExpiryForProduct = product.TrackExpiry
+            ? await GetNearestExpiryDateAsync(product.Id)
+            : null;
+        line.ExpiryDate = nearestExpiryForProduct?.ToDateTime(TimeOnly.MinValue);
 
         // Set combo cell data source AND selected value (متزامن من الكاش المحمَّل)
         if (rowIndex < dgvItems.Rows.Count)
@@ -2695,10 +2735,10 @@ public partial class frmAddUpdateSalesInvoice : Form
                 setRetailPrice: false, savedPrice: row.UnitPrice);   // يحدّد القيمة المطابقة دون تغيير السعر المحفوظ
             txtLineDiscount.Text = row.DiscountAmount.ToString("G");
 
-            // تاريخ انتهاء السطر — يُعرض في لوحة الإدخال كما هو محفوظ؛ مفعّل فقط عند وجود تاريخ
-            dtpLineExpiry.Checked = row.ExpiryDate.HasValue;
+            // تاريخ انتهاء السطر — من بيانات الصنف المحفوظة: الحقل مفعّل تلقائياً فقط لصنف «ينتهي؟ = نعم»
+            _entryTracksExpiry = await CacheTrackExpiryAsync(productId);
+            dtpLineExpiry.Enabled = _entryTracksExpiry;
             dtpLineExpiry.Value = row.ExpiryDate ?? DateTime.Today;
-            dtpLineExpiry.Enabled = row.ExpiryDate.HasValue;
 
             RecalculateLineTotal(null, null);
 
@@ -3043,6 +3083,40 @@ public partial class frmAddUpdateSalesInvoice : Form
     }
 
     /// <summary>
+    /// يحفظ «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لمعرّف صنف مرة واحدة — لا نداء متكرر.
+    /// فشل القراءة لا يكسر الشاشة: لا يُخزَّن في الكاش ويُسجَّل تحذير (والافتراض false).
+    /// </summary>
+    private async Task<bool> CacheTrackExpiryAsync(int productId)
+    {
+        if (productId <= 0) return false;
+        if (_trackExpiryByProduct.TryGetValue(productId, out bool cached)) return cached;
+
+        try
+        {
+            var result = await _productApi.GetByIdAsync(productId, default);
+            if (!result.IsSuccess || result.Value is null)
+            {
+                Log.Warning("تعذر قراءة «هل الصنف ينتهي؟» للصنف {ProductId}: {Error}", productId, result.Error);
+                return false;
+            }
+
+            _trackExpiryByProduct[productId] = result.Value.TrackExpiry;
+            return result.Value.TrackExpiry;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "تعذر قراءة «هل الصنف ينتهي؟» للصنف {ProductId}", productId);
+            return false;
+        }
+    }
+
+    /// <summary>هل الصنف مسجَّل «ينتهي؟ = نعم» بحسب الكاش؟ (غير موجود في الكاش ⇒ false).</summary>
+    private bool TrackExpiryFor(int productId)
+        => productId > 0
+        && _trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry)
+        && tracksExpiry;
+
+    /// <summary>
     /// تعبئة حقل «تاريخ الانتهاء» تلقائياً للسطر الجديد فقط (لا يمسّ تاريخ سطر محفوظ أثناء التعديل)،
     /// مع احترام حارس التسابق وعدم التعديل أثناء التعبئة البرمجية (<see cref="_isUpdating"/>).
     /// </summary>
@@ -3053,17 +3127,21 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (_editingLineKey.HasValue) return;
         if (cmbUnit.Tag == null || Convert.ToInt32(cmbUnit.Tag) != productId) return;
 
-        if (nearestExpiry.HasValue)
+        // «هل الصنف ينتهي؟» من الكاش (يُملأ عند اختيار الصنف) — صنف لا ينتهي لا يُعبَّأ له تاريخ أبداً
+        bool tracksExpiry = TrackExpiryFor(productId);
+        _entryTracksExpiry = tracksExpiry;
+
+        if (tracksExpiry)
         {
             dtpLineExpiry.Enabled = true;
-            dtpLineExpiry.Checked = true;
-            dtpLineExpiry.Value = nearestExpiry.Value.ToDateTime(TimeOnly.MinValue);
+            dtpLineExpiry.Value = nearestExpiry.HasValue
+                ? nearestExpiry.Value.ToDateTime(TimeOnly.MinValue)
+                : DateTime.Today;
         }
         else
         {
-            dtpLineExpiry.Checked = false;
-            dtpLineExpiry.Value = DateTime.Today;
             dtpLineExpiry.Enabled = false;
+            dtpLineExpiry.Value = DateTime.Today;
         }
     }
 
@@ -3151,9 +3229,9 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// (ذلك ملك <see cref="RequiredFieldHelper"/> وحده — RULE-N172): العميل والمستودع يُعلنان في
     /// <c>RequiredFieldHelper.Attach</c> بالمُنشئ ويُقيَّمان قبل هذه الدالة في <see cref="SaveInvoiceAsync"/>.
     /// <para>
-    /// <b>كل قاعدة في هذا الملف باقية حرفياً كما كانت</b> (رسالةً وترتيباً وشرطاً): وجود سطر واحد على الأقل ·
-    /// كمية &gt; 0 للسطر · سعر غير سالب · خصم الفاتورة ≤ الإجمالي · الدفع النقدي كامل ·
-    /// الآجل يتطلب عميلاً ولا يقبل مدفوعاً &gt; الإجمالي · تأكيد الدفع الزائد. وحكم «الوحدة» صار في
+    /// <b>قواعد النطاق</b>: وجود سطر واحد على الأقل · كمية &gt; 0 للسطر · سعر غير سالب ·
+    /// خصم الفاتورة ≤ الإجمالي · قواعد أنواع الدفع الثلاثة (نقدي/آجل/مختلط) والعميل الحقيقي
+    /// للآجل/المختلط عبر البيت الواحد <see cref="PaymentEntryHelper"/> (TASK-069). وحكم «الوحدة» صار في
     /// <see cref="_ValidateLineUnits"/> (LEP-1) ويُقيَّم قبلها. والترحيل يحرسه
     /// <see cref="IsLocked"/> قبلها في <see cref="SaveInvoiceAsync"/> (فاتورة مرحّلة/ملغاة لا تُحفظ).
     /// </para>
@@ -3199,64 +3277,31 @@ public partial class frmAddUpdateSalesInvoice : Form
             errors.Add("نسبة الخصم يجب أن تكون بين 0 و 100.");
         }
 
-        // ── Payment validation ──
-        bool isCash = rbtnPaymentTypeCash.Checked;     // نقدي
-        bool isCredit = rbtnPaymentTypeCredit.Checked;   // آجل
-
-        decimal paidCash = txtPaid.DecimalValue;
-        decimal totalPaid = paidCash;
+        // ── Payment validation (TASK-069 — أنواع الدفع الثلاثة: نقدي · آجل · مختلط) ──
+        // القاعدة الواحدة في البيت الواحد PaymentEntryHelper فلا تتكرّر هنا (RULE-N172).
+        var paymentType = SelectedPaymentType;
+        decimal totalPaid = txtPaid.DecimalValue;
 
         // Real invoice total (expenses) — shared threshold with server guard
         decimal totalAmount = ComputeTotalAmount();
 
-        // Negative amounts
-        if (paidCash < 0) { txtPaid.Focus(); errors.Add("المبلغ النقدي لا يمكن أن يكون سالباً"); }
-        //if (paidBank < 0) { txtBankAmount.Focus(); errors.Add("المبلغ البنكي لا يمكن أن يكون سالباً"); }
-
-        // ── Cash (نقدي): must be fully paid — no partial cash sales ──
-        if (isCash)
+        // العميل الحقيقي مطلوب فقط في الآجل/المختلط — «عميل نقدي» و«--- اختر عميل ---» مرفوضان.
+        if (PaymentEntryHelper.RequiresParty(paymentType) && !PaymentEntryHelper.HasRealCustomer(cmbCustomer))
         {
-            if (totalPaid < totalAmount)
-            {
-                errorProvider.SetError(txtPaid, "المبلغ المدفوع أقل من الإجمالي");
-                clsInputFeedback.ShowRejectTooltip(txtPaid, "المبلغ المدفوع أقل من الإجمالي", tooltip);   // GAP-08b
-                txtPaid.Focus();
-                clsDialogs.Warning($"البيع النقدي يتطلب دفع كامل المبلغ.\nالإجمالي: {clsFormat.Money(totalAmount)} — المدفوع: {clsFormat.Money(totalPaid)}\nالمتبقي: {clsFormat.Money(totalAmount - totalPaid)}");
-                return false;
-            }
-            // Cash 
+            const string customerMessage = "البيع الآجل أو المختلط يتطلب اختيار عميل حقيقي (غير «عميل نقدي»).";
+            errorProvider.SetError(cmbCustomer, customerMessage);
+            clsInputFeedback.ShowRejectTooltip(cmbCustomer, customerMessage, tooltip);
+            cmbCustomer.Focus();
+            errors.Add(customerMessage);
         }
 
-        // ── Credit (آجل): العميل إلزامي لأن الباقي يُرحَّل إلى حسابه — الدفع الجزئي أو الصفر مسموح ──
-        if (isCredit)
+        string? paymentError = PaymentEntryHelper.ValidatePaymentAmount(paymentType, totalPaid, totalAmount, isPurchase: false);
+        if (paymentError is not null)
         {
-            int creditCustomerId = cmbCustomer.SelectedValue == null ? 0 : Convert.ToInt32(cmbCustomer.SelectedValue);
-
-            if (creditCustomerId <= 0 || cmbCustomer.SelectedIndex <= 0)
-            {
-                errorProvider.SetError(cmbCustomer, "البيع الآجل يتطلب اختيار عميل");
-                clsInputFeedback.ShowRejectTooltip(cmbCustomer, "البيع الآجل يتطلب اختيار عميل", tooltip);   // GAP-08b
-                cmbCustomer.Focus();
-                errors.Add("البيع الآجل يتطلب اختيار عميل.");
-            }
-            else if (totalPaid > totalAmount)
-            {
-                errorProvider.SetError(txtPaid, "المبلغ المدفوع يتجاوز إجمالي الفاتورة");
-                clsInputFeedback.ShowRejectTooltip(txtPaid, "المبلغ المدفوع يتجاوز إجمالي الفاتورة", tooltip);   // GAP-08b
-                txtPaid.Focus();
-                errors.Add("المبلغ المدفوع لا يمكن أن يتجاوز إجمالي الفاتورة في البيع الآجل.");
-            }
-            // المدفوع قد يكون صفراً (آجل كامل) أو جزئياً — لا يُمنع الحفظ عندما totalPaid < totalAmount
-        }
-
-        // ── الدفع الزائد مرفوض (F-08-4): الكيان/الخدمة يرفضانه — لا تأكيد مضلّل «هل تريد المتابعة» ثم فشل ──
-        if (totalPaid > totalAmount && errors.Count == 0)
-        {
-            string overpayMessage = $"المبلغ المدفوع ({clsFormat.Money(totalPaid)}) أكبر من إجمالي الفاتورة ({clsFormat.Money(totalAmount)}) — عدّل المبلغ المدفوع.";
-            errorProvider.SetError(txtPaid, overpayMessage);
-            clsInputFeedback.ShowRejectTooltip(txtPaid, overpayMessage, tooltip);
+            errorProvider.SetError(txtPaid, paymentError);
+            clsInputFeedback.ShowRejectTooltip(txtPaid, paymentError, tooltip);
             txtPaid.Focus();
-            errors.Add(overpayMessage);
+            errors.Add(paymentError);
         }
 
         if (errors.Count > 0)
@@ -3266,6 +3311,168 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         return true;
+    }
+
+    // ── أنواع الدفع الثلاثة (TASK-069) ──
+    private SalesSystem.DTO.Enums.PaymentType SelectedPaymentType
+        => rbtnPaymentTypeCash.Checked ? SalesSystem.DTO.Enums.PaymentType.Cash
+         : rbtnPaymentTypeCredit.Checked ? SalesSystem.DTO.Enums.PaymentType.Credit
+         : rbtnPaymentTypeMixed.Checked ? SalesSystem.DTO.Enums.PaymentType.Mixed
+         : SalesSystem.DTO.Enums.PaymentType.Cash;
+
+    private void SetPaymentTypeChecked(SalesSystem.DTO.Enums.PaymentType type)
+    {
+        bool previous = _suppressPaymentTypeEvents;
+        _suppressPaymentTypeEvents = true;
+        try
+        {
+            rbtnPaymentTypeCash.Checked = type == SalesSystem.DTO.Enums.PaymentType.Cash;
+            rbtnPaymentTypeCredit.Checked = type == SalesSystem.DTO.Enums.PaymentType.Credit;
+            rbtnPaymentTypeMixed.Checked = type == SalesSystem.DTO.Enums.PaymentType.Mixed;
+        }
+        finally
+        {
+            _suppressPaymentTypeEvents = previous;
+        }
+
+        _lastPaymentType = type;
+    }
+
+    private void SetPaidTextSilently(string text)
+    {
+        bool previous = _suppressPaymentTypeEvents;
+        _suppressPaymentTypeEvents = true;
+        try
+        {
+            txtPaid.Text = text;
+        }
+        finally
+        {
+            _suppressPaymentTypeEvents = previous;
+        }
+    }
+
+    private void PaymentType_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (_suppressPaymentTypeEvents || _isUpdating) return;
+        if (sender is not RadioButton radio || !radio.Checked) return;
+        if (_documentMode != SalesDocumentMode.Sale) return;
+        if (!_documentStarted || !IsEditable) return;
+
+        var requested = radio == rbtnPaymentTypeCash ? SalesSystem.DTO.Enums.PaymentType.Cash
+            : radio == rbtnPaymentTypeCredit ? SalesSystem.DTO.Enums.PaymentType.Credit
+            : SalesSystem.DTO.Enums.PaymentType.Mixed;
+
+        if (requested == _lastPaymentType) return;
+
+        _autoConvertedCreditToMixed = false;   // تغيير يدوي حقيقي ⇒ لا تحويل تلقائي لاحقاً
+
+        var previousType = _lastPaymentType;
+        string previousPaidText = txtPaid.Text;
+
+        errorProvider.SetError(txtPaid, string.Empty);
+
+        if (requested == SalesSystem.DTO.Enums.PaymentType.Credit)
+        {
+            // آجل = بلا دفع الآن
+            SetPaidTextSilently(clsFormat.Money(0m));
+            _lastPaymentType = SalesSystem.DTO.Enums.PaymentType.Credit;
+        }
+        else if (requested == SalesSystem.DTO.Enums.PaymentType.Mixed)
+        {
+            _lastPaymentType = SalesSystem.DTO.Enums.PaymentType.Mixed;
+        }
+        else
+        {
+            _lastPaymentType = SalesSystem.DTO.Enums.PaymentType.Cash;
+        }
+
+        if (PaymentEntryHelper.RequiresParty(requested) && !PaymentEntryHelper.HasRealCustomer(cmbCustomer))
+        {
+            var picked = PaymentEntryHelper.PickCustomerForDeferredSale(_serviceProvider, this);
+            if (picked is null)
+            {
+                SetPaymentTypeChecked(previousType);
+                SetPaidTextSilently(previousPaidText);
+                _autoConvertedCreditToMixed = false;
+                clsDialogs.Info("لم يتم اختيار عميل؛ تم الرجوع إلى نوع الدفع السابق.", "نوع الدفع");
+                CalculateTotals();
+                return;
+            }
+
+            errorProvider.SetError(cmbCustomer, string.Empty);
+            RequiredFieldHelper.Clear(this);
+            bool wasUpdating = _isUpdating;
+            _isUpdating = true;
+            try
+            {
+                cmbCustomer.SelectedValue = picked.Id;
+            }
+            finally
+            {
+                _isUpdating = wasUpdating;
+            }
+            errorProvider.SetError(cmbCustomer, string.Empty);
+            _lastPaymentType = requested;
+        }
+        else if (PaymentEntryHelper.RequiresParty(requested))
+        {
+            errorProvider.SetError(cmbCustomer, string.Empty);
+        }
+
+        if (requested == SalesSystem.DTO.Enums.PaymentType.Mixed)
+        {
+            decimal total = ComputeTotalAmount();
+            decimal paid = txtPaid.DecimalValue;
+            if (paid <= 0m || paid >= total)
+            {
+                SetPaidTextSilently(clsFormat.Money(0m));
+            }
+            txtPaid.Focus();
+            txtPaid.SelectAll();
+        }
+        else if (requested == SalesSystem.DTO.Enums.PaymentType.Credit)
+        {
+            txtPaid.Focus();
+            txtPaid.SelectAll();
+        }
+
+        CalculateTotals();
+    }
+
+    private void txtPaid_TextChanged_PaymentTypeConversion(object? sender, EventArgs e)
+    {
+        if (_suppressPaymentTypeEvents || _isUpdating) return;
+        if (_documentMode != SalesDocumentMode.Sale) return;
+        if (!_documentStarted || !IsEditable) return;
+
+        var current = SelectedPaymentType;
+        decimal total = ComputeTotalAmount();
+        decimal paid = txtPaid.DecimalValue;
+        var newType = current;
+
+        if (current == SalesSystem.DTO.Enums.PaymentType.Credit && paid > 0m)
+        {
+            newType = PaymentEntryHelper.ResolveAfterPaidEdit(
+                SalesSystem.DTO.Enums.PaymentType.Credit, paid, total);
+            if (newType != current)
+                _autoConvertedCreditToMixed = newType == SalesSystem.DTO.Enums.PaymentType.Mixed;
+        }
+        else if (current == SalesSystem.DTO.Enums.PaymentType.Mixed
+            && _autoConvertedCreditToMixed
+            && total > 0m && paid >= total)
+        {
+            // «مختلط» الناتج تلقائياً يكتمل دفعه ⇒ «نقدي»؛ والمختار يدوياً لا يتحول.
+            newType = SalesSystem.DTO.Enums.PaymentType.Cash;
+            _autoConvertedCreditToMixed = false;
+        }
+
+        if (newType == current) return;
+
+        SetPaymentTypeChecked(newType);
+        clsDialogs.Info(PaymentEntryHelper.ConversionMessage(newType), "تحويل نوع الدفع");
+        errorProvider.SetError(txtPaid, string.Empty);
+        CalculateTotals();
     }
 
     private async Task SaveInvoiceAsync(bool post)
@@ -3376,7 +3583,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 && selectedCashBoxId > 0
                     ? (int?)selectedCashBoxId
                     : null;
-            var paymentType = (SalesSystem.DTO.Enums.PaymentType)(rbtnPaymentTypeCash.Checked == true ? SalesSystem.DTO.Enums.PaymentType.Cash : SalesSystem.DTO.Enums.PaymentType.Credit);
+            var paymentType = SelectedPaymentType;
             decimal paidAmount = txtPaid.DecimalValue;
             decimal expenses = clsValidation.TryParseDecimal(txtExpenses.Text, out decimal exp2) ? exp2 : 0m;
             string notes = txtNotes.Text;

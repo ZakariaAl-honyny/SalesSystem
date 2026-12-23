@@ -388,17 +388,16 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // dtpExpiry
             // 
             dtpExpiry.BackColor = Color.White;
-            dtpExpiry.Checked = false;
             dtpExpiry.CustomFormat = "yyyy/MM/dd";
             dtpExpiry.Enabled = false;
             dtpExpiry.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             dtpExpiry.Format = DateTimePickerFormat.Custom;
             dtpExpiry.Location = new Point(209, 32);
             dtpExpiry.Name = "dtpExpiry";
-            dtpExpiry.ShowCheckBox = true;
+            dtpExpiry.ShowCheckBox = false;
             dtpExpiry.Size = new Size(197, 32);
             dtpExpiry.TabIndex = 15;
-            toolTip.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية السطر — اتركه بلا علامة لسطر بلا انتهاء");
+            toolTip.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية السطر — يُفعَّل تلقائياً للصنف المسجّل «ينتهي؟ = نعم»");
             dtpExpiry.KeyDown += Entry_KeyDown;
             dtpExpiry.PreviewKeyDown += Entry_PreviewKeyDown;
             // 

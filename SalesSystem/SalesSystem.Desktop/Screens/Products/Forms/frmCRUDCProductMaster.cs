@@ -59,6 +59,15 @@ public partial class frmCRUDCProductMaster : Form
     /// <summary>نص شريط العنوان الأساسي، تُضاف إليه لاحقة الوضع الحالي.</summary>
     private const string FormTitle = "(( دليل الأصناف ))";
 
+    /// <summary>فهرس «نعم» في قائمة «الصنف ينتهي؟» (cmbTrackExpiry).</summary>
+    private const int TrackExpiryYesIndex = 0;
+
+    /// <summary>فهرس «لا» في قائمة «الصنف ينتهي؟» (cmbTrackExpiry).</summary>
+    private const int TrackExpiryNoIndex = 1;
+
+    /// <summary>هل الصنف «ينتهي؟» = «نعم»؟ مصدر واحد للحكم يُستهلك عند الحفظ.</summary>
+    private bool IsTrackExpirySelected => cmbTrackExpiry.SelectedIndex == TrackExpiryYesIndex;
+
     /// <summary>أوضاع شاشة الإدخال — آلة الحالة التي تحكم تفعيل الحقول والأزرار (RULE-N43/RULE-N44).</summary>
     private enum EntryMode
     {
@@ -547,7 +556,7 @@ public partial class frmCRUDCProductMaster : Form
         txtNotes.Text = p.Description ?? "";
         numExpiryAlertDays.Value = NumericInputHelper.Clamp(numExpiryAlertDays, p.ExpiryAlertDays ?? 0);
 
-        chkTrackExpiry.Checked = p.TrackExpiry;
+        cmbTrackExpiry.SelectedIndex = p.TrackExpiry ? TrackExpiryYesIndex : TrackExpiryNoIndex;
         numReorderLevel.Value = NumericInputHelper.Clamp(numReorderLevel, p.ReorderLevel);
 
         _SelectCategory(p.CategoryId);
@@ -865,7 +874,7 @@ public partial class frmCRUDCProductMaster : Form
     private Control[] _EditorInputs() => new Control[]
     {
         txtName, txtForeignName, cmbCategory, btnAddCategory,
-        numReorderLevel, chkTrackExpiry, numExpiryAlertDays,
+        numReorderLevel, cmbTrackExpiry, numExpiryAlertDays,
         txtLocationInStore, txtNotes,
         cmbMainUnit, numMainUnitCostPrice, numMainUnitSalePrice, numMainUnitWholesalePrice,
         txtMainUnitBarcode, numMainUnitMaxDiscount
@@ -933,7 +942,7 @@ public partial class frmCRUDCProductMaster : Form
         txtNotes.Clear();
         txtMainUnitBarcode.Clear();
 
-        chkTrackExpiry.Checked = false;
+        cmbTrackExpiry.SelectedIndex = TrackExpiryNoIndex;
 
         numReorderLevel.Value = 0;
         numExpiryAlertDays.Value = 0;
@@ -1066,7 +1075,7 @@ public partial class frmCRUDCProductMaster : Form
                     categoryId,
                     description,
                     numReorderLevel.Value,
-                    chkTrackExpiry.Checked,
+                    IsTrackExpirySelected,
                     imagePath,
                     ForeignName: foreignName,
                     LocationInStore: locationInStore,
@@ -1087,7 +1096,7 @@ public partial class frmCRUDCProductMaster : Form
                     categoryId,
                     description,
                     numReorderLevel.Value,
-                    chkTrackExpiry.Checked,
+                    IsTrackExpirySelected,
                     null,
                     ForeignName: foreignName,
                     LocationInStore: locationInStore,

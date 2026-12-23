@@ -1291,8 +1291,9 @@ public partial class frmImportProductsExcel : Form
         _SetBusy(true);
         try
         {
-            // أول تصنيف/وحدة نشطين لصف المثال — عند فشل التحميل تبقى القيم الاحتياطية ولا يفشل القالب.
-            var (exampleCategory, exampleUnit) = await _LoadExampleLookupNamesAsync();
+            // أول تصنيف/وحدة نشطين لصف المثال + قائمتا التصنيفات والوحدات لورقة «القيم المتاحة» —
+            // من نفس النداءين، وعند فشل التحميل تبقى القيم الاحتياطية ولا يفشل القالب.
+            var lookups = await _LoadExampleLookupNamesAsync();
 
             using var wb = new XLWorkbook();
 
@@ -1302,21 +1303,78 @@ public partial class frmImportProductsExcel : Form
             // الصف 1 — الشرح المدموج عبر الأعمدة الـ14.
             ExcelTemplateStyleHelper.WriteTitleRow(ws, TemplateTitleRow, TemplateHeaders.Length,
                 "قالب استيراد الأصناف — الصف 2 مثال جاهز للنسخ واللصق (يُستبعد تلقائياً) · الصف 3 رؤوس الأعمدة (لا تعدّلها) · " +
-                "ابدأ بياناتك من الصف 4 · لا تُكتب كمية افتتاحية هنا (استخدم شاشة «استيراد أرصدة افتتاحية من Excel»)");
+                "ابدأ بياناتك من الصف 4 · لا تُكتب كمية افتتاحية هنا (استخدم شاشة «استيراد أرصدة افتتاحية من Excel») · " +
+                "راجع ورقة «القيم المتاحة» لمعرفة القيم المقبولة لكل عمود");
 
             var numberFormats = _BuildTemplateNumberFormats();
 
             // الصف 2 — مثال كامل بالقيم الـ14.
             ExcelTemplateStyleHelper.WriteExampleRow(ws, TemplateExampleRow,
-                _BuildExampleRowValues(exampleCategory, exampleUnit),
+                _BuildExampleRowValues(lookups.ExampleCategory, lookups.ExampleUnit),
                 numberFormatsByColumn: numberFormats);
 
             // الصف 3 — رؤوس الأعمدة الـ14 الأخضر + تجميد الصفوف 1–3.
             ExcelTemplateStyleHelper.WriteHeaderRow(ws, TemplateHeaderRow, TemplateHeaders);
 
             // الصف 4 وما بعده — منطقة البيانات (حدود + تلوين متبادل خفيف + تنسيقات الأرقام).
+            int lastTemplateDataRow = TemplateFirstDataRow + TemplateDataRowCount - 1;
             ExcelTemplateStyleHelper.ApplyDataArea(ws, TemplateFirstDataRow,
-                TemplateFirstDataRow + TemplateDataRowCount - 1, TemplateHeaders.Length, numberFormats);
+                lastTemplateDataRow, TemplateHeaders.Length, numberFormats);
+
+            // قائمة منسدلة «نعم/لا» لعمود «الصنف ينتهي؟» على صفوف البيانات.
+            ExcelTemplateStyleHelper.ApplyYesNoListValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("الصنف ينتهي؟"));
+
+            // ورقة «القيم المتاحة» — بعد ورقة «الأصناف» وقبل «تعليمات».
+            var allowedValuesRows = new List<(string Column, string Required, string AllowedValues, string Example, string Rejects)>
+            {
+                ("اسم الصنف", "إلزامي", "نص غير مكرر داخل الملف وغير موجود مسبقاً في النظام", "شاي أحمر 400 جم", "فارغ · مكرر في الملف · موجود مسبقاً في النظام"),
+                ("التصنيف", "إلزامي", "اسم تصنيف مسجل في النظام (انظر القائمة أدناه)", "مواد غذائية", "فارغ · تصنيف غير مسجل"),
+                ("الوحدة الأساسية", "إلزامي", "اسم أو رمز وحدة مسجلة في النظام (انظر القائمة أدناه)", "قطعة", "فارغة · وحدة غير مسجلة"),
+                ("باركود الوحدة الأساسية", "اختياري", "نص/أرقام فريدة غير مستخدمة في أي وحدة أخرى", "6901234567890", "مكرر في الملف · مستخدم مسبقاً لصنف آخر"),
+                ("سعر التكلفة", "اختياري", "رقم ≥ 0 (اكتب الرقم كخلية رقمية بلا فواصل آلاف نصية)", "100", "سالب · نص غير رقمي"),
+                ("سعر التجزئة", "اختياري", "رقم ≥ 0", "150", "سالب · نص غير رقمي"),
+                ("سعر الجملة", "اختياري", "رقم ≥ 0", "140", "سالب · نص غير رقمي"),
+                ("الخصم المسموح به", "اختياري", "رقم ≥ 0", "5", "سالب · نص غير رقمي"),
+                ("نقطة إعادة الطلب", "اختياري", "رقم ≥ 0", "10", "سالب · نص غير رقمي"),
+                ("الصنف ينتهي؟", "اختياري (الافتراضي «لا»)", "«نعم» أو «لا» فقط — اختر من القائمة المنسدلة", "لا", "أي قيمة أخرى غير «نعم» أو «لا»"),
+                ("نقطة التنبيه بالانتهاء", "اختياري", "عدد صحيح ≥ 0 (حتى 32767)", "30", "سالب · نص غير رقمي · أكبر من 32767"),
+                ("العنوان في المخزن", "اختياري", "نص", "رف A1", "—"),
+                ("الاسم الأجنبي", "اختياري", "نص", "Sample Product", "—"),
+                ("ملاحظات", "اختياري", "نص", "ملاحظة قصيرة", "—")
+            };
+
+            var allowedSheet = ExcelTemplateStyleHelper.AddAllowedValuesSheet(wb, "القيم المتاحة",
+                "دليل إدخال بيانات الأصناف — القيم المتاحة لكل عمود (لا تُدخل هنا كمية افتتاحية ولا تاريخ انتهاء)",
+                allowedValuesRows, lookups.CategoryNames, lookups.UnitNames,
+                out var categoryRows, out var unitRows);
+
+            // قوائم منسدلة من أسماء التصنيفات/الوحدات المسجلة — تُطبَّق بعد كتابة ورقة «القيم المتاحة».
+            ExcelTemplateStyleHelper.ApplyListFromSheetValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("التصنيف"), "القيم المتاحة", categoryRows.FirstRow, categoryRows.LastRow,
+                "اختر تصنيفاً مسجلاً في النظام من القائمة المنسدلة.", "التصنيف",
+                "اختر اسم تصنيف مسجل في النظام (راجع القائمة المنسدلة).");
+            ExcelTemplateStyleHelper.ApplyListFromSheetValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("الوحدة الأساسية"), "القيم المتاحة", unitRows.FirstRow, unitRows.LastRow,
+                "اختر وحدة مسجلة في النظام من القائمة المنسدلة.", "الوحدة الأساسية",
+                "اختر اسم أو رمز وحدة مسجلة في النظام (راجع القائمة المنسدلة).");
+
+            // الحقول الرقمية: عشري ≥ 0 للأسعار/الخصم/نقطة إعادة الطلب، وعدد صحيح 0..32767 لنقطة التنبيه.
+            const string decimalErrorMessage = "أدخل رقماً صحيحاً صفراً أو أكبر (بلا فواصل آلاف نصية).";
+            ExcelTemplateStyleHelper.ApplyDecimalAtLeastZeroValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("سعر التكلفة"), decimalErrorMessage, "سعر التكلفة", "اتركه فارغاً أو أدخل رقماً ≥ 0 (بلا فواصل آلاف).");
+            ExcelTemplateStyleHelper.ApplyDecimalAtLeastZeroValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("سعر التجزئة"), decimalErrorMessage, "سعر التجزئة", "اتركه فارغاً أو أدخل رقماً ≥ 0 (بلا فواصل آلاف).");
+            ExcelTemplateStyleHelper.ApplyDecimalAtLeastZeroValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("سعر الجملة"), decimalErrorMessage, "سعر الجملة", "اتركه فارغاً أو أدخل رقماً ≥ 0 (بلا فواصل آلاف).");
+            ExcelTemplateStyleHelper.ApplyDecimalAtLeastZeroValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("الخصم المسموح به"), decimalErrorMessage, "الخصم المسموح به", "اتركه فارغاً أو أدخل رقماً ≥ 0 (بلا فواصل آلاف).");
+            ExcelTemplateStyleHelper.ApplyDecimalAtLeastZeroValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("نقطة إعادة الطلب"), decimalErrorMessage, "نقطة إعادة الطلب", "اتركه فارغاً أو أدخل رقماً ≥ 0 (بلا فواصل آلاف).");
+            ExcelTemplateStyleHelper.ApplyWholeNumberRangeValidation(ws, TemplateFirstDataRow, lastTemplateDataRow,
+                _TemplateColumnNo("نقطة التنبيه بالانتهاء"), 0, short.MaxValue,
+                "أدخل عدداً صحيحاً من 0 إلى 32767.", "نقطة التنبيه بالانتهاء",
+                "اتركه فارغاً أو أدخل عدداً صحيحاً من 0 إلى 32767.");
 
             var instructions = new[]
             {
@@ -1325,15 +1383,23 @@ public partial class frmImportProductsExcel : Form
                 "3) الوحدة الأساسية إلزامية ويجب أن تكون وحدة مسجلة في النظام (بالاسم أو الرمز).",
                 "4) باركود الوحدة الأساسية اختياري، وإذا كُتب فيجب أن يكون فريداً على مستوى وحدات كل الأصناف.",
                 "5) الأسعار والخصم المسموح به ونقطة إعادة الطلب ونقطة التنبيه بالانتهاء يجب ألا تكون سالبة.",
-                "6) عمود «الصنف ينتهي؟»: اكتب «نعم» أو «لا».",
+                "6) عمود «الصنف ينتهي؟»: اختر «نعم» أو «لا» من القائمة المنسدلة.",
                 "7) استيراد الأصناف هنا لا يشمل أي كمية افتتاحية أو تاريخ انتهاء؛ لأرصدة الافتتاح استخدم شاشة «استيراد أرصدة افتتاحية من Excel».",
                 "8) الصف 2 مثال جاهز للنسخ واللصق — يُستبعد تلقائياً ما دام لم تُعدَّل قيمه؛ انسخه وعدّل الاسم وبقية البيانات.",
                 "9) الصف 3 رؤوس الأعمدة (لا تعدّلها) — ابدأ بياناتك من الصف 4، والرؤوس تُقرأ بالأسماء لا بالترتيب.",
                 "10) الصفوف الفارغة تماماً تُتجاهل.",
-                "11) اكتب الأرقام كخلايا رقمية بلا فواصل آلاف نصية؛ الخلايا النصية غير الرقمية أو الملتبسة تُرفض ولا تُحوَّل إلى صفر."
+                "11) اكتب الأرقام كخلايا رقمية بلا فواصل آلاف نصية؛ الخلايا النصية غير الرقمية أو الملتبسة تُرفض ولا تُحوَّل إلى صفر.",
+                "12) راجع ورقة «القيم المتاحة»: جدول لكل عمود (القيم المتاحة + مثال صحيح + أخطاء تُرفض) وقائمتا التصنيفات والوحدات المسجلة حالياً في النظام.",
+                "13) عمود «الصنف ينتهي؟» قائمة منسدلة: «نعم» أو «لا» فقط.",
+                "14) الحقول المعبّأة مسبقاً محمية للقراءة فقط — عدّل فقط خلايا صفوف البيانات (الأعمدة 1–14 من الصف 4 حتى 203)؛ لا يمكن تعديل العنوان أو المثال أو رؤوس الأعمدة."
             };
 
-            ExcelTemplateStyleHelper.AddInstructionsSheet(wb, "تعليمات", "تعليمات استيراد الأصناف من Excel", instructions);
+            var instructionsSheet = ExcelTemplateStyleHelper.AddInstructionsSheet(wb, "تعليمات", "تعليمات استيراد الأصناف من Excel", instructions);
+
+            // الحماية بعد كل الكتابة/التنسيق/التحقق: البيانات وحدها قابلة للتحرير، وباقي الأوراق للقراءة فقط.
+            ExcelTemplateStyleHelper.ProtectSheetWithEditableRange(ws, TemplateFirstDataRow, lastTemplateDataRow, 1, TemplateHeaders.Length);
+            ExcelTemplateStyleHelper.ProtectSheetWithEditableRange(allowedSheet, 0, -1, 0, -1);
+            ExcelTemplateStyleHelper.ProtectSheetWithEditableRange(instructionsSheet, 0, -1, 0, -1);
 
             wb.SaveAs(sfd.FileName);
             clsDialogs.Success("تم حفظ نموذج الاستيراد.");
@@ -1350,34 +1416,39 @@ public partial class frmImportProductsExcel : Form
     }
 
     /// <summary>
-    /// أول تصنيف نشط وأول وحدة نشطة لاستخدامهما في صف مثال القالب؛ عند فشل التحميل أو القائمة الفارغة
-    /// تُستخدم القيم الاحتياطية «عام»/«قطعة» ولا يفشل تنزيل القالب بسبب ذلك.
+    /// أول تصنيف نشط وأول وحدة نشطة لاستخدامهما في صف مثال القالب، بالإضافة إلى قائمتي أسماء التصنيفات
+    /// والوحدات النشطة لورقة «القيم المتاحة» — من نفس نداءي الخدمتين بلا نداءات إضافية.
+    /// عند فشل التحميل أو القائمة الفارغة تُستخدم القيم الاحتياطية «عام»/«قطعة» والقائمة الفارغة ولا يفشل تنزيل القالب بسبب ذلك.
     /// </summary>
-    private async Task<(string CategoryName, string UnitName)> _LoadExampleLookupNamesAsync()
+    private async Task<(string ExampleCategory, string ExampleUnit, IReadOnlyList<string> CategoryNames, IReadOnlyList<string> UnitNames)> _LoadExampleLookupNamesAsync()
     {
         string categoryName = FallbackCategoryName;
         string unitName = FallbackUnitName;
+        var categoryNames = new List<string>();
+        var unitNames = new List<string>();
 
         try
         {
             var categoryRes = await _serviceProvider.GetRequiredService<ICategoryDesktopService>().GetAllAsync();
-            string? firstCategoryName = categoryRes.IsSuccess
-                ? categoryRes.Value?.Select(c => c.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))
-                : null;
-            if (!string.IsNullOrWhiteSpace(firstCategoryName)) categoryName = firstCategoryName!.Trim();
+            categoryNames = ExcelTemplateStyleHelper.DistinctLookupNames(categoryRes.IsSuccess && categoryRes.Value is not null
+                ? categoryRes.Value.Select(c => c.Name)
+                : null);
+            if (categoryNames.Count > 0) categoryName = categoryNames[0];
 
             var unitRes = await _serviceProvider.GetRequiredService<IUnitDesktopService>().GetAllAsync();
-            string? firstUnitName = unitRes.IsSuccess
-                ? unitRes.Value?.Select(u => u.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))
-                : null;
-            if (!string.IsNullOrWhiteSpace(firstUnitName)) unitName = firstUnitName!.Trim();
+
+            // Minor #4 — المستورد يقبل اسم الوحدة أو رمزها، فتُبنى القائمة المنسدلة (والقيم المتاحة) من الاثنين معاً.
+            unitNames = ExcelTemplateStyleHelper.DistinctLookupNames(unitRes.IsSuccess && unitRes.Value is not null
+                ? unitRes.Value.SelectMany(u => new[] { u.Name, u.Symbol })
+                : null);
+            if (unitNames.Count > 0) unitName = unitNames[0];
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "تعذر تحميل أول تصنيف/وحدة لصف مثال قالب الأصناف — سيُستخدم النص الاحتياطي");
         }
 
-        return (categoryName, unitName);
+        return (categoryName, unitName, categoryNames, unitNames);
     }
 
     /// <summary>قيم صف المثال الـ14 بترتيب <see cref="TemplateHeaders"/>.</summary>

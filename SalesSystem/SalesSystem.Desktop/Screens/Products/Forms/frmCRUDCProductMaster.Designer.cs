@@ -40,7 +40,8 @@ partial class frmCRUDCProductMaster
         btnAddCategory = new Button();
         lblReorderLevel = new Label();
         numReorderLevel = new NumericUpDown();
-        chkTrackExpiry = new CheckBox();
+        lblTrackExpiry = new Label();
+        cmbTrackExpiry = new ComboBox();
         lblExpiryDays = new Label();
         numExpiryAlertDays = new NumericUpDown();
         lblLocation = new Label();
@@ -130,7 +131,8 @@ partial class frmCRUDCProductMaster
         pnlFields.Controls.Add(btnAddCategory);
         pnlFields.Controls.Add(lblReorderLevel);
         pnlFields.Controls.Add(numReorderLevel);
-        pnlFields.Controls.Add(chkTrackExpiry);
+        pnlFields.Controls.Add(lblTrackExpiry);
+        pnlFields.Controls.Add(cmbTrackExpiry);
         pnlFields.Controls.Add(lblExpiryDays);
         pnlFields.Controls.Add(numExpiryAlertDays);
         pnlFields.Controls.Add(lblLocation);
@@ -272,14 +274,30 @@ partial class frmCRUDCProductMaster
         numReorderLevel.Size = new Size(155, 32);
         numReorderLevel.TabIndex = 5;
         // 
-        // chkTrackExpiry
-        // 
-        chkTrackExpiry.AutoSize = true;
-        chkTrackExpiry.Location = new Point(911, 101);
-        chkTrackExpiry.Name = "chkTrackExpiry";
-        chkTrackExpiry.Size = new Size(153, 28);
-        chkTrackExpiry.TabIndex = 6;
-        chkTrackExpiry.Text = "الصنف ينتهي؟";
+        // lblTrackExpiry
+        // 
+        lblTrackExpiry.AutoSize = true;
+        lblTrackExpiry.Location = new Point(952, 71);
+        lblTrackExpiry.Name = "lblTrackExpiry";
+        lblTrackExpiry.Size = new Size(113, 24);
+        lblTrackExpiry.TabIndex = 21;
+        lblTrackExpiry.Text = "الصنف ينتهي؟";
+        // 
+        // cmbTrackExpiry
+        // 
+        cmbTrackExpiry.BackColor = System.Drawing.Color.White;
+        cmbTrackExpiry.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbTrackExpiry.FlatStyle = FlatStyle.Flat;
+        cmbTrackExpiry.Font = new Font("Tahoma", 10F);
+        cmbTrackExpiry.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        cmbTrackExpiry.FormattingEnabled = true;
+        cmbTrackExpiry.Items.AddRange(new object[] { "نعم", "لا" });
+        cmbTrackExpiry.Location = new Point(911, 101);
+        cmbTrackExpiry.Name = "cmbTrackExpiry";
+        cmbTrackExpiry.RightToLeft = RightToLeft.Yes;
+        cmbTrackExpiry.Size = new Size(154, 32);
+        cmbTrackExpiry.TabIndex = 6;
+        toolTip.SetToolTip(cmbTrackExpiry, "اختر «نعم» إذا كان للصنف تاريخ انتهاء صلاحية وتُطلب نقطة التنبيه، أو «لا» إذا لم يكن له تاريخ انتهاء");
         // 
         // lblExpiryDays
         // 
@@ -912,7 +930,8 @@ partial class frmCRUDCProductMaster
     private System.Windows.Forms.Button btnAddCategory;
     private System.Windows.Forms.Label lblReorderLevel;
     private System.Windows.Forms.NumericUpDown numReorderLevel;
-    private System.Windows.Forms.CheckBox chkTrackExpiry;
+    private System.Windows.Forms.Label lblTrackExpiry;
+    private System.Windows.Forms.ComboBox cmbTrackExpiry;
     private System.Windows.Forms.Label lblExpiryDays;
     private System.Windows.Forms.NumericUpDown numExpiryAlertDays;
     private System.Windows.Forms.Label lblLocation;

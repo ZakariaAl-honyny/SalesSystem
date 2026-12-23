@@ -45,6 +45,8 @@ partial class frmOpeningStock
         txtTotalCost = new TextBox();
         lblTafqitValue = new Label();
         lblExpiryCaption = new Label();
+        lblExpiryChoiceCaption = new Label();
+        cmbExpiryChoice = new ComboBox();
         liveTip = new ToolTip(components);
         lblMode = new Label();
         gbToolbar = new GroupBox();
@@ -245,14 +247,13 @@ partial class frmOpeningStock
         // cmbUnitCost
         // 
         cmbUnitCost.BackColor = Color.White;
-        cmbUnitCost.DropDownStyle = ComboBoxStyle.DropDown;
         cmbUnitCost.FlatStyle = FlatStyle.Flat;
         cmbUnitCost.Font = new Font("Tahoma", 11F, FontStyle.Bold);
         cmbUnitCost.ForeColor = Color.FromArgb(33, 37, 41);
         cmbUnitCost.FormattingEnabled = true;
         cmbUnitCost.Location = new Point(550, 31);
         cmbUnitCost.Name = "cmbUnitCost";
-        cmbUnitCost.Size = new Size(110, 34);
+        cmbUnitCost.Size = new Size(110, 35);
         cmbUnitCost.TabIndex = 11;
         tooltip.SetToolTip(cmbUnitCost, "تكلفة الوحدة — اختر من القائمة أو اكتب الرقم");
         // 
@@ -280,10 +281,10 @@ partial class frmOpeningStock
         dtpExpiry.Location = new Point(550, 95);
         dtpExpiry.Name = "dtpExpiry";
         dtpExpiry.RightToLeft = RightToLeft.Yes;
-        dtpExpiry.ShowCheckBox = true;
+        dtpExpiry.ShowCheckBox = false;
         dtpExpiry.Size = new Size(236, 32);
-        dtpExpiry.TabIndex = 15;
-        tooltip.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية دفعة هذا الصنف — يُطلب للصنف المسجّل «ينتهي؟ = نعم»");
+        dtpExpiry.TabIndex = 16;
+        tooltip.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية دفعة هذا الصنف — يُفعَّل عند اختيار «نعم»");
         // 
         // btnAddLine
         // 
@@ -434,8 +435,35 @@ partial class frmOpeningStock
         lblExpiryCaption.Name = "lblExpiryCaption";
         lblExpiryCaption.Size = new Size(150, 22);
         lblExpiryCaption.TabIndex = 6;
-        lblExpiryCaption.Text = "الانتهاء:";
+        lblExpiryCaption.Text = "تاريخ الانتهاء:";
         lblExpiryCaption.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // lblExpiryChoiceCaption
+        // 
+        lblExpiryChoiceCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        lblExpiryChoiceCaption.ForeColor = Color.FromArgb(108, 117, 125);
+        lblExpiryChoiceCaption.Location = new Point(810, 70);
+        lblExpiryChoiceCaption.Name = "lblExpiryChoiceCaption";
+        lblExpiryChoiceCaption.Size = new Size(150, 22);
+        lblExpiryChoiceCaption.TabIndex = 7;
+        lblExpiryChoiceCaption.Text = "هل ينتهي؟";
+        lblExpiryChoiceCaption.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // cmbExpiryChoice
+        // 
+        cmbExpiryChoice.BackColor = Color.White;
+        cmbExpiryChoice.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbExpiryChoice.FlatStyle = FlatStyle.Flat;
+        cmbExpiryChoice.Font = new Font("Tahoma", 10F);
+        cmbExpiryChoice.ForeColor = Color.FromArgb(33, 37, 41);
+        cmbExpiryChoice.FormattingEnabled = true;
+        cmbExpiryChoice.Items.AddRange(new object[] { "نعم", "لا" });
+        cmbExpiryChoice.Location = new Point(820, 95);
+        cmbExpiryChoice.Name = "cmbExpiryChoice";
+        cmbExpiryChoice.RightToLeft = RightToLeft.Yes;
+        cmbExpiryChoice.Size = new Size(130, 32);
+        cmbExpiryChoice.TabIndex = 15;
+        tooltip.SetToolTip(cmbExpiryChoice, "اختر «نعم» لتفعيل تاريخ الانتهاء واختيار التاريخ، أو «لا» إذا لم يكن للصنف تاريخ انتهاء");
         // 
         // liveTip
         // 
@@ -550,6 +578,8 @@ partial class frmOpeningStock
         pnlEntry.Controls.Add(lblCostLabel);
         pnlEntry.Controls.Add(lblLineTotalHeaderLabel);
         pnlEntry.Controls.Add(lblExpiryCaption);
+        pnlEntry.Controls.Add(lblExpiryChoiceCaption);
+        pnlEntry.Controls.Add(cmbExpiryChoice);
         pnlEntry.Controls.Add(txtBarcode);
         pnlEntry.Controls.Add(btnPickProduct);
         pnlEntry.Controls.Add(lblProductName);
@@ -761,8 +791,6 @@ partial class frmOpeningStock
         Controls.Add(lblMode);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
         Name = "frmOpeningStock";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -826,6 +854,8 @@ partial class frmOpeningStock
     private Label lblLineTotalHeaderLabel;
     private Label lblLineTotal;
     private Label lblExpiryCaption;
+    private Label lblExpiryChoiceCaption;
+    private ComboBox cmbExpiryChoice;
     private DateTimePicker dtpExpiry;
     private Button btnAddLine;
     private Button btnCancelLine;

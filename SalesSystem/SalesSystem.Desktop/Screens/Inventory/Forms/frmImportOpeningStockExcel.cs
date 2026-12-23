@@ -54,6 +54,7 @@ public partial class frmImportOpeningStockExcel : Form
     private bool _suppressFilterEvents;
 
     private ICategoryDesktopService CategoryService => _serviceProvider.GetRequiredService<ICategoryDesktopService>();
+    private IUnitDesktopService UnitService => _serviceProvider.GetRequiredService<IUnitDesktopService>();
     private IProductDesktopService ProductService => _serviceProvider.GetRequiredService<IProductDesktopService>();
     private IWarehouseDesktopService WarehouseService => _serviceProvider.GetRequiredService<IWarehouseDesktopService>();
     private IInventoryAdjustmentDesktopService AdjustmentService => _serviceProvider.GetRequiredService<IInventoryAdjustmentDesktopService>();
@@ -597,7 +598,10 @@ public partial class frmImportOpeningStockExcel : Form
             if (filePath is null) return;
             Cursor = Cursors.WaitCursor;
 
-            _WriteTemplateWorkbook(filePath, rows, warehouseName);
+            // قائمتا التصنيفات والوحدات المسجلة لورقة «القيم المتاحة» — فشل التحميل لا يفشل تنزيل القالب.
+            var (categoryNames, unitNames) = await _LoadAllowedLookupNamesAsync();
+
+            _WriteTemplateWorkbook(filePath, rows, warehouseName, categoryNames, unitNames);
 
             clsDialogs.Success(
                 skippedNoUnit > 0
@@ -670,8 +674,13 @@ public partial class frmImportOpeningStockExcel : Form
         return (true, rows, skipped);
     }
 
-    /// <summary>كتابة المصنّف كاملاً: ورقة الأرصدة + ورقة «تعليمات» — التنسيق من البيت الواحد <see cref="ExcelTemplateStyleHelper"/>.</summary>
-    private static void _WriteTemplateWorkbook(string filePath, IReadOnlyList<TemplateRow> rows, string warehouseName)
+    /// <summary>كتابة المصنّف كاملاً: ورقة الأرصدة + ورقة «القيم المتاحة» + ورقة «تعليمات» — التنسيق من البيت الواحد <see cref="ExcelTemplateStyleHelper"/>.</summary>
+    private static void _WriteTemplateWorkbook(
+        string filePath,
+        IReadOnlyList<TemplateRow> rows,
+        string warehouseName,
+        IReadOnlyList<string> categoryNames,
+        IReadOnlyList<string> unitNames)
     {
         using var wb = new XLWorkbook();
 
@@ -681,7 +690,8 @@ public partial class frmImportOpeningStockExcel : Form
         // الصف 1 — العنوان/الشرح المدموج عبر الأعمدة الـ12.
         ExcelTemplateStyleHelper.WriteTitleRow(ws, TemplateTitleRow, TemplateHeaders.Length,
             $"ملف الأرصدة الافتتاحية — المخزن: {warehouseName} · املأ «الكمية الافتتاحية» و«تكلفة الوحدة» وتاريخ الانتهاء (عند اللزوم) ثم استورد الملف — " +
-            "لا تعدّل الأعمدة الرمادية/المخفية (كود الصنف وكود الوحدة) ولا الرؤوس.");
+            "لا تعدّل الأعمدة الرمادية/المخفية (كود الصنف وكود الوحدة) ولا الرؤوس · " +
+            "راجع ورقة «القيم المتاحة» لمعرفة القواعد والقيم المقبولة لكل عمود");
 
         // الصف 2 — رؤوس الأعمدة الأخضر + تجميد الصفوف 1–2.
         ExcelTemplateStyleHelper.WriteHeaderRow(ws, TemplateHeaderRow, TemplateHeaders);
@@ -723,25 +733,111 @@ public partial class frmImportOpeningStockExcel : Form
         ws.Column(ColProductId).Hide();
         ws.Column(ColProductUnitId).Hide();
 
+        // ورقة «القيم المتاحة» — بعد ورقة الأرصدة الافتتاحية وقبل «تعليمات» (لا DataValidation هنا:
+        // عمود «الصنف ينتهي؟» معبّأ من بيانات الصنف المسجلة ولا يُعدَّل).
+        var allowedValuesRows = new List<(string Column, string Required, string AllowedValues, string Example, string Rejects)>
+        {
+            ("كود الصنف", "مخفي — لا تعدّله", "رقم صحيح يعرّف الصنف من النظام", "101", "تعديل/مسح الكود ⇒ «كود الصنف غير صالح — أعد تنزيل الملف»"),
+            ("كود الوحدة", "مخفي — لا تعدّله", "رقم صحيح يعرّف وحدة الصنف من النظام", "205", "تعديل/مسح الكود ⇒ «كود الوحدة غير صالح — أعد تنزيل الملف»"),
+            ("اسم الصنف", "معبّأ آلياً — للعرض", "نص من دليل الأصناف", "شاي أحمر 400 جم", "لا تعدّله"),
+            ("التصنيف", "معبّأ آلياً — للعرض", "اسم تصنيف الصنف", "مواد غذائية", "لا تعدّله"),
+            ("الوحدة", "معبّأ آلياً — للعرض", "اسم وحدة الصنف (القائمة أدناه تضم اسم الوحدة ورمزها)", "كرتونة", "لا تعدّله"),
+            ("باركود الوحدة", "معبّأ آلياً — للعرض", "باركود الوحدة أو فراغ", "6901234567890", "لا تعدّله"),
+            ("معامل التحويل", "معبّأ آلياً — للعرض", "رقم > 0 من بيانات وحدة الصنف", "12", "لا تعدّله"),
+            ("الصنف ينتهي؟", "معبّأ آلياً — للعرض", "«نعم» أو «لا» من بيانات الصنف المسجلة", "نعم", "لا تعدّله — القاعدة تؤخذ من الصنف المسجل"),
+            ("الرصيد الحالي (أساسي)", "للعرض فقط", "رقم ≥ 0 — رصيد الصنف في المخزن المختار", "0", "إذا كان > 0 يُرفض الصف (لا رصيد افتتاحي فوق رصيد قائم)"),
+            ("الكمية الافتتاحية", "إلزامية للصف (فارغ/صفر ⇒ يُتجاهل الصف)", "رقم > 0 (يمكن أكثر من وحدة لنفس الصنف في صفوف مختلفة وتُجمع بالأساسية)", "5", "سالب · نص غير رقمي"),
+            ("تكلفة الوحدة", "اختياري", "رقم ≥ 0 — فارغ = تُستخدم تكلفة الوحدة المسجلة", "1200.50", "سالب · نص غير رقمي"),
+            ("تاريخ الانتهاء", "إلزامي فقط عندما «الصنف ينتهي؟ = نعم» والكمية > 0", "تاريخ بصيغة يوم/شهر/سنة مثل 31/12/2027 أو 2027-12-31", "31/12/2027", "نص غير تاريخي · مفقود لصنف ينتهي")
+        };
+
+        var allowedSheet = ExcelTemplateStyleHelper.AddAllowedValuesSheet(wb, "القيم المتاحة",
+            "دليل إدخال الأرصدة الافتتاحية — القيم المتاحة لكل عمود",
+            allowedValuesRows, categoryNames, unitNames, out _, out _);
+
+        // تحقق الإدخال لأعمدة الإدخال الثلاثة فقط (الكمية الافتتاحية · تكلفة الوحدة · تاريخ الانتهاء):
+        // الصفوف تبدأ من TemplateFirstDataRow وحتى آخر صف بيانات، والخلايا الفارغة مسموحة.
+        ExcelTemplateStyleHelper.ApplyDecimalAtLeastZeroValidation(ws, TemplateFirstDataRow, lastRow, ColOpeningQty,
+            "أدخل كمية صحيحة (0 أو أكثر) — الصفر أو الفراغ يعني تجاهل الصف.",
+            "الكمية الافتتاحية",
+            "اتركها فارغة أو 0 لتجاهل الصف، أو أدخل كمية أكبر من 0.");
+        ExcelTemplateStyleHelper.ApplyDecimalAtLeastZeroValidation(ws, TemplateFirstDataRow, lastRow, ColUnitCost,
+            "أدخل تكلفة صحيحة (0 أو أكثر) أو اتركها فارغة لاستخدام التكلفة المسجلة.",
+            "تكلفة الوحدة",
+            "اتركها فارغة لاستخدام التكلفة المسجلة، أو أدخل رقماً ≥ 0.");
+        ExcelTemplateStyleHelper.ApplyDateValidation(ws, TemplateFirstDataRow, lastRow, ColExpiryDate,
+            "أدخل تاريخاً صحيحاً بصيغة يوم/شهر/سنة مثل 31/12/2027 — إلزامي فقط لصنف «ينتهي؟=نعم» وكمية > 0.",
+            "تاريخ الانتهاء",
+            "تاريخ بصيغة يوم/شهر/سنة (مثل 31/12/2027) — اتركه فارغاً لصنف لا ينتهي.");
+
         var instructions = new List<string>
         {
             "1) اختر المخزن في الشاشة أولاً — كل الكميات تُرحَّل إلى هذا المخزن كمستند تسوية «بضاعة أول المدة» واحد.",
             "2) لا تعدّل صف العنوان (الصف 1) ولا رؤوس الأعمدة (الصف 2) ولا العمودين المخفيين «كود الصنف» و«كود الوحدة».",
             "3) أدخل «الكمية الافتتاحية» و«تكلفة الوحدة» و«تاريخ الانتهاء» (عند اللزوم) ثم احفظ الملف واستورده بزر «استيراد من Excel».",
             "4) يمكن إدخال أكثر من وحدة لنفس الصنف (صفوف مختلفة بوحدات مختلفة) — تُجمع الكميات بالوحدة الأساسية.",
-            "5) «تاريخ الانتهاء» إلزامي فقط عندما «الصنف ينتهي؟ = نعم» والكمية الافتتاحية أكبر من صفر.",
+            "5) «تاريخ الانتهاء» إلزامي فقط عندما «الصنف ينتهي؟ = نعم» والكمية الافتتاحية أكبر من صفر — اكتبه بصيغة يوم/شهر/سنة (مثل 31/12/2027).",
             "6) «تكلفة الوحدة» فارغة ⇒ تُستخدم تكلفة الوحدة المسجّلة للوحدة.",
             "7) لا يمكن إضافة رصيد افتتاحي لصنف له رصيد حالي في المخزن المختار — استبعد الأصناف التي لها رصيد من التصفية قبل التنزيل.",
             "8) الصفوف التي «الكمية الافتتاحية» فيها فارغة أو صفر تُتجاهل (ليست خطأ ولا تُرحَّل).",
             "9) تكرار نفس (كود الصنف + كود الوحدة) في الملف ⇒ تُرفض كل الصفوف المكررة.",
             "10) أي صف مرفوض يمنع ترحيل المستند بالكامل — صحّح الملف أو احذف الصفوف المرفوضة ثم أعد الاستيراد.",
             "11) الصفوف الفارغة تماماً تُتجاهل.",
-            "12) الكمية بالأساسية = الكمية الافتتاحية × معامل التحويل (من بيانات النظام الحالية)، وتكلفة الوحدة تُطبَّق على الوحدة المدخلة."
+            "12) الكمية بالأساسية = الكمية الافتتاحية × معامل التحويل (من بيانات النظام الحالية)، وتكلفة الوحدة تُطبَّق على الوحدة المدخلة.",
+            "13) راجع ورقة «القيم المتاحة»: جدول لكل عمود (القيم المتاحة + مثال صحيح + أخطاء تُرفض) وقائمتا التصنيفات والوحدات المسجلة حالياً في النظام.",
+            "14) الحقول المعبّأة مسبقاً محمية للقراءة فقط — عدّل فقط «الكمية الافتتاحية» و«تكلفة الوحدة» و«تاريخ الانتهاء» في صفوف البيانات؛ لا يمكن تعديل اسم الصنف ولا التصنيف ولا الوحدة ولا الرؤوس."
         };
 
-        ExcelTemplateStyleHelper.AddInstructionsSheet(wb, "تعليمات", "تعليمات استيراد الأرصدة الافتتاحية من Excel", instructions);
+        var instructionsSheet = ExcelTemplateStyleHelper.AddInstructionsSheet(wb, "تعليمات", "تعليمات استيراد الأرصدة الافتتاحية من Excel", instructions);
+
+        // الحماية بعد كل الكتابة/التنسيق/التحقق: أعمدة الإدخال الثلاثة وحدها قابلة للتحرير، وباقي الأوراق للقراءة فقط.
+        ExcelTemplateStyleHelper.ProtectSheetWithEditableRange(ws, TemplateFirstDataRow, lastRow, ColOpeningQty, ColExpiryDate);
+        ExcelTemplateStyleHelper.ProtectSheetWithEditableRange(allowedSheet, 0, -1, 0, -1);
+        ExcelTemplateStyleHelper.ProtectSheetWithEditableRange(instructionsSheet, 0, -1, 0, -1);
 
         wb.SaveAs(filePath);
+    }
+
+    /// <summary>
+    /// أسماء التصنيفات والوحدات النشطة لورقة «القيم المتاحة» — عند فشل أي نداء يُسجَّل تحذير
+    /// ويُتابع تنزيل القالب بقائمة فارغة (لا يُفشل التنزيل).
+    /// </summary>
+    private async Task<(IReadOnlyList<string> Categories, IReadOnlyList<string> Units)> _LoadAllowedLookupNamesAsync()
+    {
+        var categories = new List<string>();
+        var units = new List<string>();
+
+        try
+        {
+            var categoryRes = await CategoryService.GetAllAsync();
+            if (categoryRes.IsSuccess && categoryRes.Value is not null)
+                categories = ExcelTemplateStyleHelper.DistinctLookupNames(categoryRes.Value.Select(c => c.Name));
+            else
+                Log.Warning("تعذر تحميل أسماء التصنيفات لورقة «القيم المتاحة» في قالب الأرصدة الافتتاحية: {Error}", categoryRes.Error);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "تعذر تحميل أسماء التصنيفات لورقة «القيم المتاحة» في قالب الأرصدة الافتتاحية");
+        }
+
+        try
+        {
+            var unitRes = await UnitService.GetAllAsync();
+            if (unitRes.IsSuccess && unitRes.Value is not null)
+            {
+                // Minor #4 — القائمة المرجعية تضم اسم الوحدة ورمزها غير الفارغين (قاعدة «وحدة مسجلة بالاسم أو الرمز»).
+                units = ExcelTemplateStyleHelper.DistinctLookupNames(
+                    unitRes.Value.SelectMany(u => new[] { u.Name, u.Symbol }));
+            }
+            else
+                Log.Warning("تعذر تحميل أسماء الوحدات لورقة «القيم المتاحة» في قالب الأرصدة الافتتاحية: {Error}", unitRes.Error);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "تعذر تحميل أسماء الوحدات لورقة «القيم المتاحة» في قالب الأرصدة الافتتاحية");
+        }
+
+        return (categories, units);
     }
 
     // ── استيراد ملف الأرصدة (معاينة) ───────────────────────────────────────────

@@ -62,6 +62,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryUnitCost = new TextBox();
             lblExpiryCaption = new Label();
             dtpExpiry = new DateTimePicker();
+            lblExpiryChoiceCaption = new Label();
+            cmbExpiryChoice = new ComboBox();
             btnAddLine = new Button();
             ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
             cmsLines.SuspendLayout();
@@ -504,6 +506,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlLineEntry.Controls.Add(txtEntryUnitCost);
             pnlLineEntry.Controls.Add(lblExpiryCaption);
             pnlLineEntry.Controls.Add(dtpExpiry);
+            pnlLineEntry.Controls.Add(lblExpiryChoiceCaption);
+            pnlLineEntry.Controls.Add(cmbExpiryChoice);
             pnlLineEntry.Controls.Add(btnAddLine);
             pnlLineEntry.Dock = DockStyle.Top;
             pnlLineEntry.Location = new Point(8, 33);
@@ -621,7 +625,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblExpiryCaption.Location = new Point(180, 62);
             lblExpiryCaption.Name = "lblExpiryCaption";
             lblExpiryCaption.Size = new Size(120, 26);
-            lblExpiryCaption.TabIndex = 11;
+            lblExpiryCaption.TabIndex = 12;
             lblExpiryCaption.Text = "الانتهاء:";
             lblExpiryCaption.TextAlign = ContentAlignment.MiddleRight;
             // 
@@ -629,14 +633,40 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             dtpExpiry.BackColor = Color.White;
             dtpExpiry.CalendarMonthBackground = Color.White;
-            dtpExpiry.Checked = false;
             dtpExpiry.Font = new Font("Tahoma", 10F);
             dtpExpiry.Format = DateTimePickerFormat.Short;
             dtpExpiry.Location = new Point(20, 56);
             dtpExpiry.Name = "dtpExpiry";
-            dtpExpiry.ShowCheckBox = true;
+            dtpExpiry.ShowCheckBox = false;
             dtpExpiry.Size = new Size(150, 32);
-            dtpExpiry.TabIndex = 10;
+            dtpExpiry.TabIndex = 11;
+            // 
+            // lblExpiryChoiceCaption
+            // 
+            lblExpiryChoiceCaption.Font = new Font("Tahoma", 10F);
+            lblExpiryChoiceCaption.ForeColor = Color.FromArgb(33, 37, 41);
+            lblExpiryChoiceCaption.Location = new Point(180, 20);
+            lblExpiryChoiceCaption.Name = "lblExpiryChoiceCaption";
+            lblExpiryChoiceCaption.Size = new Size(120, 26);
+            lblExpiryChoiceCaption.TabIndex = 13;
+            lblExpiryChoiceCaption.Text = "هل ينتهي؟";
+            lblExpiryChoiceCaption.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // cmbExpiryChoice
+            // 
+            cmbExpiryChoice.BackColor = Color.White;
+            cmbExpiryChoice.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbExpiryChoice.FlatStyle = FlatStyle.Flat;
+            cmbExpiryChoice.Font = new Font("Tahoma", 10F);
+            cmbExpiryChoice.ForeColor = Color.FromArgb(33, 37, 41);
+            cmbExpiryChoice.FormattingEnabled = true;
+            cmbExpiryChoice.Items.AddRange(new object[] { "نعم", "لا" });
+            cmbExpiryChoice.Location = new Point(20, 14);
+            cmbExpiryChoice.Name = "cmbExpiryChoice";
+            cmbExpiryChoice.RightToLeft = RightToLeft.Yes;
+            cmbExpiryChoice.Size = new Size(150, 32);
+            cmbExpiryChoice.TabIndex = 10;
+            toolTip1.SetToolTip(cmbExpiryChoice, "اختر «نعم» لتفعيل تاريخ انتهاء الدفعة واختيار التاريخ، أو «لا» إذا لم يكن للسطر تاريخ انتهاء");
             // 
             // btnAddLine
             // 
@@ -732,6 +762,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private TextBox txtEntryUnitCost;
         private Label lblExpiryCaption;
         private DateTimePicker dtpExpiry;
+        private Label lblExpiryChoiceCaption;
+        private ComboBox cmbExpiryChoice;
         private Button btnAddLine;
         #endregion
     }

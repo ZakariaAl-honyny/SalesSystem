@@ -71,6 +71,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbInvoiceInfo = new GroupBox();
             rbtnPaymentTypeCredit = new RadioButton();
             rbtnPaymentTypeCash = new RadioButton();
+            rbtnPaymentTypeMixed = new RadioButton();
             lblCustomer = new Label();
             cmbCustomer = new ComboBox();
             lblWarehouse = new Label();
@@ -569,10 +570,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dtpLineExpiry.Format = DateTimePickerFormat.Custom;
             dtpLineExpiry.Location = new Point(211, 33);
             dtpLineExpiry.Name = "dtpLineExpiry";
-            dtpLineExpiry.ShowCheckBox = true;
+            dtpLineExpiry.ShowCheckBox = false;
             dtpLineExpiry.Size = new Size(197, 32);
             dtpLineExpiry.TabIndex = 13;
-            tooltip.SetToolTip(dtpLineExpiry, "تاريخ انتهاء صلاحية هذا الصنف — غير محدد = بدون تاريخ انتهاء");
+            tooltip.SetToolTip(dtpLineExpiry, "تاريخ انتهاء صلاحية السطر — يُفعَّل تلقائياً للصنف المسجّل «ينتهي؟ = نعم»");
             // 
             // cmbCashBox
             // 
@@ -580,7 +581,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbCashBox.FlatStyle = FlatStyle.Flat;
             cmbCashBox.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cmbCashBox.Location = new Point(215, 31);
+            cmbCashBox.Location = new Point(135, 31);
             cmbCashBox.Name = "cmbCashBox";
             cmbCashBox.Size = new Size(230, 32);
             cmbCashBox.TabIndex = 18;
@@ -652,7 +653,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblCashBox.AutoSize = true;
             lblCashBox.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblCashBox.ForeColor = Color.FromArgb(33, 37, 41);
-            lblCashBox.Location = new Point(455, 33);
+            lblCashBox.Location = new Point(375, 33);
             lblCashBox.Name = "lblCashBox";
             lblCashBox.Size = new Size(101, 24);
             lblCashBox.TabIndex = 17;
@@ -676,6 +677,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbInvoiceInfo.BackColor = Color.FromArgb(170, 220, 170);
             gbInvoiceInfo.Controls.Add(rbtnPaymentTypeCredit);
             gbInvoiceInfo.Controls.Add(rbtnPaymentTypeCash);
+            gbInvoiceInfo.Controls.Add(rbtnPaymentTypeMixed);
             gbInvoiceInfo.Controls.Add(lblCustomer);
             gbInvoiceInfo.Controls.Add(cmbCustomer);
             gbInvoiceInfo.Controls.Add(lblWarehouse);
@@ -727,6 +729,20 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             rbtnPaymentTypeCash.TabStop = true;
             rbtnPaymentTypeCash.Text = "نقد";
             rbtnPaymentTypeCash.UseVisualStyleBackColor = false;
+            // 
+            // rbtnPaymentTypeMixed
+            // 
+            rbtnPaymentTypeMixed.AutoSize = true;
+            rbtnPaymentTypeMixed.BackColor = Color.FromArgb(170, 220, 170);
+            rbtnPaymentTypeMixed.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            rbtnPaymentTypeMixed.ForeColor = Color.FromArgb(33, 37, 41);
+            rbtnPaymentTypeMixed.Location = new Point(493, 33);
+            rbtnPaymentTypeMixed.Name = "rbtnPaymentTypeMixed";
+            rbtnPaymentTypeMixed.Size = new Size(76, 28);
+            rbtnPaymentTypeMixed.TabIndex = 17;
+            rbtnPaymentTypeMixed.TabStop = true;
+            rbtnPaymentTypeMixed.Text = "مختلط";
+            rbtnPaymentTypeMixed.UseVisualStyleBackColor = false;
             // 
             // lblCustomer
             // 
@@ -1547,6 +1563,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private Label lblPaid;
         private RadioButton rbtnPaymentTypeCash;
         private RadioButton rbtnPaymentTypeCredit;
+        private RadioButton rbtnPaymentTypeMixed;
     }
 }
 

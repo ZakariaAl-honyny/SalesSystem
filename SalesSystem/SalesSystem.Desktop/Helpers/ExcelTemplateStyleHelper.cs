@@ -270,6 +270,367 @@ public static class ExcelTemplateStyleHelper
         return sheet;
     }
 
+    /// <summary>
+    /// يضيف ورقة «القيم المتاحة»: جدول مرجعي لكل عمود (العمود · إلزامي؟ · القيم المتاحة/الصيغة المقبولة ·
+    /// مثال صحيح · أخطاء تُرفض) ثم قائمتي التصنيفات والوحدات المسجّلتين حالياً في النظام وملاحظة الختام.
+    /// كل الألوان من ثوابت هذا الملف (<c>RULE-N54</c> / <c>RULE-N169</c>).
+    /// </summary>
+    /// <param name="workbook">المصنّف.</param>
+    /// <param name="sheetName">اسم الورقة.</param>
+    /// <param name="title">عنوان الورقة (الصف 1).</param>
+    /// <param name="rows">صفوف الدليل: العمود · إلزامي؟ · القيم المتاحة/الصيغة المقبولة · مثال صحيح · أخطاء تُرفض.</param>
+    /// <param name="registeredCategories">أسماء التصنيفات المسجلة حالياً (قد تكون فارغة/غير ممرّرة).</param>
+    /// <param name="registeredUnits">أسماء الوحدات المسجلة حالياً (قد تكون فارغة/غير ممرّرة).</param>
+    /// <param name="categoryRows">نطاق صفوف أسماء التصنيفات في العمود A (يساوي <c>FirstRow &gt; LastRow</c> أو <c>FirstRow = 0</c> عند غيابها).</param>
+    /// <param name="unitRows">نطاق صفوف أسماء الوحدات في العمود A (يساوي <c>FirstRow &gt; LastRow</c> أو <c>FirstRow = 0</c> عند غيابها).</param>
+    /// <returns>ورقة «القيم المتاحة» المُنشأة.</returns>
+    public static IXLWorksheet AddAllowedValuesSheet(
+        IXLWorkbook workbook,
+        string sheetName,
+        string title,
+        IReadOnlyList<(string Column, string Required, string AllowedValues, string Example, string Rejects)> rows,
+        IReadOnlyList<string>? registeredCategories,
+        IReadOnlyList<string>? registeredUnits,
+        out (int FirstRow, int LastRow) categoryRows,
+        out (int FirstRow, int LastRow) unitRows)
+    {
+        ArgumentNullException.ThrowIfNull(workbook);
+        ArgumentNullException.ThrowIfNull(rows);
+
+        const int columnCount = 5;
+
+        var sheet = workbook.Worksheets.Add(sheetName);
+        ApplySheetDefaults(sheet);
+
+        // الصف 1 — العنوان الأخضر المدموج عبر الأعمدة الخمسة.
+        WriteTitleRow(sheet, 1, columnCount, title ?? string.Empty, 36);
+
+        // الصف 2 — رؤوس الجدول (تُجمّد مع العنوان عند التمرير).
+        WriteHeaderRow(sheet, 2,
+            new[] { "العمود", "إلزامي؟", "القيم المتاحة / الصيغة المقبولة", "مثال صحيح", "أخطاء تُرفض" });
+
+        // عروض الأعمدة بعد صف الرؤوس (الرأس يضبط عرضاً مبدئياً من طول العنوان).
+        double[] columnWidths = { 22, 14, 48, 24, 42 };
+        for (int i = 0; i < columnWidths.Length; i++)
+            sheet.Column(i + 1).Width = columnWidths[i];
+
+        // صفوف الدليل (من الصف 3).
+        int rowNumber = 3;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var item = rows[i];
+            var range = sheet.Range(rowNumber, 1, rowNumber, columnCount);
+
+            sheet.Cell(rowNumber, 1).Value = item.Column ?? string.Empty;
+            sheet.Cell(rowNumber, 2).Value = item.Required ?? string.Empty;
+            sheet.Cell(rowNumber, 3).Value = item.AllowedValues ?? string.Empty;
+            sheet.Cell(rowNumber, 4).Value = item.Example ?? string.Empty;
+            sheet.Cell(rowNumber, 5).Value = item.Rejects ?? string.Empty;
+
+            range.Style.Fill.BackgroundColor = i % 2 != 0 ? AlternateBackColor : CellBackColor;
+            range.Style.Alignment.WrapText = true;
+            range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            range.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.OutsideBorderColor = BorderColor;
+            range.Style.Border.InsideBorderColor = BorderColor;
+
+            rowNumber++;
+        }
+
+        if (rows.Count == 0)
+        {
+            var emptyCell = sheet.Cell(rowNumber, 1);
+            emptyCell.Value = "لا توجد بنود إدخال لهذا القالب.";
+            emptyCell.Style.Font.Italic = true;
+            emptyCell.Style.Alignment.WrapText = true;
+            rowNumber++;
+        }
+
+        // صف فارغ ثم قسم التصنيفات المسجلة (يُعاد نطاق صفوف الأسماء لربط القوائم المنسدلة به).
+        rowNumber++;
+        var categorySection = WriteAllowedListSection(sheet, rowNumber, columnCount,
+            "التصنيفات المسجلة حالياً في النظام", registeredCategories, "لا توجد تصنيفات مسجلة حالياً");
+        rowNumber = categorySection.NextRow;
+        categoryRows = (categorySection.FirstNameRow, categorySection.LastNameRow);
+
+        // صف فارغ ثم قسم الوحدات المسجلة.
+        rowNumber++;
+        var unitSection = WriteAllowedListSection(sheet, rowNumber, columnCount,
+            "الوحدات المسجلة حالياً في النظام", registeredUnits, "لا توجد وحدات مسجلة حالياً");
+        rowNumber = unitSection.NextRow;
+        unitRows = (unitSection.FirstNameRow, unitSection.LastNameRow);
+
+        // الملاحظة الختامية.
+        rowNumber++;
+        var noteRange = sheet.Range(rowNumber, 1, rowNumber, columnCount);
+        noteRange.Merge();
+        sheet.Cell(rowNumber, 1).Value =
+            "هذه القوائم كما هي في النظام لحظة تنزيل القالب — أعد تنزيل القالب بعد أي إضافة.";
+        noteRange.Style.Font.Italic = true;
+        noteRange.Style.Alignment.WrapText = true;
+        noteRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        noteRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        noteRange.Style.Border.OutsideBorderColor = BorderColor;
+        sheet.Row(rowNumber).Height = 26;
+
+        return sheet;
+    }
+
+    /// <summary>
+    /// أسماء غير فارغة ومقتطعة (Trim) وبلا تكرار (بلا حساسية لحالة الأحرف) مع الحفاظ على الترتيب —
+    /// البيت الواحد لقوائم ورقة «القيم المتاحة» (<c>RULE-N169</c>…<c>RULE-N172</c>).
+    /// </summary>
+    /// <param name="names">الأسماء الخام (قد تحتوي null/فراغ/مكرراً).</param>
+    /// <returns>قائمة الأسماء النظيفة بالترتيب الأول للظهور.</returns>
+    public static List<string> DistinctLookupNames(IEnumerable<string?>? names)
+    {
+        var result = new List<string>();
+        if (names is null) return result;
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string? raw in names)
+        {
+            string name = (raw ?? string.Empty).Trim();
+            if (name.Length == 0) continue;
+            if (seen.Add(name)) result.Add(name);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// يضبط قائمة منسدلة «نعم/لا» (Excel Data Validation) على نطاق العمود المحدد
+    /// مع رسالة خطأ عربية تمنع أي قيمة أخرى. <c>lastRow &lt; firstRow</c> أو <c>columnNumber &lt; 1</c> ⇒ تجاهل بهدوء.
+    /// </summary>
+    /// <param name="sheet">الورقة الهدف.</param>
+    /// <param name="firstRow">أول صف في النطاق (1-based).</param>
+    /// <param name="lastRow">آخر صف في النطاق (شامل).</param>
+    /// <param name="columnNumber">رقم العمود (1-based).</param>
+    public static void ApplyYesNoListValidation(IXLWorksheet sheet, int firstRow, int lastRow, int columnNumber)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        if (columnNumber < 1 || lastRow < firstRow) return;
+
+        var dv = sheet.Range(firstRow, columnNumber, lastRow, columnNumber).CreateDataValidation();
+        dv.List("\"نعم,لا\"");
+        dv.InCellDropdown = true;
+        dv.ShowErrorMessage = true;
+        dv.ErrorStyle = XLErrorStyle.Stop;
+        dv.ErrorTitle = "قيمة غير صالحة";
+        dv.ErrorMessage = "اختر «نعم» أو «لا» فقط من القائمة المنسدلة.";
+        dv.ShowInputMessage = true;
+        dv.InputTitle = "الصنف ينتهي؟";
+        dv.InputMessage = "اختر نعم أو لا من القائمة.";
+    }
+
+    /// <summary>قسم قائمة أسماء (عنوان عريض ثم اسم في كل صف) داخل ورقة «القيم المتاحة». يُرجع الصف التالي ونطاق صفوف الأسماء.</summary>
+    private static (int NextRow, int FirstNameRow, int LastNameRow) WriteAllowedListSection(
+        IXLWorksheet sheet,
+        int startRow,
+        int columnCount,
+        string heading,
+        IReadOnlyList<string>? names,
+        string emptyText)
+    {
+        int rowNumber = startRow;
+
+        sheet.Cell(rowNumber, 1).Value = heading;
+        var headingRange = sheet.Range(rowNumber, 1, rowNumber, columnCount);
+        if (columnCount > 1) headingRange.Merge();
+        headingRange.Style.Font.Bold = true;
+        headingRange.Style.Fill.BackgroundColor = ExampleBackColor;
+        headingRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        headingRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+        headingRange.Style.Border.OutsideBorderColor = BorderColor;
+        sheet.Row(rowNumber).Height = 26;
+        rowNumber++;
+
+        int firstNameRow = 0;
+        int lastNameRow = -1;
+        if (names is not null)
+        {
+            for (int i = 0; i < names.Count; i++)
+            {
+                string name = (names[i] ?? string.Empty).Trim();
+                if (name.Length == 0) continue;
+
+                var cell = sheet.Cell(rowNumber, 1);
+                cell.Value = name;
+                cell.Style.Alignment.WrapText = true;
+                cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                cell.Style.Border.OutsideBorderColor = BorderColor;
+                if (i % 2 != 0) cell.Style.Fill.BackgroundColor = AlternateBackColor;
+
+                if (firstNameRow == 0) firstNameRow = rowNumber;
+                lastNameRow = rowNumber;
+                rowNumber++;
+            }
+        }
+
+        if (lastNameRow < firstNameRow)
+        {
+            var emptyCell = sheet.Cell(rowNumber, 1);
+            emptyCell.Value = emptyText;
+            emptyCell.Style.Font.Italic = true;
+            emptyCell.Style.Alignment.WrapText = true;
+            rowNumber++;
+        }
+
+        return (rowNumber, firstNameRow, lastNameRow);
+    }
+
+    // ── التحقق من إدخال قوالب Excel (Data Validation) — بيت واحد للقالبين ─────
+
+    /// <summary>إن كان النطاق غير صالح (صف/عمود أقل من 1 أو آخر صف قبل أوله) فلا تحقق.</summary>
+    private static bool IsValidValidationRange(int firstRow, int lastRow, int columnNumber)
+        => columnNumber >= 1 && firstRow >= 1 && lastRow >= firstRow;
+
+    /// <summary>إعداد مشترك لأي تحقق إدخال: الخلايا الفارغة مسموحة + إيقاف + رسالة خطأ عربية + رسالة إدخال اختيارية.</summary>
+    private static IXLDataValidation CreateInputValidation(
+        IXLWorksheet sheet,
+        int firstRow,
+        int lastRow,
+        int columnNumber,
+        string errorMessage,
+        string inputTitle,
+        string inputMessage)
+    {
+        var dv = sheet.Range(firstRow, columnNumber, lastRow, columnNumber).CreateDataValidation();
+        dv.IgnoreBlanks = true;
+        dv.ShowErrorMessage = true;
+        dv.ErrorStyle = XLErrorStyle.Stop;
+        dv.ErrorTitle = "قيمة غير صالحة";
+        dv.ErrorMessage = errorMessage;
+
+        if (!string.IsNullOrWhiteSpace(inputMessage))
+        {
+            dv.ShowInputMessage = true;
+            dv.InputTitle = inputTitle;
+            dv.InputMessage = inputMessage;
+        }
+
+        return dv;
+    }
+
+    /// <summary>تحقق رقم عشري ≥ 0 (الخلايا الفارغة مسموحة). نطاق غير صالح ⇒ تجاهل بهدوء.</summary>
+    public static void ApplyDecimalAtLeastZeroValidation(
+        IXLWorksheet sheet,
+        int firstRow,
+        int lastRow,
+        int columnNumber,
+        string errorMessage,
+        string inputTitle,
+        string inputMessage)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        if (!IsValidValidationRange(firstRow, lastRow, columnNumber)) return;
+
+        var dv = CreateInputValidation(sheet, firstRow, lastRow, columnNumber, errorMessage, inputTitle, inputMessage);
+        dv.AllowedValues = XLAllowedValues.Decimal;
+        dv.Operator = XLOperator.Between;
+        dv.MinValue = "0";
+        dv.MaxValue = "999999999999999";
+    }
+
+    /// <summary>تحقق عدد صحيح بين حدّين (الخلايا الفارغة مسموحة). نطاق غير صالح ⇒ تجاهل بهدوء.</summary>
+    public static void ApplyWholeNumberRangeValidation(
+        IXLWorksheet sheet,
+        int firstRow,
+        int lastRow,
+        int columnNumber,
+        int minValue,
+        int maxValue,
+        string errorMessage,
+        string inputTitle,
+        string inputMessage)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        if (!IsValidValidationRange(firstRow, lastRow, columnNumber)) return;
+
+        var dv = CreateInputValidation(sheet, firstRow, lastRow, columnNumber, errorMessage, inputTitle, inputMessage);
+        dv.AllowedValues = XLAllowedValues.WholeNumber;
+        dv.Operator = XLOperator.Between;
+        dv.MinValue = minValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        dv.MaxValue = maxValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>تحقق من نوع تاريخ صالح (بين 1900 و2999) — الخلايا الفارغة مسموحة. نطاق غير صالح ⇒ تجاهل بهدوء.</summary>
+    public static void ApplyDateValidation(
+        IXLWorksheet sheet,
+        int firstRow,
+        int lastRow,
+        int columnNumber,
+        string errorMessage,
+        string inputTitle,
+        string inputMessage)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        if (!IsValidValidationRange(firstRow, lastRow, columnNumber)) return;
+
+        var dv = CreateInputValidation(sheet, firstRow, lastRow, columnNumber, errorMessage, inputTitle, inputMessage);
+        dv.AllowedValues = XLAllowedValues.Date;
+        dv.Operator = XLOperator.Between;
+        // أرقام Excel التسلسلية للتاريخين 1900-01-01 (=1) و9999-12-31 (=2958465) — أي تاريخ صالح يُقبل.
+        dv.MinValue = "1";
+        dv.MaxValue = "2958465";
+    }
+
+    /// <summary>
+    /// قائمة منسدلة مصدرها عمود أسماء في ورقة «القيم المتاحة» (عمود A من <paramref name="listFirstRow"/> إلى
+    /// <paramref name="listLastRow"/>). القائمة الفارغة/غير الصالحة ⇒ تجاهل بهدوء (لا Validation).
+    /// </summary>
+    public static void ApplyListFromSheetValidation(
+        IXLWorksheet sheet,
+        int firstRow,
+        int lastRow,
+        int columnNumber,
+        string listSheetName,
+        int listFirstRow,
+        int listLastRow,
+        string errorMessage,
+        string inputTitle,
+        string inputMessage)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        if (!IsValidValidationRange(firstRow, lastRow, columnNumber)) return;
+        if (listFirstRow < 1 || listLastRow < listFirstRow || string.IsNullOrWhiteSpace(listSheetName)) return;
+
+        var dv = CreateInputValidation(sheet, firstRow, lastRow, columnNumber, errorMessage, inputTitle, inputMessage);
+        string quotedSheetName = listSheetName.Replace("'", "''");
+        dv.List($"'{quotedSheetName}'!$A${listFirstRow}:$A${listLastRow}");
+        dv.InCellDropdown = true;
+    }
+
+    // ── حماية الورقة (Sheet Protection) — بيت واحد للقالبين ─────────────────────
+
+    /// <summary>
+    /// يحمي الورقة كاملة للقراءة فقط مع فتح نطاق إدخال مستطيل واحد (<c>Locked = false</c>) ثم <c>Protect()</c>.
+    /// عند تمرير نطاق غير صالح تُقفل الورقة كاملة (للقراءة فقط) — تُستدعى **بعد** كل الكتابة والتنسيق والتحقق.
+    /// </summary>
+    public static void ProtectSheetWithEditableRange(
+        IXLWorksheet sheet,
+        int firstEditableRow,
+        int lastEditableRow,
+        int firstEditableColumn,
+        int lastEditableColumn)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+
+        bool hasEditableRange =
+            firstEditableRow >= 1 && firstEditableColumn >= 1 &&
+            lastEditableRow >= firstEditableRow && lastEditableColumn >= firstEditableColumn;
+
+        if (hasEditableRange)
+        {
+            sheet.Range(firstEditableRow, firstEditableColumn, lastEditableRow, lastEditableColumn)
+                 .Style.Protection.Locked = false;
+        }
+
+        sheet.Protect();
+    }
+
     /// <summary>يكتب قيمة خلية بأمان: الرقم يُكتب رقماً حقيقياً والفراغ يبقى فراغاً.</summary>
     private static void SetCellValue(IXLCell cell, object? value)
     {

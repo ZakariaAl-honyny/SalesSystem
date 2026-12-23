@@ -972,15 +972,15 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         && tracksExpiry;
 
     /// <summary>
-    /// حقل «الانتهاء» ظاهر دائماً (لا يُخفى أبداً)؛ يُفعَّل فقط عند وجود/تتبّع تاريخ انتهاء،
-    /// وإلا يُعطَّل مع تصفير التاريخ العالق (المظهر الرمادي الموحّد من WireDisabledVisuals).
+    /// حقل «الانتهاء» ظاهر دائماً (لا يُخفى أبداً)؛ يُفعَّل تلقائياً فقط لصنف مسجَّل «ينتهي؟ = نعم»
+    /// (<c>Product.TrackExpiry</c> — <c>RULE-N217</c>) بلا سؤال المستخدم، وإلا يُعطَّل بلا تاريخ
+    /// (المظهر الرمادي الموحّد من WireDisabledVisuals).
     /// </summary>
     private void ApplyExpiryVisibility()
     {
         lblExpiryCaption.Visible = true;
         dtpExpiry.Visible = true;
         dtpExpiry.Enabled = _entryTracksExpiry;
-        if (!_entryTracksExpiry) dtpExpiry.Checked = false;
     }
 
     /// <summary>يعيد المؤشر إلى الباركود مع تحديد ما فيه — نهاية كل سطر وبدايته.</summary>
@@ -1007,10 +1007,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         txtQuantity.Text = line.Quantity.ToString("0.###");
         FillPriceChoices(null, savedPrice: line.UnitPrice);   // السعر المحفوظ يبقى حتى تُحمَّل وحدات السطر
         txtDiscount.Text = line.DiscountAmount.ToString("0.###");
-        dtpExpiry.Checked = line.ExpiryDate.HasValue;
-        if (line.ExpiryDate.HasValue) dtpExpiry.Value = line.ExpiryDate.Value;
+        dtpExpiry.Value = line.ExpiryDate ?? DateTime.Today;
 
-        // تعديل سطر لصنف «ينتهي؟ = نعم» ⇒ يُظهر حقل الانتهاء بتاريخه المحفوظ (RULE-N217).
+        // تعديل سطر لصنف «ينتهي؟ = نعم» ⇒ يُفعَّل حقل الانتهاء بتاريخه المحفوظ تلقائياً (RULE-N217).
         _entryTracksExpiry = EntryTracksExpiryFor(line.ProductId);
         ApplyExpiryVisibility();
 
@@ -1044,7 +1043,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         txtQuantity.Text = "1";
         FillPriceChoices(null);          // تفريغ قائمة السعر والنص تحت الحارس (Items.Clear · SelectedIndex=-1 · Text="")
         txtDiscount.Text = "0";
-        dtpExpiry.Checked = false;
+        dtpExpiry.Value = DateTime.Today;
         lblLineTotal.Text = clsFormat.Money(0m);
 
         _entryProductId = 0;
@@ -1167,7 +1166,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             Quantity = quantity,
             UnitPrice = price,
             DiscountAmount = discount,
-            ExpiryDate = dtpExpiry.Checked ? dtpExpiry.Value.Date : (DateTime?)null
+            ExpiryDate = _entryTracksExpiry ? dtpExpiry.Value.Date : (DateTime?)null
         };
 
         // ── دمج الكمية: نفس (الصنف + الوحدة) ⇒ لا سطر ثانٍ ──
@@ -1646,8 +1645,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     }
 
     /// <summary>
-    /// <c>RULE-N217</c>: تاريخ الانتهاء إلزامي **فقط** للصنف المسجَّل «ينتهي؟ = نعم» — والحكم
-    /// يُقرأ من الصنف الحالي هنا (لا من تعبئة سابقة) فلا يمرّ صنف إنتهاؤه مطلوب.
+    /// <c>RULE-N217</c>: تاريخ الانتهاء يُفعَّل تلقائياً **فقط** للصنف المسجَّل «ينتهي؟ = نعم» —
+    /// والحكم يُقرأ من الصنف الحالي هنا (لا من تعبئة سابقة) فلا يمرّ صنف إنتهاؤه مطلوب.
     /// </summary>
     private bool EnsureExpiry()
     {
@@ -1660,12 +1659,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _entryTracksExpiry = EntryTracksExpiryFor(currentProductId);
         ApplyExpiryVisibility();
 
-        if (!_entryTracksExpiry) return true;
-        if (dtpExpiry.Checked) return true;
-
-        clsDialogs.Warning("تاريخ انتهاء الصلاحية مطلوب لهذا الصنف — الصنف مسجّل أنه ينتهي.");
-        dtpExpiry.Focus();
-        return false;
+        // تاريخ الانتهاء يُفعَّل تلقائياً للصنف «ينتهي؟ = نعم» وقيمته الافتراضية اليوم — فلا سؤال للمستخدم.
+        return true;
     }
 
     private bool EnsureQuantity()

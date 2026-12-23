@@ -55,6 +55,15 @@ public partial class frmOpeningStock : Form
     /// </summary>
     private bool _productTracksExpiry;
 
+    /// <summary>فهرس «نعم» في كومبو «هل ينتهي؟» (RULE-N217).</summary>
+    private const int ExpiryChoiceYesIndex = 0;
+
+    /// <summary>فهرس «لا» في كومبو «هل ينتهي؟» — الاختيار الافتراضي (RULE-N217).</summary>
+    private const int ExpiryChoiceNoIndex = 1;
+
+    /// <summary>حارس التعبئة البرمجية لكومبو «هل ينتهي؟» (لا يُشغّل المعالج ApplyExpiryPolicy).</summary>
+    private bool _suppressExpiryChoice;
+
     /// <summary>الصنف المحمَّل في لوحة الإدخال للتعديل (0 = إضافة سطر جديد).</summary>
     private int _editingProductId;
 
@@ -434,6 +443,15 @@ public partial class frmOpeningStock : Form
         txtQuantity.KeyDown += txtQuantity_KeyDown;
         cmbUnitCost.KeyDown += cmbUnitCost_KeyDown;
 
+        // Enter في «هل ينتهي؟» و«تاريخ الانتهاء» لا يفعّل زر «حفظ وترحيل» (RULE-N153).
+        cmbExpiryChoice.SelectedIndexChanged += (_, _) =>
+        {
+            if (_suppressExpiryChoice) return;
+            ApplyExpiryPolicy();
+        };
+        cmbExpiryChoice.KeyDown += cmbExpiryChoice_KeyDown;
+        dtpExpiry.KeyDown += dtpExpiry_KeyDown;
+
         // قرار المالك 2026-11-20: الباركود ملك الوحدة — تغيير الوحدة يتبع حقلَ الباركود بباركود الوحدة الجديدة،
         // وتكلفة الوحدة تُعبَّأ من سعر التكلفة للوحدة الجديدة (RULE-N169 — عبر البيت الواحد PriceOptionHelper).
         cmbUnit.SelectedIndexChanged += (_, _) =>
@@ -657,7 +675,8 @@ public partial class frmOpeningStock : Form
         // يُكاش ليستهلكه تحميل السطر للتعديل، ويُحدَّد منه ظهور حقل الانتهاء وإلزامه.
         _productTracksExpiryCache[product.Id] = product.TrackExpiry;
         _productTracksExpiry = product.TrackExpiry;
-        ApplyExpiryPolicy();
+        _SetExpiryChoice(false);   // RULE-N217 — الافتراضي «لا»: لا تاريخ موروث لسطر جديد
+        dtpExpiry.Value = DateTime.Today;   // لا يورث تاريخ صنف/سطر سابق عند تحميل صنف جديد للوحة — RULE-N217
 
         var existing = _FindLineRow(product.Id);
 
@@ -714,7 +733,6 @@ public partial class frmOpeningStock : Form
 
         txtQuantity.Text = "1";
         FillUnitCostChoices(unitToSelect);   // تكلفة الوحدة تُعبَّأ تلقائياً من سعر التكلفة للوحدة المختارة
-        dtpExpiry.Checked = false;   // RULE-N217 — لا تاريخ موروث من سطر سابق
         _RecalculateLineTotal();
 
         txtQuantity.Focus();
@@ -762,17 +780,100 @@ public partial class frmOpeningStock : Form
     }
 
     /// <summary>
-    /// <c>RULE-N217</c> — حقل الانتهاء ظاهر دائماً ولا يُخفى؛ ويُفعَّل ويُلزَم فقط للصنف
-    /// المسجّل «ينتهي؟ = نعم»؛ وغيره يُعطَّل بلا تاريخ عالق فلا يُرسل شيء إلى الباك-إند
-    /// (الدفعة تبقى <c>NULL</c>).
+    /// هل اختار المستخدم «نعم» لسؤال «هل ينتهي؟» لصنف مسجّل أنه ينتهي؟ — حكم واحد يُستهلك في
+    /// تفعيل حقل التاريخ وإسناد خلية السطر وإلزام التاريخ (<c>RULE-N217</c>).
+    /// </summary>
+    private bool IsExpirySelected
+        => _productTracksExpiry && cmbExpiryChoice.SelectedIndex == ExpiryChoiceYesIndex;
+
+    /// <summary>
+    /// ضبط اختيار «هل ينتهي؟» من مكان واحد ثم تطبيق السياسة: «نعم» للصنف الذي ينتهي فقط،
+    /// وغير ذلك «لا» (الافتراضي). تُستخدم عند تحميل صنف أو سطر للتعديل أو تفريغ اللوحة.
+    /// </summary>
+    private void _SetExpiryChoice(bool yes)
+    {
+        _suppressExpiryChoice = true;
+        try
+        {
+            cmbExpiryChoice.SelectedIndex = yes && _productTracksExpiry
+                ? ExpiryChoiceYesIndex
+                : ExpiryChoiceNoIndex;
+        }
+        finally
+        {
+            _suppressExpiryChoice = false;
+        }
+
+        ApplyExpiryPolicy();
+    }
+
+    /// <summary>
+    /// <c>RULE-N217</c> — المركز الوحيد لسياسة حقلي الانتهاء: العنوانان والكومبو والتاريخ ظاهرة دائماً ولا تُخفى؛
+    /// كومبو «هل ينتهي؟» يُفعَّل فقط لصنف مسجّل «ينتهي؟ = نعم» بعد بدء المستند وبلا حفظ جارٍ (وإلا يبقى
+    /// معطّلاً على «لا»)، وتاريخ الانتهاء يُفعَّل فقط عندما يكون «هل ينتهي؟ = نعم».
     /// </summary>
     private void ApplyExpiryPolicy()
     {
         lblExpiryCaption.Visible = true;
+        lblExpiryChoiceCaption.Visible = true;
+        cmbExpiryChoice.Visible = true;
         dtpExpiry.Visible = true;
-        // RULE-N217 + وضع العرض: الحقل يُفعَّل للصنف «ينتهي؟ = نعم» فقط، وبعد بدء المستند وبلا حفظ جارٍ.
-        dtpExpiry.Enabled = _productTracksExpiry && _documentStarted && !_isSaving;
-        if (!_productTracksExpiry) dtpExpiry.Checked = false;
+
+        bool entryEnabled = _documentStarted && !_isSaving;
+        bool canChoose = _productTracksExpiry && entryEnabled;
+
+        // صنف لا ينتهي ⇒ الاختيار «لا» إجبارياً (بلا تاريخ محفوظ).
+        if (!_productTracksExpiry && cmbExpiryChoice.SelectedIndex != ExpiryChoiceNoIndex)
+        {
+            _suppressExpiryChoice = true;
+            try
+            {
+                cmbExpiryChoice.SelectedIndex = ExpiryChoiceNoIndex;
+            }
+            finally
+            {
+                _suppressExpiryChoice = false;
+            }
+        }
+
+        cmbExpiryChoice.Enabled = canChoose;
+        dtpExpiry.Enabled = canChoose && IsExpirySelected;
+    }
+
+    /// <summary>
+    /// Enter في «هل ينتهي؟»: القائمة المنسدلة المفتوحة تملك Enter (تثبيت العنصر)، وإلا:
+    /// «نعم» ⇒ التركيز على تاريخ الانتهاء، «لا» ⇒ إضافة/تحديث السطر إن كان المستند جاهزاً —
+    /// ولا يصل Enter إلى زر «حفظ وترحيل» بالخطأ (<c>RULE-N153</c>).
+    /// </summary>
+    private void cmbExpiryChoice_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode != Keys.Enter) return;
+        if (cmbExpiryChoice.DroppedDown) return;
+
+        e.Handled = true;
+        e.SuppressKeyPress = true;
+
+        if (IsExpirySelected)
+        {
+            dtpExpiry.Focus();
+            return;
+        }
+
+        if (_documentStarted && !_isSaving) _AddOrUpdateLine();
+    }
+
+    /// <summary>
+    /// Enter في تاريخ الانتهاء ⇒ إضافة/تحديث السطر (إن كان المستند بدأ وبلا حفظ جارٍ) —
+    /// ولا يفعّل زر «حفظ وترحيل» بالخطأ (<c>RULE-N153</c>).
+    /// </summary>
+    private void dtpExpiry_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode != Keys.Enter) return;
+
+        e.Handled = true;
+        e.SuppressKeyPress = true;
+
+        if (_documentStarted && !_isSaving) _AddOrUpdateLine();
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -891,11 +992,11 @@ public partial class frmOpeningStock : Form
         if (!_ValidateEntryFields()) return;
 
         // RULE-N217 — الحارس الوحيد لقاعدة الإلزام (نفس قانون الباك-إند عند الترحيل):
-        // الصنف المسجّل «ينتهي؟ = نعم» لا يُضاف سطره بلا تاريخ انتهاء.
-        if (_productTracksExpiry && !dtpExpiry.Checked)
+        // الصنف المسجّل «ينتهي؟ = نعم» لا يُضاف سطره بلا اختيار «نعم» وتحديد تاريخ انتهاء.
+        if (_productTracksExpiry && !IsExpirySelected)
         {
-            clsDialogs.Warning("تاريخ انتهاء الصلاحية مطلوب لهذا الصنف — الصنف مسجّل أنه ينتهي.");
-            dtpExpiry.Focus();
+            clsDialogs.Warning("تاريخ انتهاء الصلاحية مطلوب لهذا الصنف — الصنف مسجّل أنه ينتهي. اختر «نعم» من «هل ينتهي؟» ثم حدّد التاريخ.");
+            cmbExpiryChoice.Focus();
             return;
         }
 
@@ -941,13 +1042,14 @@ public partial class frmOpeningStock : Form
         row["Factor"] = factor;
         row["UnitCost"] = unitCost;
 
-        // RULE-N217 — تاريخ انتهاء دفعة السطر (بلا جزء وقت): مؤشَّر ⇒ التاريخ · غير مؤشَّر ⇒ NULL.
-        // شرط «الصنف ينتهي؟» معه حتى لا يتسرّب تاريخ حقل مخفي إلى سطر صنف لا ينتهي (نفس القاعدة، تفشل مغلقة).
+        // RULE-N217 — تاريخ انتهاء دفعة السطر (بلا جزء وقت): «هل ينتهي؟ = نعم» ⇒ التاريخ · غير ذلك ⇒ NULL.
+        // شرط «الصنف ينتهي؟» معه حتى لا يتسرّب تاريخ إلى سطر صنف لا ينتهي (نفس القاعدة، تفشل مغلقة).
         // عمود الجدول من نوع DateTime فالقيمة الفارغة تُسند DBNull.Value لا null — إسناد null يرمي ArgumentException
         // (نفس نمط frmAddUpdateInventoryAdjustment._AddLineRow).
-        row["ExpiryDate"] = _productTracksExpiry && dtpExpiry.Checked
-            ? dtpExpiry.Value.Date
-            : (object)DBNull.Value;
+        if (IsExpirySelected)
+            row["ExpiryDate"] = dtpExpiry.Value.Date;
+        else
+            row["ExpiryDate"] = DBNull.Value;
 
         _EndLineEdit();
         _UpdateTotals();
@@ -987,9 +1089,9 @@ public partial class frmOpeningStock : Form
         }
         lblLineTotal.Text = clsFormat.Money(0m);
 
-        _productTracksExpiry = false;   // RULE-N217 — لا صنف محمَّل ⇒ حقل الانتهاء معطّل ومُفرَّغ
-        dtpExpiry.Checked = false;
-        ApplyExpiryPolicy();
+        _productTracksExpiry = false;   // RULE-N217 — لا صنف محمَّل ⇒ الكومبو والتاريخ معطّلان على «لا»
+        _SetExpiryChoice(false);
+        dtpExpiry.Value = DateTime.Today;   // لا يورث تاريخ سطر سابق — RULE-N217
 
         liveTip.Hide(pnlEntry);   // تفقيط حيّ — إخفاء التلميح عند بدء سطر جديد
     }
@@ -1068,7 +1170,7 @@ public partial class frmOpeningStock : Form
 
         // RULE-N217 — إعادة تقييم «ينتهي؟» للصنف المحمَّل (من الكاش عادةً) قبل استعادة تاريخ السطر.
         _productTracksExpiry = await _TracksExpiryOfAsync(productId);
-        ApplyExpiryPolicy();
+        _SetExpiryChoice(false);
 
         _editingProductId = productId;
         _baseUnitBarcode = _BaseBarcodeOf(units);
@@ -1100,16 +1202,17 @@ public partial class frmOpeningStock : Form
         // تكلفة السطر المحفوظة تبقى كما هي: تُملأ قائمة الكومبو لوحدة السطر مع تحديد المطابق دون استبدال النص.
         FillUnitCostChoices(cmbUnit.SelectedItem as ProductUnitDto, savedPrice: ExcelCellReadHelper.DecimalOf(row, "UnitCost"));
 
-        // RULE-N217 — استعادة تاريخ انتهاء السطر المحفوظ (DBNull = بلا تاريخ ⇒ المربع غير مؤشَّر).
+        // RULE-N217 — استعادة تاريخ انتهاء السطر المحفوظ (DBNull = بلا تاريخ ⇒ «لا»).
         // الحقل المعطّل (صنف لا ينتهي) يبقى بلا تاريخ عالق حتى لو حمل الصف تاريخاً قديماً.
         if (_productTracksExpiry && row["ExpiryDate"] is DateTime savedExpiry)
         {
             dtpExpiry.Value = savedExpiry;
-            dtpExpiry.Checked = true;
+            _SetExpiryChoice(true);
         }
         else
         {
-            dtpExpiry.Checked = false;
+            _SetExpiryChoice(false);
+            dtpExpiry.Value = DateTime.Today;   // سطر محفوظ بلا تاريخ لا يحمل تاريخاً من تحرير سابق — RULE-N217
         }
 
         _RecalculateLineTotal();

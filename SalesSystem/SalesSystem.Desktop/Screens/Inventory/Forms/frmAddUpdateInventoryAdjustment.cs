@@ -34,8 +34,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 /// <para>
 /// <b>تاريخ انتهاء الدفعة (`RULE-N217` + `TASK-053`/`TASK-055`):</b> يُدخَل للسطر الذي فرقه موجب
 /// (<c>actual − expected &gt; 0</c> — عبر البيت الواحد <see cref="InventoryAdjustmentQuantity.SignedDelta"/>)
-/// عبر <c>lblExpiryCaption</c> + <c>dtpExpiry</c> (مربع اختيار فارغ = بلا تاريخ)، ويظهر في عمود
-/// «الانتهاء» ويُرسل مع <c>AddInventoryAdjustmentLineRequest.ExpiryDate</c>. الحقل يُتاح في مكان واحد فقط
+/// عبر <c>cmbExpiryChoice</c> («هل ينتهي؟»: «نعم»/«لا» — <c>lblExpiryChoiceCaption</c>) ثم
+/// <c>lblExpiryCaption</c> + <c>dtpExpiry</c> (اختيار «لا» = بلا تاريخ)، ويظهر في عمود
+/// «الانتهاء» ويُرسل مع <c>AddInventoryAdjustmentLineRequest.ExpiryDate</c>. الحقلان يُتاحان في مكان واحد فقط
 /// (<c>_ApplyExpiryFieldState</c>) لكل صنف مسجّل «ينتهي؟ = نعم» — بلا اعتماد على نوع التسوية لأن
 /// الإشارة تُعرف بعد إدخال الكميتين. حارس الإلزام عند إضافة السطر يعرض رسالة عربية، والقرار النهائي في الخدمة.
 /// </para>
@@ -44,6 +45,13 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 {
     /// <summary>RULE-N46 + RULE-N54b: لون الحقل النشط يُقرأ حيّاً من لوحة الثيم (خاصية لا حقل ثابت).</summary>
     private static Color FocusColor => ThemePalette.DefaultFor(ThemePalette.SelectionRowColor);
+
+    /// <summary>فهرسا «هل ينتهي؟» في <c>cmbExpiryChoice</c>: «نعم» ثم «لا» (RULE-N217).</summary>
+    private const int ExpiryChoiceYesIndex = 0;
+    private const int ExpiryChoiceNoIndex = 1;
+
+    /// <summary>حارس إعادة الدخول: يمنع حلقة <c>SelectedIndexChanged</c> أثناء ضبط الاختيار برمجياً (RULE-N217).</summary>
+    private bool _suppressExpiryChoice;
 
     private readonly IServiceProvider _serviceProvider;
     private int? _adjustmentId;
@@ -78,6 +86,17 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _serviceProvider = serviceProvider;
         InitializeComponent();
 
+        // RULE-N217 (`TASK-055`) — «هل ينتهي؟» (نعم/لا) هو مدخل تاريخ انتهاء الدفعة الوحيد:
+        // تغيير الاختيار يعيد تطبيق حالة الحقلين من المركز الواحد (_ApplyExpiryFieldState).
+        // وEnter على الكومبو المغلق يُوصَّل قبل KeyboardHelper (RULE-N153) حتى يسبق معالج التنقل العام.
+        cmbExpiryChoice.SelectedIndexChanged += (_, _) =>
+        {
+            if (_suppressExpiryChoice) return;
+            _ApplyExpiryFieldState();
+        };
+        cmbExpiryChoice.KeyDown += cmbExpiryChoice_KeyDown;
+        _SetExpiryChoice(false);
+
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط وأسهم RTL.
         // RULE-N191 — Enter داخل بيانات التسوية (groupHeader) يمشي بترتيب العرض صفاً صفاً ثم يُركِّز زر الوضع
         // بلا تنفيذ؛ وحقوله خارج النطاق لا تتغيّر، والشبكة ليست حقل إدخال أصلاً (RULE-N153 — Enter فيها لا يُرحِّل).
@@ -94,8 +113,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             new RequiredField(cmbAdjustmentType, "يرجى اختيار نوع التسوية", () => _adjustmentId is null && _documentStarted),
             new RequiredField(txtReason, "سبب التعديل مطلوب", () => _adjustmentId is null && _documentStarted));
 
-        // RULE-N217 (`TASK-055`) — إتاحة حقل الانتهاء تتبع «الصنف ينتهي؟» وحده لا نوع التسوية
-        // (القرار نفسه في مكان واحد: `_ApplyExpiryFieldState`، ويُعاد تطبيقه عند اختيار الصنف).
+        // RULE-N217 (`TASK-055`) — إتاحة «هل ينتهي؟» وتاريخ الانتهاء تتبع «الصنف ينتهي؟» وحده لا نوع التسوية
+        // (القرار نفسه في مكان واحد: `_ApplyExpiryFieldState`، ويُعاد تطبيقه عند اختيار الصنف عبر `_SetExpiryChoice`).
 
         // RULE-N43 — مظهر واضح للأزرار المعطّلة (زر «ترحيل» يُعطَّل بعد الترحيل، وأزرار البنود تُعطَّل على مستند غير مسودة).
         KeyboardHelper.WireButtonDisabledVisual(btnSaveDraft, btnPost, btnNew, btnClose, btnPickProduct, btnAddLine);
@@ -430,20 +449,87 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>
-    /// RULE-N217 (`TASK-053`/`TASK-055`) — الموضع **الوحيد** الذي يقرّر إتاحة حقل تاريخ الانتهاء:
+    /// هل اختار المستخدم «نعم» في «هل ينتهي؟» لصنف مسجّل «ينتهي؟ = نعم»؟ — حكم واحد يُستهلك في
+    /// تفعيل حقل التاريخ وإسناد تاريخ السطر (<c>RULE-N217</c>).
+    /// </summary>
+    private bool IsExpirySelected
+        => _pickedProductTracksExpiry && cmbExpiryChoice.SelectedIndex == ExpiryChoiceYesIndex;
+
+    /// <summary>
+    /// ضبط اختيار «هل ينتهي؟» من مكان واحد ثم تطبيق حالة الحقلين: «نعم» للصنف المسجّل «ينتهي؟ = نعم»
+    /// فقط، وغير ذلك «لا» (الافتراضي) — تحت الحارس كي لا تتكرر دورة الحدث.
+    /// </summary>
+    private void _SetExpiryChoice(bool yes)
+    {
+        _suppressExpiryChoice = true;
+        try
+        {
+            cmbExpiryChoice.SelectedIndex = yes && _pickedProductTracksExpiry
+                ? ExpiryChoiceYesIndex
+                : ExpiryChoiceNoIndex;
+        }
+        finally
+        {
+            _suppressExpiryChoice = false;
+        }
+
+        _ApplyExpiryFieldState();
+    }
+
+    /// <summary>
+    /// RULE-N217 (`TASK-053`/`TASK-055`) — الموضع **الوحيد** الذي يقرّر إتاحة «هل ينتهي؟» وتاريخ الانتهاء:
     /// يُتاح لكل صنف مسجّل «ينتهي؟ = نعم» — بلا اعتماد على نوع التسوية، لأن اتجاه الحركة
     /// (<c>actual − expected</c>) لا يُعرف إلا بعد إدخال الكميتين، والحكم على السطر في موضع الإضافة.
+    /// العنوانان وحقل التاريخ تبقى ظاهرة دائماً (لا تُخفى)، وحقل التاريخ يُفعَّل فقط عند اختيار «نعم»؛
+    /// وعند تعذّر الإدخال يُجبر الاختيار على «لا» تحت الحارس.
     /// </summary>
     private void _ApplyExpiryFieldState()
     {
         // RULE-N149 — لا يُفتح حقل الانتهاء والرأس/المستند مقفل (قبل بدء المستند أو بعد الترحيل/الإلغاء).
         bool canEnterExpiry = _CanEditLines() && _pickedProductTracksExpiry;
 
-        lblExpiryCaption.Enabled = canEnterExpiry;
-        dtpExpiry.Enabled = canEnterExpiry;
+        if (!canEnterExpiry && cmbExpiryChoice.SelectedIndex != ExpiryChoiceNoIndex)
+        {
+            _suppressExpiryChoice = true;
+            try
+            {
+                cmbExpiryChoice.SelectedIndex = ExpiryChoiceNoIndex;
+            }
+            finally
+            {
+                _suppressExpiryChoice = false;
+            }
+        }
 
-        if (!canEnterExpiry)
-            dtpExpiry.Checked = false;
+        lblExpiryCaption.Enabled = canEnterExpiry;
+        lblExpiryChoiceCaption.Enabled = canEnterExpiry;
+        cmbExpiryChoice.Enabled = canEnterExpiry;
+        dtpExpiry.Enabled = canEnterExpiry && cmbExpiryChoice.SelectedIndex == ExpiryChoiceYesIndex;
+    }
+
+    /// <summary>
+    /// RULE-N153 + RULE-N217 — Enter في «هل ينتهي؟»: القائمة المنسدلة المفتوحة تملك Enter (تثبيت العنصر
+    /// وإغلاق القائمة)، وإن كانت مغلقة فلا يصل الأمر إلى زر الحفظ/الترحيل:
+    /// «نعم» ⇒ التركيز على تاريخ الانتهاء، و«لا» ⇒ نفس الخطوة التالية التي ينفّذها Enter على حقل التاريخ
+    /// في هذه الشاشة (تنقّل الحقول — بلا استدعاء لـ«إضافة صنف» ولا لزر الحفظ/الترحيل).
+    /// </summary>
+    private void cmbExpiryChoice_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode != Keys.Enter) return;
+        if (cmbExpiryChoice.DroppedDown) return;
+
+        e.Handled = true;
+        e.SuppressKeyPress = true;
+
+        if (IsExpirySelected)
+        {
+            dtpExpiry.Focus();
+            return;
+        }
+
+        // خارج نطاق KeyboardHelper (groupHeader) ⇒ Enter على حقل التاريخ ينفّذ SelectNextControl من النموذج؛
+        // نفس الاستدعاء بالضبط بلا أي منطق حفظ/إضافة.
+        FindForm()?.SelectNextControl(dtpExpiry, true, true, true, true);
     }
 
     /// <summary>RULE-N44 — مؤشر الوضع: وضع العرض / جديد / مسودة رقم … / حالة أخرى للقراءة فقط.</summary>
@@ -576,7 +662,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
             txtEntryProduct.Text = _pickedProductName;
             txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
-            _ApplyExpiryFieldState();                            // الحقل يُتاح فقط لصنف مسجّل «ينتهي؟ = نعم»
+            _SetExpiryChoice(false);                             // RULE-N217 — يبدأ «لا» لكل صنف جديد (لا يبقى «نعم» من صنف سابق)
+            dtpExpiry.Value = DateTime.Today;                   // RULE-N217 — لا يورث تاريخ صنف/سطر سابق
             txtEntryExpected.Focus();
         }
         catch (Exception ex)
@@ -680,14 +767,14 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         if (isIncrease)
         {
-            if (_pickedProductTracksExpiry && !dtpExpiry.Checked)
+            if (_pickedProductTracksExpiry && !IsExpirySelected)
             {
                 clsDialogs.Warning("تاريخ انتهاء الصلاحية مطلوب لهذا الصنف — الصنف مسجّل أنه ينتهي.");
-                dtpExpiry.Focus();
+                cmbExpiryChoice.Focus();
                 return;
             }
 
-            if (dtpExpiry.Checked)
+            if (IsExpirySelected)
                 expiryDate = dtpExpiry.Value.Date;
         }
 
@@ -710,9 +797,10 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         txtEntryActual.Clear();
         txtEntryUnitCost.Clear();
 
-        // RULE-N217 — تاريخ الانتهاء لكل سطر: يُفرَّغ مع بقية حقول الإدخال ويُعطَّل حتى يُختار صنف مسجّل «ينتهي؟ = نعم»
-        dtpExpiry.Checked = false;
-        _ApplyExpiryFieldState();
+        // RULE-N217 — «هل ينتهي؟» وتاريخ الانتهاء لكل سطر: يُفرَّغان مع بقية حقول الإدخال ويُعطَّلان
+        // حتى يُختار صنف مسجّل «ينتهي؟ = نعم» (الاختيار «لا» تحت الحارس ثم تطبيق حالة الحقلين).
+        _SetExpiryChoice(false);
+        dtpExpiry.Value = DateTime.Today;   // لا يورث تاريخ سطر سابق — RULE-N217
 
         errorProvider.SetError(txtEntryExpected, "");
         errorProvider.SetError(txtEntryActual, "");
