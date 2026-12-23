@@ -9,8 +9,8 @@ namespace SalesSystem.Desktop.Helpers;
 /// صف رأس أعمدة أخضر مُجمَّد · صف مثال مميّز · منطقة بيانات بحدود وتلوين متبادل خفيف وتنسيقات
 /// أرقام/تاريخ حسب الأعمدة · ورقة «تعليمات» بعنوان وسطور.
 /// <para>
-/// كل الألوان تُقرأ من ثيم النظام (<see cref="GreenThemeHelper"/> و<see cref="ThemePalette"/>)
-/// وتُحوَّل إلى <see cref="XLColor"/> — لا قيمة لون حرفية في هذا الملف (<c>RULE-N112</c>/<c>RULE-N54</c>).
+/// كل الألوان تُقرأ **حيّة** عند كل تنزيل قالب من لوحة ألوان النظام (<see cref="GreenThemeHelper"/> و<see cref="ThemePalette"/>)
+/// — خصائص معبَّرة لا حقول cached — وتُحوَّل إلى <see cref="XLColor"/>؛ لا قيمة لون حرفية في هذا الملف (<c>RULE-N112</c>/<c>RULE-N54</c>).
 /// الشاشات تستهلك هذه الدوال ولا تكرّر التنسيق.
 /// </para>
 /// </summary>
@@ -53,7 +53,9 @@ public static class ExcelTemplateStyleHelper
     private const double MaxColumnWidth = 40;
     private const double ColumnWidthPadding = 6;
 
-    // ── الألوان من ثيم النظام فقط (RULE-N54) ───────────────────────────────
+    // ── الألوان من ثيم النظام فقط (RULE-N54 · RULE-N54a) ───────────────────
+    // تُقرأ **حيّة** عند كل تنزيل قالب من إعدادات «ألوان النظام» (ThemePalette) —
+    // خصائص معبَّرة لا حقول cached — فتغيير اللوحة يسري على القالب التالي بلا إعادة بناء.
     private static XLColor TitleBackColor => XLColor.FromColor(GreenThemeHelper.HeaderBackground);
     private static XLColor TitleForeColor => XLColor.FromColor(GreenThemeHelper.HeaderForeground);
     private static XLColor HeaderBackColor => XLColor.FromColor(ThemePalette.Get(ThemePalette.GridHeaderColor));
@@ -62,9 +64,12 @@ public static class ExcelTemplateStyleHelper
     private static XLColor ExampleBackColor => XLColor.FromColor(GreenThemeHelper.SelectionBack);
     private static XLColor CellBackColor => XLColor.FromColor(ThemePalette.Get(ThemePalette.GridCellBackgroundColor));
     private static XLColor AlternateBackColor => XLColor.FromColor(GreenThemeHelper.GridAlternate);
+    private static XLColor BodyTextColor => XLColor.FromColor(ThemePalette.Get(ThemePalette.GridCellTextColor));
+    private static XLColor TabColor => XLColor.FromColor(GreenThemeHelper.HeaderBackground);
 
     /// <summary>
-    /// إعدادات الورقة الأساسية: اتجاه من اليمين إلى اليسار (RULE-N20) وخط <c>Tahoma</c> لكل الورقة (RULE-N21).
+    /// إعدادات الورقة الأساسية: اتجاه من اليمين إلى اليسار (RULE-N20) وخط <c>Tahoma</c> لكل الورقة
+    /// (RULE-N21) ولون نص الجسم الحي من اللوحة (RULE-N54a) ولون تبويب الورقة الحي من شريط العنوان.
     /// </summary>
     /// <param name="sheet">الورقة الهدف.</param>
     public static void ApplySheetDefaults(IXLWorksheet sheet)
@@ -74,6 +79,8 @@ public static class ExcelTemplateStyleHelper
         sheet.RightToLeft = true;
         sheet.Style.Alignment.ReadingOrder = XLAlignmentReadingOrderValues.RightToLeft;
         sheet.Style.Font.FontName = FontName;
+        sheet.Style.Font.FontColor = BodyTextColor;
+        sheet.TabColor = TabColor;
     }
 
     /// <summary>
@@ -265,6 +272,7 @@ public static class ExcelTemplateStyleHelper
 
             cell.Value = text;
             cell.Style.Font.FontSize = 11;
+            cell.Style.Font.FontColor = BodyTextColor; // احتياطاً لتوريث لون الجسم الحي (RULE-N54a)
             cell.Style.Fill.BackgroundColor = i % 2 != 0 ? AlternateBackColor : CellBackColor;
             cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
             cell.Style.Alignment.ReadingOrder = XLAlignmentReadingOrderValues.RightToLeft;
@@ -286,7 +294,7 @@ public static class ExcelTemplateStyleHelper
     /// <summary>
     /// يضيف ورقة «القيم المتاحة»: جدول مرجعي لكل عمود (العمود · إلزامي؟ · القيم المتاحة/الصيغة المقبولة ·
     /// مثال صحيح · أخطاء تُرفض) ثم قائمتي التصنيفات والوحدات المسجّلتين حالياً في النظام وملاحظة الختام.
-    /// كل الألوان من ثوابت هذا الملف (<c>RULE-N54</c> / <c>RULE-N169</c>).
+    /// كل الألوان تُقرأ **حيّة** من لوحة ألوان النظام (<c>RULE-N54</c> / <c>RULE-N54a</c> / <c>RULE-N169</c>).
     /// </summary>
     /// <param name="workbook">المصنّف.</param>
     /// <param name="sheetName">اسم الورقة.</param>
