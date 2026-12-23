@@ -287,14 +287,15 @@ public partial class frmOpeningStock : Form
     /// جدول أسطر المستند — أسماء الأعمدة تطابق <c>DataPropertyName</c> في المصمّم،
     /// والقراءة منها لا من خلايا الشبكة (<c>RULE-N179</c>).
     /// <para>
-    /// <c>Factor</c> و<c>ProductUnitId</c> عمودان داخليان بلا عمود في الشبكة (<c>RULE-N207</c>)،
+    /// <c>ProductId</c> هو معرّف الصنف من قاعدة البيانات ويُعرض في الشبكة بعمود «رقم الصنف»
+    /// (TASK-079 — لا ترقيم وهمي مشتق من ترتيب الصف)، و<c>Factor</c> و<c>ProductUnitId</c>
+    /// عمودان داخليان بلا عمود في الشبكة (<c>RULE-N207</c>)،
     /// و<c>BaseQuantity</c> هو المشتق المعروض: الكمية بالوحدة الأساسية (<c>RULE-N208</c>)،
     /// و<c>ExpiryDate</c> تاريخ انتهاء دفعة السطر ويُرسل مع طلب السطر إلى الباك-إند (<c>RULE-N217</c>).
     /// </para>
     /// </summary>
     private void _SetupLinesData()
     {
-        _dtLines.Columns.Add("RowNum", typeof(int));
         _dtLines.Columns.Add("ProductId", typeof(int));
         _dtLines.Columns.Add("ProductUnitId", typeof(int));
         _dtLines.Columns.Add("Barcode", typeof(string));
@@ -308,10 +309,11 @@ public partial class frmOpeningStock : Form
         _dtLines.Columns.Add("TotalCost", typeof(decimal));
 
         // RULE-N134/N179 — الأعمدة معلنة صراحةً (AutoGenerateColumns = false) بأسماء تطابق ما ينسّقه
-        // ApplyUiTheme عبر GridFormatHelper؛ والأعمدة الداخلية (ProductId/ProductUnitId/Factor) بلا عمود فلا تظهر.
+        // ApplyUiTheme عبر GridFormatHelper؛ والأعمدة الداخلية (ProductUnitId/Factor) بلا عمود فلا تظهر،
+        // وProductId معروض أول عمود من اليمين بعنوان «رقم الصنف» (TASK-079 — لا ترقيم وهمي «م»).
         dgvLines.AutoGenerateColumns = false;
         dgvLines.Columns.Clear();
-        dgvLines.Columns.Add(_MakeLineColumn("colRowNum", "RowNum", "م", 4, 45));
+        dgvLines.Columns.Add(_MakeLineColumn("colProductId", "ProductId", "رقم الصنف", 6, 65));
         dgvLines.Columns.Add(_MakeLineColumn("colBarcode", "Barcode", "الباركود", 12, 110));
         dgvLines.Columns.Add(_MakeLineColumn("colProductName", "ProductName", "الصنف", 22, 180));
         dgvLines.Columns.Add(_MakeLineColumn("colUnit", "UnitName", "الوحدة", 8, 90));
@@ -338,7 +340,7 @@ public partial class frmOpeningStock : Form
         };
 
     /// <summary>
-    /// إعادة حساب الأسطر (الترقيم + الكمية بالوحدة الأساسية + إجمالي السطر) وشريط الإجماليات وشريط الوضع.
+    /// إعادة حساب الأسطر (الكمية بالوحدة الأساسية + إجمالي السطر) وشريط الإجماليات وشريط الوضع.
     /// <para>
     /// <b><c>RULE-N207</c>:</b> <c>BaseQuantity = Quantity × Factor</c> — وبه تُجمع
     /// «إجمالي الكمية» لأن الوحدات المدخلة مختلفة (كرتون/باكت/حبة) فلا تُجمع كما هي؛
@@ -349,7 +351,6 @@ public partial class frmOpeningStock : Form
     {
         decimal totalBaseQuantity = 0m;
         decimal totalCost = 0m;
-        int rowNumber = 0;
 
         foreach (DataRow row in _dtLines.Rows)
         {
@@ -359,7 +360,6 @@ public partial class frmOpeningStock : Form
             decimal baseQuantity = quantity * factor;
             decimal lineTotal = quantity * unitCost;
 
-            row["RowNum"] = ++rowNumber;
             row["BaseQuantity"] = baseQuantity;
             row["TotalCost"] = lineTotal;
 
@@ -1031,7 +1031,6 @@ public partial class frmOpeningStock : Form
             // الإضافة **بالاسم** لا بالترتيب: أعمدة الجدول تتغيّر بإضافة أعمدة مشتقة (Factor/BaseQuantity)،
             // فالإضافة الموضعية القديمة كانت ستكتب القيم في أعمدة خاطئة بصمت.
             row = _dtLines.NewRow();
-            row["RowNum"] = 0;                       // يُرقَّم في _UpdateTotals
             row["ProductId"] = productId;
             row["Barcode"] = txtBarcode.Text.Trim();
             row["ProductName"] = lblProductName.Text;

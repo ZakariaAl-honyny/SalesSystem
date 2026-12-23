@@ -368,6 +368,7 @@ public partial class frmListSales : Form
         foreach (var inv in _filteredInvoices)
         {
             int rowIndex = dgvSales.Rows.Add(
+                inv.Id,
                 inv.InvoiceNo,
                 clsFormat.DateToShort(inv.InvoiceDate),
                 DocumentTextHelper.CashCustomerNameOr(inv.CustomerName),

@@ -64,6 +64,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             pnlGrid = new Panel();
             emptyState = new Label();
             dgvSales = new DataGridView();
+            colId = new DataGridViewTextBoxColumn();
             colInvoiceNo = new DataGridViewTextBoxColumn();
             colDate = new DataGridViewTextBoxColumn();
             colCustomer = new DataGridViewTextBoxColumn();
@@ -750,7 +751,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dgvSales.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvSales.ColumnHeadersHeight = 45;
             dgvSales.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvSales.Columns.AddRange(new DataGridViewColumn[] { colInvoiceNo, colDate, colCustomer, colTotal, colPaid, colDue, colStatus, colNotes });
+            dgvSales.Columns.AddRange(new DataGridViewColumn[] { colId, colInvoiceNo, colDate, colCustomer, colTotal, colPaid, colDue, colStatus, colNotes });
             dgvSales.ContextMenuStrip = ctxMenu;
             dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
@@ -778,6 +779,17 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dgvSales.CellFormatting += dgvSales_CellFormatting;
             dgvSales.SelectionChanged += dgvSales_SelectionChanged;
             dgvSales.DoubleClick += dgvSales_DoubleClick;
+            // 
+            // colId
+            // 
+            colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colId.FillWeight = 5F;
+            colId.HeaderText = "الرقم";
+            colId.MinimumWidth = 55;
+            colId.Name = "colId";
+            colId.ReadOnly = true;
+            colId.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colInvoiceNo
             // 
@@ -1021,6 +1033,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private System.Windows.Forms.GroupBox gbGrid;
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvSales;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colInvoiceNo;
         private System.Windows.Forms.DataGridViewTextBoxColumn colDate;
         private System.Windows.Forms.DataGridViewTextBoxColumn colCustomer;
