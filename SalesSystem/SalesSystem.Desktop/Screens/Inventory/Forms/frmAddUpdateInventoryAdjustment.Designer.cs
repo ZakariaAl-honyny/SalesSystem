@@ -27,6 +27,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             miRefresh = new ToolStripMenuItem();
             lblMode = new Label();
             gbToolbar = new GroupBox();
+            btnNew = new Button();
             btnSaveDraft = new Button();
             btnPost = new Button();
             btnClose = new Button();
@@ -129,6 +130,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // gbToolbar
             // 
             gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            gbToolbar.Controls.Add(btnNew);
             gbToolbar.Controls.Add(btnSaveDraft);
             gbToolbar.Controls.Add(btnPost);
             gbToolbar.Controls.Add(btnClose);
@@ -143,6 +145,22 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbToolbar.TabIndex = 1;
             gbToolbar.TabStop = false;
             gbToolbar.Text = "أوامر التسوية";
+            // 
+            // btnNew
+            // 
+            btnNew.BackColor = Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+            btnNew.Cursor = Cursors.Hand;
+            btnNew.FlatAppearance.BorderSize = 0;
+            btnNew.FlatStyle = FlatStyle.Flat;
+            btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnNew.ForeColor = Color.White;
+            btnNew.Location = new Point(740, 22);
+            btnNew.Name = "btnNew";
+            btnNew.Size = new Size(140, 34);
+            btnNew.TabIndex = 3;
+            btnNew.Text = "🆕 جديد";
+            btnNew.UseVisualStyleBackColor = false;
+            btnNew.Click += btnNew_Click;
             // 
             // btnSaveDraft
             // 
@@ -529,7 +547,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPickProduct.Name = "btnPickProduct";
             btnPickProduct.Size = new Size(130, 34);
             btnPickProduct.TabIndex = 0;
-            btnPickProduct.Text = "اختيار صنف (F2)";
+            btnPickProduct.Text = "اختيار صنف";
             btnPickProduct.UseVisualStyleBackColor = false;
             btnPickProduct.Click += btnPickProduct_Click;
             // 
@@ -679,6 +697,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private ToolStripMenuItem miRefresh;
         private Label lblMode;
         private GroupBox gbToolbar;
+        private Button btnNew;
         private Button btnSaveDraft;
         private Button btnPost;
         private Button btnClose;

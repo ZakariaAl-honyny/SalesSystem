@@ -38,6 +38,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             rbtnModePurchase = new RadioButton();
             rbtnModeReturn = new RadioButton();
             btnPickInvoice = new Button();
+            btnNew = new Button();
             txtBarcode = new TextBox();
             txtItemCode = new TextBox();
             cmbUnit = new ComboBox();
@@ -66,6 +67,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             flpPaymentType = new FlowLayoutPanel();
             rbtnPaymentTypeCash = new RadioButton();
             rbtnPaymentTypeCredit = new RadioButton();
+            rbtnPaymentTypeMixed = new RadioButton();
             lblCashBox = new Label();
             cmbCashBox = new ComboBox();
             lblSupplierInvoiceNo = new Label();
@@ -273,6 +275,24 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPickInvoice.UseVisualStyleBackColor = false;
             btnPickInvoice.Visible = false;
             btnPickInvoice.Click += btnPickInvoice_Click;
+            // 
+            // btnNew
+            // 
+            btnNew.AutoSize = true;
+            btnNew.BackColor = Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+            btnNew.Dock = DockStyle.Fill;
+            btnNew.FlatStyle = FlatStyle.Flat;
+            btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnNew.ForeColor = Color.White;
+            btnNew.Location = new Point(547, 0);
+            btnNew.Margin = new Padding(0, 0, 8, 0);
+            btnNew.Name = "btnNew";
+            btnNew.Size = new Size(140, 37);
+            btnNew.TabIndex = 14;
+            btnNew.Text = "🆕 جديد";
+            toolTip.SetToolTip(btnNew, "مستند جديد فارغ (F2)");
+            btnNew.UseVisualStyleBackColor = false;
+            btnNew.Click += btnNew_Click;
             // 
             // txtBarcode
             // 
@@ -500,6 +520,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlToolbar.Controls.Add(rbtnModePurchase);
             pnlToolbar.Controls.Add(rbtnModeReturn);
             pnlToolbar.Controls.Add(btnPickInvoice);
+            pnlToolbar.Controls.Add(btnNew);
             pnlToolbar.Controls.Add(btnSaveDraft);
             pnlToolbar.Controls.Add(btnPost);
             pnlToolbar.Controls.Add(btnCancelInvoice);
@@ -656,11 +677,11 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // flpPaymentType
             // 
-            flpPaymentType.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            flpPaymentType.BackColor = Color.FromArgb(170, 220, 170);
             flpPaymentType.Controls.Add(rbtnPaymentTypeCash);
             flpPaymentType.Controls.Add(rbtnPaymentTypeCredit);
+            flpPaymentType.Controls.Add(rbtnPaymentTypeMixed);
             flpPaymentType.Dock = DockStyle.Fill;
-            flpPaymentType.FlowDirection = FlowDirection.RightToLeft;
             flpPaymentType.Location = new Point(3, 42);
             flpPaymentType.Name = "flpPaymentType";
             flpPaymentType.Padding = new Padding(6, 4, 6, 0);
@@ -668,15 +689,16 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             flpPaymentType.Size = new Size(399, 33);
             flpPaymentType.TabIndex = 10;
             flpPaymentType.WrapContents = false;
+            flpPaymentType.Paint += flpPaymentType_Paint;
             // 
             // rbtnPaymentTypeCash
             // 
             rbtnPaymentTypeCash.AutoSize = true;
-            rbtnPaymentTypeCash.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbtnPaymentTypeCash.BackColor = Color.FromArgb(170, 220, 170);
             rbtnPaymentTypeCash.Checked = true;
             rbtnPaymentTypeCash.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            rbtnPaymentTypeCash.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            rbtnPaymentTypeCash.Location = new Point(310, 4);
+            rbtnPaymentTypeCash.ForeColor = Color.FromArgb(33, 37, 41);
+            rbtnPaymentTypeCash.Location = new Point(316, 4);
             rbtnPaymentTypeCash.Margin = new Padding(6, 0, 6, 0);
             rbtnPaymentTypeCash.Name = "rbtnPaymentTypeCash";
             rbtnPaymentTypeCash.Size = new Size(65, 28);
@@ -688,16 +710,30 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // rbtnPaymentTypeCredit
             // 
             rbtnPaymentTypeCredit.AutoSize = true;
-            rbtnPaymentTypeCredit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbtnPaymentTypeCredit.BackColor = Color.FromArgb(170, 220, 170);
             rbtnPaymentTypeCredit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            rbtnPaymentTypeCredit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            rbtnPaymentTypeCredit.Location = new Point(233, 4);
+            rbtnPaymentTypeCredit.ForeColor = Color.FromArgb(33, 37, 41);
+            rbtnPaymentTypeCredit.Location = new Point(232, 4);
             rbtnPaymentTypeCredit.Margin = new Padding(6, 0, 6, 0);
             rbtnPaymentTypeCredit.Name = "rbtnPaymentTypeCredit";
             rbtnPaymentTypeCredit.Size = new Size(72, 28);
             rbtnPaymentTypeCredit.TabIndex = 16;
             rbtnPaymentTypeCredit.Text = "آجل";
             rbtnPaymentTypeCredit.UseVisualStyleBackColor = false;
+            // 
+            // rbtnPaymentTypeMixed
+            // 
+            rbtnPaymentTypeMixed.AutoSize = true;
+            rbtnPaymentTypeMixed.BackColor = Color.FromArgb(170, 220, 170);
+            rbtnPaymentTypeMixed.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            rbtnPaymentTypeMixed.ForeColor = Color.FromArgb(33, 37, 41);
+            rbtnPaymentTypeMixed.Location = new Point(125, 4);
+            rbtnPaymentTypeMixed.Margin = new Padding(6, 0, 6, 0);
+            rbtnPaymentTypeMixed.Name = "rbtnPaymentTypeMixed";
+            rbtnPaymentTypeMixed.Size = new Size(95, 28);
+            rbtnPaymentTypeMixed.TabIndex = 17;
+            rbtnPaymentTypeMixed.Text = "مختلط";
+            rbtnPaymentTypeMixed.UseVisualStyleBackColor = false;
             // 
             // lblCashBox
             // 
@@ -1305,7 +1341,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.DateTimePicker dtpDate;
         private System.Windows.Forms.ComboBox cmbSupplier, cmbWarehouse, cmbCashBox;
         private System.Windows.Forms.FlowLayoutPanel flpPaymentType;
-        private System.Windows.Forms.RadioButton rbtnPaymentTypeCash, rbtnPaymentTypeCredit;
+        private System.Windows.Forms.RadioButton rbtnPaymentTypeCash, rbtnPaymentTypeCredit, rbtnPaymentTypeMixed;
         private System.Windows.Forms.DataGridView dgvItems;
         private System.Windows.Forms.TextBox txtNotes;
         private System.Windows.Forms.NumericUpDown numInvoiceDiscount;
@@ -1319,6 +1355,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.Label lblModeDoc;
         private System.Windows.Forms.RadioButton rbtnModePurchase, rbtnModeReturn;
         private System.Windows.Forms.Button btnPickInvoice;
+        private System.Windows.Forms.Button btnNew;
         private System.Windows.Forms.Label lblQuickInfo;
         private System.Windows.Forms.ErrorProvider errorProvider;
         private System.Windows.Forms.ToolTip toolTip;

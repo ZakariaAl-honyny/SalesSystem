@@ -15,6 +15,7 @@ using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Screens.Purchases;
 using SalesSystem.Desktop.Products.Forms;
+using PaymentType = SalesSystem.DTO.Enums.PaymentType;
 
 namespace SalesSystem.Desktop.Screens.Purchases.Forms;
 
@@ -66,8 +67,28 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private bool _isUpdating = false;
     private bool _tafqeetAttached = false;
 
+    // ── نوع الدفع (TASK-069) — ثلاثة أنواع مستقلة: نقدي · آجل · مختلط ────────────────────────
+    /// <summary>نوع الدفع المختار حالياً (القرار والتحقق والنصوص كلها في البيت الواحد PaymentEntryHelper).</summary>
+    private PaymentType _lastPaymentType = PaymentType.Cash;
+
+    /// <summary>حارس برمجي: يمنع معالجات نوع الدفع من إعادة الدخول أثناء الملء/إعادة الضبط/التحويل التلقائي.</summary>
+    private bool _suppressPaymentTypeEvents;
+
+    /// <summary>
+    /// «مختلط» نتج تلقائياً من «آجل» بعد إدخال مبلغ جزئي — يسمح بالتحويل التلقائي التالي إلى «نقدي»
+    /// عند إكمال المبلغ؛ ويُصفَّر عند أي اختيار يدوي أو ملء/إعادة ضبط (فلا يُحوَّل مختلط اختاره المستخدم).
+    /// </summary>
+    private bool _autoConvertedCreditToMixed;
+
     // ── وضع المستند (TASK-018) — الشاشة نفسها لفاتورة الشراء ومرتجع الشراء ──────────────────
     private PurchaseDocumentMode _documentMode = PurchaseDocumentMode.Purchase;
+
+    /// <summary>
+    /// هل بدأ المستخدم مستنداً فعلياً (زر «🆕 جديد» أو مستند محفوظ محمَّل)؟ <c>false</c> = «وضع العرض»
+    /// (<c>RULE-N149</c>): الحقول ولوحة الإدخال والأزرار معطّلة، ورقم المستند فارغ وللقراءة فقط.
+    /// </summary>
+    private bool _documentStarted;
+
     private PurchaseReturnDto? _returnDoc;        // المرتجع المحمَّل/المُنشأ في وضع المرتجع
     private int? _createdReturnId;                // يمنع إنشاء مرتجع ثانٍ عند إعادة محاولة الترحيل
     private bool _isApplyingMode;                 // حارس إعادة الدخول على معالجات زرّي الوضع
@@ -122,6 +143,15 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // (مقيس) — فالسعر يُقرأ من الوحدة حصراً وإلا مُلئ كل سطر بسعر صفر.
         lblPriceCaption.Text = "سعر التكلفة:";
 
+        // TASK-069 — أنواع الدفع الثلاثة (نقدي/آجل/مختلط): التلميحات من البيت الواحد PaymentEntryHelper
+        // وربط واحد لمعالج اختيار النوع (لا توصيل مكرّر في المصمّم).
+        toolTip.SetToolTip(rbtnPaymentTypeCash, PaymentEntryHelper.HintText(PaymentType.Cash, isPurchase: true));
+        toolTip.SetToolTip(rbtnPaymentTypeCredit, PaymentEntryHelper.HintText(PaymentType.Credit, isPurchase: true));
+        toolTip.SetToolTip(rbtnPaymentTypeMixed, PaymentEntryHelper.HintText(PaymentType.Mixed, isPurchase: true));
+        rbtnPaymentTypeCash.CheckedChanged += PaymentType_CheckedChanged;
+        rbtnPaymentTypeCredit.CheckedChanged += PaymentType_CheckedChanged;
+        rbtnPaymentTypeMixed.CheckedChanged += PaymentType_CheckedChanged;
+
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط (4 من 6).
         // RULE-N191 — Enter داخل رأس الفاتورة (gbInvoiceInfo) يمشي بترتيب العرض حقلاً بحقل ثم «يُركِّز»
         // زر الحفظ عند آخر حقل بلا تنفيذ. حقول المجاميع خارج النطاق فتبقى على SelectNextControl كما هي،
@@ -142,14 +172,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // RULE-N43 — مظهر واضح للأزرار المعطّلة.
         KeyboardHelper.WireButtonDisabledVisual(
             btnAddLine, btnEditRow, btnDeleteRow, btnCancelLine,
-            btnSaveDraft, btnPost, btnCancelInvoice, btnPrintA4, btnClose, btnPickInvoice);
+            btnSaveDraft, btnPost, btnCancelInvoice, btnPrintA4, btnClose, btnPickInvoice, btnNew);
 
         // RULE-N47 — الاختصارات الموحّدة على الأزرار الموجودة فعلاً في الشاشة.
-        // F2 = «سطر صنف جديد» ⇒ إعادة المؤشر إلى باركود لوحة الإضافة (لا زر «إضافة صنف» بعد اليوم).
+        // F2 = «🆕 جديد» (مستند جديد فارغ) — مثل شاشة المبيعات.
         // **F4 أُزيل من هنا عمداً:**WireGlobalShortcuts يعمل على Form.KeyDown مع KeyPreview فيبتلع
         // المفتاح قبل حقل الباركود، فيُقتل F4 = منتقي الأصناف في المكوّن. الترحيل يبقى على زرّه.
         KeyboardHelper.WireGlobalShortcuts(this,
-            (Keys.F2, FocusEntryBarcode),                      // جديد = سطر صنف جديد
+            (Keys.F2, () => btnNew.PerformClick()),            // جديد = مستند جديد فارغ
             (Keys.F3, () => btnSaveDraft.PerformClick()),      // حفظ/عرض المسودة
             (Keys.F5, _RefreshAsync),                          // تحديث
             (Keys.Delete, _GlobalDelete),                      // حذف السطر المحدد
@@ -176,6 +206,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         ClearReturnSource();
 
         _invoice = invoice;
+        _documentStarted = invoice is not null;   // المستند المحفوظ مُبتدأ (قابل للتحرير إن كان مسودة)
         ApplyUiTheme();
         _ApplyDocumentMode();   // الراديو + رؤية الحقول + العنوان + الحالة + الإجماليات
     }
@@ -194,6 +225,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _returnDoc = purchaseReturn;
         _createdReturnId = purchaseReturn?.Id;
         _invoice = null;
+        _documentStarted = purchaseReturn is not null;   // المرتجع المحفوظ مُبتدأ؛ الفتح الجديد يبدأ بوضع العرض
         ClearReturnSource();
         _sourcePurchaseInvoiceId = purchaseReturn?.PurchaseInvoiceId;
 
@@ -212,13 +244,18 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _createdReturnId = null;
         ClearReturnSource();
         _documentMode = mode;
+        _documentStarted = false;   // فتح الشاشة على مستند جديد = وضع العرض حتى يضغط «🆕 جديد»
 
-        ResetForm();
+        ResetForm(loadNextNumber: false);   // فتح الشاشة ليس ضغط «جديد» — الرقم يُحمَّل من زر «🆕 جديد»
         _ApplyDocumentMode();
         UpdateUIState();
         CalculateTotals();
 
-        if (IsHandleCreated) FocusEntryBarcode();
+        if (IsHandleCreated)
+        {
+            if (IsEditable && !_documentStarted) btnNew.Focus();   // وضع العرض: الحقول معطّلة حتى «جديد»
+            else if (IsEditable) FocusEntryBarcode();
+        }
     }
 
     /// <summary>
@@ -258,7 +295,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// </summary>
     private Control[] PurchaseOnlyControls => new Control[]
     {
-        lblPaymentType, flpPaymentType, rbtnPaymentTypeCash, rbtnPaymentTypeCredit,
+        lblPaymentType, flpPaymentType, rbtnPaymentTypeCash, rbtnPaymentTypeCredit, rbtnPaymentTypeMixed,
         lblCashBox, cmbCashBox,
         lblSupplierInvoiceNo, txtSupplierInvoiceNo,
         lblPaid, txtPaid,
@@ -320,12 +357,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _createdReturnId = null;
         ClearReturnSource();
         _documentMode = requested;
+        _documentStarted = false;   // تبديل الوضع يبدأ بوضع العرض — الرقم والمستند من «🆕 جديد»
 
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.CancelEdit();   // لا تبقى خلية قيد التحرير على سطور ستُمسح
-        ResetForm();
+        ResetForm(loadNextNumber: false);   // تبديل الوضع لا يولّد رقماً — المستخدم يضغط «🆕 جديد»
         _ApplyDocumentMode();
 
         if (gbEntry.Enabled) FocusEntryBarcode();
+        else if (IsEditable && !_documentStarted) btnNew.Focus();
     }
 
     // ── الاختصارات العامة (RULE-N47) ─────────────────────────────────────────
@@ -403,13 +442,21 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         bool isReturn = _documentMode == PurchaseDocumentMode.PurchaseReturn;
 
-        lblMode.Text = isReturn
-            ? (_returnDoc == null
-                ? "(( مرتجع مشتريات جديد ))"
-                : $"(( مرتجع مشتريات — {_returnDoc.ReturnNo} ))")
-            : (_invoice == null
-                ? "(( فاتورة مشتريات جديدة ))"
-                : $"(( فاتورة مشتريات — {_invoice.InvoiceNo} ))");
+        // «وضع العرض» (RULE-N149): لا مستند ولا مستند مُبتدأ — الشريط يقول ذلك، وعنوان النافذة يبقى كما هو.
+        if (!_documentStarted && _invoice is null && _returnDoc is null)
+        {
+            lblMode.Text = "وضع العرض";
+        }
+        else
+        {
+            lblMode.Text = isReturn
+                ? (_returnDoc == null
+                    ? "(( مرتجع مشتريات جديد ))"
+                    : $"(( مرتجع مشتريات — {_returnDoc.ReturnNo} ))")
+                : (_invoice == null
+                    ? "(( فاتورة مشتريات جديدة ))"
+                    : $"(( فاتورة مشتريات — {_invoice.InvoiceNo} ))");
+        }
 
         this.Text = isReturn
             ? (_returnDoc == null ? "مرتجع مشتريات جديد" : $"مرتجع مشتريات - {_returnDoc.ReturnNo}")
@@ -490,7 +537,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 // وضع المرتجع: الـDTO يحمل سطوره، فيُربط هنا مباشرة — لا نداء GetByIdAsync على
                 // خدمة الفواتير ولا ربط قبل اكتمال القوائم (وإلا أُسند المورد/المستودع الخطأ).
                 if (_returnDoc is not null) BindReturn();
-                else ResetForm();
+                else ResetForm(loadNextNumber: false);   // فتح الشاشة ليس ضغط «جديد» — لا يُولَّد رقم
             }
             else if (_invoice is not null)
             {
@@ -514,11 +561,16 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 foreach (int productId in _lines.Select(l => l.ProductId).Distinct())
                     await CacheTrackExpiryAsync(productId);
             }
-            else ResetForm();
+            else ResetForm(loadNextNumber: false);   // فتح الشاشة ليس ضغط «جديد» — لا يُولَّد رقم
 
             // الراديو + رؤية الحقول + العنوان + الحالة + الإجماليات — من مصدر واحد (RULE-N150).
             _ApplyDocumentMode();
             ApplyUiTheme();
+
+            // وضع العرض (RULE-N149): الحقول معطّلة حتى «🆕 جديد» — التركيز على زر «جديد» بدل الباركود المعطّل.
+            if (IsEditable && !_documentStarted) btnNew.Focus();
+            else if (IsEditable) FocusEntryBarcode();
+            else btnClose.Focus();
 
             // RULE-N22a — الشبكة عرض/اختيار فقط: الإدخال كله في لوحة الإضافة أعلاه، فصفوفها لا تُضاف
             // من الشبكة (AllowUserToAddRows/ReadOnly مضبوطان في SetupGrid) ولا تحرير خلية فيها.
@@ -599,6 +651,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
     private void BindInvoice()
     {
+        _documentStarted = true;   // المستند المحفوظ مُبتدأ — لا يُقفل بمنطق «لم تبدأ»
         _isUpdating = true;
         try
         {
@@ -608,13 +661,15 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             cmbSupplier.SelectedValue = _invoice.SupplierId;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع المحفوظ.
             cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
-            // نوع الدفع يُستعاد من الفاتورة المحفوظة (نظير شاشة المبيعات): Cash ⇒ «نقد» وCredit/Mixed ⇒ «آجل».
-            // الشاشة تعرض نقد/آجل فقط ⇒ «مختلط» يُعامل آجلاً عند العرض، وأي حفظ يكتبه «آجل» (الدفع الجزئي مسموح والمتبقي على حساب المورد).
-            bool isCreditInvoice = _invoice.PaymentType is
-                (byte)SalesSystem.DTO.Enums.PaymentType.Credit or
-                (byte)SalesSystem.DTO.Enums.PaymentType.Mixed;
-            rbtnPaymentTypeCredit.Checked = isCreditInvoice;
-            rbtnPaymentTypeCash.Checked = !isCreditInvoice;
+            // TASK-069 — نوع الدفع المحفوظ يُستعاد بدقة: 1=نقدي · 2=آجل · 3=مختلط · غير المعروف ⇒ نقدي.
+            PaymentType savedType = _invoice.PaymentType switch
+            {
+                (byte)PaymentType.Credit => PaymentType.Credit,
+                (byte)PaymentType.Mixed => PaymentType.Mixed,
+                _ => PaymentType.Cash
+            };
+            _SetPaymentTypeRadio(savedType);
+            _autoConvertedCreditToMixed = false;
             // R-2: الصندوق ورقم فاتورة المورد المحفوظان يُعرضان كما هما.
             if (_invoice.CashBoxId is int savedCashBoxId && savedCashBoxId > 0)
                 cmbCashBox.SelectedValue = savedCashBoxId;
@@ -670,6 +725,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// </summary>
     private void BindReturn()
     {
+        _documentStarted = true;   // المرتجع المحفوظ مُبتدأ — لا يُقفل بمنطق «لم تبدأ»
         _isUpdating = true;
         try
         {
@@ -714,7 +770,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// إعادة ضبط المحرر لمستند جديد — <b>يتبع الوضع الحالي</b>: حقول الفاتورة (نوع الدفع · خصم
     /// الترويسة · المدفوع) لا تُعاد تهيئتها في وضع المرتجع لأنها مخفيّة وعقد المرتجع لا يحملها.
     /// </summary>
-    private void ResetForm()
+    private void ResetForm(bool loadNextNumber = false)
     {
         bool isReturn = _documentMode == PurchaseDocumentMode.PurchaseReturn;
 
@@ -724,18 +780,20 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _createdReturnId = null;
         ClearReturnSource();
 
-        // D-08 — مستند جديد: حقل الرقم قابل للتعديل، ويُعرض الرقم التالي بلا استهلاك (PeekNext).
+        // D-08 — مستند جديد: حقل الرقم قابل للتعديل، ويُعرض الرقم التالي بلا استهلاك (PeekNext) عند زر «جديد» فقط.
+        // فتح الشاشة أو تبديل الوضع لا يولّد رقماً: الحقل يبقى فارغاً وقابلاً للكتابة اليدوية بعد بدء المستند.
         txtInvoiceNo.Clear();
         DocumentNumberHelper.SetEditable(txtInvoiceNo, true);
-        _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
+        if (loadNextNumber)
+            _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
 
         dtpDate.Value = DateTime.Now;
 
         if (!isReturn)
         {
-            // نوع الدفع يعود إلى «نقد» في المستند الجديد — لا يورّث نوع المستند السابق المحمَّل.
-            rbtnPaymentTypeCash.Checked = true;
-            rbtnPaymentTypeCredit.Checked = false;
+            // نوع الدفع يعود إلى «نقدي» في المستند الجديد — لا يورّث نوع المستند السابق المحمَّل (تحت حارس).
+            _SetPaymentTypeRadio(PaymentType.Cash);
+            _autoConvertedCreditToMixed = false;
             numInvoiceDiscount.Value = 0;
             txtPaid.Text = "0";
             if (cmbCashBox.Items.Count > 0) cmbCashBox.SelectedIndex = 0;
@@ -750,7 +808,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         // مستند جديد ⇒ لوحة الإضافة تبدأ من باركود فارغ — فلا يبقى سطر نصف مُدخل من مستند سابق.
         ResetEntryPanel();
-        FocusEntryBarcode();
+        if (IsEditable && _documentStarted) FocusEntryBarcode();   // وضع العرض: لا تركيز على حقل معطّل
 
         _UpdateModeHeader();
     }
@@ -762,7 +820,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        FocusEntryBarcode();
+
+        // وضع العرض (RULE-N149): الحقول معطّلة حتى «🆕 جديد» — التركيز على زر «جديد» بدل الباركود المعطّل.
+        if (IsEditable && !_documentStarted) btnNew.Focus();
+        else if (IsEditable) FocusEntryBarcode();
+        else btnClose.Focus();
     }
 
     /// <summary>
@@ -1681,7 +1743,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     // ── أحداث الحقول (كما كانت مربوطة في المصمّم) ────────────────────────────
 
     private void numInvoiceDiscount_ValueChanged(object? sender, EventArgs e) => CalculateTotals();
-    private void txtPaid_TextChanged(object? sender, EventArgs e) => CalculateTotals();
+    private void txtPaid_TextChanged(object? sender, EventArgs e)
+    {
+        CalculateTotals();
+        _ConvertCreditOnPaidEdit();
+    }
 
     private void CalculateTotals()
     {
@@ -1715,26 +1781,156 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         lblQuickInfo.Text = $"عدد الأصناف: {clsFormat.Number(itemCount)} | إجمالي الكمية: {clsFormat.Quantity(totalQuantity)} | الإجمالي: {clsFormat.Money(totalAmount)} | المدفوع: {clsFormat.Money(paidAmount)} | المتبقي: {clsFormat.Money(dueAmount)}";
     }
 
+    // ── أنواع الدفع الثلاثة (TASK-069) — نقدي · آجل · مختلط ──────────────────────────────
+    // القرار والتحقق والنصوص كلها في البيت الواحد PaymentEntryHelper (RULE-N169…N172):
+    // الشاشة تعلن الحالة وتستهلك الـHelper ولا تكرّر أي قاعدة مالية.
+
+    /// <summary>النوع المختار حالياً من أزرار الراديو — يُقرأ من الحالة الظاهرة لا من حقل مخزّن.</summary>
+    private PaymentType _SelectedPaymentType => rbtnPaymentTypeMixed.Checked
+        ? PaymentType.Mixed
+        : rbtnPaymentTypeCredit.Checked
+            ? PaymentType.Credit
+            : PaymentType.Cash;
+
+    /// <summary>إجمالي الفاتورة الصافي بنفس حساب التحقق: مجموع السطور (أصناف حقيقية) − خصم الترويسة.</summary>
+    private decimal _CurrentNetTotal()
+    {
+        decimal subTotal = _lines.Where(l => l.ProductId > 0).Sum(l => l.LineTotal);
+        return Math.Round(subTotal - numInvoiceDiscount.Value, 2, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>يبدّل أزرار نوع الدفع برمجياً تحت حارس (BindInvoice · ResetForm · التحويل التلقائي) بلا إعادة دخول.</summary>
+    private void _SetPaymentTypeRadio(PaymentType type)
+    {
+        bool previous = _suppressPaymentTypeEvents;
+        _suppressPaymentTypeEvents = true;
+        try
+        {
+            rbtnPaymentTypeCash.Checked = type == PaymentType.Cash;
+            rbtnPaymentTypeCredit.Checked = type == PaymentType.Credit;
+            rbtnPaymentTypeMixed.Checked = type == PaymentType.Mixed;
+            _lastPaymentType = type;
+        }
+        finally
+        {
+            _suppressPaymentTypeEvents = previous;
+        }
+    }
+
+    /// <summary>تفريغ txtPaid برمجياً (آجل/اختيار مختلط غير صالح) تحت حارس بلا تحويل تلقائي ولا إعادة دخول.</summary>
+    private void _SetPaidToZeroGuarded()
+    {
+        if (txtPaid.Text == "0") return;
+
+        bool previous = _suppressPaymentTypeEvents;
+        _suppressPaymentTypeEvents = true;
+        try
+        {
+            txtPaid.Text = "0";
+        }
+        finally
+        {
+            _suppressPaymentTypeEvents = previous;
+        }
+    }
+
+    /// <summary>
+    /// اختيار المستخدم لنوع الدفع يدوياً: نقدي ⇒ بلا تغيير للمبلغ · آجل ⇒ تصفير المدفوع ·
+    /// مختلط ⇒ تصفير المدفوع والتركيز على الحقل إن كان المبلغ ≤0 أو ≥ الإجمالي.
+    /// </summary>
+    private void PaymentType_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (_suppressPaymentTypeEvents || _isUpdating || _isApplyingMode) return;
+        if (_documentMode != PurchaseDocumentMode.Purchase) return;   // الحقول مخفية في وضع المرتجع
+        if (sender is not RadioButton { Checked: true } radio) return;
+
+        PaymentType type = radio == rbtnPaymentTypeCredit
+            ? PaymentType.Credit
+            : radio == rbtnPaymentTypeMixed
+                ? PaymentType.Mixed
+                : PaymentType.Cash;
+
+        _lastPaymentType = type;
+        _autoConvertedCreditToMixed = false;
+        errorProvider.SetError(txtPaid, "");
+
+        if (type == PaymentType.Credit)
+        {
+            _SetPaidToZeroGuarded();
+            return;
+        }
+
+        if (type == PaymentType.Mixed)
+        {
+            decimal paid = txtPaid.DecimalValue;
+            if (paid <= 0m || paid >= _CurrentNetTotal())
+            {
+                _SetPaidToZeroGuarded();
+                txtPaid.Focus();
+            }
+        }
+    }
+
+    /// <summary>
+    /// تحرير المبلغ المدفوع: «آجل» + مبلغ جزئي ⇒ «مختلط» (يُعلَّم أنه نتج تلقائياً) · «آجل» + كامل
+    /// المبلغ ⇒ «نقدي» · و«مختلط» الناتج تلقائياً + إكمال المبلغ ⇒ «نقدي». القرار والنص من البيت
+    /// الواحد PaymentEntryHelper، ولا تحويل بلا إجمالي صالح ولا من مختلط اختاره المستخدم يدوياً.
+    /// </summary>
+    private void _ConvertCreditOnPaidEdit()
+    {
+        if (_isUpdating || _isApplyingMode || _suppressPaymentTypeEvents) return;
+        if (_documentMode != PurchaseDocumentMode.Purchase) return;
+
+        PaymentType current = _SelectedPaymentType;
+        decimal total = _CurrentNetTotal();
+        if (total <= 0m) return;
+
+        decimal paid = txtPaid.DecimalValue;
+        PaymentType newType = current;
+
+        if (current == PaymentType.Credit && paid > 0m)
+        {
+            newType = PaymentEntryHelper.ResolveAfterPaidEdit(PaymentType.Credit, paid, total);
+            if (newType != current)
+                _autoConvertedCreditToMixed = newType == PaymentType.Mixed;
+        }
+        else if (current == PaymentType.Mixed && _autoConvertedCreditToMixed && paid >= total)
+        {
+            newType = PaymentType.Cash;
+            _autoConvertedCreditToMixed = false;
+        }
+
+        if (newType == current) return;
+
+        _SetPaymentTypeRadio(newType);
+        errorProvider.SetError(txtPaid, "");
+        clsDialogs.Info(PaymentEntryHelper.ConversionMessage(newType, isPurchase: true), "تحويل نوع الدفع");
+    }
+
     private void UpdateUIState()
     {
         bool isReturn = _documentMode == PurchaseDocumentMode.PurchaseReturn;
-        bool editable = IsEditable;
+        bool canEdit = IsEditable;
 
-        gbInvoiceInfo.Enabled = editable;
-        // رأس الفاتورة وإجمالياتها يتبعان حالة التحرير: معطّلان على مستند مرحّل/ملغى.
-        gbTotals.Enabled = editable;
+        // محاكاة وضع العرض (RULE-N149): بلا مستند مُبتدأ تبقى الحقول ولوحة الإدخال والأزرار ظاهرة معطّلة
+        // حتى «🆕 جديد»، والمستند المحفوظ مُبتدأ فلا يخسر قابليته للتحرير (مسودة) أو قفله (مرحّل/ملغى).
+        bool fieldsEnabled = canEdit && _documentStarted;
+
+        gbInvoiceInfo.Enabled = fieldsEnabled;
+        // رأس الفاتورة وإجمالياتها يتبعان حالة التحرير: معطّلان على مستند مرحّل/ملغى أو قبل بدء المستند.
+        gbTotals.Enabled = fieldsEnabled;
 
         // D-08 — رقم المستند قابل للتعديل في «جديد» فقط؛ المحفوظ (فاتورة أو مرتجع) للقراءة فقط.
         bool isNewDocument = isReturn ? _returnDoc is null : _invoice is null;
-        DocumentNumberHelper.SetEditable(txtInvoiceNo, editable && isNewDocument);
+        DocumentNumberHelper.SetEditable(txtInvoiceNo, fieldsEnabled && isNewDocument);
 
         // Minor #6 — تسمية حقل الرقم تتبع وضع المستند (فاتورة شراء / مرتجع شراء).
         lblInvoiceNoLabel.Text = isReturn ? "رقم المرتجع:" : "رقم الفاتورة:";
 
         // لوحة «إضافة صنف» هي مسار الإدخال الوحيد: تعطيلها يقفل الإدخال كله على مستند مرحّل/ملغى
-        // أو مرتجع محفوظ، وResetEntryPanel يُلغي أي سطر نصف مُدخل فلا يبقى سطر لا يمكن حفظه.
-        gbEntry.Enabled = editable;
-        if (!editable)
+        // أو مرتجع محفوظ أو قبل بدء المستند، وResetEntryPanel يُلغي أي سطر نصف مُدخل فلا يبقى سطر لا يمكن حفظه.
+        gbEntry.Enabled = fieldsEnabled;
+        if (!fieldsEnabled)
         {
             ResetEntryPanel();
             // RULE-N183 — الانتقال إلى وضع العرض يزيل علامات «مطلوب» عن الحقول المعطّلة.
@@ -1750,17 +1946,24 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             bool hasReturn = _returnDoc is not null;
             bool returnIsDraft = hasReturn && _returnDoc!.Status == (byte)InvoiceStatus.Draft;
 
-            btnSaveDraft.Visible = btnSaveDraft.Enabled = editable;
-            btnPost.Visible = btnPost.Enabled = !hasReturn || returnIsDraft;
+            btnSaveDraft.Visible = canEdit;
+            btnSaveDraft.Enabled = fieldsEnabled;
+            bool canPost = !hasReturn || returnIsDraft;
+            btnPost.Visible = canPost;
+            btnPost.Enabled = canPost && (_documentStarted || hasReturn);
             btnCancelInvoice.Visible = btnCancelInvoice.Enabled =
                 hasReturn && _returnDoc!.Status == (byte)InvoiceStatus.Posted;
-            btnPickInvoice.Visible = btnPickInvoice.Enabled = editable;
+            btnPickInvoice.Visible = canEdit;
+            btnPickInvoice.Enabled = fieldsEnabled;
         }
         else
         {
-            // الإخفاء وحده لا يمنع اختصار F3 — التعطيل إلزامي (RULE-N43/N152)، ويُفعَّل فقط في وضع التحرير.
-            btnSaveDraft.Visible = btnSaveDraft.Enabled = editable;
-            btnPost.Visible = btnPost.Enabled = editable;
+            // الإخفاء وحده لا يمنع اختصار F3 — التعطيل إلزامي (RULE-N43/N152)، ويُفعَّل فقط في وضع التحرير
+            // وبعد بدء المستند بزر «🆕 جديد» أو بتحميل مسودة محفوظة.
+            btnSaveDraft.Visible = canEdit;
+            btnSaveDraft.Enabled = fieldsEnabled;
+            btnPost.Visible = canEdit;
+            btnPost.Enabled = fieldsEnabled;
             btnCancelInvoice.Visible = btnCancelInvoice.Enabled =
                 _invoice != null && _invoice.Status == (byte)InvoiceStatus.Posted;
             // «اختيار فاتورة» يخصّ المرتجع وحده — مخفي في وضع الفاتورة (D-4).
@@ -1803,11 +2006,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         btnAddLine.Enabled = editable && panelEnabled;
         btnEditRow.Enabled = editable && panelEnabled && hasRow;
         btnDeleteRow.Enabled = editable && panelEnabled && hasRow;
-        btnCancelLine.Enabled = _entryEditingLineKey.HasValue && IsEditable;
+        btnCancelLine.Enabled = _entryEditingLineKey.HasValue && editable && panelEnabled;
 
         tsmiEditRow.Enabled = editable && panelEnabled && hasRow;
         tsmiDeleteRow.Enabled = editable && panelEnabled && hasRow;
-        tsmiCancelEdit.Enabled = _entryEditingLineKey.HasValue && IsEditable;
+        tsmiCancelEdit.Enabled = _entryEditingLineKey.HasValue && editable && panelEnabled;
     }
 
     /// <summary>زر «إضافة»: يفد إلى لوحة الإدخال — نفس مسار <c>Enter</c> الأخير (الحفظ الواحد في اللوحة).</summary>
@@ -1915,19 +2118,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 errorProvider.SetError(numInvoiceDiscount, "");
             }
 
-            if (txtPaid.DecimalValue > netTotal)
+            string? paidError = PaymentEntryHelper.ValidatePaymentAmount(
+                _SelectedPaymentType, txtPaid.DecimalValue, netTotal, isPurchase: true);
+            if (paidError is not null)
             {
-                const string paidMessage = "المبلغ المدفوع أكبر من إجمالي الفاتورة.";
-                errorProvider.SetError(txtPaid, paidMessage);
-                clsInputFeedback.ShowRejectTooltip(txtPaid, paidMessage, toolTip);
-                isValid = false;
-            }
-            else if (rbtnPaymentTypeCash.Checked && txtPaid.DecimalValue < netTotal)
-            {
-                // تكافؤ مع شاشة المبيعات: الشراء النقدي يتطلب دفع كامل المبلغ — الآجل يقبل 0 أو جزئياً.
-                const string cashMessage = "الشراء النقدي يتطلب دفع كامل المبلغ.";
-                errorProvider.SetError(txtPaid, cashMessage);
-                clsInputFeedback.ShowRejectTooltip(txtPaid, cashMessage, toolTip);
+                errorProvider.SetError(txtPaid, paidError);
+                clsInputFeedback.ShowRejectTooltip(txtPaid, paidError, toolTip);
                 txtPaid.Focus();
                 isValid = false;
             }
@@ -1987,6 +2183,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
     private async Task SaveInvoiceAsync(bool post)
     {
+        // حارس «وضع العرض» (RULE-N149): لا حفظ/ترحيل قبل بدء المستند بزر «🆕 جديد» أو تحميل مستند محفوظ —
+        // اختصارات مثل F3 تستدعي الدالة مباشرة رغم تعطيل الزرّين.
+        if (!_documentStarted) return;
+
         // TASK-018 — الشاشة تحمل وضعين: عقد المرتجعات بلا UpdateAsync وله تحققه وطلبه وإشعاراته،
         // فالحفظ يتفرّع من سطر واحد هنا (لا نسخة ثانية من آلة الحالة).
         if (_documentMode == PurchaseDocumentMode.PurchaseReturn)
@@ -2051,7 +2251,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 _SelectedSupplierId,
                 enteredInvoiceNo,
                 dtpDate.Value,
-                rbtnPaymentTypeCash.Checked ? SalesSystem.DTO.Enums.PaymentType.Cash : SalesSystem.DTO.Enums.PaymentType.Credit,
+                _SelectedPaymentType,
                 numInvoiceDiscount.Value,
                 null,
                 null,
@@ -2136,8 +2336,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         {
             _isSaving = false;
             // استعادة الحالة حسب الوضع: المسودة/الجديدة فقط تُعيد تفعيل أزرار الحفظ والترحيل.
-            bool editable = IsEditable;
-            btnSaveDraft.Enabled = btnPost.Enabled = editable;
+            bool fieldsEnabled = IsEditable && _documentStarted;
+            btnSaveDraft.Enabled = btnPost.Enabled = fieldsEnabled;
             if (!IsDisposed) Cursor = Cursors.Default;
         }
     }
@@ -2218,6 +2418,45 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private void btnClose_Click(object? sender, EventArgs e) => this.Close();
 
     // ═════════════════════════════════════════════════════════════════
+    //  NEW DOCUMENT — «🆕 جديد» (F2)
+    // ═════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// «🆕 جديد» — يتأكد من عدم فقدان مستند/سطور غير محفوظة ثم يبدأ مستنداً فارغاً في الوضع الحالي:
+    /// هنا فقط تُفتح الحقول ويُحمَّل الرقم التالي من التسلسل (D-08)؛ فتح الشاشة أو تبديل الوضع لا يولّدان رقماً.
+    /// </summary>
+    private void btnNew_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (_isSaving) return;
+
+            bool holdsDocument = _invoice is not null || _returnDoc is not null;
+            bool holdsLines = _lines.Any(l => l.ProductId > 0);
+            if ((holdsDocument || holdsLines) &&
+                !clsDialogs.Confirm(_documentMode == PurchaseDocumentMode.PurchaseReturn
+                    ? "هل تريد بدء مرتجع شراء جديد؟ سيتم فقدان البيانات غير المحفوظة."
+                    : "هل تريد بدء فاتورة شراء جديدة؟ سيتم فقدان البيانات غير المحفوظة."))
+                return;
+
+            _invoice = null;
+            _returnDoc = null;
+            _createdReturnId = null;
+            ClearReturnSource();
+            _documentStarted = true;            // بدء المستند فعلياً — هنا فقط تُفتح الحقول ويُحمَّل الرقم
+            ResetForm(loadNextNumber: true);    // هنا فقط يُحمَّل الرقم التالي الحقيقي من التسلسل
+            UpdateUIState();
+            CalculateTotals();
+            FocusEntryBarcode();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء بدء مستند مشتريات جديد");
+            clsDialogs.Error("حدث خطأ أثناء بدء مستند جديد. يرجى المحاولة مرة أخرى.");
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════
     //  RETURN MODE (TASK-018) — مرتجع الشراء: عقد IPurchaseReturnDesktopService
     // ═════════════════════════════════════════════════════════════════
 
@@ -2228,6 +2467,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// </summary>
     private async Task SaveReturnAsync(bool post)
     {
+        // حارس «وضع العرض» (RULE-N149): لا حفظ/ترحيل قبل بدء المرتجع بزر «🆕 جديد» أو تحميل مرتجع محفوظ.
+        if (!_documentStarted) return;
+
         // (0) حالة المستند: مرحَّل/ملغي ⇒ لا شيء؛ مسودة محفوظة ⇒ «ترحيل» فقط.
         if (_returnDoc is not null && _returnDoc.Status != (byte)InvoiceStatus.Draft)
         {
@@ -2524,6 +2766,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     }
 
     private void lblModeDoc_Click(object sender, EventArgs e)
+    {
+
+    }
+
+    private void flpPaymentType_Paint(object sender, PaintEventArgs e)
     {
 
     }

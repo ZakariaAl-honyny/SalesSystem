@@ -68,6 +68,13 @@ public partial class frmOpeningStock : Form
     /// <summary>حارس نقر مزدوج على «حفظ وترحيل» أثناء عملية جارية.</summary>
     private bool _isSaving;
 
+    /// <summary>
+    /// هل بدأ المستخدم مستند «بضاعة أول المدة» فعلياً بزر «جديد (F2)»؟ — <c>false</c> عند فتح الشاشة:
+    /// «وضع العرض» (كل الحقول ولوحة الإدخال والأزرار معطّلة عدا «جديد» و«إغلاق») مثل <c>frmCRUDCProductMaster</c>.
+    /// يبقى <c>true</c> بعد الحفظ (المستند الجديد يبقى مفتوحاً للإدخال — D4)، ولا يعود <c>false</c> إلا بإعادة فتح الشاشة.
+    /// </summary>
+    private bool _documentStarted;
+
     /// <summary>يمنع معالج تغيير الوحدة من إعادة تعبئة تكلفة الوحدة أثناء التعبئة البرمجية (تحميل صنف/سطر).</summary>
     private bool _suppressUnitCost;
 
@@ -138,6 +145,9 @@ public partial class frmOpeningStock : Form
             (txtTotalCost, "إجمالي التكلفة", LiveTafqeetHelper.ReadMode.Money));
 
         ApplyUiTheme();
+
+        // وضع العرض عند الفتح (RULE-N149): تطبيق حالة الإغلاق قبل ظهور الشاشة فلا تظهر حقول مفتوحة ولو لحظة.
+        _ApplyDocumentState();
     }
 
     protected override void OnShown(EventArgs e)
@@ -172,8 +182,9 @@ public partial class frmOpeningStock : Form
     // ═════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// RULE-N147 — الزر الأساسي للوضع الحالي: «حفظ وترحيل» (زر حقيقي من المصمّم، وحالته يملكها
-    /// <see cref="_UpdateButtonsState"/> فيتبعها <c>AcceptButton</c>).
+    /// RULE-N147 — الزر الأساسي للوضع الحالي: «جديد» في وضع العرض (قبل بدء المستند — نفس نمط
+    /// <c>frmCRUDCProductMaster</c>) · «حفظ وترحيل» بعد البدء (زر حقيقي من المصمّم، وحالته يملكها
+    /// <see cref="_ApplyDocumentState"/> فيتبعها <c>AcceptButton</c>).
     /// <para>
     /// <b>RULE-N153:</b> يرجع <c>null</c> عندما يكون التركيز داخل شبكة السطور (<c>dgvLines</c>) أو خليتها
     /// في وضع التحرير، فلا يُرحَّل المستند من داخل الشبكة أبداً — الترحيل المالي يبقى على زرّه و<kbd>F4</kbd>.
@@ -182,41 +193,81 @@ public partial class frmOpeningStock : Form
     private Button? _PrimaryActionButton()
     {
         if (dgvLines.ContainsFocus || dgvLines.IsCurrentCellInEditMode) return null;
+        if (!_documentStarted) return btnNew;          // وضع العرض: Enter = «جديد (F2)» (RULE-N147)
         return _isSaving ? null : btnSave;
     }
 
-    /// <summary>مؤشر الوضع: مستند جديد + عدد الأصناف المدخلة (RULE-N44).</summary>
+    /// <summary>
+    /// مؤشر الوضع (RULE-N44): «وضع العرض» قبل بدء المستند · «مستند جديد + عدد الأصناف» بعد البدء.
+    /// </summary>
     private void _UpdateModeHeader()
     {
-        lblMode.Text = $"{FormTitle} — مستند جديد (عدد الأصناف: {_dtLines.Rows.Count})";
+        lblMode.Text = !_documentStarted
+            ? $"{FormTitle} — وضع العرض"
+            : $"{FormTitle} — مستند جديد (عدد الأصناف: {_dtLines.Rows.Count})";
     }
 
     /// <summary>
-    /// حالة الأزرار وقوائم السياق: «حفظ» متاح دائماً (التحقق هو مَن يشرح النقص)،
-    /// و«إلغاء السطر» في وضع التعديل فقط، وتحتيّ الشبكة على سطر محدَّد فقط.
+    /// حالة الشاشة الموحّدة (RULE-N43/N44/N139/N152 — بيت واحد لا نسختان: RULE-N172):
+    /// حقول مستند الإدخال + لوحة الإدخال + الشبكة + قائمة السياق + حالة الأزرار + شريط الوضع.
+    /// <para>
+    /// <b>وضع العرض قبل بدء المستند:</b> ما لم يبدأ المستخدم مستنداً بزر «جديد (F2)»
+    /// (<c>_documentStarted == false</c>) تكون حقول الرأس ولوحة الإدخال وقائمة السياق معطّلة،
+    /// ولا يبقى مفعّلاً إلا «جديد» و«إغلاق» (نفس نمط <c>frmCRUDCProductMaster</c> — RULE-N149)؛
+    /// وبعد البدء تعمل الشاشة كما كانت مع الحفاظ على قفل <see cref="_isSaving"/> أثناء الترحيل.
+    /// </para>
     /// <para>
     /// <b>قفل إعادة الدخول:</b> ما دام المستند قيد الحفظ/الترحيل (<see cref="_isSaving"/>) تُعطَّل
-    /// <b>كل</b> الأزرار وعناصر قائمة السياق التي يمكن أن تُعدّل المستند أو تُغادره — كانت الحلقة
+    /// <b>كل</b> الأزرار وعناصر قائمة السياق والحقول التي يمكن أن تُعدّل المستند أو تُغادره — كانت الحلقة
     /// تنتظر <c>AddLineAsync</c> بينما <kbd>F2</kbd> يُفرّغ <c>_dtLines.Rows</c> و<kbd>Esc</kbd> يُغلق
     /// الشاشة فيُفسد التعداد المفتوح وتضيع رسالة العدد العربية الحقيقية.
     /// </para>
     /// </summary>
-    private void _UpdateButtonsState()
+    private void _ApplyDocumentState()
     {
         bool hasSelectedLine = _dtLines.Rows.Count > 0 && dgvLines.CurrentRow is { IsNewRow: false };
         bool isIdle = !_isSaving;
+        bool fieldsEnabled = _documentStarted && isIdle;
 
-        btnSave.Enabled = isIdle;
+        // وضع العرض: لا علامات «مطلوب» على حقول معطّلة (RULE-N183 — الحقل المعطّل لا يُوسَم أبداً).
+        if (!_documentStarted) RequiredFieldHelper.Clear(this);
+
+        // حقول رأس المستند (تاريخ الترحيل يبقى معطّلاً كما في المصمّم — يُسجَّل تلقائياً بتاريخ اليوم).
+        cmbWarehouse.Enabled = fieldsEnabled;
+        dtpDate.Enabled = false;
+
+        // لوحة الإدخال
+        txtBarcode.Enabled = fieldsEnabled;
+        btnPickProduct.Enabled = fieldsEnabled;
+        cmbUnit.Enabled = fieldsEnabled;
+        txtQuantity.Enabled = fieldsEnabled;
+        cmbUnitCost.Enabled = fieldsEnabled;
+        btnAddLine.Enabled = fieldsEnabled;
+        btnCancelLine.Enabled = fieldsEnabled && _editingProductId > 0;
+        ApplyExpiryPolicy();   // حقل الانتهاء: يتبع «الصنف ينتهي؟» + حالة المستند معاً (RULE-N217)
+
+        // الشبكة للقراءة فقط دائماً (D1) — تعديل الأسطر من لوحة الإدخال وحدها
+        dgvLines.ReadOnly = true;
+
+        // الأزرار: «جديد» و«إغلاق» وحدهما مفعّلان قبل بدء المستند
+        btnSave.Enabled = fieldsEnabled;
         btnNew.Enabled = isIdle;
         btnClose.Enabled = isIdle;
-        btnPickProduct.Enabled = isIdle;
-        btnAddLine.Enabled = isIdle;
-        btnCancelLine.Enabled = isIdle && _editingProductId > 0;
-        miEditLine.Enabled = isIdle && hasSelectedLine;
-        miRemoveLine.Enabled = isIdle && hasSelectedLine;
 
+        // قائمة السياق: لا تعديل/حذف/منتقي قبل بدء المستند
+        miEditLine.Enabled = fieldsEnabled && hasSelectedLine;
+        miRemoveLine.Enabled = fieldsEnabled && hasSelectedLine;
+        miPickProduct.Enabled = fieldsEnabled;
+
+        _UpdateModeHeader();
         AcceptButton = _PrimaryActionButton();
     }
+
+    /// <summary>
+    /// الاسم القائم لحالة الأزرار — يفوّض إلى <see cref="_ApplyDocumentState"/> (RULE-N172: تنفيذ واحد
+    /// يحترم <see cref="_documentStarted"/> و<see cref="_isSaving"/> معاً، بلا نسخة ثانية من الحكم).
+    /// </summary>
+    private void _UpdateButtonsState() => _ApplyDocumentState();
 
     // ═════════════════════════════════════════════════════════════════
     //  بيانات الشبكة + الإجماليات
@@ -339,8 +390,11 @@ public partial class frmOpeningStock : Form
 
             dtpDate.Value = DateTime.Today;
             _UpdateTotals();
+            _ApplyDocumentState();
 
-            txtBarcode.Focus();
+            // فتح الشاشة = «وضع العرض»: التركيز على «جديد (F2)» — الباركود معطّل قبل بدء المستند.
+            if (_documentStarted) txtBarcode.Focus();
+            else btnNew.Focus();
         }
         catch (Exception ex)
         {
@@ -485,7 +539,7 @@ public partial class frmOpeningStock : Form
     private async void txtBarcode_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.Enter) return;
-        if (_isSaving) return;      // قفل إعادة الدخول — لا بحث/منتقي أثناء الحفظ
+        if (!_documentStarted || _isSaving) return;      // وضع العرض (قبل «جديد») + قفل إعادة الدخول — لا بحث/منتقي
 
         e.Handled = true;
         e.SuppressKeyPress = true;
@@ -583,7 +637,7 @@ public partial class frmOpeningStock : Form
 
     private async void btnPickProduct_Click(object? sender, EventArgs e)
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
 
         try
         {
@@ -720,7 +774,8 @@ public partial class frmOpeningStock : Form
     {
         lblExpiryCaption.Visible = true;
         dtpExpiry.Visible = true;
-        dtpExpiry.Enabled = _productTracksExpiry;
+        // RULE-N217 + وضع العرض: الحقل يُفعَّل للصنف «ينتهي؟ = نعم» فقط، وبعد بدء المستند وبلا حفظ جارٍ.
+        dtpExpiry.Enabled = _productTracksExpiry && _documentStarted && !_isSaving;
         if (!_productTracksExpiry) dtpExpiry.Checked = false;
     }
 
@@ -754,7 +809,7 @@ public partial class frmOpeningStock : Form
     private void cmbUnitCost_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.Enter) return;
-        if (_isSaving) return;      // قفل إعادة الدخول — لا تعديل أسطر أثناء الحفظ
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         if (_isFillingUnitCostChoices || cmbUnitCost.DroppedDown) return;
 
         e.Handled = true;
@@ -813,13 +868,13 @@ public partial class frmOpeningStock : Form
 
     private void btnAddLine_Click(object? sender, EventArgs e)
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         _AddOrUpdateLine();
     }
 
     private void btnCancelLine_Click(object? sender, EventArgs e)
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
 
         _EndLineEdit();
         txtBarcode.Focus();
@@ -961,32 +1016,32 @@ public partial class frmOpeningStock : Form
 
     private void dgvLines_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         _EditSelectedLine();
     }
 
     private void miEditLine_Click(object? sender, EventArgs e)
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         _EditSelectedLine();
     }
 
     private void miRemoveLine_Click(object? sender, EventArgs e)
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         _DeleteSelectedLine();
     }
 
     private void miPickProduct_Click(object? sender, EventArgs e)
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         btnPickProduct.PerformClick();
     }
 
     /// <summary>حدّ واحد لمعالجة خطأ تحميل السطر (RULE-N205) — يُستهلك من النقر المزدوج وقائمة السياق.</summary>
     private async void _EditSelectedLine()
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         if (dgvLines.CurrentRow?.DataBoundItem is not DataRowView view) return;
 
         Cursor = Cursors.WaitCursor;
@@ -1070,7 +1125,7 @@ public partial class frmOpeningStock : Form
     /// <summary>حذف السطر المحدد بعد تأكيد (قائمة السياق · <kbd>Delete</kbd> على الشبكة).</summary>
     private void _DeleteSelectedLine()
     {
-        if (_isSaving) return;      // قفل إعادة الدخول — لا حذف أسطر داخل حلقة الترحيل
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول — لا حذف أسطر داخل حلقة الترحيل
 
         if (dgvLines.CurrentRow?.DataBoundItem is not DataRowView view)
         {
@@ -1110,7 +1165,7 @@ public partial class frmOpeningStock : Form
     /// <summary>Delete — حذف السطر المحدد، ولا يُسحب من أي حقل إدخال (RULE-N47).</summary>
     private void _HandleDeleteLine()
     {
-        if (_isSaving) return;      // قفل إعادة الدخول
+        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         if (!dgvLines.ContainsFocus) return;
         _DeleteSelectedLine();
     }
@@ -1142,7 +1197,10 @@ public partial class frmOpeningStock : Form
             && !clsDialogs.Confirm("هل تريد بدء مستند جديد؟ سيتم فقدان الأصناف غير المرحّلة."))
             return;
 
+        _documentStarted = true;    // الخروج من «وضع العرض» — فتح حقول المستند ولوحة الإدخال
         _ResetDocument(keepWarehouse: true);
+        _ApplyDocumentState();
+        txtBarcode.Focus();
     }
 
     private void btnClose_Click(object? sender, EventArgs e) => _CloseScreen();
@@ -1253,18 +1311,19 @@ public partial class frmOpeningStock : Form
 
     private async void btnSave_Click(object? sender, EventArgs e)
     {
-        if (_isSaving) return;
+        if (!_documentStarted || _isSaving) return;   // لا حفظ/ترحيل قبل بدء المستند ولا أثناءه
 
         if (!_ValidateBeforeSave()) return;
 
         if (!clsDialogs.Confirm("هل أنت متأكد من حفظ وترحيل المستند؟ لا يمكن تعديله بعد الترحيل.")) return;
 
         _isSaving = true;
-        _UpdateButtonsState();
+        _ApplyDocumentState();
         Cursor = Cursors.WaitCursor;
 
         // معرّف المسودة المُنشأة في هذه المحاولة — يُلغى بصمت عند أي فشل لاحق (لا مسودات معلّقة على إعادة المحاولة).
         int? createdAdjustmentId = null;
+        bool resetToNewDocument = false;   // نجح الترحيل وأُعيدت الشاشة إلى «مستند جديد» (D4)
 
         try
         {
@@ -1348,8 +1407,9 @@ public partial class frmOpeningStock : Form
             clsDialogs.Success(
                 $"تم حفظ وترحيل {clsFormat.Number(successCount)} منتج بنجاح كبضاعة أول المدة.{documentNo}");
 
-            // D4 — الشاشة تبقى مفتوحة وتُعاد إلى مستند جديد والمؤشر على الباركود.
+            // D4 — الشاشة تبقى مفتوحة وتُعاد إلى مستند جديد (المستند الجديد يبقى مفتوحاً للإدخال).
             _ResetDocument(keepWarehouse: true);
+            resetToNewDocument = true;
         }
         catch (Exception ex)
         {
@@ -1367,7 +1427,9 @@ public partial class frmOpeningStock : Form
         {
             Cursor = Cursors.Default;
             _isSaving = false;
-            _UpdateButtonsState();
+            _ApplyDocumentState();
+            // D4 — المؤشر على الباركود بعد الترحيل؛ يُركَّز بعد إعادة تفعيل الحقول (كانت معطّلة أثناء الحفظ).
+            if (resetToNewDocument) txtBarcode.Focus();
         }
     }
 

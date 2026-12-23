@@ -30,6 +30,12 @@ public partial class frmSupplierPaymentDialog : Form
     private List<SupplierDto> _suppliers = new();
     private decimal _currentBalance = 0;
 
+    /// <summary>وضع العرض: النافذة تفتح بلا سند مفتوح — لا يُحمَّل الرقم ولا تُفتح الحقول إلا بزر «🆕 جديد» (أو F2).</summary>
+    private bool _documentStarted;
+
+    /// <summary>حارس إعادة الدخول أثناء الحفظ.</summary>
+    private bool _isSaving;
+
     /// <summary>عرض الرصيد عند عدم توفر رصيد حقيقي من العقد (<c>SupplierDto.CurrentBalance</c> ثابت 0).</summary>
     private const string BalanceUnavailable = "—";
 
@@ -44,9 +50,9 @@ public partial class frmSupplierPaymentDialog : Form
         KeyboardHelper.WireSelectAllOnFocus(this);                                  // RULE-N41
         KeyboardHelper.WireFocusHighlight(this, ThemePalette.DefaultFor(ThemePalette.SelectionRowColor));  // RULE-N46
         KeyboardHelper.WireArrowNavigation(this);                                   // RULE-N45
-        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnCancel);                // RULE-N43
+        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnNew, btnCancel);        // RULE-N43
         KeyboardHelper.WireGlobalShortcuts(this,                                    // RULE-N47
-            (Keys.F2, _ResetForm),
+            (Keys.F2, _StartNewEntry),
             (Keys.F4, () => { if (btnSave.Enabled) btnSave.PerformClick(); }),
             (Keys.F5, () => _ = _RefreshAsync()),
             (Keys.Escape, () => btnCancel.PerformClick()));
@@ -58,8 +64,8 @@ public partial class frmSupplierPaymentDialog : Form
         _SetupToolTips();
     }
 
-    /// <summary>RULE-N147: الزر الأساسي لهذا الحوار — حفظ السند.</summary>
-    private Button? _PrimaryActionButton() => btnSave;
+    /// <summary>RULE-N147: الزر الأساسي لهذا الحوار — «جديد» في وضع العرض، و«حفظ» بعد بدء السند.</summary>
+    private Button? _PrimaryActionButton() => _documentStarted && !_isSaving ? btnSave : btnNew;
 
     // ── الثيم والتلميحات ────────────────────────────────────────────────────────
 
@@ -72,10 +78,11 @@ public partial class frmSupplierPaymentDialog : Form
     {
         ThemeHelper.ApplyMainFormStyle(this);
         ThemeHelper.ApplyButtonStyle(btnSave, ThemeHelper.ButtonType.Success);
+        ThemeHelper.ApplyButtonStyle(btnNew, ThemeHelper.ButtonType.Primary);
         ThemeHelper.ApplyButtonStyle(btnCancel, ThemeHelper.ButtonType.Neutral);
 
         // يُعاد ضبط ما فرضه ThemeHelper (AutoSize/خط Segoe UI) إلى قيم المصمّم.
-        foreach (var btn in new[] { btnSave, btnCancel })
+        foreach (var btn in new[] { btnSave, btnNew, btnCancel })
         {
             btn.AutoSize = false;
             btn.UseVisualStyleBackColor = false;
@@ -85,6 +92,7 @@ public partial class frmSupplierPaymentDialog : Form
         }
 
         btnSave.Size = new Size(140, 40);
+        btnNew.Size = new Size(136, 40);
         btnCancel.Size = new Size(136, 40);
 
         GreenThemeHelper.Apply(this);   // ← الأخير دائماً (RULE-N50)
@@ -94,8 +102,9 @@ public partial class frmSupplierPaymentDialog : Form
     private void _SetupToolTips()
     {
         toolTip1.SetToolTip(btnSave, "حفظ سند الصرف (F4)");
+        toolTip1.SetToolTip(btnNew, "سند صرف جديد (F2)");
         toolTip1.SetToolTip(btnCancel, "إلغاء وإغلاق السند (Esc)");
-        toolTip1.SetToolTip(txtPaymentNo, "رقم سند الصرف — يُقترح تلقائياً ويمكن تعديله عند الإنشاء (إلزامي)");
+        toolTip1.SetToolTip(txtPaymentNo, "رقم سند الصرف — يُحمَّل عند الضغط على «🆕 جديد» (F2) ويبقى قابلاً للتعديل (إلزامي)");
         toolTip1.SetToolTip(cmbSupplier, "المورد الذي يُسدد له (إلزامي)");
         toolTip1.SetToolTip(cmbInvoice, "ربط السداد بفاتورة شراء غير مسددة (اختياري)");
         toolTip1.SetToolTip(numAmount, "المبلغ المدفوع — يظهر تفقيطه بالحروف تلقائياً (إلزامي)");
@@ -113,8 +122,13 @@ public partial class frmSupplierPaymentDialog : Form
             ApplyUiTheme();   // RULE-N50 — الأخير في مسار التحميل
             await _LoadSuppliersAsync();
             await _LoadCashBoxesAsync();
-            // RULE-N169: البيت الواحد لرقم المستند — تحميل الرقم التالي (Peek) بلا استهلاك.
-            await DocumentNumberHelper.LoadNextAsync(txtPaymentNo, DocumentSequenceApi, DocumentSequenceKeys.SupplierPayment);
+
+            // وضع العرض (RULE-N149): النافذة تفتح بلا سند — لا يُحمَّل رقم السند هنا،
+            // ولا تُفتح الحقول إلا بالضغط على «🆕 جديد» (أو F2) ← _StartNewEntry.
+            _documentStarted = false;
+            _ClearFields();
+            _ApplyStartedState();
+            btnNew.Focus();
         }
         catch (Exception ex)
         {
@@ -195,8 +209,8 @@ public partial class frmSupplierPaymentDialog : Form
         await _LoadCashBoxesAsync();
     }
 
-    /// <summary>F2 — تفريغ السند لعملية سداد جديدة.</summary>
-    private void _ResetForm()
+    /// <summary>تفريغ حقول السند وقيمه إلى الحالة الافتراضية (بلا تحميل رقم ولا تغيير حالة).</summary>
+    private void _ClearFields()
     {
         _currentBalance = 0m;
 
@@ -210,9 +224,50 @@ public partial class frmSupplierPaymentDialog : Form
         lblBalanceVal.Text = BalanceUnavailable;                                                  // لا رصيد حقيقي من العقد
         lblBalanceVal.ForeColor = GreenThemeHelper.StatusInfo;                                    // RULE-N54: لا لون حرفي
         errorProvider.Clear();
+    }
+
+    /// <summary>
+    /// زر «🆕 جديد» و F2 — بدء سند صرف جديد: تفريغ النموذج، فتح الحقول،
+    /// وتحميل الرقم التالي من <c>DocumentSequences</c> (المسار الوحيد لتحميل الرقم — Peek بلا استهلاك).
+    /// </summary>
+    private void _StartNewEntry()
+    {
+        if (_isSaving) return;
+
+        _documentStarted = true;
+        _ClearFields();
+        _ApplyStartedState();
 
         _ = DocumentNumberHelper.LoadNextAsync(txtPaymentNo, DocumentSequenceApi, DocumentSequenceKeys.SupplierPayment);
         cmbSupplier.Focus();
+    }
+
+    private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
+
+    /// <summary>
+    /// آلة حالة واحدة للأزرار والحقول: في وضع العرض كل شيء معطّل سوى «جديد» و«إلغاء»،
+    /// وخلال الحفظ تُعطّل الأزرار الثلاثة والحقول ثم تُستعاد في finally.
+    /// </summary>
+    private void _ApplyStartedState()
+    {
+        bool fieldsEnabled = _documentStarted && !_isSaving;
+
+        cmbSupplier.Enabled = fieldsEnabled;
+        cmbInvoice.Enabled = fieldsEnabled;
+        numAmount.Enabled = fieldsEnabled;
+        cmbCashBox.Enabled = fieldsEnabled;
+        dtpDate.Enabled = fieldsEnabled;
+        txtNotes.Enabled = fieldsEnabled;
+
+        // RULE-N169: البيت الواحد لرقم المستند — قابل للتعديل عند بدء سند فقط، وللقراءة في وضع العرض/الحفظ.
+        DocumentNumberHelper.SetEditable(txtPaymentNo, fieldsEnabled);
+
+        btnSave.Enabled = fieldsEnabled;
+        btnNew.Enabled = !_isSaving;
+        btnCancel.Enabled = !_isSaving;
+
+        if (!IsDisposed)
+            AcceptButton = fieldsEnabled ? btnSave : btnNew;   // لا Enter يحفظ قبل البدء
     }
 
     // ── التغيير والتحقق ────────────────────────────────────────────────────────
@@ -231,6 +286,9 @@ public partial class frmSupplierPaymentDialog : Form
 
     private async Task OnSupplierChanged()
     {
+        // لا يعمل حدث تغيير المورد قبل بدء السند (ربط DataSource في وضع العرض لا يجلب فواتير).
+        if (!_documentStarted) return;
+
         // لا مورد محدد (أو أُلغي الاختيار): تُفرَّغ الفواتير والرصيد — كان يبقى ربط فواتير المورد
         // السابق فيُحفظ السند على فاتورة مورد آخر (خطأ مالي).
         if (cmbSupplier.SelectedValue is not int supplierId)
@@ -340,6 +398,8 @@ public partial class frmSupplierPaymentDialog : Form
     /// </summary>
     private async Task SaveAsync()
     {
+        if (!_documentStarted || _isSaving) return;
+
         try
         {
             if (!_ValidateForm(out int paymentNo)) return;
@@ -356,7 +416,8 @@ public partial class frmSupplierPaymentDialog : Form
             }
 
             Cursor = Cursors.WaitCursor;
-            btnSave.Enabled = false;
+            _isSaving = true;
+            _ApplyStartedState();
 
             int? invoiceId = cmbInvoice.SelectedValue as int?;
             var request = new CreateSupplierPaymentRequest(
@@ -385,9 +446,10 @@ public partial class frmSupplierPaymentDialog : Form
         }
         finally
         {
+            _isSaving = false;
             if (!IsDisposed)
             {
-                btnSave.Enabled = true;
+                _ApplyStartedState();
                 Cursor = Cursors.Default;
             }
         }

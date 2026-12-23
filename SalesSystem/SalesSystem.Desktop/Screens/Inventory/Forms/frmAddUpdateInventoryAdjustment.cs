@@ -51,6 +51,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     private DataView _linesView = new();
     private bool _isDraft;
 
+    /// <summary>
+    /// هل بدأ المستند فعلياً؟ <c>false</c> عند الفتح على تسوية جديدة = «وضع العرض» (RULE-N149):
+    /// الرأس والبنود وأزرار الحفظ/الترحيل معطّلة ورقم المستند فارغ للقراءة فقط حتى يُضغط «🆕 جديد».
+    /// </summary>
+    private bool _documentStarted;
+
     /// <summary>اسم حالة المستند كما ورد من الخدمة (مسودة · مرحّل · ملغي) — يُعرض في <c>lblMode</c> (RULE-N44).</summary>
     /// <remarks>RULE-N171/N172: نص المسودة من البيت الواحد <see cref="DocumentTextHelper.StatusText(byte)"/> (1 = Draft).</remarks>
     private string _statusName = DocumentTextHelper.StatusText(1);
@@ -84,19 +90,19 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // الواحد RequiredFieldHelper. موضع الاستدعاء إلزامي: **بعد** WireFocusHighlight (RULE-N183) لأن ترتيب
         // اشتراك Leave هو ما يحسم مَن يرسم الخلفية أخيراً. الرأس يُطلب على مستند جديد فقط (لا UpdateAsync في العقد).
         RequiredFieldHelper.Attach(this, errorProvider,
-            new RequiredField(cmbWarehouse, "يرجى اختيار المستودع", () => _adjustmentId is null),
-            new RequiredField(cmbAdjustmentType, "يرجى اختيار نوع التسوية", () => _adjustmentId is null),
-            new RequiredField(txtReason, "سبب التعديل مطلوب", () => _adjustmentId is null));
+            new RequiredField(cmbWarehouse, "يرجى اختيار المستودع", () => _adjustmentId is null && _documentStarted),
+            new RequiredField(cmbAdjustmentType, "يرجى اختيار نوع التسوية", () => _adjustmentId is null && _documentStarted),
+            new RequiredField(txtReason, "سبب التعديل مطلوب", () => _adjustmentId is null && _documentStarted));
 
         // RULE-N217 (`TASK-055`) — إتاحة حقل الانتهاء تتبع «الصنف ينتهي؟» وحده لا نوع التسوية
         // (القرار نفسه في مكان واحد: `_ApplyExpiryFieldState`، ويُعاد تطبيقه عند اختيار الصنف).
 
         // RULE-N43 — مظهر واضح للأزرار المعطّلة (زر «ترحيل» يُعطَّل بعد الترحيل، وأزرار البنود تُعطَّل على مستند غير مسودة).
-        KeyboardHelper.WireButtonDisabledVisual(btnSaveDraft, btnPost, btnClose, btnPickProduct, btnAddLine);
+        KeyboardHelper.WireButtonDisabledVisual(btnSaveDraft, btnPost, btnNew, btnClose, btnPickProduct, btnAddLine);
 
-        // RULE-N47 — F2 اختيار صنف · F4 ترحيل · F5 تحديث · Esc إغلاق.
+        // RULE-N47 — F2 جديد · F4 ترحيل · F5 تحديث · Esc إغلاق.
         KeyboardHelper.WireGlobalShortcuts(this,
-            (Keys.F2, () => btnPickProduct.PerformClick()),
+            (Keys.F2, () => btnNew.PerformClick()),
             (Keys.F4, () => btnPost.PerformClick()),
             (Keys.F5, () => _Reload()),
             (Keys.Escape, () => btnClose.PerformClick()));
@@ -159,10 +165,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>تلميحات الأزرار مع اختصاراتها (RULE-N47).</summary>
     private void _SetupToolTips()
     {
+        toolTip1.SetToolTip(btnNew, "تسوية جديدة فارغة (F2)");
         toolTip1.SetToolTip(btnSaveDraft, "حفظ التسوية كمسودة دون تعديل الأرصدة");
         toolTip1.SetToolTip(btnPost, "ترحيل التسوية وتعديل الأرصدة (F4)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
-        toolTip1.SetToolTip(btnPickProduct, "اختيار الصنف المراد تسويته (F2)");
+        toolTip1.SetToolTip(btnPickProduct, "اختيار الصنف المراد تسويته");
         toolTip1.SetToolTip(btnAddLine, "إضافة الصنف بالأرقام المدخلة إلى بنود التسوية");
         toolTip1.SetToolTip(txtEntryProduct, "الصنف والوحدة المختاران");
         toolTip1.SetToolTip(txtEntryExpected, "الكمية المسجّلة في النظام قبل التسوية");
@@ -181,6 +188,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     public void LoadAdjustment(int adjustmentId)
     {
         _adjustmentId = adjustmentId;
+        _documentStarted = true;   // المستند المحفوظ مُبتدأ — قابل للتحرير إن كان مسودة، ومقفل بعد الترحيل/الإلغاء
         Text = "تعديل تسوية مخزون";
         lblMode.Text = "تعديل تسوية مخزون";
 
@@ -283,6 +291,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         }
 
         var adj = result.Value;
+        _documentStarted = true;   // المستند المحفوظ مُبتدأ — لا يُقفل بمنطق «لم تبدأ»
 
         // Populate header fields
         DocumentNumberHelper.ShowStored(txtAdjustmentNo, adj.AdjustmentNo);
@@ -385,27 +394,35 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     /// <summary>
     /// RULE-N43/RULE-N44/N150 — آلة حالة واحدة تُستدعى بعد كل انتقال (تحميل · إنشاء · حفظ · ترحيل · تحديث):
-    /// الحقول والبنود قابلة للتعديل على مستند جديد أو مسودة فقط، والرأس لا يُعدَّل بعد إنشائه
+    /// قبل بدء المستند («وضع العرض») كل شيء معطّل عدا «🆕 جديد» (RULE-N149)، وبعده الحقول والبنود
+    /// قابلة للتعديل على مستند جديد أو مسودة فقط، والرأس لا يُعدَّل بعد إنشائه
     /// لأن العقد لا يعرّض <c>UpdateAsync</c> (تعديل الرأس بعد الحفظ لا يُحفظ ⇒ يُقفل بدل أن يُضيع صامتاً).
     /// </summary>
+    private bool _CanEditLines()
+        => _documentStarted && (_adjustmentId is null || _isDraft);
+
     private void _ApplyDocumentState()
     {
         bool isNewDocument = _adjustmentId is null;
-        bool canEditLines = isNewDocument || _isDraft;
+        bool fieldsEnabled = isNewDocument && _documentStarted;   // RULE-N149 — وضع العرض قبل «🆕 جديد»
+        bool canEditLines = _CanEditLines();
 
-        cmbWarehouse.Enabled = isNewDocument;
-        cmbAdjustmentType.Enabled = isNewDocument;
-        txtReason.Enabled = isNewDocument;
+        cmbWarehouse.Enabled = fieldsEnabled;
+        cmbAdjustmentType.Enabled = fieldsEnabled;
+        txtReason.Enabled = fieldsEnabled;
 
-        // D-08 — رقم التسوية قابل للتعديل في «جديد» فقط؛ التسوية المحفوظة للقراءة فقط.
-        DocumentNumberHelper.SetEditable(txtAdjustmentNo, isNewDocument);
+        // D-08 — رقم التسوية قابل للتعديل في «جديد» بعد بدء المستند فقط؛
+        // وقبل البدء/المحفوظ للقراءة فقط.
+        DocumentNumberHelper.SetEditable(txtAdjustmentNo, fieldsEnabled);
 
         pnlLineEntry.Enabled = canEditLines;
         btnPickProduct.Enabled = canEditLines;
         btnAddLine.Enabled = canEditLines;
+        dgvLines.Enabled = _documentStarted || !isNewDocument;   // الشبكة معطّلة في «وضع العرض» قبل «جديد» فقط
 
         btnSaveDraft.Enabled = canEditLines;
         btnPost.Enabled = _isDraft && _adjustmentId.HasValue;
+        btnNew.Enabled = true;
 
         _ApplyExpiryFieldState();                // RULE-N217 — إتاحة تاريخ الانتهاء تتبع «الصنف ينتهي؟» وحده
         AcceptButton = _PrimaryActionButton();   // RULE-N147 — الزر الافتراضي يتبع حالة المستند
@@ -419,7 +436,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// </summary>
     private void _ApplyExpiryFieldState()
     {
-        bool canEnterExpiry = _pickedProductTracksExpiry;
+        // RULE-N149 — لا يُفتح حقل الانتهاء والرأس/المستند مقفل (قبل بدء المستند أو بعد الترحيل/الإلغاء).
+        bool canEnterExpiry = _CanEditLines() && _pickedProductTracksExpiry;
 
         lblExpiryCaption.Enabled = canEnterExpiry;
         dtpExpiry.Enabled = canEnterExpiry;
@@ -428,18 +446,22 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             dtpExpiry.Checked = false;
     }
 
-    /// <summary>RULE-N44 — مؤشر الوضع: جديد / مسودة رقم … / حالة أخرى للقراءة فقط.</summary>
+    /// <summary>RULE-N44 — مؤشر الوضع: وضع العرض / جديد / مسودة رقم … / حالة أخرى للقراءة فقط.</summary>
     private void _UpdateModeHeader()
     {
         string documentNo = string.IsNullOrWhiteSpace(txtAdjustmentNo.Text)
             ? string.Empty
             : $" رقم {txtAdjustmentNo.Text.Trim()}";
 
-        lblMode.Text = _adjustmentId is null
-            ? "تسوية مخزون جديدة"
-            : _isDraft
-                ? $"تسوية مخزون — مسودة{documentNo}"
-                : $"تسوية مخزون — {_statusName}{documentNo} (للقراءة فقط)";
+        if (_adjustmentId is null)
+        {
+            lblMode.Text = _documentStarted ? "تسوية مخزون جديدة" : "وضع العرض";
+            return;
+        }
+
+        lblMode.Text = _isDraft
+            ? $"تسوية مخزون — مسودة{documentNo}"
+            : $"تسوية مخزون — {_statusName}{documentNo} (للقراءة فقط)";
     }
 
     /// <summary>هل يوجد سطر لم يُرسل إلى الخدمة بعد؟ (يُحدَّد بـ<c>LineId = 0</c>).</summary>
@@ -451,14 +473,16 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     // ── Actions ────────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// الزر الأساسي لـ <c>Enter</c> (RULE-N147): المستند لا يُرحَّل قبل حفظ مسودته، فالزر الأساسي
-    /// هو «حفظ مسودة» قبل الحفظ و«ترحيل» بعد وجود مسودة — ويُعاد <c>null</c> عندما يكون التركيز
-    /// داخل شبكة البنود حتى يبقى <c>Enter</c> فيها تنقّلاً بين السطور (RULE-N40) ولا يُرحِّل
-    /// المستند أثناء مراجعة السطور (سلامة المخزون — §2.7).
+    /// الزر الأساسي لـ <c>Enter</c> (RULE-N147): قبل بدء المستند («وضع العرض») هو «🆕 جديد»،
+    /// والمستند لا يُرحَّل قبل حفظ مسودته، فالزر الأساسي هو «حفظ مسودة» قبل الحفظ و«ترحيل»
+    /// بعد وجود مسودة — ويُعاد <c>null</c> عندما يكون التركيز داخل شبكة البنود حتى يبقى
+    /// <c>Enter</c> فيها تنقّلاً بين السطور (RULE-N40) ولا يُرحِّل المستند أثناء مراجعة السطور (سلامة المخزون — §2.7).
     /// </summary>
     private Button? _PrimaryActionButton()
     {
         if (dgvLines.ContainsFocus) return null;
+
+        if (!_documentStarted) return btnNew;   // وضع العرض: Enter = «جديد» (RULE-N147)
 
         if (_isDraft && _adjustmentId.HasValue) return btnPost;
 
@@ -466,10 +490,58 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         return _adjustmentId is null || _isDraft ? btnSaveDraft : null;
     }
 
+    // ── New Document (🆕 جديد — F2) ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// «🆕 جديد» (F2): هنا فقط يبدأ المستند فعلياً — تُفتح الحقول، ويُصفَّر المستند،
+    /// ويُحمَّل الرقم التالي من التسلسل بلا استهلاك (PeekNext) في حقل قابل للتعديل (D-08 · RULE-N149).
+    /// </summary>
+    private void btnNew_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            if (_HasPendingLines()
+                && !clsDialogs.Confirm("لديك بنود غير محفوظة — بدء تسوية جديدة سيُهملها. هل تريد المتابعة؟"))
+            {
+                return;
+            }
+
+            _documentStarted = true;   // بدء المستند فعلياً — هنا فقط تُفتح الحقول ويُحمَّل الرقم التالي
+            _adjustmentId = null;
+            _isDraft = false;
+            _statusName = DocumentTextHelper.StatusText(1);   // 1 = Draft (RULE-019)
+
+            // تفريغ البنود والرأس — نفس منطق التهيئة القائم.
+            _CreateLinesTable();
+            dgvLines.DataSource = _linesView;
+            txtAdjustmentNo.Clear();
+            cmbWarehouse.SelectedIndex = -1;
+            cmbAdjustmentType.SelectedIndex = -1;
+            txtReason.Clear();
+            _ResetEntry();
+            errorProvider.Clear();
+            RequiredFieldHelper.Clear(this);
+            _UpdateTotals();
+
+            // D-08 — الرقم التالي بلا استهلاك (PeekNext) في حقل قابل للتعديل.
+            DocumentNumberHelper.SetEditable(txtAdjustmentNo, true);
+            _ = DocumentNumberHelper.LoadNextAsync(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
+
+            _ApplyDocumentState();
+            txtAdjustmentNo.Focus();
+            txtAdjustmentNo.SelectAll();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر بدء تسوية مخزون جديدة");
+            clsDialogs.Error("تعذر بدء تسوية جديدة. يرجى إعادة المحاولة.");
+        }
+    }
+
     // ── Add Line (المسار الوحيد لبنود التسوية) ──────────────────────────────────────
 
     /// <summary>
-    /// 「اختيار صنف」 (F2) — منتقي الأصناف القائم <c>frmProductSelection</c> (نفس نمط <c>frmOpeningStock</c>).
+    /// 「اختيار صنف」 — منتقي الأصناف القائم <c>frmProductSelection</c> (نفس نمط <c>frmOpeningStock</c>).
     /// لا يُضاف السطر هنا: يُملأ الصنف والوحدة والتكلفة الافتراضية، ثم «إضافة صنف» يقرأ الكميات ويضيف السطر.
     /// </summary>
     private async void btnPickProduct_Click(object sender, EventArgs e)
@@ -671,10 +743,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>RULE-N25/N26: حفظ المسودة — معالج async مع try/catch و WaitCursor.</summary>
     private async Task _SaveDraftAsync()
     {
+        if (!_documentStarted) return;   // RULE-N149 — لا حفظ قبل بدء المستند من «🆕 جديد»
         if (!_ValidateBeforeSave()) return;
 
         Cursor = Cursors.WaitCursor;
         btnSaveDraft.Enabled = false;
+        btnNew.Enabled = false;
 
         try
         {
@@ -702,6 +776,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// </summary>
     private async Task<bool> _EnsureSavedAsync(bool showSuccess)
     {
+        if (!_documentStarted) return false;   // RULE-N149 — لا إنشاء مستند قبل بدئه من «🆕 جديد»
+
         bool headerCreatedNow = false;
 
         if (_adjustmentId is null)
@@ -739,6 +815,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             }
 
             _adjustmentId = created.Value.Id;
+            _documentStarted = true;   // المستند أنشئ فعلياً (المسودة المحفوظة مُبتدأة وقابلة للتعديل)
             _isDraft = true;
             _statusName = DocumentTextHelper.StatusText(1);   // 1 = Draft (RULE-019)
             headerCreatedNow = true;
@@ -835,10 +912,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>RULE-N25/N26: ترحيل التسوية — الخدمة تُنفّذه داخل معاملة (RULE-N03).</summary>
     private async Task _PostAdjustmentAsync()
     {
+        if (!_documentStarted) return;   // RULE-N149 — لا ترحيل قبل بدء المستند من «🆕 جديد»
         if (!_ValidateBeforeSave()) return;
 
         Cursor = Cursors.WaitCursor;
         btnPost.Enabled = false;
+        btnNew.Enabled = false;
 
         try
         {
@@ -970,10 +1049,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             else
             {
                 _UpdateTotals();
+                txtAdjustmentNo.Clear();   // RULE-N149 — «وضع العرض»: بلا رقم وبلا تحميل تلقائي حتى «🆕 جديد»
                 _ApplyDocumentState();
-                // D-08 — تسوية جديدة: يُعرض الرقم التالي بلا استهلاك (PeekNext) في حقل قابل للتعديل.
-                txtAdjustmentNo.Clear();
-                _ = DocumentNumberHelper.LoadNextAsync(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
             }
         }
         catch (Exception ex)
@@ -987,6 +1064,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             {
                 // تفعيل/تعطيل حقول الإدخال النهائي بعد ظهور الشاشة (RULE-N152).
                 _ApplyDocumentState();
+                if (!_documentStarted) btnNew.Focus();   // RULE-N149 — «وضع العرض» يركّز على «🆕 جديد»
                 Cursor = Cursors.Default;
             }
         }

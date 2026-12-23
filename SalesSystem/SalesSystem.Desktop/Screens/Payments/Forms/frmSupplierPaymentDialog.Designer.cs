@@ -34,6 +34,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             pnlFooter = new Panel();
             flpButtons = new FlowLayoutPanel();
             btnSave = new Button();
+            btnNew = new Button();
             btnCancel = new Button();
             toolTip1 = new ToolTip(components);
             liveTip = new ToolTip(components);
@@ -327,6 +328,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             flpButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             flpButtons.Controls.Add(btnSave);
+            flpButtons.Controls.Add(btnNew);
             flpButtons.Controls.Add(btnCancel);
             flpButtons.Dock = DockStyle.Fill;
             flpButtons.FlowDirection = FlowDirection.RightToLeft;
@@ -354,6 +356,22 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnSave.UseVisualStyleBackColor = false;
             btnSave.Click += btnSave_Click;
             // 
+            // btnNew
+            // 
+            btnNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+            btnNew.FlatAppearance.BorderSize = 0;
+            btnNew.FlatStyle = FlatStyle.Flat;
+            btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnNew.ForeColor = System.Drawing.Color.White;
+            btnNew.Location = new Point(342, 11);
+            btnNew.Margin = new Padding(4);
+            btnNew.Name = "btnNew";
+            btnNew.Size = new Size(136, 40);
+            btnNew.TabIndex = 1;
+            btnNew.Text = "🆕 جديد";
+            btnNew.UseVisualStyleBackColor = false;
+            btnNew.Click += btnNew_Click;
+            // 
             // btnCancel
             // 
             btnCancel.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
@@ -361,11 +379,11 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnCancel.ForeColor = System.Drawing.Color.White;
-            btnCancel.Location = new Point(342, 11);
+            btnCancel.Location = new Point(198, 11);
             btnCancel.Margin = new Padding(4);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(136, 40);
-            btnCancel.TabIndex = 1;
+            btnCancel.TabIndex = 2;
             btnCancel.Text = "إلغاء (Esc)";
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Click += btnCancel_Click;
@@ -427,7 +445,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
         private System.Windows.Forms.DateTimePicker dtpDate;
         private System.Windows.Forms.Panel pnlFooter;
         private System.Windows.Forms.FlowLayoutPanel flpButtons;
-        private System.Windows.Forms.Button btnSave, btnCancel;
+        private System.Windows.Forms.Button btnSave, btnNew, btnCancel;
         private System.Windows.Forms.ToolTip toolTip1;
         private System.Windows.Forms.ToolTip liveTip;
         private System.Windows.Forms.ErrorProvider errorProvider;
