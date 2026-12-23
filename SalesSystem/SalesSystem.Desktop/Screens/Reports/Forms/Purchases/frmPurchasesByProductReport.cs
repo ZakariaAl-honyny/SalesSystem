@@ -74,9 +74,17 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // المعرّف التقني لا يُعرض في تقرير عربي (RULE-N28) — نفس نمط بقية تقارير المجموعة.
-        if (dgvReport.Columns.Contains("ProductId")) dgvReport.Columns["ProductId"].Visible = false;
+        // RULE-N254 (§2.51) — «رقم الصنف» = ProductId من قاعدة البيانات: أول عمود من اليمين ولا يُخفى.
+        if (dgvReport.Columns.Contains("ProductId"))
+        {
+            var colProductId = dgvReport.Columns["ProductId"];
+            colProductId.Visible = true;
+            colProductId.DisplayIndex = 0;
+            colProductId.MinimumWidth = 60;
+            colProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
 
+        SetHeader("ProductId", "رقم الصنف");
         SetHeader("ProductName", "اسم المنتج"); SetHeader("Quantity", "الكمية"); SetHeader("TotalCost", "التكلفة");
         GridFormatHelper.ApplyColumn(dgvReport, "Quantity", GridFormatKind.Quantity);
         GridFormatHelper.ApplyColumn(dgvReport, "TotalCost", GridFormatKind.Money);

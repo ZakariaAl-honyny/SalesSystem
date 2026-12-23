@@ -74,15 +74,20 @@ public partial class frmSalesByCustomerReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // المعرّفات التقنية لا تُعرض في تقرير عربي (RULE-N28) — نفس نمط frmPurchasesByProductReport.
-        var hides = new[] { "CustomerId" };
-        foreach (var h in hides)
-        {
-            if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
-        }
-
+        // RULE-N254 (§2.51 · TASK-079): مفتاح العميل لا يُخفى في التقارير — «رقم العميل» = CustomerId.
+        SetHeader("CustomerId", "رقم العميل");
         SetHeader("CustomerName", "اسم العميل"); SetHeader("InvoiceCount", "عدد الفواتير"); SetHeader("TotalAmount", "الإجمالي");
         SetHeader("PaidAmount", "المدفوع"); SetHeader("DueAmount", "المتبقي");
+
+        // «رقم العميل» أول عمود من اليمين — توسيط + حدّ أدنى للعرض ضمن وضع Fill (RULE-N254).
+        if (dgvReport.Columns.Contains("CustomerId"))
+        {
+            var idColumn = dgvReport.Columns["CustomerId"];
+            idColumn.DisplayIndex = 0;
+            idColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            idColumn.MinimumWidth = 55;
+            idColumn.FillWeight = 5F;
+        }
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalAmount", "PaidAmount", "DueAmount");
     }
 

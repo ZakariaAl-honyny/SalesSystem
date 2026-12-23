@@ -64,13 +64,33 @@ public partial class frmStockBalanceReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // معرّفات داخلية وعمود منطقي (IsLowStock) لا يُعرضان: حالته تُقرأ من «حالة الرصيد» (RULE-N28).
-        var hides = new[] { "ProductId", "WarehouseId", "IsLowStock" };
+        // عمود منطقي (IsLowStock) لا يُعرض: حالته تُقرأ من «حالة الرصيد» (RULE-N28).
+        var hides = new[] { "IsLowStock" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
 
+        // RULE-N254 (§2.51) — «رقم الصنف» و«رقم المخزن» مفتاحا قاعدة البيانات: أول عمودين من اليمين ولا يُخفيان.
+        int displayIndex = 0;
+        if (dgvReport.Columns.Contains("ProductId"))
+        {
+            var colProductId = dgvReport.Columns["ProductId"];
+            colProductId.Visible = true;
+            colProductId.DisplayIndex = displayIndex++;
+            colProductId.MinimumWidth = 60;
+            colProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
+        if (dgvReport.Columns.Contains("WarehouseId"))
+        {
+            var colWarehouseId = dgvReport.Columns["WarehouseId"];
+            colWarehouseId.Visible = true;
+            colWarehouseId.DisplayIndex = displayIndex;
+            colWarehouseId.MinimumWidth = 60;
+            colWarehouseId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
+        SetHeader("ProductId", "رقم الصنف");
+        SetHeader("WarehouseId", "رقم المخزن");
         SetHeader("ProductName", "المنتج"); SetHeader("CategoryName", "التصنيف"); SetHeader("WarehouseName", "المستودع");
         SetHeader("CurrentStock", "الكمية"); SetHeader("ReorderLevel", "حد إعادة الطلب"); SetHeader("Cost", "التكلفة"); SetHeader("TotalValue", "القيمة");
         SetHeader("BalanceStatus", "حالة الرصيد");

@@ -78,8 +78,26 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         SetHeader("Date", "التاريخ"); SetHeader("ProductName", "المنتج"); SetHeader("WarehouseName", "المستودع");
         SetHeader("MovementType", "نوع الحركة"); SetHeader("QuantityChange", "التغيير");
         SetHeader("QuantityBefore", "قبل"); SetHeader("QuantityAfter", "بعد"); SetHeader("ReferenceType", "المرجع");
-        if (dgvReport.Columns.Contains("ReferenceId")) dgvReport.Columns["ReferenceId"].Visible = false;
-        if (dgvReport.Columns.Contains("ProductId")) dgvReport.Columns["ProductId"].Visible = false;
+        // RULE-N254 (§2.51) — «رقم الصنف» و«رقم المرجع» مفتاحا قاعدة البيانات: أول عمودين من اليمين ولا يُخفيان.
+        int displayIndex = 0;
+        if (dgvReport.Columns.Contains("ProductId"))
+        {
+            var colProductId = dgvReport.Columns["ProductId"];
+            colProductId.Visible = true;
+            colProductId.DisplayIndex = displayIndex++;
+            colProductId.MinimumWidth = 60;
+            colProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
+        if (dgvReport.Columns.Contains("ReferenceId"))
+        {
+            var colReferenceId = dgvReport.Columns["ReferenceId"];
+            colReferenceId.Visible = true;
+            colReferenceId.DisplayIndex = displayIndex;
+            colReferenceId.MinimumWidth = 60;
+            colReferenceId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
+        SetHeader("ProductId", "رقم الصنف");
+        SetHeader("ReferenceId", "رقم المرجع");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "QuantityChange", "QuantityBefore", "QuantityAfter");
         GridFormatHelper.ApplyColumn(dgvReport, "Date", GridFormatKind.DateDayMonthYear);
     }

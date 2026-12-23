@@ -74,14 +74,19 @@ public partial class frmSalesByCategoryReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // المعرّفات التقنية لا تُعرض في تقرير عربي (RULE-N28) — نفس نمط frmPurchasesByProductReport.
-        var hides = new[] { "CategoryId" };
-        foreach (var h in hides)
-        {
-            if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
-        }
-
+        // RULE-N254 (§2.51 · TASK-079): مفتاح التصنيف لا يُخفى في التقارير — «رقم المجموعة» = CategoryId.
+        SetHeader("CategoryId", "رقم المجموعة");
         SetHeader("CategoryName", "التصنيف"); SetHeader("InvoiceCount", "عدد الفواتير"); SetHeader("TotalAmount", "الإجمالي");
+
+        // «رقم المجموعة» أول عمود من اليمين — توسيط + حدّ أدنى للعرض ضمن وضع Fill (RULE-N254).
+        if (dgvReport.Columns.Contains("CategoryId"))
+        {
+            var idColumn = dgvReport.Columns["CategoryId"];
+            idColumn.DisplayIndex = 0;
+            idColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            idColumn.MinimumWidth = 55;
+            idColumn.FillWeight = 5F;
+        }
         GridFormatHelper.ApplyColumn(dgvReport, "TotalAmount", GridFormatKind.Money);
     }
 

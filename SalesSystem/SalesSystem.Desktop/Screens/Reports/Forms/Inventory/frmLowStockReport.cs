@@ -92,14 +92,25 @@ public partial class frmLowStockReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // الأعمدة المخفية: المعرّف · «كود المنتج» (يعيده الـDTO بقيمة null دائماً) · العمودان
+        // الأعمدة المخفية: «كود المنتج» (يعيده الـDTO بقيمة null دائماً) · العمودان
         // الخامان المكرّران لنفس كمية «Quantity»/«ReorderLevel» المحسوبين · معامل التحويل (رقم تقني).
-        var hides = new[] { "ProductId", "ProductCode", "CurrentRetailQty", "ReorderLevelRetailQty", "ConversionFactor", "UnitName" };
+        var hides = new[] { "ProductCode", "CurrentRetailQty", "ReorderLevelRetailQty", "ConversionFactor", "UnitName" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
 
+        // RULE-N254 (§2.51) — «رقم الصنف» = ProductId من قاعدة البيانات: أول عمود من اليمين ولا يُخفى.
+        if (dgvReport.Columns.Contains("ProductId"))
+        {
+            var colProductId = dgvReport.Columns["ProductId"];
+            colProductId.Visible = true;
+            colProductId.DisplayIndex = 0;
+            colProductId.MinimumWidth = 60;
+            colProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
+
+        SetHeader("ProductId", "رقم الصنف");
         SetHeader("ProductName", "اسم المنتج");
         SetHeader("CategoryName", "التصنيف");
         SetHeader("UnitName", "الوحدة");

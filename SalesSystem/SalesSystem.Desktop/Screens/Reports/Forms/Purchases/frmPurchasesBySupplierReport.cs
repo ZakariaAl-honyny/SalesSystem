@@ -74,8 +74,9 @@ public partial class frmPurchasesBySupplierReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // المعرّف التقني لا يُعرض في تقرير عربي (RULE-N28).
-        if (dgvReport.Columns.Contains("SupplierId")) dgvReport.Columns["SupplierId"].Visible = false;
+        // RULE-N254 (AGENTS.md §2.51 — TASK-079): مفتاح قاعدة البيانات يُعرض أول عمود من اليمين بعنوان عربي.
+        SetHeader("SupplierId", "رقم المورد");
+        if (dgvReport.Columns.Contains("SupplierId")) dgvReport.Columns["SupplierId"].DisplayIndex = 0;
 
         SetHeader("SupplierName", "اسم المورد"); SetHeader("InvoiceCount", "عدد الفواتير"); SetHeader("TotalAmount", "الإجمالي");
         SetHeader("PaidAmount", "المدفوع"); SetHeader("DueAmount", "المتبقي");

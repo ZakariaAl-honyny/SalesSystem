@@ -77,12 +77,9 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // المعرّفات التقنية لا تُعرض في تقرير عربي (RULE-N28) — نفس نمط frmPurchasesByProductReport.
-        var hides = new[] { "ProductId" };
-        foreach (var h in hides)
-        {
-            if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
-        }
+        // RULE-N254 (AGENTS.md §2.51 — TASK-079): مفتاح قاعدة البيانات يُعرض أول عمود من اليمين بعنوان عربي.
+        SetHeader("ProductId", "رقم الصنف");
+        if (dgvReport.Columns.Contains("ProductId")) dgvReport.Columns["ProductId"].DisplayIndex = 0;
 
         SetHeader("ProductName", "المنتج"); SetHeader("Quantity", "الكمية"); SetHeader("TotalAmount", "المبيعات");
         SetHeader("TotalCost", "التكلفة"); SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "نسبة الربح");

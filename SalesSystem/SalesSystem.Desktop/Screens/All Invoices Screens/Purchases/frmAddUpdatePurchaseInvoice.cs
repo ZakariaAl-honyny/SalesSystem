@@ -714,6 +714,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             {
                 _lines.Add(new InvoiceLineItem
                 {
+                    LineId = item.Id,   // RULE-N254 (TASK-079): «رقم السطر» = LineId من قاعدة البيانات
                     ProductId = item.ProductId,
                     ProductCode = item.ProductCode,
                     ProductName = item.ProductName,
@@ -771,6 +772,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             {
                 _lines.Add(new InvoiceLineItem
                 {
+                    LineId = item.Id,   // RULE-N254 (TASK-079): «رقم السطر» = LineId لسطر المرتجع المحفوظ
                     ProductId = item.ProductId,
                     ProductCode = string.Empty,   // غير موجود في PurchaseReturnItemDto
                     ProductName = item.ProductName,
@@ -867,6 +869,33 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         dgvItems.AutoGenerateColumns = false;
         dgvItems.Columns.Clear();
+        // RULE-N254 (TASK-079 · AGENTS.md §2.51) — «رقم السطر» = LineId الحقيقي من قاعدة البيانات
+        // (0/فراغ للسطر الجديد غير المحفوظ) — أول عمود من اليمين، لا ترقيم وهمي من ترتيب الصف.
+        dgvItems.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "ColLineId",
+            HeaderText = "رقم السطر",
+            DataPropertyName = "LineId",
+            Width = 70,
+            MinimumWidth = 55,
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable,
+            DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
+        });
+        // RULE-N254 — «رقم الصنف» = ProductId من قاعدة البيانات دائماً (معرّف الصنف الحقيقي).
+        dgvItems.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            Name = "ColProductId",
+            HeaderText = "رقم الصنف",
+            DataPropertyName = "ProductId",
+            Width = 65,
+            MinimumWidth = 55,
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable,
+            DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
+        });
         dgvItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColCode", HeaderText = "الكود/الباركود", DataPropertyName = "ProductCode", Width = 150 });
         dgvItems.Columns.Add(new DataGridViewTextBoxColumn { Name = "ColName", HeaderText = "اسم المنتج", DataPropertyName = "ProductName", Width = 250, ReadOnly = true });
         // عمود الوحدة: اللوحة تتيح اختيار وحدة الصنف، وبدون هذا العمود يبقى الاختيار غير مرئي في الشبكة.
@@ -931,6 +960,19 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private void DgvItems_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
         if (e.RowIndex < 0 || e.RowIndex >= _lines.Count) return;
+
+        // RULE-N254 (TASK-079): «رقم السطر» = LineId من قاعدة البيانات — السطر الجديد غير المحفوظ
+        // (LineId = 0) يظهر فارغاً، ولا يُشتق أي رقم من ترتيب الصف.
+        if (dgvItems.Columns[e.ColumnIndex].Name == "ColLineId")
+        {
+            if (e.Value is int lineId && lineId <= 0)
+            {
+                e.Value = string.Empty;
+                e.FormattingApplied = true;
+            }
+            return;
+        }
+
         if (dgvItems.Columns[e.ColumnIndex].Name != "ColExpiry") return;
 
         DateTime? expiry = _lines[e.RowIndex].ExpiryDate;
@@ -2762,6 +2804,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             {
                 var line = new InvoiceLineItem
                 {
+                    LineId = item.Id,   // RULE-N254 (TASK-079): «رقم السطر» = معرّف بند الفاتورة المختارة من قاعدة البيانات
                     ProductId = item.ProductId,
                     ProductCode = item.ProductCode,
                     ProductName = item.ProductName,

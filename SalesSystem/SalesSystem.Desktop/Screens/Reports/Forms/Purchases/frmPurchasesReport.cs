@@ -113,11 +113,15 @@ public partial class frmPurchasesReport : Form, IExportableReport
         if (dgvReport.Columns.Count == 0) return;
 
         // أسماء الحقول كما في PurchaseReportDto: المعرّف هو Id (لا InvoiceId)، ورقم الفاتورة يُعرض عبر InvoiceNo.
-        var hides = new[] { "Id", "SubTotal", "DiscountAmount" };
+        var hides = new[] { "SubTotal", "DiscountAmount" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
+
+        // RULE-N254 (AGENTS.md §2.51 — TASK-079): مفتاح قاعدة البيانات يُعرض أول عمود من اليمين بعنوان عربي.
+        SetHeader("Id", "الرقم");
+        if (dgvReport.Columns.Contains("Id")) dgvReport.Columns["Id"].DisplayIndex = 0;
 
         SetHeader("InvoiceNo", "رقم الفاتورة");
         SetHeader("InvoiceDate", "التاريخ");
