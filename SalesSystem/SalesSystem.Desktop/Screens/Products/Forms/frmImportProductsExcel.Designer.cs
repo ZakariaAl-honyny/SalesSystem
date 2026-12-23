@@ -22,6 +22,10 @@ partial class frmImportProductsExcel
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         lblMode = new Label();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
+        btnSave = new Button();
+        btnClose = new Button();
         gbFile = new GroupBox();
         btnSelectFile = new Button();
         btnDownloadTemplate = new Button();
@@ -64,13 +68,12 @@ partial class frmImportProductsExcel
         pnlSummary = new Panel();
         lblCount = new Label();
         lblSummary = new Label();
-        pnlFooter = new Panel();
-        btnSave = new Button();
-        btnClose = new Button();
         errorProvider = new ErrorProvider(components);
         toolTip = new ToolTip(components);
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         gbFile.SuspendLayout();
         gbOptions.SuspendLayout();
         pnlFilters.SuspendLayout();
@@ -79,7 +82,6 @@ partial class frmImportProductsExcel
         ((System.ComponentModel.ISupportInitialize)dgvPreview).BeginInit();
         cmsRows.SuspendLayout();
         pnlSummary.SuspendLayout();
-        pnlFooter.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
@@ -98,6 +100,34 @@ partial class frmImportProductsExcel
         lblMode.Text = "استيراد الأصناف من ملف Excel — اختر الملف";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
+        // gbToolbar
+        // 
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 48);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1000, 83);
+        gbToolbar.TabIndex = 1;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(988, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
+        // 
         // gbFile
         // 
         gbFile.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
@@ -108,11 +138,11 @@ partial class frmImportProductsExcel
         gbFile.Dock = DockStyle.Top;
         gbFile.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbFile.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        gbFile.Location = new Point(0, 48);
+        gbFile.Location = new Point(0, 131);
         gbFile.Name = "gbFile";
         gbFile.Padding = new Padding(8);
         gbFile.Size = new Size(1000, 86);
-        gbFile.TabIndex = 1;
+        gbFile.TabIndex = 2;
         gbFile.TabStop = false;
         gbFile.Text = "ملف الاستيراد";
         // 
@@ -181,11 +211,11 @@ partial class frmImportProductsExcel
         gbOptions.Dock = DockStyle.Top;
         gbOptions.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbOptions.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        gbOptions.Location = new Point(0, 134);
+        gbOptions.Location = new Point(0, 217);
         gbOptions.Name = "gbOptions";
         gbOptions.Padding = new Padding(8);
         gbOptions.Size = new Size(1000, 78);
-        gbOptions.TabIndex = 2;
+        gbOptions.TabIndex = 3;
         gbOptions.TabStop = false;
         gbOptions.Text = "خيارات الاستيراد";
         // 
@@ -211,12 +241,12 @@ partial class frmImportProductsExcel
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 212);
+        pnlFilters.Location = new Point(0, 295);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
         pnlFilters.Size = new Size(1000, 128);
-        pnlFilters.TabIndex = 3;
+        pnlFilters.TabIndex = 4;
         // 
         // gbFilter
         // 
@@ -350,11 +380,11 @@ partial class frmImportProductsExcel
         gbPreview.Dock = DockStyle.Fill;
         gbPreview.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbPreview.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        gbPreview.Location = new Point(0, 340);
+        gbPreview.Location = new Point(0, 423);
         gbPreview.Name = "gbPreview";
         gbPreview.Padding = new Padding(10);
-        gbPreview.Size = new Size(1000, 266);
-        gbPreview.TabIndex = 4;
+        gbPreview.Size = new Size(1000, 251);
+        gbPreview.TabIndex = 5;
         gbPreview.TabStop = false;
         gbPreview.Text = "معاينة الصفوف";
         // 
@@ -404,7 +434,7 @@ partial class frmImportProductsExcel
         dgvPreview.RowTemplate.Height = 32;
         dgvPreview.ScrollBars = ScrollBars.Both;
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvPreview.Size = new Size(980, 221);
+        dgvPreview.Size = new Size(980, 206);
         dgvPreview.TabIndex = 0;
         // 
         // colStatus
@@ -586,10 +616,10 @@ partial class frmImportProductsExcel
         pnlSummary.Controls.Add(lblCount);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
-        pnlSummary.Location = new Point(0, 606);
+        pnlSummary.Location = new Point(0, 674);
         pnlSummary.Name = "pnlSummary";
         pnlSummary.Size = new Size(1000, 46);
-        pnlSummary.TabIndex = 5;
+        pnlSummary.TabIndex = 6;
         // 
         // lblCount
         // 
@@ -612,18 +642,6 @@ partial class frmImportProductsExcel
         lblSummary.Size = new Size(259, 24);
         lblSummary.TabIndex = 1;
         lblSummary.Text = "المقبولة: 0 · المرفوضة: 0";
-        // 
-        // pnlFooter
-        // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlFooter.Controls.Add(btnSave);
-        pnlFooter.Controls.Add(btnClose);
-        pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 652);
-        pnlFooter.Name = "pnlFooter";
-        pnlFooter.Padding = new Padding(10);
-        pnlFooter.Size = new Size(1000, 68);
-        pnlFooter.TabIndex = 6;
         // 
         // btnSave
         // 
@@ -687,10 +705,10 @@ partial class frmImportProductsExcel
         pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(gbPreview);
         pnlContent.Controls.Add(pnlSummary);
-        pnlContent.Controls.Add(pnlFooter);
         pnlContent.Controls.Add(pnlFilters);
         pnlContent.Controls.Add(gbOptions);
         pnlContent.Controls.Add(gbFile);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
@@ -716,6 +734,9 @@ partial class frmImportProductsExcel
         RightToLeftLayout = true;
         StartPosition = FormStartPosition.CenterScreen;
         Text = "استيراد الأصناف من Excel";
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         gbFile.ResumeLayout(false);
         gbFile.PerformLayout();
         gbOptions.ResumeLayout(false);
@@ -728,7 +749,6 @@ partial class frmImportProductsExcel
         cmsRows.ResumeLayout(false);
         pnlSummary.ResumeLayout(false);
         pnlSummary.PerformLayout();
-        pnlFooter.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
@@ -739,6 +759,8 @@ partial class frmImportProductsExcel
     #endregion
 
     private Label lblMode;
+    private GroupBox gbToolbar;
+    private FlowLayoutPanel flpToolbar;
     private GroupBox gbFile;
     private Button btnSelectFile;
     private Button btnDownloadTemplate;
@@ -778,7 +800,6 @@ partial class frmImportProductsExcel
     private Panel pnlSummary;
     private Label lblCount;
     private Label lblSummary;
-    private Panel pnlFooter;
     private Button btnSave;
     private Button btnClose;
     private ContextMenuStrip cmsRows;

@@ -19,6 +19,11 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             pnlHeader = new Panel();
             lblMode = new Label();
             lblInvoiceInfo = new Label();
+            gbToolbar = new GroupBox();
+            flpToolbar = new FlowLayoutPanel();
+            btnSave = new Button();
+            btnNew = new Button();
+            btnClose = new Button();
             gbSalesCommands = new GroupBox();
             pnlTop = new Panel();
             flpTopBar = new FlowLayoutPanel();
@@ -88,11 +93,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblInvoiceDiscountCaption = new Label();
             numInvoiceDiscount = new NumericUpDown();
             lblTafqit = new Label();
-            pnlActions = new Panel();
-            flpActions = new FlowLayoutPanel();
-            btnSave = new Button();
-            btnNew = new Button();
-            btnClose = new Button();
             toolTip = new ToolTip(components);
             errorProvider = new ErrorProvider(components);
             tlpRoot = new TableLayoutPanel();
@@ -128,8 +128,8 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpTotals.SuspendLayout();
             flpInvoiceDiscount.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)numInvoiceDiscount).BeginInit();
-            pnlActions.SuspendLayout();
-            flpActions.SuspendLayout();
+            gbToolbar.SuspendLayout();
+            flpToolbar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
             tlpRoot.SuspendLayout();
             pnlContent.SuspendLayout();
@@ -173,6 +173,35 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblInvoiceInfo.Text = "التاريخ: —   |   المخزن: —   |   الصندوق: —";
             lblInvoiceInfo.TextAlign = ContentAlignment.MiddleLeft;
             // 
+            // gbToolbar
+            // 
+            gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            gbToolbar.Controls.Add(flpToolbar);
+            gbToolbar.Dock = DockStyle.Top;
+            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+            gbToolbar.Location = new Point(0, 71);
+            gbToolbar.Name = "gbToolbar";
+            gbToolbar.Padding = new Padding(6, 4, 6, 4);
+            gbToolbar.Size = new Size(1381, 85);
+            gbToolbar.TabIndex = 1;
+            gbToolbar.TabStop = false;
+            gbToolbar.Text = "أوامر الشاشة";
+            // 
+            // flpToolbar
+            // 
+            flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            flpToolbar.Controls.Add(btnSave);
+            flpToolbar.Controls.Add(btnNew);
+            flpToolbar.Controls.Add(btnClose);
+            flpToolbar.Dock = DockStyle.Fill;
+            flpToolbar.Location = new Point(6, 29);
+            flpToolbar.Name = "flpToolbar";
+            flpToolbar.Padding = new Padding(6, 0, 6, 0);
+            flpToolbar.Size = new Size(1369, 52);
+            flpToolbar.TabIndex = 0;
+            flpToolbar.WrapContents = false;
+            // 
             // gbSalesCommands
             // 
             gbSalesCommands.BackColor = Color.FromArgb(170, 220, 170);
@@ -180,11 +209,11 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             gbSalesCommands.Dock = DockStyle.Top;
             gbSalesCommands.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             gbSalesCommands.ForeColor = Color.FromArgb(33, 37, 41);
-            gbSalesCommands.Location = new Point(0, 71);
+            gbSalesCommands.Location = new Point(0, 156);
             gbSalesCommands.Name = "gbSalesCommands";
             gbSalesCommands.Padding = new Padding(6, 22, 6, 6);
             gbSalesCommands.Size = new Size(1381, 108);
-            gbSalesCommands.TabIndex = 1;
+            gbSalesCommands.TabIndex = 2;
             gbSalesCommands.TabStop = false;
             gbSalesCommands.Text = "أوامر البيع";
             // 
@@ -356,11 +385,11 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             gbCustomerPayment.Dock = DockStyle.Top;
             gbCustomerPayment.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             gbCustomerPayment.ForeColor = Color.FromArgb(33, 37, 41);
-            gbCustomerPayment.Location = new Point(0, 179);
+            gbCustomerPayment.Location = new Point(0, 264);
             gbCustomerPayment.Name = "gbCustomerPayment";
             gbCustomerPayment.Padding = new Padding(6, 22, 6, 6);
             gbCustomerPayment.Size = new Size(1381, 96);
-            gbCustomerPayment.TabIndex = 2;
+            gbCustomerPayment.TabIndex = 3;
             gbCustomerPayment.TabStop = false;
             gbCustomerPayment.Text = "العميل والدفع";
             // 
@@ -622,11 +651,11 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             gbCart.Dock = DockStyle.Fill;
             gbCart.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             gbCart.ForeColor = Color.FromArgb(33, 37, 41);
-            gbCart.Location = new Point(0, 275);
+            gbCart.Location = new Point(0, 360);
             gbCart.Name = "gbCart";
             gbCart.Padding = new Padding(6, 22, 6, 6);
-            gbCart.Size = new Size(1381, 481);
-            gbCart.TabIndex = 3;
+            gbCart.Size = new Size(1381, 464);
+            gbCart.TabIndex = 4;
             gbCart.TabStop = false;
             gbCart.Text = "سلة الأصناف";
             // 
@@ -998,11 +1027,11 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             gbTotals.Dock = DockStyle.Bottom;
             gbTotals.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             gbTotals.ForeColor = Color.FromArgb(33, 37, 41);
-            gbTotals.Location = new Point(0, 756);
+            gbTotals.Location = new Point(0, 824);
             gbTotals.Name = "gbTotals";
             gbTotals.Padding = new Padding(6, 22, 6, 6);
             gbTotals.Size = new Size(1381, 76);
-            gbTotals.TabIndex = 4;
+            gbTotals.TabIndex = 5;
             gbTotals.TabStop = false;
             gbTotals.Text = "الإجماليات";
             // 
@@ -1126,30 +1155,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblTafqit.Text = "—";
             lblTafqit.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // pnlActions
-            // 
-            pnlActions.BackColor = Color.FromArgb(170, 220, 170);
-            pnlActions.Controls.Add(flpActions);
-            pnlActions.Dock = DockStyle.Bottom;
-            pnlActions.Location = new Point(0, 832);
-            pnlActions.Name = "pnlActions";
-            pnlActions.Padding = new Padding(8);
-            pnlActions.Size = new Size(1381, 68);
-            pnlActions.TabIndex = 5;
-            // 
-            // flpActions
-            // 
-            flpActions.BackColor = Color.FromArgb(170, 220, 170);
-            flpActions.Controls.Add(btnSave);
-            flpActions.Controls.Add(btnNew);
-            flpActions.Controls.Add(btnClose);
-            flpActions.Dock = DockStyle.Fill;
-            flpActions.Location = new Point(8, 8);
-            flpActions.Name = "flpActions";
-            flpActions.Size = new Size(1365, 52);
-            flpActions.TabIndex = 0;
-            flpActions.WrapContents = false;
-            // 
             // btnSave
             // 
             btnSave.BackColor = Color.FromArgb(25, 135, 84);
@@ -1226,9 +1231,9 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             pnlContent.BackColor = Color.FromArgb(170, 220, 170);
             pnlContent.Controls.Add(gbCart);
             pnlContent.Controls.Add(gbTotals);
-            pnlContent.Controls.Add(pnlActions);
             pnlContent.Controls.Add(gbCustomerPayment);
             pnlContent.Controls.Add(gbSalesCommands);
+            pnlContent.Controls.Add(gbToolbar);
             pnlContent.Controls.Add(pnlHeader);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(0, 0);
@@ -1299,8 +1304,9 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpInvoiceDiscount.ResumeLayout(false);
             flpInvoiceDiscount.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)numInvoiceDiscount).EndInit();
-            pnlActions.ResumeLayout(false);
-            flpActions.ResumeLayout(false);
+            gbToolbar.ResumeLayout(false);
+            flpToolbar.ResumeLayout(false);
+            flpToolbar.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
@@ -1310,6 +1316,8 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
         private System.Windows.Forms.Panel pnlHeader;
         private System.Windows.Forms.Label lblMode;
         private System.Windows.Forms.Label lblInvoiceInfo;
+        private System.Windows.Forms.GroupBox gbToolbar;
+        private System.Windows.Forms.FlowLayoutPanel flpToolbar;
         private System.Windows.Forms.GroupBox gbSalesCommands;
         private System.Windows.Forms.Panel pnlTop;
         private System.Windows.Forms.FlowLayoutPanel flpTopBar;
@@ -1379,8 +1387,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
         private System.Windows.Forms.Label lblInvoiceDiscountCaption;
         private System.Windows.Forms.NumericUpDown numInvoiceDiscount;
         private System.Windows.Forms.Label lblTafqit;
-        private System.Windows.Forms.Panel pnlActions;
-        private System.Windows.Forms.FlowLayoutPanel flpActions;
         private System.Windows.Forms.Button btnSave;
         private System.Windows.Forms.Button btnNew;
         private System.Windows.Forms.Button btnClose;
