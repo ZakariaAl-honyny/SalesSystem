@@ -29,8 +29,6 @@ partial class frmImportProductsExcel
         txtFilePath = new TextBox();
         gbOptions = new GroupBox();
         btnGenerateBarcodes = new Button();
-        lblWarehouse = new Label();
-        cmbWarehouse = new ComboBox();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
         lblFilterBy = new Label();
@@ -48,8 +46,6 @@ partial class frmImportProductsExcel
         colCategory = new DataGridViewTextBoxColumn();
         colUnit = new DataGridViewTextBoxColumn();
         colBarcode = new DataGridViewTextBoxColumn();
-        colQty = new DataGridViewTextBoxColumn();
-        colExpiryDate = new DataGridViewTextBoxColumn();
         colCost = new DataGridViewTextBoxColumn();
         colSalePrice = new DataGridViewTextBoxColumn();
         colWholesalePrice = new DataGridViewTextBoxColumn();
@@ -144,7 +140,7 @@ partial class frmImportProductsExcel
         btnDownloadTemplate.Size = new Size(160, 38);
         btnDownloadTemplate.TabIndex = 1;
         btnDownloadTemplate.Text = "تحميل نموذج";
-        toolTip.SetToolTip(btnDownloadTemplate, "تنزيل قالب Excel بالرؤوس الصحيحة + ورقة تعليمات");
+        toolTip.SetToolTip(btnDownloadTemplate, "تنزيل قالب Excel: صف شرح + صف مثال جاهز للنسخ + رأس الأعمدة الأخضر + ورقة تعليمات");
         btnDownloadTemplate.UseVisualStyleBackColor = false;
         btnDownloadTemplate.Click += btnDownloadTemplate_Click;
         // 
@@ -178,8 +174,6 @@ partial class frmImportProductsExcel
         // 
         gbOptions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbOptions.Controls.Add(btnGenerateBarcodes);
-        gbOptions.Controls.Add(lblWarehouse);
-        gbOptions.Controls.Add(cmbWarehouse);
         gbOptions.Dock = DockStyle.Top;
         gbOptions.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbOptions.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
@@ -206,31 +200,6 @@ partial class frmImportProductsExcel
         toolTip.SetToolTip(btnGenerateBarcodes, "توليد باركود للوحدات الأساسية التي لا تحمل باركوداً");
         btnGenerateBarcodes.UseVisualStyleBackColor = false;
         btnGenerateBarcodes.Click += btnGenerateBarcodes_Click;
-        // 
-        // lblWarehouse
-        // 
-        lblWarehouse.AutoSize = true;
-        lblWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblWarehouse.Location = new Point(566, 36);
-        lblWarehouse.Name = "lblWarehouse";
-        lblWarehouse.Size = new Size(70, 24);
-        lblWarehouse.TabIndex = 1;
-        lblWarehouse.Text = "المخزن:";
-        // 
-        // cmbWarehouse
-        // 
-        cmbWarehouse.BackColor = System.Drawing.Color.White;
-        cmbWarehouse.DisplayMember = "Name";
-        cmbWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        cmbWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        cmbWarehouse.FormattingEnabled = true;
-        cmbWarehouse.Location = new Point(396, 32);
-        cmbWarehouse.Name = "cmbWarehouse";
-        cmbWarehouse.RightToLeft = RightToLeft.Yes;
-        cmbWarehouse.Size = new Size(160, 32);
-        cmbWarehouse.TabIndex = 2;
-        cmbWarehouse.ValueMember = "Id";
         // 
         // pnlFilters
         // 
@@ -405,7 +374,7 @@ partial class frmImportProductsExcel
         dgvPreview.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvPreview.ColumnHeadersHeight = 45;
         dgvPreview.Columns.AddRange(new DataGridViewColumn[] {
-            colStatus, colRowNo, colName, colCategory, colUnit, colBarcode, colQty, colExpiryDate,
+            colStatus, colRowNo, colName, colCategory, colUnit, colBarcode,
             colCost, colSalePrice, colWholesalePrice, colMaxDiscount, colReorderLevel, colTrackExpiry,
             colExpiryAlertDays, colLocation, colForeignName, colDescription, colMessage });
         dgvPreview.ContextMenuStrip = cmsRows;
@@ -481,22 +450,6 @@ partial class frmImportProductsExcel
         colBarcode.Name = "colBarcode";
         colBarcode.ReadOnly = true;
         colBarcode.Width = 150;
-        // 
-        // colQty
-        // 
-        colQty.DataPropertyName = "Qty";
-        colQty.HeaderText = "الكمية الافتتاحية";
-        colQty.Name = "colQty";
-        colQty.ReadOnly = true;
-        colQty.Width = 100;
-        // 
-        // colExpiryDate
-        // 
-        colExpiryDate.DataPropertyName = "ExpiryDate";
-        colExpiryDate.HeaderText = "تاريخ الانتهاء";
-        colExpiryDate.Name = "colExpiryDate";
-        colExpiryDate.ReadOnly = true;
-        colExpiryDate.Width = 110;
         // 
         // colCost
         // 
@@ -756,8 +709,6 @@ partial class frmImportProductsExcel
     private TextBox txtFilePath;
     private GroupBox gbOptions;
     private Button btnGenerateBarcodes;
-    private Label lblWarehouse;
-    private ComboBox cmbWarehouse;
     private Panel pnlFilters;
     private GroupBox gbFilter;
     private Label lblFilterBy;
@@ -775,8 +726,6 @@ partial class frmImportProductsExcel
     private DataGridViewTextBoxColumn colCategory;
     private DataGridViewTextBoxColumn colUnit;
     private DataGridViewTextBoxColumn colBarcode;
-    private DataGridViewTextBoxColumn colQty;
-    private DataGridViewTextBoxColumn colExpiryDate;
     private DataGridViewTextBoxColumn colCost;
     private DataGridViewTextBoxColumn colSalePrice;
     private DataGridViewTextBoxColumn colWholesalePrice;

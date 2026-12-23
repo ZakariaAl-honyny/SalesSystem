@@ -257,6 +257,9 @@ public partial class frmMain : Form
     private void msbtnOpeningStock_Click(object sender, EventArgs e)
         => OpenScreen<frmOpeningStock>();
 
+    private void msbtnOpeningStockImportExcel_Click(object sender, EventArgs e)
+        => OpenScreen<frmImportOpeningStockExcel>();
+
     /// <summary>عرض توزيع الدفعات (FIFO / FEFO).</summary>
     private void msbtnInventoryFifo_Click(object sender, EventArgs e)
         => OpenScreen<frmInventoryFifo>();

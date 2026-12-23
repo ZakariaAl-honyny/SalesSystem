@@ -42,7 +42,9 @@ namespace SalesSystem.Desktop.Screens
             msbtnInventoryAdjustments = new ToolStripMenuItem();
             msbtnInventoryTransactions = new ToolStripMenuItem();
             msbtnInventoryBatches = new ToolStripMenuItem();
+            msbtnOpeningStockMenu = new ToolStripMenuItem();
             msbtnOpeningStock = new ToolStripMenuItem();
+            msbtnOpeningStockImportExcel = new ToolStripMenuItem();
             // ── المشتريات ──────────────────────────────────────────────────────────────────────────
             msBuy = new ToolStripMenuItem();
             msbtnManagePurchases = new ToolStripMenuItem();
@@ -207,7 +209,7 @@ namespace SalesSystem.Desktop.Screens
             msStore.DropDownItems.AddRange(new ToolStripItem[] {
                 msbtnManageWarehouses,
                 msbtnInventoryTransactions, msbtnInventoryBatches,
-                msbtnInventoryAdjustments, msbtnOpeningStock,
+                msbtnInventoryAdjustments, msbtnOpeningStockMenu,
                 new ToolStripSeparator(),
                 msbtnInventoryFifo, msbtnInventoryBarcode
             });
@@ -243,12 +245,27 @@ namespace SalesSystem.Desktop.Screens
             msbtnInventoryBatches.Text = "دفعات المخزون (الصلاحية)";
             msbtnInventoryBatches.Click += msbtnInventoryBatches_Click;
             // 
+            // msbtnOpeningStockMenu
+            // 
+            msbtnOpeningStockMenu.DropDownItems.AddRange(new ToolStripItem[] {
+                msbtnOpeningStock, msbtnOpeningStockImportExcel });
+            msbtnOpeningStockMenu.Name = "msbtnOpeningStockMenu";
+            msbtnOpeningStockMenu.Size = new Size(300, 38);
+            msbtnOpeningStockMenu.Text = "بضاعة أول المدة";
+            // 
             // msbtnOpeningStock
             // 
             msbtnOpeningStock.Name = "msbtnOpeningStock";
             msbtnOpeningStock.Size = new Size(300, 38);
-            msbtnOpeningStock.Text = "بضاعة أول المدة";
+            msbtnOpeningStock.Text = "إدخال رصيد افتتاحي (يدوي)";
             msbtnOpeningStock.Click += msbtnOpeningStock_Click;
+            // 
+            // msbtnOpeningStockImportExcel
+            // 
+            msbtnOpeningStockImportExcel.Name = "msbtnOpeningStockImportExcel";
+            msbtnOpeningStockImportExcel.Size = new Size(300, 38);
+            msbtnOpeningStockImportExcel.Text = "استيراد أرصدة افتتاحية من Excel";
+            msbtnOpeningStockImportExcel.Click += msbtnOpeningStockImportExcel_Click;
             // 
             // msBuy
             // 
@@ -795,7 +812,9 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msbtnInventoryAdjustments;
         private ToolStripMenuItem msbtnInventoryTransactions;
         private ToolStripMenuItem msbtnInventoryBatches;
+        private ToolStripMenuItem msbtnOpeningStockMenu;
         private ToolStripMenuItem msbtnOpeningStock;
+        private ToolStripMenuItem msbtnOpeningStockImportExcel;
         private ToolStripMenuItem msBuy;
         private ToolStripMenuItem msbtnManagePurchases;
         private ToolStripMenuItem msbtnPurchaseInvoice;

@@ -828,7 +828,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             // (سبب الرفض يظهر للمستخدم من رسالة الخدمة العربية أعلاه.)
             // ولا يُفرَّغ المعرّف إلا إذا نجح الإلغاء فعلاً — وإلا لحُذف من الشاشة وبقي في القائمة
             // فأنشأ الحفظ التالي رأساً ثانياً مكرراً.
-            if (headerCreatedNow && _adjustmentId is int orphanId && await _CancelDraftQuietlyAsync(orphanId))
+            if (headerCreatedNow && _adjustmentId is int orphanId &&
+                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentService, orphanId))
             {
                 _adjustmentId = null;
                 _isDraft = false;
@@ -888,25 +889,6 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         }
 
         return true;
-    }
-
-    /// <summary>إلغاء مسودة أُنشئت في محاولة فاشلة — بلا رسالة ولا إسقاط للشاشة، ويُعيد نتيجة الإلغاء.</summary>
-    private async Task<bool> _CancelDraftQuietlyAsync(int adjustmentId)
-    {
-        try
-        {
-            var result = await AdjustmentService.CancelAsync(adjustmentId);
-
-            if (!result.IsSuccess)
-                Log.Warning("تعذر إلغاء مسودة تسوية فارغة رقم {AdjustmentId}: {Error}", adjustmentId, result.Error);
-
-            return result.IsSuccess;
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "تعذر إلغاء مسودة تسوية فارغة رقم {AdjustmentId}", adjustmentId);
-            return false;
-        }
     }
 
     /// <summary>RULE-N25/N26: ترحيل التسوية — الخدمة تُنفّذه داخل معاملة (RULE-N03).</summary>

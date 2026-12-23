@@ -1,5 +1,4 @@
 using System.Data;
-using System.Globalization;
 using System.Text;
 using ClosedXML.Excel;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,10 +15,11 @@ using SalesSystem.Desktop.Messaging.Messages;
 namespace SalesSystem.Desktop.Screens.Products.Forms;
 
 /// <summary>
-/// استيراد الأصناف من ملف Excel: اختيار الملف ← خيارات الاستيراد ← معاينة الصفوف ← اعتماد.
+/// استيراد الأصناف من ملف Excel فقط (بلا رصيد افتتاحي ولا تاريخ انتهاء ولا مخزن):
+/// اختيار الملف ← معاينة الصفوف ← اعتماد.
 /// الشاشة عرض وتنظيم فقط: قراءة الملف والتحقق من الصفوف وتمرير الطلبات تبقى كما هي،
-/// وكل ما يمسّ الخادم يمرّ عبر العقود المكتبية <see cref="IProductDesktopService"/> و
-/// <see cref="IInventoryAdjustmentDesktopService"/> و <see cref="IWarehouseDesktopService"/> (RULE-N06).
+/// وكل ما يمسّ الخادم يمرّ عبر العقد المكتبي <see cref="IProductDesktopService"/> (RULE-N06).
+/// الأرصدة الافتتاحية تُستورد من الشاشة المستقلة «استيراد أرصدة افتتاحية من Excel».
 /// </summary>
 public partial class frmImportProductsExcel : Form
 {
@@ -61,9 +61,7 @@ public partial class frmImportProductsExcel : Form
         "نقطة التنبيه بالانتهاء",
         "العنوان في المخزن",
         "الاسم الأجنبي",
-        "ملاحظات",
-        "الكمية الافتتاحية",
-        "تاريخ الانتهاء"
+        "ملاحظات"
     };
 
     /// <summary>
@@ -106,12 +104,57 @@ public partial class frmImportProductsExcel : Form
         ["ملاحظات"] = "Description",
         ["الوصف"] = "Description",
         ["Description"] = "Description",
-        ["الكمية الافتتاحية"] = "Qty",
-        ["رصيد افتتاحي"] = "Qty",
-        ["Opening Qty"] = "Qty",
-        ["تاريخ الانتهاء"] = "ExpiryDate",
-        ["الانتهاء"] = "ExpiryDate",
-        ["Expiry Date"] = "ExpiryDate",
+    };
+
+    /// <summary>
+    /// رؤوس الرصيد الافتتاحي القديمة (قالب ما قبل فصل الأرصدة الافتتاحية): وجود أي منها في الملف
+    /// ⇒ **رفض الملف** برسالة توجّه المستخدم إلى شاشة «استيراد أرصدة افتتاحية من Excel» — ممنوع تجاهلها
+    /// بصمت حتى لا يُفقد رصيد المستخدم.
+    /// </summary>
+    private static readonly HashSet<string> LegacyOpeningStockHeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "الكمية الافتتاحية",
+        "رصيد افتتاحي",
+        "Opening Qty",
+        "تاريخ الانتهاء",
+        "الانتهاء",
+        "Expiry Date"
+    };
+
+    // ── صفوف القالب وثوابت صف المثال ───────────────────────────────────────────
+
+    private const int TemplateTitleRow = 1;
+    private const int TemplateExampleRow = 2;
+    private const int TemplateHeaderRow = 3;
+    private const int TemplateFirstDataRow = 4;
+    private const int TemplateDataRowCount = 200;
+    private const int MaxHeaderSearchRows = 10;
+
+    private const string ExampleProductName = "مثال — عدّل الاسم قبل الاستيراد";
+    private const string ExampleDescription = "صف مثال — انسخ الصف وعدّل الاسم والبيانات قبل الاستيراد؛ يُستبعد تلقائياً ما دام لم يُعدَّل";
+    private const string FallbackCategoryName = "عام";
+    private const string FallbackUnitName = "قطعة";
+
+    /// <summary>
+    /// ثابت قيم صف المثال (14 قيمة بترتيب <see cref="TemplateHeaders"/>) — أي صف بيانات يطابقها
+    /// كاملاً (بعد التطبيع) يُتجاهل بصمت فلا يُستورد المثال. أي تعديل في أي قيمة يجعله صفاً عادياً.
+    /// </summary>
+    private static readonly (string Field, string Value)[] TemplateExampleValues =
+    {
+        ("Name", ExampleProductName),
+        ("Category", FallbackCategoryName),
+        ("Unit", FallbackUnitName),
+        ("Barcode", string.Empty),
+        ("Cost", "100"),
+        ("SalePrice", "150"),
+        ("WholesalePrice", "140"),
+        ("MaxDiscount", "5"),
+        ("ReorderLevel", "10"),
+        ("TrackExpiry", "لا"),
+        ("ExpiryAlertDays", "30"),
+        ("Location", "رف A1"),
+        ("ForeignName", "Sample Product"),
+        ("Description", ExampleDescription)
     };
 
     /// <summary>منشئ التصميم — يستخدمه مصمم Visual Studio فقط (بلا خدمات DI).</summary>
@@ -144,8 +187,7 @@ public partial class frmImportProductsExcel : Form
         // RULE-N180…N183 — تغذية الحقول المطلوبة حيّاً (أيقونة ✗ + ومضة رفض).
         // ترتيب الاستدعاء ملزم: يأتي **بعد** WireFocusHighlight أعلاه و**قبل** GreenThemeHelper.Apply في ApplyUiTheme أدناه.
         RequiredFieldHelper.Attach(this, errorProvider,
-            new RequiredField(txtFilePath, "يجب اختيار ملف إكسل أولاً"),
-            new RequiredField(cmbWarehouse, "يرجى اختيار المخزن لترحيل الرصيد الافتتاحي", () => _HasOpeningQuantity()));
+            new RequiredField(txtFilePath, "يجب اختيار ملف إكسل أولاً"));
 
         // RULE-N63 — يتبنّى زر btnToggleFilters المُعلَن في المصمّم ويحفظ حالته في SystemSettings.
         FilterPanelHelper.Attach(this, _serviceProvider);
@@ -240,8 +282,6 @@ public partial class frmImportProductsExcel : Form
         _dtPreview.Columns.Add("Category", typeof(string));
         _dtPreview.Columns.Add("Unit", typeof(string));
         _dtPreview.Columns.Add("Barcode", typeof(string));
-        _dtPreview.Columns.Add("Qty", typeof(decimal));
-        _dtPreview.Columns.Add("ExpiryDate", typeof(DateTime));
         _dtPreview.Columns.Add("Cost", typeof(decimal));
         _dtPreview.Columns.Add("SalePrice", typeof(decimal));
         _dtPreview.Columns.Add("WholesalePrice", typeof(decimal));
@@ -296,11 +336,11 @@ public partial class frmImportProductsExcel : Form
         _SetBusy(true);
         try
         {
-            // الدلائل إلزامية قبل التحقق: التصنيف والوحدة والصنف الموجود بالنظام والمخازن.
+            // الدلائل إلزامية قبل التحقق: التصنيف والوحدة والصنف الموجود بالنظام.
             if (!await _LoadLookupsAsync())
             {
                 _ClearPreview(clearPath: true);
-                clsDialogs.Error("تعذر تحميل دليل التصنيفات والوحدات والأصناف والمخازن، فلا يمكن التحقق من الملف الآن. يرجى إعادة المحاولة.");
+                clsDialogs.Error("تعذر تحميل دليل التصنيفات والوحدات والأصناف، فلا يمكن التحقق من الملف الآن. يرجى إعادة المحاولة.");
                 return;
             }
 
@@ -351,23 +391,21 @@ public partial class frmImportProductsExcel : Form
     }
 
     /// <summary>
-    /// تحميل دلائل التصنيفات والوحدات والمخازن وقائمة الأصناف القائمة (بما فيها المعطّلة)
+    /// تحميل دلائل التصنيفات والوحدات وقائمة الأصناف القائمة (بما فيها المعطّلة)
     /// عبر العقود المكتبية فقط. يُرجع <c>false</c> إذا تعذر تحميل أي دليل — فلا يُتحقق من الملف بقائمة فارغة.
     /// </summary>
     private async Task<bool> _LoadLookupsAsync()
     {
         var categoryRes = await _serviceProvider.GetRequiredService<ICategoryDesktopService>().GetAllAsync();
         var unitRes = await _serviceProvider.GetRequiredService<IUnitDesktopService>().GetAllAsync();
-        var warehouseRes = await _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAllAsync();
         var productRes = await _serviceProvider.GetRequiredService<IProductDesktopService>().GetAllAsync(includeInactive: true);
 
         if (!categoryRes.IsSuccess || categoryRes.Value is null ||
             !unitRes.IsSuccess || unitRes.Value is null ||
-            !warehouseRes.IsSuccess || warehouseRes.Value is null ||
             !productRes.IsSuccess || productRes.Value is null)
         {
-            Log.Warning("تعذر تحميل دلائل الاستيراد: التصنيفات={CategoryError} الوحدات={UnitError} المخازن={WarehouseError} الأصناف={ProductError}",
-                categoryRes.Error, unitRes.Error, warehouseRes.Error, productRes.Error);
+            Log.Warning("تعذر تحميل دلائل الاستيراد: التصنيفات={CategoryError} الوحدات={UnitError} الأصناف={ProductError}",
+                categoryRes.Error, unitRes.Error, productRes.Error);
             return false;
         }
 
@@ -379,29 +417,16 @@ public partial class frmImportProductsExcel : Form
                 .Where(n => n.Length > 0),
             StringComparer.OrdinalIgnoreCase);
 
-        // حفظ المخزن المختار سابقاً قبل إعادة إسناد مصدر القائمة (لا يُفقد اختيار المستخدم عند كل ملف جديد).
-        short? previousWarehouseId = cmbWarehouse.SelectedValue is short selectedWarehouseId && selectedWarehouseId > 0
-            ? selectedWarehouseId
-            : null;
-
-        // سطر نائب بمعرّف صفر يجعل «المخزن» حقلًا مطلوباً حقيقياً عبر RequiredFieldHelper.
-        var warehouses = new List<WarehouseDto> { new(0, "— اختر المخزن —", null, null, null, true) };
-        warehouses.AddRange(warehouseRes.Value);
-
-        cmbWarehouse.DisplayMember = "Name";
-        cmbWarehouse.ValueMember = "Id";
-        cmbWarehouse.DataSource = warehouses;
-        cmbWarehouse.SelectedIndex = 0;
-
-        if (previousWarehouseId is short keepId && warehouses.Any(w => w.Id == keepId))
-            cmbWarehouse.SelectedValue = keepId;
-
         return true;
     }
 
     /// <summary>
     /// يقرأ ملف Excel ويبني صفوف المعاينة ويتحقق منها. يُرجع <c>false</c> عند فشل القراءة
-    /// أو الملف الفارغ أو نقص الرؤوس الإلزامية أو غياب صفوف البيانات.
+    /// أو الملف الفارغ أو وجود رؤوس رصيد افتتاحي قديمة أو نقص الرؤوس الإلزامية أو غياب صفوف البيانات.
+    /// <para>
+    /// صف الرؤوس يُبحث عنه في أول 10 صفوف مستخدمة (لا يُفترض الصف الأول: قبله صف شرح وصف مثال)،
+    /// وكل الصفوف قبل صف الرؤوس تُتجاهل برمجياً، ونسخة صف المثال بعد الرؤوس تُتجاهل بصمت.
+    /// </para>
     /// </summary>
     private bool _ProcessExcelFile(string filePath)
     {
@@ -426,22 +451,58 @@ public partial class frmImportProductsExcel : Form
                 return false;
             }
 
-            int headerRowNo = usedRows[0].RowNumber();
             int lastCol = usedRange.RangeAddress.LastAddress.ColumnNumber;
-            var columnMap = _ReadHeaderMap(ws, headerRowNo, lastCol, out var missingHeaders);
+            var headerCandidates = usedRows.Take(MaxHeaderSearchRows).ToList();
 
-            if (missingHeaders.Count > 0)
+            // (1) البحث عن صف الرؤوس بالاسم في أول 10 صفوف مستخدمة (صف يحتوي الرؤوس الإلزامية الثلاثة).
+            int headerRowNo = -1;
+            Dictionary<string, int>? columnMap = null;
+
+            foreach (var row in headerCandidates)
             {
+                var candidateMap = ExcelCellReadHelper.ReadHeaderMap(
+                    ws, row.RowNumber(), lastCol, HeaderAliases, RequiredHeaders, out var candidateMissing);
+                if (candidateMissing.Count != 0) continue;
+
+                headerRowNo = row.RowNumber();
+                columnMap = candidateMap;
+                break;
+            }
+
+            if (headerRowNo < 0 || columnMap is null)
+            {
+                // لا صف رؤوس صالح: إن كان الملف يحمل رؤوس الرصيد الافتتاحي القديمة فوجّه المستخدم للشاشة المخصصة.
+                string? legacyHeader = _FindLegacyOpeningHeader(ws, headerCandidates, lastCol);
+                if (legacyHeader is not null)
+                {
+                    _WarnLegacyOpeningHeaders(legacyHeader);
+                    return false;
+                }
+
+                _ = ExcelCellReadHelper.ReadHeaderMap(
+                    ws, usedRows[0].RowNumber(), lastCol, HeaderAliases, RequiredHeaders, out var missingHeaders);
                 clsDialogs.Warning(
                     $"الملف لا يحتوي على الأعمدة الإلزامية التالية: {string.Join("، ", missingHeaders)}.\nيرجى استخدام قالب الاستيراد الصحيح.",
                     "أعمدة ناقصة");
                 return false;
             }
 
+            // (2) ملف بالقالب القديم (به عمود كمية افتتاحية/تاريخ انتهاء) ⇒ رفض صريح — لا تجاهل صامت.
+            string? legacyHeaderInHeaderRow = _FindLegacyHeaderInRow(ws, headerRowNo, lastCol);
+            if (legacyHeaderInHeaderRow is not null)
+            {
+                _WarnLegacyOpeningHeaders(legacyHeaderInHeaderRow);
+                return false;
+            }
+
+            // (3) كل الصفوف قبل صف الرؤوس (شرح/مثال) تُتجاهل برمجياً، ويُقرأ صف المثال (إن وُجد) للتعرّف على نسخه الملصوقة.
+            var exampleSignature = _ReadExampleSignature(ws, headerRowNo, columnMap);
+
             foreach (var row in usedRows.Where(r => r.RowNumber() > headerRowNo))
             {
                 int rowNo = row.RowNumber();
-                if (_IsRowEmpty(ws, rowNo, lastCol)) continue;   // الصفوف الفارغة تماماً تُتجاهل
+                if (ExcelCellReadHelper.IsRowEmpty(ws, rowNo, lastCol)) continue;   // الصفوف الفارغة تماماً تُتجاهل
+                if (_IsExampleRow(ws, rowNo, columnMap, exampleSignature)) continue;   // نسخة صف المثال تُتجاهل بصمت
                 _AddPreviewRow(ws, rowNo, columnMap);
             }
 
@@ -466,45 +527,129 @@ public partial class frmImportProductsExcel : Form
         }
     }
 
-    /// <summary>يبني خريطة «مفتاح الحقل ← رقم عمود الرأس» بالاسم لا بالترتيب، ويجمع الرؤوس الإلزامية الناقصة.</summary>
-    private static Dictionary<string, int> _ReadHeaderMap(
-        IXLWorksheet ws, int headerRowNo, int lastCol, out List<string> missingHeaders)
-    {
-        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+    // ── صف الرؤوس وصف المثال والرؤوس القديمة ────────────────────────────────────
 
+    /// <summary>يرجع أول رأس رصيد افتتاحي قديم موجود في صف رؤوس معيّن، أو <c>null</c> إن لم يوجد.</summary>
+    private static string? _FindLegacyHeaderInRow(IXLWorksheet ws, int rowNo, int lastCol)
+    {
         for (int col = 1; col <= lastCol; col++)
         {
-            string header = ws.Cell(headerRowNo, col).GetString().Trim();
-            if (header.Length == 0) continue;
-            if (!HeaderAliases.TryGetValue(header, out string? field)) continue;
-            if (!map.ContainsKey(field)) map[field] = col;
+            string header = ws.Cell(rowNo, col).GetString().Trim();
+            if (header.Length > 0 && LegacyOpeningStockHeaders.Contains(header)) return header;
         }
 
-        missingHeaders = new List<string>();
-        var requiredHeaders = new (string Field, string Label)[]
-        {
-            ("Name", "اسم الصنف"),
-            ("Category", "التصنيف"),
-            ("Unit", "الوحدة الأساسية")
-        };
-
-        foreach (var (field, label) in requiredHeaders)
-        {
-            if (!map.ContainsKey(field)) missingHeaders.Add(label);
-        }
-
-        return map;
+        return null;
     }
 
-    private static bool _IsRowEmpty(IXLWorksheet ws, int rowNo, int lastCol)
+    /// <summary>يرجع أول رأس رصيد افتتاحي قديم موجود في الصفوف المرشّحة للرؤوس، أو <c>null</c>.</summary>
+    private static string? _FindLegacyOpeningHeader(IXLWorksheet ws, IEnumerable<IXLRangeRow> rows, int lastCol)
     {
-        for (int col = 1; col <= lastCol; col++)
+        foreach (var row in rows)
         {
-            if (!ws.Cell(rowNo, col).IsEmpty()) return false;
+            string? header = _FindLegacyHeaderInRow(ws, row.RowNumber(), lastCol);
+            if (header is not null) return header;
+        }
+
+        return null;
+    }
+
+    /// <summary>رسالة الرفض الصريحة لملف يحمل رؤوس الرصيد الافتتاحي القديمة.</summary>
+    private static void _WarnLegacyOpeningHeaders(string offendingHeader)
+    {
+        clsDialogs.Warning(
+            $"هذا الملف يحتوي على العمود «{offendingHeader}» الخاص بالرصيد الافتتاحي، ولم تعد شاشة استيراد الأصناف تستورد الكمية الافتتاحية أو تاريخ الانتهاء.\n" +
+            "احفظ الأصناف بقالبها الجديد بلا أعمدة الرصيد الافتتاحي، ثم أدخل الكميات الافتتاحية من شاشة «استيراد أرصدة افتتاحية من Excel».\n" +
+            "لم يُستورد أي صف.",
+            "أعمدة رصيد افتتاحي غير مدعومة");
+    }
+
+    /// <summary>
+    /// يقرأ قيم صف المثال الموجود أعلى صف الرؤوس (إن وُجد) لتُقارن بها صفوف البيانات —
+    /// فنسخة صف المثال الملصوقة تُعرف تماماً بأي تصنيف/وحدة نشطين استُخدما وقت تنزيل القالب.
+    /// </summary>
+    private static Dictionary<string, string>? _ReadExampleSignature(
+        IXLWorksheet ws, int headerRowNo, IReadOnlyDictionary<string, int> columnMap)
+    {
+        if (headerRowNo <= 1) return null;
+
+        int exampleRowNo = headerRowNo - 1;
+
+        // لا يُعتبر الصف مثالاً إلا إذا حمل اسم المثال أو وصفه — فلا يُتجاهل صف بيانات حقيقي أعلى الرؤوس في ملف غريب.
+        string nameValue = columnMap.TryGetValue("Name", out int nameCol)
+            ? ExcelCellReadHelper.NormalizeForCompare(ws.Cell(exampleRowNo, nameCol))
+            : string.Empty;
+        string descriptionValue = columnMap.TryGetValue("Description", out int descriptionCol)
+            ? ExcelCellReadHelper.NormalizeForCompare(ws.Cell(exampleRowNo, descriptionCol))
+            : string.Empty;
+
+        if (!string.Equals(nameValue, ExampleProductName, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(descriptionValue, ExampleDescription, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var signature = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        bool hasValue = false;
+
+        foreach (var (field, col) in columnMap)
+        {
+            string value = ExcelCellReadHelper.NormalizeForCompare(ws.Cell(exampleRowNo, col));
+            if (value.Length > 0) hasValue = true;
+            signature[field] = value;
+        }
+
+        return hasValue ? signature : null;
+    }
+
+    /// <summary>
+    /// هل هذا الصف نسخة مطابقة لصف المثال؟ تطابق كامل مُطبَّع لكل الأعمدة المعروفة في الملف:
+    /// (1) مع صف المثال المقروء من أعلى الرؤوس في نفس الملف، أو (2) مع ثابت قيم صف المثال الـ14.
+    /// أي تعديل في أي قيمة يجعل الصف عادياً فيُتحقق منه ويُستورد.
+    /// </summary>
+    private static bool _IsExampleRow(
+        IXLWorksheet ws,
+        int rowNo,
+        IReadOnlyDictionary<string, int> columnMap,
+        IReadOnlyDictionary<string, string>? exampleSignature)
+    {
+        if (columnMap.Count == 0) return false;
+
+        // (1) مطابقة كاملة مع صف المثال كما هو مكتوب في نفس الملف.
+        if (exampleSignature is not null && exampleSignature.Count > 0)
+        {
+            bool matchesFileExample = true;
+            foreach (var (field, col) in columnMap)
+            {
+                if (!exampleSignature.TryGetValue(field, out string? expected) ||
+                    !string.Equals(ExcelCellReadHelper.NormalizeForCompare(ws.Cell(rowNo, col)), expected, StringComparison.OrdinalIgnoreCase))
+                {
+                    matchesFileExample = false;
+                    break;
+                }
+            }
+
+            if (matchesFileExample) return true;
+        }
+
+        // (2) مطابقة كاملة مع ثابت قيم صف المثال (لكل حقل معروف في الملف).
+        foreach (var (field, exampleValue) in TemplateExampleValues)
+        {
+            if (!columnMap.TryGetValue(field, out int col)) continue;
+
+            string actual = ExcelCellReadHelper.NormalizeForCompare(ws.Cell(rowNo, col));
+            if (!string.Equals(actual, exampleValue, StringComparison.OrdinalIgnoreCase)) return false;
         }
 
         return true;
     }
+
+    /// <summary>الرؤوس الإلزامية لملف الأصناف (مفتاح الحقل ← التسمية العربية) — تُمرَّر لبيت خريطة الرؤوس.</summary>
+    private static readonly (string Field, string Label)[] RequiredHeaders =
+    {
+        ("Name", "اسم الصنف"),
+        ("Category", "التصنيف"),
+        ("Unit", "الوحدة الأساسية")
+    };
 
     /// <summary>يقرأ صف بيانات واحداً بقيم حقيقية (بلا افتراضيات ثابتة) ويخزّن أخطاء القراءة الرقمية/التاريخية.</summary>
     private void _AddPreviewRow(IXLWorksheet ws, int rowNo, IReadOnlyDictionary<string, int> columnMap)
@@ -513,33 +658,30 @@ public partial class frmImportProductsExcel : Form
 
         var parseErrors = new List<string>();
 
-        string name = _ReadText(Cell("Name"));
-        string categoryName = _ReadText(Cell("Category"));
-        string unitName = _ReadText(Cell("Unit"));
-        string barcode = _ReadText(Cell("Barcode"));
-        string location = _ReadText(Cell("Location"));
-        string foreignName = _ReadText(Cell("ForeignName"));
-        string description = _ReadText(Cell("Description"));
+        string name = ExcelCellReadHelper.ReadText(Cell("Name"));
+        string categoryName = ExcelCellReadHelper.ReadText(Cell("Category"));
+        string unitName = ExcelCellReadHelper.ReadText(Cell("Unit"));
+        string barcode = ExcelCellReadHelper.ReadText(Cell("Barcode"));
+        string location = ExcelCellReadHelper.ReadText(Cell("Location"));
+        string foreignName = ExcelCellReadHelper.ReadText(Cell("ForeignName"));
+        string description = ExcelCellReadHelper.ReadText(Cell("Description"));
 
-        decimal? qty = _ReadDecimalCell(Cell("Qty"), "الكمية الافتتاحية", parseErrors);
-        if (qty < 0m) parseErrors.Add("قيمة سالبة في عمود «الكمية الافتتاحية»");
-
-        decimal? cost = _ReadDecimalCell(Cell("Cost"), "سعر التكلفة", parseErrors);
+        decimal? cost = ExcelCellReadHelper.ReadDecimal(Cell("Cost"), "سعر التكلفة", parseErrors);
         if (cost < 0m) parseErrors.Add("قيمة سالبة في عمود «سعر التكلفة»");
 
-        decimal? salePrice = _ReadDecimalCell(Cell("SalePrice"), "سعر التجزئة", parseErrors);
+        decimal? salePrice = ExcelCellReadHelper.ReadDecimal(Cell("SalePrice"), "سعر التجزئة", parseErrors);
         if (salePrice < 0m) parseErrors.Add("قيمة سالبة في عمود «سعر التجزئة»");
 
-        decimal? wholesalePrice = _ReadDecimalCell(Cell("WholesalePrice"), "سعر الجملة", parseErrors);
+        decimal? wholesalePrice = ExcelCellReadHelper.ReadDecimal(Cell("WholesalePrice"), "سعر الجملة", parseErrors);
         if (wholesalePrice < 0m) parseErrors.Add("قيمة سالبة في عمود «سعر الجملة»");
 
-        decimal? maxDiscount = _ReadDecimalCell(Cell("MaxDiscount"), "الخصم المسموح به", parseErrors);
+        decimal? maxDiscount = ExcelCellReadHelper.ReadDecimal(Cell("MaxDiscount"), "الخصم المسموح به", parseErrors);
         if (maxDiscount < 0m) parseErrors.Add("قيمة سالبة في عمود «الخصم المسموح به»");
 
-        decimal? reorderLevel = _ReadDecimalCell(Cell("ReorderLevel"), "نقطة إعادة الطلب", parseErrors);
+        decimal? reorderLevel = ExcelCellReadHelper.ReadDecimal(Cell("ReorderLevel"), "نقطة إعادة الطلب", parseErrors);
         if (reorderLevel < 0m) parseErrors.Add("قيمة سالبة في عمود «نقطة إعادة الطلب»");
 
-        decimal? expiryAlertValue = _ReadDecimalCell(Cell("ExpiryAlertDays"), "نقطة التنبيه بالانتهاء", parseErrors);
+        decimal? expiryAlertValue = ExcelCellReadHelper.ReadDecimal(Cell("ExpiryAlertDays"), "نقطة التنبيه بالانتهاء", parseErrors);
         if (expiryAlertValue < 0m) parseErrors.Add("قيمة سالبة في عمود «نقطة التنبيه بالانتهاء»");
 
         short? expiryAlertDays = null;
@@ -552,22 +694,8 @@ public partial class frmImportProductsExcel : Form
         }
 
         bool trackExpiry = false;
-        if (!_TryReadTrackExpiry(Cell("TrackExpiry"), out trackExpiry))
+        if (!ExcelCellReadHelper.TryReadTrackExpiry(Cell("TrackExpiry"), out trackExpiry))
             parseErrors.Add("قيمة غير صالحة في عمود «الصنف ينتهي؟» — استخدم «نعم» أو «لا»");
-
-        DateTime? expiryDate = null;
-        if (trackExpiry)
-        {
-            if (!_TryReadExpiryDate(Cell("ExpiryDate"), out expiryDate))
-            {
-                parseErrors.Add("تاريخ غير صالح في عمود «تاريخ الانتهاء»");
-            }
-            else if (expiryDate is null && (qty ?? 0m) > 0m)
-            {
-                // RULE-N217 — تاريخ انتهاء الدفعة إلزامي عند TrackExpiry مع كمية افتتاحية > 0.
-                parseErrors.Add("تاريخ الانتهاء مطلوب عند «الصنف ينتهي؟ = نعم» مع كمية افتتاحية أكبر من صفر");
-            }
-        }
 
         var dr = _dtPreview.NewRow();
         dr["RowNo"] = rowNo;
@@ -575,8 +703,6 @@ public partial class frmImportProductsExcel : Form
         dr["Category"] = categoryName;
         dr["Unit"] = unitName;
         dr["Barcode"] = barcode;
-        dr["Qty"] = qty ?? 0m;
-        dr["ExpiryDate"] = expiryDate.HasValue ? (object)expiryDate.Value : DBNull.Value;
         dr["Cost"] = cost ?? 0m;
         dr["SalePrice"] = salePrice ?? 0m;
         dr["WholesalePrice"] = wholesalePrice.HasValue ? (object)wholesalePrice.Value : DBNull.Value;
@@ -595,111 +721,6 @@ public partial class frmImportProductsExcel : Form
         _dtPreview.Rows.Add(dr);
     }
 
-    // ── قراءة الخلايا ─────────────────────────────────────────────────────────
-
-    private static string _ReadText(IXLCell? cell)
-        => cell is null || cell.IsEmpty() ? string.Empty : cell.GetString().Trim();
-
-    /// <summary>أنماط النص الرقمي المقبولة: إشارة وفاصلة عشرية ومسافات طرفية فقط — بلا فواصل آلاف نصية.</summary>
-    private const NumberStyles PlainDecimalStyles =
-        NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint |
-        NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
-
-    /// <summary>
-    /// يقرأ قيمة عشرية: الخلية الفارغة ⇒ <c>null</c> (تتحول إلى 0 أو null حسب العمود)،
-    /// والخلايا الرقمية عبر <c>TryGetValue&lt;decimal&gt;</c>، والنص الرقمي الواضح فقط (نقطة عشرية بلا فواصل آلاف)،
-    /// والنص غير الرقمي أو الملتبس ⇒ خطأ صف «قيمة غير رقمية» ولا يتحول صامتة إلى صفر.
-    /// </summary>
-    private static decimal? _ReadDecimalCell(IXLCell? cell, string columnLabel, List<string> errors)
-    {
-        if (cell is null || cell.IsEmpty()) return null;
-
-        if (cell.TryGetValue<decimal>(out decimal parsed)) return parsed;
-
-        string raw = cell.GetString().Trim();
-        if (raw.Length == 0) return null;
-
-        if (decimal.TryParse(raw, PlainDecimalStyles, CultureInfo.InvariantCulture, out parsed))
-            return parsed;
-
-        // الثقافة الحالية تُستعمل فقط إن كانت فاصلة الكسر لديها هي نفسها النقطة (فلا يُفسَّر «1,5» صامتاً كـ15).
-        if (string.Equals(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator,
-                CultureInfo.InvariantCulture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal)
-            && decimal.TryParse(raw, PlainDecimalStyles, CultureInfo.CurrentCulture, out parsed))
-            return parsed;
-
-        errors.Add($"قيمة غير رقمية في عمود «{columnLabel}»");
-        return null;
-    }
-
-    private static bool _TryReadTrackExpiry(IXLCell? cell, out bool value)
-    {
-        value = false;
-        if (cell is null || cell.IsEmpty()) return true;
-
-        if (cell.DataType == XLDataType.Boolean)
-        {
-            value = cell.GetBoolean();
-            return true;
-        }
-
-        if (cell.DataType == XLDataType.Number)
-        {
-            double number = cell.GetDouble();
-            if (number == 1d) { value = true; return true; }
-            if (number == 0d) { value = false; return true; }
-            return false;
-        }
-
-        string text = cell.GetString().Trim();
-        if (text.Length == 0) return true;
-
-        if (text.SameText("نعم") || text.SameText("yes") || text.SameText("true") || text == "1")
-        {
-            value = true;
-            return true;
-        }
-
-        if (text.SameText("لا") || text.SameText("no") || text.SameText("false") || text == "0")
-        {
-            value = false;
-            return true;
-        }
-
-        return false;
-    }
-
-    private static bool _TryReadExpiryDate(IXLCell? cell, out DateTime? value)
-    {
-        value = null;
-        if (cell is null || cell.IsEmpty()) return true;
-
-        if (cell.DataType == XLDataType.DateTime)
-        {
-            value = cell.GetDateTime().Date;
-            return true;
-        }
-
-        string raw = cell.GetString().Trim();
-        if (raw.Length == 0) return true;
-
-        string[] formats =
-        {
-            "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "yyyy/M/d",
-            "dd-MM-yyyy", "d-M-yyyy", "dd.MM.yyyy"
-        };
-
-        if (DateTime.TryParseExact(raw, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ||
-            DateTime.TryParse(raw, CultureInfo.CurrentCulture, DateTimeStyles.None, out parsed) ||
-            DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed))
-        {
-            value = parsed.Date;
-            return true;
-        }
-
-        return false;
-    }
-
     // ── تحقق صف المعاينة (بيت واحد يُستهلك عند القراءة وعند إعادة التحقق) ─────────
 
     /// <summary>
@@ -712,17 +733,17 @@ public partial class frmImportProductsExcel : Form
     /// </summary>
     private void _ValidatePreviewRow(DataRow dr)
     {
-        string parseError = _TextOf(dr, "ParseError");
+        string parseError = ExcelCellReadHelper.TextOf(dr, "ParseError");
         if (parseError.Length > 0)
         {
-            _RejectPreviewRow(dr, parseError);
+            ExcelCellReadHelper.RejectPreviewRow(dr, parseError);
             return;
         }
 
-        string name = _TextOf(dr, "Name");
-        string barcode = _TextOf(dr, "Barcode");
-        string categoryName = _TextOf(dr, "Category");
-        string unitName = _TextOf(dr, "Unit");
+        string name = ExcelCellReadHelper.TextOf(dr, "Name");
+        string barcode = ExcelCellReadHelper.TextOf(dr, "Barcode");
+        string categoryName = ExcelCellReadHelper.TextOf(dr, "Category");
+        string unitName = ExcelCellReadHelper.TextOf(dr, "Unit");
 
         string status = "مقبول";
         string message = string.Empty;
@@ -771,7 +792,7 @@ public partial class frmImportProductsExcel : Form
         int count = 0;
         foreach (DataRow row in _dtPreview.Rows)
         {
-            if (_TextOf(row, column).SameText(value)) count++;
+            if (ExcelCellReadHelper.TextOf(row, column).SameText(value)) count++;
         }
 
         return count;
@@ -827,7 +848,7 @@ public partial class frmImportProductsExcel : Form
         {
             if (dr["IsValid"] is not true) continue;   // مرفوض لسبب آخر — يبقى كما هو
 
-            string barcode = _TextOf(dr, "Barcode");
+            string barcode = ExcelCellReadHelper.TextOf(dr, "Barcode");
             if (string.IsNullOrEmpty(barcode)) continue;
 
             if (!refusalCache.TryGetValue(barcode, out string? refusal))
@@ -837,30 +858,7 @@ public partial class frmImportProductsExcel : Form
             }
 
             if (refusal is not null)
-                _RejectPreviewRow(dr, refusal);
-        }
-    }
-
-    // ── الرصيد الافتتاحي ───────────────────────────────────────────────────────
-
-    /// <summary>هل توجد صفوف معاينة صالحة تحمل كمية افتتاحية أكبر من صفر؟ (يفعّل إلزام اختيار المخزن).</summary>
-    private bool _HasOpeningQuantity()
-        => _dtPreview.Rows.Cast<DataRow>().Any(r => r["IsValid"] is true && _DecimalOf(r, "Qty") > 0m);
-
-    /// <summary>إلغاء مسودة تسوية أُنشئت في محاولة فاشلة — يُسجَّل الفشل فقط بلا إسقاط الشاشة.</summary>
-    private async Task _CancelAdjustmentDraftQuietlyAsync(int adjustmentId)
-    {
-        try
-        {
-            var result = await _serviceProvider.GetRequiredService<IInventoryAdjustmentDesktopService>()
-                .CancelAsync(adjustmentId);
-
-            if (!result.IsSuccess)
-                Log.Warning("تعذر إلغاء مسودة تسوية الرصيد الافتتاحي {AdjustmentId}: {Error}", adjustmentId, result.Error);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "خطأ أثناء إلغاء مسودة تسوية الرصيد الافتتاحي {AdjustmentId}", adjustmentId);
+                ExcelCellReadHelper.RejectPreviewRow(dr, refusal);
         }
     }
 
@@ -999,7 +997,7 @@ public partial class frmImportProductsExcel : Form
 
             foreach (DataRow row in _dtPreview.Rows)
             {
-                if (!string.IsNullOrWhiteSpace(_TextOf(row, "Barcode"))) continue;
+                if (!string.IsNullOrWhiteSpace(ExcelCellReadHelper.TextOf(row, "Barcode"))) continue;
 
                 string? freeCode = null;
                 for (int attempt = 0; attempt < MaxGeneratedBarcodeAttempts; attempt++)
@@ -1019,7 +1017,7 @@ public partial class frmImportProductsExcel : Form
                 if (freeCode is null)
                 {
                     failedRows++;
-                    _RejectPreviewRow(row,
+                    ExcelCellReadHelper.RejectPreviewRow(row,
                         "تعذر توليد باركود حرّ للوحدة الأساسية — كل المرشحات مستخدمة، أدخل الباركود يدوياً في الملف");
                     continue;
                 }
@@ -1054,7 +1052,7 @@ public partial class frmImportProductsExcel : Form
     {
         if (_isBusy) return;
 
-        // RULE-N180…N183 — الحقول المطلوبة: ملف مختار + مخزن عند وجود كمية افتتاحية.
+        // RULE-N180…N183 — الحقل المطلوب: ملف إكسل مختار.
         if (!RequiredFieldHelper.Validate(this))
         {
             if (RequiredFieldHelper.FirstMissing(this) is Control firstMissing) firstMissing.Focus();
@@ -1077,32 +1075,11 @@ public partial class frmImportProductsExcel : Form
                 return;
             }
 
-            int openingRows = validRows.Count(r => _DecimalOf(r, "Qty") > 0m);
-            short? warehouseId = cmbWarehouse.SelectedValue is short selectedWarehouse && selectedWarehouse > 0
-                ? selectedWarehouse
-                : null;
-
-            if (openingRows > 0 && warehouseId is null)
-            {
-                clsDialogs.Warning("يرجى اختيار المخزن لترحيل الرصيد الافتتاحي.");
-                cmbWarehouse.Focus();
-                return;
-            }
-
-            string warehouseName = (cmbWarehouse.SelectedItem as WarehouseDto)?.Name ?? string.Empty;
-
-            var confirmMessage = new StringBuilder();
-            confirmMessage.AppendLine($"سيتم إنشاء {clsFormat.Number(validRows.Count)} صنفاً من صفوف المعاينة الصالحة.");
-            if (openingRows > 0)
-            {
-                confirmMessage.AppendLine(
-                    $"عدد الأصناف ذات الرصيد الافتتاحي: {clsFormat.Number(openingRows)}، " +
-                    $"وسيُرحَّل الرصيد الافتتاحي كتسوية «بضاعة أول المدة» في المخزن «{warehouseName}».");
-            }
-            confirmMessage.AppendLine("هل تريد المتابعة؟");
+            string confirmMessage =
+                $"سيتم إنشاء {clsFormat.Number(validRows.Count)} صنفاً من صفوف المعاينة الصالحة.\nهل تريد المتابعة؟";
 
             Cursor = Cursors.Default;
-            bool confirmed = clsDialogs.Confirm(confirmMessage.ToString().TrimEnd(), "تأكيد استيراد الأصناف");
+            bool confirmed = clsDialogs.Confirm(confirmMessage, "تأكيد استيراد الأصناف");
             Cursor = Cursors.WaitCursor;
             if (!confirmed) return;
 
@@ -1114,32 +1091,29 @@ public partial class frmImportProductsExcel : Form
             var refusals = new List<string>();                    // رفض كامل قبل الإنشاء
             var incompleteReasons = new List<string>();           // الصنف أُنشئ ناقصاً
             var createdRows = new List<DataRow>();                // صفوف أُنشئت أصنافها ⇒ تُزال من المعاينة
-            var openingLines = new List<(int ProductUnitId, decimal Quantity, decimal UnitCost, DateTime? ExpiryDate, string ProductName)>();
 
             foreach (var r in validRows)
             {
-                string name = _TextOf(r, "Name");
-                string barcode = _TextOf(r, "Barcode");
-                string categoryName = _TextOf(r, "Category");
-                string unitName = _TextOf(r, "Unit");
-                decimal salePrice = _DecimalOf(r, "SalePrice");
-                decimal cost = _DecimalOf(r, "Cost");
+                string name = ExcelCellReadHelper.TextOf(r, "Name");
+                string barcode = ExcelCellReadHelper.TextOf(r, "Barcode");
+                string categoryName = ExcelCellReadHelper.TextOf(r, "Category");
+                string unitName = ExcelCellReadHelper.TextOf(r, "Unit");
+                decimal salePrice = ExcelCellReadHelper.DecimalOf(r, "SalePrice");
+                decimal cost = ExcelCellReadHelper.DecimalOf(r, "Cost");
                 decimal? wholesalePrice = _NullableDecimalOf(r, "WholesalePrice");
                 decimal? maxDiscount = _NullableDecimalOf(r, "MaxDiscount");
-                decimal reorderLevel = _DecimalOf(r, "ReorderLevel");
+                decimal reorderLevel = ExcelCellReadHelper.DecimalOf(r, "ReorderLevel");
                 bool trackExpiry = r["TrackExpiry"] is bool track && track;
                 short? expiryAlertDays = r["ExpiryAlertDays"] is short alert ? alert : null;
                 string? location = _NullableTextOf(r, "Location");
                 string? foreignName = _NullableTextOf(r, "ForeignName");
                 string? description = _NullableTextOf(r, "Description");
-                decimal qty = _DecimalOf(r, "Qty");
-                DateTime? expiryDate = trackExpiry && r["ExpiryDate"] is DateTime dt ? dt.Date : null;
 
                 // (1) التصنيف يُحلّ بالاسم من الدليل.
                 var category = _categories.FirstOrDefault(c => c.Name.SameText(categoryName));
                 if (category is null)
                 {
-                    _RejectPreviewRow(r, $"التصنيف «{categoryName}» غير مسجل في دليل التصنيفات");
+                    ExcelCellReadHelper.RejectPreviewRow(r, $"التصنيف «{categoryName}» غير مسجل في دليل التصنيفات");
                     refusals.Add($"الصنف «{name}»: التصنيف «{categoryName}» غير مسجل");
                     continue;
                 }
@@ -1148,7 +1122,7 @@ public partial class frmImportProductsExcel : Form
                 var unit = _units.FirstOrDefault(u => u.Name.SameText(unitName) || (u.Symbol ?? string.Empty).SameText(unitName));
                 if (unit is null)
                 {
-                    _RejectPreviewRow(r, $"الوحدة «{unitName}» غير مسجلة في دليل الوحدات");
+                    ExcelCellReadHelper.RejectPreviewRow(r, $"الوحدة «{unitName}» غير مسجلة في دليل الوحدات");
                     refusals.Add($"الصنف «{name}»: الوحدة «{unitName}» غير مسجلة");
                     continue;
                 }
@@ -1169,7 +1143,7 @@ public partial class frmImportProductsExcel : Form
                 if (!res.IsSuccess || res.Value is not { } product)
                 {
                     string reason = res.Error ?? "تعذر الاعتماد";
-                    _RejectPreviewRow(r, reason);
+                    ExcelCellReadHelper.RejectPreviewRow(r, reason);
                     refusals.Add($"الصنف «{name}»: {reason}");
                     Log.Warning("تعذر اعتماد صنف مستورد: {ProductName} — {Error}", name, res.Error);
                     continue;
@@ -1211,84 +1185,16 @@ public partial class frmImportProductsExcel : Form
                         ? "أُعيد تعطيل الصنف تلقائياً."
                         : "تعذر تعطيل الصنف تلقائياً — يرجى تعطيله يدوياً من دليل الأصناف.";
 
-                    _RejectPreviewRow(r, $"أُنشئ الصنف لكن لم تُسجَّل وحدته وسعره: {reason} — {deactivationNote}");
+                    ExcelCellReadHelper.RejectPreviewRow(r, $"أُنشئ الصنف لكن لم تُسجَّل وحدته وسعره: {reason} — {deactivationNote}");
                     incompleteReasons.Add($"الصنف «{name}» أُنشئ بلا وحدة/سعر: {reason} — {deactivationNote}");
                     Log.Error("تعذر إضافة وحدة الصنف المستورد {ProductId}: {Error}", product.Id, unitRes.Error);
                     continue;
                 }
 
                 successCount++;
-
-                if (qty > 0m)
-                    openingLines.Add((unitRes.Value.Id, qty, cost, expiryDate, name));
             }
 
-            // (5) الرصيد الافتتاحي: تسوية «بضاعة أول المدة» تُنشأ وتُملأ ثم تُرحَّل.
-            string? openingStockError = null;
-            string? openingDocumentNo = null;
-
-            if (openingLines.Count > 0)
-            {
-                var adjustmentService = _serviceProvider.GetRequiredService<IInventoryAdjustmentDesktopService>();
-
-                var createResult = await adjustmentService.CreateAsync(new CreateInventoryAdjustmentRequest(
-                    WarehouseId: warehouseId!.Value,
-                    AdjustmentType: (byte)SalesSystem.Common.Enums.InventoryAdjustmentType.Opening));
-
-                if (!createResult.IsSuccess || createResult.Value is null)
-                {
-                    openingStockError = createResult.Error ?? "تعذر إنشاء تسوية بضاعة أول المدة";
-                    Log.Warning("تعذر إنشاء تسوية الرصيد الافتتاحي: {Error}", createResult.Error);
-                }
-                else
-                {
-                    int adjustmentId = createResult.Value.Id;
-                    bool linesOk = true;
-                    string? lineError = null;
-
-                    foreach (var line in openingLines)
-                    {
-                        var addLineResult = await adjustmentService.AddLineAsync(adjustmentId,
-                            new AddInventoryAdjustmentLineRequest(
-                                adjustmentId,
-                                line.ProductUnitId,
-                                ExpectedQuantity: 0m,
-                                ActualQuantity: line.Quantity,
-                                UnitCost: line.UnitCost,
-                                ExpiryDate: line.ExpiryDate));
-
-                        if (!addLineResult.IsSuccess)
-                        {
-                            linesOk = false;
-                            lineError = addLineResult.Error ?? "تعذر إضافة سطر إلى تسوية بضاعة أول المدة";
-                            Log.Warning("تعذر إضافة سطر الرصيد الافتتاحي للصنف {ProductName}: {Error}", line.ProductName, addLineResult.Error);
-                            break;
-                        }
-                    }
-
-                    if (!linesOk)
-                    {
-                        await _CancelAdjustmentDraftQuietlyAsync(adjustmentId);
-                        openingStockError = lineError ?? "تعذر إضافة أحد أسطر الرصيد الافتتاحي";
-                    }
-                    else
-                    {
-                        var postResult = await adjustmentService.PostAsync(adjustmentId);
-                        if (!postResult.IsSuccess)
-                        {
-                            await _CancelAdjustmentDraftQuietlyAsync(adjustmentId);
-                            openingStockError = postResult.Error ?? "تعذر ترحيل تسوية بضاعة أول المدة";
-                            Log.Warning("تعذر ترحيل تسوية الرصيد الافتتاحي {AdjustmentId}: {Error}", adjustmentId, postResult.Error);
-                        }
-                        else
-                        {
-                            openingDocumentNo = postResult.Value?.AdjustmentNo;
-                        }
-                    }
-                }
-            }
-
-            // الصفوف التي أُنشئت أصنافها تُزال من المعاينة (حتى لو فشل الرصيد الافتتاحي) فلا يُعاد إرسالها.
+            // الصفوف التي أُنشئت أصنافها تُزال من المعاينة فلا يُعاد إرسالها.
             foreach (var createdRow in createdRows)
             {
                 if (createdRow.RowState != DataRowState.Detached)
@@ -1298,21 +1204,6 @@ public partial class frmImportProductsExcel : Form
             int skippedCount = totalBefore - validRows.Count;
             var message = new StringBuilder();
             message.AppendLine($"تم استيراد {clsFormat.Number(successCount)} صنفاً كاملاً (الاسم · التصنيف · الوحدة الأساسية · باركود الوحدة · الأسعار).");
-
-            if (openingLines.Count > 0)
-            {
-                if (openingStockError is null)
-                {
-                    string documentNo = string.IsNullOrWhiteSpace(openingDocumentNo)
-                        ? string.Empty
-                        : $" — رقم المستند: {openingDocumentNo}";
-                    message.AppendLine($"تم ترحيل الرصيد الافتتاحي لـ{clsFormat.Number(openingLines.Count)} صنفاً كتسوية «بضاعة أول المدة»{documentNo}.");
-                }
-                else
-                {
-                    message.AppendLine($"تم إنشاء الأصناف لكن لم يُرحَّل الرصيد الافتتاحي: {openingStockError}");
-                }
-            }
 
             if (incompleteCount > 0)
             {
@@ -1354,7 +1245,6 @@ public partial class frmImportProductsExcel : Form
                 bool cleanSuccess = skippedCount == 0
                     && refusals.Count == 0
                     && incompleteCount == 0
-                    && openingStockError is null
                     && successCount > 0;
 
                 // الإغلاق فقط عند استيراد نظيف تماماً؛ وإلا تبقى الشاشة ليرى المستخدم أسباب الرفض سطراً بسطر.
@@ -1382,65 +1272,68 @@ public partial class frmImportProductsExcel : Form
         if (_isBusy) e.Cancel = true;
     }
 
-    /// <summary>يوسم صف المعاينة برفض قاطع («خطأ») وسببه (لا يُرسَل ولا يبقى «مقبولاً» في العدّ).</summary>
-    private void _RejectPreviewRow(DataRow row, string reason)
-    {
-        row["Status"] = "خطأ";
-        row["Message"] = reason;
-        row["IsValid"] = false;
-    }
-
-    /// <summary>تنزيل قالب Excel بالرؤوس الجديدة + ورقة «تعليمات» مختصرة (RTL · رؤوس عريضة · تجميد الصف الأول).</summary>
-    private void btnDownloadTemplate_Click(object sender, EventArgs e)
+    /// <summary>
+    /// تنزيل قالب Excel: صف شرح مدموج + صف مثال جاهز للنسخ واللصق + رأس أعمدة أخضر مُجمَّد
+    /// + منطقة بيانات منسّقة + ورقة «تعليمات». التنسيق كله من البيت الواحد <see cref="ExcelTemplateStyleHelper"/>.
+    /// </summary>
+    private async void btnDownloadTemplate_Click(object sender, EventArgs e)
     {
         if (_isBusy) return;
 
-        using var sfd = new SaveFileDialog { Filter = "Excel Files|*.xlsx", FileName = "نموذج_استيراد_الاصناف.xlsx" };
+        using var sfd = new SaveFileDialog
+        {
+            Filter = "Excel Files|*.xlsx",
+            FileName = "نموذج_استيراد_الاصناف.xlsx",
+            Title = "حفظ نموذج استيراد الأصناف"
+        };
         if (sfd.ShowDialog() != DialogResult.OK) return;
 
         _SetBusy(true);
         try
         {
+            // أول تصنيف/وحدة نشطين لصف المثال — عند فشل التحميل تبقى القيم الاحتياطية ولا يفشل القالب.
+            var (exampleCategory, exampleUnit) = await _LoadExampleLookupNamesAsync();
+
             using var wb = new XLWorkbook();
 
             var ws = wb.Worksheets.Add("الأصناف");
-            ws.RightToLeft = true;
+            ExcelTemplateStyleHelper.ApplySheetDefaults(ws);
 
-            for (int i = 0; i < TemplateHeaders.Length; i++)
-                ws.Cell(1, i + 1).Value = TemplateHeaders[i];
+            // الصف 1 — الشرح المدموج عبر الأعمدة الـ14.
+            ExcelTemplateStyleHelper.WriteTitleRow(ws, TemplateTitleRow, TemplateHeaders.Length,
+                "قالب استيراد الأصناف — الصف 2 مثال جاهز للنسخ واللصق (يُستبعد تلقائياً) · الصف 3 رؤوس الأعمدة (لا تعدّلها) · " +
+                "ابدأ بياناتك من الصف 4 · لا تُكتب كمية افتتاحية هنا (استخدم شاشة «استيراد أرصدة افتتاحية من Excel»)");
 
-            ws.Row(1).Style.Font.Bold = true;
-            ws.Row(1).Style.Fill.BackgroundColor = XLColor.LightGray;
-            ws.Row(1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            ws.SheetView.FreezeRows(1);
+            var numberFormats = _BuildTemplateNumberFormats();
 
-            for (int i = 0; i < TemplateHeaders.Length; i++)
-                ws.Column(i + 1).Width = Math.Clamp(TemplateHeaders[i].Length + 6, 16, 34);
+            // الصف 2 — مثال كامل بالقيم الـ14.
+            ExcelTemplateStyleHelper.WriteExampleRow(ws, TemplateExampleRow,
+                _BuildExampleRowValues(exampleCategory, exampleUnit),
+                numberFormatsByColumn: numberFormats);
 
-            var wsHelp = wb.Worksheets.Add("تعليمات");
-            wsHelp.RightToLeft = true;
-            wsHelp.Column(1).Width = 110;
+            // الصف 3 — رؤوس الأعمدة الـ14 الأخضر + تجميد الصفوف 1–3.
+            ExcelTemplateStyleHelper.WriteHeaderRow(ws, TemplateHeaderRow, TemplateHeaders);
+
+            // الصف 4 وما بعده — منطقة البيانات (حدود + تلوين متبادل خفيف + تنسيقات الأرقام).
+            ExcelTemplateStyleHelper.ApplyDataArea(ws, TemplateFirstDataRow,
+                TemplateFirstDataRow + TemplateDataRowCount - 1, TemplateHeaders.Length, numberFormats);
 
             var instructions = new[]
             {
-                "تعليمات استيراد الأصناف من Excel",
                 "1) اسم الصنف إلزامي، ولا يتكرر داخل الملف، ولا يكون موجوداً مسبقاً في النظام.",
                 "2) التصنيف إلزامي ويجب أن يكون تصنيفاً مسجلاً في النظام.",
                 "3) الوحدة الأساسية إلزامية ويجب أن تكون وحدة مسجلة في النظام (بالاسم أو الرمز).",
                 "4) باركود الوحدة الأساسية اختياري، وإذا كُتب فيجب أن يكون فريداً على مستوى وحدات كل الأصناف.",
-                "5) الكميات والأسعار والخصم المسموح به ونقطة إعادة الطلب ونقطة التنبيه بالانتهاء يجب ألا تكون سالبة.",
-                "6) عمود «الصنف ينتهي؟»: اكتب «نعم» أو «لا»، وإذا كانت «نعم» مع كمية افتتاحية أكبر من صفر فتاريخ الانتهاء إلزامي.",
-                "7) الرصيد الافتتاحي (الكمية الافتتاحية أكبر من صفر) يتطلب اختيار مخزن في الشاشة، ويُرحَّل كتسوية «بضاعة أول المدة».",
-                "8) الرؤوس تُقرأ بالأسماء لا بالترتيب، ويمكن استخدام أسماء القالب القديمة.",
-                "9) الصفوف الفارغة تماماً تُتجاهل.",
-                "10) اكتب الأرقام كخلايا رقمية بلا فواصل آلاف نصية؛ الخلايا النصية غير الرقمية أو الملتبسة تُرفض ولا تُحوَّل إلى صفر."
+                "5) الأسعار والخصم المسموح به ونقطة إعادة الطلب ونقطة التنبيه بالانتهاء يجب ألا تكون سالبة.",
+                "6) عمود «الصنف ينتهي؟»: اكتب «نعم» أو «لا».",
+                "7) استيراد الأصناف هنا لا يشمل أي كمية افتتاحية أو تاريخ انتهاء؛ لأرصدة الافتتاح استخدم شاشة «استيراد أرصدة افتتاحية من Excel».",
+                "8) الصف 2 مثال جاهز للنسخ واللصق — يُستبعد تلقائياً ما دام لم تُعدَّل قيمه؛ انسخه وعدّل الاسم وبقية البيانات.",
+                "9) الصف 3 رؤوس الأعمدة (لا تعدّلها) — ابدأ بياناتك من الصف 4، والرؤوس تُقرأ بالأسماء لا بالترتيب.",
+                "10) الصفوف الفارغة تماماً تُتجاهل.",
+                "11) اكتب الأرقام كخلايا رقمية بلا فواصل آلاف نصية؛ الخلايا النصية غير الرقمية أو الملتبسة تُرفض ولا تُحوَّل إلى صفر."
             };
 
-            for (int i = 0; i < instructions.Length; i++)
-                wsHelp.Cell(i + 1, 1).Value = instructions[i];
-
-            wsHelp.Cell(1, 1).Style.Font.Bold = true;
-            wsHelp.Cell(1, 1).Style.Font.FontSize = 13;
+            ExcelTemplateStyleHelper.AddInstructionsSheet(wb, "تعليمات", "تعليمات استيراد الأصناف من Excel", instructions);
 
             wb.SaveAs(sfd.FileName);
             clsDialogs.Success("تم حفظ نموذج الاستيراد.");
@@ -1455,6 +1348,73 @@ public partial class frmImportProductsExcel : Form
             _SetBusy(false);
         }
     }
+
+    /// <summary>
+    /// أول تصنيف نشط وأول وحدة نشطة لاستخدامهما في صف مثال القالب؛ عند فشل التحميل أو القائمة الفارغة
+    /// تُستخدم القيم الاحتياطية «عام»/«قطعة» ولا يفشل تنزيل القالب بسبب ذلك.
+    /// </summary>
+    private async Task<(string CategoryName, string UnitName)> _LoadExampleLookupNamesAsync()
+    {
+        string categoryName = FallbackCategoryName;
+        string unitName = FallbackUnitName;
+
+        try
+        {
+            var categoryRes = await _serviceProvider.GetRequiredService<ICategoryDesktopService>().GetAllAsync();
+            string? firstCategoryName = categoryRes.IsSuccess
+                ? categoryRes.Value?.Select(c => c.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))
+                : null;
+            if (!string.IsNullOrWhiteSpace(firstCategoryName)) categoryName = firstCategoryName!.Trim();
+
+            var unitRes = await _serviceProvider.GetRequiredService<IUnitDesktopService>().GetAllAsync();
+            string? firstUnitName = unitRes.IsSuccess
+                ? unitRes.Value?.Select(u => u.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))
+                : null;
+            if (!string.IsNullOrWhiteSpace(firstUnitName)) unitName = firstUnitName!.Trim();
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "تعذر تحميل أول تصنيف/وحدة لصف مثال قالب الأصناف — سيُستخدم النص الاحتياطي");
+        }
+
+        return (categoryName, unitName);
+    }
+
+    /// <summary>قيم صف المثال الـ14 بترتيب <see cref="TemplateHeaders"/>.</summary>
+    private static object?[] _BuildExampleRowValues(string categoryName, string unitName) => new object?[]
+    {
+        ExampleProductName,      // اسم الصنف
+        categoryName,            // التصنيف
+        unitName,                // الوحدة الأساسية
+        string.Empty,            // باركود الوحدة الأساسية (فارغ في المثال)
+        100m,                    // سعر التكلفة
+        150m,                    // سعر التجزئة
+        140m,                    // سعر الجملة
+        5m,                      // الخصم المسموح به
+        10m,                     // نقطة إعادة الطلب
+        "لا",                    // الصنف ينتهي؟
+        30,                      // نقطة التنبيه بالانتهاء (يوم)
+        "رف A1",                 // العنوان في المخزن
+        "Sample Product",        // الاسم الأجنبي
+        ExampleDescription       // ملاحظات
+    };
+
+    /// <summary>
+    /// تنسيقات أرقام منطقة البيانات في القالب حسب رقم العمود (1-based) —
+    /// الصيغ من البيت الواحد <see cref="ExcelTemplateStyleHelper"/> بلا نص صيغة حرفي هنا (Minor #6 · RULE-N169).
+    /// </summary>
+    private static IReadOnlyDictionary<int, string> _BuildTemplateNumberFormats() => new Dictionary<int, string>
+    {
+        [_TemplateColumnNo("سعر التكلفة")] = ExcelTemplateStyleHelper.MoneyFormat,
+        [_TemplateColumnNo("سعر التجزئة")] = ExcelTemplateStyleHelper.MoneyFormat,
+        [_TemplateColumnNo("سعر الجملة")] = ExcelTemplateStyleHelper.MoneyFormat,
+        [_TemplateColumnNo("الخصم المسموح به")] = ExcelTemplateStyleHelper.MoneyFormat,
+        [_TemplateColumnNo("نقطة إعادة الطلب")] = ExcelTemplateStyleHelper.QuantityFormat,
+        [_TemplateColumnNo("نقطة التنبيه بالانتهاء")] = ExcelTemplateStyleHelper.IntegerFormat
+    };
+
+    /// <summary>رقم عمود رأس القالب (1-based) — 0 إن لم يوجد.</summary>
+    private static int _TemplateColumnNo(string header) => Array.IndexOf(TemplateHeaders, header) + 1;
 
     private void btnClose_Click(object sender, EventArgs e)
     {
@@ -1499,18 +1459,13 @@ public partial class frmImportProductsExcel : Form
     }
 
     // ── قراءة قيم صف المعاينة ──────────────────────────────────────────────────
-
-    private static string _TextOf(DataRow row, string column)
-        => (row[column]?.ToString() ?? string.Empty).Trim();
+    // N3 — TextOf/DecimalOf/RejectPreviewRow/ReadHeaderMap كلها في البيت الواحد ExcelCellReadHelper.
 
     private static string? _NullableTextOf(DataRow row, string column)
     {
-        string text = _TextOf(row, column);
+        string text = ExcelCellReadHelper.TextOf(row, column);
         return text.Length == 0 ? null : text;
     }
-
-    private static decimal _DecimalOf(DataRow row, string column)
-        => row[column] is decimal value ? value : 0m;
 
     private static decimal? _NullableDecimalOf(DataRow row, string column)
         => row[column] is decimal value ? value : null;
@@ -1538,12 +1493,9 @@ public partial class frmImportProductsExcel : Form
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvPreview.MultiSelect = false;
 
-        // RULE-N134/N169 — تنسيق أعمدة المعاينة من البيت الواحد (الكميات · الأموال · التاريخ).
-        GridFormatHelper.ApplyColumns(dgvPreview, GridFormatKind.Quantity, "colQty", "colReorderLevel");
+        // RULE-N134/N169 — تنسيق أعمدة المعاينة من البيت الواحد (الكميات · الأموال).
+        GridFormatHelper.ApplyColumns(dgvPreview, GridFormatKind.Quantity, "colReorderLevel");
         GridFormatHelper.ApplyColumns(dgvPreview, GridFormatKind.Money, "colCost", "colSalePrice", "colWholesalePrice", "colMaxDiscount");
-        GridFormatHelper.ApplyColumn(dgvPreview, "colExpiryDate", GridFormatKind.DateDayMonthYear);
-        if (dgvPreview.Columns["colExpiryDate"] is { } expiryColumn)
-            expiryColumn.DefaultCellStyle.NullValue = "—";
 
         GreenThemeHelper.Apply(this); // ← الأخير دائماً (RULE-N50)
     }

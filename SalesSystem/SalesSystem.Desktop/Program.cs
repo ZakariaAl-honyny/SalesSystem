@@ -310,6 +310,7 @@ static class Program
                     services.AddTransient<frmListInventoryTransactions>();
                     services.AddTransient<frmListInventoryBatches>();
                     services.AddTransient<frmOpeningStock>();
+                    services.AddTransient<frmImportOpeningStockExcel>();
 
                     // CashBoxes Module
                     services.AddTransient<frmCRUDCashBoxMaster>();

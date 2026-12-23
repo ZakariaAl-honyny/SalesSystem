@@ -343,9 +343,9 @@ public partial class frmOpeningStock : Form
 
         foreach (DataRow row in _dtLines.Rows)
         {
-            decimal quantity = _DecimalOf(row, "Quantity");
-            decimal factor = _DecimalOf(row, "Factor");
-            decimal unitCost = _DecimalOf(row, "UnitCost");
+            decimal quantity = ExcelCellReadHelper.DecimalOf(row, "Quantity");
+            decimal factor = ExcelCellReadHelper.DecimalOf(row, "Factor");
+            decimal unitCost = ExcelCellReadHelper.DecimalOf(row, "UnitCost");
             decimal baseQuantity = quantity * factor;
             decimal lineTotal = quantity * unitCost;
 
@@ -366,12 +366,8 @@ public partial class frmOpeningStock : Form
         _UpdateModeHeader();
     }
 
-    /// <summary>
-    /// قراءة عشرية من سطر جدول المستند: الخلية الفارغة (<c>DBNull</c>) تُقرأ صفراً بلا رمي —
-    /// <c>Convert.ToDecimal</c> عليها كانت تُسقط الشاشة لو فرّغ المستخدم كمية أو تكلفة.
-    /// </summary>
-    private static decimal _DecimalOf(DataRow row, string column)
-        => row[column] is decimal value ? value : 0m;
+    // N3 — قراءة العشرية من سطر المستند في البيت الواحد ExcelCellReadHelper.DecimalOf
+    // (الخلية الفارغة/DBNull تُقرأ صفراً بلا رمي — كانت Convert.ToDecimal تُسقط الشاشة لو فُرّغت كمية أو تكلفة).
 
     /// <summary>سطر المستند الخاص بصنف ما (سطر واحد لكل صنف — D2)، أو <c>null</c>.</summary>
     private DataRow? _FindLineRow(int productId)
@@ -1095,10 +1091,10 @@ public partial class frmOpeningStock : Form
         // باركود السطر المحفوظ يبقى كما حُفظ (قد يكون نصاً كتبه المستخدم) — ويُتبع بباركود الوحدة عند تغييرها.
         txtBarcode.Text = row["Barcode"]?.ToString() ?? string.Empty;
 
-        txtQuantity.Text = _DecimalOf(row, "Quantity").ToString("G");
+        txtQuantity.Text = ExcelCellReadHelper.DecimalOf(row, "Quantity").ToString("G");
 
         // تكلفة السطر المحفوظة تبقى كما هي: تُملأ قائمة الكومبو لوحدة السطر مع تحديد المطابق دون استبدال النص.
-        FillUnitCostChoices(cmbUnit.SelectedItem as ProductUnitDto, savedPrice: _DecimalOf(row, "UnitCost"));
+        FillUnitCostChoices(cmbUnit.SelectedItem as ProductUnitDto, savedPrice: ExcelCellReadHelper.DecimalOf(row, "UnitCost"));
 
         // RULE-N217 — استعادة تاريخ انتهاء السطر المحفوظ (DBNull = بلا تاريخ ⇒ المربع غير مؤشَّر).
         // الحقل المعطّل (صنف لا ينتهي) يبقى بلا تاريخ عالق حتى لو حمل الصف تاريخاً قديماً.
@@ -1288,7 +1284,7 @@ public partial class frmOpeningStock : Form
                 return false;
             }
 
-            if (_DecimalOf(row, "Quantity") <= 0m)
+            if (ExcelCellReadHelper.DecimalOf(row, "Quantity") <= 0m)
             {
                 clsDialogs.Warning("الكمية يجب أن تكون أكبر من صفر.");
                 return false;
@@ -1354,8 +1350,8 @@ public partial class frmOpeningStock : Form
             foreach (DataRow row in lines)
             {
                 int productUnitId = row["ProductUnitId"] is int unitId ? unitId : 0;
-                decimal quantity = _DecimalOf(row, "Quantity");
-                decimal unitCost = _DecimalOf(row, "UnitCost");
+                decimal quantity = ExcelCellReadHelper.DecimalOf(row, "Quantity");
+                decimal unitCost = ExcelCellReadHelper.DecimalOf(row, "UnitCost");
 
                 if (productUnitId <= 0 || quantity <= 0) continue;
 
@@ -1376,7 +1372,7 @@ public partial class frmOpeningStock : Form
 
             if (successCount == 0)
             {
-                await _CancelDraftQuietlyAsync(adjustmentId);
+                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentApi, adjustmentId);
                 clsDialogs.Error("فشل إضافة جميع المنتجات. تحقق من البيانات.");
                 return;
             }
@@ -1384,7 +1380,7 @@ public partial class frmOpeningStock : Form
             if (failedCount > 0)
             {
                 // لا ترحيل بمستند ناقص: تُلغى المسودة الفارغة/الناقصة ويُبلَّغ المستخدم بالعدد الحقيقي.
-                await _CancelDraftQuietlyAsync(adjustmentId);
+                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentApi, adjustmentId);
                 clsDialogs.Error(
                     $"تعذر إضافة {clsFormat.Number(failedCount)} من {clsFormat.Number(lineCount)} صنفاً، ولم يُرحَّل المستند. راجع بيانات الأصناف المتعذرة وأعد المحاولة.");
                 return;
@@ -1393,7 +1389,7 @@ public partial class frmOpeningStock : Form
             var postResult = await AdjustmentApi.PostAsync(adjustmentId);
             if (!postResult.IsSuccess)
             {
-                await _CancelDraftQuietlyAsync(adjustmentId);
+                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentApi, adjustmentId);
                 clsDialogs.Error(postResult.Error ?? "حدث خطأ أثناء ترحيل التسوية.");
                 return;
             }
@@ -1418,7 +1414,7 @@ public partial class frmOpeningStock : Form
             if (createdAdjustmentId is int orphanId)
             {
                 createdAdjustmentId = null;
-                await _CancelDraftQuietlyAsync(orphanId);
+                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentApi, orphanId);
             }
 
             clsDialogs.Error("حدث خطأ أثناء الحفظ. تم تسجيل التفاصيل.");
@@ -1433,22 +1429,4 @@ public partial class frmOpeningStock : Form
         }
     }
 
-    /// <summary>
-    /// إلغاء مسودة أُنشئت في محاولة ترحيل فاشلة — بلا رسالة ولا إسقاط للشاشة
-    /// (نفس نمط <c>frmAddUpdateInventoryAdjustment._CancelDraftQuietlyAsync</c>) فلا تبقى مسودة يتيمة عند إعادة المحاولة.
-    /// </summary>
-    private async Task _CancelDraftQuietlyAsync(int adjustmentId)
-    {
-        try
-        {
-            var result = await AdjustmentApi.CancelAsync(adjustmentId);
-
-            if (!result.IsSuccess)
-                Log.Warning("تعذر إلغاء مسودة تسوية رقم {AdjustmentId}: {Error}", adjustmentId, result.Error);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "تعذر إلغاء مسودة تسوية رقم {AdjustmentId}", adjustmentId);
-        }
-    }
 }

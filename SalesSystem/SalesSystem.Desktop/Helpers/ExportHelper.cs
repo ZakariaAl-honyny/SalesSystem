@@ -156,6 +156,9 @@ public static class ExportHelper
         return BuildNumberFormat(LiveDecimals(decimalsKey));
     }
 
+    /// <summary>صيغة العدد الصحيح في Excel — ثابت البيت الواحد (لا يُكتب «0» في أي شاشة — RULE-N169).</summary>
+    internal const string IntegerNumberFormat = "0";
+
     /// <summary>
     /// بناء صيغة رقم Excel من عدد منازل معلوم — <b>البيت الواحد</b> لبنية <c>#,##0.000</c>
     /// (لا نسخة ثانية منها في أي مسار: <c>RULE-N171</c>).
@@ -163,20 +166,27 @@ public static class ExportHelper
     /// صيغة Excel تُخزَّن دائماً بفاصل آلاف «,» وفاصل كسر «.»، وExcel يعرضها بحسب لغة الجهاز؛
     /// لذلك تُبنى من إعداد «فاصل الآلاف» الحيّ فقط، ولا تُبنى من «فاصل الكسر» الحيّ لأن رمزه يختلف في الدلالة.
     /// </para>
+    /// <para>
+    /// <paramref name="optionalDecimals"/> = <c>true</c> يبني منازل اختيارية (<c>#</c>) لمعامل التحويل
+    /// فلا تظهر أصفار زائدة (<c>#,##0.###</c>)؛ والافتراضي <c>false</c> يُبقي منازل التصدير كما هي تماماً.
+    /// </para>
     /// </summary>
-    private static string BuildNumberFormat(int decimals)
+    internal static string BuildNumberFormat(int decimals, bool optionalDecimals = false)
     {
         var group = clsFormat.IsOn(clsFormat.Get(clsFormat.ThousandsSeparator)) ? "," : string.Empty;
         var body = "#" + group + "##0";
 
-        return decimals <= 0 ? body : body + "." + new string('0', decimals);
+        if (decimals <= 0) return body;
+
+        var decimalDigit = optionalDecimals ? '#' : '0';
+        return body + "." + new string(decimalDigit, decimals);
     }
 
     /// <summary>
     /// عدد المنازل الحيّ لمفتاح تنسيق — يُقرأ من <c>clsFormat</c>، ومداه وافتراضيه من تعريفه الواحد
     /// (<c>clsFormat.Definitions</c>) بلا نسخة ثانية للمدى هنا (RULE-N169).
     /// </summary>
-    private static int LiveDecimals(string key)
+    internal static int LiveDecimals(string key)
     {
         var definition = clsFormat.Definitions.FirstOrDefault(d => string.Equals(d.Key, key, StringComparison.Ordinal));
 
@@ -203,29 +213,41 @@ public static class ExportHelper
     /// (<c>clsFormat.Definitions</c>)، ولا يُستخدم الثابت إلا إذا فشل التعيين في الحالتين معاً.
     /// </summary>
     private static string ResolveDateNumberFormat()
+        => ResolveDateNumberFormat(clsFormat.DateShortPattern, LastResortDateFormat);
+
+    /// <summary>
+    /// يبني صيغة تاريخ Excel لمفتاح صيغة معيّن: (1) الصيغة الحيّة من <c>clsFormat</c> ·
+    /// (2) افتراضي التعريف نفسه من <c>clsFormat.Definitions</c> · (3) <paramref name="lastResort"/> الذي يمرّره المستدعي.
+    /// <para>
+    /// المسار الواحد لكل مستهلك (التصدير بـ<c>DateShortPattern</c> · قوالب Excel بـ<c>DateDayMonthYearPattern</c>) —
+    /// بلا نسخة ثانية من منطق التعيين أو من افتراضي التعريف (<c>RULE-N171</c>).
+    /// </para>
+    /// </summary>
+    /// <param name="patternKey">مفتاح صيغة التاريخ في <c>clsFormat</c>.</param>
+    /// <param name="lastResort">صيغة Excel احتياطية صالحة تُستخدم إن غاب المفتاح وتعذّر تعيين افتراضيه.</param>
+    internal static string ResolveDateNumberFormat(string patternKey, string lastResort)
     {
         // (1) الصيغة الحيّة — المسار الأساسي
-        var mapped = MapExcelDatePattern(clsFormat.Get(clsFormat.DateShortPattern));
+        var mapped = MapExcelDatePattern(clsFormat.Get(patternKey));
         if (mapped is not null) return mapped;
 
         // (2) افتراضي clsFormat نفسه (من تعريفه الواحد) — لا قيمة ثانية خارج البيت
         var definition = clsFormat.Definitions.FirstOrDefault(
-            d => string.Equals(d.Key, clsFormat.DateShortPattern, StringComparison.Ordinal));
+            d => string.Equals(d.Key, patternKey, StringComparison.Ordinal));
 
         mapped = MapExcelDatePattern(definition?.DefaultValue);
         if (mapped is not null) return mapped;
 
-        // (3) احتياطي أخير موثَّق (لا يقرأ clsFormat — GAP-20): مسار لا يُبلَغ إلا إذا غاب
-        // مفتاح التاريخ القصير من اللوحة ومن تعريفه، فيبقى التصدير بصيغة صالحة بدل صيغة فارغة.
-        return LastResortDateFormat;
+        // (3) احتياطي أخير يمرّره المستدعي: مسار لا يُبلَغ إلا إذا غاب المفتاح من اللوحة ومن تعريفه.
+        return lastResort;
     }
 
     /// <summary>
     /// التعيين الوحيد من صيغة تاريخ <c>clsFormat</c> إلى صيغة Excel — <c>null</c> = لا مقابل موثوق.
     /// تُقبل رموز اليوم/الشهر/السنة فقط (d · M · y والفواصل)، وأي رمز آخر (وقت · نصوص · هروب) يُرجِع
-    /// <c>null</c>. يُستهلك من <see cref="ResolveDateNumberFormat"/> في المسارين معاً فلا نسخة ثانية (RULE-N169).
+    /// <c>null</c>. يُستهلك من <see cref="ResolveDateNumberFormat(string, string)"/> في كل المسارات فلا نسخة ثانية (RULE-N169).
     /// </summary>
-    private static string? MapExcelDatePattern(string? pattern)
+    internal static string? MapExcelDatePattern(string? pattern)
     {
         pattern = (pattern ?? string.Empty).Trim();
         if (pattern.Length == 0) return null;
