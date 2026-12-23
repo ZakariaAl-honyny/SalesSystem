@@ -8,15 +8,17 @@
 | `الحجم / النوع` | `L` · تعديل شامل لواجهة Desktop (`*.Designer.cs` + `*.cs`) — بلا باك-إند ولا هيكل |
 | `المرحلة` | `—` (UI فقط — لا Stage A/B) |
 | `المالك` | `orchestrator` (EMP-001) · الكاتب: EMP-008 (منسق المهام) |
-| `الحالة` | قيد التنفيذ — **P0 الجرد مكتمل (مقيس 2026-12-23: 61 شاشة · 67 شبكة — انظر §10)** · P1/P2 **مرفوعان (`bf67841`) بانتظار اختبار المالك اليدوي** (بوابة `RULE-N184`) · P3 لم يبدأ (32 تغيير UI + 9 عقد) · ✅ الكومِتات مرفوعة: `afd5c4c` · `bf67841` · `6e0c78f` — `origin/master` = `6e0c78f` (جولة 4) |
+| `الحالة` | **`awaiting-owner`** — **53/62 مطابق/منجز** (19 مطابق أصلاً + 34 موجة UI W1–W4) · **9 عقود** ⛔ بانتظار قرار/موافقة المالك (`RULE-N177`) · مرفوع على `origin/master` حتى **`299ca95`** (جولة 5) · البناء **0 Error(s) / 91 Warning(s)** |
 
 ## الأعداد
 
 | المُكتشَف | داخل | معفى | مُنجَز | متبقٍ | بقايا |
 |---|---|---|---|---|---|
-| **67** | **62** (19 مطابق + 34 يحتاج تغيير UI + 9 يحتاج عقد/DTO) | **5** | **2** (Pilot P1/P2 من أصل 34 تغيير UI) | **41** (32 تغيير UI + 9 عقد) | **0** |
+| **67** | **62** (53 مطابق/منجز = 19 مطابق أصلاً + 34 تغيير UI · + 9 يحتاج عقد/DTO) | **5** | **53** (19 أصلي + 34 UI — موجات W1–W4) | **9** (عقود DTO/استعلام فقط) | **0** |
 
-> **قيد الجرد (P0 — مكتمل 2026-12-23):** الأعداد أعلاه **مقيسة** من فحص قراءة الكود (61 شاشة · 67 شبكة `DataGridView`) وتُقرأ بمطابقة `RULE-N201`: `المُكتشَف (67) = داخل (62) + معفى (5)` · `داخل (62) = مطابق (19) + مُنجَز (2) + متبقٍ (41: 32 تغيير UI + 9 عقد)` — التفصيل الكامل في §10. (كانت الأعداد المؤقتة 0 قبل P0.)
+> **قيد الجرد (P0 — مكتمل 2026-12-23):** الأعداد أعلاه **مقيسة** من فحص قراءة الكود (61 شاشة · 67 شبكة `DataGridView`) وتُقرأ بمطابقة `RULE-N201`: `المُكتشَف (67) = داخل (62) + معفى (5)` · `داخل (62) = مُنجَز (53) + متبقٍ (9)` — التفصيل الكامل في §10. (كانت الأعداد المؤقتة 0 قبل P0.)
+>
+> **الأعداد المحدَّثة (جولة 5 — 2026-12-23):** `المُكتشَف (67) = داخل (62) + معفى (5)` · `داخل (62) = مُنجَز (53: 19 أصلي + 34 UI بموجات W1–W4) + متبقٍ (9 عقود DTO/استعلام)` · `بقايا = 0`. المتبقي الـ9 تتطلب **قرار/موافقة مالك مستقلة** (`RULE-N177`) — تفصيلها في §10.3، والموجات المنفَّذة في §10.6.
 
 ## 1. النطاق — داخل (قائمة مغلقة)
 
@@ -36,7 +38,7 @@
 
 - `Business/**` · `DataAccess/**` · `Models/**` · `Services/Direct/**` · `Services/Mock/**` · `MockData` · `Migrations/**` · `Seeders/**` — إلا بشريحة مستقلة معتمدة من المالك إن نقص `Id` في عقد/DTO (`RULE-N177`).
 - **شاشات معفاة بأمر المالك:** `frmChangeSystemColorsSettings` · `frmBackup` (لا كيان قاعدة بيانات) · `frmImportProductsExcel` · `frmImportOpeningStockExcel` (رقم صف مصدر Excel).
-- ملفات ذات تعديلات غير مرفوعة لمهام أخرى (تُعزل — `RULE-N252`): `frmAddUpdateInventoryAdjustment.Designer.cs` (جزئياً) · `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs/.resx`.
+- ملفات ذات تعديلات غير مرفوعة لمهام أخرى (تُعزل — `RULE-N252`): **جولة 5 — 7 ملفات** مصمّمات/resx في الشجرة ليست من تعديلات `TASK-079`: `frmPOS.Designer.cs` · `frmAddUpdatePurchaseInvoice.Designer.cs` · `frmAddUpdatePurchaseInvoice.resx` · `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` · `frmImportProductsExcel.Designer.cs` — **لم تُلمس في كومِتات `TASK-079`**. (سجل سابق: `frmAddUpdateInventoryAdjustment.Designer.cs` خرج منها برفعه في `6e0c78f`.)
 - `AGENTS.md` · `.opencode/**` · `opencode.json` · كود منتج خارج قائمة P0 · قاعدة البيانات/الترحيلات (`RULE-N198` · `RULE-N216`).
 - اختبارات آلية / `dotnet test` / `dotnet run` (`RULE-N115` · `RULE-N117`).
 
@@ -47,7 +49,11 @@
 | W0 | `EMP-008` | السجلات + الجرد P0 | ✅ | الجرد مكتمل — 61 شاشة · 67 شبكة · المطابقة 67 = 19 + 34 + 9 + 5 · منجز 2 · متبقٍ 41 · بقايا 0 (§10) | 2026-12-23 | 2026-12-23 |
 | W1 | فريق التنفيذ (Pilot P1) | `frmListSales.Designer.cs` + `frmListSales.cs` — عمود «الرقم» = `inv.Id` أول اليمين | ✅ | بناء **0 Error(s) / 91 Warning(s)** (§6) — ⏳ بانتظار اختبار المالك | 2026-12-23 | 2026-12-23 |
 | W2 | فريق التنفيذ (Pilot P2) | `frmOpeningStock.cs` — إزالة عمود «م» الوهمي + «رقم الصنف» = `ProductId` | ✅ | بناء **0 Error(s) / 91 Warning(s)** (§6) — ⏳ بانتظار اختبار المالك | 2026-12-23 | 2026-12-23 |
-| W3 | <بعد الجرد> | <شاشة/شاشتان> | ⬜ | — | | |
+| W3 | فريق التنفيذ — موجة **W1** | 14 ملفاً: `frmCRUDCExpensesMaster` · `frmCRUDCustomerReceiptsMaster` · `frmListPurchases` · `frmListReturns` · `frmSalesInvoiceSelection` · `frmPurchaseInvoiceSelection` · `frmProductSelection/dgvUnits` · `frmListSupplierPayments` · `frmListCashBoxTransactions` | ✅ | كومِت `b5dc7d8` · بناء **0 Error(s) / 91 Warning(s)** (§6) | 2026-12-23 | 2026-12-23 |
+| W4 | فريق التنفيذ — موجة **W2** | `InvoiceLineItem.LineId` + `frmAddUpdateSalesInvoice` (إزالة «#» ⇒ «رقم السطر» = `LineId`) · `frmPOS` («رقم الصنف» = `ProductId` بدل «م»/`LineNo`) · `frmInventoryFifo` («الرقم» = `batch.Id` بدل `LayerNo`) · `frmAddUpdateInventoryAdjustment` («رقم السطر» = `LineId`) · `frmCustomerStatement` («الرقم» = `Id` المستند الأصلي) | ✅ | كومِت `8fe50f1` · بناء **0 Error(s) / 91 Warning(s)** (§6) | 2026-12-23 | 2026-12-23 |
+| W5 | فريق التنفيذ — موجة **W3** | `frmAddUpdatePurchaseInvoice` («رقم السطر» = `LineId` + «رقم الصنف» = `ProductId`) + **12 تقريراً** (مبيعات/مشتريات/مخزون) تُظهر أعمدة مفاتيح قاعدة البيانات | ✅ | كومِت `59c8f86` · بناء **0 Error(s) / 91 Warning(s)** (§6) | 2026-12-23 | 2026-12-23 |
+| W6 | فريق التنفيذ — موجة **W4** | بيت واحد `Helpers/ReportUiStandardizer.ShowKeyColumn` (`RULE-N169`…`RULE-N172`) + توحيد **16 تقريراً** على استدعائه + آخر 4 تقارير (`frmInventoryReport` · `frmExpiredProductsReport` · `frmCustomerBalanceReport` · `frmSupplierBalanceReport`) | ✅ | كومِت `299ca95` · بناء **0 Error(s) / 91 Warning(s)** · `ShowKeyColumn` مستدعاة في **16 تقريراً** (§6) | 2026-12-23 | 2026-12-23 |
+| W7 | <بعد قرار المالك> | 9 عقود DTO/استعلام (§10.3) | ⛔ | بانتظار قرار/موافقة مالك مستقلة (`RULE-N177`) — لا تُلمس قبلها | | |
 
 > الحالات: ⬜ لم يبدأ · 🔄 يعمل · ✅ أُنجز ودليله مسجَّل · ⛔ متوقف (العائق في §8)
 
@@ -55,20 +61,22 @@
 
 | # | الملف | القرار | الحالة | الدليل | الكومِت |
 |---|---|---|---|---|---|
-| 1 | **جرد P0 الكامل — 61 شاشة · 67 شبكة** (القوائم المغلقة في §10) | داخل (62) + معفى (5) | 🔄 | 19 مطابق · 34 تغيير UI (منها 2 مُنجَزان: P1/P2) · 9 عقد · 5 معفى — بناء 0 Errors / 91 Warning(s) | — (لم يُنفَّذ commit — `RULE-N232`) |
+| 1 | **جرد P0 الكامل — 61 شاشة · 67 شبكة** (القوائم المغلقة في §10) | داخل (62) + معفى (5) | ✅ | 19 مطابق · 34 تغيير UI (**كلها مُنجَزة** بموجات W1–W4) · 9 عقود ⛔ · 5 معفى — بناء 0 Errors / 91 Warning(s) | كومِتات الموجات: `b5dc7d8` · `8fe50f1` · `59c8f86` · `299ca95` |
 | 2 | `frmChangeSystemColorsSettings` | معفى — لا كيان قاعدة بيانات | ⬛ | أمر المالك 2026-12-23 | — |
 | 3 | `frmBackup` | معفى — لا كيان قاعدة بيانات | ⬛ | أمر المالك 2026-12-23 | — |
 | 4 | `frmImportProductsExcel` · `frmImportOpeningStockExcel` | معفى — رقم صف مصدر Excel | ⬛ | أمر المالك 2026-12-23 | — |
-| 5 | `frmListSales` (`frmListSales.Designer.cs` + `frmListSales.cs`) — **Pilot P1** | داخل | ✅ | أُضيف عمود «الرقم» = `inv.Id` أول اليمين · بناء 0 Error(s) / 91 Warning(s) · ⏳ اختبار المالك | — (لم يُنفَّذ commit — `RULE-N232`) |
-| 6 | `frmOpeningStock` (`frmOpeningStock.cs`) — **Pilot P2** | داخل | ✅ | أُزيل عمود «م» الوهمي (`RowNum`/`colRowNum`/`rowNumber`) واستُبدل بأول عمود «رقم الصنف» = `ProductId` · بناء 0 Error(s) / 91 Warning(s) · ⏳ اختبار المالك | — (لم يُنفَّذ commit — `RULE-N232`) |
+| 5 | `frmListSales` (`frmListSales.Designer.cs` + `frmListSales.cs`) — **Pilot P1** | داخل | ✅ | أُضيف عمود «الرقم» = `inv.Id` أول اليمين · بناء 0 Error(s) / 91 Warning(s) | `bf67841` |
+| 6 | `frmOpeningStock` (`frmOpeningStock.cs`) — **Pilot P2** | داخل | ✅ | أُزيل عمود «م» الوهمي (`RowNum`/`colRowNum`/`rowNumber`) واستُبدل بأول عمود «رقم الصنف» = `ProductId` · بناء 0 Error(s) / 91 Warning(s) | `bf67841` |
 | 7 | **الكومِتات المرفوعة لـ`TASK-079`** (جولة 4 — 2026-12-23، نطاق `16fc171..6e0c78f`) | داخل | ✅ | `afd5c4c` (توثيق القاعدة `RULE-N254` — 14 ملفاً وفق بيان الرفع) · `bf67841` (`frmListSales.Designer.cs` + `frmListSales.cs` + `frmOpeningStock.cs`) · `6e0c78f` (`frmAddUpdateInventoryAdjustment.Designer.cs` — مهمة سابقة أُنجزت ووافق المالك على رفعها) | `origin/master` = `6e0c78f` · المحلي = `origin/master` |
+| 8 | **موجات الـUI الأربع (W1–W4)** — 34 شبكة UI المغلقة في §10.2 | داخل | ✅ | W1 `b5dc7d8` (14 ملفاً) · W2 `8fe50f1` · W3 `59c8f86` · W4 `299ca95` — كل موجة ببناء **0 Error(s) / 91 Warning(s)** · التحقق: `grep "RowIndex + 1\|colRowNum\|colLineNo\|LayerNo\|LineNo\|RowNum"` في `Screens/**/*.cs` = **0 مخالفة** (المتبقي: `row.RowNumber()` في شاشتي الاستيراد المعفيتين + تعليق واحد في `frmAddUpdateSalesInvoice.Designer.cs`) · `ShowKeyColumn` مستدعاة في **16 تقريراً** (§6 · §10.6) | `origin/master` حتى `299ca95` |
+| 9 | **العقود الـ9** (§10.3) — شبكات تحتاج عقد/DTO | داخل — لكن **خارج UI** (عقد/DTO) | ⛔ | متبقٍ **9** — تتطلب قرار/موافقة مالك مستقلة قبل أي مساس بالباك-إند (`RULE-N177`) | — |
 
 ## 5. العقود وأثر قاعدة البيانات
 
 | العقد / الهيكل | التغيير | الموافقة |
 |---|---|---|
 | 9 شبكات تحتاج عقد/DTO (قائمة §10) | **لا تغيير في هذه المهمة** — نقص `Id` في `ReturnsReportDto` · `DailySalesSummaryDto` · `ProductMovementReportDto` · `DetailedStockLedgerDto` · `AgingReportDto` · `IncomeStatementDto` · قائمة `{Category, Amount}` · `AccountStatementDto` · تجميع أعمار محلي — **تُعزل كحالة مستقلة للمالك قبل أي مساس بالباك-إند** (`RULE-N177`) | 🔒 معلّقة بانتظار موافقة مالك مستقلة |
-| نواقص عقد جزئية | `InventoryAdjustmentLineDto` بلا `ProductId` (فقط `ProductUnitId`) · `InvoiceLineItem` بلا `Id` (`LineId` متاح من السطور المحمَّلة فقط) · `StockReportDto` بلا `WarehouseId` (و`frmInventoryReport` يخفي `WarehouseId` بلا أثر) — لا تمنع إكمال شبكات UI | 🔒 تُعرض على المالك كشريحة مستقلة |
+| نواقص عقد جزئية | `InventoryAdjustmentLineDto` بلا `ProductId` (فقط `ProductUnitId`) · `InvoiceLineItem` بلا `Id` (`LineId` متاح من السطور المحمَّلة فقط — وأُضيف `LineId` في W2) · **تصحيح (جولة 5 — كما رصده وكيل W3):** `StockReportDto` **لا يوجد فيه** `WarehouseId`، بينما **`StockBalanceReportDto` فيه `WarehouseId`** — لا تمنع إكمال شبكات UI | 🔒 تُعرض على المالك كشريحة مستقلة |
 
 ## 6. الأدلة
 
@@ -78,6 +86,9 @@
 | البناء (P1 + P2 + التوثيق) | **0 Error(s) / 91 Warning(s)** | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` (من مجلد `SalesSystem` تحت المسار الرسمي) | `0 Error(s) / 91 Warning(s)` |
 | التوثيق وملفات الوكلاء (RULE-N254) | **8 ملفات** | — (تسجيل قاعدة §2.51 في 2026-12-23) | `AGENTS.md` (§2.51 + `RULE-N254` + §2.21 بند 33 + §4 FORBIDDEN) · `.opencode/agents/ui-agent.md` · `.opencode/agents/implement-agent.md` · `.opencode/agents/code-reviewer.md` · `.opencode/agents/orchestrator.md` · `docs/prompts/ROLE-PROMPTS.md` · `docs/team/DIRECTION-PROTOCOL.md` · `docs/team/UI-UX-TEST-MATRIX.md` |
 | الرفع (جولة 4 — 2026-12-23) | **3 كومِتات** على `origin/master` (نطاق `16fc171..6e0c78f`) | — (بيان الرفع؛ لم يُشغَّل أمر من EMP-008) | `afd5c4c` (`docs: adopt database ID display law…`, 14 ملفاً) · `bf67841` (`fix(sales,inventory): show database ID columns in grid views`) · `6e0c78f` (`style(inventory): unify adjustment line-entry row…`) — `origin/master` = `6e0c78f` |
+| موجات الـUI الأربع (جولة 5 — 2026-12-23) | **4 كومِتات** — `b5dc7d8` · `8fe50f1` · `59c8f86` · `299ca95` | — (بيان الرفع؛ لم يُشغَّل أمر من EMP-008) | كل موجة ببناء **0 Error(s) / 91 Warning(s)** — `origin/master` = `299ca95` (§10.6) |
+| التحقق من إزالة الترقيم الوهمي (جولة 5) | **0 مخالفة** | `grep "RowIndex + 1\|colRowNum\|colLineNo\|LayerNo\|LineNo\|RowNum"` في `Screens/**/*.cs` | المتبقي: `row.RowNumber()` في شاشتي استيراد Excel المعفيتين + تعليق واحد في `frmAddUpdateSalesInvoice.Designer.cs` |
+| بيت واحد لعرض مفاتيح التقارير (جولة 5) | `ShowKeyColumn` مستدعاة في **16 تقريراً** | `Helpers/ReportUiStandardizer.ShowKeyColumn` — `RULE-N169`…`RULE-N172` | — |
 
 ## 7. المراجعة
 
@@ -96,6 +107,9 @@
 | B1 | قيد تعايش | تعديلات غير مرفوعة في الشجرة لمهام أخرى تُعزل ولا تدخل في commits TASK-079 (`RULE-N252`) | 2026-12-23 |
 | A5 | رفع منفَّذ بموافقة المالك (ملخص — النص الحرفي للموافقة لم يُنقل في هذا السجل) | 3 كومِتات مرفوعة على `origin/master` في نطاق `16fc171..6e0c78f`: `afd5c4c` · `bf67841` · `6e0c78f` (`RULE-N232`/`RULE-N233`/`RULE-N244`) | 2026-12-23 |
 | B2 | ملاحظة متبقية (`RULE-N252`) | **3 ملفات قديمة** في الشجرة غير مرفوعة ولم تكن من عمل `TASK-079` — `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` — عُزلت وبانتظار قرار المالك (و`frmAddUpdateInventoryAdjustment.Designer.cs` خرج منها برفعه في `6e0c78f`) | 2026-12-23 |
+| A6 | رفع منفَّذ بموافقة المالك (ملخص — النص الحرفي للموافقة لم يُنقل في هذا السجل) | 4 كومِتات لموجات الـUI الأربع على `origin/master`: `b5dc7d8` · `8fe50f1` · `59c8f86` · `299ca95` (`RULE-N232`/`RULE-N233`/`RULE-N244`) | 2026-12-23 |
+| B3 | ملاحظة شجرية (`RULE-N252`) | **7 ملفات** مصمّمات/resx في الشجرة ليست من تعديلات هذه المهمة (`frmPOS.Designer.cs` · `frmAddUpdatePurchaseInvoice.Designer.cs` · `frmAddUpdatePurchaseInvoice.resx` · `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` · `frmImportProductsExcel.Designer.cs`) — **لم تُلمس في كومِتات `TASK-079`** | 2026-12-23 |
+| B4 | متبقٍّ بانتظار المالك | **9 شبكات** تحتاج عقد/DTO (§10.3) — لا تُلمس قبل قرار/موافقة مالك مستقلة (`RULE-N177`) | 2026-12-23 |
 
 ## 9. السجل (append-only)
 
@@ -133,11 +147,26 @@
 - **تعايش الشجرة المتبقي (`RULE-N252`):** **3 ملفات قديمة** غير مرفوعة ولم تكن من عمل `TASK-079` — `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` — بانتظار قرار المالك (و`frmAddUpdateInventoryAdjustment.Designer.cs` خرج منها برفعه في `6e0c78f`).
 - **على الجولة القادمة:** اختبار المالك اليدوي للـPilot ثم قراره ببدء موجات P3.
 
+### جولة 5 — 2026-12-23
+
+- **ما جرى:** **اكتمال موجات الـUI الأربع (W1–W4)** بعد الشريحتين التجريبيتين P1/P2 — كلها مرفوعة على `origin/master`:
+  - **W1 — `b5dc7d8`** — *14 ملفاً*: `frmCRUDCExpensesMaster` · `frmCRUDCustomerReceiptsMaster` · `frmListPurchases` · `frmListReturns` · `frmSalesInvoiceSelection` · `frmPurchaseInvoiceSelection` · `frmProductSelection/dgvUnits` · `frmListSupplierPayments` · `frmListCashBoxTransactions` — البناء **0 Error(s) / 91 Warning(s)**.
+  - **W2 — `8fe50f1`** — `InvoiceLineItem.LineId` + `frmAddUpdateSalesInvoice` (إزالة «#» ⇒ «رقم السطر» = `LineId`) · `frmPOS` («رقم الصنف» = `ProductId` بدل «م»/`LineNo`) · `frmInventoryFifo` («الرقم» = `batch.Id` بدل `LayerNo`) · `frmAddUpdateInventoryAdjustment` («رقم السطر» = `LineId`) · `frmCustomerStatement` («الرقم» = `Id` المستند الأصلي) — البناء **0 Error(s) / 91 Warning(s)**.
+  - **W3 — `59c8f86`** — `frmAddUpdatePurchaseInvoice` («رقم السطر» = `LineId` + «رقم الصنف» = `ProductId`) + **12 تقريراً** (مبيعات/مشتريات/مخزون) تُظهر أعمدة مفاتيح قاعدة البيانات — البناء **0 Error(s) / 91 Warning(s)**.
+  - **W4 — `299ca95`** — بيت واحد `Helpers/ReportUiStandardizer.ShowKeyColumn` (`RULE-N169`…`RULE-N172`) + توحيد **16 تقريراً** على استدعائه + آخر 4 تقارير (`frmInventoryReport` · `frmExpiredProductsReport` · `frmCustomerBalanceReport` · `frmSupplierBalanceReport`) — البناء **0 Error(s) / 91 Warning(s)**.
+- **التحقق:** `grep "RowIndex + 1|colRowNum|colLineNo|LayerNo|LineNo|RowNum"` في `Screens/**/*.cs` = **0 مخالفة** (المتبقي: `row.RowNumber()` في شاشتي استيراد Excel المعفيتين + تعليق واحد في `frmAddUpdateSalesInvoice.Designer.cs`) · `ShowKeyColumn` مستدعاة في **16 تقريراً** (§6).
+- **الأعداد المحدَّثة:** `المُكتشَف 67 = داخل 62 (53 مطابق/منجز = 19 أصلي + 34 UI) + 9 عقود ⛔` · معفى **5** ➖ · مُنجَز **53** · متبقٍ **9** (عقود DTO/استعلام فقط — تتطلب قرار/موافقة مالك مستقلة `RULE-N177`) · بقايا **0** (§الأعداد).
+- **تصحيح ملاحظة §10.3 (كما رصده وكيل W3):** `StockReportDto` **لا يوجد فيه** `WarehouseId`، بينما **`StockBalanceReportDto` فيه `WarehouseId`**.
+- **ملاحظة شجرية (`RULE-N252`):** **7 ملفات** مصمّمات/resx في الشجرة ليست من تعديلات هذه المهمة (`frmPOS.Designer.cs` · `frmAddUpdatePurchaseInvoice.Designer.cs` · `frmAddUpdatePurchaseInvoice.resx` · `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` · `frmImportProductsExcel.Designer.cs`) — لم تُلمس في كومِتات `TASK-079` (§8 B3).
+- **الحالة:** **`awaiting-owner`** — 53/62 مطابق/منجز · 9 عقود بانتظار موافقة مالك (`RULE-N177`) · مرفوع على `origin/master` حتى `299ca95` · البناء **0 Errors / 91 Warning(s)**.
+- **الملفات:** `docs/TASKS/TASK-079-grid-id-manifest.md` (الأعداد + §2/§3/§4/§5/§6/§8 + §10.6 الجديد + هذا السجل) · `docs/TASKS/TASK-079-grid-database-id-display.md` · `docs/TASKS/INDEX.md`.
+- **لا اختبارات آلية:** لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31).
+
 ---
 
 ## 10. جرد P0 الكامل (مقيس 2026-12-23)
 
-> **المصدر:** فحص قراءة الكود لكل شبكات `DataGridView` — **61 شاشة · 67 شبكة** · **المطابقة:** `67 = 62 داخل + 5 معفى` · `داخل 62 = 19 مطابق + 34 يحتاج تغيير UI + 9 يحتاج عقد/DTO` · `المنجَز 2 (Pilot P1/P2) + المتبقي 41 (32 UI + 9 عقد)` · **بقايا 0**.
+> **المصدر:** فحص قراءة الكود لكل شبكات `DataGridView` — **61 شاشة · 67 شبكة** · **المطابقة:** `67 = 62 داخل + 5 معفى` · `داخل 62 = 19 مطابق + 34 تغيير UI + 9 يحتاج عقد/DTO` · **بعد موجات W1–W4 (جولة 5):** `المنجَز 53 (19 أصلي + 34 UI) + المتبقي 9 (عقود فقط)` · **بقايا 0**.
 
 ### 10.1 ✅ مطابق (19 شبكة — 17 غير تقريرية + 2 تقرير)
 
@@ -163,7 +192,7 @@
 | 18 | `frmDailyClosureReport/dgvReport` | يعرض `CashBoxId` تلقائياً — توصية عنوان عربي «الرقم» |
 | 19 | `frmCashBoxSummaryReport/dgvReport` | مثلها (يعرض `CashBoxId` تلقائياً) |
 
-### 10.2 🔧 يحتاج تغيير واجهة فقط (34 شبكة — بيانات الـ`Id` متاحة أصلاً)
+### 10.2 🔧 يحتاج تغيير واجهة فقط (34 شبكة — بيانات الـ`Id` متاحة أصلاً) — ✅ مُنجَزة كلها بموجات W1–W4 (انظر §10.6)
 
 | # | الشاشة / الشبكة | العمل المطلوب |
 |---|---|---|
@@ -216,7 +245,7 @@
 | 8 | `frmAccountStatementReport` | `AccountStatementDto` بلا `Id` |
 | 9 | `frmCustomerStatement/dgvAging` | تجميع أعمار محلي بلا `Id` |
 
-**نواقص عقد جزئية (لا تمنع الإكمال):** `InventoryAdjustmentLineDto` بلا `ProductId` (فقط `ProductUnitId`) ⇒ «رقم الصنف» في `frmAddUpdateInventoryAdjustment` يتطلب إضافة `ProductId` للعقد/الاستعلام · `InvoiceLineItem` بلا `Id` (`LineId` متاح من السطور المحمَّلة فقط) · `StockReportDto` بلا `WarehouseId` بينما `frmInventoryReport` يخفي `WarehouseId` بلا أثر.
+**نواقص عقد جزئية (لا تمنع الإكمال):** `InventoryAdjustmentLineDto` بلا `ProductId` (فقط `ProductUnitId`) ⇒ «رقم الصنف» في `frmAddUpdateInventoryAdjustment` يتطلب إضافة `ProductId` للعقد/الاستعلام · `InvoiceLineItem` بلا `Id` (`LineId` متاح من السطور المحمَّلة فقط — وأُضيف `LineId` في W2) · **تصحيح (جولة 5 — كما رصده وكيل W3):** `StockReportDto` **لا يوجد فيه** `WarehouseId`، بينما **`StockBalanceReportDto` فيه `WarehouseId`** (فيُعرض بجانب `ProductId` ويبقى `IsLowStock` مخفياً).
 
 ### 10.4 ➖ معفى بسبب موثّق (`RULE-N254`) (5 شبكات)
 
@@ -228,7 +257,7 @@
 | 4 | `frmImportProductsExcel/dgvPreview` | رقم صف مصدر Excel |
 | 5 | `frmImportOpeningStockExcel/dgvPreview` | رقم صف مصدر Excel |
 
-### 10.5 الموجات المقترحة (P3) — بعد شهادة المالك للـPilot
+### 10.5 الموجات المقترحة (P3) — بعد شهادة المالك للـPilot — ✅ نُفِّذت في جولة 5 (انظر §10.6)
 
 | الموجة | النطاق | ملاحظة |
 |---|---|---|
@@ -238,3 +267,18 @@
 | (د) | القوائم المالية/المخزون: `frmListCashBoxTransactions` · `frmListSupplierPayments` · `frmCustomerStatement` | كما أعلاه |
 | (هـ) | التقارير (16 تقريراً) | على موجات ≤ 4 وكلاء |
 | (و) | العقد الـ9 | بعد موافقة/إصلاح مستقل بقفل الباك-إند (`RULE-N177`) |
+
+### 10.6 الموجات المنفَّذة — W1–W4 (جولة 5 · 2026-12-23)
+
+| الموجة | الكومِت | النطاق | البناء |
+|---|---|---|---|
+| **W1** | `b5dc7d8` | 14 ملفاً: `frmCRUDCExpensesMaster` · `frmCRUDCustomerReceiptsMaster` · `frmListPurchases` · `frmListReturns` · `frmSalesInvoiceSelection` · `frmPurchaseInvoiceSelection` · `frmProductSelection/dgvUnits` · `frmListSupplierPayments` · `frmListCashBoxTransactions` | **0 Error(s) / 91 Warning(s)** |
+| **W2** | `8fe50f1` | `InvoiceLineItem.LineId` + `frmAddUpdateSalesInvoice` (إزالة «#» ⇒ «رقم السطر» = `LineId`) · `frmPOS` («رقم الصنف» = `ProductId` بدل «م»/`LineNo`) · `frmInventoryFifo` («الرقم» = `batch.Id` بدل `LayerNo`) · `frmAddUpdateInventoryAdjustment` («رقم السطر» = `LineId`) · `frmCustomerStatement` («الرقم» = `Id` المستند الأصلي) | **0 Error(s) / 91 Warning(s)** |
+| **W3** | `59c8f86` | `frmAddUpdatePurchaseInvoice` («رقم السطر» = `LineId` + «رقم الصنف» = `ProductId`) + **12 تقريراً** (مبيعات/مشتريات/مخزون) تُظهر أعمدة مفاتيح قاعدة البيانات | **0 Error(s) / 91 Warning(s)** |
+| **W4** | `299ca95` | بيت واحد `Helpers/ReportUiStandardizer.ShowKeyColumn` (`RULE-N169`…`RULE-N172`) + توحيد **16 تقريراً** على استدعائه + آخر 4 تقارير (`frmInventoryReport` · `frmExpiredProductsReport` · `frmCustomerBalanceReport` · `frmSupplierBalanceReport`) | **0 Error(s) / 91 Warning(s)** |
+
+> **التحقق:** `grep "RowIndex + 1|colRowNum|colLineNo|LayerNo|LineNo|RowNum"` في `Screens/**/*.cs` = **0 مخالفة** — المتبقي فقط `row.RowNumber()` في شاشتي استيراد Excel المعفيتين + تعليق واحد في `frmAddUpdateSalesInvoice.Designer.cs` · و`ShowKeyColumn` مستدعاة في **16 تقريراً**.
+
+> **المتبقي (9):** شبكات §10.3 وحدها (عقود DTO/استعلام) — تتطلب قرار/موافقة مالك مستقلة (`RULE-N177`).
+
+> **ملاحظة شجرية (`RULE-N252`):** 7 ملفات مصمّمات/resx في الشجرة ليست من تعديلات هذه المهمة (`frmPOS.Designer.cs` · `frmAddUpdatePurchaseInvoice.Designer.cs` · `frmAddUpdatePurchaseInvoice.resx` · `frmImportOpeningStockExcel.Designer.cs` · `frmListInventoryBatches.Designer.cs` · `frmListInventoryBatches.resx` · `frmImportProductsExcel.Designer.cs`) — لم تُلمس في كومِتات `TASK-079`.
