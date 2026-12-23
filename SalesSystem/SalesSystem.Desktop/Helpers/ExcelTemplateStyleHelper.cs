@@ -72,6 +72,7 @@ public static class ExcelTemplateStyleHelper
         ArgumentNullException.ThrowIfNull(sheet);
 
         sheet.RightToLeft = true;
+        sheet.Style.Alignment.ReadingOrder = XLAlignmentReadingOrderValues.RightToLeft;
         sheet.Style.Font.FontName = FontName;
     }
 
@@ -259,12 +260,24 @@ public static class ExcelTemplateStyleHelper
         for (int i = 0; i < lines.Count; i++)
         {
             int rowNumber = i + 2;
+            string text = lines[i] ?? string.Empty;
             var cell = sheet.Cell(rowNumber, 1);
 
-            cell.Value = lines[i] ?? string.Empty;
+            cell.Value = text;
             cell.Style.Font.FontSize = 11;
+            cell.Style.Fill.BackgroundColor = i % 2 != 0 ? AlternateBackColor : CellBackColor;
+            cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+            cell.Style.Alignment.ReadingOrder = XLAlignmentReadingOrderValues.RightToLeft;
             cell.Style.Alignment.WrapText = true;
             cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            cell.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            cell.Style.Border.OutsideBorderColor = BorderColor;
+            cell.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+            cell.Style.Border.InsideBorderColor = BorderColor;
+
+            // ارتفاع مناسب للسطر الملتف: ~95 حرفاً في السطر لعرض العمود 120.
+            int wrappedLines = Math.Max(1, (int)Math.Ceiling(text.Length / 95.0));
+            sheet.Row(rowNumber).Height = Math.Max(30, wrappedLines * 20 + 8);
         }
 
         return sheet;
