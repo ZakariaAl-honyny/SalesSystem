@@ -1211,6 +1211,7 @@ InventoryReferenceType   : PurchaseInvoice=1 · SalesInvoice=2 · PurchaseReturn
 | 2026-11-23 | **`TASK-036`** — تكلفة سطر البيع وربحه من الدفعات (متوسط مرجَّح) | `TASK-036` | ✅ مبني 0 Errors — بانتظار الاختبار |
 | 2026-11-23 | **`TASK-037`** — فحص الكفاية قبل الخصم في مساري المرتجع + قراءة `Result` | `TASK-037` | ✅ مبني 0 Errors — بانتظار الاختبار |
 | 2026-11-23 | تسجيل **بند 14** (سجل الحركة بمعرّف أب = 0) و**بند 15** (المعاملة تُودَع عند `Result.Failure`) — كشفهما وكيلان أثناء التنفيذ وقيسا | `TASK-038` · `TASK-039` | 🔄 **Blocker مفتوح — إصلاح جارٍ** |
+| 2026-12-23 | اعتماد قاعدة FEFO/FIFO الجديدة: FEFO تلقائياً عند وجود ExpiryDate على أي دفعة متبقية وإلا FIFO بـId — بلا شرط إعداد + مواءمة المحاكاة | `TASK-074` | ✅ منفَّذ — بناء 0 Errors · بانتظار اختبار المالك |
 
 ## 12.9 مسار الخصم (بيع · مرتجع مشتريات · تلف) — الترتيب المقيس
 
@@ -1223,7 +1224,7 @@ InventoryReferenceType   : PurchaseInvoice=1 · SalesInvoice=2 · PurchaseReturn
 | 0 | `ValidateStockAsync` **قبل** فتح المعاملة | `SalesService.cs:458` | كفاية الرصيد تُفحص هنا — رفض عربي بلا كتابة |
 | 1 | `invoice.Post()` + `SaveChangesAsync` | `SalesService.cs:468-469` | المستند يُرحَّل أولاً |
 | 2 | **`DecreaseStockAsync`** — خصم الرصيد الإجمالي | `SalesService.cs:474-487` ← `InventoryService.cs:95-114` | `stock.DecreaseQuantity(quantity)` — **بلا ضرب في `Factor`** لأن كمية سطر البيع **بالوحدة الأساسية أصلاً** (`SalesService.cs:457`) |
-| 3 | **`DeductFromBatchesAsync`** — استهلاك الدفعات | `SalesService.cs:493-509` ← `FifoAllocationService.cs:86-208` | FIFO/FEFO + `batch.Deduct(take)` + رفض عربي عند النقص |
+| 3 | **`DeductFromBatchesAsync`** — استهلاك الدفعات | `SalesService.cs:493-509` ← `FifoAllocationService.cs:108-215` | FIFO/FEFO + `batch.Deduct(take)` + رفض عربي عند النقص |
 | 4 | `InventoryTransactions` + `InventoryTransactionLines` | `SalesService.cs:512-535` | `MovementType = Sale(3)` · `ReferenceType = SalesInvoice(2)` · `ReferenceId = invoice.Id` — والسطر يحمل `ProductUnitId` + الكمية والتكلفة المدخلة |
 | 5 | رصيد العميل + الحد الائتماني | `SalesService.cs:537-563` | تشغيلي بلا محاسبة |
 | 6 | `SaveChangesAsync` النهائي | `SalesService.cs:565` | كل ما سبق ذرّي |
@@ -1233,13 +1234,13 @@ InventoryReferenceType   : PurchaseInvoice=1 · SalesInvoice=2 · PurchaseReturn
 ### (ب) قاعدة الاختيار FIFO / FEFO (مقيسة)
 
 ```text
-المرشِّح   : ProductId + WarehouseId + QuantityRemaining > 0        (FifoAllocationService.cs:111-116)
+المرشِّح   : ProductId + WarehouseId + QuantityRemaining > 0        (FifoAllocationService.cs:133-138)
             ⚠️ لا شرط IsClosed في المرشِّح — الحارس هو QuantityRemaining > 0
-FEFO      : يُفعَّل إذا كان SystemSettings["EnableFefo"] = true ودفعة واحدة على الأقل لها ExpiryDate
-            الترتيب: ExpiryDate تصاعدياً (بلا تاريخ = DateTime.MaxValue) ثم Id      (:127-137)
-FIFO      : خلاف ذلك — Id تصاعدياً (ترتيب الاستلام)                        (:139-149)
-الاستهلاك : take = min(remaining, batch.QuantityRemaining) ثم batch.Deduct(take)   (:154-176)
-النقص     : remaining > 0 ⇒ رفض عربي «الكمية المتاحة في المخزون غير كافية…»       (:178-188)
+FEFO      : تلقائياً إذا كانت أي دفعة متبقية للصنف في المستودع لها ExpiryDate (بلا شرط إعداد)
+            الترتيب: ExpiryDate تصاعدياً (بلا تاريخ = آخراً) ثم Id   (FefoFifoOrder.cs:11-35 · FifoAllocationService.cs:144-148)
+FIFO      : خلاف ذلك — Id تصاعدياً (ترتيب الاستلام)                     (FefoFifoOrder.cs:29-34)
+الاستهلاك : take = min(remaining, batch.QuantityRemaining) ثم batch.Deduct(take)   (FifoAllocationService.cs:159-181)
+النقص     : remaining > 0 ⇒ رفض عربي «الكمية المتاحة في المخزون غير كافية…»       (FifoAllocationService.cs:183-193)
 ```
 
 ### (ج) ماذا يُكتب في `InventoryTransactionLines.BatchNo` عند البيع؟

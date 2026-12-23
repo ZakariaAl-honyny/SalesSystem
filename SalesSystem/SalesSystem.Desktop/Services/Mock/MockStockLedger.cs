@@ -1,5 +1,6 @@
 using System.Globalization;
 using SalesSystem.Common.Enums;
+using SalesSystem.Common.Helpers;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -24,10 +25,11 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <para>
 /// <b>الدفعات في مسارات الترحيل (RULE-N167):</b> هذا الصنف هو البيت الواحد لدفعات المستندات في
 /// <b>مسار التسويات/الرصيد الافتتاحي</b>: كل خصم يستهلك
-/// <see cref="MockInventoryData.Batches"/> للصنف في المخزن نفسه <b>الأقدم أولاً</b>
-/// (<c>QuantityRemaining -= المأخوذ</c>، بدون سالب)، وكل زيادة في هذا المسار تُنشئ دفعاتها عبر
+/// <see cref="MockInventoryData.Batches"/> للصنف في المخزن نفسه وفق <see cref="FefoFifoOrder"/>
+/// — FEFO إذا وُجد <c>ExpiryDate</c> (الأقرب انتهاءً أولاً ثم <c>Id</c>)، وإلا FIFO بـ<c>Id</c>
+/// (<c>RULE-N210</c>) — (<c>QuantityRemaining -= المأخوذ</c>، بدون سالب)، وكل زيادة في هذا المسار تُنشئ دفعاتها عبر
 /// <see cref="RecordIncreaseBatches"/> (دفعة لكل سطر زيادة، بالوحدة الأساسية) ويُغلقها الإلغاء عبر
-/// <see cref="ReverseIncreaseBatches"/> من الدفعة نفسها لا بـFIFO (<c>RULE-N206</c>).
+/// <see cref="ReverseIncreaseBatches"/> من الدفعة نفسها لا بـFEFO/FIFO (<c>RULE-N206</c>).
 /// </para>
 /// <para>
 /// <b>ليس البيت الوحيد لكل إنشاء دفعة في المحاكاة:</b> شاشة دفعات المخزون اليدوية
@@ -77,7 +79,7 @@ internal static class MockStockLedger
 
     /// <summary>
     /// <b>سجل استهلاك الدفعات لكل مستند خصم (<c>RULE-N206</c>):</b> معرّف المستند ← الدفعات التي
-    /// خُصمت منها الكمية عند الترحيل (FIFO). يعيش هنا في البيت الواحد فيقرأه الإلغاء بلا تخمين،
+    /// خُصمت منها الكمية عند الترحيل (FEFO/FIFO وفق <c>RULE-N210</c>). يعيش هنا في البيت الواحد فيقرأه الإلغاء بلا تخمين،
     /// فتُعاد الكمية إلى كل دفعة أُخذت منها ويبقى <c>CurrentStock == SUM(QuantityRemaining)</c>.
     /// </summary>
     private static readonly Dictionary<int, List<ConsumedBatch>> _consumedBatchesByDocument = new();
@@ -133,7 +135,7 @@ internal static class MockStockLedger
     /// <param name="reference">رقم المستند المرجعي: يُحفظ نصاً في البيان، وكمعرّف رقمي إن كان رقماً.</param>
     /// <param name="date">تاريخ الحركة — الافتراضي «الآن».</param>
     /// <param name="consumeBatches">
-    /// هل يستهلك الخصم دفعات الصنف (FIFO)؟ الافتراضي <c>true</c>. يُمرَّر <c>false</c> حين تكون الدفعة
+    /// هل يستهلك الخصم دفعات الصنف (FEFO/FIFO وفق <c>RULE-N210</c>)؟ الافتراضي <c>true</c>. يُمرَّر <c>false</c> حين تكون الدفعة
     /// المستهدفة **معروفة** لصاحب المستند (إلغاء زيادة) فيتولاها <see cref="ReverseIncreaseBatches"/>
     /// — فلا تُخصم الكمية مرتين من مجموع الدفعات (كسر الثابت الذهبي <c>RULE-N206</c>).
     /// </param>
@@ -149,7 +151,7 @@ internal static class MockStockLedger
 
     /// <summary>
     /// يطبّق أثر الخصم على الرصيد والدفعات (نفس <see cref="Apply"/> بدقة) و<b>يسجّل</b> الدفعات
-    /// التي استُهلكت FIFO لهذا المستند في <see cref="_consumedBatchesByDocument"/> — فيُعيد الإلغاء
+    /// التي استُهلكت بـFEFO/FIFO لهذا المستند في <see cref="_consumedBatchesByDocument"/> — فيُعيد الإلغاء
     /// الكمية إلى <b>دفعاتها نفسها</b> عبر <see cref="RestoreConsumedBatches"/> (<c>RULE-N206</c>).
     /// </summary>
     internal static void ApplyAndRecordConsumption(
@@ -198,7 +200,7 @@ internal static class MockStockLedger
             // الحركة أولاً ثم الرصيد: لو تعثّر السطر لا يكون الرصيد قد تحرّك (§2.7)
             AppendMovement(product, change, newBalance, type, resolvedWarehouseId, warehouseName, reference, movedAt);
 
-            // الدفعات تشيخ مع الرصيد: الخصم يستهلك أقدم الدفعات، والإضافة **لا** تنشئ دفعة هنا
+            // الدفعات تشيخ مع الرصيد: الخصم يستهلك الدفعات بـFEFO/FIFO (RULE-N210)، والإضافة **لا** تنشئ دفعة هنا
             // (إنشاء دفعة الزيادة شأن <see cref="RecordIncreaseBatches"/> في مستندها — RULE-N167).
             if (change < 0m && consumeBatches)
                 consumed.AddRange(ConsumeBatches(productId, resolvedWarehouseId, -change));
@@ -254,7 +256,7 @@ internal static class MockStockLedger
 
     /// <summary>
     /// يعكس زيادات مستند <b>من دفعاته هو</b> (<c>RULE-N206</c> عكسياً — مطابق لـ<c>ReverseIncreaseAsync</c>):
-    /// تُخصم الكمية من دفعة السطر المطابقة فقط (فتُغلق عند الصفر) — <b>لا FIFO</b>، فلا يُخصم من دفعة سطر آخر.
+    /// تُخصم الكمية من دفعة السطر المطابقة فقط (فتُغلق عند الصفر) — <b>لا FEFO ولا FIFO</b>، فلا يُخصم من دفعة سطر آخر.
     /// <para>
     /// <b>لا كتابة جزئية (<c>RULE-N167</c>):</b> يُتحقق من <b>كل</b> الدفعات أولاً — غياب دفعة ⇒
     /// <see cref="MissingBatchMessage"/>، وكمية متبقية أقل من المسحوبة ⇒ <see cref="ConsumedBatchMessage"/>.
@@ -295,8 +297,9 @@ internal static class MockStockLedger
             && string.Equals(b.BatchNo, batchNo, StringComparison.Ordinal));
 
     /// <summary>
-    /// يستهلك <paramref name="quantity"/> من دفعات (الصنف، المخزن) **الأقدم أولاً** (FIFO: بترتيب
-    /// إدخال الدفعة، وهو ترتيب وصولها في بيانات التجربة).
+    /// يستهلك <paramref name="quantity"/> من دفعات (الصنف، المخزن) وفق <see cref="FefoFifoOrder"/>:
+    /// FEFO إذا وُجد <c>ExpiryDate</c> (الأقرب انتهاءً أولاً، والدفعات بلا تاريخ آخراً) ثم <c>Id</c>،
+    /// وإلا FIFO بـ<c>Id</c> (<c>RULE-N210</c>).
     /// <para>
     /// القواعد الملزمة: <c>QuantityRemaining -= المأخوذ</c> لكل دفعة بالترتيب، والتوقف عند
     /// انتهاء الكمية المطلوبة، و<b>لا سالب أبداً</b> (الدفعة المنتهية تبقى <c>0</c> ولا تُحذف).
@@ -314,12 +317,12 @@ internal static class MockStockLedger
         if (remaining <= 0m)
             return consumed;
 
-        var batches = MockInventoryData.Batches
-            .Where(b => b.ProductId == productId
-                        && b.QuantityRemaining > 0m
-                        && (warehouseId <= 0 || b.WarehouseId == warehouseId))
-            .OrderBy(b => b.Id)   // الأقدم أولاً
-            .ToList();
+        var (_, batches) = FefoFifoOrder.OrderForDispatch(
+            MockInventoryData.Batches.Where(b => b.ProductId == productId
+                                                && b.QuantityRemaining > 0m
+                                                && (warehouseId <= 0 || b.WarehouseId == warehouseId)),
+            b => b.ExpiryDate,
+            b => b.Id);
 
         foreach (var batch in batches)
         {

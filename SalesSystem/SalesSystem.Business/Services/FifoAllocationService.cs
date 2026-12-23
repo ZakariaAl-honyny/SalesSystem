@@ -1,13 +1,13 @@
 ﻿using System.Globalization;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
-using SalesSystem.Business.Interfaces.Repositories;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
 using SalesSystem.Models;
 using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Exceptions;
+using SalesSystem.Common.Helpers;
 
 namespace SalesSystem.Business.Services;
 
@@ -23,18 +23,15 @@ public class FifoAllocationService : IFifoAllocationService
 {
     private readonly IUnitOfWork _uow;
     private readonly ILogger<FifoAllocationService> _logger;
-    private readonly ISystemSettingsRepository _systemSettingsRepo;
     private readonly IDocumentSequenceService _documentSequenceService;
 
     public FifoAllocationService(
         IUnitOfWork uow,
         ILogger<FifoAllocationService> logger,
-        ISystemSettingsRepository systemSettingsRepo,
         IDocumentSequenceService documentSequenceService)
     {
         _uow = uow;
         _logger = logger;
-        _systemSettingsRepo = systemSettingsRepo;
         _documentSequenceService = documentSequenceService;
     }
 
@@ -144,34 +141,17 @@ public class FifoAllocationService : IFifoAllocationService
                 return Result<List<InventoryBatchAllocation>>.Failure(
                     "لا توجد دفعات متاحة في المخزون", ErrorCodes.InsufficientStock);
 
-            // Determine strategy: FEFO only if EnableFefo setting is true AND any batch has an expiry date
-            var enableFefo = await _systemSettingsRepo.GetBoolAsync("EnableFefo", false, ct);
-            var useFefo = enableFefo && batches.Any(b => b.ExpiryDate.HasValue);
+            // استراتيجية الاختيار (قرار المالك 2026-12-23، RULE-N210 — RULE-N169/N172):
+            // FEFO إذا كانت أي دفعة متبقية للصنف في المستودع تحمل ExpiryDate (تصاعدياً ثم Id، وبلا تاريخ آخراً)،
+            // وإلا FIFO بـId — بلا شرط إعداد. الترتيب نفسه في البيت الواحد FefoFifoOrder.
+            var (useFefo, sortedBatches) = FefoFifoOrder.OrderForDispatch(
+                batches, b => b.ExpiryDate, b => b.Id);
 
-            List<InventoryBatch> sortedBatches;
-            if (useFefo)
-            {
-                // FEFO: sort by ExpiryDate ascending
-                sortedBatches = batches
-                    .OrderBy(b => b.ExpiryDate.HasValue ? b.ExpiryDate.Value.ToDateTime(TimeOnly.MinValue) : DateTime.MaxValue)
-                    .ThenBy(b => b.Id)
-                    .ToList();
-
-                _logger.LogInformation(
-                    "FEFO allocation for Product {ProductId}, Warehouse {WarehouseId}: {BatchCount} batches sorted by expiry",
-                    productId, warehouseId, sortedBatches.Count);
-            }
-            else
-            {
-                // FIFO: sort by Id (receive order)
-                sortedBatches = batches
-                    .OrderBy(b => b.Id)
-                    .ToList();
-
-                _logger.LogInformation(
-                    "FIFO allocation for Product {ProductId}, Warehouse {WarehouseId}: {BatchCount} batches sorted by Id",
-                    productId, warehouseId, sortedBatches.Count);
-            }
+            _logger.LogInformation(
+                useFefo
+                    ? "FEFO allocation for Product {ProductId}, Warehouse {WarehouseId}: {BatchCount} batches sorted by expiry"
+                    : "FIFO allocation for Product {ProductId}, Warehouse {WarehouseId}: {BatchCount} batches sorted by Id",
+                productId, warehouseId, sortedBatches.Count);
 
             var allocations = new List<InventoryBatchAllocation>();
             var remaining = quantityNeeded;

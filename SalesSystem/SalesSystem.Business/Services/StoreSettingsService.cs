@@ -190,7 +190,6 @@ public sealed class StoreSettingsService : IStoreSettingsService
 
                 // Boolean-only settings
                 case "AllowNegativeStock":
-                case "EnableFefo":
                 case "AutoPostInvoices":
                 case "AllowDrafts":
                 case "ShowProfitInInvoice":

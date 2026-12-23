@@ -404,7 +404,7 @@
 > 3. **`InventoryAdjustments.AdjustmentType`** يأخذ `InventoryAdjustmentType`: `Addition=1 · Deduction=2 · Correction=3 · Opening=4` — و`Opening` هي «بضاعة أول المدة» وتُنتج حركة `OpeningBalance=10`.
 > 4. **`InventoryTransactions.MovementType`** يأخذ `InventoryTransactionType` وحده (12 قيمة) — لا تعداد ثانٍ (`RULE-N172`).
 > 5. **`InventoryAdjustmentLines.ExpiryDate` (`date NULL`) — أُضيف 2026-11-23 بموافقة المالك** (كان البند المؤجَّل رقم 8 في `docs/Inventory.md` §12.5): الدفعة الناتجة عن رصيد افتتاحي/تسوية تحمل تاريخ الانتهاء **من سطر المستند**، وعند `TrackExpiry = true` يكون التاريخ **إلزامياً** وإلا رُفض الترحيل عربياً (`RULE-N217`). **`BatchNo` يبقى غير مخزَّن على السطر** — يُولَّد معلومياً في الخدمة بصيغة `OPN-/ADJ-<رقم المستند>-<رقم السطر>`.
-> 6. **ترتيب الخصم (`RULE-N210`):** `ValidateStockAsync` **قبل** المعاملة ← `WarehouseStocks` ← `InventoryBatches` (FIFO/FEFO) ← `InventoryTransactions` + `Lines` ← حفظ واحد. المرشِّح `QuantityRemaining > 0` وحده؛ FEFO عند `EnableFefo` **و** وجود `ExpiryDate` (تصاعدياً ثم `Id`) وإلا FIFO بـ`Id`. و`InventoryTransactionLines.BatchNo` عند البيع = أزواج `batchId:qty` مفصولة بفواصل. **وكمية سطر البيع بالوحدة الأساسية أصلاً فلا تُضرب في `Factor`** — الضرب في `Factor` يخص الإدخال وحده.
+> 6. **ترتيب الخصم (`RULE-N210`):** `ValidateStockAsync` **قبل** المعاملة ← `WarehouseStocks` ← `InventoryBatches` (FIFO/FEFO) ← `InventoryTransactions` + `Lines` ← حفظ واحد. المرشِّح `QuantityRemaining > 0` وحده؛ **FEFO تلقائياً** إذا كانت أي دفعة متبقية للصنف في المستودع تحمل `ExpiryDate` — `ExpiryDate` تصاعدياً (وبلا تاريخ آخراً) ثم `Id` — وإلا **FIFO** بـ`Id`، بلا شرط إعداد (قرار المالك 2026-12-23). و`InventoryTransactionLines.BatchNo` عند البيع = أزواج `batchId:qty` مفصولة بفواصل. **وكمية سطر البيع بالوحدة الأساسية أصلاً فلا تُضرب في `Factor`** — الضرب في `Factor` يخص الإدخال وحده.
 > 7. **`SalesInvoiceLines.UnitCost`/`ProfitAmount` = 0 اليوم** (`SetUnitCost`/`SetProfitAmount` صفر مستهلك — عيب مفتوح `docs/Inventory.md` §12.5 بند 10 · `RULE-N211`) ⇒ **لا تُبنَ تقارير ربح على هذين العمودين قبل إصلاحه**؛ والمصدر الصحيح المؤقت هو `InventoryBatchAllocation.UnitCost` من استهلاك الدفعات.
 > 8. **الزيادة على رصيد غير موجود تُنشئه بالكمية لا بصفر (`RULE-N212` — ✅ مُصلَح في `TASK-035`):** كان `IncreaseStockAsync` ينشئ الصف بـ`Create(…, 0)` ولا ينادي `IncreaseQuantity` ⇒ أول إدخال لأي (مخزن، صنف) = **0**. صار `Create(…, quantity)`. **وبعده يجب أن يُرجع الاستعلام (1) صفر صفوف.**
 > 9. **المعاملة تتراجع عند `Result.Failure` (`RULE-N213` — `TASK-039`) وسجل الحركة يُربَط بأبيه (`RULE-N214` — `TASK-038`):** بلا أي تغيير في الهيكل — `InventoryTransactionId` يُسنَد من الـnavigation عند الحفظ، ولذلك يبقى العمود `NOT NULL` كما هو.
@@ -821,11 +821,10 @@ RemainingAmount = NetTotal - PaidAmount
 Constraint:     PaidAmount <= NetTotal
 ```
 
-## تكلفة FIFO (الطريقة الافتراضية)
+## تكلفة FIFO / FEFO (الطريقة الافتراضية)
 ```
-عند البيع          : تُستهلك أقدم دفعة أولاً (أقدم QuantityRemaining > 0)
+عند البيع          : FEFO تلقائياً إذا كانت أي دفعة متبقية تحمل ExpiryDate (الأقرب انتهاءً أولاً، وبلا تاريخ آخراً، ثم Id)، وإلا FIFO بـId (RULE-N210)
 عند مرتجع الشراء   : يُخصم من دفعة الفاتورة الأصلية
-عند FEFO          : تُستهلك أقرب تاريخ انتهاء أولاً (عند TrackExpiry = true)
 ```
 
 > **كل المعادلات أعلاه تشغيلية بحتة:** تُحسب من سطور المستند ومن `InventoryBatches` والرصيد الحيّ في `WarehouseStocks` — ولا تعتمد على أي جدول خارج كتالوج §3.
