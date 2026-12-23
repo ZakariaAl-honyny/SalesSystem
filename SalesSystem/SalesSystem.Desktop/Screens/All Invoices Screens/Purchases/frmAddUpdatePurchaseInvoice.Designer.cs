@@ -50,6 +50,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnEditRow = new Button();
             btnDeleteRow = new Button();
             btnCancelLine = new Button();
+            chkDefaultWarehouse = new CheckBox();
+            chkDefaultCashBox = new CheckBox();
             lblModeDoc = new Label();
             lblMode = new Label();
             gbToolbar = new GroupBox();
@@ -63,17 +65,15 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblSupplier = new Label();
             cmbSupplier = new ComboBox();
             lblWarehouse = new Label();
-            cmbWarehouse = new ComboBox();
             pnlWarehouseDefault = new Panel();
-            chkDefaultWarehouse = new CheckBox();
+            cmbWarehouse = new ComboBox();
             flpPaymentType = new FlowLayoutPanel();
             rbtnPaymentTypeCash = new RadioButton();
             rbtnPaymentTypeCredit = new RadioButton();
             rbtnPaymentTypeMixed = new RadioButton();
             lblCashBox = new Label();
-            cmbCashBox = new ComboBox();
             pnlCashBoxDefault = new Panel();
-            chkDefaultCashBox = new CheckBox();
+            cmbCashBox = new ComboBox();
             lblSupplierInvoiceNo = new Label();
             txtSupplierInvoiceNo = new TextBox();
             lblPaymentType = new Label();
@@ -121,8 +121,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbInvoiceInfo.SuspendLayout();
             tableLayoutPanel1.SuspendLayout();
             pnlWarehouseDefault.SuspendLayout();
-            pnlCashBoxDefault.SuspendLayout();
             flpPaymentType.SuspendLayout();
+            pnlCashBoxDefault.SuspendLayout();
             gbEntry.SuspendLayout();
             pnlEntry.SuspendLayout();
             gbItems.SuspendLayout();
@@ -151,7 +151,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnSaveDraft.FlatStyle = FlatStyle.Flat;
             btnSaveDraft.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnSaveDraft.ForeColor = Color.White;
-            btnSaveDraft.Location = new Point(839, 0);
+            btnSaveDraft.Location = new Point(691, 0);
             btnSaveDraft.Margin = new Padding(0, 0, 8, 0);
             btnSaveDraft.Name = "btnSaveDraft";
             btnSaveDraft.Size = new Size(188, 37);
@@ -169,7 +169,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPost.FlatStyle = FlatStyle.Flat;
             btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPost.ForeColor = Color.White;
-            btnPost.Location = new Point(691, 0);
+            btnPost.Location = new Point(543, 0);
             btnPost.Margin = new Padding(0, 0, 8, 0);
             btnPost.Name = "btnPost";
             btnPost.Size = new Size(140, 37);
@@ -187,7 +187,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancelInvoice.FlatStyle = FlatStyle.Flat;
             btnCancelInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancelInvoice.ForeColor = Color.White;
-            btnCancelInvoice.Location = new Point(533, 0);
+            btnCancelInvoice.Location = new Point(385, 0);
             btnCancelInvoice.Margin = new Padding(0, 0, 8, 0);
             btnCancelInvoice.Name = "btnCancelInvoice";
             btnCancelInvoice.Size = new Size(150, 37);
@@ -205,7 +205,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPrintA4.FlatStyle = FlatStyle.Flat;
             btnPrintA4.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPrintA4.ForeColor = Color.White;
-            btnPrintA4.Location = new Point(405, 0);
+            btnPrintA4.Location = new Point(257, 0);
             btnPrintA4.Margin = new Padding(0, 0, 8, 0);
             btnPrintA4.Name = "btnPrintA4";
             btnPrintA4.Size = new Size(120, 37);
@@ -223,7 +223,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(263, 0);
+            btnClose.Location = new Point(115, 0);
             btnClose.Margin = new Padding(0, 0, 8, 0);
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(134, 37);
@@ -289,12 +289,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // btnNew
             // 
             btnNew.AutoSize = true;
-            btnNew.BackColor = Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+            btnNew.BackColor = Color.FromArgb(13, 110, 253);
             btnNew.Dock = DockStyle.Fill;
             btnNew.FlatStyle = FlatStyle.Flat;
             btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnNew.ForeColor = Color.White;
-            btnNew.Location = new Point(547, 0);
+            btnNew.Location = new Point(887, 0);
             btnNew.Margin = new Padding(0, 0, 8, 0);
             btnNew.Name = "btnNew";
             btnNew.Size = new Size(140, 37);
@@ -404,7 +404,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dtpExpiry.Format = DateTimePickerFormat.Custom;
             dtpExpiry.Location = new Point(209, 32);
             dtpExpiry.Name = "dtpExpiry";
-            dtpExpiry.ShowCheckBox = false;
             dtpExpiry.Size = new Size(197, 32);
             dtpExpiry.TabIndex = 15;
             toolTip.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية السطر — يُفعَّل تلقائياً للصنف المسجّل «ينتهي؟ = نعم»");
@@ -479,6 +478,36 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             toolTip.SetToolTip(btnCancelLine, "إلغاء وضع التعديل والعودة للإضافة (Esc)");
             btnCancelLine.UseVisualStyleBackColor = false;
             btnCancelLine.Click += btnCancelLine_Click;
+            // 
+            // chkDefaultWarehouse
+            // 
+            chkDefaultWarehouse.AutoSize = true;
+            chkDefaultWarehouse.BackColor = Color.FromArgb(170, 220, 170);
+            chkDefaultWarehouse.Cursor = Cursors.Hand;
+            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultWarehouse.ForeColor = Color.FromArgb(14, 82, 52);
+            chkDefaultWarehouse.Location = new Point(0, 5);
+            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
+            chkDefaultWarehouse.Size = new Size(112, 26);
+            chkDefaultWarehouse.TabIndex = 1;
+            chkDefaultWarehouse.Text = "افتراضي";
+            toolTip.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultWarehouse.UseVisualStyleBackColor = false;
+            // 
+            // chkDefaultCashBox
+            // 
+            chkDefaultCashBox.AutoSize = true;
+            chkDefaultCashBox.BackColor = Color.FromArgb(170, 220, 170);
+            chkDefaultCashBox.Cursor = Cursors.Hand;
+            chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
+            chkDefaultCashBox.Location = new Point(0, 5);
+            chkDefaultCashBox.Name = "chkDefaultCashBox";
+            chkDefaultCashBox.Size = new Size(112, 26);
+            chkDefaultCashBox.TabIndex = 1;
+            chkDefaultCashBox.Text = "افتراضي";
+            toolTip.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultCashBox.UseVisualStyleBackColor = false;
             // 
             // lblModeDoc
             // 
@@ -672,6 +701,17 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblWarehouse.Text = "المستودع:";
             lblWarehouse.TextAlign = ContentAlignment.MiddleLeft;
             // 
+            // pnlWarehouseDefault
+            // 
+            pnlWarehouseDefault.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            pnlWarehouseDefault.BackColor = Color.FromArgb(170, 220, 170);
+            pnlWarehouseDefault.Controls.Add(cmbWarehouse);
+            pnlWarehouseDefault.Controls.Add(chkDefaultWarehouse);
+            pnlWarehouseDefault.Location = new Point(540, 42);
+            pnlWarehouseDefault.Name = "pnlWarehouseDefault";
+            pnlWarehouseDefault.Size = new Size(387, 33);
+            pnlWarehouseDefault.TabIndex = 8;
+            // 
             // cmbWarehouse
             // 
             cmbWarehouse.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -683,33 +723,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmbWarehouse.Name = "cmbWarehouse";
             cmbWarehouse.Size = new Size(283, 32);
             cmbWarehouse.TabIndex = 0;
-            // 
-            // pnlWarehouseDefault
-            // 
-            pnlWarehouseDefault.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            pnlWarehouseDefault.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlWarehouseDefault.Controls.Add(cmbWarehouse);
-            pnlWarehouseDefault.Controls.Add(chkDefaultWarehouse);
-            pnlWarehouseDefault.Location = new Point(540, 42);
-            pnlWarehouseDefault.Margin = new Padding(3, 3, 3, 3);
-            pnlWarehouseDefault.Name = "pnlWarehouseDefault";
-            pnlWarehouseDefault.Size = new Size(387, 33);
-            pnlWarehouseDefault.TabIndex = 8;
-            // 
-            // chkDefaultWarehouse
-            // 
-            chkDefaultWarehouse.AutoSize = true;
-            chkDefaultWarehouse.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            chkDefaultWarehouse.Cursor = Cursors.Hand;
-            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            chkDefaultWarehouse.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            chkDefaultWarehouse.Location = new Point(0, 5);
-            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
-            chkDefaultWarehouse.Size = new Size(100, 22);
-            chkDefaultWarehouse.TabIndex = 1;
-            chkDefaultWarehouse.Text = "افتراضي";
-            toolTip.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
-            chkDefaultWarehouse.UseVisualStyleBackColor = false;
             // 
             // flpPaymentType
             // 
@@ -782,6 +795,17 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblCashBox.Text = "الصندوق:";
             lblCashBox.TextAlign = ContentAlignment.MiddleLeft;
             // 
+            // pnlCashBoxDefault
+            // 
+            pnlCashBoxDefault.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            pnlCashBoxDefault.BackColor = Color.FromArgb(170, 220, 170);
+            pnlCashBoxDefault.Controls.Add(cmbCashBox);
+            pnlCashBoxDefault.Controls.Add(chkDefaultCashBox);
+            pnlCashBoxDefault.Location = new Point(1084, 89);
+            pnlCashBoxDefault.Name = "pnlCashBoxDefault";
+            pnlCashBoxDefault.Size = new Size(387, 33);
+            pnlCashBoxDefault.TabIndex = 12;
+            // 
             // cmbCashBox
             // 
             cmbCashBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -793,33 +817,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmbCashBox.Name = "cmbCashBox";
             cmbCashBox.Size = new Size(283, 32);
             cmbCashBox.TabIndex = 0;
-            // 
-            // pnlCashBoxDefault
-            // 
-            pnlCashBoxDefault.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            pnlCashBoxDefault.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlCashBoxDefault.Controls.Add(cmbCashBox);
-            pnlCashBoxDefault.Controls.Add(chkDefaultCashBox);
-            pnlCashBoxDefault.Location = new Point(1084, 89);
-            pnlCashBoxDefault.Margin = new Padding(3, 3, 3, 3);
-            pnlCashBoxDefault.Name = "pnlCashBoxDefault";
-            pnlCashBoxDefault.Size = new Size(387, 33);
-            pnlCashBoxDefault.TabIndex = 12;
-            // 
-            // chkDefaultCashBox
-            // 
-            chkDefaultCashBox.AutoSize = true;
-            chkDefaultCashBox.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            chkDefaultCashBox.Cursor = Cursors.Hand;
-            chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            chkDefaultCashBox.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            chkDefaultCashBox.Location = new Point(0, 5);
-            chkDefaultCashBox.Name = "chkDefaultCashBox";
-            chkDefaultCashBox.Size = new Size(100, 22);
-            chkDefaultCashBox.TabIndex = 1;
-            chkDefaultCashBox.Text = "افتراضي";
-            toolTip.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
-            chkDefaultCashBox.UseVisualStyleBackColor = false;
             // 
             // lblSupplierInvoiceNo
             // 
@@ -1351,7 +1348,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tlpRoot.Location = new Point(0, 0);
             tlpRoot.Margin = new Padding(0);
             tlpRoot.Name = "tlpRoot";
-            tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpRoot.Size = new Size(1600, 929);
@@ -1371,7 +1367,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Padding = new Padding(0);
             pnlContent.Size = new Size(1600, 929);
             pnlContent.TabIndex = 0;
             // 
@@ -1383,8 +1378,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = true;
-            MinimizeBox = true;
             Name = "frmAddUpdatePurchaseInvoice";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -1399,10 +1392,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tableLayoutPanel1.PerformLayout();
             pnlWarehouseDefault.ResumeLayout(false);
             pnlWarehouseDefault.PerformLayout();
-            pnlCashBoxDefault.ResumeLayout(false);
-            pnlCashBoxDefault.PerformLayout();
             flpPaymentType.ResumeLayout(false);
             flpPaymentType.PerformLayout();
+            pnlCashBoxDefault.ResumeLayout(false);
+            pnlCashBoxDefault.PerformLayout();
             gbEntry.ResumeLayout(false);
             pnlEntry.ResumeLayout(false);
             pnlEntry.PerformLayout();
@@ -1418,7 +1411,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             ((System.ComponentModel.ISupportInitialize)numInvoiceDiscount).EndInit();
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
-            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
