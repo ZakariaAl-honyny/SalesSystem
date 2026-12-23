@@ -33,6 +33,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             txtNotes = new TextBox();
             pnlFooter = new Panel();
             flpButtons = new FlowLayoutPanel();
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             btnSave = new Button();
             btnNew = new Button();
             btnCancel = new Button();
@@ -45,6 +47,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             pnlFooter.SuspendLayout();
             flpButtons.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // gbPaymentInfo
@@ -406,6 +410,37 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             errorProvider.ContainerControl = this;
             errorProvider.RightToLeft = true;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 640F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(640, 584);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlContent.Controls.Add(gbPaymentInfo);
+            pnlContent.Controls.Add(pnlFooter);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(640, 584);
+            pnlContent.TabIndex = 0;
+            // 
             // frmSupplierPaymentDialog
             // 
             AcceptButton = btnSave;
@@ -413,14 +448,13 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             CancelButton = btnCancel;
             ClientSize = new Size(640, 584);
-            Controls.Add(gbPaymentInfo);
-            Controls.Add(pnlFooter);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
             Margin = new Padding(4);
-            MaximizeBox = false;
-            MinimizeBox = false;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmSupplierPaymentDialog";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -433,6 +467,9 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             pnlFooter.ResumeLayout(false);
             flpButtons.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -449,5 +486,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
         private System.Windows.Forms.ToolTip toolTip1;
         private System.Windows.Forms.ToolTip liveTip;
         private System.Windows.Forms.ErrorProvider errorProvider;
+        private System.Windows.Forms.TableLayoutPanel tlpRoot;
+        private System.Windows.Forms.Panel pnlContent;
     }
 }

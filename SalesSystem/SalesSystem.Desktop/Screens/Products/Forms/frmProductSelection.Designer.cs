@@ -58,6 +58,8 @@ namespace SalesSystem.Desktop.Products.Forms
             colAvailable = new DataGridViewTextBoxColumn();
             colSalePrice = new DataGridViewTextBoxColumn();
             lblNoUnits = new Label();
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             pnlHeader.SuspendLayout();
             pnlToolbar.SuspendLayout();
             flpToolbar.SuspendLayout();
@@ -69,6 +71,8 @@ namespace SalesSystem.Desktop.Products.Forms
             pnlGrid.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvProducts).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dgvUnits).BeginInit();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // pnlHeader
@@ -575,6 +579,41 @@ namespace SalesSystem.Desktop.Products.Forms
             cmsRefresh.Text = "🔄 تحديث (F5)";
             cmsRefresh.Click += cmsRefresh_Click;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1000F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(1000, 820);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlContent.Controls.Add(pnlGrid);
+            pnlContent.Controls.Add(pnlSummary);
+            pnlContent.Controls.Add(pnlFooter);
+            pnlContent.Controls.Add(pnlFilters);
+            pnlContent.Controls.Add(pnlToolbar);
+            pnlContent.Controls.Add(pnlHeader);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(1000, 820);
+            pnlContent.TabIndex = 0;
+            // 
             // frmProductSelection
             // 
             AcceptButton = btnSelect;
@@ -582,16 +621,11 @@ namespace SalesSystem.Desktop.Products.Forms
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             CancelButton = btnCancel;
             ClientSize = new Size(1000, 820);
-            Controls.Add(pnlGrid);
-            Controls.Add(pnlSummary);
-            Controls.Add(pnlFooter);
-            Controls.Add(pnlFilters);
-            Controls.Add(pnlToolbar);
-            Controls.Add(pnlHeader);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmProductSelection";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -612,6 +646,9 @@ namespace SalesSystem.Desktop.Products.Forms
             ((System.ComponentModel.ISupportInitialize)dgvProducts).EndInit();
             ((System.ComponentModel.ISupportInitialize)dgvUnits).EndInit();
             cmsRows.ResumeLayout(false);
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -653,5 +690,7 @@ namespace SalesSystem.Desktop.Products.Forms
         private System.Windows.Forms.Panel pnlFooter;
         private System.Windows.Forms.Label lblHint;
         private System.Windows.Forms.Panel pnlGrid;
+        private TableLayoutPanel tlpRoot;
+        private Panel pnlContent;
     }
 }

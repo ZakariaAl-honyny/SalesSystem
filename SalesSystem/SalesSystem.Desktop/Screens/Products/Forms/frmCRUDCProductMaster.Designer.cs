@@ -84,8 +84,10 @@ partial class frmCRUDCProductMaster
         btnToggleFilters = new Button();
         pnlSummary = new Panel();
         lblSummary = new Label();
-        errorProvider = new ErrorProvider(components);
-        toolTip = new ToolTip(components);
+        errorProvider = new ErrorProvider(components);
+        toolTip = new ToolTip(components);
+        tlpRoot = new TableLayoutPanel();
+        pnlContent = new Panel();
         pnlFields.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numReorderLevel).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numExpiryAlertDays).BeginInit();
@@ -100,7 +102,9 @@ partial class frmCRUDCProductMaster
         pnlFilters.SuspendLayout();
         gbFilter.SuspendLayout();
         pnlSummary.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         SuspendLayout();
         // 
         // lblMode
@@ -871,8 +875,43 @@ partial class frmCRUDCProductMaster
         // 
         // errorProvider
         // 
-        errorProvider.ContainerControl = this;
-        errorProvider.RightToLeft = true;
+        errorProvider.ContainerControl = this;
+        errorProvider.RightToLeft = true;
+        // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1432F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.Padding = new Padding(0);
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(1432, 746);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.Controls.Add(pnlGrid);
+        pnlContent.Controls.Add(pnlSummary);
+        pnlContent.Controls.Add(pnlFilters);
+        pnlContent.Controls.Add(pnlButtons);
+        pnlContent.Controls.Add(pnlFields);
+        pnlContent.Controls.Add(lblMode);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Padding = new Padding(0);
+        pnlContent.Size = new Size(1432, 746);
+        pnlContent.TabIndex = 0;
         // 
         // frmProductMaster
         // 
@@ -880,13 +919,11 @@ partial class frmCRUDCProductMaster
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         ClientSize = new Size(1432, 746);
-        Controls.Add(pnlGrid);
-        Controls.Add(pnlSummary);
-        Controls.Add(pnlFilters);
-        Controls.Add(pnlButtons);
-        Controls.Add(pnlFields);
-        Controls.Add(lblMode);
-        Font = new Font("Tahoma", 10F);
+        Controls.Add(tlpRoot);
+        Font = new Font("Tahoma", 10F);
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmProductMaster";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -910,8 +947,11 @@ partial class frmCRUDCProductMaster
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
         pnlSummary.ResumeLayout(false);
-        cmsRows.ResumeLayout(false);
-        ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
+        cmsRows.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
@@ -982,7 +1022,11 @@ partial class frmCRUDCProductMaster
     private System.Windows.Forms.Label lblSummary;
     private System.Windows.Forms.ErrorProvider errorProvider;
     private System.Windows.Forms.ToolTip toolTip;
-    private GroupBox gbFilter;
-    private Button btnToggleFilters;
-    private Button btnClearFilters;
+    private GroupBox gbFilter;
+    private Button btnToggleFilters;
+    private Button btnClearFilters;
+
+    // حاوية توسيط المحتوى
+    private TableLayoutPanel tlpRoot;
+    private Panel pnlContent;
 }

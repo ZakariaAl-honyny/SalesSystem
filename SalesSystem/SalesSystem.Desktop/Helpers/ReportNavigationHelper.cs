@@ -661,16 +661,14 @@ public static class ReportNavigationHelper
     //  مساعدات البحث
     // ═════════════════════════════════════════════════════════════════
 
-    /// <summary>يبحث عن الشريط بين أبناء النموذج المباشرين.</summary>
+    /// <summary>
+    /// يبحث عن الشريط داخل شجرة النموذج كلها (بحث متداخل) — فالشريط المُعلَن في المصمّم
+    /// قد يقيم داخل حاوية <c>pnlContent</c> (ابن غير مباشر للنموذج) بعد نمط النافذة الموحّد،
+    /// والبحث بين الأبناء المباشرين كان يظنه غائباً فيبني شريطاً بديلاً ثانياً.
+    /// </summary>
     private static Control? FindNavPanel(Form form)
     {
-        foreach (Control child in form.Controls)
-        {
-            if (string.Equals(child.Name, NavPanelName, StringComparison.OrdinalIgnoreCase))
-                return child;
-        }
-
-        return null;
+        return FindControlByName(form, NavPanelName);
     }
 
     /// <summary>يتحقق من وجود زر «كل التقارير» مسبقاً في حاوية الشريط (idempotent).</summary>

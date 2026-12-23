@@ -124,6 +124,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbToolbar = new GroupBox();
             flpToolbar = new FlowLayoutPanel();
             lblMode = new Label();
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
             gbInvoiceInfo.SuspendLayout();
             gbEntry.SuspendLayout();
@@ -137,6 +139,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             ((System.ComponentModel.ISupportInitialize)numInvoiceDiscount).BeginInit();
             gbToolbar.SuspendLayout();
             flpToolbar.SuspendLayout();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // toolTip1
@@ -1410,22 +1414,53 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblMode.Text = "فاتورة بيع جديدة";
             lblMode.TextAlign = ContentAlignment.MiddleCenter;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1845F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(1845, 889);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+            pnlContent.Controls.Add(gbItems);
+            pnlContent.Controls.Add(gbTotals);
+            pnlContent.Controls.Add(lblQuickInfo);
+            pnlContent.Controls.Add(gbEntry);
+            pnlContent.Controls.Add(gbInvoiceInfo);
+            pnlContent.Controls.Add(gbToolbar);
+            pnlContent.Controls.Add(lblMode);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(1845, 889);
+            pnlContent.TabIndex = 0;
+            // 
             // frmAddUpdateSalesInvoice
             // 
             AutoScaleMode = AutoScaleMode.None;
             AutoValidate = AutoValidate.EnableAllowFocusChange;
             BackColor = Color.FromArgb(170, 220, 170);
             ClientSize = new Size(1845, 889);
-            Controls.Add(gbItems);
-            Controls.Add(gbTotals);
-            Controls.Add(lblQuickInfo);
-            Controls.Add(gbEntry);
-            Controls.Add(gbInvoiceInfo);
-            Controls.Add(gbToolbar);
-            Controls.Add(lblMode);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MinimizeBox = false;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmAddUpdateSalesInvoice";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -1448,6 +1483,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
             flpToolbar.PerformLayout();
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -1564,6 +1602,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private RadioButton rbtnPaymentTypeCash;
         private RadioButton rbtnPaymentTypeCredit;
         private RadioButton rbtnPaymentTypeMixed;
+
+        // Root layout host (frmOpeningStock pattern) — كل العناصر داخل pnlContent
+        private TableLayoutPanel tlpRoot;
+        private Panel pnlContent;
     }
 }
 

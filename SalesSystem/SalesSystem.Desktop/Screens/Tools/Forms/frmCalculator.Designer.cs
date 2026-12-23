@@ -35,7 +35,11 @@ namespace SalesSystem.Desktop.Screens.Tools.Forms
             btn0 = new Button();
             btnDot = new Button();
             btnClose = new Button();
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             tblButtons.SuspendLayout();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // lblTitle
@@ -415,21 +419,51 @@ namespace SalesSystem.Desktop.Screens.Tools.Forms
             tblButtons.SetColumnSpan(btn0, 2);
             tblButtons.Controls.Add(btnDot, 2, 4);
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 320F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(320, 448);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlContent.Controls.Add(tblButtons);
+            pnlContent.Controls.Add(btnClose);
+            pnlContent.Controls.Add(txtDisplay);
+            pnlContent.Controls.Add(lblTitle);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(320, 448);
+            pnlContent.TabIndex = 0;
+            // 
             // frmCalculator
             // 
             AutoScaleMode = AutoScaleMode.None;
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             CancelButton = btnClose;
             ClientSize = new Size(320, 448);
-            Controls.Add(tblButtons);
-            Controls.Add(btnClose);
-            Controls.Add(txtDisplay);
-            Controls.Add(lblTitle);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
-            MaximizeBox = false;
-            MinimizeBox = false;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmCalculator";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -437,6 +471,9 @@ namespace SalesSystem.Desktop.Screens.Tools.Forms
             Text = "آلة حاسبة";
             KeyDown += frmCalculator_KeyDown;
             tblButtons.ResumeLayout(false);
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -463,5 +500,7 @@ namespace SalesSystem.Desktop.Screens.Tools.Forms
         private System.Windows.Forms.Button btn0;
         private System.Windows.Forms.Button btnDot;
         private System.Windows.Forms.Button btnClose;
+        private System.Windows.Forms.TableLayoutPanel tlpRoot;
+        private System.Windows.Forms.Panel pnlContent;
     }
 }

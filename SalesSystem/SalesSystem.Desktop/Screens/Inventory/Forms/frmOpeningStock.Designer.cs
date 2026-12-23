@@ -71,6 +71,8 @@ partial class frmOpeningStock
         lblTotalQtyValue = new Label();
         lblTotalCostCaption = new Label();
         lblTafqitLabel = new Label();
+        tlpRoot = new TableLayoutPanel();
+        pnlContent = new Panel();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
         ((System.ComponentModel.ISupportInitialize)dgvLines).BeginInit();
         cmsLines.SuspendLayout();
@@ -81,6 +83,8 @@ partial class frmOpeningStock
         pnlEntry.SuspendLayout();
         gbItems.SuspendLayout();
         gbTotals.SuspendLayout();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         SuspendLayout();
         // 
         // errorProvider
@@ -776,6 +780,41 @@ partial class frmOpeningStock
         lblTafqitLabel.Text = "التفقيط:";
         lblTafqitLabel.TextAlign = ContentAlignment.MiddleLeft;
         // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1600F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.Padding = new Padding(0);
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(1600, 800);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+        pnlContent.Controls.Add(gbItems);
+        pnlContent.Controls.Add(gbTotals);
+        pnlContent.Controls.Add(gbEntry);
+        pnlContent.Controls.Add(gbInfo);
+        pnlContent.Controls.Add(gbToolbar);
+        pnlContent.Controls.Add(lblMode);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Padding = new Padding(0);
+        pnlContent.Size = new Size(1600, 800);
+        pnlContent.TabIndex = 0;
+        // 
         // frmOpeningStock
         // 
         AcceptButton = btnSave;
@@ -783,14 +822,11 @@ partial class frmOpeningStock
         AutoValidate = AutoValidate.EnableAllowFocusChange;
         BackColor = Color.FromArgb(170, 220, 170);
         ClientSize = new Size(1600, 800);
-        Controls.Add(gbItems);
-        Controls.Add(gbTotals);
-        Controls.Add(gbEntry);
-        Controls.Add(gbInfo);
-        Controls.Add(gbToolbar);
-        Controls.Add(lblMode);
+        Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmOpeningStock";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -809,6 +845,9 @@ partial class frmOpeningStock
         gbItems.ResumeLayout(false);
         gbTotals.ResumeLayout(false);
         gbTotals.PerformLayout();
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
@@ -880,4 +919,8 @@ partial class frmOpeningStock
     private TextBox txtTotalCost;
     private Label lblTafqitLabel;
     private Label lblTafqitValue;
+
+    // حاوية توسيط المحتوى
+    private TableLayoutPanel tlpRoot;
+    private Panel pnlContent;
 }

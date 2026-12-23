@@ -17,8 +17,12 @@ namespace SalesSystem.Desktop.Screens
             btnLogin = new Button();
             lblError = new Label();
             errorProvider1 = new ErrorProvider(components);
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             gbLogin.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)errorProvider1).BeginInit();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // lblTitle
@@ -155,19 +159,49 @@ namespace SalesSystem.Desktop.Screens
             // 
             errorProvider1.ContainerControl = this;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 686F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(686, 470);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+            pnlContent.Controls.Add(lblError);
+            pnlContent.Controls.Add(gbLogin);
+            pnlContent.Controls.Add(lblTitle);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(686, 470);
+            pnlContent.TabIndex = 0;
+            // 
             // frmLogin
             // 
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Color.FromArgb(170, 220, 170);
             ClientSize = new Size(686, 470);
-            Controls.Add(lblError);
-            Controls.Add(gbLogin);
-            Controls.Add(lblTitle);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             Margin = new Padding(4, 5, 4, 5);
-            MaximizeBox = false;
-            MinimizeBox = false;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmLogin";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -176,6 +210,9 @@ namespace SalesSystem.Desktop.Screens
             gbLogin.ResumeLayout(false);
             gbLogin.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)errorProvider1).EndInit();
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -189,5 +226,7 @@ namespace SalesSystem.Desktop.Screens
         private System.Windows.Forms.Button btnLogin;
         private System.Windows.Forms.Label lblError;
         private System.Windows.Forms.ErrorProvider errorProvider1;
+        private TableLayoutPanel tlpRoot;
+        private Panel pnlContent;
     }
 }

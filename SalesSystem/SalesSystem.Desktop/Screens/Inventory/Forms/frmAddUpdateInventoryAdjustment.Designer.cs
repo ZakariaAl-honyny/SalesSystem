@@ -65,6 +65,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblExpiryChoiceCaption = new Label();
             cmbExpiryChoice = new ComboBox();
             btnAddLine = new Button();
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
             cmsLines.SuspendLayout();
             gbToolbar.SuspendLayout();
@@ -73,6 +75,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupLines.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvLines).BeginInit();
             pnlLineEntry.SuspendLayout();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // errorProvider
@@ -684,20 +688,51 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnAddLine.UseVisualStyleBackColor = false;
             btnAddLine.Click += btnAddLine_Click;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1360F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(1360, 780);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+            pnlContent.Controls.Add(groupLines);
+            pnlContent.Controls.Add(gbTotals);
+            pnlContent.Controls.Add(groupHeader);
+            pnlContent.Controls.Add(gbToolbar);
+            pnlContent.Controls.Add(lblMode);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(1360, 780);
+            pnlContent.TabIndex = 0;
+            // 
             // frmAddUpdateInventoryAdjustment
             // 
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Color.FromArgb(170, 220, 170);
             CancelButton = btnClose;
             ClientSize = new Size(1360, 780);
-            Controls.Add(groupLines);
-            Controls.Add(gbTotals);
-            Controls.Add(groupHeader);
-            Controls.Add(gbToolbar);
-            Controls.Add(lblMode);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmAddUpdateInventoryAdjustment";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -715,6 +750,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             ((System.ComponentModel.ISupportInitialize)dgvLines).EndInit();
             pnlLineEntry.ResumeLayout(false);
             pnlLineEntry.PerformLayout();
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -765,6 +803,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private Label lblExpiryChoiceCaption;
         private ComboBox cmbExpiryChoice;
         private Button btnAddLine;
+        private TableLayoutPanel tlpRoot;
+        private Panel pnlContent;
         #endregion
     }
 }

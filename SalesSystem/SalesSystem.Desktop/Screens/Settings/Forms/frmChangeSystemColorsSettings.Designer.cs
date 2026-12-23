@@ -87,6 +87,8 @@ partial class frmChangeSystemColorsSettings
         flpFooter = new FlowLayoutPanel();
         btnFooterClose = new Button();
         toolTip = new ToolTip(components);
+        tlpRoot = new TableLayoutPanel();
+        pnlContent = new Panel();
         pnlHeader.SuspendLayout();
         gbToolbar.SuspendLayout();
         flpToolbar.SuspendLayout();
@@ -105,6 +107,8 @@ partial class frmChangeSystemColorsSettings
         flpLadder.SuspendLayout();
         pnlFooter.SuspendLayout();
         flpFooter.SuspendLayout();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         SuspendLayout();
         // 
         // pnlHeader
@@ -986,20 +990,53 @@ partial class frmChangeSystemColorsSettings
         btnFooterClose.UseVisualStyleBackColor = false;
         btnFooterClose.Click += btnClose_Click;
         // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1200F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.Padding = new Padding(0);
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(1200, 820);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.Controls.Add(gbColors);
+        pnlContent.Controls.Add(gbPreview);
+        pnlContent.Controls.Add(pnlFooter);
+        pnlContent.Controls.Add(pnlSummary);
+        pnlContent.Controls.Add(pnlFilters);
+        pnlContent.Controls.Add(gbToolbar);
+        pnlContent.Controls.Add(pnlHeader);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Padding = new Padding(0);
+        pnlContent.Size = new Size(1200, 820);
+        pnlContent.TabIndex = 0;
+        // 
         // frmChangeSystemColorsSettings
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         ClientSize = new Size(1200, 820);
-        Controls.Add(gbColors);
-        Controls.Add(gbPreview);
-        Controls.Add(pnlFooter);
-        Controls.Add(pnlSummary);
-        Controls.Add(pnlFilters);
-        Controls.Add(gbToolbar);
-        Controls.Add(pnlHeader);
+        Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         MinimumSize = new Size(1140, 760);
         Name = "frmChangeSystemColorsSettings";
         RightToLeft = RightToLeft.Yes;
@@ -1030,6 +1067,9 @@ partial class frmChangeSystemColorsSettings
         pnlPreviewScroll.PerformLayout();
         pnlFooter.ResumeLayout(false);
         flpFooter.ResumeLayout(false);
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
@@ -1098,4 +1138,6 @@ partial class frmChangeSystemColorsSettings
     private System.Windows.Forms.FlowLayoutPanel flpFooter;
     private System.Windows.Forms.Button btnFooterClose;
     private System.Windows.Forms.ToolTip toolTip;
+    private System.Windows.Forms.TableLayoutPanel tlpRoot;
+    private System.Windows.Forms.Panel pnlContent;
 }

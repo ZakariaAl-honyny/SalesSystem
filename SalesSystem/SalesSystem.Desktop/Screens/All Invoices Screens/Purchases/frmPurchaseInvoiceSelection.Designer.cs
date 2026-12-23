@@ -75,6 +75,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblNoData = new Label();
             lblInvoiceSummary = new Label();
             gbInvoices = new GroupBox();
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             ((System.ComponentModel.ISupportInitialize)dgvInvoices).BeginInit();
             cmsRows.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvLines).BeginInit();
@@ -92,6 +94,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlGrid.SuspendLayout();
             gbLines.SuspendLayout();
             gbInvoices.SuspendLayout();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // btnSelect
@@ -806,6 +810,41 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbInvoices.TabStop = false;
             gbInvoices.Text = "فواتير الشراء";
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1200F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(1200, 860);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+            pnlContent.Controls.Add(pnlGrid);
+            pnlContent.Controls.Add(gbSummary);
+            pnlContent.Controls.Add(gbFooter);
+            pnlContent.Controls.Add(pnlFilters);
+            pnlContent.Controls.Add(gbToolbar);
+            pnlContent.Controls.Add(pnlHeader);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(1200, 860);
+            pnlContent.TabIndex = 0;
+            // 
             // frmPurchaseInvoiceSelection
             // 
             AcceptButton = btnSelect;
@@ -813,14 +852,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             BackColor = Color.FromArgb(170, 220, 170);
             CancelButton = btnCancel;
             ClientSize = new Size(1200, 860);
-            Controls.Add(pnlGrid);
-            Controls.Add(gbSummary);
-            Controls.Add(gbFooter);
-            Controls.Add(pnlFilters);
-            Controls.Add(gbToolbar);
-            Controls.Add(pnlHeader);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
+            MaximizeBox = true;
+            MinimizeBox = true;
             MinimumSize = new Size(1000, 700);
             Name = "frmPurchaseInvoiceSelection";
             RightToLeft = RightToLeft.Yes;
@@ -847,6 +884,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlGrid.ResumeLayout(false);
             gbLines.ResumeLayout(false);
             gbInvoices.ResumeLayout(false);
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -903,5 +943,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.DataGridViewTextBoxColumn colLineDiscount;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLineTotal;
         private System.Windows.Forms.Label lblNoData;
+        private TableLayoutPanel tlpRoot;
+        private Panel pnlContent;
     }
 }

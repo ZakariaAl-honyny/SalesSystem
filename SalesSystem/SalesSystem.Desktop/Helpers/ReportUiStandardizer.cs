@@ -592,7 +592,9 @@ public static class ReportUiStandardizer
 
         try
         {
-            if (FindDirectChild(form, ShellRootControlName) is not TableLayoutPanel root || root.IsDisposed)
+            // البحث متداخل عبر الشجرة: نمط النافذة الموحّد يضع pnlReportRoot داخل pnlContent
+            // (ابن غير مباشر للنموذج) — البحث المباشر كان يظن الهيكل غائباً فيبني هيكلاً ثانياً.
+            if (FindChildByName(form, ShellRootControlName) is not TableLayoutPanel root || root.IsDisposed)
                 return;   // لا هيكل ⇒ لا تجميع (تقرير لم يمرّ بـ ApplyForm)
 
             // (أ) أوامر التقرير: flpToolbar داخل gbToolbar، ثم ارتفاع الصف بالكفاية.
@@ -760,9 +762,10 @@ public static class ReportUiStandardizer
 
         try
         {
-            // (1) الهيكل مكتوب في المصمّم (design == runtime) ⇒ لا يُبنى مرة ثانية،
+            // (1) الهيكل مكتوب في المصمّم (design == runtime) — وقد يقيم داخل pnlContent
+            //     (ابن غير مباشر للنموذج) — ⇒ لا يُبنى مرة ثانية ببحث متداخل،
             //     لكن لوحة التحميل تبقى في المقدمة كما في المسار المبني (RULE-N79 أ).
-            if (FindDirectChild(form, ShellRootControlName) is not null)
+            if (FindChildByName(form, ShellRootControlName) is not null)
             {
                 KeepLoadingOverlayOnTop(form);
                 return;
@@ -805,7 +808,7 @@ public static class ReportUiStandardizer
             AddShellRow(root, BuildShellSummary(form), ShellSummaryRow);
             AddShellRow(root, BuildShellFooter(form), ShellFooterRow);
 
-            // (5) لوحة التحميل تبقى ابناً مباشراً للنموذج وفوق الهيكل كله.
+            // (5) لوحة التحميل تبقى فوق الهيكل كله (أياً كان موضعها في شجرة النموذج).
             KeepLoadingOverlayOnTop(form);
 
             // (6) حارس طبقات: أي عنصر يُضاف لاحقاً (شريط تنقل التقارير مثلاً) يبقى
@@ -934,17 +937,22 @@ public static class ReportUiStandardizer
     }
 
     /// <summary>
-    /// يُبقي <c>loadingPanel</c> ابناً مباشراً للنموذج ممتداً على كل المساحة وفي مقدمة
-    /// العناصر (SetChildIndex = 0) ليغطي الهيكل كله. شفافيته و<see cref="Control.Visible"/>
-    /// لا تُمسّان إطلاقاً.
+    /// يُبقي <c>loadingPanel</c> ممتداً على كل المساحة وفي مقدمة عناصر أبيه
+    /// (SetChildIndex = 0) ليغطي الهيكل كله — ويُبحث عنه داخل شجرة النموذج كلها
+    /// لا بين أبنائه المباشرين فقط (فقد يقيم داخل حاوية بعد نمط النافذة الموحّد).
+    /// شفافيته و<see cref="Control.Visible"/> لا تُمسّان إطلاقاً.
     /// </summary>
     private static void KeepLoadingOverlayOnTop(Form form)
     {
-        var overlay = FindDirectChild(form, LoadingPanelControlName);
+        var overlay = FindChildByName(form, LoadingPanelControlName);
         if (overlay is null || overlay.IsDisposed) return;
 
         overlay.Dock = DockStyle.Fill;
-        form.Controls.SetChildIndex(overlay, 0);   // 0 = المقدمة
+
+        // إعادة الترتيب تجري داخل مجموعة أبيه — لا يُفترض أن الأب هو النموذج نفسه.
+        var parentControls = overlay.Parent?.Controls;
+        if (parentControls is not null && parentControls.Contains(overlay))
+            parentControls.SetChildIndex(overlay, 0);   // 0 = المقدمة
     }
 
     /// <summary>
@@ -978,16 +986,26 @@ public static class ReportUiStandardizer
                     // إعادة ترتيب الهيكل مقصورة على العناصر **غير المراسية**: العنصر المراسي
                     // يُرسى من آخر المجموعة فيأخذ حافته أولاً ويتقلّص الجدول فوقه تلقائياً،
                     // أما دفع الجدول خلفه فيجعل الجدول الممتد يغطّي حافة الشريط (RULE-N79 أ).
+                    // الجذر قد يقيم داخل حاوية (pnlContent) بعد نمط النافذة الموحّد — فالترتيب
+                    // يجري داخل مجموعة أبيه لا داخل النموذج مباشرةً.
+                    var rootParentControls = root.Parent?.Controls;
                     if (!ReferenceEquals(e.Control, root)
                         && e.Control.Dock == DockStyle.None
-                        && form.Controls.Contains(root))
+                        && rootParentControls is not null
+                        && rootParentControls.Contains(root))
                     {
-                        form.Controls.SetChildIndex(root, form.Controls.Count - 1);   // الهيكل في الخلف
+                        rootParentControls.SetChildIndex(root, rootParentControls.Count - 1);   // الهيكل في الخلف
                     }
 
-                    var overlay = FindDirectChild(form, LoadingPanelControlName);
-                    if (overlay is not null && !overlay.IsDisposed && !ReferenceEquals(overlay, e.Control))
-                        form.Controls.SetChildIndex(overlay, 0);                      // التحميل في المقدمة
+                    // لوحة التحميل تُبحث متداخلاً وقد يكون أبوها حاوية لا النموذج.
+                    var overlay = FindChildByName(form, LoadingPanelControlName);
+                    var overlayParentControls = overlay?.Parent?.Controls;
+                    if (overlay is not null && !overlay.IsDisposed
+                        && overlayParentControls is not null && overlayParentControls.Contains(overlay)
+                        && !ReferenceEquals(overlay, e.Control))
+                    {
+                        overlayParentControls.SetChildIndex(overlay, 0);                        // التحميل في المقدمة
+                    }
                 }
                 catch (Exception ex)
                 {

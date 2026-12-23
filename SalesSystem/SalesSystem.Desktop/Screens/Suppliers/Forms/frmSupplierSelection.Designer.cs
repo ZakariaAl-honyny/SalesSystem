@@ -46,6 +46,8 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             dataGridViewTextBoxColumn2 = new DataGridViewTextBoxColumn();
             dataGridViewTextBoxColumn3 = new DataGridViewTextBoxColumn();
             dataGridViewTextBoxColumn4 = new DataGridViewTextBoxColumn();
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             ((System.ComponentModel.ISupportInitialize)dgvSuppliers).BeginInit();
             pnlHeader.SuspendLayout();
             pnlToolbar.SuspendLayout();
@@ -57,6 +59,8 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             pnlFooter.SuspendLayout();
             pnlGrid.SuspendLayout();
             cmsRows.SuspendLayout();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // pnlHeader
@@ -439,6 +443,41 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             dataGridViewTextBoxColumn4.Name = "dataGridViewTextBoxColumn4";
             dataGridViewTextBoxColumn4.ReadOnly = true;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 940F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(940, 680);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlContent.Controls.Add(pnlGrid);
+            pnlContent.Controls.Add(pnlSummary);
+            pnlContent.Controls.Add(pnlFooter);
+            pnlContent.Controls.Add(pnlFilters);
+            pnlContent.Controls.Add(pnlToolbar);
+            pnlContent.Controls.Add(pnlHeader);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(940, 680);
+            pnlContent.TabIndex = 0;
+            // 
             // frmSupplierSelection
             // 
             AcceptButton = btnSelect;
@@ -446,17 +485,12 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             CancelButton = btnCancel;
             ClientSize = new Size(940, 680);
-            Controls.Add(pnlGrid);
-            Controls.Add(pnlSummary);
-            Controls.Add(pnlFooter);
-            Controls.Add(pnlFilters);
-            Controls.Add(pnlToolbar);
-            Controls.Add(pnlHeader);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
-            MaximizeBox = false;
-            MinimizeBox = false;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmSupplierSelection";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -476,6 +510,9 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             pnlGrid.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dgvSuppliers).EndInit();
             cmsRows.ResumeLayout(false);
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -508,5 +545,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms
         private DataGridViewTextBoxColumn dataGridViewTextBoxColumn2;
         private DataGridViewTextBoxColumn dataGridViewTextBoxColumn3;
         private DataGridViewTextBoxColumn dataGridViewTextBoxColumn4;
+        private System.Windows.Forms.TableLayoutPanel tlpRoot;
+        private System.Windows.Forms.Panel pnlContent;
     }
 }

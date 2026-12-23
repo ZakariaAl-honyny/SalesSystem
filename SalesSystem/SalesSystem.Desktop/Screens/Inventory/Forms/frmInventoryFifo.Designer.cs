@@ -43,6 +43,8 @@ partial class frmInventoryFifo
         lblTotalCostCaption = new Label();
         lblTotalCostValue = new Label();
         lblNote = new Label();
+        tlpRoot = new TableLayoutPanel();
+        pnlContent = new Panel();
         ((System.ComponentModel.ISupportInitialize)dgvLayers).BeginInit();
         cmsLayers.SuspendLayout();
         pnlTitle.SuspendLayout();
@@ -53,6 +55,8 @@ partial class frmInventoryFifo
         pnlFooter.SuspendLayout();
         gbTotals.SuspendLayout();
         tlpFooter.SuspendLayout();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         SuspendLayout();
         // 
         // tooltip
@@ -407,19 +411,50 @@ partial class frmInventoryFifo
         lblNote.Text = "ملاحظة: يُصرف الأقدم أولاً (أو الأقرب صلاحية عند تفعيل FEFO) — التشغيلة التالية للصرف: B-2026-001";
         lblNote.TextAlign = ContentAlignment.MiddleLeft;
         // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1173F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.Padding = new Padding(0);
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(1173, 620);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+        pnlContent.Controls.Add(gbGrid);
+        pnlContent.Controls.Add(pnlFooter);
+        pnlContent.Controls.Add(pnlInfo);
+        pnlContent.Controls.Add(pnlTitle);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Padding = new Padding(0);
+        pnlContent.Size = new Size(1173, 620);
+        pnlContent.TabIndex = 0;
+        // 
         // frmInventoryFifo
         // 
         AutoScaleMode = AutoScaleMode.None;
         BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
         ClientSize = new Size(1173, 620);
-        Controls.Add(gbGrid);
-        Controls.Add(pnlFooter);
-        Controls.Add(pnlInfo);
-        Controls.Add(pnlTitle);
+        Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MinimizeBox = false;
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmInventoryFifo";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -436,6 +471,9 @@ partial class frmInventoryFifo
         pnlFooter.ResumeLayout(false);
         gbTotals.ResumeLayout(false);
         tlpFooter.ResumeLayout(false);
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
@@ -463,4 +501,8 @@ partial class frmInventoryFifo
     private Label lblTotalCostValue;
     private Button btnClose;
     private Label lblNote;
+
+    // حاوية توسيط المحتوى
+    private TableLayoutPanel tlpRoot;
+    private Panel pnlContent;
 }

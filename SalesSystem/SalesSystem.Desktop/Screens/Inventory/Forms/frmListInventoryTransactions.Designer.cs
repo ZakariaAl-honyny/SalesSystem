@@ -48,6 +48,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblSummary = new Label();
             lblRecordsCount = new Label();
             toolTip1 = new ToolTip(components);
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             contextMenuStrip.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvTransactions).BeginInit();
             pnlHeader.SuspendLayout();
@@ -57,6 +59,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.SuspendLayout();
             pnlGrid.SuspendLayout();
             pnlSummary.SuspendLayout();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // contextMenuStrip
@@ -544,19 +548,50 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             toolTip1.BackColor = System.Drawing.Color.White;
             toolTip1.ForeColor = System.Drawing.Color.Black;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1564F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(1564, 783);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlContent.Controls.Add(pnlGrid);
+            pnlContent.Controls.Add(pnlSummary);
+            pnlContent.Controls.Add(pnlFilters);
+            pnlContent.Controls.Add(gbCommands);
+            pnlContent.Controls.Add(pnlHeader);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(1564, 783);
+            pnlContent.TabIndex = 0;
+            // 
             // frmListInventoryTransactions
             // 
             AutoScaleMode = AutoScaleMode.None;
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             ClientSize = new Size(1564, 783);
-            Controls.Add(pnlGrid);
-            Controls.Add(pnlSummary);
-            Controls.Add(pnlFilters);
-            Controls.Add(gbCommands);
-            Controls.Add(pnlHeader);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 12F);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmListInventoryTransactions";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -573,6 +608,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.PerformLayout();
             pnlGrid.ResumeLayout(false);
             pnlSummary.ResumeLayout(false);
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -610,6 +648,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private DataGridView dgvTransactions;
         private ContextMenuStrip contextMenuStrip;
         private ToolStripMenuItem tsmiView;
+        private TableLayoutPanel tlpRoot;
+        private Panel pnlContent;
         #endregion
     }
 }

@@ -19,6 +19,8 @@ partial class frmCRUDCProductUnitMaster
         DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+        tlpRoot = new TableLayoutPanel();
+        pnlContent = new Panel();
         cmsRows = new ContextMenuStrip(components);
         cmsEdit = new ToolStripMenuItem();
         cmsDelete = new ToolStripMenuItem();
@@ -79,6 +81,8 @@ partial class frmCRUDCProductUnitMaster
         gbFilter.SuspendLayout();
         pnlSummary.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         SuspendLayout();
         // 
         // cmsRows
@@ -638,7 +642,7 @@ partial class frmCRUDCProductUnitMaster
         lblSummary.Size = new Size(1180, 32);
         lblSummary.TabIndex = 0;
         lblSummary.Text = "المعروض: 0 من 0 — أساسية: 0 · فرعية: 0";
-        lblSummary.TextAlign = ContentAlignment.MiddleRight;
+        lblSummary.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // errorProvider
         // 
@@ -646,19 +650,50 @@ partial class frmCRUDCProductUnitMaster
         errorProvider.ContainerControl = this;
         errorProvider.RightToLeft = true;
         // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1200F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.Padding = new Padding(0);
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+        pnlContent.Controls.Add(pnlGrid);
+        pnlContent.Controls.Add(pnlSummary);
+        pnlContent.Controls.Add(pnlFilters);
+        pnlContent.Controls.Add(pnlButtons);
+        pnlContent.Controls.Add(pnlFields);
+        pnlContent.Controls.Add(lblMode);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Padding = new Padding(0);
+        pnlContent.TabIndex = 0;
+        // 
         // frmCRUDCProductUnitMaster
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.FromArgb(170, 220, 170);
         ClientSize = new Size(1200, 780);
-        Controls.Add(pnlGrid);
-        Controls.Add(pnlSummary);
-        Controls.Add(pnlFilters);
-        Controls.Add(pnlButtons);
-        Controls.Add(pnlFields);
-        Controls.Add(lblMode);
+        Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         MinimumSize = new Size(900, 700);
         Name = "frmCRUDCProductUnitMaster";
         RightToLeft = RightToLeft.Yes;
@@ -683,6 +718,9 @@ partial class frmCRUDCProductUnitMaster
         gbFilter.PerformLayout();
         pnlSummary.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
@@ -732,4 +770,6 @@ partial class frmCRUDCProductUnitMaster
     private System.Windows.Forms.Label lblSummary;
     private System.Windows.Forms.ErrorProvider errorProvider;
     private System.Windows.Forms.ToolTip toolTip;
+    private System.Windows.Forms.TableLayoutPanel tlpRoot;
+    private System.Windows.Forms.Panel pnlContent;
 }

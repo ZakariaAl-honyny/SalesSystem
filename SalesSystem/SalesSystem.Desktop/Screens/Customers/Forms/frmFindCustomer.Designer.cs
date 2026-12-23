@@ -23,7 +23,11 @@ partial class frmFindCustomer
         btnSelect = new Button();
         btnClose = new Button();
         ctrlCustomerCardWithFilter1 = new SalesSystem.Desktop.Screens.Customers.Controls.ctrlCustomerCardWithFilter();
+        tlpRoot = new TableLayoutPanel();
+        pnlContent = new Panel();
         pnlFooter.SuspendLayout();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         SuspendLayout();
         // 
         // pnlFooter
@@ -83,6 +87,37 @@ partial class frmFindCustomer
         ctrlCustomerCardWithFilter1.Size = new Size(940, 600);
         ctrlCustomerCardWithFilter1.TabIndex = 0;
         // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 940F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.Padding = new Padding(0);
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(940, 660);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.Controls.Add(ctrlCustomerCardWithFilter1);
+        pnlContent.Controls.Add(pnlFooter);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Padding = new Padding(0);
+        pnlContent.Size = new Size(940, 660);
+        pnlContent.TabIndex = 0;
+        // 
         // frmFindCustomer
         // 
         AcceptButton = btnSelect;
@@ -90,13 +125,12 @@ partial class frmFindCustomer
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         CancelButton = btnClose;
         ClientSize = new Size(940, 660);
-        Controls.Add(ctrlCustomerCardWithFilter1);
-        Controls.Add(pnlFooter);
+        Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        FormBorderStyle = FormBorderStyle.FixedSingle;
         KeyPreview = true;
-        MaximizeBox = false;
-        MinimizeBox = false;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmFindCustomer";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -104,6 +138,9 @@ partial class frmFindCustomer
         Text = "البحث عن عميل";
         Shown += frmFindCustomer_Shown;
         pnlFooter.ResumeLayout(false);
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
@@ -111,4 +148,6 @@ partial class frmFindCustomer
     private System.Windows.Forms.Button btnSelect;
     private System.Windows.Forms.Button btnClose;
     private SalesSystem.Desktop.Screens.Customers.Controls.ctrlCustomerCardWithFilter ctrlCustomerCardWithFilter1;
+    private TableLayoutPanel tlpRoot;
+    private Panel pnlContent;
 }

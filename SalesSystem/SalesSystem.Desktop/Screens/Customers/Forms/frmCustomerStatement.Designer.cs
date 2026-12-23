@@ -68,6 +68,8 @@ partial class frmCustomerStatement
         splitMain = new SplitContainer();
         lblNoData = new Label();
         tooltip = new ToolTip(components);
+        tlpRoot = new TableLayoutPanel();
+        pnlContent = new Panel();
         pnlHeader.SuspendLayout();
         pnlFilter.SuspendLayout();
         flowFilter.SuspendLayout();
@@ -85,6 +87,8 @@ partial class frmCustomerStatement
         splitMain.Panel1.SuspendLayout();
         splitMain.Panel2.SuspendLayout();
         splitMain.SuspendLayout();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         SuspendLayout();
         // 
         // pnlHeader
@@ -674,21 +678,51 @@ partial class frmCustomerStatement
         lblNoData.TextAlign = ContentAlignment.MiddleCenter;
         lblNoData.Visible = false;
         // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 880F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.Padding = new Padding(0);
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(880, 640);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.Controls.Add(splitMain);
+        pnlContent.Controls.Add(pnlFooter);
+        pnlContent.Controls.Add(pnlStats);
+        pnlContent.Controls.Add(pnlFilter);
+        pnlContent.Controls.Add(pnlHeader);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Padding = new Padding(0);
+        pnlContent.Size = new Size(880, 640);
+        pnlContent.TabIndex = 0;
+        // 
         // frmCustomerStatement
         // 
         AutoScaleMode = AutoScaleMode.None;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         CancelButton = btnClose;
         ClientSize = new Size(880, 640);
-        Controls.Add(splitMain);
-        Controls.Add(pnlFooter);
-        Controls.Add(pnlStats);
-        Controls.Add(pnlFilter);
-        Controls.Add(pnlHeader);
+        Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmCustomerStatement";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -718,6 +752,9 @@ partial class frmCustomerStatement
         splitMain.Panel2.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)splitMain).EndInit();
         splitMain.ResumeLayout(false);
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
@@ -767,4 +804,6 @@ partial class frmCustomerStatement
     private ContextMenuStrip cmsStatement;
     private ToolStripMenuItem cmsStatementRefresh;
     private ToolStripMenuItem cmsStatementClose;
+    private TableLayoutPanel tlpRoot;
+    private Panel pnlContent;
 }

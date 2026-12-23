@@ -47,11 +47,17 @@ partial class frmCashBoxSummaryReport
     private Label lblNavCaption;
     private Button btnNavAllReports;
 
+    // RULE-N228 — حاوية توسيط أفقية (نمط frmOpeningStock المرجعي)
+    private TableLayoutPanel tlpRoot;
+    private Panel pnlContent;
+
     private void InitializeComponent()
     {
         DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+        tlpRoot = new TableLayoutPanel();
+        pnlContent = new Panel();
         pnlReportRoot = new TableLayoutPanel();
         pnlHeader = new Panel();
         lblMode = new Label();
@@ -92,6 +98,8 @@ partial class frmCashBoxSummaryReport
         flpFooter.SuspendLayout();
         pnlReportNav.SuspendLayout();
         flpReportNav.SuspendLayout();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         SuspendLayout();
         // 
         // pnlReportRoot
@@ -465,6 +473,38 @@ partial class frmCashBoxSummaryReport
         lblNavCaption.Text = "تقارير هذه المجموعة:";
         lblNavCaption.TextAlign = ContentAlignment.MiddleCenter;
         // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1200F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.Padding = new Padding(0);
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(1200, 738);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.Controls.Add(pnlReportRoot);
+        pnlContent.Controls.Add(loadingPanel);
+        pnlContent.Controls.Add(pnlReportNav);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Padding = new Padding(0);
+        pnlContent.Size = new Size(1200, 738);
+        pnlContent.TabIndex = 0;
+        // 
         // frmCashBoxSummaryReport
         // 
         AcceptButton = btnClose;
@@ -472,12 +512,11 @@ partial class frmCashBoxSummaryReport
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         CancelButton = btnClose;
         ClientSize = new Size(1200, 738);
-        Controls.Add(pnlReportRoot);
-        Controls.Add(loadingPanel);
-        Controls.Add(pnlReportNav);
+        Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmCashBoxSummaryReport";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -500,6 +539,9 @@ partial class frmCashBoxSummaryReport
         flpFooter.ResumeLayout(false);
         pnlReportNav.ResumeLayout(false);
         flpReportNav.ResumeLayout(false);
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 }

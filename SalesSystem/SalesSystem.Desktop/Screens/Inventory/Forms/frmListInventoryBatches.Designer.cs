@@ -53,6 +53,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlSummary = new Panel();
             lblSummary = new Label();
             toolTip1 = new ToolTip(components);
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
             contextMenuStrip.SuspendLayout();
             pnlHeader.SuspendLayout();
             gbCommands.SuspendLayout();
@@ -63,6 +65,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlGrid.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvBatches).BeginInit();
             pnlSummary.SuspendLayout();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // contextMenuStrip
@@ -582,21 +586,52 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblSummary.Text = "المعروض: 0 من 0 — إجمالي الكمية: 0.000 · منتهية: 0 · قاربت الانتهاء: 0 · إجمالي القيمة: 0.00";
             lblSummary.TextAlign = ContentAlignment.MiddleCenter;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1564F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(1564, 840);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlContent.Controls.Add(pnlGrid);
+            pnlContent.Controls.Add(pnlSummary);
+            pnlContent.Controls.Add(pnlFilters);
+            pnlContent.Controls.Add(gbCommands);
+            pnlContent.Controls.Add(pnlHeader);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(1564, 840);
+            pnlContent.TabIndex = 0;
+            // 
             // frmListInventoryBatches
             // 
             AutoScaleMode = AutoScaleMode.None;
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             CancelButton = btnClose;
             ClientSize = new Size(1564, 840);
-            Controls.Add(pnlGrid);
-            Controls.Add(pnlSummary);
-            Controls.Add(pnlFilters);
-            Controls.Add(gbCommands);
-            Controls.Add(pnlHeader);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
-            MaximizeBox = false;
+            MaximizeBox = true;
+            MinimizeBox = true;
             MinimumSize = new Size(1200, 700);
             Name = "frmListInventoryBatches";
             RightToLeft = RightToLeft.Yes;
@@ -615,6 +650,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlGrid.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dgvBatches).EndInit();
             pnlSummary.ResumeLayout(false);
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -656,6 +694,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private System.Windows.Forms.Label lblSummary;
         private System.Windows.Forms.DataGridView dgvBatches;
         private System.Windows.Forms.ToolTip toolTip1;
+
+        // حاوية توسيط المحتوى
+        private TableLayoutPanel tlpRoot;
+        private Panel pnlContent;
         #endregion
     }
 }

@@ -16,6 +16,10 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             pnlHost = new Panel();
             btnClose = new Button();
             toolTip = new ToolTip(components);
+            tlpRoot = new TableLayoutPanel();
+            pnlContent = new Panel();
+            tlpRoot.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // lblMode
@@ -57,6 +61,38 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += btnClose_Click;
             // 
+            // tlpRoot
+            // 
+            tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+            tlpRoot.ColumnCount = 3;
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1275F));
+            tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpRoot.Controls.Add(pnlContent, 1, 0);
+            tlpRoot.Dock = DockStyle.Fill;
+            tlpRoot.Location = new Point(0, 0);
+            tlpRoot.Margin = new Padding(0);
+            tlpRoot.Name = "tlpRoot";
+            tlpRoot.Padding = new Padding(0);
+            tlpRoot.RowCount = 1;
+            tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRoot.Size = new Size(1275, 655);
+            tlpRoot.TabIndex = 0;
+            // 
+            // pnlContent
+            // 
+            pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+            pnlContent.Controls.Add(btnClose);
+            pnlContent.Controls.Add(lblMode);
+            pnlContent.Controls.Add(pnlHost);
+            pnlContent.Dock = DockStyle.Fill;
+            pnlContent.Location = new Point(0, 0);
+            pnlContent.Margin = new Padding(0);
+            pnlContent.Name = "pnlContent";
+            pnlContent.Padding = new Padding(0);
+            pnlContent.Size = new Size(1275, 655);
+            pnlContent.TabIndex = 0;
+            // 
             // frmDashboard
             // 
             AcceptButton = btnClose;
@@ -64,19 +100,20 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             BackColor = Color.FromArgb(170, 220, 170);
             CancelButton = btnClose;
             ClientSize = new Size(1275, 655);
-            Controls.Add(btnClose);
-            Controls.Add(lblMode);
-            Controls.Add(pnlHost);
+            Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 12F);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmDashboard";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterScreen;
             Text = "لوحة المعلومات";
+            tlpRoot.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
+            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -86,5 +123,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
         private Panel pnlHost;
         private Button btnClose;
         private System.Windows.Forms.ToolTip toolTip;
+        private TableLayoutPanel tlpRoot;
+        private Panel pnlContent;
     }
 }
