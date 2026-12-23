@@ -6,9 +6,9 @@
 | العنوان | دفعات المخزون: فلتر نوع تاريخ الانتهاء + ترتيب FEFO/FIFO + توحيد اسم الشاشة |
 | الحجم | `M` — شاشة واحدة (code-behind + مصمّم) + نص عنصر قائمة + سجل/تقرير؛ السبب: منطق تصفية/فرز بسيط بلا عقد أو بيانات |
 | الطبقة | **UI فقط** — `Screens/Inventory/Forms/frmListInventoryBatches.*` + `frmMain.Designer.cs` — بلا Backend/Mock/Models/DTO/DataAccess/Migrations (`RULE-N230`) |
-| الحالة الحالية | `AWAITING_OWNER_APPROVAL` — ✅ التنفيذ والبناء 0 Errors/91 Warnings · مراجعة مستقلة مقبولة 0B/0M/2m (مؤجَّلان) · ⏳ بانتظار اختبار المالك وموافقته على الرفع — الحالة القانونية في `INDEX.md`: `awaiting-owner` |
-| الحالة القديمة المقابلة | `awaiting-owner` |
-| الحالة السابقة | `IN_PROGRESS` — الحالة القديمة: `in-progress` |
+| الحالة الحالية | `CLOSED` — ✅ التنفيذ والبناء 0 Errors/91 Warnings · مراجعة مستقلة مقبولة 0B/0M/2m (مؤجَّلان) · ✅ اختبار المالك اليدوي ناجح واعتماده النهائي (2026-12-23) · ✅ الرفع `ec1f617` على `origin/master` — الحالة القانونية في `INDEX.md`: `closed` |
+| الحالة القديمة المقابلة | `closed` |
+| الحالة السابقة | `AWAITING_OWNER_APPROVAL` |
 | الأولوية | عادية |
 | الحساسية | عادية — واجهة عرض فقط (بلا مال/مخزون مباشر/أمان/هيكل) |
 | الموظف الأساسي | `EMP-004` — `ui-agent` |
@@ -58,9 +58,9 @@
 - [x] البناء **0 Errors** بالأمر: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal -m:1` (من `SalesSystem`) ⇒ **0 Error(s) / 91 Warning(s)**.
 - [x] مراجعة مستقلة `code-reviewer` (قراءة فقط) — لا Blocker: **0 Blocker · 0 Major · 2 Minor** (مؤجَّلان).
 - [x] سجل التسليم + INDEX + تقرير + قائمة اختبار يدوي عربية + سطر «لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31)».
-- [ ] كومِت واحد مستقل بعد موافقة المالك وسؤاله عن الرفع (`RULE-N232`/`RULE-N244`).
+- [x] كومِت واحد مستقل بعد موافقة المالك وسؤاله عن الرفع (`RULE-N232`/`RULE-N244`) — الكومِت `ec1f617` (`feat(desktop): add expiry filter and FEFO/FIFO ordering to batches screen (TASK-076)`) مرفوع إلى `origin/master` (`dbecf31..ec1f617`).
 - [x] لم تُلمس أي ملفات خارج القائمة المغلقة (§2)، وسجل التسليم يذكر الأدلة.
-- [ ] اختبار المالك اليدوي وموافقته على الرفع (`RULE-N232`/`RULE-N244`) — لم يُنفَّذ بعد.
+- [x] اختبار المالك اليدوي وموافقته على الرفع (`RULE-N232`/`RULE-N244`) — ناجح: «ارفع الان لقد قمت بالاختبار اليدوي، وهو تمام. كل شيء شغال الحمد لله» (2026-12-23).
 
 ## 7. المراجعة والموافقة
 | السؤال | القيمة |
@@ -77,17 +77,23 @@
 > **نص قرار المالك (اقتباس حرفي):** «وسّع frmListInventoryBatches فقط الآن (موصى به)» · «فلتر قائمة + فرز تلقائي حسب الانتهاء (موصى به)» · «دفعات المخزون — أولوية الصرف (FEFO/FIFO) (موصى به)»
 > **نطاق القرار:** توسيع `frmListInventoryBatches` فقط (فلتر نوع تاريخ الانتهاء + ترتيب تلقائي FEFO/FIFO + توحيد الاسم) وإبقاء `frmInventoryFifo` مؤجلة — مع قرار سابق: FEFO تلقائياً بلا شرط إعداد (`RULE-N210` — TASK-074).
 > **سجّله:** EMP-008 (من تكليف EMP-001 في المحادثة)
+>
+> **اعتماد وإغلاق (2026-12-23) — اقتباس حرفي:** «ارفع الان لقد قمت بالاختبار اليدوي، وهو تمام. كل شيء شغال الحمد لله»
+> **نطاق الاعتماد:** الاعتماد النهائي وإغلاق المهمة + الموافقة على الرفع العادي (الكومِت `ec1f617` مرفوع على `origin/master` — `dbecf31..ec1f617`؛ `git push origin master` أعاد `Everything up-to-date` بعد الدفع).
+> **سجّله:** EMP-008 (من تكليف EMP-001 في المحادثة)
 
 ## 9. سجل الحالة والتغييرات
 | التاريخ | من | إلى | بواسطة | السبب / المرجع |
 |---|---|---|---|---|
 | 2026-12-23 | — | `IN_PROGRESS` | EMP-008 | إنشاء البطاقة بأول رقم حر بعد `TASK-075` بالحالة `IN_PROGRESS` بقرار المالك 2026-12-23 (§8) — الحالة القانونية في `INDEX.md`: `in-progress` |
 | 2026-12-23 | `IN_PROGRESS` | `AWAITING_OWNER_APPROVAL` | EMP-008 | اكتمال التنفيذ والبناء **0 Errors / 91 Warning(s)** والمراجعة المستقلة **0 Blocker · 0 Major · 2 Minor** (Minor #1/#2 مؤجَّلان) — بانتظار اختبار المالك وموافقة الرفع (`RULE-N232`/`RULE-N244`) — الحالة القديمة المقابلة: `awaiting-owner` |
+| 2026-12-23 | `AWAITING_OWNER_APPROVAL` | `CLOSED` | EMP-008 | اختبار المالك اليدوي ناجح («لقد قمت بالاختبار اليدوي، وهو تمام. كل شيء شغال الحمد لله») + الكومِت `ec1f617` مرفوع على `origin/master` — إغلاق المهمة — الحالة القديمة المقابلة: `closed` |
 
 ## 10. سجل المراجعة والاعتماد
 | التاريخ | المرحلة | الفاعل | النتيجة | ملاحظات / مرجع التقرير |
 |---|---|---|---|---|
 | 2026-12-23 | مراجعة مستقلة | `EMP-006` — `code-reviewer` (قراءة فقط) | **0 Blocker · 0 Major · 2 Minor (مقبول)** | Minor #1: تعارض فلاتر «بلا تاريخ» مع نطاق/حالة → مؤجَّل لقرار المالك · Minor #2: تعليق تجميلي (`_ClearFilterInputs` XML لا يذكر الفلتر الجديد) |
+| 2026-12-23 | اعتماد المالك بعد الاختبار اليدوي | المالك | **مقبول — مغلقة** | اقتباس المالك: «ارفع الان لقد قمت بالاختبار اليدوي، وهو تمام. كل شيء شغال الحمد لله» · الكومِت `ec1f617` مرفوع على `origin/master` |
 
 ## 11. سجل التسليم (يُحدَّث من تقرير الموظف)
 | البند | المحتوى |
@@ -95,7 +101,8 @@
 | ما أُنجز | (1) `frmListInventoryBatches.Designer.cs`: عنصران داخل `gbFilter` — `lblExpiryPresence` («تاريخ الانتهاء:») و`cbExpiryPresence` (الكل / لها تاريخ انتهاء / بلا تاريخ انتهاء) + تحديث `lblMode.Text` و`Text` إلى «دفعات المخزون — أولوية الصرف (FEFO/FIFO)». (2) `frmListInventoryBatches.cs`: تصفية فورية (`ExpiryDate <> '-'` / `= '-'`) وإعادة الفلتر إلى «الكل» في `_ClearFilterInputs` وإدخاله في `_UpdateClearFiltersState` + ترتيب تلقائي عبر `FefoFifoOrder.OrderForDispatch(allBatches, b => b.ExpiryDate, b => b.Id)` قبل `_BuildBatchesTable` + معالج `cbExpiryPresence_SelectedIndexChanged` وتلميح. (3) `frmMain.Designer.cs`: `msbtnInventoryBatches.Text = "دفعات المخزون — أولوية الصرف (FEFO/FIFO)"`. |
 | الملفات المتغيرة | **الكود (3):** `SalesSystem/SalesSystem.Desktop/Screens/Inventory/Forms/frmListInventoryBatches.Designer.cs` · `SalesSystem/SalesSystem.Desktop/Screens/Inventory/Forms/frmListInventoryBatches.cs` · `SalesSystem/SalesSystem.Desktop/Screens/frmMain.Designer.cs` · **السجل/التقرير (3):** `docs/TASKS/TASK-076-batches-expiry-filter-fefo.md` (هذه البطاقة) · `docs/TASKS/INDEX.md` (صف `TASK-076` فقط) · `docs/reports/PROGRESS-TASK-076-batches-expiry-filter-2026-12-23.md` (جديد) |
 | ما تم التحقق منه (بالأمر/المخرج) | **البناء (نفّذه الـOrchestrator من `SalesSystem`):** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal -m:1` ⇒ **0 Error(s) / 91 Warning(s)**. **المراجعة المستقلة (`code-reviewer` — قراءة فقط):** **0 Blocker · 0 Major · 2 Minor** (مقبول): العناصر معلنة في المصمّم (`RULE-N145`) · ألوان `Convert.ToInt32` (`RULE-N204`) · الإحداثيات لا تتداخل (64..264 · 268..378 · btnClearFilters 457..) · التعبير من `SelectedIndex` والثابت `NoExpiryToken` فقط · الترتيب يستدعي البيت الواحد `FefoFifoOrder` فعلاً · الاسم في المواضع الثلاثة فقط · لا مساس بـ`frmInventoryFifo` ولا ملفات أخرى. Security Pass غير مُشغَّل (UI فقط، بلا مصادقة/أسرار/حذف/هيكل). |
-| ما لم يُتحقق منه | اختبار المالك اليدوي (قائمة الاختبار في §12) · الاختبارات الآلية ممنوعة على الوكلاء (`RULE-N115`/`RULE-N117`) · `commit/push` لم يُنفَّذ (بانتظار موافقة المالك — `RULE-N232`/`RULE-N244`). |
+| ما لم يُتحقق منه | **اختبار المالك اليدوي — تحقّق ونجح (2026-12-23)** · يبقى مؤجَّلاً فقط: Minor #1 (UX — قرار المالك: أجّله) وMinor #2 (تجميلي) · الاختبارات الآلية ممنوعة على الوكلاء (`RULE-N115`/`RULE-N117`) · `commit/push` — نُفِّذ: الكومِت `ec1f617` مرفوع على `origin/master` (`dbecf31..ec1f617`). |
+| الرفع (الكومِت) | الكومِت `ec1f617` — `feat(desktop): add expiry filter and FEFO/FIFO ordering to batches screen (TASK-076)` — 6 ملفات (3 كود + بطاقة `TASK-076` + تقرير `PROGRESS-TASK-076` + صف `TASK-076` في `INDEX.md`) · مرفوع إلى `origin/master` (`dbecf31..ec1f617`) · `git push origin master` أعاد `Everything up-to-date` (الفرع متزامن). |
 | المخاطر / العوائق المفتوحة | (1) Minor #1 (UX، مؤجَّل معلَن): الجمع بين «بلا تاريخ انتهاء» ونطاق التاريخ أو «المنتهية فقط»/«قاربت الانتهاء» يعطي شبكة فارغة (AND منطقي صحيح لكنه محيّر) — قرار المعالجة لاحقاً للمالك. (2) Minor #2 (تجميلي، مؤجَّل): تعليق XML لـ`_ClearFilterInputs` لا يذكر الفلتر الجديد. (3) `docs/TASKS/INDEX.md` يحمل صفوف `TASK-069`/`070`/`072`/`075` غير المرفوعة — عند الـcommit يُلتقط صف `TASK-076` وحده (لا `git add -A`). |
 | رابط/مرجع تقرير QA (إن وُجد) | تقرير `EMP-006` (`code-reviewer` — قراءة فقط) في المحادثة — حكم: مقبول 0B/0M/2m · لا `mock-qa` مطلوب (بلا Mock/عقد) |
 | مرجع تقرير EMP-008 ذي الصلة | `docs/reports/PROGRESS-TASK-076-batches-expiry-filter-2026-12-23.md` |
@@ -121,3 +128,4 @@
 |---|---|---|---|
 | 1 — التنفيذ + البناء | 2026-12-23 | `frmListInventoryBatches.Designer.cs` (`lblExpiryPresence` + `cbExpiryPresence` داخل `gbFilter` + الاسم الموحّد) · `frmListInventoryBatches.cs` (فلتر فوري + «مسح التصفية» + `_UpdateClearFiltersState` + `FefoFifoOrder.OrderForDispatch` قبل `_BuildBatchesTable` + المعالج والتلميح) · `frmMain.Designer.cs` (`msbtnInventoryBatches.Text`) | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal -m:1` (من `SalesSystem`) ⇒ **0 Error(s) / 91 Warning(s)** |
 | 2 — المراجعة المستقلة (قراءة فقط) | 2026-12-23 | `EMP-006` — `code-reviewer` على 3 ملفات الكود | **مقبول — 0 Blocker · 0 Major · 2 Minor** (مؤجَّلان: #1 تعارض فلاتر «بلا تاريخ» UX لقرار المالك · #2 تعليق تجميلي) · Security Pass غير مُشغَّل (UI فقط) |
+| 3 — اختبار المالك والاعتماد والرفع | 2026-12-23 | اختبار المالك اليدوي ناجح («ارفع الان لقد قمت بالاختبار اليدوي، وهو تمام. كل شيء شغال الحمد لله») · الكومِت `ec1f617` مرفوع على `origin/master` (`dbecf31..ec1f617`) | **مغلقة `CLOSED`** — اعتماد المالك النهائي · `git push origin master` ⇒ `Everything up-to-date` (متزامن) · Minor #1/#2 يبقيان مؤجَّلين |
