@@ -10,6 +10,7 @@ permissions:
   - { action: "edit", resource: "docs/prompts/README.md", effect: "allow" }
   - { action: "edit", resource: "docs/prompts/ROLE-PROMPTS.md", effect: "allow" }
   - { action: "edit", resource: "AGENTS.md", effect: "allow" }
+  - { action: "edit", resource: "docs/GOVERNANCE/PROJECT-STANDARDS.md", effect: "allow" }
   - { action: "edit", resource: "docs/BUSINESS-RULES.md", effect: "allow" }
   - { action: "edit", resource: "docs/Inventory.md", effect: "allow" }
   - { action: "edit", resource: "docs/database-schema.md", effect: "allow" }

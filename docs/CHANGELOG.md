@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-23 — اعتماد قانون عرض «الرقم» (ID قاعدة البيانات) في شبكات DataGridView — `RULE-N254` (`TASK-079`)
+
+- **السبب:** أمر المالك 2026-12-23 — «لازم ننزل الرقم الآي دي… الرقم في الداتا جريد فيو يكون الآي دي من قواعد البيانات… ما نستخدمش آي دي عشوائي لترقيم الصفوف… مطبق في كل الشاشات» — قاعدة واقعية مبنية على أرقام السوق: المستخدم يعتمد على معرّف قاعدة البيانات في العرض.
+- **القاعدة (`AGENTS.md` §2.51 · `RULE-N254`):** العمود الأول من اليمين بعنوان «الرقم» = المفتاح الأساسي من قاعدة البيانات (`Dto.Id` · `DataTable["Id"]` · `ProductId`) — للقراءة فقط بلا ترقيم وهمي مشتق من ترتيب الصف (`e.RowIndex + 1` · `LineNo = i + 1` · `RowNum = ++rowNumber` · `LayerNo` · أي عدّاد محلي) · سطور المستندات: «رقم الصنف» = `ProductId` دائماً + «رقم السطر» = `LineId` عند وجوده · التقارير لا تُخفي أعمدة المفاتيح الحقيقية · المستثنيات بسبب موثّق فقط: `frmChangeSystemColorsSettings` · `frmBackup` · `frmImportProductsExcel` · `frmImportOpeningStockExcel`.
+- **التوثيق وملفات الـ AI (مُضافة فعلاً — تحقّق EMP-007 بالقراءة):** `AGENTS.md` (§2.51 جديد · `RULE-N254` · بند 33 في §2.21 · سطر في §4 FORBIDDEN) · `.opencode/agents/ui-agent.md` · `.opencode/agents/implement-agent.md` · `.opencode/agents/code-reviewer.md` · `.opencode/agents/orchestrator.md` · `docs/prompts/ROLE-PROMPTS.md` · `docs/team/DIRECTION-PROTOCOL.md` · `docs/team/UI-UX-TEST-MATRIX.md` · **`docs/GOVERNANCE/PROJECT-STANDARDS.md` (P-20)** — مُطبَّق (الصف معلن في الجدول بمرجع `AGENTS.md §2.51 · RULE-N254 · TASK-079`).
+- **الشريحتان التجريبيتان (مُبنيتان — بانتظار اختبار المالك اليدوي قبل التعميم `RULE-N184`):** `frmListSales` (عمود «الرقم» = `inv.Id` أول اليمين) · `frmOpeningStock` (إزالة عمود «م» الوهمي `RowNum` واستبداله بعمود «رقم الصنف» = `ProductId`).
+- **الحالة (`in-progress`):** P0 الجرد قيد الاستكمال — أعداد ملف التتبع **مؤقتة (0)** ولا تُقرأ كإنجاز (`RULE-N196`/`RULE-N201`) · P1/P2 مُنفَّذتان ومبنيتان · P3/P4 لاحقاً بعد شهادة المالك للـPilot (`RULE-N184`).
+- **البناء (2026-12-23 — مخرجه من تقرير التنفيذ؛ EMP-007 بلا shell فلا يُعيده ولا يتحقق منه بنفسه):** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` من مجلد `SalesSystem` ⇒ **0 Error(s) / 91 Warning(s)**.
+- **السجل:** `docs/TASKS/TASK-079-grid-database-id-display.md` · `docs/TASKS/TASK-079-grid-id-manifest.md` · `docs/TASKS/INDEX.md` (صف `TASK-079` — **`in-progress`** · صف ملف التتبع).
+- **ما لم يُنفَّذ:** لم يُنفَّذ `commit`/`push` بعد (بانتظار موافقة المالك — `RULE-N232`/`RULE-N244`) · لا تعميم على بقية الشاشات قبل شهادة الـPilot (`RULE-N184`) · لا اختبار آلي مكتوب (`RULE-N115`).
+- **القيد:** هذا القسم في `docs/CHANGELOG.md` وحده (EMP-007) — إضافة فقط بلا مسّ أي سجل قديم ولا حذف.
+
+---
+
 ## 2026-12-23 — أرشفة شاشة frmCalculator وإزالتها من المشروع واستبدالها بآلة حاسبة ويندوز (قرار المالك)
 
 - **السبب:** قرار المالك 2026-12-23 — إزالة شاشة الآلة الحاسبة الداخلية `frmCalculator` من المشروع، واستبدال أداة «الأدوات ← الآلة الحاسبة» في `frmMain` بـ**آلة حاسبة ويندوز** تُفتح عبر `calc.exe`.

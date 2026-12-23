@@ -157,6 +157,7 @@ Desktop (WinForms) → I<Entity>DesktopService → Direct<Entity>Service → Bus
 3. ALL `async void` UI handlers MUST have `try/catch` ending in `clsDialogs.Error(ex, "…")` — NEVER a raw `MessageBox.Show` (`RULE-N169`)
 4. Forms resolved via DI: `_serviceProvider.GetRequiredService<T>()`. NEVER `new frmXxx()`
 5. All UI messages in Arabic, valid UTF-8. Reuse Helpers — never duplicate a colour or a navigation routine.
+6. Data grids display the database primary key, never a row counter (`RULE-N254` · `AGENTS.md` §2.51): first column from the right «الرقم» = `Id`; document line grids «رقم الصنف» = `ProductId` + «رقم السطر» = `LineId` when available; no `RowIndex + 1` / `LineNo` / `RowNum` fake numbering; reports must not hide entity ID columns.
 
 ## Execution & Scope Boundaries (MANDATORY)
 1. **NO OVERLAP** — Edit ONLY the exact file(s) named in the task brief. Never touch neighbouring files.

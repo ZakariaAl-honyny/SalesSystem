@@ -124,6 +124,12 @@ When triggered, check the diff for:
 - [ ] Any `HttpClient`, `System.Net.Http`, controller, or JSON on the data path.
 - [ ] Any new abstraction with no behaviour (empty interface / base class / repository wrapper).
 
+### Database ID display (`RULE-N254` · `AGENTS.md` §2.51)
+- [ ] Every touched data grid shows the DB primary key as the first column from the right («الرقم» / «رقم الصنف» / «رقم السطر»), read-only, populated from `Dto.Id` / `DataTable["Id"]` / `ProductId`.
+- [ ] No fake numbering: `e.RowIndex + 1` · `LineNo = i + 1` · `RowNum = ++rowNumber` · `LayerNo` as a record identifier ⇒ Major/Blocker.
+- [ ] Document line grids: «رقم الصنف» = `ProductId` always, «رقم السطر» = `LineId` when available.
+- [ ] Reports do not hide entity ID columns (`Id` · `ProductId` · `CustomerId` · `SupplierId` · `InvoiceId` · `ReferenceId` …); exemptions limited to settings/backup screens and Excel source-row previews.
+
 ### Single home — no duplication (`RULE-N169`…`RULE-N172`)
 - [ ] Shared behaviour exists **once** in a declared home; a second copy is a violation — including a local copy of a guard the helper already provides.
 - [ ] The same behaviour was not "fixed" screen-by-screen: if the fix had to touch more than one screen file, it belonged in the home (`RULE-N171`).

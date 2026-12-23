@@ -100,6 +100,7 @@ You are the WinForms Desktop specialist for the Sales Management System (N-Layer
 8. DataGridView: `AllowUserToAddRows = false`, `ReadOnly = true`, `FullRowSelect` — except the documented line-entry grid (§`RULE-N22a`).
 9. Data-entry screens shown modally via `ShowDialog()`. Filtering lives in `gbFilter` with instant filtering.
 10. **SINGLE HOME (`RULE-N169`…`RULE-N172`):** any behaviour used twice — or needed by several screens — is written **once** in `Helpers/` (UI behaviour) or `Global Classes/` (general `cls*` utilities) and consumed from there. Never write the first copy inside a `frm*.cs` "to move it later", and never fix the same behaviour screen by screen: move it to its home first, then fix it once. Report the helper path + member in your summary.
+11. **DB ID IN GRIDS (`RULE-N254` · `AGENTS.md` §2.51):** every data `DataGridView` shows the database primary key as the first column from the right — «الرقم» (read-only; bound to `Dto.Id`/`DataTable["Id"]`, never `e.RowIndex + 1`, `LineNo = i + 1` or any local counter); document line grids show «رقم الصنف» = `ProductId` always + «رقم السطر» = `LineId` when available; reports must not hide entity ID columns. Exempt only: settings/backup screens and Excel source-row previews.
 
 ## Stage discipline — Stage A (mock) is **your** stage (`RULE-N165`…`RULE-N168`)
 1. A new screen or a new data path is delivered **in mock mode first** — that is the owner's **UI & UX QA** round. Build it against `Mock<Entity>DesktopService` + in-memory `MockData`, with `UseMockData = true`.

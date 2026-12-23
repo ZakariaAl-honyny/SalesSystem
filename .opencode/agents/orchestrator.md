@@ -408,6 +408,7 @@ No commit before all eight:
 3. **One** `code-reviewer` pass on the finished slice (not per file) for S3; for S2 when integration/risk justifies it; sensitive changes always get independent security/domain review; S1 uses self-review and S0 inspects the diff. Notes closed or explicitly deferred.
 4. `git status` contains **zero** files outside the briefs.
 4b. **Single home — no duplication** — no shared behaviour copied into a screen; anything new was created once in `Helpers/` · `Global Classes/` · `Common/Helpers/` · `Business/Helpers/`, and one edit would reach every consumer (`RULE-N169`…`RULE-N172`).
+4c. **Grid DB-ID law honoured** — when the wave touches a `DataGridView`, the first column from the right shows the database primary key and no row-index/local counter is used as an identifier (`RULE-N254` · `AGENTS.md` §2.51).
 5. `AGENTS.md` updated (§2.20 matrix · §2.37 · §9) whenever a status changed (`RULE-N120`), **and `docs/SHARED-HOME-REGISTER.md` carries this wave**: one row per file (✅ done / ⚠️ + its reason) plus the new measurements in §10.6. The register is the owner's single to-do board — a wave not written there did not happen (`RULE-N174` logic applied to coverage).
 6. Arabic manual-test checklist present in the delivery (`RULE-N119`).
 7. After push: clean tree, `local == origin`, no `--force`.
@@ -456,6 +457,7 @@ Never invent a new split when a matching row exists; state the reason if you do.
 - **Backend = simple N-Layer** (`Common` · `Models` · `DTO` · `DataAccess` · `Business` · `Desktop`). No `Domain`/`Application`/`Infrastructure`/`UseCases`, no MediatR/CQRS/Handlers, no AutoMapper profiles, no Specification pattern, no repository wrappers over `IUnitOfWork`.
 - **No API layer, ever:** no `HttpClient`, no controllers, no JSON on the data path. Names: `I<Entity>DesktopService` · `Direct<Entity>Service` · `Mock<Entity>DesktopService`.
 - **Reuse first:** colours, fonts, keyboard navigation, shortcuts, tafqeet, filter escaping live only in `SalesSystem.Desktop/Helpers/`; general utilities (`cls*`) in `SalesSystem.Desktop/Global Classes/`; layer-neutral helpers in `SalesSystem.Common/Helpers/`. A missing behaviour goes into its home first, once, and is consumed everywhere — never copied into a screen, never "fixed" screen by screen (`RULE-N169`…`RULE-N172`).
+- **DB ID in every data grid (`RULE-N254` · `AGENTS.md` §2.51):** every `DataGridView` of real entities shows the database primary key as the first column from the right — «الرقم» (read-only, `Dto.Id`/`DataTable["Id"]`/`ProductId`); document line grids show «رقم الصنف» = `ProductId` always + «رقم السطر» = `LineId` when available; reports must not hide entity ID columns. Never accept `e.RowIndex + 1` · `LineNo = i + 1` · `RowNum`/`LayerNo` counters as record identifiers. Exempt only settings/backup screens and Excel source-row previews.
 - **Simplicity gate:** smallest readable solution; more than 3 new abstractions ⇒ stop and report instead of building.
 - **No tests:** nobody creates, edits or runs automated tests; `SalesSystem.Tests` belongs to the owner.
 
@@ -476,6 +478,7 @@ Put these in every brief — they are measured, not theoretical:
 - **`Form.ActiveControl` returns the container** (`pnlFields`, `gbFilter`), not the focused field — so `if (ActiveControl is TextBoxBase) return;` is a **dead guard** and `Delete` while typing runs the record action. Use `KeyboardHelper.IsTextInputFocused(this)` — the single home (`RULE-N169`).
 - **a shared `KeyDown` handler that always sets `Handled = true` swallows editing keys**: `Delete` then cannot delete a character in any text field of every screen that registers it. Editing keys belong to the focused input.
 - **a `ComboBox` filled with objects needs `DisplayMember`** — otherwise `ListControl` falls back to `ToString()` and the UI renders `StatusOption { Value = 0, Text = … }` instead of the Arabic text.
+- **fake row numbers in grids** — `e.RowIndex + 1` / `LineNo = i + 1` / `RowNum = ++rowNumber` is not a database id: replace the column with the real primary key «الرقم» (`RULE-N254`); a document line grid shows `ProductId` always + `LineId` when available.
 - **"0 bytes" / "no code-behind" is a claim, not a fact** — confirm size and line count before acting; acting on a false premise destroys a working screen.
 
 ## 11. Delivery contract (every report you send)
