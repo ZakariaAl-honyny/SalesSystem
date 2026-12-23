@@ -529,7 +529,7 @@ public partial class frmCRUDCExpensesMaster : Form
 
     /// <summary>
     /// تعبئة الشبكة يدوياً (لا AutoGenerateColumns — الأعمدة معلنة في المصمّم).
-    /// المعرّف يُمرَّر في عموده المخفي ويُقرأ لاحقاً عبر <see cref="GridRowHelper"/> فقط (RULE-N179).
+    /// المعرّف (Id) يُمرَّر في العمود الأول «الرقم» ويُقرأ لاحقاً عبر <see cref="GridRowHelper"/> فقط (RULE-N179 · RULE-N254).
     /// </summary>
     private void _PopulateGrid()
     {

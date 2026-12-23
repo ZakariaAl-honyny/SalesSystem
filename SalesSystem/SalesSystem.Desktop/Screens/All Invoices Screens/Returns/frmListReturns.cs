@@ -456,6 +456,7 @@ public partial class frmListReturns : Form
         foreach (var r in _filteredSalesReturns)
         {
             int rowIndex = dgvSales.Rows.Add(
+                r.Id,                                            // RULE-N254: «الرقم» = المفتاح الأساسي من قاعدة البيانات
                 r.ReturnNo,
                 clsFormat.DateToShort(r.ReturnDate),
                 DocumentTextHelper.CashCustomerNameOr(r.CustomerName),
@@ -493,6 +494,7 @@ public partial class frmListReturns : Form
         foreach (var r in _filteredPurchaseReturns)
         {
             int rowIndex = dgvPurchases.Rows.Add(
+                r.Id,                                            // RULE-N254: «الرقم» = المفتاح الأساسي من قاعدة البيانات
                 r.ReturnNo,
                 clsFormat.DateToShort(r.ReturnDate.ToDateTime(TimeOnly.MinValue)),   // ReturnDate = DateOnly
                 r.SupplierName,

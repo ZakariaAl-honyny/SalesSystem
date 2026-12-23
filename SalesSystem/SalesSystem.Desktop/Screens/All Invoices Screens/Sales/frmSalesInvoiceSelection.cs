@@ -234,7 +234,7 @@ public partial class frmSalesInvoiceSelection : Form
             foreach (var invoice in _invoices)
             {
                 int rowIndex = dgvInvoices.Rows.Add(
-                    invoice.Id,                                          // colInvId (مخفي)
+                    invoice.Id,                                          // colInvId — «الرقم» = Id من قاعدة البيانات (RULE-N254)
                     invoice.InvoiceNo,
                     clsFormat.DateToShort(invoice.InvoiceDate),
                     DocumentTextHelper.CashCustomerNameOr(invoice.CustomerName),
@@ -386,6 +386,8 @@ public partial class frmSalesInvoiceSelection : Form
         foreach (var line in invoice.Items)
         {
             dgvLines.Rows.Add(
+                line.Id,                        // colLineId — «رقم السطر» = LineId (RULE-N254)
+                line.ProductId,                 // colLineProductId — «رقم الصنف» = ProductId (RULE-N254)
                 line.ProductName,
                 clsFormat.Quantity(line.Quantity),
                 clsFormat.Money(line.UnitPrice),

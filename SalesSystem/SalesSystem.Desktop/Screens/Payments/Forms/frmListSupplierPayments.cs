@@ -120,8 +120,9 @@ public partial class frmListSupplierPayments : Form
 
         var columns = new[]
         {
-            // «Id» الداخلي غير معروض: كان يُعرض بعنوان «رقم السند» فيظهر رقم قاعدة البيانات بوصفه
-            // رقم السند، ورقم السند الحقيقي (PaymentNo) يُعرض «رقم المرجع» — عمودان مكرّران ومضلّلان.
+            // RULE-N254: عمود «الرقم» أولاً = مفتاح قاعدة البيانات (Id) — لا ترقيم مشتق من ترتيب الصف.
+            // «PaymentNo» (رقم السند الحقيقي) يُعرض في عمود «رقم السند» كما هو.
+            new { Name = "Id",             Header = "الرقم",        Width = 60  },
             new { Name = "ReferenceNo",    Header = "رقم السند",     Width = 100 },
             new { Name = "SupplierName",   Header = "اسم المورد",    Width = 200 },
             new { Name = "Amount",         Header = "المبلغ",        Width = 120 },
@@ -140,6 +141,15 @@ public partial class frmListSupplierPayments : Form
                 Width = c.Width,
                 ReadOnly = true,
             };
+
+            // RULE-N254: «الرقم» موسَّط وعرضه ≈ 60 بكسل ولا يُفرز (قيمة المفتاح لا تتغيّر بالفرز/التمرير).
+            if (c.Name == "Id")
+            {
+                column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                column.FillWeight = 55F;
+                column.MinimumWidth = 55;
+                column.SortMode = DataGridViewColumnSortMode.NotSortable;
+            }
 
             dgvSupplierPayments.Columns.Add(column);
 

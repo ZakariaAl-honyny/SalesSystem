@@ -832,11 +832,15 @@ partial class frmCRUDCExpensesMaster
         // 
         // colId
         // 
+        colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
         colId.DataPropertyName = "Id";
-        colId.HeaderText = "المعرّف";
+        colId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        colId.FillWeight = 5F;
+        colId.HeaderText = "الرقم";
+        colId.MinimumWidth = 60;
         colId.Name = "colId";
         colId.ReadOnly = true;
-        colId.Visible = false;
+        colId.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colExpenseNo
         // 

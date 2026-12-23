@@ -44,6 +44,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmsSeparator = new ToolStripSeparator();
             cmsRefresh = new ToolStripMenuItem();
             dgvLines = new DataGridView();
+            colLineId = new DataGridViewTextBoxColumn();
+            colLineProductId = new DataGridViewTextBoxColumn();
             colLineProduct = new DataGridViewTextBoxColumn();
             colLineQuantity = new DataGridViewTextBoxColumn();
             colLineCost = new DataGridViewTextBoxColumn();
@@ -253,11 +255,14 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // colInvId
             // 
-            colInvId.HeaderText = "المعرّف";
-            colInvId.MinimumWidth = 8;
+            // RULE-N254 (TASK-079): أول عمود من اليمين — «الرقم» = invoice.Id من قاعدة البيانات (للقراءة فقط · توسيط).
+            colInvId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colInvId.FillWeight = 5F;
+            colInvId.HeaderText = "الرقم";
+            colInvId.MinimumWidth = 55;
             colInvId.Name = "colInvId";
             colInvId.ReadOnly = true;
-            colInvId.Visible = false;
+            colInvId.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colInvNo
             // 
@@ -381,7 +386,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvLines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             dgvLines.ColumnHeadersHeight = 45;
             dgvLines.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvLines.Columns.AddRange(new DataGridViewColumn[] { colLineProduct, colLineQuantity, colLineCost, colLineDiscount, colLineTotal });
+            dgvLines.Columns.AddRange(new DataGridViewColumn[] { colLineId, colLineProductId, colLineProduct, colLineQuantity, colLineCost, colLineDiscount, colLineTotal });
             dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle6.BackColor = Color.White;
             dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
@@ -405,6 +410,28 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvLines.Size = new Size(1188, 176);
             dgvLines.TabIndex = 2;
             tooltip.SetToolTip(dgvLines, "سطور الفاتورة المحددة");
+            // 
+            // colLineId
+            // 
+            // RULE-N254 (TASK-079): «رقم السطر» = LineId من قاعدة البيانات — أول عمود من اليمين (لا ترقيم وهمي).
+            colLineId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colLineId.FillWeight = 5F;
+            colLineId.HeaderText = "رقم السطر";
+            colLineId.MinimumWidth = 55;
+            colLineId.Name = "colLineId";
+            colLineId.ReadOnly = true;
+            colLineId.SortMode = DataGridViewColumnSortMode.NotSortable;
+            // 
+            // colLineProductId
+            // 
+            // RULE-N254 (TASK-079): «رقم الصنف» = ProductId من قاعدة البيانات.
+            colLineProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colLineProductId.FillWeight = 6F;
+            colLineProductId.HeaderText = "رقم الصنف";
+            colLineProductId.MinimumWidth = 65;
+            colLineProductId.Name = "colLineProductId";
+            colLineProductId.ReadOnly = true;
+            colLineProductId.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colLineProduct
             // 
@@ -937,6 +964,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.Label lblInvoiceSummary;
         private System.Windows.Forms.GroupBox gbLines;
         private System.Windows.Forms.DataGridView dgvLines;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colLineId;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colLineProductId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLineProduct;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLineQuantity;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLineCost;

@@ -526,6 +526,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         foreach (var receipt in _filteredReceipts)
         {
             int rowIndex = dgvMain.Rows.Add(
+                receipt.Id,
                 receipt.ReceiptNo,
                 clsFormat.DateToDayMonthYear(receipt.ReceiptDate),
                 receipt.CustomerName ?? string.Empty,

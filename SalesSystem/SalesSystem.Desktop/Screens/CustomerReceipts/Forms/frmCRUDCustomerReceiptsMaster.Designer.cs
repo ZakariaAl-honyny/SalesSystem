@@ -74,6 +74,7 @@ partial class frmCRUDCustomerReceiptsMaster
         pnlGrid = new Panel();
         lblEmptyState = new Label();
         dgvMain = new DataGridView();
+        colId = new DataGridViewTextBoxColumn();
         colReceiptNo = new DataGridViewTextBoxColumn();
         colDate = new DataGridViewTextBoxColumn();
         colCustomer = new DataGridViewTextBoxColumn();
@@ -787,7 +788,19 @@ partial class frmCRUDCustomerReceiptsMaster
         dgvMain.TabIndex = 0;
         dgvMain.CellClick += dgvMain_CellClick;
         dgvMain.CellDoubleClick += dgvMain_CellDoubleClick;
-        dgvMain.Columns.AddRange(new DataGridViewColumn[] { colReceiptNo, colDate, colCustomer, colAmount, colPaymentMethod, colCashBox, colStatus, colNotes });
+        dgvMain.Columns.AddRange(new DataGridViewColumn[] { colId, colReceiptNo, colDate, colCustomer, colAmount, colPaymentMethod, colCashBox, colStatus, colNotes });
+        // 
+        // colId
+        // 
+        colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        colId.DataPropertyName = "Id";
+        colId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        colId.FillWeight = 5F;
+        colId.HeaderText = "الرقم";
+        colId.MinimumWidth = 60;
+        colId.Name = "colId";
+        colId.ReadOnly = true;
+        colId.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colReceiptNo
         // 
@@ -991,6 +1004,7 @@ partial class frmCRUDCustomerReceiptsMaster
     private System.Windows.Forms.Panel pnlGrid;
     private System.Windows.Forms.Label lblEmptyState;
     private System.Windows.Forms.DataGridView dgvMain;
+    private System.Windows.Forms.DataGridViewTextBoxColumn colId;
     private System.Windows.Forms.DataGridViewTextBoxColumn colReceiptNo;
     private System.Windows.Forms.DataGridViewTextBoxColumn colDate;
     private System.Windows.Forms.DataGridViewTextBoxColumn colCustomer;

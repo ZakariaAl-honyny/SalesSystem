@@ -335,6 +335,7 @@ public partial class frmListPurchases : Form
         foreach (var inv in _filteredInvoices)
         {
             int rowIndex = dgvPurchases.Rows.Add(
+                inv.Id,                                        // RULE-N254: «الرقم» = المفتاح الأساسي من قاعدة البيانات
                 inv.InvoiceNo,
                 clsFormat.DateToShort(inv.InvoiceDate.ToDateTime(TimeOnly.MinValue)),
                 inv.SupplierName ?? "",
@@ -426,6 +427,8 @@ public partial class frmListPurchases : Form
         if (dgvPurchases.Columns.Count > 0)
             return;
 
+        // RULE-N254 (§2.51): «الرقم» = المفتاح الأساسي من قاعدة البيانات (inv.Id) — أول الأعمدة (أقصى اليمين في RTL).
+        dgvPurchases.Columns.Add("colId", "الرقم");
         dgvPurchases.Columns.Add("InvoiceNo", "رقم الفاتورة");
         dgvPurchases.Columns.Add("InvoiceDate", "التاريخ");
         dgvPurchases.Columns.Add("SupplierName", "المورد");
@@ -440,6 +443,14 @@ public partial class frmListPurchases : Form
                 c.SortMode = DataGridViewColumnSortMode.NotSortable;
             if (col is DataGridViewTextBoxColumn txtCol)
                 txtCol.ReadOnly = true;
+        }
+
+        // عمود «الرقم»: توسيط + حدّ أدنى للعرض ضمن وضع Fill (RULE-N254).
+        if (dgvPurchases.Columns["colId"] is DataGridViewColumn colId)
+        {
+            colId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colId.MinimumWidth = 55;
+            colId.FillWeight = 5F;
         }
 
         // خط عمود الحالة يُضبط مرة واحدة على العمود، لا لكل خانة عند كل رسم

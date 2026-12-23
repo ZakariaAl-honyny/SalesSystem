@@ -199,6 +199,9 @@ public partial class frmCashBoxTransactions : Form
         dgvTransactions.AutoGenerateColumns = false;
         dgvTransactions.Columns.Clear();
 
+        // RULE-N254: «الرقم» أول عمود من اليمين = مفتاح قاعدة البيانات (DocId = receipt.Id / expense.Id)
+        // — لا ترقيم مشتق من ترتيب الصف.
+        _AddColumn("DocId", "الرقم", 55, 6, alignment: DataGridViewContentAlignment.MiddleCenter);
         _AddColumn("DocNo", "رقم المستند", 100, 8);
         _AddColumn("Type", "النوع", 80, 6);
         _AddColumn("Amount", "المبلغ", 100, 9, clsFormat.MoneyPattern);
@@ -208,7 +211,8 @@ public partial class frmCashBoxTransactions : Form
         _AddColumn("MovementDate", "التاريخ", 110, 9, clsFormat.Get(clsFormat.DateShortPattern));
     }
 
-    private void _AddColumn(string property, string header, int minWidth, int fillWeight, string? format = null)
+    private void _AddColumn(string property, string header, int minWidth, int fillWeight, string? format = null,
+        DataGridViewContentAlignment? alignment = null)
     {
         var column = new DataGridViewTextBoxColumn
         {
@@ -222,6 +226,9 @@ public partial class frmCashBoxTransactions : Form
 
         if (format is not null)
             column.DefaultCellStyle.Format = format;
+
+        if (alignment is not null)
+            column.DefaultCellStyle.Alignment = alignment.Value;
 
         dgvTransactions.Columns.Add(column);
     }

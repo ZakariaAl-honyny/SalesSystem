@@ -65,6 +65,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             tpSales = new TabPage();
             lblNoSales = new Label();
             dgvSales = new DataGridView();
+            colSalesId = new DataGridViewTextBoxColumn();
             colSalesReturnNo = new DataGridViewTextBoxColumn();
             colSalesDate = new DataGridViewTextBoxColumn();
             colSalesCustomer = new DataGridViewTextBoxColumn();
@@ -73,6 +74,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             tpPurchases = new TabPage();
             lblNoPurchases = new Label();
             dgvPurchases = new DataGridView();
+            colPurchaseId = new DataGridViewTextBoxColumn();
             colPurchaseReturnNo = new DataGridViewTextBoxColumn();
             colPurchaseDate = new DataGridViewTextBoxColumn();
             colPurchaseSupplier = new DataGridViewTextBoxColumn();
@@ -698,7 +700,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dgvSales.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvSales.ColumnHeadersHeight = 45;
             dgvSales.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvSales.Columns.AddRange(new DataGridViewColumn[] { colSalesReturnNo, colSalesDate, colSalesCustomer, colSalesTotal, colSalesStatus });
+            dgvSales.Columns.AddRange(new DataGridViewColumn[] { colSalesId, colSalesReturnNo, colSalesDate, colSalesCustomer, colSalesTotal, colSalesStatus });
             dgvSales.ContextMenuStrip = ctxMenu;
             dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
@@ -726,6 +728,17 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dgvSales.CellFormatting += dgvSales_CellFormatting;
             dgvSales.SelectionChanged += dgvSales_SelectionChanged;
             dgvSales.DoubleClick += dgvSales_DoubleClick;
+            // 
+            // colSalesId
+            // 
+            colSalesId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colSalesId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colSalesId.FillWeight = 5F;
+            colSalesId.HeaderText = "الرقم";
+            colSalesId.MinimumWidth = 55;
+            colSalesId.Name = "colSalesId";
+            colSalesId.ReadOnly = true;
+            colSalesId.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colSalesReturnNo
             // 
@@ -819,7 +832,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dgvPurchases.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             dgvPurchases.ColumnHeadersHeight = 45;
             dgvPurchases.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvPurchases.Columns.AddRange(new DataGridViewColumn[] { colPurchaseReturnNo, colPurchaseDate, colPurchaseSupplier, colPurchaseTotal, colPurchaseStatus });
+            dgvPurchases.Columns.AddRange(new DataGridViewColumn[] { colPurchaseId, colPurchaseReturnNo, colPurchaseDate, colPurchaseSupplier, colPurchaseTotal, colPurchaseStatus });
             dgvPurchases.ContextMenuStrip = ctxMenu;
             dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle6.BackColor = System.Drawing.Color.White;
@@ -847,6 +860,17 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dgvPurchases.CellFormatting += dgvPurchases_CellFormatting;
             dgvPurchases.SelectionChanged += dgvPurchases_SelectionChanged;
             dgvPurchases.DoubleClick += dgvPurchases_DoubleClick;
+            // 
+            // colPurchaseId
+            // 
+            colPurchaseId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            colPurchaseId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colPurchaseId.FillWeight = 5F;
+            colPurchaseId.HeaderText = "الرقم";
+            colPurchaseId.MinimumWidth = 55;
+            colPurchaseId.Name = "colPurchaseId";
+            colPurchaseId.ReadOnly = true;
+            colPurchaseId.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colPurchaseReturnNo
             // 
@@ -1107,6 +1131,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
         private System.Windows.Forms.TabPage tpSales;
         private System.Windows.Forms.Label lblNoSales;
         private System.Windows.Forms.DataGridView dgvSales;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSalesId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSalesReturnNo;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSalesDate;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSalesCustomer;
@@ -1115,6 +1140,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
         private System.Windows.Forms.TabPage tpPurchases;
         private System.Windows.Forms.Label lblNoPurchases;
         private System.Windows.Forms.DataGridView dgvPurchases;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colPurchaseId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colPurchaseReturnNo;
         private System.Windows.Forms.DataGridViewTextBoxColumn colPurchaseDate;
         private System.Windows.Forms.DataGridViewTextBoxColumn colPurchaseSupplier;

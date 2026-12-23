@@ -506,12 +506,15 @@ namespace SalesSystem.Desktop.Products.Forms
             // 
             // colUnitId
             // 
+            // RULE-N254 — «الرقم» = مفتاح قاعدة البيانات (ProductUnit.Id) أول عمود من اليمين.
             colUnitId.DataPropertyName = "UnitId";
-            colUnitId.HeaderText = "معرف الوحدة";
-            colUnitId.MinimumWidth = 8;
+            colUnitId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colUnitId.FillWeight = 10F;
+            colUnitId.HeaderText = "الرقم";
+            colUnitId.MinimumWidth = 55;
             colUnitId.Name = "colUnitId";
             colUnitId.ReadOnly = true;
-            colUnitId.Visible = false;
+            colUnitId.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colUnitName
             // 
