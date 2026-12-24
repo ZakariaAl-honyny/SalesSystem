@@ -40,6 +40,14 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnRefreshCatalog = new Button();
             gbCustomerPayment = new GroupBox();
             pnlPayment = new Panel();
+            flpPaymentRow2 = new FlowLayoutPanel();
+            rbtnCash = new RadioButton();
+            rbtnCredit = new RadioButton();
+            rbtnMixed = new RadioButton();
+            flpPaid = new FlowLayoutPanel();
+            lblPaidCaption = new Label();
+            numPaid = new NumericUpDown();
+            lblRemaining = new Label();
             flpPayment = new FlowLayoutPanel();
             flpCustomer = new FlowLayoutPanel();
             lblCustomerCaption = new Label();
@@ -54,14 +62,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblCashBoxCaption = new Label();
             lblCashBoxCaptionReq = new Label();
             cbCashBox = new ComboBox();
-            rbtnCash = new RadioButton();
-            rbtnCredit = new RadioButton();
-            rbtnMixed = new RadioButton();
-            flpPaid = new FlowLayoutPanel();
-            lblPaidCaption = new Label();
-            numPaid = new NumericUpDown();
-            lblRemaining = new Label();
-            flpPaymentRow2 = new FlowLayoutPanel();
             gbCart = new GroupBox();
             pnlCart = new Panel();
             dgvCart = new DataGridView();
@@ -103,13 +103,13 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpCategory.SuspendLayout();
             gbCustomerPayment.SuspendLayout();
             pnlPayment.SuspendLayout();
-            flpPayment.SuspendLayout();
             flpPaymentRow2.SuspendLayout();
+            flpPaid.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)numPaid).BeginInit();
+            flpPayment.SuspendLayout();
             flpCustomer.SuspendLayout();
             flpWarehouse.SuspendLayout();
             flpCashBox.SuspendLayout();
-            flpPaid.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)numPaid).BeginInit();
             gbCart.SuspendLayout();
             pnlCart.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvCart).BeginInit();
@@ -251,7 +251,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             gbSalesCommands.Dock = DockStyle.Top;
             gbSalesCommands.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             gbSalesCommands.ForeColor = Color.FromArgb(33, 37, 41);
-            gbSalesCommands.Location = new Point(0, 156);
+            gbSalesCommands.Location = new Point(0, 309);
             gbSalesCommands.Name = "gbSalesCommands";
             gbSalesCommands.Padding = new Padding(6, 22, 6, 6);
             gbSalesCommands.Size = new Size(1381, 108);
@@ -424,10 +424,10 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // 
             gbCustomerPayment.BackColor = Color.FromArgb(170, 220, 170);
             gbCustomerPayment.Controls.Add(pnlPayment);
-            gbCustomerPayment.Dock = DockStyle.Bottom;
+            gbCustomerPayment.Dock = DockStyle.Top;
             gbCustomerPayment.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             gbCustomerPayment.ForeColor = Color.FromArgb(33, 37, 41);
-            gbCustomerPayment.Location = new Point(0, 671);
+            gbCustomerPayment.Location = new Point(0, 156);
             gbCustomerPayment.Name = "gbCustomerPayment";
             gbCustomerPayment.Padding = new Padding(6, 22, 6, 6);
             gbCustomerPayment.Size = new Size(1381, 153);
@@ -447,201 +447,20 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             pnlPayment.Size = new Size(1369, 100);
             pnlPayment.TabIndex = 0;
             // 
-            // flpPayment
+            // flpPaymentRow2
             // 
-            flpPayment.BackColor = Color.FromArgb(170, 220, 170);
-            flpPayment.Controls.Add(flpCustomer);
-            flpPayment.Controls.Add(flpWarehouse);
-            flpPayment.Controls.Add(flpCashBox);
-            flpPayment.Dock = DockStyle.Top;
-            flpPayment.Location = new Point(6, 4);
-            flpPayment.Name = "flpPayment";
-            flpPayment.Size = new Size(1357, 46);
-            flpPayment.TabIndex = 0;
-            flpPayment.WrapContents = false;
-            // 
-            // flpCustomer
-            // 
-            flpCustomer.AutoSize = true;
-            flpCustomer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            flpCustomer.BackColor = Color.FromArgb(170, 220, 170);
-            flpCustomer.Controls.Add(lblCustomerCaption);
-            flpCustomer.Controls.Add(lblCustomerCaptionReq);
-            flpCustomer.Controls.Add(txtSelectedCustomer);
-            flpCustomer.Controls.Add(btnPickCustomer);
-            flpCustomer.Location = new Point(970, 4);
-            flpCustomer.Margin = new Padding(4);
-            flpCustomer.Name = "flpCustomer";
-            flpCustomer.Size = new Size(383, 38);
-            flpCustomer.TabIndex = 0;
-            flpCustomer.WrapContents = false;
-            // 
-            // lblCustomerCaption
-            // 
-            lblCustomerCaption.AutoSize = true;
-            lblCustomerCaption.Font = new Font("Tahoma", 10F);
-            lblCustomerCaption.ForeColor = Color.FromArgb(33, 37, 41);
-            lblCustomerCaption.Location = new Point(312, 6);
-            lblCustomerCaption.Margin = new Padding(0, 6, 4, 0);
-            lblCustomerCaption.Name = "lblCustomerCaption";
-            lblCustomerCaption.Size = new Size(71, 24);
-            lblCustomerCaption.TabIndex = 0;
-            lblCustomerCaption.Text = "العميل:";
-            lblCustomerCaption.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // lblCustomerCaptionReq
-            // 
-            lblCustomerCaptionReq.AutoSize = true;
-            lblCustomerCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblCustomerCaptionReq.ForeColor = Color.Red;
-            lblCustomerCaptionReq.Location = new Point(285, 6);
-            lblCustomerCaptionReq.Margin = new Padding(0, 6, 4, 0);
-            lblCustomerCaptionReq.Name = "lblCustomerCaptionReq";
-            lblCustomerCaptionReq.Size = new Size(23, 24);
-            lblCustomerCaptionReq.TabIndex = 20;
-            lblCustomerCaptionReq.Text = "*";
-            // 
-            // txtSelectedCustomer
-            // 
-            txtSelectedCustomer.BackColor = Color.White;
-            txtSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
-            txtSelectedCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtSelectedCustomer.ForeColor = Color.FromArgb(33, 37, 41);
-            txtSelectedCustomer.Location = new Point(104, 3);
-            txtSelectedCustomer.Margin = new Padding(0, 3, 0, 3);
-            txtSelectedCustomer.Name = "txtSelectedCustomer";
-            txtSelectedCustomer.PlaceholderText = "— اختر عميلاً —";
-            txtSelectedCustomer.ReadOnly = true;
-            txtSelectedCustomer.Size = new Size(177, 32);
-            txtSelectedCustomer.TabIndex = 1;
-            txtSelectedCustomer.TextAlign = HorizontalAlignment.Right;
-            toolTip.SetToolTip(txtSelectedCustomer, "العميل المختار — البيع النقدي بلا اختيار يُسجَّل على «عميل نقدي» تلقائياً");
-            // 
-            // btnPickCustomer
-            // 
-            btnPickCustomer.BackColor = Color.FromArgb(23, 162, 184);
-            btnPickCustomer.Cursor = Cursors.Hand;
-            btnPickCustomer.FlatAppearance.BorderSize = 0;
-            btnPickCustomer.FlatStyle = FlatStyle.Flat;
-            btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btnPickCustomer.ForeColor = Color.White;
-            btnPickCustomer.Location = new Point(2, 3);
-            btnPickCustomer.Margin = new Padding(2, 3, 2, 3);
-            btnPickCustomer.Name = "btnPickCustomer";
-            btnPickCustomer.Size = new Size(100, 32);
-            btnPickCustomer.TabIndex = 2;
-            btnPickCustomer.Text = "✅ اختيار عميل";
-            toolTip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث");
-            btnPickCustomer.UseVisualStyleBackColor = false;
-            btnPickCustomer.Click += btnPickCustomer_Click;
-            // 
-            // flpWarehouse
-            // 
-            flpWarehouse.AutoSize = true;
-            flpWarehouse.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            flpWarehouse.BackColor = Color.FromArgb(170, 220, 170);
-            flpWarehouse.Controls.Add(lblWarehouseCaption);
-            flpWarehouse.Controls.Add(lblWarehouseCaptionReq);
-            flpWarehouse.Controls.Add(cbWarehouse);
-            flpWarehouse.Location = new Point(708, 4);
-            flpWarehouse.Margin = new Padding(4);
-            flpWarehouse.Name = "flpWarehouse";
-            flpWarehouse.Size = new Size(254, 38);
-            flpWarehouse.TabIndex = 1;
-            flpWarehouse.WrapContents = false;
-            // 
-            // lblWarehouseCaption
-            // 
-            lblWarehouseCaption.AutoSize = true;
-            lblWarehouseCaption.Font = new Font("Tahoma", 10F);
-            lblWarehouseCaption.ForeColor = Color.FromArgb(33, 37, 41);
-            lblWarehouseCaption.Location = new Point(179, 6);
-            lblWarehouseCaption.Margin = new Padding(0, 6, 4, 0);
-            lblWarehouseCaption.Name = "lblWarehouseCaption";
-            lblWarehouseCaption.Size = new Size(75, 24);
-            lblWarehouseCaption.TabIndex = 0;
-            lblWarehouseCaption.Text = "المخزن:";
-            lblWarehouseCaption.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // lblWarehouseCaptionReq
-            // 
-            lblWarehouseCaptionReq.AutoSize = true;
-            lblWarehouseCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblWarehouseCaptionReq.ForeColor = Color.Red;
-            lblWarehouseCaptionReq.Location = new Point(152, 6);
-            lblWarehouseCaptionReq.Margin = new Padding(0, 6, 4, 0);
-            lblWarehouseCaptionReq.Name = "lblWarehouseCaptionReq";
-            lblWarehouseCaptionReq.Size = new Size(23, 24);
-            lblWarehouseCaptionReq.TabIndex = 21;
-            lblWarehouseCaptionReq.Text = "*";
-            // 
-            // cbWarehouse
-            // 
-            cbWarehouse.BackColor = Color.White;
-            cbWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbWarehouse.FlatStyle = FlatStyle.Flat;
-            cbWarehouse.Font = new Font("Tahoma", 10F);
-            cbWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
-            cbWarehouse.FormattingEnabled = true;
-            cbWarehouse.Location = new Point(4, 3);
-            cbWarehouse.Margin = new Padding(4, 3, 4, 3);
-            cbWarehouse.Name = "cbWarehouse";
-            cbWarehouse.Size = new Size(140, 32);
-            cbWarehouse.TabIndex = 1;
-            // 
-            // flpCashBox
-            // 
-            flpCashBox.AutoSize = true;
-            flpCashBox.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            flpCashBox.BackColor = Color.FromArgb(170, 220, 170);
-            flpCashBox.Controls.Add(lblCashBoxCaption);
-            flpCashBox.Controls.Add(lblCashBoxCaptionReq);
-            flpCashBox.Controls.Add(cbCashBox);
-            flpCashBox.Location = new Point(445, 4);
-            flpCashBox.Margin = new Padding(4);
-            flpCashBox.Name = "flpCashBox";
-            flpCashBox.Size = new Size(255, 38);
-            flpCashBox.TabIndex = 2;
-            flpCashBox.WrapContents = false;
-            // 
-            // lblCashBoxCaption
-            // 
-            lblCashBoxCaption.AutoSize = true;
-            lblCashBoxCaption.Font = new Font("Tahoma", 10F);
-            lblCashBoxCaption.ForeColor = Color.FromArgb(33, 37, 41);
-            lblCashBoxCaption.Location = new Point(169, 6);
-            lblCashBoxCaption.Margin = new Padding(0, 6, 4, 0);
-            lblCashBoxCaption.Name = "lblCashBoxCaption";
-            lblCashBoxCaption.Size = new Size(86, 24);
-            lblCashBoxCaption.TabIndex = 0;
-            lblCashBoxCaption.Text = "الصندوق:";
-            lblCashBoxCaption.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // lblCashBoxCaptionReq
-            // 
-            lblCashBoxCaptionReq.AutoSize = true;
-            lblCashBoxCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblCashBoxCaptionReq.ForeColor = Color.Red;
-            lblCashBoxCaptionReq.Location = new Point(142, 6);
-            lblCashBoxCaptionReq.Margin = new Padding(0, 6, 4, 0);
-            lblCashBoxCaptionReq.Name = "lblCashBoxCaptionReq";
-            lblCashBoxCaptionReq.Size = new Size(23, 24);
-            lblCashBoxCaptionReq.TabIndex = 22;
-            lblCashBoxCaptionReq.Text = "*";
-            // 
-            // cbCashBox
-            // 
-            cbCashBox.BackColor = Color.White;
-            cbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbCashBox.FlatStyle = FlatStyle.Flat;
-            cbCashBox.Font = new Font("Tahoma", 10F);
-            cbCashBox.ForeColor = Color.FromArgb(33, 37, 41);
-            cbCashBox.FormattingEnabled = true;
-            cbCashBox.Location = new Point(4, 3);
-            cbCashBox.Margin = new Padding(4, 3, 4, 3);
-            cbCashBox.Name = "cbCashBox";
-            cbCashBox.Size = new Size(130, 32);
-            cbCashBox.TabIndex = 1;
+            flpPaymentRow2.BackColor = Color.FromArgb(170, 220, 170);
+            flpPaymentRow2.Controls.Add(rbtnCash);
+            flpPaymentRow2.Controls.Add(rbtnCredit);
+            flpPaymentRow2.Controls.Add(rbtnMixed);
+            flpPaymentRow2.Controls.Add(flpPaid);
+            flpPaymentRow2.Controls.Add(lblRemaining);
+            flpPaymentRow2.Dock = DockStyle.Top;
+            flpPaymentRow2.Location = new Point(6, 50);
+            flpPaymentRow2.Name = "flpPaymentRow2";
+            flpPaymentRow2.Size = new Size(1357, 46);
+            flpPaymentRow2.TabIndex = 1;
+            flpPaymentRow2.WrapContents = false;
             // 
             // rbtnCash
             // 
@@ -740,20 +559,201 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblRemaining.Text = "الباقي: 0.00";
             lblRemaining.TextAlign = ContentAlignment.MiddleRight;
             // 
-            // flpPaymentRow2
+            // flpPayment
             // 
-            flpPaymentRow2.BackColor = Color.FromArgb(170, 220, 170);
-            flpPaymentRow2.Controls.Add(rbtnCash);
-            flpPaymentRow2.Controls.Add(rbtnCredit);
-            flpPaymentRow2.Controls.Add(rbtnMixed);
-            flpPaymentRow2.Controls.Add(flpPaid);
-            flpPaymentRow2.Controls.Add(lblRemaining);
-            flpPaymentRow2.Dock = DockStyle.Top;
-            flpPaymentRow2.Location = new Point(6, 50);
-            flpPaymentRow2.Name = "flpPaymentRow2";
-            flpPaymentRow2.Size = new Size(1357, 46);
-            flpPaymentRow2.TabIndex = 1;
-            flpPaymentRow2.WrapContents = false;
+            flpPayment.BackColor = Color.FromArgb(170, 220, 170);
+            flpPayment.Controls.Add(flpCustomer);
+            flpPayment.Controls.Add(flpWarehouse);
+            flpPayment.Controls.Add(flpCashBox);
+            flpPayment.Dock = DockStyle.Top;
+            flpPayment.Location = new Point(6, 4);
+            flpPayment.Name = "flpPayment";
+            flpPayment.Size = new Size(1357, 46);
+            flpPayment.TabIndex = 0;
+            flpPayment.WrapContents = false;
+            // 
+            // flpCustomer
+            // 
+            flpCustomer.AutoSize = true;
+            flpCustomer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flpCustomer.BackColor = Color.FromArgb(170, 220, 170);
+            flpCustomer.Controls.Add(lblCustomerCaption);
+            flpCustomer.Controls.Add(lblCustomerCaptionReq);
+            flpCustomer.Controls.Add(txtSelectedCustomer);
+            flpCustomer.Controls.Add(btnPickCustomer);
+            flpCustomer.Location = new Point(815, 4);
+            flpCustomer.Margin = new Padding(4);
+            flpCustomer.Name = "flpCustomer";
+            flpCustomer.Size = new Size(538, 38);
+            flpCustomer.TabIndex = 0;
+            flpCustomer.WrapContents = false;
+            // 
+            // lblCustomerCaption
+            // 
+            lblCustomerCaption.AutoSize = true;
+            lblCustomerCaption.Font = new Font("Tahoma", 10F);
+            lblCustomerCaption.ForeColor = Color.FromArgb(33, 37, 41);
+            lblCustomerCaption.Location = new Point(467, 6);
+            lblCustomerCaption.Margin = new Padding(0, 6, 4, 0);
+            lblCustomerCaption.Name = "lblCustomerCaption";
+            lblCustomerCaption.Size = new Size(71, 24);
+            lblCustomerCaption.TabIndex = 0;
+            lblCustomerCaption.Text = "العميل:";
+            lblCustomerCaption.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblCustomerCaptionReq
+            // 
+            lblCustomerCaptionReq.AutoSize = true;
+            lblCustomerCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblCustomerCaptionReq.ForeColor = Color.Red;
+            lblCustomerCaptionReq.Location = new Point(440, 6);
+            lblCustomerCaptionReq.Margin = new Padding(0, 6, 4, 0);
+            lblCustomerCaptionReq.Name = "lblCustomerCaptionReq";
+            lblCustomerCaptionReq.Size = new Size(23, 24);
+            lblCustomerCaptionReq.TabIndex = 20;
+            lblCustomerCaptionReq.Text = "*";
+            // 
+            // txtSelectedCustomer
+            // 
+            txtSelectedCustomer.BackColor = Color.White;
+            txtSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
+            txtSelectedCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            txtSelectedCustomer.ForeColor = Color.FromArgb(33, 37, 41);
+            txtSelectedCustomer.Location = new Point(158, 3);
+            txtSelectedCustomer.Margin = new Padding(0, 3, 0, 3);
+            txtSelectedCustomer.Name = "txtSelectedCustomer";
+            txtSelectedCustomer.PlaceholderText = "— اختر عميلاً —";
+            txtSelectedCustomer.ReadOnly = true;
+            txtSelectedCustomer.Size = new Size(278, 32);
+            txtSelectedCustomer.TabIndex = 1;
+            txtSelectedCustomer.TextAlign = HorizontalAlignment.Center;
+            toolTip.SetToolTip(txtSelectedCustomer, "العميل المختار — البيع النقدي بلا اختيار يُسجَّل على «عميل نقدي» تلقائياً");
+            // 
+            // btnPickCustomer
+            // 
+            btnPickCustomer.BackColor = Color.FromArgb(23, 162, 184);
+            btnPickCustomer.Cursor = Cursors.Hand;
+            btnPickCustomer.FlatAppearance.BorderSize = 0;
+            btnPickCustomer.FlatStyle = FlatStyle.Flat;
+            btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPickCustomer.ForeColor = Color.White;
+            btnPickCustomer.Location = new Point(2, 3);
+            btnPickCustomer.Margin = new Padding(2, 3, 2, 3);
+            btnPickCustomer.Name = "btnPickCustomer";
+            btnPickCustomer.Size = new Size(154, 32);
+            btnPickCustomer.TabIndex = 2;
+            btnPickCustomer.Text = "✅ اختيار عميل";
+            toolTip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث");
+            btnPickCustomer.UseVisualStyleBackColor = false;
+            btnPickCustomer.Click += btnPickCustomer_Click;
+            // 
+            // flpWarehouse
+            // 
+            flpWarehouse.AutoSize = true;
+            flpWarehouse.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flpWarehouse.BackColor = Color.FromArgb(170, 220, 170);
+            flpWarehouse.Controls.Add(lblWarehouseCaption);
+            flpWarehouse.Controls.Add(lblWarehouseCaptionReq);
+            flpWarehouse.Controls.Add(cbWarehouse);
+            flpWarehouse.Location = new Point(553, 4);
+            flpWarehouse.Margin = new Padding(4);
+            flpWarehouse.Name = "flpWarehouse";
+            flpWarehouse.Size = new Size(254, 38);
+            flpWarehouse.TabIndex = 1;
+            flpWarehouse.WrapContents = false;
+            // 
+            // lblWarehouseCaption
+            // 
+            lblWarehouseCaption.AutoSize = true;
+            lblWarehouseCaption.Font = new Font("Tahoma", 10F);
+            lblWarehouseCaption.ForeColor = Color.FromArgb(33, 37, 41);
+            lblWarehouseCaption.Location = new Point(179, 6);
+            lblWarehouseCaption.Margin = new Padding(0, 6, 4, 0);
+            lblWarehouseCaption.Name = "lblWarehouseCaption";
+            lblWarehouseCaption.Size = new Size(75, 24);
+            lblWarehouseCaption.TabIndex = 0;
+            lblWarehouseCaption.Text = "المخزن:";
+            lblWarehouseCaption.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblWarehouseCaptionReq
+            // 
+            lblWarehouseCaptionReq.AutoSize = true;
+            lblWarehouseCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblWarehouseCaptionReq.ForeColor = Color.Red;
+            lblWarehouseCaptionReq.Location = new Point(152, 6);
+            lblWarehouseCaptionReq.Margin = new Padding(0, 6, 4, 0);
+            lblWarehouseCaptionReq.Name = "lblWarehouseCaptionReq";
+            lblWarehouseCaptionReq.Size = new Size(23, 24);
+            lblWarehouseCaptionReq.TabIndex = 21;
+            lblWarehouseCaptionReq.Text = "*";
+            // 
+            // cbWarehouse
+            // 
+            cbWarehouse.BackColor = Color.White;
+            cbWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbWarehouse.FlatStyle = FlatStyle.Flat;
+            cbWarehouse.Font = new Font("Tahoma", 10F);
+            cbWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
+            cbWarehouse.FormattingEnabled = true;
+            cbWarehouse.Location = new Point(4, 3);
+            cbWarehouse.Margin = new Padding(4, 3, 4, 3);
+            cbWarehouse.Name = "cbWarehouse";
+            cbWarehouse.Size = new Size(140, 32);
+            cbWarehouse.TabIndex = 1;
+            // 
+            // flpCashBox
+            // 
+            flpCashBox.AutoSize = true;
+            flpCashBox.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flpCashBox.BackColor = Color.FromArgb(170, 220, 170);
+            flpCashBox.Controls.Add(lblCashBoxCaption);
+            flpCashBox.Controls.Add(lblCashBoxCaptionReq);
+            flpCashBox.Controls.Add(cbCashBox);
+            flpCashBox.Location = new Point(290, 4);
+            flpCashBox.Margin = new Padding(4);
+            flpCashBox.Name = "flpCashBox";
+            flpCashBox.Size = new Size(255, 38);
+            flpCashBox.TabIndex = 2;
+            flpCashBox.WrapContents = false;
+            // 
+            // lblCashBoxCaption
+            // 
+            lblCashBoxCaption.AutoSize = true;
+            lblCashBoxCaption.Font = new Font("Tahoma", 10F);
+            lblCashBoxCaption.ForeColor = Color.FromArgb(33, 37, 41);
+            lblCashBoxCaption.Location = new Point(169, 6);
+            lblCashBoxCaption.Margin = new Padding(0, 6, 4, 0);
+            lblCashBoxCaption.Name = "lblCashBoxCaption";
+            lblCashBoxCaption.Size = new Size(86, 24);
+            lblCashBoxCaption.TabIndex = 0;
+            lblCashBoxCaption.Text = "الصندوق:";
+            lblCashBoxCaption.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblCashBoxCaptionReq
+            // 
+            lblCashBoxCaptionReq.AutoSize = true;
+            lblCashBoxCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblCashBoxCaptionReq.ForeColor = Color.Red;
+            lblCashBoxCaptionReq.Location = new Point(142, 6);
+            lblCashBoxCaptionReq.Margin = new Padding(0, 6, 4, 0);
+            lblCashBoxCaptionReq.Name = "lblCashBoxCaptionReq";
+            lblCashBoxCaptionReq.Size = new Size(23, 24);
+            lblCashBoxCaptionReq.TabIndex = 22;
+            lblCashBoxCaptionReq.Text = "*";
+            // 
+            // cbCashBox
+            // 
+            cbCashBox.BackColor = Color.White;
+            cbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbCashBox.FlatStyle = FlatStyle.Flat;
+            cbCashBox.Font = new Font("Tahoma", 10F);
+            cbCashBox.ForeColor = Color.FromArgb(33, 37, 41);
+            cbCashBox.FormattingEnabled = true;
+            cbCashBox.Location = new Point(4, 3);
+            cbCashBox.Margin = new Padding(4, 3, 4, 3);
+            cbCashBox.Name = "cbCashBox";
+            cbCashBox.Size = new Size(130, 32);
+            cbCashBox.TabIndex = 1;
             // 
             // gbCart
             // 
@@ -764,7 +764,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             gbCart.Dock = DockStyle.Fill;
             gbCart.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             gbCart.ForeColor = Color.FromArgb(33, 37, 41);
-            gbCart.Location = new Point(0, 264);
+            gbCart.Location = new Point(0, 417);
             gbCart.Name = "gbCart";
             gbCart.Padding = new Padding(6, 22, 6, 6);
             gbCart.Size = new Size(1381, 407);
@@ -938,6 +938,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpLine.Controls.Add(btnRemoveLine);
             flpLine.Controls.Add(btnToggleGridEdit);
             flpLine.Dock = DockStyle.Fill;
+            flpLine.FlowDirection = FlowDirection.RightToLeft;
             flpLine.Location = new Point(6, 4);
             flpLine.Name = "flpLine";
             flpLine.Size = new Size(1357, 46);
@@ -952,7 +953,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnRemoveLine.FlatStyle = FlatStyle.Flat;
             btnRemoveLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRemoveLine.ForeColor = Color.White;
-            btnRemoveLine.Location = new Point(1128, 4);
+            btnRemoveLine.Location = new Point(4, 4);
             btnRemoveLine.Margin = new Padding(4);
             btnRemoveLine.Name = "btnRemoveLine";
             btnRemoveLine.Size = new Size(221, 40);
@@ -968,7 +969,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnToggleGridEdit.FlatStyle = FlatStyle.Flat;
             btnToggleGridEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnToggleGridEdit.ForeColor = Color.White;
-            btnToggleGridEdit.Location = new Point(949, 4);
+            btnToggleGridEdit.Location = new Point(233, 4);
             btnToggleGridEdit.Margin = new Padding(4);
             btnToggleGridEdit.Name = "btnToggleGridEdit";
             btnToggleGridEdit.Size = new Size(171, 40);
@@ -1138,9 +1139,9 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // 
             pnlContent.BackColor = Color.FromArgb(170, 220, 170);
             pnlContent.Controls.Add(gbCart);
-            pnlContent.Controls.Add(gbCustomerPayment);
             pnlContent.Controls.Add(gbTotals);
             pnlContent.Controls.Add(gbSalesCommands);
+            pnlContent.Controls.Add(gbCustomerPayment);
             pnlContent.Controls.Add(gbToolbar);
             pnlContent.Controls.Add(pnlHeader);
             pnlContent.Dock = DockStyle.Fill;
@@ -1180,6 +1181,11 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpCategory.PerformLayout();
             gbCustomerPayment.ResumeLayout(false);
             pnlPayment.ResumeLayout(false);
+            flpPaymentRow2.ResumeLayout(false);
+            flpPaymentRow2.PerformLayout();
+            flpPaid.ResumeLayout(false);
+            flpPaid.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)numPaid).EndInit();
             flpPayment.ResumeLayout(false);
             flpPayment.PerformLayout();
             flpCustomer.ResumeLayout(false);
@@ -1188,11 +1194,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpWarehouse.PerformLayout();
             flpCashBox.ResumeLayout(false);
             flpCashBox.PerformLayout();
-            flpPaid.ResumeLayout(false);
-            flpPaid.PerformLayout();
-            flpPaymentRow2.ResumeLayout(false);
-            flpPaymentRow2.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)numPaid).EndInit();
             gbCart.ResumeLayout(false);
             pnlCart.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dgvCart).EndInit();
@@ -1200,7 +1201,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             pnlProducts.PerformLayout();
             pnlLine.ResumeLayout(false);
             flpLine.ResumeLayout(false);
-            flpLine.PerformLayout();
             gbTotals.ResumeLayout(false);
             pnlTotals.ResumeLayout(false);
             flpTotals.ResumeLayout(false);
