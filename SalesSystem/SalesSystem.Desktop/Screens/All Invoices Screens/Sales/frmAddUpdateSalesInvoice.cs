@@ -15,6 +15,7 @@ using SalesSystem.Desktop.Services;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.Messaging.Messages;
 using SalesSystem.Desktop.Products.Forms;
+using SalesSystem.Desktop.Screens.Customers.Forms;
 using SalesSystem.DTO.Responses;
 
 namespace SalesSystem.Desktop.Screens.Sales.Forms;
@@ -79,6 +80,11 @@ public partial class frmAddUpdateSalesInvoice : Form
     private int? _sourceCustomerId;
     private readonly Dictionary<Guid, (int LineId, int ProductId)> _sourceLines = new();
 
+    // ── العميل المختار (نمط «حقل قراءة + زر اختيار»): مصدر الحقيقة للحفظ والتحقق ──
+    //    يُملأ عبر _SetSelectedCustomer فقط (زر اختيار · ربط مستند · تصفير نموذج).
+    private int _selectedCustomerId;
+    private string _selectedCustomerName = string.Empty;
+
     /// <summary>وضع المستند الحالي — يقرأه المستدعي عند الحاجة (TASK-017).</summary>
     public SalesDocumentMode DocumentMode => _documentMode;
 
@@ -101,7 +107,6 @@ public partial class frmAddUpdateSalesInvoice : Form
     // ── Lazy Service Accessors ──────────────────────────────────────
     private ISalesInvoiceDesktopService _salesApi => _serviceProvider.GetRequiredService<ISalesInvoiceDesktopService>();
     private ISalesReturnDesktopService _returnApi => _serviceProvider.GetRequiredService<ISalesReturnDesktopService>();
-    private ICustomerDesktopService _customerApi => _serviceProvider.GetRequiredService<ICustomerDesktopService>();
     private IProductDesktopService _productApi => _serviceProvider.GetRequiredService<IProductDesktopService>();
     private IWarehouseDesktopService _warehouseApi => _serviceProvider.GetRequiredService<IWarehouseDesktopService>();
     private IInvoicePrinter _invoicePrinter => _serviceProvider.GetRequiredService<IInvoicePrinter>();
@@ -148,7 +153,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         // إلى لون المصمّم تلقائياً. إلزامي: **بعد** WireFocusHighlight (ترتيب Leave يحسم مَن يرسم
         // الخلفية أخيراً) و**قبل** الثيم. الشاشة تُعلن قواعدها فقط — لا أيقونة ولا لون هنا.
         RequiredFieldHelper.Attach(this, errorProvider,
-            new RequiredField(cmbCustomer, "البيع الآجل أو المختلط يتطلب اختيار عميل",
+            new RequiredField(txtSelectedCustomer, "البيع الآجل أو المختلط يتطلب اختيار عميل",
                 When: () => _documentMode == SalesDocumentMode.Sale
                     && (rbtnPaymentTypeCredit.Checked || rbtnPaymentTypeMixed.Checked)),
             new RequiredField(cmbWarehouse, "يجب اختيار المستودع"));
@@ -160,7 +165,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         KeyboardHelper.WireButtonDisabledVisual(
             btnSaveDraft, btnPost, btnCancelInvoice, btnCancelLine,
             btnAddLine, btnEditRow, btnDeleteRow, btnRefreshCatalog, btnToggleGridEdit, btnPrintA4, btnPrintReceipt,
-            btnPickInvoice);
+            btnPickInvoice, btnPickCustomer);
 
         // RULE-N47 — اختصارات الشاشة (F4 داخل حقول الأصناف يبقى «بحث عن صنف» — RULE-N42).
         KeyboardHelper.WireGlobalShortcuts(this,
@@ -226,7 +231,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         txtNotes.Enter += NumericTextBox_Enter;
         numInvoiceDiscount.Enter += NumericTextBox_Enter;
 
-        // رأس الفاتورة (cmbCustomer · cmbWarehouse · cmbCashBox · dtpDate · txtNotes) **لا** يُوصَّل هنا:
+        // رأس الفاتورة (txtSelectedCustomer/btnPickCustomer · cmbWarehouse · cmbCashBox · dtpDate · txtNotes) **لا** يُوصَّل هنا:
         // Enter فيه يملكه البيت الواحد KeyboardHelper.WireEnterAsTab(gbInvoiceInfo, …) بترتيب العرض (RULE-N191).
         // توصيله ثانياً كان يُنفِّذ التنقل مرتين (أو يمحو ترتيب العرض بـ SelectNextControl حسب TabIndex).
         // الحقول خارج نطاق الرأس (الخصم · المصاريف · المدفوع) تُبقي سلوكها الحالي حرفياً.
@@ -571,14 +576,8 @@ public partial class frmAddUpdateSalesInvoice : Form
             _isUpdating = true;
             try
             {
-                // الرأس من الفاتورة المختارة (0 = عميل نقدي ⇒ العميل النقدي الافتراضي)
-                if (cmbCustomer.Items.Count > 0)
-                {
-                    if (invoice.CustomerId > 0)
-                        cmbCustomer.SelectedValue = invoice.CustomerId;
-                    else
-                        SelectDefaultCashCustomer();
-                }
+                // الرأس من الفاتورة المختارة (0 = عميل نقدي ⇒ يُترك بلا عميل ويُسجَّل على «عميل نقدي» في الباك-إند)
+                _SetSelectedCustomer(invoice.CustomerId, invoice.CustomerName);
                 // الفاتورة المختارة تحمل مخزنها المحفوظ — يُلغى قفل «افتراضي» أولاً فلا يبقى الكومبو مقفلاً
                 // على المخزن الافتراضي بدل مخزن الفاتورة المختارة.
                 chkDefaultWarehouse.Checked = false;
@@ -587,9 +586,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
                 // ── مرجع الفاتورة الأصلية (F-10-1): معرّف الفاتورة والعميل وخريطة كل سطر لبنده الأصلي ──
                 _sourceInvoiceId = invoice.Id;
-                _sourceCustomerId = invoice.CustomerId > 0
-                    ? invoice.CustomerId
-                    : (cmbCustomer.SelectedValue is int pickedCustomerId && pickedCustomerId > 0 ? pickedCustomerId : null);
+                _sourceCustomerId = invoice.CustomerId > 0 ? invoice.CustomerId : null;
                 _sourceLines.Clear();
 
                 _lines.Clear();
@@ -716,19 +713,8 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         try
         {
-            // Customers — must be selected, no default
-            var customersRes = await _customerApi.GetAllAsync(null, includeInactive: true);
-            if (!customersRes.IsSuccess || customersRes.Value == null)
-                throw new InvalidOperationException(customersRes.Error ?? "فشل تحميل قائمة العملاء");
-            var list = customersRes.Value.ToList();
-            list.Insert(0, new CustomerDto(0, "--- اختر عميل ---", null, null, null, 0, true, 0));
-            cmbCustomer.DataSource = list;
-            cmbCustomer.DisplayMember = "Name";
-            cmbCustomer.ValueMember = "Id";
-            cmbCustomer.SelectedIndex = 0; // "--- اختر عميل ---"
-
-            // فاتورة جديدة → العميل الافتراضي "عميل نقدي" (إن وُجد)، وإلا يبقى العنصر الأول.
-            if (_invoice == null) SelectDefaultCashCustomer();
+            // Customers — لم تبقَ قائمة عملاء في الشاشة: العميل يُختار من منتقي العملاء (فريم الاختيار)
+            // عبر btnPickCustomer ويُعرض في txtSelectedCustomer (نمط «حقل قراءة + زر اختيار»).
 
             // Warehouses — العرض «الاسم (الرقم) — افتراضي» والاختيار التلقائي وقفل مربع «افتراضي»
             // عبر البيت الواحد DefaultSelectionHelper (RULE-N169…RULE-N172):
@@ -970,10 +956,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         lblMode.Text = $"فاتورة بيع - {_invoice!.InvoiceNo}";
         DocumentNumberHelper.ShowStored(txtInvoiceNo, _invoice.InvoiceNo);
         dtpDate.Value = _invoice.InvoiceDate;
-        if (_invoice.CustomerId > 0)
-            cmbCustomer.SelectedValue = _invoice.CustomerId;
-        else
-            SelectDefaultCashCustomer();   // بيع نقدي بلا عميل محدَّد ⇒ العميل النقدي الافتراضي (BLL DefaultCashCustomerId)
+        _SetSelectedCustomer(_invoice.CustomerId, _invoice.CustomerName);
         // فاتورة محفوظة: يُلغى قفل «افتراضي» أولاً فيبقى الكومبو مفعّلاً على مخزن/صندوق المستند
         chkDefaultWarehouse.Checked = false;
         cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
@@ -1056,10 +1039,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         _sourceCustomerId = _returnDoc.CustomerId > 0 ? _returnDoc.CustomerId : null;
         DocumentNumberHelper.ShowStored(txtInvoiceNo, _returnDoc.ReturnNo);
         dtpDate.Value = _returnDoc.ReturnDate;
-        if (_returnDoc.CustomerId > 0 && cmbCustomer.Items.Count > 0)
-            cmbCustomer.SelectedValue = _returnDoc.CustomerId;
-        else
-            SelectDefaultCashCustomer();
+        _SetSelectedCustomer(_returnDoc.CustomerId, _returnDoc.CustomerName);
         // مرتجع محفوظ: يُلغى قفل «افتراضي» أولاً فيبقى الكومبو مفعّلاً على مخزن المرتجع
         chkDefaultWarehouse.Checked = false;
         if (cmbWarehouse.Items.Count > 0)
@@ -1172,7 +1152,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
         }
         dtpDate.Value = DateTime.Now;
-        SelectDefaultCashCustomer(); // "عميل نقدي" إن وُجد، وإلا "--- اختر عميل ---"
+        _ClearSelectedCustomer();
 
         // المستودع: إعادة حالة «مستند جديد» من آخر ربط عبر البيت الواحد DefaultSelectionHelper
         // (المخزن الافتراضي من إعدادات النظام، أو أول مخزن نشط عند غيابه — RULE-N169…RULE-N172).
@@ -1210,24 +1190,60 @@ public partial class frmAddUpdateSalesInvoice : Form
     }
 
     /// <summary>
-    /// يختار العميل الافتراضي "عميل نقدي" في قائمة العملاء، وإن لم يوجد يُبقي العنصر الأول
-    /// ("--- اختر عميل ---"). يُستخدم عند فتح فاتورة جديدة فقط.
+    /// يضبط العميل المختار (مصدر الحقيقة الوحيد للحفظ والتحقق) ويعكس اسمه في الحقل المقروء
+    /// <see cref="txtSelectedCustomer"/> — تغيير النص يُزيل علامة «مطلوب» فوراً عبر
+    /// <see cref="RequiredFieldHelper"/> (RULE-N180…RULE-N183). المعرّف 0 أو أقل = بلا عميل.
     /// </summary>
-    private void SelectDefaultCashCustomer()
+    private void _SetSelectedCustomer(int id, string? name)
     {
-        if (cmbCustomer.Items.Count == 0) return;
+        _selectedCustomerId = id > 0 ? id : 0;
+        _selectedCustomerName = _selectedCustomerId > 0
+            ? (string.IsNullOrWhiteSpace(name) ? $"عميل #{_selectedCustomerId}" : name!)
+            : string.Empty;
+        txtSelectedCustomer.Text = _selectedCustomerName;   // TextChanged → RequiredFieldHelper live unmark
+    }
 
-        for (int i = 0; i < cmbCustomer.Items.Count; i++)
+    /// <summary>يُفرغ العميل المختار — فاتورة نقدية بلا عميل يُسجَّل حسابها «عميل نقدي» في الباك-إند.</summary>
+    private void _ClearSelectedCustomer() => _SetSelectedCustomer(0, null);
+
+    /// <summary>
+    /// «✅ اختيار عميل» — يفتح منتقي العملاء القائم <see cref="frmCustomerSelection"/> من الحاوية (DI)
+    /// مع البحث الفوري. الإلغاء يترك الاختيار الحالي كما هو. الاختيار يضبط العميل المختار فقط.
+    /// </summary>
+    private void btnPickCustomer_Click(object? sender, EventArgs e)
+    {
+        try
         {
-            if (cmbCustomer.Items[i] is CustomerDto customer
-                && PaymentEntryHelper.IsCashCustomerName(customer.Name))
-            {
-                cmbCustomer.SelectedIndex = i;
-                return;
-            }
-        }
+            Cursor = Cursors.WaitCursor;
 
-        cmbCustomer.SelectedIndex = 0;
+            using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+                return;
+
+            bool wasUpdating = _isUpdating;
+            _isUpdating = true;
+            try
+            {
+                _SetSelectedCustomer(customer.Id, customer.Name);
+            }
+            finally
+            {
+                _isUpdating = wasUpdating;
+            }
+
+            errorProvider.SetError(txtSelectedCustomer, string.Empty);
+            RequiredFieldHelper.Clear(this);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر فتح قائمة العملاء في شاشة فاتورة البيع");
+            clsDialogs.Error("تعذر فتح قائمة العملاء. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -1855,17 +1871,11 @@ public partial class frmAddUpdateSalesInvoice : Form
             await LoadLookups();                 // إعادة تحميل العملاء/المستودعات/الصناديق/الأصناف
 
             // إعادة تطبيق اختيارات الفاتورة المفتوحة بعد إعادة تحميل القوائم (مسودة قيد التعديل)
+            // (العميل المختار في _selectedCustomerId/_selectedCustomerName فلا يتأثر بإعادة تحميل القوائم)
             if (_invoice != null)
             {
                 try
                 {
-                    if (cmbCustomer.DataSource != null)
-                    {
-                        if (_invoice.CustomerId > 0)
-                            cmbCustomer.SelectedValue = _invoice.CustomerId;
-                        else
-                            SelectDefaultCashCustomer();
-                    }
                     // فاتورة محفوظة: يُلغى قفل «افتراضي» أولاً فيبقى الكومبو مفعّلاً على قيم المستند
                     chkDefaultWarehouse.Checked = false;
                     if (cmbWarehouse.DataSource != null && _invoice.WarehouseId > 0)
@@ -3354,12 +3364,13 @@ public partial class frmAddUpdateSalesInvoice : Form
         decimal totalAmount = ComputeTotalAmount();
 
         // العميل الحقيقي مطلوب فقط في الآجل/المختلط — «عميل نقدي» و«--- اختر عميل ---» مرفوضان.
-        if (PaymentEntryHelper.RequiresParty(paymentType) && !PaymentEntryHelper.HasRealCustomer(cmbCustomer))
+        if (PaymentEntryHelper.RequiresParty(paymentType)
+            && !PaymentEntryHelper.HasRealCustomer(_selectedCustomerId, _selectedCustomerName))
         {
             const string customerMessage = "البيع الآجل أو المختلط يتطلب اختيار عميل حقيقي (غير «عميل نقدي»).";
-            errorProvider.SetError(cmbCustomer, customerMessage);
-            clsInputFeedback.ShowRejectTooltip(cmbCustomer, customerMessage, tooltip);
-            cmbCustomer.Focus();
+            errorProvider.SetError(txtSelectedCustomer, customerMessage);
+            clsInputFeedback.ShowRejectTooltip(txtSelectedCustomer, customerMessage, tooltip);
+            txtSelectedCustomer.Focus();
             errors.Add(customerMessage);
         }
 
@@ -3455,7 +3466,8 @@ public partial class frmAddUpdateSalesInvoice : Form
             _lastPaymentType = SalesSystem.DTO.Enums.PaymentType.Cash;
         }
 
-        if (PaymentEntryHelper.RequiresParty(requested) && !PaymentEntryHelper.HasRealCustomer(cmbCustomer))
+        if (PaymentEntryHelper.RequiresParty(requested)
+            && !PaymentEntryHelper.HasRealCustomer(_selectedCustomerId, _selectedCustomerName))
         {
             var picked = PaymentEntryHelper.PickCustomerForDeferredSale(_serviceProvider, this);
             if (picked is null)
@@ -3468,24 +3480,24 @@ public partial class frmAddUpdateSalesInvoice : Form
                 return;
             }
 
-            errorProvider.SetError(cmbCustomer, string.Empty);
+            errorProvider.SetError(txtSelectedCustomer, string.Empty);
             RequiredFieldHelper.Clear(this);
             bool wasUpdating = _isUpdating;
             _isUpdating = true;
             try
             {
-                cmbCustomer.SelectedValue = picked.Id;
+                _SetSelectedCustomer(picked.Id, picked.Name);
             }
             finally
             {
                 _isUpdating = wasUpdating;
             }
-            errorProvider.SetError(cmbCustomer, string.Empty);
+            errorProvider.SetError(txtSelectedCustomer, string.Empty);
             _lastPaymentType = requested;
         }
         else if (PaymentEntryHelper.RequiresParty(requested))
         {
-            errorProvider.SetError(cmbCustomer, string.Empty);
+            errorProvider.SetError(txtSelectedCustomer, string.Empty);
         }
 
         if (requested == SalesSystem.DTO.Enums.PaymentType.Mixed)
@@ -3645,7 +3657,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             // ── Shared header values (used by both create & update) ──
             int warehouseId = Convert.ToInt32(cmbWarehouse.SelectedValue ?? 0);
-            int customerId = Convert.ToInt32(cmbCustomer.SelectedValue ?? 0);
+            int customerId = _selectedCustomerId;
             int? cashBoxId = cmbCashBox.SelectedIndex >= 0
                 && cmbCashBox.SelectedValue is int selectedCashBoxId
                 && selectedCashBoxId > 0
@@ -3934,7 +3946,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                     Mode: 1,
                     Notes: null)).ToList();
 
-                int customerId = Convert.ToInt32(cmbCustomer.SelectedValue ?? 0);
+                int customerId = _selectedCustomerId;
 
                 // العميل من الفاتورة المختارة (F-10-1) — وإن كان 0 (عميل نقدي) يُقرأ من الحقل المختار.
                 int? returnCustomerId = _sourceCustomerId is int sourceCustomerId && sourceCustomerId > 0

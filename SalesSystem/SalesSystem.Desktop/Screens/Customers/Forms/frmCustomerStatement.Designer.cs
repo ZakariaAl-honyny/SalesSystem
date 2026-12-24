@@ -33,7 +33,8 @@ partial class frmCustomerStatement
         pnlFilter = new Panel();
         flowFilter = new FlowLayoutPanel();
         lblCustomerCaption = new Label();
-        cmbCustomer = new ComboBox();
+        lblSelectedCustomer = new Label();
+        btnPickCustomer = new Button();
         lblCustomerInfo = new Label();
         lblFrom = new Label();
         dtpFrom = new DateTimePicker();
@@ -194,7 +195,8 @@ partial class frmCustomerStatement
         // 
         flowFilter.BackColor = Color.FromArgb(170, 220, 170);
         flowFilter.Controls.Add(lblCustomerCaption);
-        flowFilter.Controls.Add(cmbCustomer);
+        flowFilter.Controls.Add(lblSelectedCustomer);
+        flowFilter.Controls.Add(btnPickCustomer);
         flowFilter.Controls.Add(lblCustomerInfo);
         flowFilter.Controls.Add(lblFrom);
         flowFilter.Controls.Add(dtpFrom);
@@ -221,36 +223,58 @@ partial class frmCustomerStatement
         lblCustomerCaption.TabIndex = 0;
         lblCustomerCaption.Text = "العميل:";
         // 
-        // cmbCustomer
+        // lblSelectedCustomer
         // 
-        cmbCustomer.BackColor = Color.White;
-        cmbCustomer.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbCustomer.FlatStyle = FlatStyle.Flat;
-        cmbCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        cmbCustomer.Location = new Point(557, 14);
-        cmbCustomer.Margin = new Padding(2, 12, 2, 12);
-        cmbCustomer.Name = "cmbCustomer";
-        cmbCustomer.Size = new Size(220, 32);
-        cmbCustomer.TabIndex = 1;
-        cmbCustomer.SelectedIndexChanged += cmbCustomer_SelectedIndexChanged;
+        lblSelectedCustomer.AutoEllipsis = true;
+        lblSelectedCustomer.BackColor = Color.White;
+        lblSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
+        lblSelectedCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        lblSelectedCustomer.ForeColor = Color.FromArgb(33, 37, 41);
+        lblSelectedCustomer.Location = new Point(641, 14);
+        lblSelectedCustomer.Margin = new Padding(2, 12, 2, 12);
+        lblSelectedCustomer.Name = "lblSelectedCustomer";
+        lblSelectedCustomer.Size = new Size(136, 32);
+        lblSelectedCustomer.TabIndex = 1;
+        lblSelectedCustomer.Text = "— اختر عميلاً —";
+        lblSelectedCustomer.TextAlign = ContentAlignment.MiddleCenter;
+        tooltip.SetToolTip(lblSelectedCustomer, "العميل المختار لعرض كشف حسابه");
+        // 
+        // btnPickCustomer
+        // 
+        btnPickCustomer.BackColor = Color.FromArgb(23, 162, 184);
+        btnPickCustomer.Cursor = Cursors.Hand;
+        btnPickCustomer.FlatAppearance.BorderSize = 0;
+        btnPickCustomer.FlatStyle = FlatStyle.Flat;
+        btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickCustomer.ForeColor = Color.White;
+        btnPickCustomer.Location = new Point(513, 14);
+        btnPickCustomer.Margin = new Padding(2, 12, 2, 12);
+        btnPickCustomer.Name = "btnPickCustomer";
+        btnPickCustomer.Size = new Size(124, 32);
+        btnPickCustomer.TabIndex = 7;
+        btnPickCustomer.Text = "✅ اختيار عميل";
+        tooltip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث (F4)");
+        btnPickCustomer.UseVisualStyleBackColor = false;
+        btnPickCustomer.Click += btnPickCustomer_Click;
         // 
         // lblCustomerInfo
         // 
-        lblCustomerInfo.AutoSize = true;
+        lblCustomerInfo.AutoEllipsis = true;
         lblCustomerInfo.Font = new Font("Tahoma", 8.5F, FontStyle.Regular, GraphicsUnit.Point, 0);
         lblCustomerInfo.ForeColor = Color.FromArgb(108, 117, 125);
-        lblCustomerInfo.Location = new Point(553, 16);
+        lblCustomerInfo.Location = new Point(369, 16);
         lblCustomerInfo.Margin = new Padding(2, 14, 8, 14);
         lblCustomerInfo.Name = "lblCustomerInfo";
-        lblCustomerInfo.Size = new Size(0, 21);
+        lblCustomerInfo.Size = new Size(140, 24);
         lblCustomerInfo.TabIndex = 2;
+        lblCustomerInfo.TextAlign = ContentAlignment.MiddleRight;
         // 
         // lblFrom
         // 
         lblFrom.AutoSize = true;
         lblFrom.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblFrom.ForeColor = Color.FromArgb(33, 37, 41);
-        lblFrom.Location = new Point(495, 14);
+        lblFrom.Location = new Point(311, 14);
         lblFrom.Margin = new Padding(4, 12, 2, 12);
         lblFrom.Name = "lblFrom";
         lblFrom.Size = new Size(46, 24);
@@ -262,7 +286,7 @@ partial class frmCustomerStatement
         dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpFrom.Format = DateTimePickerFormat.Short;
-        dtpFrom.Location = new Point(371, 14);
+        dtpFrom.Location = new Point(187, 14);
         dtpFrom.Margin = new Padding(2, 12, 2, 12);
         dtpFrom.Name = "dtpFrom";
         dtpFrom.Size = new Size(120, 32);
@@ -274,7 +298,7 @@ partial class frmCustomerStatement
         lblTo.AutoSize = true;
         lblTo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblTo.ForeColor = Color.FromArgb(33, 37, 41);
-        lblTo.Location = new Point(313, 14);
+        lblTo.Location = new Point(129, 14);
         lblTo.Margin = new Padding(4, 12, 2, 12);
         lblTo.Name = "lblTo";
         lblTo.Size = new Size(52, 24);
@@ -286,7 +310,7 @@ partial class frmCustomerStatement
         dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpTo.Format = DateTimePickerFormat.Short;
-        dtpTo.Location = new Point(189, 14);
+        dtpTo.Location = new Point(5, 14);
         dtpTo.Margin = new Padding(2, 12, 2, 12);
         dtpTo.Name = "dtpTo";
         dtpTo.Size = new Size(120, 32);
@@ -794,7 +818,8 @@ partial class frmCustomerStatement
     private Panel pnlFilter;
     private FlowLayoutPanel flowFilter;
     private Label lblCustomerCaption;
-    private ComboBox cmbCustomer;
+    private Label lblSelectedCustomer;
+    private Button btnPickCustomer;
     private Label lblCustomerInfo;
     private Label lblFrom;
     private DateTimePicker dtpFrom;

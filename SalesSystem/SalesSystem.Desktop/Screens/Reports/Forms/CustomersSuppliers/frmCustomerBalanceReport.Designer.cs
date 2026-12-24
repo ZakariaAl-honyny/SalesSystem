@@ -42,7 +42,9 @@ partial class frmCustomerBalanceReport
     private Label lblRecordsCount;
     private Label lblSummary;
     private Label lblCustomer;
-    private ComboBox cmbCustomer;
+    private Label lblSelectedCustomer;
+    private Button btnPickCustomer;
+    private Button btnShowAllCustomers;
     private Panel loadingPanel;
     // RULE-N146 — شريط تنقل التقارير مُعلَن في المصمّم كما يظهر وقت التشغيل
     private Panel pnlReportNav;
@@ -74,7 +76,9 @@ partial class frmCustomerBalanceReport
         gbFilter = new GroupBox();
         flpFilterControls = new FlowLayoutPanel();
         lblCustomer = new Label();
-        cmbCustomer = new ComboBox();
+        lblSelectedCustomer = new Label();
+        btnPickCustomer = new Button();
+        btnShowAllCustomers = new Button();
         pnlGrid = new Panel();
         gbGrid = new GroupBox();
         dgvReport = new DataGridView();
@@ -267,7 +271,9 @@ partial class frmCustomerBalanceReport
         // 
         flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpFilterControls.Controls.Add(lblCustomer);
-        flpFilterControls.Controls.Add(cmbCustomer);
+        flpFilterControls.Controls.Add(lblSelectedCustomer);
+        flpFilterControls.Controls.Add(btnPickCustomer);
+        flpFilterControls.Controls.Add(btnShowAllCustomers);
         flpFilterControls.Dock = DockStyle.Fill;
         flpFilterControls.Location = new Point(8, 33);
         flpFilterControls.Name = "flpFilterControls";
@@ -287,16 +293,52 @@ partial class frmCustomerBalanceReport
         lblCustomer.Text = "العميل:";
         lblCustomer.TextAlign = ContentAlignment.MiddleRight;
         // 
-        // cmbCustomer
+        // lblSelectedCustomer
         // 
-        cmbCustomer.BackColor = System.Drawing.Color.White;
-        cmbCustomer.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbCustomer.FlatStyle = FlatStyle.Flat;
-        cmbCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        cmbCustomer.Location = new Point(896, 7);
-        cmbCustomer.Name = "cmbCustomer";
-        cmbCustomer.Size = new Size(200, 32);
-        cmbCustomer.TabIndex = 4;
+        lblSelectedCustomer.AutoEllipsis = true;
+        lblSelectedCustomer.BackColor = System.Drawing.Color.White;
+        lblSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
+        lblSelectedCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        lblSelectedCustomer.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblSelectedCustomer.Location = new Point(916, 2);
+        lblSelectedCustomer.Name = "lblSelectedCustomer";
+        lblSelectedCustomer.Size = new Size(180, 28);
+        lblSelectedCustomer.TabIndex = 6;
+        lblSelectedCustomer.TabStop = false;
+        lblSelectedCustomer.Text = "جميع العملاء";
+        lblSelectedCustomer.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // btnPickCustomer
+        // 
+        btnPickCustomer.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickCustomer.Cursor = Cursors.Hand;
+        btnPickCustomer.FlatAppearance.BorderSize = 0;
+        btnPickCustomer.FlatStyle = FlatStyle.Flat;
+        btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickCustomer.ForeColor = System.Drawing.Color.White;
+        btnPickCustomer.Location = new Point(786, 2);
+        btnPickCustomer.Name = "btnPickCustomer";
+        btnPickCustomer.Size = new Size(124, 28);
+        btnPickCustomer.TabIndex = 4;
+        btnPickCustomer.Text = "✅ اختيار عميل";
+        btnPickCustomer.UseVisualStyleBackColor = false;
+        btnPickCustomer.Click += btnPickCustomer_Click;
+        // 
+        // btnShowAllCustomers
+        // 
+        btnShowAllCustomers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnShowAllCustomers.Cursor = Cursors.Hand;
+        btnShowAllCustomers.FlatAppearance.BorderSize = 0;
+        btnShowAllCustomers.FlatStyle = FlatStyle.Flat;
+        btnShowAllCustomers.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnShowAllCustomers.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        btnShowAllCustomers.Location = new Point(680, 2);
+        btnShowAllCustomers.Name = "btnShowAllCustomers";
+        btnShowAllCustomers.Size = new Size(100, 28);
+        btnShowAllCustomers.TabIndex = 5;
+        btnShowAllCustomers.Text = "كل العملاء";
+        btnShowAllCustomers.UseVisualStyleBackColor = false;
+        btnShowAllCustomers.Click += btnShowAllCustomers_Click;
         // 
         // pnlGrid
         // 

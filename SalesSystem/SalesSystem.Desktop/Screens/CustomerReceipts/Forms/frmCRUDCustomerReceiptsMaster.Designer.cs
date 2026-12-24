@@ -75,7 +75,9 @@ partial class frmCRUDCustomerReceiptsMaster
         dtpDate = new DateTimePicker();
         lblCustomer = new Label();
         lblCustomerReq = new Label();
-        cmbCustomer = new ComboBox();
+        tlpCustomerPicker = new TableLayoutPanel();
+        txtSelectedCustomer = new TextBox();
+        btnPickCustomer = new Button();
         lblCashBox = new Label();
         lblCashBoxReq = new Label();
         cmbCashBox = new ComboBox();
@@ -105,6 +107,7 @@ partial class frmCRUDCustomerReceiptsMaster
         flpToolbar.SuspendLayout();
         pnlFields.SuspendLayout();
         gbDocument.SuspendLayout();
+        tlpCustomerPicker.SuspendLayout();
         gbAmount.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numAmount).BeginInit();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
@@ -739,7 +742,7 @@ partial class frmCRUDCustomerReceiptsMaster
         gbDocument.Controls.Add(dtpDate);
         gbDocument.Controls.Add(lblCustomer);
         gbDocument.Controls.Add(lblCustomerReq);
-        gbDocument.Controls.Add(cmbCustomer);
+        gbDocument.Controls.Add(tlpCustomerPicker);
         gbDocument.Controls.Add(lblCashBox);
         gbDocument.Controls.Add(lblCashBoxReq);
         gbDocument.Controls.Add(cmbCashBox);
@@ -811,15 +814,57 @@ partial class frmCRUDCustomerReceiptsMaster
         lblCustomerReq.TabIndex = 5;
         lblCustomerReq.Text = "*";
         // 
-        // cmbCustomer
+        // tlpCustomerPicker
         // 
-        cmbCustomer.BackColor = Color.White;
-        cmbCustomer.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbCustomer.FlatStyle = FlatStyle.Flat;
-        cmbCustomer.Location = new Point(370, 102);
-        cmbCustomer.Name = "cmbCustomer";
-        cmbCustomer.Size = new Size(310, 32);
-        cmbCustomer.TabIndex = 2;
+        tlpCustomerPicker.ColumnCount = 2;
+        tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125F));
+        tlpCustomerPicker.Controls.Add(txtSelectedCustomer, 0, 0);
+        tlpCustomerPicker.Controls.Add(btnPickCustomer, 1, 0);
+        tlpCustomerPicker.Location = new Point(370, 102);
+        tlpCustomerPicker.Margin = new Padding(0);
+        tlpCustomerPicker.Name = "tlpCustomerPicker";
+        tlpCustomerPicker.RightToLeft = RightToLeft.Yes;
+        tlpCustomerPicker.RowCount = 1;
+        tlpCustomerPicker.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpCustomerPicker.Size = new Size(310, 32);
+        tlpCustomerPicker.TabIndex = 2;
+        // 
+        // txtSelectedCustomer
+        // 
+        txtSelectedCustomer.BackColor = Color.White;
+        txtSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
+        txtSelectedCustomer.Dock = DockStyle.Fill;
+        txtSelectedCustomer.Font = new Font("Tahoma", 10F);
+        txtSelectedCustomer.ForeColor = Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtSelectedCustomer.Location = new Point(125, 0);
+        txtSelectedCustomer.Margin = new Padding(0);
+        txtSelectedCustomer.Name = "txtSelectedCustomer";
+        txtSelectedCustomer.PlaceholderText = "— اختر عميلاً —";
+        txtSelectedCustomer.ReadOnly = true;
+        txtSelectedCustomer.Size = new Size(185, 32);
+        txtSelectedCustomer.TabIndex = 0;
+        txtSelectedCustomer.TextAlign = HorizontalAlignment.Right;
+        toolTip.SetToolTip(txtSelectedCustomer, "العميل المختار لسند القبض");
+        // 
+        // btnPickCustomer
+        // 
+        btnPickCustomer.BackColor = Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickCustomer.Cursor = Cursors.Hand;
+        btnPickCustomer.Dock = DockStyle.Fill;
+        btnPickCustomer.FlatAppearance.BorderSize = 0;
+        btnPickCustomer.FlatStyle = FlatStyle.Flat;
+        btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickCustomer.ForeColor = Color.White;
+        btnPickCustomer.Location = new Point(0, 0);
+        btnPickCustomer.Margin = new Padding(0);
+        btnPickCustomer.Name = "btnPickCustomer";
+        btnPickCustomer.Size = new Size(125, 32);
+        btnPickCustomer.TabIndex = 1;
+        btnPickCustomer.Text = "✅ اختيار عميل";
+        toolTip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث");
+        btnPickCustomer.UseVisualStyleBackColor = false;
+        btnPickCustomer.Click += btnPickCustomer_Click;
         // 
         // lblCashBox
         // 
@@ -1019,6 +1064,8 @@ partial class frmCRUDCustomerReceiptsMaster
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
         pnlFields.ResumeLayout(false);
+        tlpCustomerPicker.ResumeLayout(false);
+        tlpCustomerPicker.PerformLayout();
         gbDocument.ResumeLayout(false);
         gbDocument.PerformLayout();
         gbAmount.ResumeLayout(false);
@@ -1036,7 +1083,9 @@ partial class frmCRUDCustomerReceiptsMaster
     private System.Windows.Forms.Label lblDate;
     private System.Windows.Forms.DateTimePicker dtpDate;
     private System.Windows.Forms.Label lblCustomer;
-    private System.Windows.Forms.ComboBox cmbCustomer;
+    private System.Windows.Forms.TableLayoutPanel tlpCustomerPicker;
+    private System.Windows.Forms.TextBox txtSelectedCustomer;
+    private System.Windows.Forms.Button btnPickCustomer;
     private System.Windows.Forms.Label lblCashBox;
     private System.Windows.Forms.ComboBox cmbCashBox;
     private System.Windows.Forms.CheckBox chkDefaultCashBox;

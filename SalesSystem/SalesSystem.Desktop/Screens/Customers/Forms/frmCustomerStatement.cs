@@ -38,7 +38,10 @@ public partial class frmCustomerStatement : Form
         public decimal Percentage { get; set; }
     }
 
-    private List<CustomerDto> _customers = new();
+    private const string NoCustomerMessage = "اختر عميلاً من زر «اختيار عميل» لعرض كشف الحساب";
+    private const string NoMovementsMessage = "لا توجد حركات في الفترة المحددة";
+
+    private CustomerDto? _selectedCustomer;
     private List<SalesInvoiceDto> _allInvoices = new();
     private List<SalesReturnDto> _allReturns = new();
     private List<CustomerReceiptDto> _allReceipts = new();
@@ -49,7 +52,7 @@ public partial class frmCustomerStatement : Form
         InitializeComponent();
 
         // RULE-N40…RULE-N46 — تنقل وتحديد وتظليل الحقل النشط (شاشة عرض/كشف: لا تُعاد بنيتها).
-        // RULE-N191/RULE-N193 — نطاق التنقل = لوحة أدوات الكشف `flowFilter` (العميل ← من ← إلى):
+        // RULE-N191/RULE-N193 — نطاق التنقل = لوحة أدوات الكشف `flowFilter` (اختيار العميل ← من ← إلى):
         // Enter يمشي عليها بترتيب العرض (يمين ← يسار في RTL) وبعد آخر حقل **يُركِّز** «تحديث» بلا تنفيذ
         // (لا كشف بـEnter وحده)، و`_PrimaryActionButton` يُقرأ عند كل ضغطة فيتبع تعطيل الزر أثناء التنفيذ.
         KeyboardHelper.WireEnterAsTab(flowFilter, _PrimaryActionButton);
@@ -58,10 +61,11 @@ public partial class frmCustomerStatement : Form
         KeyboardHelper.WireArrowNavigation(this);                                    // RULE-N45
 
         // RULE-N43: مظهر واضح للأزرار عند التعطيل (تحديث معطّل أثناء تنفيذ الكشف).
-        KeyboardHelper.WireButtonDisabledVisual(btnRefresh, btnClose);
+        KeyboardHelper.WireButtonDisabledVisual(btnRefresh, btnClose, btnPickCustomer);
 
-        // RULE-N47: F5 تحديث الكشف. Esc يُديره CancelButton (btnClose) — بلا تكرار ولا تنفيذ مزدوج.
+        // RULE-N47: F4 اختيار العميل · F5 تحديث الكشف. Esc يُديره CancelButton (btnClose) — بلا تكرار ولا تنفيذ مزدوج.
         KeyboardHelper.WireGlobalShortcuts(this,
+            (Keys.F4, () => { if (btnPickCustomer.Enabled) btnPickCustomer.PerformClick(); }),
             (Keys.F5, () => _RefreshStatement()));
     }
 
@@ -112,6 +116,8 @@ public partial class frmCustomerStatement : Form
 
         await _LoadBaseDataAsync();
 
+        _UpdateCustomerDisplay();
+        _RefreshStatement();
         ApplyGreenTheme();
     }
 
@@ -123,16 +129,6 @@ public partial class frmCustomerStatement : Form
         try
         {
             // فشل أي تحميل يُعلَن ويوقف الكشف: كشف ناقص التحميل يعرض رصيداً كاذباً بلا أي تحذير.
-
-            // تحميل العملاء
-            var customerResult = await _serviceProvider.GetRequiredService<ICustomerDesktopService>()
-                .GetAllAsync(includeInactive: false);
-            if (!customerResult.IsSuccess)
-            {
-                clsDialogs.Error(customerResult.Error ?? "تعذر تحميل قائمة العملاء.");
-                return;
-            }
-            _customers = customerResult.Value?.ToList() ?? new();
 
             // تحميل فواتير البيع
             var invoiceResult = await _serviceProvider.GetRequiredService<ISalesInvoiceDesktopService>()
@@ -163,14 +159,6 @@ public partial class frmCustomerStatement : Form
                 return;
             }
             _allReceipts = receiptResult.Value?.ToList() ?? new();
-
-            // تعبئة قائمة العملاء
-            cmbCustomer.Items.Clear();
-            foreach (var c in _customers)
-                cmbCustomer.Items.Add($"{c.Id} - {c.Name}");
-
-            if (cmbCustomer.Items.Count > 0)
-                cmbCustomer.SelectedIndex = 0;
         }
         catch (Exception ex)
         {
@@ -327,8 +315,12 @@ public partial class frmCustomerStatement : Form
 
     private void _RefreshStatement()
     {
-        // حارس مزدوج: لا عميل محدد (أو قائمة أقدم من الاختيار) · ولا إعادة دخول أثناء تنفيذ الكشف.
-        if (cmbCustomer.SelectedIndex < 0 || cmbCustomer.SelectedIndex >= _customers.Count) return;
+        // حارس مزدوج: لا عميل محدد (تظهر رسالة الاختيار) · ولا إعادة دخول أثناء تنفيذ الكشف.
+        if (_selectedCustomer is null)
+        {
+            _ShowNoCustomerState();
+            return;
+        }
         if (!btnRefresh.Enabled) return;
 
         DateTime from = dtpFrom.Value.Date;
@@ -345,7 +337,7 @@ public partial class frmCustomerStatement : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            var customer = _customers[cmbCustomer.SelectedIndex];
+            var customer = _selectedCustomer!;
 
             // ── جمع الحركات الخام ──────────────────────────────────────────────
             var rawMovements = new List<StatementMovement>();
@@ -531,7 +523,9 @@ public partial class frmCustomerStatement : Form
             lblRecordsCount.Text = clsFormat.Number(periodMovements.Count);
 
             // RULE-N22: إشعار «لا توجد بيانات» داخل الشاشة عند خلو الفترة من الحركات.
+            lblNoData.Text = NoMovementsMessage;
             lblNoData.Visible = dgvStatement.Rows.Count == 0;
+            if (lblNoData.Visible) lblNoData.BringToFront();
 
             // ── تحليل أعمار الديون ──────────────────────────────────────────────
             // العمر يُقاس إلى **نهاية الفترة** (تاريخ الكشف) لا بدايتها، وإلا صُنِّف الدَّين
@@ -548,6 +542,27 @@ public partial class frmCustomerStatement : Form
             Cursor = Cursors.Default;
             _SetBusy(false);
         }
+    }
+
+    /// <summary>
+    /// حالة «لا عميل محدد»: تفريغ الشبكتين وتصفير البطاقات وسطر إشعار يوجّه المستخدم إلى زر «اختيار عميل».
+    /// </summary>
+    private void _ShowNoCustomerState()
+    {
+        dgvStatement.Rows.Clear();
+        dgvAging.Rows.Clear();
+
+        cardOpeningValue.Text = clsFormat.Money(0m);
+        cardDebitValue.Text = clsFormat.Money(0m);
+        cardCreditValue.Text = clsFormat.Money(0m);
+        cardClosingValue.Text = clsFormat.Money(0m);
+        cardClosingValue.ForeColor = GreenThemeHelper.StatusNeutral;
+
+        lblRecordsCount.Text = clsFormat.Number(0);
+
+        lblNoData.Text = NoCustomerMessage;
+        lblNoData.Visible = true;
+        lblNoData.BringToFront();
     }
 
     // ── حساب تحليل أعمار الديون ────────────────────────────────────────────────
@@ -704,14 +719,46 @@ public partial class frmCustomerStatement : Form
 
     // ── أحداث الواجهة ─────────────────────────────────────────────────────────
 
-    private void cmbCustomer_SelectedIndexChanged(object sender, EventArgs e)
+    /// <summary>يعرض العميل المختار وملخص رصيده — أو حالة «بلا عميل» مع تلميحات توضيحية.</summary>
+    private void _UpdateCustomerDisplay()
     {
-        if (cmbCustomer.SelectedIndex >= 0 && cmbCustomer.SelectedIndex < _customers.Count)
+        if (_selectedCustomer is null)
         {
-            var customer = _customers[cmbCustomer.SelectedIndex];
-            lblCustomerInfo.Text = $"الرصيد الحالي: {clsFormat.Money(customer.CurrentBalance)} | الحد الائتماني: {clsFormat.Money(customer.CreditLimit)}";
+            lblSelectedCustomer.Text = "— اختر عميلاً —";
+            lblCustomerInfo.Text = string.Empty;
+            tooltip.SetToolTip(lblSelectedCustomer, "العميل المختار لعرض كشف حسابه");
+            tooltip.SetToolTip(lblCustomerInfo, "الرصيد الحالي والحد الائتماني للعميل المختار");
+            return;
         }
-        _RefreshStatement();
+
+        var customer = _selectedCustomer;
+        lblSelectedCustomer.Text = customer.Name ?? string.Empty;
+        lblCustomerInfo.Text = $"الرصيد الحالي: {clsFormat.Money(customer.CurrentBalance)} | الحد الائتماني: {clsFormat.Money(customer.CreditLimit)}";
+        tooltip.SetToolTip(lblSelectedCustomer, $"{customer.Id} - {customer.Name}");
+        tooltip.SetToolTip(lblCustomerInfo, lblCustomerInfo.Text);
+    }
+
+    /// <summary>
+    /// «اختيار عميل» (F4) — يفتح منتقي العملاء القائم <see cref="frmCustomerSelection"/> بالبحث.
+    /// الإلغاء يترك الاختيار السابق والكشف كما هما. الاختيار يعيد توليد كشف العميل المحدد فقط.
+    /// </summary>
+    private void btnPickCustomer_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+                return;
+
+            _selectedCustomer = customer;
+            _UpdateCustomerDisplay();
+            _RefreshStatement();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "خطأ أثناء فتح قائمة العملاء في شاشة كشف الحساب"); // RULE-N29 — التفاصيل تُسجَّل ولا تُعرض للمستخدم
+            clsDialogs.Error("تعذر فتح قائمة العملاء. يرجى إعادة المحاولة.");
+        }
     }
 
     private void dtpFrom_ValueChanged(object sender, EventArgs e)

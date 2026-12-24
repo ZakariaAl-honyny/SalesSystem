@@ -47,7 +47,8 @@ partial class frmAccountStatementReport
     private Button btnNavAllReports;
     private DateTimePicker dtpFrom;
     private DateTimePicker dtpTo;
-    private NumericUpDown nudPartyId;
+    private Label lblSelectedParty;
+    private Button btnPickParty;
     private ComboBox cmbPartyType;
     private Label label3;
     private Label label4;
@@ -80,7 +81,8 @@ partial class frmAccountStatementReport
         label5 = new Label();
         cmbPartyType = new ComboBox();
         label6 = new Label();
-        nudPartyId = new NumericUpDown();
+        lblSelectedParty = new Label();
+        btnPickParty = new Button();
         label3 = new Label();
         dtpFrom = new DateTimePicker();
         label4 = new Label();
@@ -110,7 +112,6 @@ partial class frmAccountStatementReport
         pnlFilters.SuspendLayout();
         gbFilter.SuspendLayout();
         flpFilterControls.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)nudPartyId).BeginInit();
         pnlGrid.SuspendLayout();
         gbGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvReport).BeginInit();
@@ -279,7 +280,8 @@ partial class frmAccountStatementReport
         flpFilterControls.Controls.Add(label5);
         flpFilterControls.Controls.Add(cmbPartyType);
         flpFilterControls.Controls.Add(label6);
-        flpFilterControls.Controls.Add(nudPartyId);
+        flpFilterControls.Controls.Add(lblSelectedParty);
+        flpFilterControls.Controls.Add(btnPickParty);
         flpFilterControls.Controls.Add(label3);
         flpFilterControls.Controls.Add(dtpFrom);
         flpFilterControls.Controls.Add(label4);
@@ -314,6 +316,7 @@ partial class frmAccountStatementReport
         cmbPartyType.Name = "cmbPartyType";
         cmbPartyType.Size = new Size(90, 32);
         cmbPartyType.TabIndex = 4;
+        cmbPartyType.SelectedIndexChanged += cmbPartyType_SelectedIndexChanged;
         // 
         // label6
         // 
@@ -322,22 +325,41 @@ partial class frmAccountStatementReport
         label6.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         label6.Location = new Point(898, 4);
         label6.Name = "label6";
-        label6.Size = new Size(118, 24);
+        label6.Size = new Size(55, 24);
         label6.TabIndex = 5;
-        label6.Text = "رقم الطرف:";
+        label6.Text = "الطرف:";
         label6.TextAlign = ContentAlignment.MiddleRight;
         // 
-        // nudPartyId
+        // lblSelectedParty
         // 
-        nudPartyId.BackColor = System.Drawing.Color.White;
-        nudPartyId.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        nudPartyId.Location = new Point(812, 7);
-        nudPartyId.Maximum = new decimal(new int[] { 99999, 0, 0, 0 });
-        nudPartyId.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
-        nudPartyId.Name = "nudPartyId";
-        nudPartyId.Size = new Size(80, 32);
-        nudPartyId.TabIndex = 6;
-        nudPartyId.Value = new decimal(new int[] { 1, 0, 0, 0 });
+        lblSelectedParty.AutoEllipsis = true;
+        lblSelectedParty.BackColor = System.Drawing.Color.White;
+        lblSelectedParty.BorderStyle = BorderStyle.FixedSingle;
+        lblSelectedParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        lblSelectedParty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblSelectedParty.Location = new Point(700, 5);
+        lblSelectedParty.Name = "lblSelectedParty";
+        lblSelectedParty.Size = new Size(160, 32);
+        lblSelectedParty.TabIndex = 6;
+        lblSelectedParty.TabStop = false;
+        lblSelectedParty.Text = "— اختر طرفاً —";
+        lblSelectedParty.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // btnPickParty
+        // 
+        btnPickParty.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickParty.Cursor = Cursors.Hand;
+        btnPickParty.FlatAppearance.BorderSize = 0;
+        btnPickParty.FlatStyle = FlatStyle.Flat;
+        btnPickParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickParty.ForeColor = System.Drawing.Color.White;
+        btnPickParty.Location = new Point(650, 5);
+        btnPickParty.Name = "btnPickParty";
+        btnPickParty.Size = new Size(120, 32);
+        btnPickParty.TabIndex = 11;
+        btnPickParty.Text = "✅ اختيار طرف";
+        btnPickParty.UseVisualStyleBackColor = false;
+        btnPickParty.Click += btnPickParty_Click;
         // 
         // label3
         // 
@@ -693,7 +715,6 @@ partial class frmAccountStatementReport
         gbFilter.ResumeLayout(false);
         flpFilterControls.ResumeLayout(false);
         flpFilterControls.PerformLayout();
-        ((System.ComponentModel.ISupportInitialize)nudPartyId).EndInit();
         pnlGrid.ResumeLayout(false);
         gbGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvReport).EndInit();

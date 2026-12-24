@@ -20,7 +20,9 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             txtPaymentNo = new TextBox();
             lblSupplier = new Label();
             lblSupplierReq = new Label();
-            cmbSupplier = new ComboBox();
+            tlpSupplierPicker = new TableLayoutPanel();
+            txtSelectedSupplier = new TextBox();
+            btnPickSupplier = new Button();
             lblBalance = new Label();
             lblBalanceVal = new Label();
             lblInvoice = new Label();
@@ -50,6 +52,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             errorProvider = new ErrorProvider(components);
             gbPaymentInfo.SuspendLayout();
             tlpInfo.SuspendLayout();
+            tlpSupplierPicker.SuspendLayout();
             pnlCashBoxDefault.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)numAmount).BeginInit();
             gbToolbar.SuspendLayout();
@@ -86,7 +89,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             tlpInfo.Controls.Add(txtPaymentNo, 1, 0);
             tlpInfo.Controls.Add(lblSupplierReq, 0, 1);
             tlpInfo.Controls.Add(lblSupplier, 0, 1);
-            tlpInfo.Controls.Add(cmbSupplier, 1, 1);
+            tlpInfo.Controls.Add(tlpSupplierPicker, 1, 1);
             tlpInfo.Controls.Add(lblBalance, 0, 2);
             tlpInfo.Controls.Add(lblBalanceVal, 1, 2);
             tlpInfo.Controls.Add(lblInvoice, 0, 3);
@@ -177,20 +180,57 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblSupplierReq.TabIndex = 21;
             lblSupplierReq.Text = "*";
             // 
-            // cmbSupplier
+            // tlpSupplierPicker
             // 
-            cmbSupplier.BackColor = System.Drawing.Color.White;
-            cmbSupplier.Dock = DockStyle.Fill;
-            cmbSupplier.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbSupplier.FlatStyle = FlatStyle.Flat;
-            cmbSupplier.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cmbSupplier.FormattingEnabled = true;
-            cmbSupplier.Location = new Point(174, 54);
-            cmbSupplier.Margin = new Padding(4, 8, 4, 6);
-            cmbSupplier.Name = "cmbSupplier";
-            cmbSupplier.Size = new Size(438, 32);
-            cmbSupplier.TabIndex = 3;
-            cmbSupplier.SelectedIndexChanged += cmbSupplier_SelectedIndexChanged;
+            // RTL: العمود 0 (العرض) يميناً والعمود 1 (الزر) يساراً — نفس ترتيب frmListInventoryBatches.
+            tlpSupplierPicker.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            tlpSupplierPicker.ColumnCount = 2;
+            tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125F));
+            tlpSupplierPicker.Controls.Add(txtSelectedSupplier, 0, 0);
+            tlpSupplierPicker.Controls.Add(btnPickSupplier, 1, 0);
+            tlpSupplierPicker.Dock = DockStyle.Fill;
+            tlpSupplierPicker.Location = new Point(174, 54);
+            tlpSupplierPicker.Margin = new Padding(4, 8, 4, 6);
+            tlpSupplierPicker.Name = "tlpSupplierPicker";
+            tlpSupplierPicker.RowCount = 1;
+            tlpSupplierPicker.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpSupplierPicker.Size = new Size(438, 32);
+            tlpSupplierPicker.TabIndex = 3;
+            // 
+            // txtSelectedSupplier
+            // 
+            txtSelectedSupplier.BackColor = System.Drawing.Color.White;
+            txtSelectedSupplier.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            txtSelectedSupplier.Dock = DockStyle.Fill;
+            txtSelectedSupplier.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            txtSelectedSupplier.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            txtSelectedSupplier.Location = new Point(129, 0);
+            txtSelectedSupplier.Margin = new Padding(0);
+            txtSelectedSupplier.Name = "txtSelectedSupplier";
+            txtSelectedSupplier.ReadOnly = true;
+            txtSelectedSupplier.Size = new Size(309, 32);
+            txtSelectedSupplier.TabIndex = 0;
+            txtSelectedSupplier.TabStop = false;
+            txtSelectedSupplier.TextAlign = HorizontalAlignment.Right;
+            // 
+            // btnPickSupplier
+            // 
+            btnPickSupplier.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnPickSupplier.Cursor = Cursors.Hand;
+            btnPickSupplier.Dock = DockStyle.Fill;
+            btnPickSupplier.FlatAppearance.BorderSize = 0;
+            btnPickSupplier.FlatStyle = FlatStyle.Flat;
+            btnPickSupplier.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnPickSupplier.ForeColor = System.Drawing.Color.White;
+            btnPickSupplier.Location = new Point(0, 0);
+            btnPickSupplier.Margin = new Padding(4, 0, 0, 0);
+            btnPickSupplier.Name = "btnPickSupplier";
+            btnPickSupplier.Size = new Size(121, 32);
+            btnPickSupplier.TabIndex = 1;
+            btnPickSupplier.Text = "✅ اختيار مورد";
+            btnPickSupplier.UseVisualStyleBackColor = false;
+            btnPickSupplier.Click += btnPickSupplier_Click;
             // 
             // lblBalance
             // 
@@ -571,6 +611,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             gbPaymentInfo.ResumeLayout(false);
             tlpInfo.ResumeLayout(false);
             tlpInfo.PerformLayout();
+            tlpSupplierPicker.ResumeLayout(false);
+            tlpSupplierPicker.PerformLayout();
             pnlCashBoxDefault.ResumeLayout(false);
             pnlCashBoxDefault.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)numAmount).EndInit();
@@ -588,7 +630,10 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
         private System.Windows.Forms.TableLayoutPanel tlpInfo;
         private System.Windows.Forms.Label lblPaymentNo, lblSupplier, lblBalance, lblBalanceVal, lblInvoice, lblAmount, lblCashBox, lblDate, lblNotes;
         private System.Windows.Forms.TextBox txtPaymentNo, txtNotes;
-        private System.Windows.Forms.ComboBox cmbSupplier, cmbInvoice, cmbCashBox;
+        private System.Windows.Forms.TableLayoutPanel tlpSupplierPicker;
+        private System.Windows.Forms.TextBox txtSelectedSupplier;
+        private System.Windows.Forms.Button btnPickSupplier;
+        private System.Windows.Forms.ComboBox cmbInvoice, cmbCashBox;
         private System.Windows.Forms.Panel pnlCashBoxDefault;
         private System.Windows.Forms.CheckBox chkDefaultCashBox;
         private System.Windows.Forms.NumericUpDown numAmount;

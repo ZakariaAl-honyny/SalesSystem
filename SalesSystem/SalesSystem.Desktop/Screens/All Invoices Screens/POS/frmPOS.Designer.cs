@@ -43,7 +43,8 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpCustomer = new FlowLayoutPanel();
             lblCustomerCaption = new Label();
             lblCustomerCaptionReq = new Label();
-            cbCustomer = new ComboBox();
+            txtSelectedCustomer = new TextBox();
+            btnPickCustomer = new Button();
             flpWarehouse = new FlowLayoutPanel();
             lblWarehouseCaption = new Label();
             lblWarehouseCaptionReq = new Label();
@@ -432,11 +433,12 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpCustomer.BackColor = Color.FromArgb(170, 220, 170);
             flpCustomer.Controls.Add(lblCustomerCaption);
             flpCustomer.Controls.Add(lblCustomerCaptionReq);
-            flpCustomer.Controls.Add(cbCustomer);
+            flpCustomer.Controls.Add(txtSelectedCustomer);
+            flpCustomer.Controls.Add(btnPickCustomer);
             flpCustomer.Location = new Point(1090, 4);
             flpCustomer.Margin = new Padding(4);
             flpCustomer.Name = "flpCustomer";
-            flpCustomer.Size = new Size(263, 38);
+            flpCustomer.Size = new Size(265, 38);
             flpCustomer.TabIndex = 0;
             flpCustomer.WrapContents = false;
             // 
@@ -465,19 +467,40 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblCustomerCaptionReq.TabIndex = 20;
             lblCustomerCaptionReq.Text = "*";
             // 
-            // cbCustomer
+            // txtSelectedCustomer
             // 
-            cbCustomer.BackColor = Color.White;
-            cbCustomer.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbCustomer.FlatStyle = FlatStyle.Flat;
-            cbCustomer.Font = new Font("Tahoma", 10F);
-            cbCustomer.ForeColor = Color.FromArgb(33, 37, 41);
-            cbCustomer.FormattingEnabled = true;
-            cbCustomer.Location = new Point(4, 3);
-            cbCustomer.Margin = new Padding(4, 3, 4, 3);
-            cbCustomer.Name = "cbCustomer";
-            cbCustomer.Size = new Size(180, 32);
-            cbCustomer.TabIndex = 1;
+            txtSelectedCustomer.BackColor = Color.White;
+            txtSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
+            txtSelectedCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            txtSelectedCustomer.ForeColor = Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            txtSelectedCustomer.Location = new Point(106, 6);
+            txtSelectedCustomer.Margin = new Padding(0, 3, 0, 3);
+            txtSelectedCustomer.Name = "txtSelectedCustomer";
+            txtSelectedCustomer.PlaceholderText = "— اختر عميلاً —";
+            txtSelectedCustomer.ReadOnly = true;
+            txtSelectedCustomer.Size = new Size(86, 27);
+            txtSelectedCustomer.TabIndex = 1;
+            txtSelectedCustomer.TabStop = true;
+            txtSelectedCustomer.TextAlign = HorizontalAlignment.Right;
+            toolTip.SetToolTip(txtSelectedCustomer, "العميل المختار — البيع النقدي بلا اختيار يُسجَّل على «عميل نقدي» تلقائياً");
+            // 
+            // btnPickCustomer
+            // 
+            btnPickCustomer.BackColor = Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnPickCustomer.Cursor = Cursors.Hand;
+            btnPickCustomer.FlatAppearance.BorderSize = 0;
+            btnPickCustomer.FlatStyle = FlatStyle.Flat;
+            btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPickCustomer.ForeColor = Color.White;
+            btnPickCustomer.Location = new Point(4, 4);
+            btnPickCustomer.Margin = new Padding(2, 3, 2, 3);
+            btnPickCustomer.Name = "btnPickCustomer";
+            btnPickCustomer.Size = new Size(100, 32);
+            btnPickCustomer.TabIndex = 2;
+            btnPickCustomer.Text = "✅ اختيار عميل";
+            toolTip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث");
+            btnPickCustomer.UseVisualStyleBackColor = false;
+            btnPickCustomer.Click += btnPickCustomer_Click;
             // 
             // flpWarehouse
             // 
@@ -1379,7 +1402,8 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
         private System.Windows.Forms.FlowLayoutPanel flpCustomer;
         private System.Windows.Forms.Label lblCustomerCaption;
         private System.Windows.Forms.Label lblCustomerCaptionReq;
-        private System.Windows.Forms.ComboBox cbCustomer;
+        private System.Windows.Forms.TextBox txtSelectedCustomer;
+        private System.Windows.Forms.Button btnPickCustomer;
         private System.Windows.Forms.FlowLayoutPanel flpWarehouse;
         private System.Windows.Forms.Label lblWarehouseCaption;
         private System.Windows.Forms.Label lblWarehouseCaptionReq;

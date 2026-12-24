@@ -15,6 +15,7 @@ using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Screens.Purchases;
 using SalesSystem.Desktop.Products.Forms;
+using SalesSystem.Desktop.Suppliers.Forms;
 using PaymentType = SalesSystem.DTO.Enums.PaymentType;
 
 namespace SalesSystem.Desktop.Screens.Purchases.Forms;
@@ -27,7 +28,6 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private readonly IServiceProvider _serviceProvider;
     private IPurchaseInvoiceDesktopService _purchaseApi => _serviceProvider.GetRequiredService<IPurchaseInvoiceDesktopService>();
     private IPurchaseReturnDesktopService _returnApi => _serviceProvider.GetRequiredService<IPurchaseReturnDesktopService>();
-    private ISupplierDesktopService _supplierApi => _serviceProvider.GetRequiredService<ISupplierDesktopService>();
     private IProductDesktopService _productApi => _serviceProvider.GetRequiredService<IProductDesktopService>();
     private IWarehouseDesktopService _warehouseApi => _serviceProvider.GetRequiredService<IWarehouseDesktopService>();
     // RULE-N169: بيت الرسائل الواحد هو clsDialogs — لا خدمة إشعارات ثانية داخل الشاشة.
@@ -42,8 +42,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         ? DocumentSequenceKeys.PurchaseReturn
         : DocumentSequenceKeys.PurchaseInvoice;
 
-    /// <summary>معرّف المورد المحدد (0 إذا لم يُحدَّد) — <c>SupplierDto.Id</c> من نوع <c>int</c>.</summary>
-    private int _SelectedSupplierId => cmbSupplier.SelectedValue is int supplierId ? supplierId : 0;
+    /// <summary>معرّف المورد المختار (0 إذا لم يُحدَّد) — <c>SupplierDto.Id</c> من نوع <c>int</c>.</summary>
+    private int _selectedSupplierId;
+
+    /// <summary>اسم المورد المعروض في الحقل المقروء — يُملأ من المنتقي أو المستند المحفوظ.</summary>
+    private string _selectedSupplierName = string.Empty;
+
+    private int _SelectedSupplierId => _selectedSupplierId;
 
     /// <summary>
     /// معرّف المستودع المحدد (0 إذا لم يُحدَّد).
@@ -166,13 +171,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // و**قبل** ApplyUiTheme وما فيه من WireDisabledVisuals. الشاشة تُعلن قواعدها فقط — لا أيقونة
         // ولا لون ولا استعادة خلفية هنا (RULE-N169…RULE-N172).
         RequiredFieldHelper.Attach(this, errorProvider,
-            new RequiredField(cmbSupplier, "يرجى اختيار المورد"),
+            new RequiredField(txtSelectedSupplier, "يرجى اختيار المورد"),
             new RequiredField(cmbWarehouse, "يرجى اختيار المستودع"));
 
         // RULE-N43 — مظهر واضح للأزرار المعطّلة.
         KeyboardHelper.WireButtonDisabledVisual(
             btnAddLine, btnEditRow, btnDeleteRow, btnCancelLine,
-            btnSaveDraft, btnPost, btnCancelInvoice, btnPrintA4, btnClose, btnPickInvoice, btnNew);
+            btnSaveDraft, btnPost, btnCancelInvoice, btnPrintA4, btnClose, btnPickInvoice, btnPickSupplier, btnNew);
 
         // RULE-N47 — الاختصارات الموحّدة على الأزرار الموجودة فعلاً في الشاشة.
         // F2 = «🆕 جديد» (مستند جديد فارغ) — مثل شاشة المبيعات.
@@ -412,14 +417,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             Cursor = Cursors.WaitCursor;
 
             // نحفظ الاختيارات قبل إعادة الربط حتى لا تتغير بيانات الفاتورة الحالية.
-            int supplierId = _SelectedSupplierId;
+            // (المورد اختياره محفوظ في _selectedSupplierId وعرضه في txtSelectedSupplier — لا يُعاد ضبطه هنا.)
             int warehouseId = _SelectedWarehouseId;
             // TASK-075 — هل كان «افتراضي» مقفولاً قبل التحديث؟ (مستند جديد: القفل يبقى كما هو بعد التحديث).
             bool wasDefaultLocked = chkDefaultWarehouse.Checked;
 
             await LoadLookups();
-
-            if (supplierId > 0) cmbSupplier.SelectedValue = supplierId;
 
             if (_invoice != null || _returnDoc != null)
             {
@@ -612,19 +615,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         try
         {
-            var supplierRes = await _supplierApi.GetAllAsync();
-            if (supplierRes.IsSuccess && supplierRes.Value is not null)
-            {
-                cmbSupplier.DataSource = supplierRes.Value;
-                cmbSupplier.DisplayMember = "Name";
-                cmbSupplier.ValueMember = "Id";
-            }
-            else
-            {
-                // نتيجة فاشلة لا تُهمَل: قائمة فارغة بلا سبب تُظهر للمستخدم «يرجى اختيار المورد» بلا تفسير.
-                clsDialogs.Error(supplierRes.Error ?? "تعذر تحميل قائمة الموردين.");
-            }
-
+            // المورد لا يُحمَّل كقائمة منسدلة: اختياره من منتقي الموردين القائم (زر «اختيار مورد»).
             var warehouseRes = await _warehouseApi.GetAllAsync();
             if (warehouseRes.IsSuccess && warehouseRes.Value is not null)
             {
@@ -678,7 +669,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             this.Text = $"فاتورة مشتريات - {_invoice!.InvoiceNo}";
             DocumentNumberHelper.ShowStored(txtInvoiceNo, _invoice.InvoiceNo);
             dtpDate.Value = _invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue);
-            cmbSupplier.SelectedValue = _invoice.SupplierId;
+            _SetSelectedSupplier(_invoice.SupplierId, _invoice.SupplierName);
             // TASK-075 — فاتورة محفوظة: إلغاء قفل «افتراضي» أولاً حتى لا تُستعاد قيمة المستند على قائمة مقفلة.
             chkDefaultWarehouse.Checked = false;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع المحفوظ.
@@ -760,7 +751,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             _sourcePurchaseInvoiceId = _returnDoc.PurchaseInvoiceId;
             DocumentNumberHelper.ShowStored(txtInvoiceNo, _returnDoc.ReturnNo);
             dtpDate.Value = _returnDoc.ReturnDate.ToDateTime(TimeOnly.MinValue);
-            cmbSupplier.SelectedValue = _returnDoc.SupplierId;
+            _SetSelectedSupplier(_returnDoc.SupplierId, _returnDoc.SupplierName);
             // TASK-075 — مرتجع محفوظ: إلغاء قفل «افتراضي» أولاً حتى لا تُستعاد قيمة المستند على قائمة مقفلة.
             chkDefaultWarehouse.Checked = false;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع المحفوظ.
@@ -2787,7 +2778,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedInvoice is not { } invoice) return;
 
             // (1) الرأس: المورد والمستودع من الفاتورة (التاريخ والملاحظات كما هي).
-            if (invoice.SupplierId > 0) cmbSupplier.SelectedValue = invoice.SupplierId;
+            _SetSelectedSupplier(invoice.SupplierId, invoice.SupplierName);
             // TASK-075 — تعبئة المرتجع من فاتورة: إلغاء قفل «افتراضي» أولاً حتى يُعرض مخزن الفاتورة المختارة.
             chkDefaultWarehouse.Checked = false;
             // WarehouseDto.Id من نوع short — الإسناد بقيمة int لا يطابق أي عنصر فيُفرغ المستودع.
@@ -2839,6 +2830,54 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         {
             if (!IsDisposed) Cursor = Cursors.Default;
         }
+    }
+
+    // ═════════════════════════════════════════════════════════════════
+    //  اختيار المورد — حقل عرض مقروء + زر يفتح منتقي الموردين القائم
+    //  (نفس نمط lblSelectedProduct / btnPickProduct في frmListInventoryBatches)
+    // ═════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// «اختيار مورد» — يفتح منتقي الموردين القائم <see cref="frmSupplierSelection"/> بالبحث.
+    /// الإلغاء يترك الاختيار الحالي كما هو؛ والاختيار يعرض المورد في الحقل المقروء ويمسح علامة «مطلوب».
+    /// </summary>
+    private void btnPickSupplier_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            Cursor = Cursors.WaitCursor;
+
+            using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+                return;
+
+            _SetSelectedSupplier(supplier.Id, supplier.Name);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر فتح قائمة الموردين في شاشة فاتورة المشتريات");
+            clsDialogs.Error("تعذر فتح قائمة الموردين. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed) Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>يعرض المورد المختار في الحقل المقروء — ويفرغه عند عدم الاختيار.</summary>
+    private void _UpdateSupplierDisplay() => txtSelectedSupplier.Text = _selectedSupplierName;
+
+    /// <summary>
+    /// يضبط المورد المختار من مكان واحد (المنتقي · فاتورة محفوظة · مرتجع محفوظ · «اختيار فاتورة»).
+    /// <c>TextChanged</c> على الحقل يُشعر <see cref="RequiredFieldHelper"/> بالقيمة الصحيحة فيزيل العلامة حيّاً.
+    /// </summary>
+    private void _SetSelectedSupplier(int id, string? name)
+    {
+        _selectedSupplierId = id > 0 ? id : 0;
+        _selectedSupplierName = _selectedSupplierId > 0
+            ? (string.IsNullOrWhiteSpace(name) ? $"مورد #{id}" : name!)
+            : string.Empty;
+        _UpdateSupplierDisplay();
     }
 
     private void lblModeDoc_Click(object sender, EventArgs e)

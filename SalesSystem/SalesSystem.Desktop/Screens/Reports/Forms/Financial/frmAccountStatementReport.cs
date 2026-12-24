@@ -5,6 +5,8 @@ using SalesSystem.Common;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Screens.Reports;
+using SalesSystem.Desktop.Screens.Customers.Forms;
+using SalesSystem.Desktop.Suppliers.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,6 +23,9 @@ public partial class frmAccountStatementReport : Form, IExportableReport
     private readonly ToolTip _buttonTip = new() { InitialDelay = 300, AutoPopDelay = 8000 };
     private readonly ErrorProvider _errorProvider = new() { BlinkStyle = ErrorBlinkStyle.NeverBlink, RightToLeft = true };
 
+    private int _selectedPartyId;
+    private string _selectedPartyName = string.Empty;
+
     public frmAccountStatementReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -36,12 +41,10 @@ public partial class frmAccountStatementReport : Form, IExportableReport
         dgvReport.DataSource = _bindingSource;
         _errorProvider.ContainerControl = this;
         cmbPartyType.SelectedIndex = 0;
-        nudPartyId.Minimum = 0;
-        nudPartyId.Value = 0;
         _buttonTip.SetToolTip(btnRefresh, "تحديث (F5)");
         _buttonTip.SetToolTip(btnExport, "تصدير إلى Excel (Ctrl+E)");
         _buttonTip.SetToolTip(btnClose, "إغلاق (Esc)");
-        this.Load += async (s, e) => await LoadReportAsync();
+        _UpdatePartyDisplay();
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -60,6 +63,80 @@ public partial class frmAccountStatementReport : Form, IExportableReport
         _ = ExportToExcelAsync();
     }
 
+    /// <summary>
+    /// «اختيار طرف» — يفتح منتقي العميل <see cref="frmCustomerSelection"/> أو منتقي المورد
+    /// <see cref="frmSupplierSelection"/> حسب نوع الطرف المحدد. الإلغاء يترك الاختيار السابق كما هو،
+    /// والاختيار يعيد تحميل كشف الحساب للطرف المختار.
+    /// </summary>
+    private void btnPickParty_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            Cursor = Cursors.WaitCursor;
+
+            if (cmbPartyType.SelectedIndex == 0)
+            {
+                using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
+                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+                    return;
+
+                _selectedPartyId = customer.Id;
+                _selectedPartyName = customer.Name ?? string.Empty;
+            }
+            else
+            {
+                using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
+                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+                    return;
+
+                _selectedPartyId = supplier.Id;
+                _selectedPartyName = supplier.Name ?? string.Empty;
+            }
+
+            _UpdatePartyDisplay();
+            _errorProvider.SetError(btnPickParty, string.Empty);
+            _ = LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "فشل فتح قائمة اختيار الطرف في كشف حساب الطرف");
+            clsDialogs.Error("تعذر فتح قائمة الطرف. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>يعرض الطرف المختار في التسمية المقروءة — «— اختر طرفاً —» عند عدم الاختيار.</summary>
+    private void _UpdatePartyDisplay()
+    {
+        bool hasParty = _selectedPartyId > 0;
+
+        lblSelectedParty.Text = hasParty
+            ? (string.IsNullOrWhiteSpace(_selectedPartyName) ? $"طرف #{_selectedPartyId}" : _selectedPartyName)
+            : "— اختر طرفاً —";
+
+        _buttonTip.SetToolTip(btnPickParty, "اختيار الطرف (عميل أو مورد) من قائمة البحث");
+        _buttonTip.SetToolTip(lblSelectedParty, hasParty ? lblSelectedParty.Text : "الطرف المختار لكشف الحساب — لم يُختر طرف بعد");
+    }
+
+    /// <summary>
+    /// تغيير نوع الطرف يُبطل الاختيار السابق (عميل ≠ مورد) فيُصفَّر الاختيار وتُفرَّغ الشبكة
+    /// بلا تحميل تلقائي — فلا تبقى حركات طرف آخر معروضة تحت النوع الجديد.
+    /// </summary>
+    private void cmbPartyType_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        _selectedPartyId = 0;
+        _selectedPartyName = string.Empty;
+        _UpdatePartyDisplay();
+        _errorProvider.SetError(btnPickParty, string.Empty);
+        _bindingSource.DataSource = null;
+        lblSummary.Text = "اختر الطرف ثم اضغط تحديث";
+        lblRecordsCount.Text = "عدد الحركات: 0";
+    }
+
     private async Task LoadReportAsync()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
@@ -72,17 +149,12 @@ public partial class frmAccountStatementReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            if (cmbPartyType.SelectedIndex < 0)
-            {
-                clsDialogs.Warning("اختر نوع الطرف (عميل أو مورد) أولاً.");
-                return;
-            }
-            var partyId = (int)nudPartyId.Value;
+            var partyId = _selectedPartyId;
             if (partyId <= 0)
             {
-                _errorProvider.SetError(nudPartyId, "أدخل رقم الطرف أولاً");
-                lblSummary.Text = "أدخل رقم الطرف أولاً";
-                clsDialogs.Warning("أدخل رقم الطرف أولاً.");
+                _errorProvider.SetError(btnPickParty, "يرجى اختيار الطرف أولاً");
+                lblSummary.Text = "يرجى اختيار الطرف أولاً";
+                clsDialogs.Warning("يرجى اختيار الطرف أولاً.");
                 return;
             }
             IReadOnlyList<AccountStatementDto>? list = null;
@@ -105,7 +177,7 @@ public partial class frmAccountStatementReport : Form, IExportableReport
                 _bindingSource.DataSource = list.ToList();
                 UpdateSummary(list.ToList());
                 FormatGrid();
-                _errorProvider.SetError(nudPartyId, string.Empty);
+                _errorProvider.SetError(btnPickParty, string.Empty);
             }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل كشف حساب الطرف"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }

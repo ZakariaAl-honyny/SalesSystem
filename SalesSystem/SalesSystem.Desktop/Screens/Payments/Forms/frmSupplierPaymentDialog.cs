@@ -5,6 +5,7 @@ using Serilog;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Messaging.Messages;
 using SalesSystem.Desktop.Services.Interfaces;
+using SalesSystem.Desktop.Suppliers.Forms;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
@@ -20,14 +21,14 @@ public partial class frmSupplierPaymentDialog : Form
     private readonly IServiceProvider _serviceProvider;
 
     private ISupplierPaymentDesktopService PaymentApi => _serviceProvider.GetRequiredService<ISupplierPaymentDesktopService>();
-    private ISupplierDesktopService SupplierApi => _serviceProvider.GetRequiredService<ISupplierDesktopService>();
     private IPurchaseInvoiceDesktopService PurchaseApi => _serviceProvider.GetRequiredService<IPurchaseInvoiceDesktopService>();
     private ICashBoxDesktopService CashBoxApi => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
     private IDocumentSequenceDesktopService DocumentSequenceApi => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
     // RULE-N169: بيت الرسائل الواحد هو clsDialogs — لا خدمة إشعارات ثانية داخل الشاشة.
     private IEventBus EventBus => _serviceProvider.GetRequiredService<IEventBus>();
 
-    private List<SupplierDto> _suppliers = new();
+    /// <summary>المورد المختار من قائمة الموردين (<see cref="frmSupplierSelection"/>) — مصدر الاسم والرصيد والرقم.</summary>
+    private SupplierDto? _selectedSupplier;
     private decimal _currentBalance = 0;
 
     /// <summary>وضع العرض: النافذة تفتح بلا سند مفتوح — لا يُحمَّل الرقم ولا تُفتح الحقول إلا بزر «🆕 جديد» (أو F2).</summary>
@@ -105,7 +106,8 @@ public partial class frmSupplierPaymentDialog : Form
         toolTip1.SetToolTip(btnNew, "سند صرف جديد (F2)");
         toolTip1.SetToolTip(btnCancel, "إلغاء وإغلاق السند (Esc)");
         toolTip1.SetToolTip(txtPaymentNo, "رقم سند الصرف — يُحمَّل عند الضغط على «🆕 جديد» (F2) ويبقى قابلاً للتعديل (إلزامي)");
-        toolTip1.SetToolTip(cmbSupplier, "المورد الذي يُسدد له (إلزامي)");
+        toolTip1.SetToolTip(txtSelectedSupplier, "المورد الذي يُسدد له (إلزامي)");
+        toolTip1.SetToolTip(btnPickSupplier, "المورد الذي يُسدد له (إلزامي) — اختيار من قائمة الموردين بالبحث");
         toolTip1.SetToolTip(cmbInvoice, "ربط السداد بفاتورة شراء غير مسددة (اختياري)");
         toolTip1.SetToolTip(numAmount, "المبلغ المدفوع — يظهر تفقيطه بالحروف تلقائياً (إلزامي)");
         toolTip1.SetToolTip(cmbCashBox, "الصندوق الذي يُخصم منه المبلغ (إلزامي)");
@@ -120,7 +122,6 @@ public partial class frmSupplierPaymentDialog : Form
         try
         {
             ApplyUiTheme();   // RULE-N50 — الأخير في مسار التحميل
-            await _LoadSuppliersAsync();
             await _LoadCashBoxesAsync();
 
             // وضع العرض (RULE-N149): النافذة تفتح بلا سند — لا يُحمَّل رقم السند هنا،
@@ -135,37 +136,6 @@ public partial class frmSupplierPaymentDialog : Form
             // RULE-N25/N29 — لا يهرب استثناء من async void، والتفاصيل للتسجيل فقط.
             Log.Error(ex, "تعذر تهيئة حوار سند الصرف");
             clsDialogs.Error("تعذر تهيئة شاشة سند الصرف. يرجى إعادة المحاولة.");
-        }
-    }
-
-    private async Task _LoadSuppliersAsync()
-    {
-        Cursor = Cursors.WaitCursor;
-        try
-        {
-            var res = await SupplierApi.GetAllAsync();
-            if (res.IsSuccess)
-            {
-                _suppliers = res.Value?.ToList() ?? new List<SupplierDto>();
-
-                cmbSupplier.DataSource = _suppliers;
-                cmbSupplier.DisplayMember = "Name";
-                cmbSupplier.ValueMember = "Id";
-                cmbSupplier.SelectedIndex = -1;
-            }
-            else
-            {
-                clsDialogs.Error(res.Error ?? "تعذر تحميل قائمة الموردين.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "حدث خطأ في تحميل قائمة الموردين في سند صرف");
-            clsDialogs.Error("حدث خطأ في تحميل البيانات.");
-        }
-        finally
-        {
-            if (!IsDisposed) Cursor = Cursors.Default;
         }
     }
 
@@ -201,11 +171,10 @@ public partial class frmSupplierPaymentDialog : Form
         }
     }
 
-    /// <summary>F5 — تحديث قائمة الموردين والصناديق.</summary>
+    /// <summary>F5 — تحديث قائمة الصناديق.</summary>
     private async Task _RefreshAsync()
     {
         if (IsDisposed) return;
-        await _LoadSuppliersAsync();
         await _LoadCashBoxesAsync();
         _ApplyStartedState();   // إعادة تطبيق حالة وضع العرض/الإدخال بعد الربط (Bind يضبط combo.Enabled)
     }
@@ -216,7 +185,8 @@ public partial class frmSupplierPaymentDialog : Form
         _currentBalance = 0m;
 
         txtPaymentNo.Clear();
-        cmbSupplier.SelectedIndex = -1;
+        _selectedSupplier = null;
+        _UpdateSupplierDisplay();
         cmbInvoice.DataSource = null;
         numAmount.Value = 0m;
         // RULE-N169: سند جديد ⇒ الصندوق الافتراضي مقفول إن وُجد (وإلا أول نشط بلا قفل) — من البيت الواحد.
@@ -241,7 +211,7 @@ public partial class frmSupplierPaymentDialog : Form
         _ApplyStartedState();
 
         _ = DocumentNumberHelper.LoadNextAsync(txtPaymentNo, DocumentSequenceApi, DocumentSequenceKeys.SupplierPayment);
-        cmbSupplier.Focus();
+        btnPickSupplier.Focus();
     }
 
     private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
@@ -254,7 +224,8 @@ public partial class frmSupplierPaymentDialog : Form
     {
         bool fieldsEnabled = _documentStarted && !_isSaving;
 
-        cmbSupplier.Enabled = fieldsEnabled;
+        txtSelectedSupplier.Enabled = fieldsEnabled;
+        btnPickSupplier.Enabled = fieldsEnabled;
         cmbInvoice.Enabled = fieldsEnabled;
         numAmount.Enabled = fieldsEnabled;
         // RULE-N169: الحكم الواحد لتفعيل مربع «افتراضي» وقائمة الصندوق (القائمة معطّلة متى كان المربع محدداً).
@@ -275,26 +246,52 @@ public partial class frmSupplierPaymentDialog : Form
 
     // ── التغيير والتحقق ────────────────────────────────────────────────────────
 
-    private async void cmbSupplier_SelectedIndexChanged(object? sender, EventArgs e)
+    /// <summary>
+    /// «اختيار مورد» — يفتح منتقي الموردين القائم <see cref="frmSupplierSelection"/> بالبحث.
+    /// الإلغاء يترك الاختيار الحالي كما هو. الاختيار يحدّث الاسم والرصيد وفواتير المورد.
+    /// </summary>
+    private async void btnPickSupplier_Click(object? sender, EventArgs e)
     {
         try
         {
+            Cursor = Cursors.WaitCursor;
+
+            using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+                return;
+
+            _selectedSupplier = supplier;
+            _UpdateSupplierDisplay();
+            errorProvider.SetError(txtSelectedSupplier, string.Empty);
+
             await OnSupplierChanged();
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "حدث خطأ في تغيير المورد في سند صرف");
+            Log.Error(ex, "فشل فتح قائمة الموردين في حوار سند الصرف");
+            clsDialogs.Error("تعذر فتح قائمة الموردين. يرجى إعادة المحاولة.");
         }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>يعرض اسم المورد المختار في الحقل المقروء فقط.</summary>
+    private void _UpdateSupplierDisplay()
+    {
+        txtSelectedSupplier.Text = _selectedSupplier?.Name?.Trim() ?? string.Empty;
     }
 
     private async Task OnSupplierChanged()
     {
-        // لا يعمل حدث تغيير المورد قبل بدء السند (ربط DataSource في وضع العرض لا يجلب فواتير).
+        // لا يعمل حدث تغيير المورد قبل بدء السند.
         if (!_documentStarted) return;
 
-        // لا مورد محدد (أو أُلغي الاختيار): تُفرَّغ الفواتير والرصيد — كان يبقى ربط فواتير المورد
+        // لا مورد محدد: تُفرَّغ الفواتير والرصيد — كان يبقى ربط فواتير المورد
         // السابق فيُحفظ السند على فاتورة مورد آخر (خطأ مالي).
-        if (cmbSupplier.SelectedValue is not int supplierId)
+        if (_selectedSupplier is null)
         {
             _currentBalance = 0m;
             lblBalanceVal.Text = BalanceUnavailable;
@@ -303,20 +300,18 @@ public partial class frmSupplierPaymentDialog : Form
             return;
         }
 
-        var supplier = _suppliers.FirstOrDefault(s => s.Id == supplierId);
-        if (supplier != null)
-        {
-            // Minor #8: SupplierDto.CurrentBalance ثابت 0 في العقد ⇒ يُعرض «—» بدل رصيد وهمي.
-            _currentBalance = supplier.CurrentBalance;
-            lblBalanceVal.Text = _currentBalance > 0m ? clsFormat.Money(_currentBalance) : BalanceUnavailable;
-            lblBalanceVal.ForeColor = _currentBalance > 0 ? GreenThemeHelper.StatusDanger : GreenThemeHelper.StatusInfo;   // RULE-N54
-        }
+        int supplierId = _selectedSupplier.Id;
+
+        // Minor #8: SupplierDto.CurrentBalance ثابت 0 في العقد ⇒ يُعرض «—» بدل رصيد وهمي.
+        _currentBalance = _selectedSupplier.CurrentBalance;
+        lblBalanceVal.Text = _currentBalance > 0m ? clsFormat.Money(_currentBalance) : BalanceUnavailable;
+        lblBalanceVal.ForeColor = _currentBalance > 0 ? GreenThemeHelper.StatusDanger : GreenThemeHelper.StatusInfo;   // RULE-N54
 
         // تحميل فواتير الشراء غير المسددة للمورد (المرحّلة فقط).
         var invoicesRes = await PurchaseApi.GetAllAsync(status: 2);
 
         // سباق القوائم: تغيّر المورد أثناء التحميل ⇒ لا يُربط الجواب القديم على المورد الجديد.
-        if (cmbSupplier.SelectedValue is not int currentSupplierId || currentSupplierId != supplierId)
+        if (_selectedSupplier is null || _selectedSupplier.Id != supplierId)
             return;
 
         if (invoicesRes.IsSuccess && invoicesRes.Value != null)
@@ -338,15 +333,15 @@ public partial class frmSupplierPaymentDialog : Form
         bool isValid = true;
         paymentNo = 0;
 
-        if (cmbSupplier.SelectedValue is not int)
+        if (_selectedSupplier is null)
         {
-            errorProvider.SetError(cmbSupplier, "يرجى اختيار المورد.");
-            clsInputFeedback.ShowRejectTooltip(cmbSupplier, "يرجى اختيار المورد.", toolTip1);
+            errorProvider.SetError(txtSelectedSupplier, "يرجى اختيار المورد.");
+            clsInputFeedback.ShowRejectTooltip(txtSelectedSupplier, "يرجى اختيار المورد.", toolTip1);
             isValid = false;
         }
         else
         {
-            errorProvider.SetError(cmbSupplier, string.Empty);
+            errorProvider.SetError(txtSelectedSupplier, string.Empty);
         }
 
         // RULE-N169: البيت الواحد لتحويل نص رقم المستند (DocumentNumberHelper.TryGetNumber) — لا try/parse محلي.
@@ -407,7 +402,7 @@ public partial class frmSupplierPaymentDialog : Form
         {
             if (!_ValidateForm(out int paymentNo)) return;
 
-            int supplierId = (int)cmbSupplier.SelectedValue;
+            int supplierId = _selectedSupplier!.Id;
             int cashBoxId = (int)cmbCashBox.SelectedValue;
             decimal amount = numAmount.Value;
 

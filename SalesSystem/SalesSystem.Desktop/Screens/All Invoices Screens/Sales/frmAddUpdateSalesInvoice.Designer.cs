@@ -76,7 +76,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             rbtnPaymentTypeMixed = new RadioButton();
             lblCustomer = new Label();
             lblCustomerReq = new Label();
-            cmbCustomer = new ComboBox();
+            tlpCustomerPicker = new TableLayoutPanel();
+            txtSelectedCustomer = new TextBox();
+            btnPickCustomer = new Button();
             lblWarehouse = new Label();
             lblWarehouseReq = new Label();
             cmbWarehouse = new ComboBox();
@@ -132,6 +134,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             pnlContent = new Panel();
             ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
             gbInvoiceInfo.SuspendLayout();
+            tlpCustomerPicker.SuspendLayout();
             gbEntry.SuspendLayout();
             pnlEntry.SuspendLayout();
             gbItems.SuspendLayout();
@@ -716,7 +719,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbInvoiceInfo.Controls.Add(rbtnPaymentTypeMixed);
             gbInvoiceInfo.Controls.Add(lblCustomer);
             gbInvoiceInfo.Controls.Add(lblCustomerReq);
-            gbInvoiceInfo.Controls.Add(cmbCustomer);
+            gbInvoiceInfo.Controls.Add(tlpCustomerPicker);
             gbInvoiceInfo.Controls.Add(lblWarehouse);
             gbInvoiceInfo.Controls.Add(lblWarehouseReq);
             gbInvoiceInfo.Controls.Add(cmbWarehouse);
@@ -807,17 +810,54 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblCustomerReq.TabIndex = 20;
             lblCustomerReq.Text = "*";
             // 
-            // cmbCustomer
+            // tlpCustomerPicker
             // 
-            cmbCustomer.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-            cmbCustomer.AutoCompleteSource = AutoCompleteSource.ListItems;
-            cmbCustomer.BackColor = Color.White;
-            cmbCustomer.FlatStyle = FlatStyle.Flat;
-            cmbCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cmbCustomer.Location = new Point(1248, 75);
-            cmbCustomer.Name = "cmbCustomer";
-            cmbCustomer.Size = new Size(270, 32);
-            cmbCustomer.TabIndex = 6;
+            tlpCustomerPicker.ColumnCount = 2;
+            tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125F));
+            tlpCustomerPicker.Controls.Add(txtSelectedCustomer, 0, 0);
+            tlpCustomerPicker.Controls.Add(btnPickCustomer, 1, 0);
+            tlpCustomerPicker.Location = new Point(1248, 75);
+            tlpCustomerPicker.Margin = new Padding(0);
+            tlpCustomerPicker.Name = "tlpCustomerPicker";
+            tlpCustomerPicker.RowCount = 1;
+            tlpCustomerPicker.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpCustomerPicker.Size = new Size(270, 32);
+            tlpCustomerPicker.TabIndex = 6;
+            // 
+            // txtSelectedCustomer
+            // 
+            txtSelectedCustomer.BackColor = Color.White;
+            txtSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
+            txtSelectedCustomer.Dock = DockStyle.Fill;
+            txtSelectedCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            txtSelectedCustomer.ForeColor = Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            txtSelectedCustomer.Margin = new Padding(0);
+            txtSelectedCustomer.Name = "txtSelectedCustomer";
+            txtSelectedCustomer.PlaceholderText = "— اختر عميلاً —";
+            txtSelectedCustomer.ReadOnly = true;
+            txtSelectedCustomer.Size = new Size(145, 32);
+            txtSelectedCustomer.TabIndex = 0;
+            txtSelectedCustomer.TextAlign = HorizontalAlignment.Right;
+            tooltip.SetToolTip(txtSelectedCustomer, "العميل المختار — البيع النقدي بلا اختيار يُسجَّل على «عميل نقدي» تلقائياً");
+            // 
+            // btnPickCustomer
+            // 
+            btnPickCustomer.BackColor = Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+            btnPickCustomer.Cursor = Cursors.Hand;
+            btnPickCustomer.Dock = DockStyle.Fill;
+            btnPickCustomer.FlatAppearance.BorderSize = 0;
+            btnPickCustomer.FlatStyle = FlatStyle.Flat;
+            btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPickCustomer.ForeColor = Color.White;
+            btnPickCustomer.Margin = new Padding(0);
+            btnPickCustomer.Name = "btnPickCustomer";
+            btnPickCustomer.Size = new Size(125, 32);
+            btnPickCustomer.TabIndex = 1;
+            btnPickCustomer.Text = "✅ اختيار عميل";
+            tooltip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث");
+            btnPickCustomer.UseVisualStyleBackColor = false;
+            btnPickCustomer.Click += btnPickCustomer_Click;
             // 
             // lblWarehouse
             // 
@@ -1527,6 +1567,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
             gbInvoiceInfo.ResumeLayout(false);
             gbInvoiceInfo.PerformLayout();
+            tlpCustomerPicker.ResumeLayout(false);
+            tlpCustomerPicker.PerformLayout();
             gbEntry.ResumeLayout(false);
             pnlEntry.ResumeLayout(false);
             pnlEntry.PerformLayout();
@@ -1565,7 +1607,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private System.Windows.Forms.DateTimePicker dtpDate;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Label lblCustomer;
-        private System.Windows.Forms.ComboBox cmbCustomer;
+        private System.Windows.Forms.TableLayoutPanel tlpCustomerPicker;
+        private System.Windows.Forms.TextBox txtSelectedCustomer;
+        private System.Windows.Forms.Button btnPickCustomer;
         private System.Windows.Forms.Label lblWarehouse;
         private System.Windows.Forms.ComboBox cmbWarehouse;
         private System.Windows.Forms.CheckBox chkDefaultWarehouse;

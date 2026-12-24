@@ -20,7 +20,9 @@ partial class frmInventoryBarcode
         tooltip = new ToolTip(components);
         btnPrint = new Button();
         btnClose = new Button();
-        cmbProduct = new ComboBox();
+        tlpProductPicker = new TableLayoutPanel();
+        txtSelectedProduct = new TextBox();
+        btnPickProduct = new Button();
         txtBarcode = new TextBox();
         lblBarcodeValue = new Label();
         nudLabelsCount = new NumericUpDown();
@@ -43,6 +45,7 @@ partial class frmInventoryBarcode
         ((System.ComponentModel.ISupportInitialize)nudLabelsCount).BeginInit();
         gbToolbar.SuspendLayout();
         gbInfo.SuspendLayout();
+        tlpProductPicker.SuspendLayout();
         gbPreview.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
@@ -96,20 +99,57 @@ partial class frmInventoryBarcode
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
         // 
-        // cmbProduct
+        // tlpProductPicker
         // 
-        cmbProduct.BackColor = System.Drawing.Color.White;
-        cmbProduct.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbProduct.FlatStyle = FlatStyle.Flat;
-        cmbProduct.Font = new Font("Tahoma", 10F);
-        cmbProduct.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        cmbProduct.FormattingEnabled = true;
-        cmbProduct.Location = new Point(83, 36);
-        cmbProduct.Name = "cmbProduct";
-        cmbProduct.Size = new Size(430, 32);
-        cmbProduct.TabIndex = 1;
-        tooltip.SetToolTip(cmbProduct, "اختر الصنف لعرض الباركود الخاص به");
-        cmbProduct.SelectedIndexChanged += cmbProduct_SelectedIndexChanged;
+        tlpProductPicker.ColumnCount = 2;
+        tlpProductPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tlpProductPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125F));
+        tlpProductPicker.Controls.Add(txtSelectedProduct, 0, 0);
+        tlpProductPicker.Controls.Add(btnPickProduct, 1, 0);
+        tlpProductPicker.Location = new Point(83, 36);
+        tlpProductPicker.Margin = new Padding(0);
+        tlpProductPicker.Name = "tlpProductPicker";
+        tlpProductPicker.RightToLeft = RightToLeft.Yes;
+        tlpProductPicker.RowCount = 1;
+        tlpProductPicker.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpProductPicker.Size = new Size(430, 32);
+        tlpProductPicker.TabIndex = 1;
+        // 
+        // txtSelectedProduct
+        // 
+        txtSelectedProduct.BackColor = System.Drawing.Color.White;
+        txtSelectedProduct.BorderStyle = BorderStyle.FixedSingle;
+        txtSelectedProduct.Dock = DockStyle.Fill;
+        txtSelectedProduct.Font = new Font("Tahoma", 10F);
+        txtSelectedProduct.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtSelectedProduct.Location = new Point(125, 0);
+        txtSelectedProduct.Margin = new Padding(0);
+        txtSelectedProduct.Name = "txtSelectedProduct";
+        txtSelectedProduct.PlaceholderText = "— اختر صنفاً —";
+        txtSelectedProduct.ReadOnly = true;
+        txtSelectedProduct.Size = new Size(305, 32);
+        txtSelectedProduct.TabIndex = 0;
+        txtSelectedProduct.TextAlign = HorizontalAlignment.Right;
+        tooltip.SetToolTip(txtSelectedProduct, "الصنف المختار لطباعة باركود الملصق");
+        // 
+        // btnPickProduct
+        // 
+        btnPickProduct.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickProduct.Cursor = Cursors.Hand;
+        btnPickProduct.Dock = DockStyle.Fill;
+        btnPickProduct.FlatAppearance.BorderSize = 0;
+        btnPickProduct.FlatStyle = FlatStyle.Flat;
+        btnPickProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickProduct.ForeColor = System.Drawing.Color.White;
+        btnPickProduct.Location = new Point(0, 0);
+        btnPickProduct.Margin = new Padding(0);
+        btnPickProduct.Name = "btnPickProduct";
+        btnPickProduct.Size = new Size(125, 32);
+        btnPickProduct.TabIndex = 1;
+        btnPickProduct.Text = "✅ اختيار صنف";
+        tooltip.SetToolTip(btnPickProduct, "اختيار الصنف من قائمة الأصناف بالبحث");
+        btnPickProduct.UseVisualStyleBackColor = false;
+        btnPickProduct.Click += btnPickProduct_Click;
         // 
         // txtBarcode
         // 
@@ -222,7 +262,7 @@ partial class frmInventoryBarcode
         gbInfo.Controls.Add(lblBarcode);
         gbInfo.Controls.Add(txtBarcode);
         gbInfo.Controls.Add(lblScanBarcode);
-        gbInfo.Controls.Add(cmbProduct);
+        gbInfo.Controls.Add(tlpProductPicker);
         gbInfo.Controls.Add(lblProductReq);
         gbInfo.Controls.Add(lblProduct);
         gbInfo.Dock = DockStyle.Top;
@@ -386,6 +426,7 @@ partial class frmInventoryBarcode
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         ((System.ComponentModel.ISupportInitialize)nudLabelsCount).EndInit();
         gbToolbar.ResumeLayout(false);
+        tlpProductPicker.ResumeLayout(false);
         gbInfo.ResumeLayout(false);
         gbInfo.PerformLayout();
         gbPreview.ResumeLayout(false);
@@ -404,7 +445,9 @@ partial class frmInventoryBarcode
     private GroupBox gbInfo;
     private Label lblProduct;
     private Label lblProductReq;
-    private ComboBox cmbProduct;
+    private TableLayoutPanel tlpProductPicker;
+    private TextBox txtSelectedProduct;
+    private Button btnPickProduct;
     private Label lblScanBarcode;
     private TextBox txtBarcode;
     private Label lblBarcode;

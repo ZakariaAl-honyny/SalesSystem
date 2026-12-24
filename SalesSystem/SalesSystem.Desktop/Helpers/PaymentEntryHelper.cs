@@ -107,17 +107,15 @@ public static class PaymentEntryHelper
         => string.Equals(name?.Trim(), DocumentTextHelper.CashCustomerName, StringComparison.Ordinal);
 
     /// <summary>
-    /// هل القائمة المنسدلة تحمل عميلاً حقيقياً (لا «عميل نقدي» ولا فراغ)؟
-    /// يُفحص <c>SelectedItem is CustomerDto</c> فقط — لا يُستخدم <c>(int)SelectedValue</c> لأنه قد يرمي.
+    /// هل يوجد عميل حقيقي مختار (لا «عميل نقدي» ولا فراغ)؟
+    /// الحكم مستقل عن عنصر واجهة بعينه: يأخذ معرّف العميل واسمه المخزّنين في الشاشة
+    /// (شاشة الفاتورة تحفظهما في <c>_selectedCustomerId</c>/<c>_selectedCustomerName</c>)،
+    /// فيصلح لأي شكل عرض — قائمة منسدلة أو حقل قراءة + زر اختيار.
     /// </summary>
-    public static bool HasRealCustomer(ComboBox customerCombo)
-    {
-        if (customerCombo is null) return false;
-        if (customerCombo.SelectedItem is not CustomerDto customer) return false;
-        if (customer.Id <= 0) return false;
-
-        return !IsCashCustomerName(customer.Name);
-    }
+    /// <param name="customerId">معرّف العميل المختار (0/سالب = بلا عميل).</param>
+    /// <param name="customerName">اسم العميل المختار — يُستخدم لاستبعاد «عميل نقدي».</param>
+    public static bool HasRealCustomer(int customerId, string? customerName)
+        => customerId > 0 && !IsCashCustomerName(customerName);
 
     /// <summary>
     /// يفتح <see cref="frmCustomerSelection"/> في وضع «اختيار عميل للبيع الآجل أو المختلط»

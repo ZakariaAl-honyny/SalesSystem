@@ -16,6 +16,9 @@ public partial class frmProductMovementReport : Form, IExportableReport
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
+    /// <summary>الصنف المختار للتصفية — null حتى يختار المستخدم صنفاً من المنتقي (لا تحميل قبل الاختيار).</summary>
+    private ProductDto? _selectedProduct;
+
     public frmProductMovementReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -26,7 +29,6 @@ public partial class frmProductMovementReport : Form, IExportableReport
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        this.Load += OnLoadHandler;
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
         ReportNavigationHelper.Attach(this, _serviceProvider);
@@ -45,43 +47,59 @@ public partial class frmProductMovementReport : Form, IExportableReport
         _ = ExportToExcelAsync();
     }
 
-    private async void OnLoadHandler(object? sender, EventArgs e)
-    {
-        await LoadProductsAsync();
-    }
-
-    private async Task LoadProductsAsync()
+    /// <summary>
+    /// «اختيار صنف» — يفتح منتقي الأصناف القائم <see cref="SalesSystem.Desktop.Products.Forms.frmProductSelection"/> بالبحث.
+    /// الإلغاء يترك الاختيار الحالي كما هو. الاختيار يعيد تحميل حركات الصنف المحدد فقط.
+    /// </summary>
+    private void btnPickProduct_Click(object? sender, EventArgs e)
     {
         try
         {
-            var result = await _serviceProvider.GetRequiredService<IProductDesktopService>().GetAllAsync();
-            if (result.IsSuccess)
-            {
-                var products = result.Value.ToList();
-                products.Insert(0, new ProductDto(0, "-- اختر منتج --", 0, null, null, 0m, false, null, true));
-                cmbProduct.DataSource = products;
-                cmbProduct.DisplayMember = "Name";
-                cmbProduct.ValueMember = "Id";
-            }
-            else
-            {
-                clsDialogs.Error(result.Error ?? "حدث خطأ في تحميل قائمة المنتجات");
-            }
+            Cursor = Cursors.WaitCursor;
+
+            using var dialog = _serviceProvider.GetRequiredService<SalesSystem.Desktop.Products.Forms.frmProductSelection>();
+            // تصفية فقط: لا تحذير مخزن على الشاشة ولا تأكيد رصيد صفري.
+            dialog.ShowWarehouseWarning = false;
+            dialog.ConfirmZeroStock = false;
+
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is not ProductDto product)
+                return;
+
+            _selectedProduct = product;
+            _UpdateProductDisplay();
+
+            _ = LoadReportAsync();
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "خطأ في تحميل قائمة المنتجات");
-            clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل قائمة المنتجات. تم تسجيل التفاصيل للدعم الفني.");
+            Log.Error(ex, "فشل فتح قائمة الأصناف في تقرير حركة المنتج");
+            clsDialogs.Error("تعذر فتح قائمة الأصناف. يرجى إعادة المحاولة.");
         }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>يعرض الصنف المختار في التسمية المقروءة — «— اختر منتجاً —» عند عدم الاختيار.</summary>
+    private void _UpdateProductDisplay()
+    {
+        lblSelectedProduct.Text = _selectedProduct is null
+            ? "— اختر منتجاً —"
+            : string.IsNullOrWhiteSpace(_selectedProduct.Name)
+                ? $"صنف #{_selectedProduct.Id}"
+                : _selectedProduct.Name;
     }
 
     private async Task LoadReportAsync()
     {
-        if (cmbProduct.SelectedValue is not int productId || productId == 0)
+        if (_selectedProduct is null)
         {
             clsDialogs.Warning("يرجى اختيار منتج");
             return;
         }
+        int productId = _selectedProduct.Id;
 
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))

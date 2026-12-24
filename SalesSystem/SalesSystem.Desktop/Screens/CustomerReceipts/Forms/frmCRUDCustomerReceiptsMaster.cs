@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Common;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
+using SalesSystem.Desktop.Screens.Customers.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
@@ -38,7 +39,6 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
     // ── الخدمات عبر خصائص مطبوعة النوع (RULE-N03/RULE-N04) ────────────────────
     private ICustomerReceiptDesktopService ReceiptService => _serviceProvider.GetRequiredService<ICustomerReceiptDesktopService>();
-    private ICustomerDesktopService CustomerService => _serviceProvider.GetRequiredService<ICustomerDesktopService>();
     private ICashBoxDesktopService CashBoxService => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
     private IDocumentSequenceDesktopService DocumentSequenceService => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
 
@@ -49,9 +49,12 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     /// <summary>نتيجة التصفية الحالية — ما تعرضه الشبكة.</summary>
     private List<CustomerReceiptDto> _filteredReceipts = new();
 
-    /// <summary>قوائم الاختيار المحمَّلة (العملاء/الصناديق النشطة فقط).</summary>
-    private List<CustomerDto> _customers = new();
+    /// <summary>قائمة الصناديق النشطة المحمَّلة.</summary>
     private List<CashBoxDto> _cashBoxes = new();
+
+    /// <summary>العميل المختار لسند القبض — من منتقي العملاء <c>frmCustomerSelection</c> (0 = لا اختيار).</summary>
+    private int _selectedCustomerId;
+    private string _selectedCustomerName = string.Empty;
 
     /// <summary>null = لا سند محمَّل في المحرر.</summary>
     private int? _editId;
@@ -124,7 +127,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         KeyboardHelper.WireArrowNavigation(this);                                                    // RULE-N45
 
         // مظهر التعطيل الموحّد لأزرار الوضع (RULE-N43/RULE-N154).
-        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnPost, btnCancelDocument, btnClearFilters);
+        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnPost, btnCancelDocument, btnClearFilters, btnPickCustomer);
 
         // الاختصارات الموحّدة (RULE-N47): F2 جديد · F5 تحديث · Esc إلغاء/مسح التصفية.
         KeyboardHelper.WireGlobalShortcuts(this,
@@ -139,7 +142,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         // ترتيب الاستدعاء ملزم: **بعد** WireFocusHighlight (RULE-N183).
         // العميل بلا شرط: يُعطَّل في وضع التعديل (العقد لا يحمل CustomerId) فتسقط قاعدته تلقائياً.
         RequiredFieldHelper.Attach(this, errorProvider,
-            new RequiredField(cmbCustomer, "يرجى اختيار العميل."),
+            new RequiredField(txtSelectedCustomer, "يرجى اختيار العميل."),
             new RequiredField(cmbCashBox, "يرجى اختيار الصندوق."));
 
         // RULE-N97 — التفقيط الحيّ كتلميح على حقل المبلغ (تلميح مستقل عن تلميحات الأزرار).
@@ -234,7 +237,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي
-            await _LoadLookupsAsync();     // العملاء/الصناديق قد تتغيّر من شاشاتها
+            await _LoadLookupsAsync();     // الصناديق قد تتغيّر من شاشاتها
             await _LoadReceiptsAsync();    // إعادة قراءة السندات (يعيد التصفية والملخّص)
             _ResetForm();                  // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
@@ -249,21 +252,12 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         }
     }
 
-    /// <summary>تحميل قوائم العملاء والصناديق (النشطة فقط) وربطها بالكائنات لا بالنصوص.</summary>
+    /// <summary>
+    /// تحميل قائمة الصناديق (النشطة فقط) وربطها بالكائنات لا بالنصوص.
+    /// العملاء لم يعودوا قائمة منسدلة في المحرر: يُختار العميل من منتقي العملاء <c>frmCustomerSelection</c>.
+    /// </summary>
     private async Task _LoadLookupsAsync()
     {
-        var customers = await CustomerService.GetAllAsync(includeInactive: false);
-
-        if (customers.IsSuccess && customers.Value is not null)
-        {
-            _customers = customers.Value.Where(c => c.IsActive).ToList();
-            _BindCustomers();
-        }
-        else
-        {
-            clsDialogs.Error(customers.Error ?? "تعذر تحميل قائمة العملاء.");
-        }
-
         var cashBoxes = await CashBoxService.GetAllAsync();
 
         if (cashBoxes.IsSuccess && cashBoxes.Value is not null)
@@ -275,15 +269,6 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         {
             clsDialogs.Error(cashBoxes.Error ?? "تعذر تحميل قائمة الصناديق.");
         }
-    }
-
-    /// <summary>ربط العملاء: <c>DisplayMember</c> إلزامي لأن العناصر كائنات لا نصوص.</summary>
-    private void _BindCustomers()
-    {
-        cmbCustomer.DisplayMember = "Name";
-        cmbCustomer.ValueMember = "Id";
-        cmbCustomer.DataSource = _customers.Select(c => new { c.Id, c.Name }).ToList();
-        cmbCustomer.SelectedIndex = -1;
     }
 
     /// <summary>
@@ -640,7 +625,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
         DocumentNumberHelper.ShowStored(txtReceiptNo, receipt.ReceiptNo);
         dtpDate.Value = receipt.ReceiptDate.Date;
-        _SelectCustomer(receipt.CustomerId);
+        _SetSelectedCustomer(receipt.CustomerId, receipt.CustomerName);
         _SelectCashBox(receipt.CashBoxId);
         // سقف الحقل من المصمّم لا يكفي لمبلغ محفوظ أكبر: نوسّعه قبل الإسناد بدل قصّه بصمت.
         if (numAmount.Maximum < receipt.Amount)
@@ -654,13 +639,28 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         _ApplyModeState();
     }
 
-    private void _SelectCustomer(int customerId)
+    /// <summary>
+    /// يعرض العميل المختار في الحقل المقروء <c>txtSelectedCustomer</c> (معرّف + اسم).
+    /// المعرّف غير الموجب يفرّغ الحقل — والاسم الغائب يُستبدل بـ«عميل #المعرّف» بلا نجاح كاذب.
+    /// </summary>
+    private void _SetSelectedCustomer(int id, string? name)
     {
-        cmbCustomer.SelectedValue = customerId;
+        if (id > 0)
+        {
+            _selectedCustomerId = id;
+            _selectedCustomerName = string.IsNullOrWhiteSpace(name) ? $"عميل #{id}" : name.Trim();
+        }
+        else
+        {
+            _selectedCustomerId = 0;
+            _selectedCustomerName = string.Empty;
+        }
 
-        if (cmbCustomer.SelectedValue is not int selected || selected != customerId)
-            cmbCustomer.SelectedIndex = -1;
+        txtSelectedCustomer.Text = _selectedCustomerName;
     }
+
+    /// <summary>يفرّغ العميل المختار (سند جديد / إعادة ضبط المحرر).</summary>
+    private void _ClearSelectedCustomer() => _SetSelectedCustomer(0, null);
 
     private void _SelectCashBox(int cashBoxId)
     {
@@ -703,7 +703,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         {
             // عقد التعديل لا يحمل CustomerId ولا ReceiptDate ⇒ يُقفلان في التعديل
             // فلا يوهم المستخدم بتغيير لا يُرسَل ولا يُحفظ (سلوك الشاشة المصدر).
-            cmbCustomer.Enabled = _mode == EntryMode.Adding;
+            txtSelectedCustomer.Enabled = btnPickCustomer.Enabled = _mode == EntryMode.Adding;
             dtpDate.Enabled = _mode == EntryMode.Adding;
         }
 
@@ -734,7 +734,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     /// <summary>حقول المحرر التي تُعطَّل في وضع العرض وتُفعَّل عند «جديد» أو عند تحرير مسودة.</summary>
     private Control[] _EditorInputs() => new Control[]
     {
-        dtpDate, cmbCustomer, numAmount, txtNotes
+        dtpDate, txtSelectedCustomer, btnPickCustomer, numAmount, txtNotes
     };
 
     private void _SetEditorEnabled(bool enabled)
@@ -781,7 +781,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         txtNotes.Clear();
         lblPaymentMethodValue.Text = "—";
 
-        if (cmbCustomer.Items.Count > 0) cmbCustomer.SelectedIndex = -1;
+        _ClearSelectedCustomer();
 
         // سند جديد/إعادة ضبط: حالة «جديد» من آخر ربط عبر البيت الواحد (المربع محدد والقائمة مقفلة
         // على الصندوق الافتراضي النشط إن وُجد — RULE-N169) بدل التصفير اليدوي.
@@ -806,10 +806,37 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         txtReceiptNo.Clear();
         _ = DocumentNumberHelper.LoadNextAsync(txtReceiptNo, DocumentSequenceService, DocumentSequenceKeys.CustomerReceipt);
 
-        cmbCustomer.Focus();
+        btnPickCustomer.Focus();
     }
 
     private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
+
+    /// <summary>
+    /// «اختيار عميل» — يفتح منتقي العملاء <see cref="frmCustomerSelection"/> المحلول من الحاوية
+    /// (RULE-N02) بالبحث. الإلغاء يترك الاختيار الحالي كما هو، والاختيار يعرض اسم العميل في
+    /// الحقل المقروء ويرفع علامة «مطلوب» عنه. متاح في وضع الإضافة فقط (عقد التعديل لا يحمل العميل).
+    /// </summary>
+    private void btnPickCustomer_Click(object? sender, EventArgs e)
+    {
+        if (_mode != EntryMode.Adding) return;
+
+        try
+        {
+            using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
+
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+                return;
+
+            _SetSelectedCustomer(customer.Id, customer.Name);
+            errorProvider.SetError(txtSelectedCustomer, string.Empty);
+            RequiredFieldHelper.Clear(this);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء فتح قائمة العملاء في شاشة سندات القبض");
+            clsDialogs.Error("تعذر فتح قائمة العملاء. يرجى إعادة المحاولة.");
+        }
+    }
 
     private void btnClose_Click(object? sender, EventArgs e) => Close();
 
@@ -838,7 +865,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         if (_TryGetSelectedId(cmbCashBox) is not int cashBoxId) return;   // الرسالة ظهرت من RequiredFieldHelper
 
         bool isNew = _mode == EntryMode.Adding;
-        int? customerId = _TryGetSelectedId(cmbCustomer);
+        int? customerId = _selectedCustomerId > 0 ? _selectedCustomerId : null;
         if (isNew && customerId is null) return;
 
         // D-08 — رقم السند عند الإنشاء: رقم صحيح أكبر من الصفر (الرفض النهائي في الخدمة).

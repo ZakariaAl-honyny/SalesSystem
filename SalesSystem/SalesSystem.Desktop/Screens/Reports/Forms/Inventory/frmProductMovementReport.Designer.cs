@@ -42,7 +42,8 @@ partial class frmProductMovementReport
     private Label lblSummary;
     private Panel loadingPanel;
     private Label ll;
-    private ComboBox cmbProduct;
+    private Label lblSelectedProduct;
+    private Button btnPickProduct;
     private Label lblProduct;
     private DateTimePicker dtpFrom;
     private Label lblFrom;
@@ -85,7 +86,8 @@ partial class frmProductMovementReport
         gbFilter = new GroupBox();
         flpFilterControls = new FlowLayoutPanel();
         lblProduct = new Label();
-        cmbProduct = new ComboBox();
+        lblSelectedProduct = new Label();
+        btnPickProduct = new Button();
         lblFrom = new Label();
         dtpFrom = new DateTimePicker();
         lblTo = new Label();
@@ -290,7 +292,8 @@ partial class frmProductMovementReport
         // 
         flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpFilterControls.Controls.Add(lblProduct);
-        flpFilterControls.Controls.Add(cmbProduct);
+        flpFilterControls.Controls.Add(lblSelectedProduct);
+        flpFilterControls.Controls.Add(btnPickProduct);
         flpFilterControls.Controls.Add(lblFrom);
         flpFilterControls.Controls.Add(dtpFrom);
         flpFilterControls.Controls.Add(lblTo);
@@ -316,16 +319,36 @@ partial class frmProductMovementReport
         lblProduct.Text = "المنتج:";
         lblProduct.TextAlign = ContentAlignment.MiddleRight;
         // 
-        // cmbProduct
+        // lblSelectedProduct
         // 
-        cmbProduct.BackColor = System.Drawing.Color.White;
-        cmbProduct.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbProduct.FlatStyle = FlatStyle.Flat;
-        cmbProduct.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        cmbProduct.Location = new Point(894, 7);
-        cmbProduct.Name = "cmbProduct";
-        cmbProduct.Size = new Size(200, 32);
-        cmbProduct.TabIndex = 4;
+        lblSelectedProduct.AutoEllipsis = true;
+        lblSelectedProduct.BackColor = System.Drawing.Color.White;
+        lblSelectedProduct.BorderStyle = BorderStyle.FixedSingle;
+        lblSelectedProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblSelectedProduct.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblSelectedProduct.Location = new Point(894, 4);
+        lblSelectedProduct.Name = "lblSelectedProduct";
+        lblSelectedProduct.Size = new Size(200, 32);
+        lblSelectedProduct.TabIndex = 4;
+        lblSelectedProduct.TabStop = false;
+        lblSelectedProduct.Text = "— اختر منتجاً —";
+        lblSelectedProduct.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // btnPickProduct
+        // 
+        btnPickProduct.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickProduct.Cursor = Cursors.Hand;
+        btnPickProduct.FlatAppearance.BorderSize = 0;
+        btnPickProduct.FlatStyle = FlatStyle.Flat;
+        btnPickProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnPickProduct.ForeColor = System.Drawing.Color.White;
+        btnPickProduct.Location = new Point(788, 4);
+        btnPickProduct.Name = "btnPickProduct";
+        btnPickProduct.Size = new Size(100, 32);
+        btnPickProduct.TabIndex = 5;
+        btnPickProduct.Text = "✅ اختيار صنف";
+        btnPickProduct.UseVisualStyleBackColor = false;
+        btnPickProduct.Click += btnPickProduct_Click;
         // 
         // lblFrom
         // 

@@ -2,8 +2,8 @@
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
 using SalesSystem.Common;
-using SalesSystem.Desktop.Controls.Common;
 using SalesSystem.Desktop.GlobalClasses;
+using SalesSystem.Desktop.Screens.Customers.Forms;
 using SalesSystem.Desktop.Screens.Reports;
 using SalesSystem.Desktop.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,10 +19,8 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
-    private IReadOnlyList<CustomerDto> _customers = new List<CustomerDto>();
-
-    // يمنع إعادة التحميل أثناء تعبئة قائمة العملاء (SelectedIndexChanged الناتج عن التعبئة).
-    private bool _suppressCustomerReload;
+    // العميل المختار للتصفية — null يعني «جميع العملاء».
+    private CustomerDto? _selectedCustomer;
 
     // رقم جيل التحميل: يمنع نتائج نداء قديم من الكتابة فوق أحدث اختيار أو إخفاء مؤشر التحميل (RULE-N25).
     private int _loadGeneration;
@@ -38,8 +36,7 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvReport.AutoGenerateColumns = true;
 
-        // RULE-N59 — تصفية العميل فورية: كانت القائمة معروضة بلا معالج فلا يحدث شيء عند الاختيار.
-        cmbCustomer.SelectedIndexChanged += cmbCustomer_SelectedIndexChanged;
+        _UpdateCustomerDisplay();
 
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
@@ -49,7 +46,6 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
     protected override async void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        await LoadCustomersAsync();
         await LoadReportAsync();
     }
 
@@ -59,47 +55,57 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
 
     private void btnExport_Click(object? sender, EventArgs e) => _ = ExportToExcelAsync();
 
-    private void cmbCustomer_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        if (_suppressCustomerReload) return;
-        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
-    }
-
-    private async Task LoadCustomersAsync()
+    /// <summary>
+    /// «اختيار عميل» — يفتح منتقي العملاء القائم <see cref="frmCustomerSelection"/> نمطياً.
+    /// الإلغاء يترك الاختيار الحالي كما هو. الاختيار يعيد تحميل التقرير للعميل المحدد فقط.
+    /// </summary>
+    private async void btnPickCustomer_Click(object? sender, EventArgs e)
     {
         try
         {
-            var custResult = await _serviceProvider.GetRequiredService<ICustomerDesktopService>().GetAllAsync(null, true);
-            if (custResult.IsSuccess)
-            {
-                _customers = custResult.Value;
+            Cursor = Cursors.WaitCursor;
 
-                _suppressCustomerReload = true;
-                try
-                {
-                    cmbCustomer.Items.Clear();
-                    cmbCustomer.Items.Add(new ComboBoxItem { Text = "جميع العملاء", Value = null });
-                    foreach (var cust in _customers)
-                    {
-                        cmbCustomer.Items.Add(new ComboBoxItem { Text = cust.Name, Value = cust.Id });
-                    }
-                    cmbCustomer.SelectedIndex = 0;
-                }
-                finally
-                {
-                    _suppressCustomerReload = false;
-                }
-            }
-            else
-            {
-                clsDialogs.Error(custResult.Error ?? "حدث خطأ في تحميل قائمة العملاء");
-            }
+            using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+                return;
+
+            _selectedCustomer = customer;
+            _UpdateCustomerDisplay();
+
+            await LoadReportAsync();
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "خطأ في تحميل قائمة العملاء");
-            clsDialogs.Error("حدث خطأ أثناء تحميل قائمة العملاء.");
+            Log.Error(ex, "فشل فتح قائمة العملاء في تقرير أرصدة العملاء");
+            clsDialogs.Error("تعذر فتح قائمة العملاء. يرجى إعادة المحاولة.");
         }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>«كل العملاء» — يُلغي تصفية العميل ويعيد التقرير إلى كل العملاء.</summary>
+    private void btnShowAllCustomers_Click(object? sender, EventArgs e)
+    {
+        if (_selectedCustomer is null) return;
+
+        _selectedCustomer = null;
+        _UpdateCustomerDisplay();
+
+        _ = LoadReportAsync();
+    }
+
+    /// <summary>يعرض العميل المختار في التسمية المقروءة — «جميع العملاء» عند عدم الاختيار.</summary>
+    private void _UpdateCustomerDisplay()
+    {
+        lblSelectedCustomer.Text = _selectedCustomer switch
+        {
+            null => "جميع العملاء",
+            var customer when !string.IsNullOrWhiteSpace(customer.Name) => customer.Name,
+            var customer => $"#{customer.Id}"
+        };
     }
 
     private async Task LoadReportAsync()
@@ -141,14 +147,7 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
         }
     }
 
-    private int? GetSelectedCustomerId()
-    {
-        if (cmbCustomer.SelectedItem is ComboBoxItem item)
-        {
-            return item.Value as int?;
-        }
-        return null;
-    }
+    private int? GetSelectedCustomerId() => _selectedCustomer?.Id;
 
     private void UpdateSummary(List<CustomerBalanceReportDto> list)
     {

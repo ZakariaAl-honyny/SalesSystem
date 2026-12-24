@@ -15,8 +15,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 /// RULE-N191/N194/N180: Enter يمشي بترتيب العرض ثم يُسلِّم التركيز لزر الإجراء بلا تنفيذ،
 /// والحقول المطلوبة تُغذّى من البيت الواحد <see cref="RequiredFieldHelper"/> (لا حكم محلي في الشاشة).
 /// <para>
-/// <b>مصدر البيانات:</b> <see cref="IProductDesktopService.GetAllAsync"/> لملء قائمة الأصناف،
-/// و<see cref="IProductDesktopService.ResolveBarcodeAsync"/> للبحث بالباركود. الباركود لم يعد على
+/// <b>مصدر البيانات:</b> منتقي الأصناف <c>frmProductSelection</c> (يُفتح من DI) للاختيار اليدوي،
+/// و<see cref="IProductDesktopService.ResolveBarcodeAsync"/> للبحث بالباركود،
+/// و<see cref="IProductDesktopService.GetByIdAsync"/> لتحميل الصنف الممسوح. الباركود لم يعد على
 /// مستوى الصنف (قرار المالك 2026-11-20): مصدره الوحيد <c>ProductUnits.Barcode</c>، فالبحث يعيد
 /// الصنف **ووحدته** (الكرتون/العلبة/الوحدة الأساسية) ومعامل تحويلها، والملصق يطبع باركود تلك الوحدة
 /// نفسها ولا يُستبدل أبداً بباركود الوحدة الأساسية.
@@ -31,10 +32,7 @@ public partial class frmInventoryBarcode : Form
 {
     private readonly IServiceProvider _serviceProvider;
 
-    /// <summary>الأصناف كما وردت من دليل الأصناف (مصدر قائمة الاختيار والبحث).</summary>
-    private readonly List<ProductDto> _products = new();
-
-    /// <summary>الصنف المحدد حالياً — <c>null</c> قبل التحميل أو عند إخفاقه.</summary>
+    /// <summary>الصنف المحدد حالياً (من منتقي الأصناف أو من مسح باركود) — <c>null</c> قبل الاختيار.</summary>
     private ProductDto? _selectedProduct;
 
     /// <summary>الباركود المراد طباعته: باركود الوحدة المحلولة من المسح، أو باركود الوحدة الأساسية عند الاختيار اليدوي.</summary>
@@ -43,7 +41,7 @@ public partial class frmInventoryBarcode : Form
     /// <summary>
     /// نتيجة حلّ الباركود الممسوح — تحمل <b>الوحدة</b> التي يخصّها الباركود واسمها ومعامل تحويلها
     /// (مصدرها <c>ProductUnits.Barcode</c>؛ الصنف نفسه لا يملك باركوداً — قرار المالك 2026-11-20).
-    /// تُصفَّر عند أي اختيار يدوي من القائمة كي لا تُنسَب وحدة مسحٍ سابق للصنف المختار الآن.
+    /// تُصفَّر عند أي اختيار يدوي من منتقي الأصناف كي لا تُنسَب وحدة مسحٍ سابق للصنف المختار الآن.
     /// </summary>
     private BarcodeResolutionDto? _resolution;
 
@@ -65,7 +63,7 @@ public partial class frmInventoryBarcode : Form
         KeyboardHelper.WireArrowNavigation(this);
 
         // RULE-N43 — مظهر واضح للأزرار المعطّلة.
-        KeyboardHelper.WireButtonDisabledVisual(btnPrint, btnClose);
+        KeyboardHelper.WireButtonDisabledVisual(btnPrint, btnClose, btnPickProduct);
 
         // RULE-N47 — Esc يغلق الشاشة (لا «جديد/تحديث/ترحيل» على هذه الشاشة).
         KeyboardHelper.WireGlobalShortcuts(this,
@@ -76,7 +74,10 @@ public partial class frmInventoryBarcode : Form
         // حقل مطلوب فارغ، و«الحقل الفارغ يحجب Enter» (RULE-N194) بلا أي حكم محلي في هذه الشاشة.
         // ترتيب الاستدعاء إلزامي: **بعد** WireFocusHighlight و**قبل** GreenThemeHelper.Apply (RULE-N183).
         RequiredFieldHelper.Attach(this, errorProvider,
-            new(cmbProduct, "يرجى اختيار الصنف أولاً", () => _products.Count > 0),
+            // الشرط: الصنف مطلوب ما دام حقل الباركود فارغاً — أي لا مسح باركود جارٍ. أثناء المسح يكون نص
+            // الباركود في الحقل والصنف يُحدَّد من نتيجة الحلّ، فلا يجب أن يحجب حكم «الصنف مطلوب» البحث
+            // (RULE-N42: Enter في حقل الباركود = بحث فوري).
+            new(txtSelectedProduct, "يرجى اختيار الصنف أولاً", () => string.IsNullOrWhiteSpace(txtBarcode.Text)),
             // الشرط: لا يُطلب نص الباركود ما دامت حالة الملصق تحمل باركوداً صالحاً (_labelBarcode من
             // مسح ناجح أو اختيار صنف) — حقل txtBarcode يُفرَّغ بعد كل مسح ناجح فلا يمنع ذلك الطباعة.
             new(txtBarcode, "أدخل أو امسح الباركود أولاً", () => string.IsNullOrWhiteSpace(_labelBarcode)));
@@ -89,7 +90,7 @@ public partial class frmInventoryBarcode : Form
 
     // ── عقد الطبقة المكتبية (RULE-N04/N05) ─────────────────────────────
 
-    /// <summary>عقد الأصناف — مصدر قائمة الملصقات والبحث بالباركود.</summary>
+    /// <summary>عقد الأصناف — مصدر البحث بالباركود وتحميل الصنف الممسوح.</summary>
     private IProductDesktopService ProductService
         => _serviceProvider.GetRequiredService<IProductDesktopService>();
 
@@ -128,15 +129,13 @@ public partial class frmInventoryBarcode : Form
         return true;
     }
 
-    // ── التحميل من دليل الأصناف ─────────────────────────────────────────
+    // ── التهيئة عند الفتح ────────────────────────────────────────────────
 
-    private async void frmInventoryBarcode_Load(object? sender, EventArgs e)
+    private void frmInventoryBarcode_Load(object? sender, EventArgs e)
     {
         try
         {
             Cursor = Cursors.WaitCursor;
-
-            await _LoadProductsAsync();
 
             // بداية نظيفة: لا علامة «مطلوب» معلّقة من محاولة سابقة (RULE-N183 — Clear مع كل إعادة ضبط).
             RequiredFieldHelper.Clear(this);
@@ -148,8 +147,8 @@ public partial class frmInventoryBarcode : Form
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "خطأ أثناء تحميل بيانات طباعة الباركود");
-            clsDialogs.Error("حدث خطأ أثناء تحميل البيانات.");
+            Log.Error(ex, "خطأ أثناء تجهيز شاشة طباعة الباركود");
+            clsDialogs.Error("حدث خطأ أثناء تجهيز الشاشة.");
         }
         finally
         {
@@ -157,64 +156,58 @@ public partial class frmInventoryBarcode : Form
         }
     }
 
-    /// <summary>يقرأ الأصناف من العقد ويربطها بقائمة الاختيار — لا قائمة أصناف مُختلقة داخل الشاشة.</summary>
-    private async Task _LoadProductsAsync()
-    {
-        var result = await ProductService.GetAllAsync();
-
-        if (!result.IsSuccess || result.Value is null)
-        {
-            Log.Warning("تعذر تحميل أصناف ملصقات الباركود: {Error}", result.Error);
-
-            _products.Clear();
-            _selectedProduct = null;
-            _labelBarcode = string.Empty;
-
-            cmbProduct.DataSource = null;
-            lblBarcodeValue.Text = "—";
-            pnlBarcodePreview.Invalidate();
-            _UpdateModeHeader();
-
-            clsDialogs.Error(result.Error ?? "تعذّر تحميل قائمة الأصناف.");
-            return;
-        }
-
-        _products.Clear();
-        _products.AddRange(result.Value.OrderBy(p => p.Name));
-
-        if (_products.Count == 0)
-        {
-            cmbProduct.DataSource = null;
-            _selectedProduct = null;
-            _labelBarcode = string.Empty;
-            lblBarcodeValue.Text = "—";
-            pnlBarcodePreview.Invalidate();
-            _UpdateModeHeader();
-
-            clsDialogs.Warning("لا توجد أصناف في دليل الأصناف بعد — أضف صنفاً أولاً.");
-            return;
-        }
-
-        cmbProduct.DisplayMember = nameof(ProductDto.Name);
-        cmbProduct.ValueMember = nameof(ProductDto.Id);
-        cmbProduct.DataSource = new List<ProductDto>(_products);
-
-        cmbProduct.SelectedIndex = 0;
-    }
-
     // ── أحداث الواجهة ────────────────────────────────────────────────────
 
-    private void cmbProduct_SelectedIndexChanged(object? sender, EventArgs e)
+    /// <summary>
+    /// «اختيار صنف» — يفتح منتقي الأصناف القائم <c>frmProductSelection</c> بالبحث (يُحلّ من DI).
+    /// لا سياق مخزن على شاشة الملصقات فلا تحذير مخزن ولا تأكيد رصيد صفري (مثل شاشة دفعات المخزون).
+    /// الإلغاء يترك الاختيار السابق كما هو.
+    /// </summary>
+    private void btnPickProduct_Click(object? sender, EventArgs e)
     {
-        _selectedProduct = cmbProduct.SelectedItem as ProductDto;
+        try
+        {
+            Cursor = Cursors.WaitCursor;
 
-        // اختيار يدوي من القائمة = لا وحدة ممسوحة: تُصفَّر نتيجة الحلّ السابقة كي لا يبقى اسم وحدة/معامل
+            using var dialog = _serviceProvider.GetRequiredService<SalesSystem.Desktop.Products.Forms.frmProductSelection>();
+            dialog.ShowWarehouseWarning = false;
+            dialog.ConfirmZeroStock = false;
+
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is not ProductDto product)
+                return;
+
+            _SetSelectedProduct(product);
+            RequiredFieldHelper.Clear(this);
+            errorProvider.SetError(txtSelectedProduct, string.Empty);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر فتح قائمة الأصناف في شاشة طباعة باركود الأصناف");
+            clsDialogs.Error("تعذر فتح قائمة الأصناف. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>
+    /// يعتمد الصنف المختار يدوياً من المنتقي: يعرض اسمه في الحقل المقروء، ويُصفّر نتيجة حلّ الباركود
+    /// السابقة (لا وحدة ممسوحة)، ويعرض باركود الوحدة الأساسية المسجَّل في الدليل.
+    /// </summary>
+    private void _SetSelectedProduct(ProductDto? product)
+    {
+        _selectedProduct = product;
+        txtSelectedProduct.Text = product?.Name ?? string.Empty;
+
+        // اختيار يدوي من المنتقي = لا وحدة ممسوحة: تُصفَّر نتيجة الحلّ السابقة كي لا يبقى اسم وحدة/معامل
         // تحويل مسحٍ سابق معلَّقاً على صنف آخر (RULE-N167 — لا عرض مضلِّل).
         _resolution = null;
 
         // الباركود المعروض عند الاختيار اليدوي هو باركود الوحدة الأساسية المسجَّل في الدليل (ProductDto.Barcode
         // مشتقّ من ProductUnits ولا يُختلق)؛ وباركود أي وحدة أخرى يصل عبر البحث بالباركود وحده.
-        _labelBarcode = _selectedProduct?.Barcode ?? string.Empty;
+        _labelBarcode = product?.Barcode ?? string.Empty;
         lblBarcodeValue.Text = string.IsNullOrWhiteSpace(_labelBarcode) ? "—" : _labelBarcode;
 
         errorProvider.SetError(lblBarcodeValue,
@@ -233,9 +226,7 @@ public partial class frmInventoryBarcode : Form
     {
         if (_selectedProduct is null)
         {
-            lblMode.Text = _products.Count == 0
-                ? $"{FormTitle} — لا توجد أصناف"
-                : FormTitle;
+            lblMode.Text = FormTitle;
             return;
         }
 
@@ -300,29 +291,23 @@ public partial class frmInventoryBarcode : Form
             RequiredFieldHelper.Clear(this);
 
             var resolution = result.Value;
-            var listed = _products.FirstOrDefault(p => p.Id == resolution.ProductId);
 
-            if (listed is not null)
+            // يُجلب الصنف بالمعرّف عبر العقد (لا قائمة أصناف محلية في الشاشة). الصنف غير النشط لا يظهر
+            // في منتقي الأصناف، لكن مسح باركوده يبقى مقبولاً مع تنبيه صريح (نفس سلوك الشاشة السابق).
+            var lookup = await ProductService.GetByIdAsync(resolution.ProductId);
+            if (lookup.IsSuccess && lookup.Value is not null)
             {
-                // اختيار الصنف يرفع SelectedIndexChanged فتتحدث المعاينة وشريط العنوان — والتعبئة الصريحة
-                // تُبقي الحالة صحيحة حتى إن كان الصنف مختاراً في القائمة أصلاً فلم يرتفع الحدث.
-                cmbProduct.SelectedItem = listed;
-                _selectedProduct = listed;
+                _selectedProduct = lookup.Value;
+                txtSelectedProduct.Text = lookup.Value.Name ?? string.Empty;
+
+                if (!lookup.Value.IsActive)
+                    clsDialogs.Warning("الصنف الممسوح غير نشط — لا يظهر في قائمة الأصناف.");
             }
             else
             {
-                // صنف غير نشط لا يظهر في القائمة: يُجلب بالمعرّف ويُعرض مباشرة مع تنبيه صريح.
-                var lookup = await ProductService.GetByIdAsync(resolution.ProductId);
-                if (lookup.IsSuccess && lookup.Value is not null)
-                {
-                    _selectedProduct = lookup.Value;
-                    clsDialogs.Warning("الصنف الممسوح غير نشط — لا يظهر في قائمة الأصناف.");
-                }
-                else
-                {
-                    _selectedProduct = null;
-                    clsDialogs.Warning(lookup.Error ?? "تعذر تحميل بيانات الصنف الممسوح.");
-                }
+                _selectedProduct = null;
+                txtSelectedProduct.Text = string.Empty;
+                clsDialogs.Warning(lookup.Error ?? "تعذر تحميل بيانات الصنف الممسوح.");
             }
 
             // الباركود المطبوع هو باركود **الوحدة التي يخصّها الكود الممسوح** كما أعاده الحلّ:
