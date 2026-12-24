@@ -23,12 +23,10 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<CustomerReceiptDto>>> GetAllAsync(
-        bool includeInactive = false, CancellationToken ct = default)
+    public async Task<Result<IReadOnlyList<CustomerReceiptDto>>> GetAllAsync(CancellationToken ct = default)
     {
         try
         {
-            // BLL exposes a single GetAllAsync without an includeInactive switch.
             var result = await _bll.GetAllAsync(ct);
             return result.IsSuccess
                 ? Result<IReadOnlyList<CustomerReceiptDto>>.Success(
@@ -83,22 +81,30 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
         }
     }
 
-    public async Task<Result<CustomerReceiptDto>> PostAsync(int id, CancellationToken ct = default)
+    public async Task<Result> PostAsync(int id, CancellationToken ct = default)
     {
         try
         {
-            // BLL PostAsync returns a non-generic Result — re-read the posted receipt for the DTO.
-            var posted = await _bll.PostAsync(id, UserId, ct);
-            if (!posted.IsSuccess)
-                return Result<CustomerReceiptDto>.Failure(
-                    posted.Error ?? "تعذر ترحيل سند القبض.", posted.ErrorCode);
-
-            return await _bll.GetByIdAsync(id, ct);
+            return await _bll.PostAsync(id, UserId, ct);
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "DirectCustomerReceiptService.PostAsync failed for id {Id}", id);
-            return Result<CustomerReceiptDto>.Failure("حدث خطأ غير متوقع أثناء ترحيل سند القبض.");
+            return Result.Failure("حدث خطأ غير متوقع أثناء ترحيل سند القبض.");
+        }
+    }
+
+    public async Task<Result<CustomerReceiptDto>> AddApplicationAsync(
+        int receiptId, AddReceiptApplicationRequest request, CancellationToken ct = default)
+    {
+        try
+        {
+            return await _bll.AddApplicationAsync(receiptId, request, ct);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "DirectCustomerReceiptService.AddApplicationAsync failed for receipt {ReceiptId}", receiptId);
+            return Result<CustomerReceiptDto>.Failure("حدث خطأ غير متوقع أثناء إضافة تخصيص سند القبض.");
         }
     }
 
