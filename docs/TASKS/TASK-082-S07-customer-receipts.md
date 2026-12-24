@@ -12,8 +12,8 @@
 | النطاق | إنشاء · تعديل مسودة · ترحيل · تخصيص للفواتير · إلغاء · قائمة وتصفية · وضع تجريبي (Mock) |
 | الحكم النهائي | **مقبول — 0 Blocker · 0 Major · 0 Minor مفتوح** |
 | شهادة `mock-qa` | **مؤهل للمراجعة (Mock-ready)** |
-| البناء | **`0 Error(s) / 123 Warning(s)`** |
-| commit | `—` (لم يُرفع بعد) |
+| البناء | **`0 Error(s) / 123 Warning(s)`** — قبل الدمج وبعده (لا تغيير) |
+| commit | `d9c8cb1` (إصلاح S07) + `10452b3` (دمج `origin/master` بلا تعارض) |
 | التاريخ | 2026-12-24 |
 | شجرة العمل | Worktree مستقل من `master` عند `f6a9d52`: `C:\Users\ALlahabi\.local\share\opencode\worktree\284ce5\s07-customer-receipts-audit` |
 | المشروع الرسمي | `C:\Users\ALlahabi\OneDrive\Desktop\Sales Management System` |
@@ -101,6 +101,22 @@
 - **الحالة:** `AWAITING_OWNER_APPROVAL` (`awaiting-owner`) — **بانتظار اختبار المالك اليدوي ثم سؤال الرفع** (`RULE-N232`/`RULE-N244`).
 - **السجل الرئيسي:** `docs/TASKS/TASK-082-pre-release-audit.md` · **مؤشر العمل النشط:** `docs/TASKS/ACTIVE.md`.
 - **المرجع القانوني:** `AGENTS.md` §2.53 (`RULE-N256`…`RULE-N258`) — أحالة لا نسخ.
+
+## 9. بطاقة التسليم البشري (Handoff Card — `RULE-N262`)
+
+| الحقل الإلزامي | القيمة |
+|---|---|
+| الشريحة والحالة | `S07 — سندات القبض (frmCRUDCustomerReceiptsMaster)` · `awaiting-owner` (`AWAITING_OWNER_APPROVAL`) — بانتظار اختبار المالك اليدوي |
+| مسار التشغيل المختار | شات مستقل للشريحة S07 + Worktree مستقل من `master` عند `f6a9d52` — لا قراءة لأي شريحة أخرى؛ التوثيق المركزي خارج نطاق شات الشريحة (`RULE-N261`) |
+| ما أُنجز / ما بقي | **أُنجز:** الفحص والإصلاحات (M01–M10 + الـMinor) · البناء `0 Error(s) / 123 Warning(s)` · المراجعة النهائية `0 Blocker · 0 Major · 0 Minor` · شهادة `mock-qa` «مؤهل للمراجعة» · سجل S07 · دمج `origin/master` بلا تعارض. **بقي:** اختبار المالك اليدوي للخطوات الـ7 (§7) ← ثم تحديث السجل الرئيسي/`ACTIVE.md`/`INDEX.md` عبر شات التجميع المستقل (لا يعدّلها شات الشريحة) ← ثم إغلاق S07 بعد اعتماد المالك |
+| الملفات والمالك (قائمة مغلقة) | 12 ملف كود/مصمّم (الجدول في §2) + سجل S07. **المالكون:** `ui-agent` (الشاشة/المصمّم/الـMock/البذور) · `implement-agent` (DTO/Model/BLL/Configuration/عقد Desktop/Direct) · `task-coordinator` (سجل S07) · `code-reviewer` و`mock-qa` (مراجعة قراءة فقط) · `agent-maintainer` (دمج Git) |
+| commit / الفرع / Worktree | إصلاح `d9c8cb1` (2026-12-24) · دمج `10452b3` (`Merge remote-tracking branch 'origin/master' into HEAD` — شمل `8adb797` + `a46d627` + `e255354` بلا تعارض) · `HEAD` detached في `C:\Users\ALlahabi\.local\share\opencode\worktree\284ce5\s07-customer-receipts-audit` · الدفع إلى `origin/master` بعد موافقة المالك (رفع عادي، بلا `--force`) |
+| الفحوص والبناء | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` ⇒ `0 Error(s) / 123 Warning(s)` (قبل الدمج وبعده — أُعيد البناء بعد الدمج 0 Errors) · `code-reviewer` `0 Blocker · 0 Major · 0 Minor` · Security `0/0/0` · `mock-qa` `مؤهل للمراجعة (Mock-ready)` · فحوص AUDIT: DI مستوفى وتواريخ بذور Mock مستوفاة (§4) |
+| اختبار المالك اليدوي (الخطوات + النتيجة) | الخطوات السبع في §7 — **النتيجة: بانتظار تنفيذ المالك** (لم يُختبر آلياً — `RULE-N115`/`RULE-N117`). النتائج تُسجَّل في §8 و§9 بعد التنفيذ |
+| قرارات المالك الحرفية + التاريخ (2026-12-24) | «كل Major + Minor (موصى به)» · «إضافة التخصيص + طريقة الدفع (موصى به)» · «تعديل سطر واحد (موصى به)» (سطر `frmListCashBoxTransactions.cs`) · «رفع عادي الآن (موصى به)» · «دمج origin/master ثم دفع (موصى به)» · «وسّع صلاحية git merge» |
+| الفجوات المؤجلة | أسطر الألوان القديمة في المصمّم (دَين سابق — الجديدة فقط التزمت `RULE-N204`) · تحديث `docs/MOCK-COVERAGE.md` (تصحيح اسم الشاشة إلى `frmCRUDCustomerReceiptsMaster` + إعادة اعتماد S07) مؤجّل لشات التجميع/التوثيق · `CustomerReceipts` بلا موافقة مكتوبة في §7 (باك-إند مجمّد — `RULE-N177`) · ملاحظات `mock-qa` غير المانعة (أسماء الصناديق في بذور Mock، `AllocatedTotalOf` بلا فلتر `IsActive`) · التحقق التنفيذي من EF reread والعرض البصري بانتظار اختبار المالك |
+| تحذيرات للمحادثة التالية | لا تُعد فتح ما مرّ `PASS` (`RULE-N250`) · أي تحديث للسجل الرئيسي/`ACTIVE`/`INDEX`/`MOCK-COVERAGE` يتم عبر شات التجميع المستقل لا شات الشريحة (`RULE-N261`/`RULE-N262`) · نجح دمج `origin/master` (`8adb797` + `a46d627` + `e255354`) مع إصلاح S07 بلا تعارض · أُعيد البناء بعد الدمج `0 Errors` |
+| الخطوة التالية المقترحة | نفّذ المالك الخطوات الـ7 (§7) في وضع التجربة وسجّل النتيجة؛ ثم شات التجميع يحدّث الصف الرئيسي و`ACTIVE.md` ويغلق S07 بعد اعتماد المالك |
 
 > **لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31).**
 > **الحالة: بانتظار اختبار المالك اليدوي ثم سؤال الرفع (`RULE-N232`/`RULE-N244`).**
