@@ -188,19 +188,7 @@ public partial class frmPOS : Form
         ThemeHelper.ApplyButtonStyle(btnRemoveLine, ThemeHelper.ButtonType.Danger);
         ThemeHelper.ApplyButtonStyle(btnRefreshCatalog, ThemeHelper.ButtonType.Secondary);
 
-        // أزرار نقطة البيع أكبر من القياسي — تُضبط بعد ApplyButtonStyle (يفرض AutoSize/ارتفاع 35)
-        foreach (var button in new[] { btnSave, btnNew, btnClose, btnRemoveLine, btnRefreshCatalog, btnToggleGridEdit })
-        {
-            button.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        }
-
-        btnSave.MinimumSize = new Size(202, 46);
-        btnNew.MinimumSize = new Size(148, 46);
-        btnClose.MinimumSize = new Size(126, 46);
-        btnRemoveLine.MinimumSize = new Size(128, 40);
-        btnRefreshCatalog.MinimumSize = new Size(142, 40);
-        btnToggleGridEdit.MinimumSize = new Size(190, 40);
-        btnSave.Font = new Font("Tahoma", 12F, FontStyle.Bold);
+        // مقاس/خط أزرار الشاشة من البيت المركزي ButtonAutoSizeHelper عبر GreenThemeHelper.Apply (RULE-N169…N172).
 
         // RULE-N47 — كل زر يحمل اختصاره في ToolTip
         toolTip.SetToolTip(btnNew, "جديد — تفريغ السلة وبدء فاتورة جديدة [F2]");

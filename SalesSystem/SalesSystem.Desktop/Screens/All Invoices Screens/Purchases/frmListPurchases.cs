@@ -176,8 +176,6 @@ public partial class frmListPurchases : Form
         foreach (var btn in new[] { btnAdd, btnView, btnPost, btnCancel, btnRefresh, btnClose })
         {
             btn.UseVisualStyleBackColor = false;
-            btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btn.MinimumSize = new Size(140, 40);
             btn.Margin = new Padding(4, 0, 4, 0);
         }
 
@@ -198,13 +196,8 @@ public partial class frmListPurchases : Form
         {
             ThemeHelper.ApplyButtonStyle(rangeBtn, ThemeHelper.ButtonType.Neutral);
             rangeBtn.UseVisualStyleBackColor = false;
-            rangeBtn.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             rangeBtn.ForeColor = Color.White;
         }
-
-        btnRangeToday.MinimumSize = new Size(100, 30);
-        btnRange30.MinimumSize = new Size(128, 30);
-        btnRangeMonth.MinimumSize = new Size(100, 30);
 
         toolTip1.SetToolTip(btnRangeToday, "تصفية فواتير اليوم فقط");
         toolTip1.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");

@@ -48,6 +48,8 @@ partial class ctrlCrudToolbar
         // 
         // btnAdd
         // 
+        btnAdd.AutoSize = true;
+        btnAdd.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnAdd.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
         btnAdd.Cursor = Cursors.Hand;
         btnAdd.FlatAppearance.BorderSize = 0;
@@ -56,8 +58,10 @@ partial class ctrlCrudToolbar
         btnAdd.ForeColor = System.Drawing.Color.White;
         btnAdd.Location = new Point(804, 3);
         btnAdd.Margin = new Padding(4, 3, 0, 3);
+        btnAdd.MaximumSize = new Size(0, 35);
+        btnAdd.MinimumSize = new Size(0, 35);
         btnAdd.Name = "btnAdd";
-        btnAdd.Size = new Size(130, 40);
+        btnAdd.Padding = new Padding(12, 0, 12, 0);
         btnAdd.TabIndex = 0;
         btnAdd.Text = "➕ إضافة";
         toolTip1.SetToolTip(btnAdd, "إضافة سجل جديد (F2)");
@@ -66,6 +70,8 @@ partial class ctrlCrudToolbar
         // 
         // btnEdit
         // 
+        btnEdit.AutoSize = true;
+        btnEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnEdit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(193), Convert.ToInt32(7));
         btnEdit.Cursor = Cursors.Hand;
         btnEdit.FlatAppearance.BorderSize = 0;
@@ -74,8 +80,10 @@ partial class ctrlCrudToolbar
         btnEdit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
         btnEdit.Location = new Point(670, 3);
         btnEdit.Margin = new Padding(4, 3, 0, 3);
+        btnEdit.MaximumSize = new Size(0, 35);
+        btnEdit.MinimumSize = new Size(0, 35);
         btnEdit.Name = "btnEdit";
-        btnEdit.Size = new Size(130, 40);
+        btnEdit.Padding = new Padding(12, 0, 12, 0);
         btnEdit.TabIndex = 1;
         btnEdit.Text = "✏️ تعديل";
         toolTip1.SetToolTip(btnEdit, "تعديل السجل المحدد (F3)");
@@ -84,6 +92,8 @@ partial class ctrlCrudToolbar
         // 
         // btnSave
         // 
+        btnSave.AutoSize = true;
+        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
         btnSave.Cursor = Cursors.Hand;
         btnSave.FlatAppearance.BorderSize = 0;
@@ -92,8 +102,10 @@ partial class ctrlCrudToolbar
         btnSave.ForeColor = System.Drawing.Color.White;
         btnSave.Location = new Point(536, 3);
         btnSave.Margin = new Padding(4, 3, 0, 3);
+        btnSave.MaximumSize = new Size(0, 35);
+        btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(130, 40);
+        btnSave.Padding = new Padding(12, 0, 12, 0);
         btnSave.TabIndex = 2;
         btnSave.Text = "💾 حفظ";
         toolTip1.SetToolTip(btnSave, "حفظ التغييرات في وضع الإضافة/التعديل");
@@ -103,6 +115,8 @@ partial class ctrlCrudToolbar
         // 
         // btnCancelEdit
         // 
+        btnCancelEdit.AutoSize = true;
+        btnCancelEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnCancelEdit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnCancelEdit.Cursor = Cursors.Hand;
         btnCancelEdit.FlatAppearance.BorderSize = 0;
@@ -111,8 +125,10 @@ partial class ctrlCrudToolbar
         btnCancelEdit.ForeColor = System.Drawing.Color.White;
         btnCancelEdit.Location = new Point(402, 3);
         btnCancelEdit.Margin = new Padding(4, 3, 0, 3);
+        btnCancelEdit.MaximumSize = new Size(0, 35);
+        btnCancelEdit.MinimumSize = new Size(0, 35);
         btnCancelEdit.Name = "btnCancelEdit";
-        btnCancelEdit.Size = new Size(130, 40);
+        btnCancelEdit.Padding = new Padding(12, 0, 12, 0);
         btnCancelEdit.TabIndex = 3;
         btnCancelEdit.Text = "✖ إلغاء التعديل";
         toolTip1.SetToolTip(btnCancelEdit, "إلغاء الإضافة/التعديل والعودة إلى وضع العرض (Esc)");
@@ -121,6 +137,8 @@ partial class ctrlCrudToolbar
         // 
         // btnDelete
         // 
+        btnDelete.AutoSize = true;
+        btnDelete.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnDelete.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
         btnDelete.Cursor = Cursors.Hand;
         btnDelete.FlatAppearance.BorderSize = 0;
@@ -129,8 +147,10 @@ partial class ctrlCrudToolbar
         btnDelete.ForeColor = System.Drawing.Color.White;
         btnDelete.Location = new Point(268, 3);
         btnDelete.Margin = new Padding(4, 3, 0, 3);
+        btnDelete.MaximumSize = new Size(0, 35);
+        btnDelete.MinimumSize = new Size(0, 35);
         btnDelete.Name = "btnDelete";
-        btnDelete.Size = new Size(130, 40);
+        btnDelete.Padding = new Padding(12, 0, 12, 0);
         btnDelete.TabIndex = 4;
         btnDelete.Text = "🗑 حذف";
         toolTip1.SetToolTip(btnDelete, "حذف/تعطيل السجل المحدد بعد تأكيد");
@@ -139,6 +159,8 @@ partial class ctrlCrudToolbar
         // 
         // btnRefresh
         // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnRefresh.Cursor = Cursors.Hand;
         btnRefresh.FlatAppearance.BorderSize = 0;
@@ -147,8 +169,10 @@ partial class ctrlCrudToolbar
         btnRefresh.ForeColor = System.Drawing.Color.White;
         btnRefresh.Location = new Point(134, 3);
         btnRefresh.Margin = new Padding(4, 3, 0, 3);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(130, 40);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 5;
         btnRefresh.Text = "🔄 تحديث بيانات";
         toolTip1.SetToolTip(btnRefresh, "إعادة تحميل البيانات من الخدمة (F5)");
@@ -157,6 +181,8 @@ partial class ctrlCrudToolbar
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClose.Cursor = Cursors.Hand;
         btnClose.FlatAppearance.BorderSize = 0;
@@ -165,8 +191,10 @@ partial class ctrlCrudToolbar
         btnClose.ForeColor = System.Drawing.Color.White;
         btnClose.Location = new Point(0, 3);
         btnClose.Margin = new Padding(4, 3, 0, 3);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(130, 40);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 6;
         btnClose.Text = "🚪 خروج";
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");

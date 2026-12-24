@@ -64,6 +64,8 @@ partial class frmInventoryBarcode
         // 
         // btnPrint
         // 
+        btnPrint.AutoSize = true;
+        btnPrint.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnPrint.BackColor = Color.FromArgb(23, 162, 184);
         btnPrint.Cursor = Cursors.Hand;
         btnPrint.FlatAppearance.BorderSize = 0;
@@ -71,9 +73,10 @@ partial class frmInventoryBarcode
         btnPrint.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPrint.ForeColor = Color.White;
         btnPrint.Location = new Point(491, 26);
-        btnPrint.MinimumSize = new Size(100, 34);
+        btnPrint.MaximumSize = new Size(0, 35);
+        btnPrint.MinimumSize = new Size(0, 35);
         btnPrint.Name = "btnPrint";
-        btnPrint.Size = new Size(150, 36);
+        btnPrint.Padding = new Padding(12, 0, 12, 0);
         btnPrint.TabIndex = 0;
         btnPrint.Text = "🖨 طباعة الملصقات";
         tooltip.SetToolTip(btnPrint, "طباعة الملصقات (نسخة تجريبية)");
@@ -82,6 +85,8 @@ partial class frmInventoryBarcode
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.DialogResult = DialogResult.Cancel;
@@ -90,9 +95,10 @@ partial class frmInventoryBarcode
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(346, 26);
-        btnClose.MinimumSize = new Size(100, 34);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(140, 36);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق";
         tooltip.SetToolTip(btnClose, "إغلاق النافذة (Esc)");
@@ -123,11 +129,12 @@ partial class frmInventoryBarcode
         btnPickProduct.Dock = DockStyle.Fill;
         btnPickProduct.FlatAppearance.BorderSize = 0;
         btnPickProduct.FlatStyle = FlatStyle.Flat;
-        btnPickProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickProduct.ForeColor = Color.White;
         btnPickProduct.Location = new Point(0, 0);
         btnPickProduct.Margin = new Padding(0);
         btnPickProduct.Name = "btnPickProduct";
+        btnPickProduct.Padding = new Padding(12, 0, 12, 0);
         btnPickProduct.Size = new Size(125, 32);
         btnPickProduct.TabIndex = 1;
         btnPickProduct.Text = "✅ اختيار صنف";

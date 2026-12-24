@@ -103,6 +103,7 @@ partial class frmOpeningStock
         // btnNew
         // 
         btnNew.AutoSize = true;
+        btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnNew.BackColor = Color.FromArgb(13, 110, 253);
         btnNew.Cursor = Cursors.Hand;
         btnNew.FlatAppearance.BorderSize = 0;
@@ -111,8 +112,10 @@ partial class frmOpeningStock
         btnNew.ForeColor = Color.White;
         btnNew.Location = new Point(1426, 8);
         btnNew.Margin = new Padding(6, 4, 6, 4);
+        btnNew.MaximumSize = new Size(0, 35);
+        btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
-        btnNew.Size = new Size(150, 36);
+        btnNew.Padding = new Padding(12, 0, 12, 0);
         btnNew.TabIndex = 0;
         btnNew.Text = "🆕 جديد (F2)";
         tooltip.SetToolTip(btnNew, "بدء مستند بضاعة أول المدة جديد (F2)");
@@ -122,6 +125,7 @@ partial class frmOpeningStock
         // btnSave
         // 
         btnSave.AutoSize = true;
+        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.Cursor = Cursors.Hand;
         btnSave.FlatAppearance.BorderSize = 0;
@@ -130,8 +134,10 @@ partial class frmOpeningStock
         btnSave.ForeColor = Color.White;
         btnSave.Location = new Point(1199, 8);
         btnSave.Margin = new Padding(6, 4, 6, 4);
+        btnSave.MaximumSize = new Size(0, 35);
+        btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(215, 36);
+        btnSave.Padding = new Padding(12, 0, 12, 0);
         btnSave.TabIndex = 1;
         btnSave.Text = "✅ حفظ وترحيل (F4)";
         tooltip.SetToolTip(btnSave, "حفظ وترحيل الأرصدة الافتتاحية ثم بدء مستند جديد (F4)");
@@ -141,6 +147,7 @@ partial class frmOpeningStock
         // btnClose
         // 
         btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.FlatAppearance.BorderSize = 0;
@@ -149,8 +156,10 @@ partial class frmOpeningStock
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(1025, 8);
         btnClose.Margin = new Padding(6, 4, 6, 4);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(162, 36);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 2;
         btnClose.Text = "✖ إغلاق (Esc)";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -213,6 +222,8 @@ partial class frmOpeningStock
         // 
         // btnPickProduct
         // 
+        btnPickProduct.AutoSize = true;
+        btnPickProduct.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnPickProduct.BackColor = Color.FromArgb(23, 162, 184);
         btnPickProduct.Cursor = Cursors.Hand;
         btnPickProduct.FlatAppearance.BorderSize = 0;
@@ -220,8 +231,10 @@ partial class frmOpeningStock
         btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickProduct.ForeColor = Color.White;
         btnPickProduct.Location = new Point(1136, 29);
+        btnPickProduct.MaximumSize = new Size(0, 35);
+        btnPickProduct.MinimumSize = new Size(0, 35);
         btnPickProduct.Name = "btnPickProduct";
-        btnPickProduct.Size = new Size(174, 35);
+        btnPickProduct.Padding = new Padding(12, 0, 12, 0);
         btnPickProduct.TabIndex = 7;
         btnPickProduct.Text = "✅ اختيار منتج (F4)";
         tooltip.SetToolTip(btnPickProduct, "فتح قائمة الأصناف واختيار صنف (F4)");
@@ -311,6 +324,8 @@ partial class frmOpeningStock
         // 
         // btnAddLine
         // 
+        btnAddLine.AutoSize = true;
+        btnAddLine.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnAddLine.BackColor = Color.FromArgb(25, 135, 84);
         btnAddLine.Cursor = Cursors.Hand;
         btnAddLine.FlatAppearance.BorderSize = 0;
@@ -318,8 +333,10 @@ partial class frmOpeningStock
         btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnAddLine.ForeColor = Color.White;
         btnAddLine.Location = new Point(240, 28);
+        btnAddLine.MaximumSize = new Size(0, 35);
+        btnAddLine.MinimumSize = new Size(0, 35);
         btnAddLine.Name = "btnAddLine";
-        btnAddLine.Size = new Size(160, 40);
+        btnAddLine.Padding = new Padding(12, 0, 12, 0);
         btnAddLine.TabIndex = 13;
         btnAddLine.Text = "➕ إضافة السطر";
         tooltip.SetToolTip(btnAddLine, "إضافة السطر إلى المستند (Enter في آخر حقل يفعل نفس الشيء)");
@@ -328,6 +345,8 @@ partial class frmOpeningStock
         // 
         // btnCancelLine
         // 
+        btnCancelLine.AutoSize = true;
+        btnCancelLine.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnCancelLine.BackColor = Color.FromArgb(108, 117, 125);
         btnCancelLine.Cursor = Cursors.Hand;
         btnCancelLine.Enabled = false;
@@ -336,8 +355,10 @@ partial class frmOpeningStock
         btnCancelLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnCancelLine.ForeColor = Color.White;
         btnCancelLine.Location = new Point(70, 28);
+        btnCancelLine.MaximumSize = new Size(0, 35);
+        btnCancelLine.MinimumSize = new Size(0, 35);
         btnCancelLine.Name = "btnCancelLine";
-        btnCancelLine.Size = new Size(160, 40);
+        btnCancelLine.Padding = new Padding(12, 0, 12, 0);
         btnCancelLine.TabIndex = 14;
         btnCancelLine.Text = "✖ إلغاء السطر";
         tooltip.SetToolTip(btnCancelLine, "إلغاء تعديل السطر وإفراغ لوحة الإدخال (Esc)");

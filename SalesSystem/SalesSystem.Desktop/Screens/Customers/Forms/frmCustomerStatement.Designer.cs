@@ -149,14 +149,18 @@ partial class frmCustomerStatement
         // 
         // btnRefresh
         // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
         btnRefresh.FlatStyle = FlatStyle.Flat;
-        btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
         btnRefresh.Location = new Point(716, 8);
         btnRefresh.Margin = new Padding(2, 8, 2, 8);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(138, 34);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 0;
         btnRefresh.Text = "🔄 تحديث";
         tooltip.SetToolTip(btnRefresh, "تحديث كشف الحساب (F5)");
@@ -165,16 +169,20 @@ partial class frmCustomerStatement
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(572, 8);
         btnClose.Margin = new Padding(2, 8, 2, 8);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(140, 34);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -241,16 +249,20 @@ partial class frmCustomerStatement
         // 
         // btnPickCustomer
         // 
+        btnPickCustomer.AutoSize = true;
+        btnPickCustomer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnPickCustomer.BackColor = Color.FromArgb(23, 162, 184);
         btnPickCustomer.Cursor = Cursors.Hand;
         btnPickCustomer.FlatAppearance.BorderSize = 0;
         btnPickCustomer.FlatStyle = FlatStyle.Flat;
-        btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickCustomer.ForeColor = Color.White;
         btnPickCustomer.Location = new Point(513, 14);
         btnPickCustomer.Margin = new Padding(2, 12, 2, 12);
+        btnPickCustomer.MaximumSize = new Size(0, 35);
+        btnPickCustomer.MinimumSize = new Size(0, 35);
         btnPickCustomer.Name = "btnPickCustomer";
-        btnPickCustomer.Size = new Size(124, 32);
+        btnPickCustomer.Padding = new Padding(12, 0, 12, 0);
         btnPickCustomer.TabIndex = 7;
         btnPickCustomer.Text = "✅ اختيار عميل";
         tooltip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث (F4)");

@@ -114,15 +114,19 @@ partial class frmImportProductsExcel
         // 
         // btnSave
         // 
+        btnSave.AutoSize = true;
+        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.Enabled = false;
         btnSave.FlatAppearance.BorderSize = 0;
         btnSave.FlatStyle = FlatStyle.Flat;
-        btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
         btnSave.Location = new Point(653, 3);
+        btnSave.MaximumSize = new Size(0, 35);
+        btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(320, 44);
+        btnSave.Padding = new Padding(12, 0, 12, 0);
         btnSave.TabIndex = 0;
         btnSave.Text = "✅ اعتماد وحفظ الأصناف (F2)";
         toolTip.SetToolTip(btnSave, "اعتماد وحفظ الأصناف الصالحة (F2)");
@@ -131,15 +135,19 @@ partial class frmImportProductsExcel
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(483, 3);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(164, 44);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -167,14 +175,18 @@ partial class frmImportProductsExcel
         // 
         // btnSelectFile
         // 
+        btnSelectFile.AutoSize = true;
+        btnSelectFile.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSelectFile.BackColor = Color.FromArgb(23, 162, 184);
         btnSelectFile.FlatAppearance.BorderSize = 0;
         btnSelectFile.FlatStyle = FlatStyle.Flat;
-        btnSelectFile.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnSelectFile.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSelectFile.ForeColor = Color.White;
         btnSelectFile.Location = new Point(819, 34);
+        btnSelectFile.MaximumSize = new Size(0, 35);
+        btnSelectFile.MinimumSize = new Size(0, 35);
         btnSelectFile.Name = "btnSelectFile";
-        btnSelectFile.Size = new Size(160, 38);
+        btnSelectFile.Padding = new Padding(12, 0, 12, 0);
         btnSelectFile.TabIndex = 0;
         btnSelectFile.Text = "📂 اختر ملف إكسل";
         toolTip.SetToolTip(btnSelectFile, "اختيار ملف Excel (F5)");
@@ -183,14 +195,18 @@ partial class frmImportProductsExcel
         // 
         // btnDownloadTemplate
         // 
+        btnDownloadTemplate.AutoSize = true;
+        btnDownloadTemplate.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnDownloadTemplate.BackColor = Color.FromArgb(248, 249, 250);
         btnDownloadTemplate.FlatAppearance.BorderSize = 0;
         btnDownloadTemplate.FlatStyle = FlatStyle.Flat;
-        btnDownloadTemplate.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnDownloadTemplate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDownloadTemplate.ForeColor = Color.FromArgb(30, 41, 59);
         btnDownloadTemplate.Location = new Point(629, 34);
+        btnDownloadTemplate.MaximumSize = new Size(0, 35);
+        btnDownloadTemplate.MinimumSize = new Size(0, 35);
         btnDownloadTemplate.Name = "btnDownloadTemplate";
-        btnDownloadTemplate.Size = new Size(184, 38);
+        btnDownloadTemplate.Padding = new Padding(12, 0, 12, 0);
         btnDownloadTemplate.TabIndex = 1;
         btnDownloadTemplate.Text = "📥 تحميل نموذج";
         toolTip.SetToolTip(btnDownloadTemplate, "تنزيل قالب Excel: صف شرح + صف مثال جاهز للنسخ + رأس الأعمدة الأخضر + ورقة تعليمات");
@@ -251,14 +267,18 @@ partial class frmImportProductsExcel
         // 
         // btnGenerateBarcodes
         // 
+        btnGenerateBarcodes.AutoSize = true;
+        btnGenerateBarcodes.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnGenerateBarcodes.BackColor = Color.FromArgb(23, 162, 184);
         btnGenerateBarcodes.FlatAppearance.BorderSize = 0;
         btnGenerateBarcodes.FlatStyle = FlatStyle.Flat;
-        btnGenerateBarcodes.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnGenerateBarcodes.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnGenerateBarcodes.ForeColor = Color.White;
         btnGenerateBarcodes.Location = new Point(707, 27);
+        btnGenerateBarcodes.MaximumSize = new Size(0, 35);
+        btnGenerateBarcodes.MinimumSize = new Size(0, 35);
         btnGenerateBarcodes.Name = "btnGenerateBarcodes";
-        btnGenerateBarcodes.Size = new Size(261, 38);
+        btnGenerateBarcodes.Padding = new Padding(12, 0, 12, 0);
         btnGenerateBarcodes.TabIndex = 0;
         btnGenerateBarcodes.Text = "🏷️ توليد باركود للوحدة الأساسية";
         toolTip.SetToolTip(btnGenerateBarcodes, "توليد باركود للوحدات الأساسية التي لا تحمل باركوداً");
@@ -366,16 +386,20 @@ partial class frmImportProductsExcel
         // 
         // btnClearFilters
         // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
         btnClearFilters.Location = new Point(401, 74);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Size = new Size(150, 34);
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
         btnClearFilters.TabIndex = 5;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح أدوات التصفية فقط — لا يعيد تحميل الملف");
@@ -390,10 +414,11 @@ partial class frmImportProductsExcel
         btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
         btnToggleFilters.FlatStyle = FlatStyle.Popup;
-        btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnToggleFilters.ForeColor = Color.FromArgb(14, 82, 52);
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
+        btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
         btnToggleFilters.Size = new Size(140, 120);
         btnToggleFilters.TabIndex = 1;
         btnToggleFilters.Text = "🔽 إخفاء التصفية";

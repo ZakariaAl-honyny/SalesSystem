@@ -154,6 +154,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             btnRefresh.ForeColor = System.Drawing.Color.White;
             btnRefresh.Location = new Point(10, 31);
             btnRefresh.Name = "btnRefresh";
+            btnRefresh.Padding = new Padding(12, 0, 12, 0);
             btnRefresh.Size = new Size(150, 37);
             btnRefresh.TabIndex = 1;
             btnRefresh.Text = "🔄 تحديث (F5)";

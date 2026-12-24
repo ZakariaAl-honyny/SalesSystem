@@ -35,6 +35,8 @@ partial class ctrlSupplierCardWithFilter
         // 
         // btnReload
         // 
+        btnReload.AutoSize = true;
+        btnReload.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnReload.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnReload.Cursor = Cursors.Hand;
         btnReload.FlatAppearance.BorderSize = 0;
@@ -42,8 +44,10 @@ partial class ctrlSupplierCardWithFilter
         btnReload.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReload.ForeColor = System.Drawing.Color.White;
         btnReload.Location = new Point(634, 35);
+        btnReload.MaximumSize = new Size(0, 35);
+        btnReload.MinimumSize = new Size(0, 35);
         btnReload.Name = "btnReload";
-        btnReload.Size = new Size(120, 32);
+        btnReload.Padding = new Padding(12, 0, 12, 0);
         btnReload.TabIndex = 2;
         btnReload.Text = "🔄 تحديث القائمة";
         toolTip1.SetToolTip(btnReload, "إعادة تحميل قائمة الموردين");
@@ -99,6 +103,8 @@ partial class ctrlSupplierCardWithFilter
         // 
         // btnAddNew
         // 
+        btnAddNew.AutoSize = true;
+        btnAddNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnAddNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
         btnAddNew.Cursor = Cursors.Hand;
         btnAddNew.FlatAppearance.BorderSize = 0;
@@ -106,8 +112,10 @@ partial class ctrlSupplierCardWithFilter
         btnAddNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnAddNew.ForeColor = System.Drawing.Color.White;
         btnAddNew.Location = new Point(764, 35);
+        btnAddNew.MaximumSize = new Size(0, 35);
+        btnAddNew.MinimumSize = new Size(0, 35);
         btnAddNew.Name = "btnAddNew";
-        btnAddNew.Size = new Size(110, 32);
+        btnAddNew.Padding = new Padding(12, 0, 12, 0);
         btnAddNew.TabIndex = 3;
         btnAddNew.Text = "🆕 جديد";
         btnAddNew.UseVisualStyleBackColor = false;

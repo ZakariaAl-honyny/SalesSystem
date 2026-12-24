@@ -77,6 +77,8 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnReactivate
         // 
+        btnReactivate.AutoSize = true;
+        btnReactivate.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnReactivate.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnReactivate.Cursor = Cursors.Hand;
         btnReactivate.Enabled = false;
@@ -85,8 +87,10 @@ partial class frmCRUDCashBoxMaster
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReactivate.ForeColor = System.Drawing.Color.White;
         btnReactivate.Location = new Point(689, 13);
+        btnReactivate.MaximumSize = new Size(0, 35);
+        btnReactivate.MinimumSize = new Size(0, 35);
         btnReactivate.Name = "btnReactivate";
-        btnReactivate.Size = new Size(160, 35);
+        btnReactivate.Padding = new Padding(12, 0, 12, 0);
         btnReactivate.TabIndex = 16;
         btnReactivate.Text = "↺ إعادة تنشيط";
         toolTip.SetToolTip(btnReactivate, "إعادة تنشيط السجل المعطّل");
@@ -95,16 +99,20 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnClearFilters
         // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = System.Drawing.Color.White;
         btnClearFilters.Location = new Point(129, 17);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Size = new Size(169, 32);
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
         btnClearFilters.TabIndex = 7;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -242,13 +250,17 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnNew
         // 
+        btnNew.AutoSize = true;
+        btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = System.Drawing.Color.White;
         btnNew.Location = new Point(1267, 13);
+        btnNew.MaximumSize = new Size(0, 35);
+        btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
-        btnNew.Size = new Size(142, 35);
+        btnNew.Padding = new Padding(12, 0, 12, 0);
         btnNew.TabIndex = 10;
         btnNew.Text = "🆕 جديد";
         btnNew.UseVisualStyleBackColor = false;
@@ -256,13 +268,17 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnSave
         // 
+        btnSave.AutoSize = true;
+        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = System.Drawing.Color.White;
         btnSave.Location = new Point(1133, 13);
+        btnSave.MaximumSize = new Size(0, 35);
+        btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(128, 35);
+        btnSave.Padding = new Padding(12, 0, 12, 0);
         btnSave.TabIndex = 11;
         btnSave.Text = "💾 إضافة";
         btnSave.UseVisualStyleBackColor = false;
@@ -270,13 +286,17 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnEdit
         // 
+        btnEdit.AutoSize = true;
+        btnEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnEdit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(193), Convert.ToInt32(7));
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
         btnEdit.Location = new Point(999, 13);
+        btnEdit.MaximumSize = new Size(0, 35);
+        btnEdit.MinimumSize = new Size(0, 35);
         btnEdit.Name = "btnEdit";
-        btnEdit.Size = new Size(128, 35);
+        btnEdit.Padding = new Padding(12, 0, 12, 0);
         btnEdit.TabIndex = 12;
         btnEdit.Text = "✏️ تعديل";
         btnEdit.UseVisualStyleBackColor = false;
@@ -284,13 +304,17 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnDelete
         // 
+        btnDelete.AutoSize = true;
+        btnDelete.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnDelete.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDelete.ForeColor = System.Drawing.Color.White;
         btnDelete.Location = new Point(855, 13);
+        btnDelete.MaximumSize = new Size(0, 35);
+        btnDelete.MinimumSize = new Size(0, 35);
         btnDelete.Name = "btnDelete";
-        btnDelete.Size = new Size(138, 35);
+        btnDelete.Padding = new Padding(12, 0, 12, 0);
         btnDelete.TabIndex = 13;
         btnDelete.Text = "🗑 حذف";
         btnDelete.UseVisualStyleBackColor = false;
@@ -298,13 +322,17 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnRefresh
         // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = System.Drawing.Color.White;
         btnRefresh.Location = new Point(553, 13);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(130, 35);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 14;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -312,13 +340,17 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = System.Drawing.Color.White;
         btnClose.Location = new Point(417, 13);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(130, 35);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 15;
         btnClose.TabStop = false;
         btnClose.Text = "🚪 خروج";
@@ -446,10 +478,11 @@ partial class frmCRUDCashBoxMaster
         btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
         btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
         btnToggleFilters.FlatStyle = FlatStyle.Flat;
-        btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
+        btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
         btnToggleFilters.Size = new Size(140, 104);
         btnToggleFilters.TabIndex = 25;
         btnToggleFilters.Text = "🔽 إخفاء التصفية";

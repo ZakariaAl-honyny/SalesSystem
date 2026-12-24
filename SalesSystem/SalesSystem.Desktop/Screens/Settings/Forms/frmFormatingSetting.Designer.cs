@@ -147,16 +147,20 @@ partial class frmFormatingSetting
         // btnSave
         // 
         btnSave.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnSave.AutoSize = true;
+        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.Cursor = Cursors.Hand;
         btnSave.FlatAppearance.BorderSize = 0;
         btnSave.FlatStyle = FlatStyle.Flat;
-        btnSave.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
         btnSave.Location = new Point(991, 0);
         btnSave.Margin = new Padding(0, 0, 8, 0);
+        btnSave.MaximumSize = new Size(0, 35);
+        btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(165, 38);
+        btnSave.Padding = new Padding(12, 0, 12, 0);
         btnSave.TabIndex = 0;
         btnSave.Text = "💾 حفظ وتطبيق";
         toolTip.SetToolTip(btnSave, "حفظ إعدادات التنسيق وتطبيقها على النظام كله (Enter)");
@@ -166,16 +170,20 @@ partial class frmFormatingSetting
         // btnReset
         // 
         btnReset.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnReset.AutoSize = true;
+        btnReset.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnReset.BackColor = Color.FromArgb(108, 117, 125);
         btnReset.Cursor = Cursors.Hand;
         btnReset.FlatAppearance.BorderSize = 0;
         btnReset.FlatStyle = FlatStyle.Flat;
-        btnReset.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnReset.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReset.ForeColor = Color.White;
         btnReset.Location = new Point(776, 0);
         btnReset.Margin = new Padding(0, 0, 8, 0);
+        btnReset.MaximumSize = new Size(0, 35);
+        btnReset.MinimumSize = new Size(0, 35);
         btnReset.Name = "btnReset";
-        btnReset.Size = new Size(207, 38);
+        btnReset.Padding = new Padding(12, 0, 12, 0);
         btnReset.TabIndex = 1;
         btnReset.Text = "↺ استعادة الافتراضي";
         toolTip.SetToolTip(btnReset, "إعادة كل إعدادات التنسيق إلى قيمها الافتراضية بعد تأكيد");
@@ -185,16 +193,20 @@ partial class frmFormatingSetting
         // btnClose
         // 
         btnClose.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(648, 0);
         btnClose.Margin = new Padding(0);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(120, 38);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 2;
         btnClose.Text = "✖ إغلاق";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة بلا حفظ (Esc)");

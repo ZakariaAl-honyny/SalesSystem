@@ -497,14 +497,17 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnRangeToday
         // 
         btnRangeToday.AutoSize = true;
+        btnRangeToday.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRangeToday.BackColor = Color.FromArgb(248, 249, 250);
         btnRangeToday.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnRangeToday.FlatStyle = FlatStyle.Flat;
-        btnRangeToday.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeToday.ForeColor = Color.FromArgb(14, 82, 52);
         btnRangeToday.Location = new Point(1166, 62);
+        btnRangeToday.MaximumSize = new Size(0, 35);
+        btnRangeToday.MinimumSize = new Size(0, 35);
         btnRangeToday.Name = "btnRangeToday";
-        btnRangeToday.Size = new Size(100, 34);
+        btnRangeToday.Padding = new Padding(12, 0, 12, 0);
         btnRangeToday.TabIndex = 9;
         btnRangeToday.Text = "📅 اليوم";
         toolTip.SetToolTip(btnRangeToday, "سندات اليوم فقط");
@@ -514,14 +517,17 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnRangeMonth
         // 
         btnRangeMonth.AutoSize = true;
+        btnRangeMonth.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRangeMonth.BackColor = Color.FromArgb(248, 249, 250);
         btnRangeMonth.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnRangeMonth.FlatStyle = FlatStyle.Flat;
-        btnRangeMonth.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeMonth.ForeColor = Color.FromArgb(14, 82, 52);
         btnRangeMonth.Location = new Point(1025, 62);
+        btnRangeMonth.MaximumSize = new Size(0, 35);
+        btnRangeMonth.MinimumSize = new Size(0, 35);
         btnRangeMonth.Name = "btnRangeMonth";
-        btnRangeMonth.Size = new Size(135, 34);
+        btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
         btnRangeMonth.TabIndex = 10;
         btnRangeMonth.Text = "🗓️ هذا الشهر";
         toolTip.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");
@@ -531,14 +537,17 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnRange30
         // 
         btnRange30.AutoSize = true;
+        btnRange30.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRange30.BackColor = Color.FromArgb(248, 249, 250);
         btnRange30.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnRange30.FlatStyle = FlatStyle.Flat;
-        btnRange30.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRange30.ForeColor = Color.FromArgb(14, 82, 52);
         btnRange30.Location = new Point(869, 62);
+        btnRange30.MaximumSize = new Size(0, 35);
+        btnRange30.MinimumSize = new Size(0, 35);
         btnRange30.Name = "btnRange30";
-        btnRange30.Size = new Size(146, 34);
+        btnRange30.Padding = new Padding(12, 0, 12, 0);
         btnRange30.TabIndex = 11;
         btnRange30.Text = "📆 آخر 30 يوماً";
         toolTip.SetToolTip(btnRange30, "آخر 30 يوماً");
@@ -561,16 +570,20 @@ partial class frmCRUDCustomerReceiptsMaster
         // 
         // btnClearFilters
         // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
         btnClearFilters.Location = new Point(480, 61);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Size = new Size(178, 32);
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
         btnClearFilters.TabIndex = 13;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -585,10 +598,11 @@ partial class frmCRUDCustomerReceiptsMaster
         btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
         btnToggleFilters.FlatStyle = FlatStyle.Popup;
-        btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnToggleFilters.ForeColor = Color.FromArgb(14, 82, 52);
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
+        btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
         btnToggleFilters.Size = new Size(140, 104);
         btnToggleFilters.TabIndex = 14;
         btnToggleFilters.Text = "🔽 إخفاء التصفية";
@@ -631,14 +645,17 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnNew
         // 
         btnNew.AutoSize = true;
+        btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnNew.BackColor = Color.FromArgb(13, 110, 253);
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
         btnNew.Location = new Point(1260, 7);
         btnNew.Margin = new Padding(6, 7, 6, 0);
+        btnNew.MaximumSize = new Size(0, 35);
+        btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
-        btnNew.Size = new Size(142, 36);
+        btnNew.Padding = new Padding(12, 0, 12, 0);
         btnNew.TabIndex = 0;
         btnNew.Text = "🆕 جديد";
         toolTip.SetToolTip(btnNew, "سند قبض جديد (F2)");
@@ -648,14 +665,17 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnSave
         // 
         btnSave.AutoSize = true;
+        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
         btnSave.Location = new Point(1120, 7);
         btnSave.Margin = new Padding(6, 7, 6, 0);
+        btnSave.MaximumSize = new Size(0, 35);
+        btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(128, 36);
+        btnSave.Padding = new Padding(12, 0, 12, 0);
         btnSave.TabIndex = 1;
         btnSave.Text = "💾 حفظ";
         toolTip.SetToolTip(btnSave, "حفظ سند القبض (وضع الإضافة أو التعديل)");
@@ -665,6 +685,7 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnPost
         // 
         btnPost.AutoSize = true;
+        btnPost.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnPost.BackColor = Color.FromArgb(23, 162, 184);
         btnPost.Enabled = false;
         btnPost.FlatStyle = FlatStyle.Flat;
@@ -672,8 +693,10 @@ partial class frmCRUDCustomerReceiptsMaster
         btnPost.ForeColor = Color.White;
         btnPost.Location = new Point(980, 7);
         btnPost.Margin = new Padding(6, 7, 6, 0);
+        btnPost.MaximumSize = new Size(0, 35);
+        btnPost.MinimumSize = new Size(0, 35);
         btnPost.Name = "btnPost";
-        btnPost.Size = new Size(128, 36);
+        btnPost.Padding = new Padding(12, 0, 12, 0);
         btnPost.TabIndex = 2;
         btnPost.Text = "📤 ترحيل";
         toolTip.SetToolTip(btnPost, "ترحيل السند المسودة (لا يمكن ترحيل غير المسودة)");
@@ -683,6 +706,7 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnCancelDocument
         // 
         btnCancelDocument.AutoSize = true;
+        btnCancelDocument.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnCancelDocument.BackColor = Color.FromArgb(220, 53, 69);
         btnCancelDocument.Enabled = false;
         btnCancelDocument.FlatStyle = FlatStyle.Flat;
@@ -690,8 +714,10 @@ partial class frmCRUDCustomerReceiptsMaster
         btnCancelDocument.ForeColor = Color.White;
         btnCancelDocument.Location = new Point(783, 7);
         btnCancelDocument.Margin = new Padding(6, 7, 6, 0);
+        btnCancelDocument.MaximumSize = new Size(0, 35);
+        btnCancelDocument.MinimumSize = new Size(0, 35);
         btnCancelDocument.Name = "btnCancelDocument";
-        btnCancelDocument.Size = new Size(185, 36);
+        btnCancelDocument.Padding = new Padding(12, 0, 12, 0);
         btnCancelDocument.TabIndex = 3;
         btnCancelDocument.Text = "🚫 إلغاء المستند";
         toolTip.SetToolTip(btnCancelDocument, "إلغاء المستند (بديل الحذف — لا حذف على سند قبض)");
@@ -701,14 +727,17 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnRefresh
         // 
         btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
         btnRefresh.Location = new Point(641, 7);
         btnRefresh.Margin = new Padding(6, 7, 6, 0);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(130, 36);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 4;
         btnRefresh.Text = "🔄 تحديث";
         toolTip.SetToolTip(btnRefresh, "تحديث كل بيانات الشاشة (F5)");
@@ -718,14 +747,17 @@ partial class frmCRUDCustomerReceiptsMaster
         // btnClose
         // 
         btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(499, 7);
         btnClose.Margin = new Padding(6, 7, 6, 0);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(130, 36);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 5;
         btnClose.TabStop = false;
         btnClose.Text = "🚪 خروج";
@@ -865,11 +897,12 @@ partial class frmCRUDCustomerReceiptsMaster
         btnPickCustomer.Dock = DockStyle.Fill;
         btnPickCustomer.FlatAppearance.BorderSize = 0;
         btnPickCustomer.FlatStyle = FlatStyle.Flat;
-        btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickCustomer.ForeColor = Color.White;
         btnPickCustomer.Location = new Point(0, 0);
         btnPickCustomer.Margin = new Padding(0);
         btnPickCustomer.Name = "btnPickCustomer";
+        btnPickCustomer.Padding = new Padding(12, 0, 12, 0);
         btnPickCustomer.Size = new Size(125, 32);
         btnPickCustomer.TabIndex = 1;
         btnPickCustomer.Text = "✅ اختيار عميل";

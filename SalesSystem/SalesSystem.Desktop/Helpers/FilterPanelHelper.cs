@@ -52,9 +52,6 @@ public static class FilterPanelHelper
     /// <summary>السجلات المُوصَّلة — يمنع توصيل زر واحد مرتين بلا تلويث <c>Tag</c> (RULE-N63).</summary>
     private static readonly ConditionalWeakTable<Button, string> WiredButtons = new();
 
-    /// <summary>عرض زر التبديل.</summary>
-    private const int ToggleButtonWidth = 140;
-
     private const string TextCollapse = "🔽 إخفاء التصفية";
     private const string TextExpand = "🔼 إظهار التصفية";
     private const string TipToggle = "إخفاء/إظهار لوحة التصفية — F9";
@@ -211,7 +208,8 @@ public static class FilterPanelHelper
     // ═════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// ينشئ زر التبديل: Dock = Left، عرض 140، Tahoma 9 Bold، Popup.
+    /// ينشئ زر التبديل: Dock = Left بعرض على قد نصّه عبر <see cref="ButtonAutoSizeHelper.Fit"/>،
+    /// Tahoma 10 Bold (من ButtonLayoutOptions)، Popup.
     /// الألوان تُؤخذ من <see cref="ThemeHelper"/> — ممنوع تكرار قيم لون هنا (RULE-N54).
     /// </summary>
     private static Button CreateToggleButton()
@@ -221,7 +219,6 @@ public static class FilterPanelHelper
             Name = ToggleButtonName,
             Text = TextCollapse,
             Dock = DockStyle.Left,
-            Width = ToggleButtonWidth,
             Cursor = Cursors.Hand,
             FlatStyle = FlatStyle.Popup,
             RightToLeft = RightToLeft.Yes,
@@ -229,17 +226,18 @@ public static class FilterPanelHelper
             Margin = new Padding(0)
         };
 
-        // الألوان والحدود من الثيم القائم، ثم نضبط الشكل المطلوب (Dock/عرض/خط Tahoma).
+        // الألوان والحدود من الثيم القائم، ثم نضبط الشكل المطلوب (Dock).
         ThemeHelper.ApplyButtonStyle(button, ThemeHelper.ButtonType.Secondary);
 
         button.AutoSize = false;
         button.UseVisualStyleBackColor = false;   // حتى يُحترم لون الثيم (Popup)
         button.Dock = DockStyle.Left;
-        button.Width = ToggleButtonWidth;
         button.Height = ThemeHelper.StandardControlHeight;
-        button.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         button.FlatStyle = FlatStyle.Popup;
         button.Cursor = Cursors.Hand;
+
+        // العرض على قد النص من البيت الواحد (يُصفّر أي حدّ سابق ويحسب العرض المحسوب).
+        ButtonAutoSizeHelper.Fit(button);
 
         return button;
     }

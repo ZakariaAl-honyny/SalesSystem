@@ -69,6 +69,8 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             // 
             // btnClose
             // 
+            btnClose.AutoSize = true;
+            btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnClose.BackColor = Color.FromArgb(108, 117, 125);
             btnClose.Cursor = Cursors.Hand;
             btnClose.FlatAppearance.BorderSize = 0;
@@ -76,8 +78,10 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
             btnClose.Location = new Point(1100, 12);
+            btnClose.MaximumSize = new Size(0, 35);
+            btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
-            btnClose.Size = new Size(160, 44);
+            btnClose.Padding = new Padding(12, 0, 12, 0);
             btnClose.TabIndex = 2;
             btnClose.Text = "✖ إغلاق";
             toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");

@@ -191,6 +191,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnNew
             // 
+            btnNew.AutoSize = true;
+            btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnNew.BackColor = Color.FromArgb(13, 110, 253);
             btnNew.Cursor = Cursors.Hand;
             btnNew.FlatAppearance.BorderSize = 0;
@@ -198,8 +200,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnNew.ForeColor = Color.White;
             btnNew.Location = new Point(740, 22);
+            btnNew.MaximumSize = new Size(0, 35);
+            btnNew.MinimumSize = new Size(0, 35);
             btnNew.Name = "btnNew";
-            btnNew.Size = new Size(140, 34);
+            btnNew.Padding = new Padding(12, 0, 12, 0);
             btnNew.TabIndex = 3;
             btnNew.Text = "🆕 جديد";
             btnNew.UseVisualStyleBackColor = false;
@@ -207,6 +211,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnSaveDraft
             // 
+            btnSaveDraft.AutoSize = true;
+            btnSaveDraft.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnSaveDraft.BackColor = Color.FromArgb(25, 135, 84);
             btnSaveDraft.Cursor = Cursors.Hand;
             btnSaveDraft.FlatAppearance.BorderSize = 0;
@@ -214,8 +220,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnSaveDraft.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnSaveDraft.ForeColor = Color.White;
             btnSaveDraft.Location = new Point(1180, 22);
+            btnSaveDraft.MaximumSize = new Size(0, 35);
+            btnSaveDraft.MinimumSize = new Size(0, 35);
             btnSaveDraft.Name = "btnSaveDraft";
-            btnSaveDraft.Size = new Size(140, 34);
+            btnSaveDraft.Padding = new Padding(12, 0, 12, 0);
             btnSaveDraft.TabIndex = 0;
             btnSaveDraft.Text = "💾 حفظ مسودة";
             btnSaveDraft.UseVisualStyleBackColor = false;
@@ -223,6 +231,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnPost
             // 
+            btnPost.AutoSize = true;
+            btnPost.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPost.BackColor = Color.FromArgb(25, 135, 84);
             btnPost.Cursor = Cursors.Hand;
             btnPost.FlatAppearance.BorderSize = 0;
@@ -230,8 +240,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPost.ForeColor = Color.White;
             btnPost.Location = new Point(1030, 22);
+            btnPost.MaximumSize = new Size(0, 35);
+            btnPost.MinimumSize = new Size(0, 35);
             btnPost.Name = "btnPost";
-            btnPost.Size = new Size(140, 34);
+            btnPost.Padding = new Padding(12, 0, 12, 0);
             btnPost.TabIndex = 1;
             btnPost.Text = "📤 ترحيل (F4)";
             btnPost.UseVisualStyleBackColor = false;
@@ -239,6 +251,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnClose
             // 
+            btnClose.AutoSize = true;
+            btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnClose.BackColor = Color.FromArgb(108, 117, 125);
             btnClose.Cursor = Cursors.Hand;
             btnClose.DialogResult = DialogResult.Cancel;
@@ -247,8 +261,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
             btnClose.Location = new Point(890, 22);
+            btnClose.MaximumSize = new Size(0, 35);
+            btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
-            btnClose.Size = new Size(120, 34);
+            btnClose.Padding = new Padding(12, 0, 12, 0);
             btnClose.TabIndex = 2;
             btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
@@ -558,6 +574,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnPickProduct
             // 
+            btnPickProduct.AutoSize = true;
+            btnPickProduct.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPickProduct.BackColor = Color.FromArgb(23, 162, 184);
             btnPickProduct.Cursor = Cursors.Hand;
             btnPickProduct.FlatAppearance.BorderSize = 0;
@@ -565,8 +583,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPickProduct.ForeColor = Color.White;
             btnPickProduct.Location = new Point(850, 34);
+            btnPickProduct.MaximumSize = new Size(0, 35);
+            btnPickProduct.MinimumSize = new Size(0, 35);
             btnPickProduct.Name = "btnPickProduct";
-            btnPickProduct.Size = new Size(130, 34);
+            btnPickProduct.Padding = new Padding(12, 0, 12, 0);
             btnPickProduct.TabIndex = 0;
             btnPickProduct.Text = "✅ اختيار صنف";
             btnPickProduct.UseVisualStyleBackColor = false;
@@ -670,6 +690,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnAddLine
             // 
+            btnAddLine.AutoSize = true;
+            btnAddLine.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnAddLine.BackColor = Color.FromArgb(13, 110, 253);
             btnAddLine.Cursor = Cursors.Hand;
             btnAddLine.FlatAppearance.BorderSize = 0;
@@ -677,8 +699,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnAddLine.ForeColor = Color.White;
             btnAddLine.Location = new Point(30, 34);
+            btnAddLine.MaximumSize = new Size(0, 35);
+            btnAddLine.MinimumSize = new Size(0, 35);
             btnAddLine.Name = "btnAddLine";
-            btnAddLine.Size = new Size(140, 34);
+            btnAddLine.Padding = new Padding(12, 0, 12, 0);
             btnAddLine.TabIndex = 6;
             btnAddLine.Text = "➕ إضافة صنف";
             btnAddLine.UseVisualStyleBackColor = false;

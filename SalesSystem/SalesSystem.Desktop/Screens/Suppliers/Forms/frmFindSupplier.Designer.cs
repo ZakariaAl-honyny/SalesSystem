@@ -49,6 +49,8 @@ partial class frmFindSupplier
         // 
         // btnSelect
         // 
+        btnSelect.AutoSize = true;
+        btnSelect.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSelect.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
         btnSelect.Cursor = Cursors.Hand;
         btnSelect.DialogResult = DialogResult.OK;
@@ -58,8 +60,10 @@ partial class frmFindSupplier
         btnSelect.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSelect.ForeColor = System.Drawing.Color.White;
         btnSelect.Location = new Point(6, 3);
+        btnSelect.MaximumSize = new Size(0, 35);
+        btnSelect.MinimumSize = new Size(0, 35);
         btnSelect.Name = "btnSelect";
-        btnSelect.Size = new Size(130, 36);
+        btnSelect.Padding = new Padding(12, 0, 12, 0);
         btnSelect.TabIndex = 0;
         btnSelect.Text = "✅ اختيار";
         btnSelect.UseVisualStyleBackColor = false;
@@ -67,6 +71,8 @@ partial class frmFindSupplier
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClose.Cursor = Cursors.Hand;
         btnClose.DialogResult = DialogResult.Cancel;
@@ -75,8 +81,10 @@ partial class frmFindSupplier
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = System.Drawing.Color.White;
         btnClose.Location = new Point(142, 3);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(130, 36);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق";
         btnClose.UseVisualStyleBackColor = false;

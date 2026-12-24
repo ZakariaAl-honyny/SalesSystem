@@ -67,6 +67,8 @@ namespace SalesSystem.Desktop.Screens
             // 
             // btnClose
             // 
+            btnClose.AutoSize = true;
+            btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnClose.BackColor = Color.FromArgb(108, 117, 125);
             btnClose.Cursor = Cursors.Hand;
             btnClose.FlatAppearance.BorderSize = 0;
@@ -74,8 +76,10 @@ namespace SalesSystem.Desktop.Screens
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
             btnClose.Location = new Point(77, 159);
+            btnClose.MaximumSize = new Size(0, 35);
+            btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
-            btnClose.Size = new Size(153, 46);
+            btnClose.Padding = new Padding(12, 0, 12, 0);
             btnClose.TabIndex = 22;
             btnClose.TabStop = false;
             btnClose.Text = "🚪 خروج (Esc)";
@@ -175,6 +179,8 @@ namespace SalesSystem.Desktop.Screens
             // 
             // btnLogin
             // 
+            btnLogin.AutoSize = true;
+            btnLogin.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnLogin.BackColor = Color.FromArgb(14, 165, 103);
             btnLogin.Cursor = Cursors.Hand;
             btnLogin.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
@@ -184,8 +190,10 @@ namespace SalesSystem.Desktop.Screens
             btnLogin.ForeColor = Color.White;
             btnLogin.Location = new Point(237, 159);
             btnLogin.Margin = new Padding(4, 5, 4, 5);
+            btnLogin.MaximumSize = new Size(0, 35);
+            btnLogin.MinimumSize = new Size(0, 35);
             btnLogin.Name = "btnLogin";
-            btnLogin.Size = new Size(266, 46);
+            btnLogin.Padding = new Padding(12, 0, 12, 0);
             btnLogin.TabIndex = 5;
             btnLogin.Text = "🔑 دخول";
             btnLogin.UseVisualStyleBackColor = false;
