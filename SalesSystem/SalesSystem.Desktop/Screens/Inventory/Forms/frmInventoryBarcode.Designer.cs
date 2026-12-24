@@ -32,8 +32,10 @@ partial class frmInventoryBarcode
         lblLabelSize = new Label();
         lblLabelsCount = new Label();
         lblBarcode = new Label();
+        lblBarcodeReq = new Label();
         lblScanBarcode = new Label();
         lblProduct = new Label();
+        lblProductReq = new Label();
         gbPreview = new GroupBox();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
@@ -216,10 +218,12 @@ partial class frmInventoryBarcode
         gbInfo.Controls.Add(lblLabelSize);
         gbInfo.Controls.Add(nudLabelsCount);
         gbInfo.Controls.Add(lblBarcodeValue);
+        gbInfo.Controls.Add(lblBarcodeReq);
         gbInfo.Controls.Add(lblBarcode);
         gbInfo.Controls.Add(txtBarcode);
         gbInfo.Controls.Add(lblScanBarcode);
         gbInfo.Controls.Add(cmbProduct);
+        gbInfo.Controls.Add(lblProductReq);
         gbInfo.Controls.Add(lblProduct);
         gbInfo.Dock = DockStyle.Top;
         gbInfo.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -267,6 +271,17 @@ partial class frmInventoryBarcode
         lblBarcode.TabIndex = 4;
         lblBarcode.Text = "الباركود:";
         // 
+        // lblBarcodeReq
+        // 
+        lblBarcodeReq.AutoSize = true;
+        lblBarcodeReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblBarcodeReq.ForeColor = System.Drawing.Color.Red;
+        lblBarcodeReq.Location = new Point(518, 124);
+        lblBarcodeReq.Name = "lblBarcodeReq";
+        lblBarcodeReq.Size = new Size(23, 24);
+        lblBarcodeReq.TabIndex = 21;
+        lblBarcodeReq.Text = "*";
+        // 
         // lblScanBarcode
         // 
         lblScanBarcode.AutoSize = true;
@@ -288,6 +303,17 @@ partial class frmInventoryBarcode
         lblProduct.Size = new Size(68, 24);
         lblProduct.TabIndex = 0;
         lblProduct.Text = "الصنف:";
+        // 
+        // lblProductReq
+        // 
+        lblProductReq.AutoSize = true;
+        lblProductReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblProductReq.ForeColor = System.Drawing.Color.Red;
+        lblProductReq.Location = new Point(501, 44);
+        lblProductReq.Name = "lblProductReq";
+        lblProductReq.Size = new Size(23, 24);
+        lblProductReq.TabIndex = 20;
+        lblProductReq.Text = "*";
         // 
         // gbPreview
         // 
@@ -377,10 +403,12 @@ partial class frmInventoryBarcode
     private Button btnClose;
     private GroupBox gbInfo;
     private Label lblProduct;
+    private Label lblProductReq;
     private ComboBox cmbProduct;
     private Label lblScanBarcode;
     private TextBox txtBarcode;
     private Label lblBarcode;
+    private Label lblBarcodeReq;
     private Label lblBarcodeValue;
     private Label lblLabelsCount;
     private NumericUpDown nudLabelsCount;

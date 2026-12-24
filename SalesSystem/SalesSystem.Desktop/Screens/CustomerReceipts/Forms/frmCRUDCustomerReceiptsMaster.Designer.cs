@@ -74,12 +74,15 @@ partial class frmCRUDCustomerReceiptsMaster
         lblDate = new Label();
         dtpDate = new DateTimePicker();
         lblCustomer = new Label();
+        lblCustomerReq = new Label();
         cmbCustomer = new ComboBox();
         lblCashBox = new Label();
+        lblCashBoxReq = new Label();
         cmbCashBox = new ComboBox();
         chkDefaultCashBox = new CheckBox();
         gbAmount = new GroupBox();
         lblAmount = new Label();
+        lblAmountReq = new Label();
         numAmount = new NumericUpDown();
         lblAmountValue = new Label();
         lblPaymentMethod = new Label();
@@ -735,8 +738,10 @@ partial class frmCRUDCustomerReceiptsMaster
         gbDocument.Controls.Add(lblDate);
         gbDocument.Controls.Add(dtpDate);
         gbDocument.Controls.Add(lblCustomer);
+        gbDocument.Controls.Add(lblCustomerReq);
         gbDocument.Controls.Add(cmbCustomer);
         gbDocument.Controls.Add(lblCashBox);
+        gbDocument.Controls.Add(lblCashBoxReq);
         gbDocument.Controls.Add(cmbCashBox);
         gbDocument.Controls.Add(chkDefaultCashBox);
         gbDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -793,7 +798,18 @@ partial class frmCRUDCustomerReceiptsMaster
         lblCustomer.Name = "lblCustomer";
         lblCustomer.Size = new Size(98, 24);
         lblCustomer.TabIndex = 2;
-        lblCustomer.Text = "العميل: *";
+        lblCustomer.Text = "العميل:";
+        // 
+        // lblCustomerReq
+        // 
+        lblCustomerReq.AutoSize = true;
+        lblCustomerReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblCustomerReq.ForeColor = System.Drawing.Color.Red;
+        lblCustomerReq.Location = new Point(458, 76);
+        lblCustomerReq.Name = "lblCustomerReq";
+        lblCustomerReq.Size = new Size(23, 24);
+        lblCustomerReq.TabIndex = 5;
+        lblCustomerReq.Text = "*";
         // 
         // cmbCustomer
         // 
@@ -812,7 +828,18 @@ partial class frmCRUDCustomerReceiptsMaster
         lblCashBox.Name = "lblCashBox";
         lblCashBox.Size = new Size(120, 24);
         lblCashBox.TabIndex = 3;
-        lblCashBox.Text = "الصندوق: *";
+        lblCashBox.Text = "الصندوق:";
+        // 
+        // lblCashBoxReq
+        // 
+        lblCashBoxReq.AutoSize = true;
+        lblCashBoxReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblCashBoxReq.ForeColor = System.Drawing.Color.Red;
+        lblCashBoxReq.Location = new Point(107, 76);
+        lblCashBoxReq.Name = "lblCashBoxReq";
+        lblCashBoxReq.Size = new Size(23, 24);
+        lblCashBoxReq.TabIndex = 6;
+        lblCashBoxReq.Text = "*";
         // 
         // cmbCashBox
         // 
@@ -843,6 +870,7 @@ partial class frmCRUDCustomerReceiptsMaster
         // 
         gbAmount.BackColor = Color.FromArgb(170, 220, 170);
         gbAmount.Controls.Add(lblAmount);
+        gbAmount.Controls.Add(lblAmountReq);
         gbAmount.Controls.Add(numAmount);
         gbAmount.Controls.Add(lblAmountValue);
         gbAmount.Controls.Add(lblPaymentMethod);
@@ -865,7 +893,18 @@ partial class frmCRUDCustomerReceiptsMaster
         lblAmount.Name = "lblAmount";
         lblAmount.Size = new Size(92, 24);
         lblAmount.TabIndex = 4;
-        lblAmount.Text = "المبلغ: *";
+        lblAmount.Text = "المبلغ:";
+        // 
+        // lblAmountReq
+        // 
+        lblAmountReq.AutoSize = true;
+        lblAmountReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblAmountReq.ForeColor = System.Drawing.Color.Red;
+        lblAmountReq.Location = new Point(448, 18);
+        lblAmountReq.Name = "lblAmountReq";
+        lblAmountReq.Size = new Size(23, 24);
+        lblAmountReq.TabIndex = 9;
+        lblAmountReq.Text = "*";
         // 
         // numAmount
         // 
@@ -1059,4 +1098,7 @@ partial class frmCRUDCustomerReceiptsMaster
     private System.Windows.Forms.ToolTip liveTip;
     private System.Windows.Forms.TableLayoutPanel tlpRoot;
     private System.Windows.Forms.Panel pnlContent;
+    private System.Windows.Forms.Label lblCustomerReq;
+    private System.Windows.Forms.Label lblCashBoxReq;
+    private System.Windows.Forms.Label lblAmountReq;
 }

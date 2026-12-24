@@ -34,6 +34,7 @@ partial class frmImportOpeningStockExcel
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
         lblWarehouse = new Label();
+        lblWarehouseReq = new Label();
         cmbWarehouse = new ComboBox();
         chkDefaultWarehouse = new CheckBox();
         lblCategory = new Label();
@@ -203,6 +204,7 @@ partial class frmImportOpeningStockExcel
         // gbFilter
         // 
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
+        gbFilter.Controls.Add(lblWarehouseReq);
         gbFilter.Controls.Add(lblWarehouse);
         gbFilter.Controls.Add(cmbWarehouse);
         gbFilter.Controls.Add(chkDefaultWarehouse);
@@ -236,6 +238,17 @@ partial class frmImportOpeningStockExcel
         lblWarehouse.Size = new Size(84, 24);
         lblWarehouse.TabIndex = 0;
         lblWarehouse.Text = "المخزن:";
+        // 
+        // lblWarehouseReq
+        // 
+        lblWarehouseReq.AutoSize = true;
+        lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblWarehouseReq.ForeColor = System.Drawing.Color.Red;
+        lblWarehouseReq.Location = new Point(820, 34);
+        lblWarehouseReq.Name = "lblWarehouseReq";
+        lblWarehouseReq.Size = new Size(23, 24);
+        lblWarehouseReq.TabIndex = 20;
+        lblWarehouseReq.Text = "*";
         // 
         // cmbWarehouse
         // 
@@ -623,6 +636,7 @@ partial class frmImportOpeningStockExcel
     private Panel pnlFilters;
     private GroupBox gbFilter;
     private Label lblWarehouse;
+    private Label lblWarehouseReq;
     private ComboBox cmbWarehouse;
     private CheckBox chkDefaultWarehouse;
     private Label lblCategory;

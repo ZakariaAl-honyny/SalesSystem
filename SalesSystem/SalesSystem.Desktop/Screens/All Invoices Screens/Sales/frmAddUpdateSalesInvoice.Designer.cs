@@ -75,8 +75,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             rbtnPaymentTypeCash = new RadioButton();
             rbtnPaymentTypeMixed = new RadioButton();
             lblCustomer = new Label();
+            lblCustomerReq = new Label();
             cmbCustomer = new ComboBox();
             lblWarehouse = new Label();
+            lblWarehouseReq = new Label();
             cmbWarehouse = new ComboBox();
             lblPaymentType = new Label();
             lblInvoiceNoLabel = new Label();
@@ -713,8 +715,10 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             gbInvoiceInfo.Controls.Add(rbtnPaymentTypeCash);
             gbInvoiceInfo.Controls.Add(rbtnPaymentTypeMixed);
             gbInvoiceInfo.Controls.Add(lblCustomer);
+            gbInvoiceInfo.Controls.Add(lblCustomerReq);
             gbInvoiceInfo.Controls.Add(cmbCustomer);
             gbInvoiceInfo.Controls.Add(lblWarehouse);
+            gbInvoiceInfo.Controls.Add(lblWarehouseReq);
             gbInvoiceInfo.Controls.Add(cmbWarehouse);
             gbInvoiceInfo.Controls.Add(chkDefaultWarehouse);
             gbInvoiceInfo.Controls.Add(lblCashBox);
@@ -792,6 +796,17 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblCustomer.Text = "العميل:";
             lblCustomer.TextAlign = ContentAlignment.MiddleLeft;
             // 
+            // lblCustomerReq
+            // 
+            lblCustomerReq.AutoSize = true;
+            lblCustomerReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblCustomerReq.ForeColor = System.Drawing.Color.Red;
+            lblCustomerReq.Location = new Point(1506, 78);
+            lblCustomerReq.Name = "lblCustomerReq";
+            lblCustomerReq.Size = new Size(23, 24);
+            lblCustomerReq.TabIndex = 20;
+            lblCustomerReq.Text = "*";
+            // 
             // cmbCustomer
             // 
             cmbCustomer.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
@@ -815,6 +830,17 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblWarehouse.TabIndex = 7;
             lblWarehouse.Text = "المستودع:";
             lblWarehouse.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // lblWarehouseReq
+            // 
+            lblWarehouseReq.AutoSize = true;
+            lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblWarehouseReq.ForeColor = System.Drawing.Color.Red;
+            lblWarehouseReq.Location = new Point(1112, 33);
+            lblWarehouseReq.Name = "lblWarehouseReq";
+            lblWarehouseReq.Size = new Size(23, 24);
+            lblWarehouseReq.TabIndex = 21;
+            lblWarehouseReq.Text = "*";
             // 
             // cmbWarehouse
             // 
@@ -1639,6 +1665,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         // Root layout host (frmOpeningStock pattern) — كل العناصر داخل pnlContent
         private TableLayoutPanel tlpRoot;
         private Panel pnlContent;
+        private System.Windows.Forms.Label lblCustomerReq;
+        private System.Windows.Forms.Label lblWarehouseReq;
     }
 }
 

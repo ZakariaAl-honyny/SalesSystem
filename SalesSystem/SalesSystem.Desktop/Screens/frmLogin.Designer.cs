@@ -10,8 +10,10 @@ namespace SalesSystem.Desktop.Screens
             lblTitle = new Label();
             gbLogin = new GroupBox();
             lblUser = new Label();
+            lblUserReq = new Label();
             cmbUsers = new ComboBox();
             lblPassword = new Label();
+            lblPasswordReq = new Label();
             txtPassword = new TextBox();
             lblMockHint = new Label();
             btnLogin = new Button();
@@ -42,8 +44,10 @@ namespace SalesSystem.Desktop.Screens
             // 
             gbLogin.BackColor = Color.FromArgb(170, 220, 170);
             gbLogin.Controls.Add(lblUser);
+            gbLogin.Controls.Add(lblUserReq);
             gbLogin.Controls.Add(cmbUsers);
             gbLogin.Controls.Add(lblPassword);
+            gbLogin.Controls.Add(lblPasswordReq);
             gbLogin.Controls.Add(txtPassword);
             gbLogin.Controls.Add(lblMockHint);
             gbLogin.Controls.Add(btnLogin);
@@ -70,6 +74,17 @@ namespace SalesSystem.Desktop.Screens
             lblUser.Text = "المستخدم:";
             lblUser.TextAlign = ContentAlignment.MiddleRight;
             // 
+            // lblUserReq
+            // 
+            lblUserReq.AutoSize = true;
+            lblUserReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblUserReq.ForeColor = System.Drawing.Color.Red;
+            lblUserReq.Location = new Point(26, 40);
+            lblUserReq.Name = "lblUserReq";
+            lblUserReq.Size = new Size(23, 24);
+            lblUserReq.TabIndex = 20;
+            lblUserReq.Text = "*";
+            // 
             // cmbUsers
             // 
             cmbUsers.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -95,6 +110,17 @@ namespace SalesSystem.Desktop.Screens
             lblPassword.TabIndex = 2;
             lblPassword.Text = "كلمة المرور:";
             lblPassword.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblPasswordReq
+            // 
+            lblPasswordReq.AutoSize = true;
+            lblPasswordReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblPasswordReq.ForeColor = System.Drawing.Color.Red;
+            lblPasswordReq.Location = new Point(26, 92);
+            lblPasswordReq.Name = "lblPasswordReq";
+            lblPasswordReq.Size = new Size(23, 24);
+            lblPasswordReq.TabIndex = 21;
+            lblPasswordReq.Text = "*";
             // 
             // txtPassword
             // 
@@ -228,5 +254,7 @@ namespace SalesSystem.Desktop.Screens
         private System.Windows.Forms.ErrorProvider errorProvider1;
         private TableLayoutPanel tlpRoot;
         private Panel pnlContent;
+        private System.Windows.Forms.Label lblUserReq;
+        private System.Windows.Forms.Label lblPasswordReq;
     }
 }

@@ -54,6 +54,7 @@ partial class frmOpeningStock
         flpToolbar = new FlowLayoutPanel();
         gbInfo = new GroupBox();
         lblWarehouse = new Label();
+        lblWarehouseReq = new Label();
         lblDate = new Label();
         gbEntry = new GroupBox();
         pnlEntry = new Panel();
@@ -539,6 +540,7 @@ partial class frmOpeningStock
         gbInfo.BackColor = Color.FromArgb(170, 220, 170);
         gbInfo.Controls.Add(cmbWarehouse);
         gbInfo.Controls.Add(chkDefaultWarehouse);
+        gbInfo.Controls.Add(lblWarehouseReq);
         gbInfo.Controls.Add(lblWarehouse);
         gbInfo.Controls.Add(dtpDate);
         gbInfo.Controls.Add(lblDate);
@@ -562,6 +564,17 @@ partial class frmOpeningStock
         lblWarehouse.TabIndex = 1;
         lblWarehouse.Text = "المخزن:";
         lblWarehouse.TextAlign = ContentAlignment.MiddleLeft;
+        // 
+        // lblWarehouseReq
+        // 
+        lblWarehouseReq.AutoSize = true;
+        lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblWarehouseReq.ForeColor = System.Drawing.Color.Red;
+        lblWarehouseReq.Location = new Point(1422, 30);
+        lblWarehouseReq.Name = "lblWarehouseReq";
+        lblWarehouseReq.Size = new Size(23, 24);
+        lblWarehouseReq.TabIndex = 20;
+        lblWarehouseReq.Text = "*";
         // 
         // lblDate
         // 
@@ -889,6 +902,7 @@ partial class frmOpeningStock
     // بيانات المستند
     private GroupBox gbInfo;
     private Label lblWarehouse;
+    private Label lblWarehouseReq;
     private ComboBox cmbWarehouse;
     private CheckBox chkDefaultWarehouse;
     private Label lblDate;

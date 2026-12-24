@@ -63,8 +63,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dtpDate = new DateTimePicker();
             lblStatus = new Label();
             lblSupplier = new Label();
+            lblSupplierReq = new Label();
             cmbSupplier = new ComboBox();
             lblWarehouse = new Label();
+            lblWarehouseReq = new Label();
             pnlWarehouseDefault = new Panel();
             cmbWarehouse = new ComboBox();
             flpPaymentType = new FlowLayoutPanel();
@@ -598,8 +600,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tableLayoutPanel1.Controls.Add(txtInvoiceNo, 1, 0);
             tableLayoutPanel1.Controls.Add(dtpDate, 3, 0);
             tableLayoutPanel1.Controls.Add(lblStatus, 5, 0);
+            tableLayoutPanel1.Controls.Add(lblSupplierReq, 0, 1);
             tableLayoutPanel1.Controls.Add(lblSupplier, 0, 1);
             tableLayoutPanel1.Controls.Add(cmbSupplier, 1, 1);
+            tableLayoutPanel1.Controls.Add(lblWarehouseReq, 2, 1);
             tableLayoutPanel1.Controls.Add(lblWarehouse, 2, 1);
             tableLayoutPanel1.Controls.Add(pnlWarehouseDefault, 3, 1);
             tableLayoutPanel1.Controls.Add(flpPaymentType, 5, 1);
@@ -678,6 +682,17 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblSupplier.Text = "المورد:";
             lblSupplier.TextAlign = ContentAlignment.MiddleLeft;
             // 
+            // lblSupplierReq
+            // 
+            lblSupplierReq.AutoSize = true;
+            lblSupplierReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblSupplierReq.ForeColor = System.Drawing.Color.Red;
+            lblSupplierReq.Location = new Point(1459, 46);
+            lblSupplierReq.Name = "lblSupplierReq";
+            lblSupplierReq.Size = new Size(23, 24);
+            lblSupplierReq.TabIndex = 20;
+            lblSupplierReq.Text = "*";
+            // 
             // cmbSupplier
             // 
             cmbSupplier.Anchor = AnchorStyles.Left | AnchorStyles.Right;
@@ -700,6 +715,17 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblWarehouse.TabIndex = 7;
             lblWarehouse.Text = "المستودع:";
             lblWarehouse.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // lblWarehouseReq
+            // 
+            lblWarehouseReq.AutoSize = true;
+            lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblWarehouseReq.ForeColor = System.Drawing.Color.Red;
+            lblWarehouseReq.Location = new Point(915, 46);
+            lblWarehouseReq.Name = "lblWarehouseReq";
+            lblWarehouseReq.Size = new Size(23, 24);
+            lblWarehouseReq.TabIndex = 21;
+            lblWarehouseReq.Text = "*";
             // 
             // pnlWarehouseDefault
             // 
@@ -1456,5 +1482,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.ToolTip toolTip;
         private System.Windows.Forms.TableLayoutPanel tlpRoot;
         private System.Windows.Forms.Panel pnlContent;
+        private System.Windows.Forms.Label lblSupplierReq;
+        private System.Windows.Forms.Label lblWarehouseReq;
     }
 }

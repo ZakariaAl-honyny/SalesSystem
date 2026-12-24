@@ -16,16 +16,20 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             gbPaymentInfo = new GroupBox();
             tlpInfo = new TableLayoutPanel();
             lblPaymentNo = new Label();
+            lblPaymentNoReq = new Label();
             txtPaymentNo = new TextBox();
             lblSupplier = new Label();
+            lblSupplierReq = new Label();
             cmbSupplier = new ComboBox();
             lblBalance = new Label();
             lblBalanceVal = new Label();
             lblInvoice = new Label();
             cmbInvoice = new ComboBox();
             lblAmount = new Label();
+            lblAmountReq = new Label();
             numAmount = new NumericUpDown();
             lblCashBox = new Label();
+            lblCashBoxReq = new Label();
             cmbCashBox = new ComboBox();
             pnlCashBoxDefault = new Panel();
             chkDefaultCashBox = new CheckBox();
@@ -77,16 +81,20 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             tlpInfo.ColumnCount = 2;
             tlpInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170F));
             tlpInfo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tlpInfo.Controls.Add(lblPaymentNoReq, 0, 0);
             tlpInfo.Controls.Add(lblPaymentNo, 0, 0);
             tlpInfo.Controls.Add(txtPaymentNo, 1, 0);
+            tlpInfo.Controls.Add(lblSupplierReq, 0, 1);
             tlpInfo.Controls.Add(lblSupplier, 0, 1);
             tlpInfo.Controls.Add(cmbSupplier, 1, 1);
             tlpInfo.Controls.Add(lblBalance, 0, 2);
             tlpInfo.Controls.Add(lblBalanceVal, 1, 2);
             tlpInfo.Controls.Add(lblInvoice, 0, 3);
             tlpInfo.Controls.Add(cmbInvoice, 1, 3);
+            tlpInfo.Controls.Add(lblAmountReq, 0, 4);
             tlpInfo.Controls.Add(lblAmount, 0, 4);
             tlpInfo.Controls.Add(numAmount, 1, 4);
+            tlpInfo.Controls.Add(lblCashBoxReq, 0, 5);
             tlpInfo.Controls.Add(lblCashBox, 0, 5);
             tlpInfo.Controls.Add(pnlCashBoxDefault, 1, 5);
             tlpInfo.Controls.Add(lblDate, 0, 6);
@@ -119,8 +127,19 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblPaymentNo.Name = "lblPaymentNo";
             lblPaymentNo.Size = new Size(162, 46);
             lblPaymentNo.TabIndex = 0;
-            lblPaymentNo.Text = "رقم السند: *";
+            lblPaymentNo.Text = "رقم السند:";
             lblPaymentNo.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblPaymentNoReq
+            // 
+            lblPaymentNoReq.AutoSize = true;
+            lblPaymentNoReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblPaymentNoReq.ForeColor = System.Drawing.Color.Red;
+            lblPaymentNoReq.Location = new Point(-14, 0);
+            lblPaymentNoReq.Name = "lblPaymentNoReq";
+            lblPaymentNoReq.Size = new Size(23, 24);
+            lblPaymentNoReq.TabIndex = 20;
+            lblPaymentNoReq.Text = "*";
             // 
             // txtPaymentNo
             // 
@@ -144,8 +163,19 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblSupplier.Name = "lblSupplier";
             lblSupplier.Size = new Size(162, 46);
             lblSupplier.TabIndex = 2;
-            lblSupplier.Text = "المورد: *";
+            lblSupplier.Text = "المورد:";
             lblSupplier.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblSupplierReq
+            // 
+            lblSupplierReq.AutoSize = true;
+            lblSupplierReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblSupplierReq.ForeColor = System.Drawing.Color.Red;
+            lblSupplierReq.Location = new Point(-14, 46);
+            lblSupplierReq.Name = "lblSupplierReq";
+            lblSupplierReq.Size = new Size(23, 24);
+            lblSupplierReq.TabIndex = 21;
+            lblSupplierReq.Text = "*";
             // 
             // cmbSupplier
             // 
@@ -225,8 +255,19 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblAmount.Name = "lblAmount";
             lblAmount.Size = new Size(162, 46);
             lblAmount.TabIndex = 8;
-            lblAmount.Text = "المبلغ المدفوع: *";
+            lblAmount.Text = "المبلغ المدفوع:";
             lblAmount.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblAmountReq
+            // 
+            lblAmountReq.AutoSize = true;
+            lblAmountReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblAmountReq.ForeColor = System.Drawing.Color.Red;
+            lblAmountReq.Location = new Point(-14, 184);
+            lblAmountReq.Name = "lblAmountReq";
+            lblAmountReq.Size = new Size(23, 24);
+            lblAmountReq.TabIndex = 22;
+            lblAmountReq.Text = "*";
             // 
             // numAmount
             // 
@@ -253,8 +294,19 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblCashBox.Name = "lblCashBox";
             lblCashBox.Size = new Size(162, 46);
             lblCashBox.TabIndex = 10;
-            lblCashBox.Text = "الصندوق: *";
+            lblCashBox.Text = "الصندوق:";
             lblCashBox.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblCashBoxReq
+            // 
+            lblCashBoxReq.AutoSize = true;
+            lblCashBoxReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblCashBoxReq.ForeColor = System.Drawing.Color.Red;
+            lblCashBoxReq.Location = new Point(-14, 230);
+            lblCashBoxReq.Name = "lblCashBoxReq";
+            lblCashBoxReq.Size = new Size(23, 24);
+            lblCashBoxReq.TabIndex = 23;
+            lblCashBoxReq.Text = "*";
             // 
             // cmbCashBox
             // 
@@ -550,5 +602,9 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
         private System.Windows.Forms.ErrorProvider errorProvider;
         private System.Windows.Forms.TableLayoutPanel tlpRoot;
         private System.Windows.Forms.Panel pnlContent;
+        private System.Windows.Forms.Label lblPaymentNoReq;
+        private System.Windows.Forms.Label lblSupplierReq;
+        private System.Windows.Forms.Label lblAmountReq;
+        private System.Windows.Forms.Label lblCashBoxReq;
     }
 }

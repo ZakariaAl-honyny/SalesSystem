@@ -35,11 +35,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblAdjustmentNo = new Label();
             txtAdjustmentNo = new TextBox();
             lblWarehouse = new Label();
+            lblWarehouseReq = new Label();
             cmbWarehouse = new ComboBox();
             chkDefaultWarehouse = new CheckBox();
             lblAdjustmentType = new Label();
+            lblAdjustmentTypeReq = new Label();
             cmbAdjustmentType = new ComboBox();
             lblReason = new Label();
+            lblReasonReq = new Label();
             txtReason = new TextBox();
             gbTotals = new GroupBox();
             label1 = new Label();
@@ -225,11 +228,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupHeader.BackColor = Color.FromArgb(170, 220, 170);
             groupHeader.Controls.Add(lblAdjustmentNo);
             groupHeader.Controls.Add(txtAdjustmentNo);
+            groupHeader.Controls.Add(lblWarehouseReq);
             groupHeader.Controls.Add(lblWarehouse);
             groupHeader.Controls.Add(cmbWarehouse);
             groupHeader.Controls.Add(chkDefaultWarehouse);
+            groupHeader.Controls.Add(lblAdjustmentTypeReq);
             groupHeader.Controls.Add(lblAdjustmentType);
             groupHeader.Controls.Add(cmbAdjustmentType);
+            groupHeader.Controls.Add(lblReasonReq);
             groupHeader.Controls.Add(lblReason);
             groupHeader.Controls.Add(txtReason);
             groupHeader.Dock = DockStyle.Top;
@@ -278,6 +284,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblWarehouse.TabIndex = 2;
             lblWarehouse.Text = "المستودع:";
             // 
+            // lblWarehouseReq
+            // 
+            lblWarehouseReq.AutoSize = true;
+            lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblWarehouseReq.ForeColor = System.Drawing.Color.Red;
+            lblWarehouseReq.Location = new Point(882, 26);
+            lblWarehouseReq.Name = "lblWarehouseReq";
+            lblWarehouseReq.Size = new Size(23, 24);
+            lblWarehouseReq.TabIndex = 20;
+            lblWarehouseReq.Text = "*";
+            // 
             // cmbWarehouse
             // 
             cmbWarehouse.BackColor = Color.White;
@@ -316,6 +333,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblAdjustmentType.TabIndex = 4;
             lblAdjustmentType.Text = "نوع التسوية:";
             // 
+            // lblAdjustmentTypeReq
+            // 
+            lblAdjustmentTypeReq.AutoSize = true;
+            lblAdjustmentTypeReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblAdjustmentTypeReq.ForeColor = System.Drawing.Color.Red;
+            lblAdjustmentTypeReq.Location = new Point(538, 26);
+            lblAdjustmentTypeReq.Name = "lblAdjustmentTypeReq";
+            lblAdjustmentTypeReq.Size = new Size(23, 24);
+            lblAdjustmentTypeReq.TabIndex = 21;
+            lblAdjustmentTypeReq.Text = "*";
+            // 
             // cmbAdjustmentType
             // 
             cmbAdjustmentType.BackColor = Color.White;
@@ -338,6 +366,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblReason.Size = new Size(75, 24);
             lblReason.TabIndex = 6;
             lblReason.Text = "السبب:";
+            // 
+            // lblReasonReq
+            // 
+            lblReasonReq.AutoSize = true;
+            lblReasonReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblReasonReq.ForeColor = System.Drawing.Color.Red;
+            lblReasonReq.Location = new Point(1182, 78);
+            lblReasonReq.Name = "lblReasonReq";
+            lblReasonReq.Size = new Size(23, 24);
+            lblReasonReq.TabIndex = 22;
+            lblReasonReq.Text = "*";
             // 
             // txtReason
             // 
@@ -822,11 +861,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private Label lblAdjustmentNo;
         private TextBox txtAdjustmentNo;
         private Label lblWarehouse;
+        private Label lblWarehouseReq;
         private ComboBox cmbWarehouse;
         private CheckBox chkDefaultWarehouse;
         private Label lblAdjustmentType;
+        private Label lblAdjustmentTypeReq;
         private ComboBox cmbAdjustmentType;
         private Label lblReason;
+        private Label lblReasonReq;
         private TextBox txtReason;
         private GroupBox gbTotals;
         private Label label1;

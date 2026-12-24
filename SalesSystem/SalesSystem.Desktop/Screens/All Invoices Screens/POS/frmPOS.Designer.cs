@@ -42,12 +42,15 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpPayment = new FlowLayoutPanel();
             flpCustomer = new FlowLayoutPanel();
             lblCustomerCaption = new Label();
+            lblCustomerCaptionReq = new Label();
             cbCustomer = new ComboBox();
             flpWarehouse = new FlowLayoutPanel();
             lblWarehouseCaption = new Label();
+            lblWarehouseCaptionReq = new Label();
             cbWarehouse = new ComboBox();
             flpCashBox = new FlowLayoutPanel();
             lblCashBoxCaption = new Label();
+            lblCashBoxCaptionReq = new Label();
             cbCashBox = new ComboBox();
             rbtnCash = new RadioButton();
             rbtnCredit = new RadioButton();
@@ -428,6 +431,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpCustomer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flpCustomer.BackColor = Color.FromArgb(170, 220, 170);
             flpCustomer.Controls.Add(lblCustomerCaption);
+            flpCustomer.Controls.Add(lblCustomerCaptionReq);
             flpCustomer.Controls.Add(cbCustomer);
             flpCustomer.Location = new Point(1090, 4);
             flpCustomer.Margin = new Padding(4);
@@ -449,6 +453,18 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblCustomerCaption.Text = "العميل:";
             lblCustomerCaption.TextAlign = ContentAlignment.MiddleRight;
             // 
+            // lblCustomerCaptionReq
+            // 
+            lblCustomerCaptionReq.AutoSize = true;
+            lblCustomerCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblCustomerCaptionReq.ForeColor = System.Drawing.Color.Red;
+            lblCustomerCaptionReq.Location = new Point(174, 6);
+            lblCustomerCaptionReq.Margin = new Padding(0, 6, 4, 0);
+            lblCustomerCaptionReq.Name = "lblCustomerCaptionReq";
+            lblCustomerCaptionReq.Size = new Size(23, 24);
+            lblCustomerCaptionReq.TabIndex = 20;
+            lblCustomerCaptionReq.Text = "*";
+            // 
             // cbCustomer
             // 
             cbCustomer.BackColor = Color.White;
@@ -469,6 +485,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpWarehouse.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flpWarehouse.BackColor = Color.FromArgb(170, 220, 170);
             flpWarehouse.Controls.Add(lblWarehouseCaption);
+            flpWarehouse.Controls.Add(lblWarehouseCaptionReq);
             flpWarehouse.Controls.Add(cbWarehouse);
             flpWarehouse.Location = new Point(855, 4);
             flpWarehouse.Margin = new Padding(4);
@@ -490,6 +507,18 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblWarehouseCaption.Text = "المخزن:";
             lblWarehouseCaption.TextAlign = ContentAlignment.MiddleRight;
             // 
+            // lblWarehouseCaptionReq
+            // 
+            lblWarehouseCaptionReq.AutoSize = true;
+            lblWarehouseCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblWarehouseCaptionReq.ForeColor = System.Drawing.Color.Red;
+            lblWarehouseCaptionReq.Location = new Point(134, 6);
+            lblWarehouseCaptionReq.Margin = new Padding(0, 6, 4, 0);
+            lblWarehouseCaptionReq.Name = "lblWarehouseCaptionReq";
+            lblWarehouseCaptionReq.Size = new Size(23, 24);
+            lblWarehouseCaptionReq.TabIndex = 21;
+            lblWarehouseCaptionReq.Text = "*";
+            // 
             // cbWarehouse
             // 
             cbWarehouse.BackColor = Color.White;
@@ -510,6 +539,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpCashBox.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             flpCashBox.BackColor = Color.FromArgb(170, 220, 170);
             flpCashBox.Controls.Add(lblCashBoxCaption);
+            flpCashBox.Controls.Add(lblCashBoxCaptionReq);
             flpCashBox.Controls.Add(cbCashBox);
             flpCashBox.Location = new Point(619, 4);
             flpCashBox.Margin = new Padding(4);
@@ -530,6 +560,18 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblCashBoxCaption.TabIndex = 0;
             lblCashBoxCaption.Text = "الصندوق:";
             lblCashBoxCaption.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // lblCashBoxCaptionReq
+            // 
+            lblCashBoxCaptionReq.AutoSize = true;
+            lblCashBoxCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblCashBoxCaptionReq.ForeColor = System.Drawing.Color.Red;
+            lblCashBoxCaptionReq.Location = new Point(124, 6);
+            lblCashBoxCaptionReq.Margin = new Padding(0, 6, 4, 0);
+            lblCashBoxCaptionReq.Name = "lblCashBoxCaptionReq";
+            lblCashBoxCaptionReq.Size = new Size(23, 24);
+            lblCashBoxCaptionReq.TabIndex = 22;
+            lblCashBoxCaptionReq.Text = "*";
             // 
             // cbCashBox
             // 
@@ -1336,12 +1378,15 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
         private System.Windows.Forms.FlowLayoutPanel flpPayment;
         private System.Windows.Forms.FlowLayoutPanel flpCustomer;
         private System.Windows.Forms.Label lblCustomerCaption;
+        private System.Windows.Forms.Label lblCustomerCaptionReq;
         private System.Windows.Forms.ComboBox cbCustomer;
         private System.Windows.Forms.FlowLayoutPanel flpWarehouse;
         private System.Windows.Forms.Label lblWarehouseCaption;
+        private System.Windows.Forms.Label lblWarehouseCaptionReq;
         private System.Windows.Forms.ComboBox cbWarehouse;
         private System.Windows.Forms.FlowLayoutPanel flpCashBox;
         private System.Windows.Forms.Label lblCashBoxCaption;
+        private System.Windows.Forms.Label lblCashBoxCaptionReq;
         private System.Windows.Forms.ComboBox cbCashBox;
         private System.Windows.Forms.RadioButton rbtnCash;
         private System.Windows.Forms.RadioButton rbtnCredit;

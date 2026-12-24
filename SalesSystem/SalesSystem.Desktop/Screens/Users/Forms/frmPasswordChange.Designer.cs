@@ -22,10 +22,13 @@ partial class frmPasswordChange
         gbPassword = new GroupBox();
         lblHint = new Label();
         lblCurrentPassword = new Label();
+        lblCurrentPasswordReq = new Label();
         txtCurrentPassword = new TextBox();
         lblNewPassword = new Label();
+        lblNewPasswordReq = new Label();
         txtNewPassword = new TextBox();
         lblConfirmPassword = new Label();
+        lblConfirmPasswordReq = new Label();
         txtConfirmPassword = new TextBox();
         lblError = new Label();
         gbToolbar = new GroupBox();
@@ -61,10 +64,13 @@ partial class frmPasswordChange
         gbPassword.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbPassword.Controls.Add(lblHint);
         gbPassword.Controls.Add(lblCurrentPassword);
+        gbPassword.Controls.Add(lblCurrentPasswordReq);
         gbPassword.Controls.Add(txtCurrentPassword);
         gbPassword.Controls.Add(lblNewPassword);
+        gbPassword.Controls.Add(lblNewPasswordReq);
         gbPassword.Controls.Add(txtNewPassword);
         gbPassword.Controls.Add(lblConfirmPassword);
+        gbPassword.Controls.Add(lblConfirmPasswordReq);
         gbPassword.Controls.Add(txtConfirmPassword);
         gbPassword.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbPassword.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
@@ -98,6 +104,17 @@ partial class frmPasswordChange
         lblCurrentPassword.TabIndex = 1;
         lblCurrentPassword.Text = "كلمة المرور الحالية:";
         // 
+        // lblCurrentPasswordReq
+        // 
+        lblCurrentPasswordReq.AutoSize = true;
+        lblCurrentPasswordReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblCurrentPasswordReq.ForeColor = System.Drawing.Color.Red;
+        lblCurrentPasswordReq.Location = new Point(372, 66);
+        lblCurrentPasswordReq.Name = "lblCurrentPasswordReq";
+        lblCurrentPasswordReq.Size = new Size(23, 24);
+        lblCurrentPasswordReq.TabIndex = 20;
+        lblCurrentPasswordReq.Text = "*";
+        // 
         // txtCurrentPassword
         // 
         txtCurrentPassword.BackColor = System.Drawing.Color.White;
@@ -120,6 +137,17 @@ partial class frmPasswordChange
         lblNewPassword.TabIndex = 3;
         lblNewPassword.Text = "كلمة المرور الجديدة:";
         // 
+        // lblNewPasswordReq
+        // 
+        lblNewPasswordReq.AutoSize = true;
+        lblNewPasswordReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblNewPasswordReq.ForeColor = System.Drawing.Color.Red;
+        lblNewPasswordReq.Location = new Point(372, 124);
+        lblNewPasswordReq.Name = "lblNewPasswordReq";
+        lblNewPasswordReq.Size = new Size(23, 24);
+        lblNewPasswordReq.TabIndex = 21;
+        lblNewPasswordReq.Text = "*";
+        // 
         // txtNewPassword
         // 
         txtNewPassword.BackColor = System.Drawing.Color.White;
@@ -141,6 +169,17 @@ partial class frmPasswordChange
         lblConfirmPassword.Size = new Size(168, 24);
         lblConfirmPassword.TabIndex = 5;
         lblConfirmPassword.Text = "تأكيد كلمة المرور:";
+        // 
+        // lblConfirmPasswordReq
+        // 
+        lblConfirmPasswordReq.AutoSize = true;
+        lblConfirmPasswordReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblConfirmPasswordReq.ForeColor = System.Drawing.Color.Red;
+        lblConfirmPasswordReq.Location = new Point(372, 182);
+        lblConfirmPasswordReq.Name = "lblConfirmPasswordReq";
+        lblConfirmPasswordReq.Size = new Size(23, 24);
+        lblConfirmPasswordReq.TabIndex = 22;
+        lblConfirmPasswordReq.Text = "*";
         // 
         // txtConfirmPassword
         // 
@@ -299,10 +338,13 @@ partial class frmPasswordChange
     private GroupBox gbPassword;
     private Label lblHint;
     private Label lblCurrentPassword;
+    private Label lblCurrentPasswordReq;
     private TextBox txtCurrentPassword;
     private Label lblNewPassword;
+    private Label lblNewPasswordReq;
     private TextBox txtNewPassword;
     private Label lblConfirmPassword;
+    private Label lblConfirmPasswordReq;
     private TextBox txtConfirmPassword;
     private Label lblError;
     private GroupBox gbToolbar;

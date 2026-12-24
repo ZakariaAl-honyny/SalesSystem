@@ -30,6 +30,7 @@ partial class frmImportProductsExcel
         btnSelectFile = new Button();
         btnDownloadTemplate = new Button();
         lblFileCaption = new Label();
+        lblFileCaptionReq = new Label();
         txtFilePath = new TextBox();
         gbOptions = new GroupBox();
         btnGenerateBarcodes = new Button();
@@ -133,6 +134,7 @@ partial class frmImportProductsExcel
         gbFile.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbFile.Controls.Add(btnSelectFile);
         gbFile.Controls.Add(btnDownloadTemplate);
+        gbFile.Controls.Add(lblFileCaptionReq);
         gbFile.Controls.Add(lblFileCaption);
         gbFile.Controls.Add(txtFilePath);
         gbFile.Dock = DockStyle.Top;
@@ -187,6 +189,17 @@ partial class frmImportProductsExcel
         lblFileCaption.Size = new Size(72, 24);
         lblFileCaption.TabIndex = 2;
         lblFileCaption.Text = "الملف:";
+        // 
+        // lblFileCaptionReq
+        // 
+        lblFileCaptionReq.AutoSize = true;
+        lblFileCaptionReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblFileCaptionReq.ForeColor = System.Drawing.Color.Red;
+        lblFileCaptionReq.Location = new Point(555, 41);
+        lblFileCaptionReq.Name = "lblFileCaptionReq";
+        lblFileCaptionReq.Size = new Size(23, 24);
+        lblFileCaptionReq.TabIndex = 20;
+        lblFileCaptionReq.Text = "*";
         // 
         // txtFilePath
         // 
@@ -765,6 +778,7 @@ partial class frmImportProductsExcel
     private Button btnSelectFile;
     private Button btnDownloadTemplate;
     private Label lblFileCaption;
+    private Label lblFileCaptionReq;
     private TextBox txtFilePath;
     private GroupBox gbOptions;
     private Button btnGenerateBarcodes;
