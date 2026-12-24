@@ -28,7 +28,8 @@ partial class frmCRUDUnitMaster
         txtName = new TextBox();
         lblSymbol = new Label();
         txtSymbol = new TextBox();
-        pnlButtons = new FlowLayoutPanel();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnNew = new Button();
         btnSave = new Button();
         btnEdit = new Button();
@@ -61,7 +62,8 @@ partial class frmCRUDUnitMaster
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlFields.SuspendLayout();
-        pnlButtons.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlFilters.SuspendLayout();
         gbFilter.SuspendLayout();
         pnlSummary.SuspendLayout();
@@ -166,22 +168,39 @@ partial class frmCRUDUnitMaster
         txtSymbol.Size = new Size(290, 32);
         txtSymbol.TabIndex = 2;
         // 
-        // pnlButtons
+        // gbToolbar
         // 
-        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlButtons.Controls.Add(btnNew);
-        pnlButtons.Controls.Add(btnSave);
-        pnlButtons.Controls.Add(btnEdit);
-        pnlButtons.Controls.Add(btnDelete);
-        pnlButtons.Controls.Add(btnReactivate);
-        pnlButtons.Controls.Add(btnRefresh);
-        pnlButtons.Controls.Add(btnClose);
-        pnlButtons.Dock = DockStyle.Top;
-        pnlButtons.Location = new Point(0, 150);
-        pnlButtons.Name = "pnlButtons";
-        pnlButtons.Padding = new Padding(10);
-        pnlButtons.Size = new Size(1040, 60);
-        pnlButtons.TabIndex = 2;
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 150);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1040, 83);
+        gbToolbar.TabIndex = 2;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnNew);
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnEdit);
+        flpToolbar.Controls.Add(btnDelete);
+        flpToolbar.Controls.Add(btnReactivate);
+        flpToolbar.Controls.Add(btnRefresh);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1028, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnNew
         // 
@@ -292,7 +311,7 @@ partial class frmCRUDUnitMaster
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 210);
+        pnlFilters.Location = new Point(0, 233);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -461,10 +480,10 @@ partial class frmCRUDUnitMaster
         pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlGrid.Controls.Add(dgvUnits);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 322);
+        pnlGrid.Location = new Point(0, 345);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(10);
-        pnlGrid.Size = new Size(1040, 390);
+        pnlGrid.Size = new Size(1040, 367);
         pnlGrid.TabIndex = 5;
         // 
         // dgvUnits
@@ -505,7 +524,7 @@ partial class frmCRUDUnitMaster
         dgvUnits.RowHeadersWidth = 62;
         dgvUnits.RowTemplate.Height = 32;
         dgvUnits.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvUnits.Size = new Size(1020, 370);
+        dgvUnits.Size = new Size(1020, 347);
         dgvUnits.TabIndex = 0;
         dgvUnits.CellClick += dgvUnits_CellClick;
         dgvUnits.CellDoubleClick += dgvUnits_CellDoubleClick;
@@ -583,7 +602,7 @@ partial class frmCRUDUnitMaster
         pnlContent.Controls.Add(pnlGrid);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFilters);
-        pnlContent.Controls.Add(pnlButtons);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlFields);
         pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
@@ -605,6 +624,7 @@ partial class frmCRUDUnitMaster
         FormBorderStyle = FormBorderStyle.FixedSingle;
         KeyPreview = true;
         MaximizeBox = true;
+        MinimumSize = new Size(1040, 744);
         MinimizeBox = true;
         Name = "frmUnitMaster";
         RightToLeft = RightToLeft.Yes;
@@ -614,7 +634,8 @@ partial class frmCRUDUnitMaster
         Load += frmUnitMaster_Load;
         pnlFields.ResumeLayout(false);
         pnlFields.PerformLayout();
-        pnlButtons.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
@@ -638,7 +659,8 @@ partial class frmCRUDUnitMaster
     private System.Windows.Forms.TextBox txtName;
     private System.Windows.Forms.Label lblSymbol;
     private System.Windows.Forms.TextBox txtSymbol;
-    private System.Windows.Forms.FlowLayoutPanel pnlButtons;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnNew;
     private System.Windows.Forms.Button btnSave;
     private System.Windows.Forms.Button btnEdit;

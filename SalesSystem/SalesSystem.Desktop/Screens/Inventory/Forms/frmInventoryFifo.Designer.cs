@@ -23,6 +23,8 @@ partial class frmInventoryFifo
         dgvLayers = new DataGridView();
         cmsLayers = new ContextMenuStrip(components);
         miClose = new ToolStripMenuItem();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnClose = new Button();
         pnlTitle = new Panel();
         lblMode = new Label();
@@ -46,6 +48,8 @@ partial class frmInventoryFifo
         pnlContent = new Panel();
         ((System.ComponentModel.ISupportInitialize)dgvLayers).BeginInit();
         cmsLayers.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlTitle.SuspendLayout();
         pnlInfo.SuspendLayout();
         gbInfo.SuspendLayout();
@@ -131,13 +135,12 @@ partial class frmInventoryFifo
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.DialogResult = DialogResult.Cancel;
-        btnClose.Dock = DockStyle.Fill;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(0, 0);
-        btnClose.Margin = new Padding(12, 0, 0, 0);
+        btnClose.Location = new Point(936, 6);
+        btnClose.Margin = new Padding(6, 6, 0, 0);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(219, 38);
         btnClose.TabIndex = 4;
@@ -169,16 +172,44 @@ partial class frmInventoryFifo
         lblMode.Text = "طبقات الصرف FIFO / FEFO";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
+        // gbToolbar
+        // 
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+        gbToolbar.Location = new Point(0, 52);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1173, 83);
+        gbToolbar.TabIndex = 1;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1161, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
+        // 
         // pnlInfo
         // 
         pnlInfo.BackColor = Color.FromArgb(170, 220, 170);
         pnlInfo.Controls.Add(gbInfo);
         pnlInfo.Dock = DockStyle.Top;
-        pnlInfo.Location = new Point(0, 52);
+        pnlInfo.Location = new Point(0, 135);
         pnlInfo.Name = "pnlInfo";
         pnlInfo.Padding = new Padding(8);
         pnlInfo.Size = new Size(1173, 84);
-        pnlInfo.TabIndex = 1;
+        pnlInfo.TabIndex = 2;
         // 
         // gbInfo
         // 
@@ -263,12 +294,12 @@ partial class frmInventoryFifo
         gbGrid.Dock = DockStyle.Fill;
         gbGrid.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         gbGrid.ForeColor = Color.FromArgb(33, 37, 41);
-        gbGrid.Location = new Point(0, 136);
+        gbGrid.Location = new Point(0, 219);
         gbGrid.Name = "gbGrid";
         gbGrid.Padding = new Padding(8);
         gbGrid.RightToLeft = RightToLeft.Yes;
         gbGrid.Size = new Size(1173, 364);
-        gbGrid.TabIndex = 2;
+        gbGrid.TabIndex = 3;
         gbGrid.TabStop = false;
         gbGrid.Text = "طبقات المخزون مرتبة بأولوية الصرف";
         // 
@@ -291,11 +322,11 @@ partial class frmInventoryFifo
         pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
         pnlFooter.Controls.Add(gbTotals);
         pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 500);
+        pnlFooter.Location = new Point(0, 583);
         pnlFooter.Name = "pnlFooter";
         pnlFooter.Padding = new Padding(8);
         pnlFooter.Size = new Size(1173, 120);
-        pnlFooter.TabIndex = 3;
+        pnlFooter.TabIndex = 4;
         // 
         // gbTotals
         // 
@@ -316,17 +347,15 @@ partial class frmInventoryFifo
         // tlpFooter
         // 
         tlpFooter.BackColor = Color.FromArgb(170, 220, 170);
-        tlpFooter.ColumnCount = 5;
-        tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 15F));
-        tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-        tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 15F));
+        tlpFooter.ColumnCount = 4;
+        tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+        tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
+        tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
         tlpFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
         tlpFooter.Controls.Add(lblTotalQtyCaption, 0, 0);
         tlpFooter.Controls.Add(lblTotalQtyValue, 1, 0);
         tlpFooter.Controls.Add(lblTotalCostCaption, 2, 0);
         tlpFooter.Controls.Add(lblTotalCostValue, 3, 0);
-        tlpFooter.Controls.Add(btnClose, 4, 0);
         tlpFooter.Controls.Add(lblNote, 0, 1);
         tlpFooter.Dock = DockStyle.Fill;
         tlpFooter.Location = new Point(6, 31);
@@ -392,7 +421,7 @@ partial class frmInventoryFifo
         // lblNote
         // 
         lblNote.BackColor = Color.FromArgb(170, 220, 170);
-        tlpFooter.SetColumnSpan(lblNote, 5);
+        tlpFooter.SetColumnSpan(lblNote, 4);
         lblNote.Dock = DockStyle.Fill;
         lblNote.Font = new Font("Tahoma", 9F, FontStyle.Italic);
         lblNote.ForeColor = Color.FromArgb(14, 82, 52);
@@ -418,22 +447,25 @@ partial class frmInventoryFifo
         tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1173, 620);
+        tlpRoot.Size = new Size(1173, 703);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
         // 
         pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+        // RULE-N125 / RULE-N255 (§4.2 LIST): الإرساء من آخر المجموعة إلى أولها —
+        // pnlTitle (العنوان) ← gbToolbar («أوامر الشاشة») ← pnlInfo ← الشبكة ← pnlFooter (الإجماليات بلا زر).
         pnlContent.Controls.Add(gbGrid);
         pnlContent.Controls.Add(pnlFooter);
         pnlContent.Controls.Add(pnlInfo);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlTitle);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
         pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(1173, 620);
+        pnlContent.Size = new Size(1173, 703);
         pnlContent.TabIndex = 0;
         // 
         // frmInventoryFifo
@@ -441,12 +473,13 @@ partial class frmInventoryFifo
         AutoScaleMode = AutoScaleMode.None;
         BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
-        ClientSize = new Size(1173, 620);
+        ClientSize = new Size(1173, 703);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = true;
         MinimizeBox = true;
+        MinimumSize = new Size(1173, 703);
         Name = "frmInventoryFifo";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -455,6 +488,8 @@ partial class frmInventoryFifo
         Load += frmInventoryFifo_Load;
         ((System.ComponentModel.ISupportInitialize)dgvLayers).EndInit();
         cmsLayers.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         pnlTitle.ResumeLayout(false);
         pnlInfo.ResumeLayout(false);
         gbInfo.ResumeLayout(false);
@@ -472,6 +507,8 @@ partial class frmInventoryFifo
     private ToolTip tooltip;
     private ContextMenuStrip cmsLayers;
     private ToolStripMenuItem miClose;
+    private GroupBox gbToolbar;
+    private FlowLayoutPanel flpToolbar;
     private Panel pnlTitle;
     private Label lblMode;
     private Panel pnlInfo;
