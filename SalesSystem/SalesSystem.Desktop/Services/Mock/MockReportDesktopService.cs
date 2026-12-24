@@ -165,7 +165,7 @@ public class MockReportDesktopService : IReportDesktopService
                     CurrentStock: Qty(r.Quantity),
                     ReorderLevel: ReorderLevelOf(r.ProductId),
                     PurchasePrice: Money(r.UnitCost),
-                    TotalValue: Money(r.Quantity * r.UnitCost)))
+                    TotalValue: r.TotalValue))
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<StockReportDto>>.Success(rows));
@@ -439,7 +439,7 @@ public class MockReportDesktopService : IReportDesktopService
                     CurrentStock: Qty(r.Quantity),
                     ReorderLevel: Qty(ReorderLevelOf(r.ProductId)),
                     Cost: Money(r.UnitCost),
-                    TotalValue: Money(r.Quantity * r.UnitCost)))
+                    TotalValue: r.TotalValue))
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<StockBalanceReportDto>>.Success(rows));
@@ -516,7 +516,7 @@ public class MockReportDesktopService : IReportDesktopService
                     QuantityChange: Qty(x.Movement.QuantityChange),
                     QuantityAfter: Qty(x.QuantityAfter),
                     UnitCost: Money(x.Movement.UnitCost),
-                    TotalCost: Money(Math.Abs(x.Movement.QuantityChange) * x.Movement.UnitCost),
+                    TotalCost: x.Movement.TotalCost,
                     CreatedBy: x.Movement.CreatedBy))
                 .ToList();
 
@@ -559,7 +559,7 @@ public class MockReportDesktopService : IReportDesktopService
                             Type: SalesReturnType,
                             PartyName: salesReturn.CustomerName,
                             ProductName: item.ProductName,
-                            Quantity: Qty(item.Quantity),
+                            Quantity: Qty(item.Quantity * BaseFactorOf(item.ProductUnitId)),
                             Amount: Money(item.LineTotal),
                             Reason: salesReturn.ReturnReason,
                             Status: PostedLabel(salesReturn.Status)));
@@ -586,7 +586,7 @@ public class MockReportDesktopService : IReportDesktopService
                             Type: PurchaseReturnType,
                             PartyName: purchaseReturn.SupplierName,
                             ProductName: item.ProductName,
-                            Quantity: Qty(item.Quantity),
+                            Quantity: Qty(item.Quantity * BaseFactorOf(item.ProductUnitId)),
                             Amount: Money(item.LineTotal),
                             Reason: purchaseReturn.Notes,
                             Status: PostedLabel(purchaseReturn.Status)));
@@ -696,7 +696,8 @@ public class MockReportDesktopService : IReportDesktopService
         int WarehouseId,
         string WarehouseName,
         decimal Quantity,
-        decimal UnitCost);
+        decimal UnitCost,
+        decimal TotalValue);
 
     /// <summary>حركة مخزنية واحدة مشتقة من مستند مرحّل.</summary>
     private sealed record StockMovement(
@@ -711,6 +712,7 @@ public class MockReportDesktopService : IReportDesktopService
         int? ReferenceId,
         decimal QuantityChange,
         decimal UnitCost,
+        decimal TotalCost,
         string? CreatedBy);
 
     private sealed record MovementBalance(
@@ -750,7 +752,8 @@ public class MockReportDesktopService : IReportDesktopService
                         group.Key,
                         WarehouseNameOf(group.Key),
                         Qty(quantity),
-                        Money(quantity > 0m ? value / quantity : group.Max(b => b.UnitCost))));
+                        Money(quantity > 0m ? value / quantity : group.Max(b => b.UnitCost)),
+                        Money(value)));
                 }
             }
             else
@@ -763,7 +766,8 @@ public class MockReportDesktopService : IReportDesktopService
                     1,
                     WarehouseNameOf(1),
                     Qty(product.CurrentStock),
-                    Money(BaseUnitCostOf(product.Id))));
+                    Money(BaseUnitCostOf(product.Id)),
+                    Money(Qty(product.CurrentStock) * Money(BaseUnitCostOf(product.Id)))));
             }
         }
 
@@ -794,21 +798,27 @@ public class MockReportDesktopService : IReportDesktopService
                 if (unit is null)
                     continue;
 
+                // RULE-N207 — الكمية تُحوَّل إلى وحدة الأساس بمعامل وحدتها (وإشارة التسوية/الجرد تبقى كما هي)،
+                // وتكلفة الوحدة المخزّنة في الحركة تصير تكلفة وحدة أساس = UnitCost ÷ Factor (مطابق للباك-إند)
+                var factor = BaseFactorOf(line.ProductUnitId);
+                var baseQuantity = line.Quantity * factor;
+
                 movements.Add(new StockMovement(
-                    transaction.CreatedAt.Date,
-                    unit.ProductId,
-                    ProductNameOf(unit.ProductId, line.ProductUnitName),
-                    transaction.WarehouseId,
-                    transaction.WarehouseName ?? WarehouseNameOf(transaction.WarehouseId),
-                    MovementTypeNameOf(type),
-                    transaction.ReferenceId.HasValue
+                    Date: transaction.CreatedAt.Date,
+                    ProductId: unit.ProductId,
+                    ProductName: ProductNameOf(unit.ProductId, line.ProductUnitName),
+                    WarehouseId: transaction.WarehouseId,
+                    WarehouseName: transaction.WarehouseName ?? WarehouseNameOf(transaction.WarehouseId),
+                    MovementType: MovementTypeNameOf(type),
+                    ReferenceNo: transaction.ReferenceId.HasValue
                         ? transaction.ReferenceId.Value.ToString(CultureInfo.InvariantCulture)
                         : transaction.TransactionNo,
-                    ReferenceTypeNameOf(transaction.ReferenceType),
-                    transaction.ReferenceId,
-                    MockStockLedger.SignedChangeOf(line.Quantity, type),
-                    Money(line.UnitCost),
-                    UserNameOf(transaction.CreatedByUserName)));
+                    ReferenceType: ReferenceTypeNameOf(transaction.ReferenceType),
+                    ReferenceId: transaction.ReferenceId,
+                    QuantityChange: MockStockLedger.SignedChangeOf(baseQuantity, type),
+                    UnitCost: Money(line.UnitCost / factor),
+                    TotalCost: Money(Math.Abs(line.Quantity) * line.UnitCost),
+                    CreatedBy: UserNameOf(transaction.CreatedByUserName)));
             }
         }
 
@@ -995,6 +1005,16 @@ public class MockReportDesktopService : IReportDesktopService
 
     private static decimal BaseUnitCostOf(int productId)
         => MockData.ProductUnits.FirstOrDefault(u => u.ProductId == productId && u.IsBaseUnit)?.CostPrice ?? 0m;
+
+    /// <summary>
+    /// معامل وحدة السطر إلى وحدة الأساس (<c>RULE-N207</c>): يُقرأ من <c>ProductUnits.ConversionFactor</c>
+    /// بمعرّف وحدة السطر؛ الوحدة غير الموجودة أو المعامل غير الموجب يُعامَلان <c>1</c> فلا تتغيّر الكمية.
+    /// </summary>
+    private static decimal BaseFactorOf(int productUnitId)
+    {
+        var factor = MockData.ProductUnits.FirstOrDefault(u => u.Id == productUnitId)?.ConversionFactor ?? 1m;
+        return factor > 0m ? factor : 1m;
+    }
 
     /// <summary>
     /// وحدة التفكيك الهرمي للنقص (RULE-N208): أكبر وحدة مشتقة (Factor &gt; 1) — نفس ترتيب

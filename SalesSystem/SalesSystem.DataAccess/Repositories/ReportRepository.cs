@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces.Repositories;
 using SalesSystem.DTO;
 using SalesSystem.Common.Enums;
+using SalesSystem.Common.Helpers;
 using SalesSystem.DataAccess;
 
 namespace SalesSystem.DataAccess.Repositories;
@@ -95,17 +96,26 @@ public class ReportRepository : IReportRepository
 
         var productIds = stocks.Select(s => s.ProductId).Distinct().ToList();
         var unitsByProduct = await GetProductUnitsAsync(productIds, ct);
-        var batchCosts = await GetWeightedBatchCostsAsync(productIds, ct);
+        var batchValues = await GetWeightedBatchValuesAsync(productIds, ct);
 
         return stocks.Select(s =>
         {
             var product = s.Product;
             var baseUnit = FindBaseUnit(unitsByProduct, s.ProductId);
 
-            // F-07: التكلفة = متوسط مرجّح لدفعات المخزون المتبقية (بالوحدة الأساسية)، وإلا سعر تكلفة الوحدة الأساسية
-            var cost = batchCosts.TryGetValue((s.ProductId, s.WarehouseId), out var weightedCost)
-                ? weightedCost
-                : RoundMoney(baseUnit?.CostPrice ?? 0m);
+            // F-07: التكلفة والقيمة من متوسط مرجّح لدفعات المخزون المتبقية (بالوحدة الأساسية)، وإلا سعر تكلفة الوحدة الأساسية
+            decimal cost;
+            decimal totalValue;
+            if (batchValues.TryGetValue((s.ProductId, s.WarehouseId), out var batchValue))
+            {
+                cost = batchValue.UnitCost;
+                totalValue = batchValue.TotalValue;
+            }
+            else
+            {
+                cost = RoundMoney(baseUnit?.CostPrice ?? 0m);
+                totalValue = RoundMoney(s.Quantity * cost);
+            }
 
             return new StockReportDto(
                 ProductId: s.ProductId,
@@ -116,7 +126,7 @@ public class ReportRepository : IReportRepository
                 CurrentStock: s.Quantity,
                 ReorderLevel: product?.ReorderLevel ?? 0m,
                 PurchasePrice: cost,
-                TotalValue: RoundMoney(s.Quantity * cost)
+                TotalValue: totalValue
             );
         }).ToList();
     }
@@ -350,7 +360,11 @@ public class ReportRepository : IReportRepository
             .Select(tl => new
             {
                 tl.InventoryTransaction!.CreatedAt,
+                TransactionId = tl.InventoryTransaction!.Id,
+                LineId = tl.Id,
                 ProductId = tl.ProductUnit!.ProductId,
+                ProductUnitId = tl.ProductUnitId,
+                Factor = tl.ProductUnit!.Factor,
                 WarehouseName = tl.InventoryTransaction.Warehouse!.Name,
                 MovementType = tl.InventoryTransaction.MovementType,
                 ReferenceType = tl.InventoryTransaction.ReferenceType,
@@ -362,15 +376,26 @@ public class ReportRepository : IReportRepository
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
 
+        // RULE-N225: إشارة حركة التسوية/الرصيد الافتتاحي تُشتق من فرق سطر التسوية (الأصل مقابل الإلغاء)
+        var adjustmentSigns = await GetAdjustmentSignsAsync(
+            rawData.Select(x => new AdjustmentSignProbe(
+                x.TransactionId, x.LineId, x.MovementType, x.ReferenceType, x.ReferenceId,
+                x.ProductUnitId, x.Quantity)).ToList(), ct);
+
         // F-23: الرصيد الجاري يُحسب على كل التاريخ تصاعدياً (لكل صنف) ثم يُرشَّح للعرض فقط
         // (كان يُحسب داخل الفلتر ثم يُعرض تنازلياً فتنقلب القيم) — العرض تنازلي بلا قلب للحساب
+        // RULE-N207: الكمية تُحوَّل إلى الوحدة الأساسية (Quantity × Factor) والرصيد بوحدة الأساس
         var balancesByProduct = new Dictionary<int, decimal>();
         var rows = new List<(DateTime CreatedAt, ProductMovementReportDto Row)>(rawData.Count);
 
         foreach (var item in rawData)
         {
-            var quantityChange = SignedQuantityChange(item.MovementType, item.Quantity);
-            var runningBalance = balancesByProduct.GetValueOrDefault(item.ProductId, 0m) + quantityChange;
+            var factor = item.Factor > 0m ? item.Factor : 1m;
+            var baseQuantity = RoundQuantity(item.Quantity * factor);
+            var quantityChange = adjustmentSigns.TryGetValue((item.TransactionId, item.LineId), out var adjustmentSign)
+                ? RoundQuantity(adjustmentSign * baseQuantity)
+                : SignedQuantityChange(item.MovementType, baseQuantity);
+            var runningBalance = RoundQuantity(balancesByProduct.GetValueOrDefault(item.ProductId, 0m) + quantityChange);
             balancesByProduct[item.ProductId] = runningBalance;
 
             if (fromDate.HasValue && item.CreatedAt < fromDate.Value) continue;
@@ -417,7 +442,7 @@ public class ReportRepository : IReportRepository
             return new List<StockBalanceReportDto>();
 
         var productIds = stocks.Select(ws => ws.ProductId).Distinct().ToList();
-        var batchCosts = await GetWeightedBatchCostsAsync(productIds, ct);
+        var batchValues = await GetWeightedBatchValuesAsync(productIds, ct);
 
         return stocks.Select(ws =>
         {
@@ -426,10 +451,19 @@ public class ReportRepository : IReportRepository
                             ?? product?.Units.FirstOrDefault()?.CostPrice
                             ?? 0m;
 
-            // F-07: التكلفة = متوسط مرجّح لدفعات المخزون المتبقية، وإلا سعر تكلفة الوحدة الأساسية
-            var cost = batchCosts.TryGetValue((ws.ProductId, ws.WarehouseId), out var weightedCost)
-                ? weightedCost
-                : RoundMoney(baseUnitCost);
+            // F-07: التكلفة والقيمة من متوسط مرجّح لدفعات المخزون المتبقية، وإلا سعر تكلفة الوحدة الأساسية
+            decimal cost;
+            decimal totalValue;
+            if (batchValues.TryGetValue((ws.ProductId, ws.WarehouseId), out var batchValue))
+            {
+                cost = batchValue.UnitCost;
+                totalValue = batchValue.TotalValue;
+            }
+            else
+            {
+                cost = RoundMoney(baseUnitCost);
+                totalValue = RoundMoney(ws.Quantity * cost);
+            }
 
             return new StockBalanceReportDto(
                 ProductId: ws.ProductId,
@@ -440,7 +474,7 @@ public class ReportRepository : IReportRepository
                 CurrentStock: ws.Quantity,
                 ReorderLevel: product?.ReorderLevel ?? 0m,
                 Cost: cost,
-                TotalValue: RoundMoney(ws.Quantity * cost)
+                TotalValue: totalValue
             );
         }).ToList();
     }
@@ -466,7 +500,11 @@ public class ReportRepository : IReportRepository
             .Select(tl => new
             {
                 tl.InventoryTransaction!.CreatedAt,
+                TransactionId = tl.InventoryTransaction!.Id,
+                LineId = tl.Id,
                 ProductId = tl.ProductUnit!.ProductId,
+                ProductUnitId = tl.ProductUnitId,
+                Factor = tl.ProductUnit!.Factor,
                 ProductName = tl.ProductUnit.Product.Name,
                 WarehouseName = tl.InventoryTransaction.Warehouse!.Name,
                 MovementType = tl.InventoryTransaction.MovementType,
@@ -480,17 +518,28 @@ public class ReportRepository : IReportRepository
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
 
+        // RULE-N225: إشارة حركة التسوية/الرصيد الافتتاحي تُشتق من فرق سطر التسوية (الأصل مقابل الإلغاء)
+        var adjustmentSigns = await GetAdjustmentSignsAsync(
+            items.Select(x => new AdjustmentSignProbe(
+                x.TransactionId, x.LineId, x.MovementType, x.ReferenceType, x.ReferenceId,
+                x.ProductUnitId, x.Quantity)).ToList(), ct);
+
         // F-21: الرصيد قبل/بعد يُحسب تصاعدياً على كل التاريخ (بما فيه ما قبل from كرصيد افتتاحي)،
         // ثم يُرشَّح نطاق العرض؛ والعرض تنازلياً بعده بلا قلب للقيم المحسوبة
+        // RULE-N207: الكمية تُحوَّل إلى الوحدة الأساسية (Quantity × Factor) والرصيد بوحدة الأساس
         var balances = new Dictionary<(int ProductId, short WarehouseId), decimal>();
         var rows = new List<(DateTime CreatedAt, WarehouseMovementReportDto Row)>(items.Count);
 
         foreach (var im in items)
         {
             var key = (im.ProductId, im.WarehouseId);
-            var before = balances.GetValueOrDefault(key, 0m);
-            var change = SignedQuantityChange(im.MovementType, im.Quantity);
-            var after = before + change;
+            var before = RoundQuantity(balances.GetValueOrDefault(key, 0m));
+            var factor = im.Factor > 0m ? im.Factor : 1m;
+            var baseQuantity = RoundQuantity(im.Quantity * factor);
+            var change = adjustmentSigns.TryGetValue((im.TransactionId, im.LineId), out var adjustmentSign)
+                ? RoundQuantity(adjustmentSign * baseQuantity)
+                : SignedQuantityChange(im.MovementType, baseQuantity);
+            var after = RoundQuantity(before + change);
             balances[key] = after;
 
             if (fromDate.HasValue && im.CreatedAt < fromDate.Value) continue;
@@ -544,10 +593,14 @@ public class ReportRepository : IReportRepository
             {
                 tl.InventoryTransaction!.CreatedAt,
                 tl.InventoryTransaction.TransactionNo,
+                TransactionId = tl.InventoryTransaction!.Id,
+                LineId = tl.Id,
                 MovementType = tl.InventoryTransaction.MovementType,
                 tl.InventoryTransaction.ReferenceType,
                 tl.InventoryTransaction.ReferenceId,
                 ProductId = tl.ProductUnit!.ProductId,
+                ProductUnitId = tl.ProductUnitId,
+                Factor = tl.ProductUnit!.Factor,
                 WarehouseId = tl.InventoryTransaction.WarehouseId,
                 tl.Quantity,
                 tl.UnitCost,
@@ -558,16 +611,27 @@ public class ReportRepository : IReportRepository
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
 
+        // RULE-N225: إشارة حركة التسوية/الرصيد الافتتاحي تُشتق من فرق سطر التسوية (الأصل مقابل الإلغاء)
+        var adjustmentSigns = await GetAdjustmentSignsAsync(
+            rawData.Select(x => new AdjustmentSignProbe(
+                x.TransactionId, x.LineId, x.MovementType, x.ReferenceType, x.ReferenceId,
+                x.ProductUnitId, x.Quantity)).ToList(), ct);
+
         // Compute running balance per (ProductId, WarehouseId) — تصاعدياً على كل التاريخ
+        // RULE-N207: الكميات بالوحدة الأساسية (Quantity × Factor)، والتكلفة تُعرض بتكلفة وحدة الأساس
         var balances = new Dictionary<(int ProductId, short WarehouseId), decimal>();
         var ledger = new List<DetailedStockLedgerDto>(rawData.Count);
 
         foreach (var r in rawData)
         {
             var key = (r.ProductId, r.WarehouseId);
-            var before = balances.GetValueOrDefault(key, 0m);
-            var change = SignedQuantityChange(r.MovementType, r.Quantity);
-            var after = before + change;
+            var before = RoundQuantity(balances.GetValueOrDefault(key, 0m));
+            var factor = r.Factor > 0m ? r.Factor : 1m;
+            var baseQuantity = RoundQuantity(r.Quantity * factor);
+            var change = adjustmentSigns.TryGetValue((r.TransactionId, r.LineId), out var adjustmentSign)
+                ? RoundQuantity(adjustmentSign * baseQuantity)
+                : SignedQuantityChange(r.MovementType, baseQuantity);
+            var after = RoundQuantity(before + change);
             balances[key] = after;
 
             if (fromDate.HasValue && r.CreatedAt < fromDate.Value) continue;
@@ -575,6 +639,8 @@ public class ReportRepository : IReportRepository
 
             var refNo = r.TransactionNo.ToString();
             var refType = r.ReferenceType?.ToString() ?? r.MovementType.ToString();
+            var unitCost = RoundMoney(r.UnitCost / factor);
+            var totalCost = RoundMoney(r.Quantity * r.UnitCost);
 
             ledger.Add(new DetailedStockLedgerDto(
                 r.CreatedAt,
@@ -584,8 +650,8 @@ public class ReportRepository : IReportRepository
                 before,
                 change,
                 after,
-                r.UnitCost,
-                r.Quantity * r.UnitCost,
+                unitCost,
+                totalCost,
                 r.CreatedByUserName
             ));
         }
@@ -630,20 +696,34 @@ public class ReportRepository : IReportRepository
                 salesQuery = salesQuery.Where(srl => srl.SalesInvoiceLine!.ProductId == productId.Value);
 
             var salesData = await salesQuery
-                .Select(srl => new ReturnsReportDto(
-                    srl.SalesReturn!.ReturnNo.ToString(),
+                .Select(srl => new
+                {
+                    ReturnNo = srl.SalesReturn!.ReturnNo,
                     srl.SalesReturn.ReturnDate,
-                    "مبيعات",
-                    srl.SalesReturn.Customer != null ? srl.SalesReturn.Customer.Name : null,
-                    srl.SalesInvoiceLine!.Product!.Name,
+                    CustomerName = srl.SalesReturn.Customer != null ? srl.SalesReturn.Customer.Name : null,
+                    ProductName = srl.SalesInvoiceLine!.Product!.Name,
                     srl.Quantity,
-                    srl.Amount,
-                    null,
-                    srl.SalesReturn.Status == InvoiceStatus.Posted ? "مرحل" : "مسودة"
-                ))
+                    Factor = srl.SalesInvoiceLine!.ProductUnit!.Factor,
+                    srl.Amount
+                })
                 .ToListAsync(ct);
 
-            result.AddRange(salesData);
+            // RULE-N207: الكمية المعروضة بوحدة الأساس (Quantity × Factor) — التحويل في الذاكرة
+            foreach (var s in salesData)
+            {
+                var factor = s.Factor > 0m ? s.Factor : 1m;
+                result.Add(new ReturnsReportDto(
+                    s.ReturnNo.ToString(),
+                    s.ReturnDate,
+                    "مبيعات",
+                    s.CustomerName,
+                    s.ProductName,
+                    RoundQuantity(s.Quantity * factor),
+                    s.Amount,
+                    null,
+                    "مرحل" // الاستعلام مقيد بـ Status == Posted — لا فرع «مسودة»
+                ));
+            }
         }
 
         // Purchase returns (unless filtering to Sales only)
@@ -672,20 +752,34 @@ public class ReportRepository : IReportRepository
                 purchaseQuery = purchaseQuery.Where(prl => prl.PurchaseInvoiceLine!.ProductId == productId.Value);
 
             var purchaseData = await purchaseQuery
-                .Select(prl => new ReturnsReportDto(
-                    prl.PurchaseReturn!.ReturnNo.ToString(),
-                    prl.PurchaseReturn.ReturnDate.ToDateTime(TimeOnly.MinValue),
-                    "مشتريات",
-                    prl.PurchaseReturn.Supplier.Name,
-                    prl.PurchaseInvoiceLine!.Product!.Name,
+                .Select(prl => new
+                {
+                    ReturnNo = prl.PurchaseReturn!.ReturnNo,
+                    prl.PurchaseReturn.ReturnDate,
+                    SupplierName = prl.PurchaseReturn.Supplier.Name,
+                    ProductName = prl.PurchaseInvoiceLine!.Product!.Name,
                     prl.Quantity,
-                    prl.Amount,
-                    null,
-                    prl.PurchaseReturn.Status == InvoiceStatus.Posted ? "مرحل" : "مسودة"
-                ))
+                    Factor = prl.ProductUnit!.Factor,
+                    prl.Amount
+                })
                 .ToListAsync(ct);
 
-            result.AddRange(purchaseData);
+            // RULE-N207: الكمية المعروضة بوحدة الأساس (Quantity × Factor) — التحويل في الذاكرة
+            foreach (var p in purchaseData)
+            {
+                var factor = p.Factor > 0m ? p.Factor : 1m;
+                result.Add(new ReturnsReportDto(
+                    p.ReturnNo.ToString(),
+                    p.ReturnDate.ToDateTime(TimeOnly.MinValue),
+                    "مشتريات",
+                    p.SupplierName,
+                    p.ProductName,
+                    RoundQuantity(p.Quantity * factor),
+                    p.Amount,
+                    null,
+                    "مرحل" // الاستعلام مقيد بـ Status == Posted — لا فرع «مسودة»
+                ));
+            }
         }
 
         return result.OrderByDescending(r => r.Date).ToList();
@@ -762,14 +856,17 @@ public class ReportRepository : IReportRepository
         return units.FirstOrDefault(u => u.IsBaseUnit) ?? units[0];
     }
 
+    private sealed record WeightedBatchValue(decimal UnitCost, decimal TotalValue);
+
     /// <summary>
-    /// متوسط تكلفة الوحدة الأساسية المرجّح حتى الكمية المتبقية من دفعات المخزون لكل (صنف، مستودع) — F-07.
+    /// قيمة ومتوسط تكلفة الوحدة الأساسية المرجّح لدفعات المخزون المتبقية لكل (صنف، مستودع) — F-07.
+    /// القيمة تُحسب من مجموع (الكمية المتبقية × تكلفة الوحدة) قبل تقريب سعر الوحدة (RULE-N207).
     /// </summary>
-    private async Task<Dictionary<(int ProductId, short WarehouseId), decimal>> GetWeightedBatchCostsAsync(
+    private async Task<Dictionary<(int ProductId, short WarehouseId), WeightedBatchValue>> GetWeightedBatchValuesAsync(
         List<int>? productIds, CancellationToken ct)
     {
         if (productIds is { Count: 0 })
-            return new Dictionary<(int ProductId, short WarehouseId), decimal>();
+            return new Dictionary<(int ProductId, short WarehouseId), WeightedBatchValue>();
 
         var query = _context.InventoryBatches
             .AsNoTracking()
@@ -796,7 +893,122 @@ public class ReportRepository : IReportRepository
             .Where(r => r.Quantity > 0m)
             .ToDictionary(
                 r => (r.ProductId, r.WarehouseId),
-                r => RoundMoney(r.Value / r.Quantity));
+                r => new WeightedBatchValue(
+                    RoundMoney(r.Value / r.Quantity),
+                    RoundMoney(r.Value)));
+    }
+
+    /// <summary>سطر حركة مخزنية مُرشَّح لاشتقاق إشارة تسوية المخزون (RULE-N225).</summary>
+    private sealed record AdjustmentSignProbe(
+        int TransactionId,
+        int LineId,
+        InventoryTransactionType MovementType,
+        InventoryReferenceType? ReferenceType,
+        int? ReferenceId,
+        int ProductUnitId,
+        decimal Quantity);
+
+    /// <summary>سطر مستند التسوية المحفوظ (كمية المتوقع/الفعلي بوحدة الإدخال — RULE-N207/N225).</summary>
+    private sealed record AdjustmentLineProbe(
+        int Id,
+        int InventoryAdjustmentId,
+        int ProductUnitId,
+        decimal ExpectedQuantity,
+        decimal ActualQuantity);
+
+    /// <summary>
+    /// إشارة حركة التسوية/الرصيد الافتتاحي لكل (TransactionId, LineId) — RULE-N225.
+    /// خدمة التسوية تكتب الزيادة والنقص بنفس النوع Adjustment وبكمية موجبة |delta|، والإلغاء يكتب
+    /// حركة ثانية بنفس الكمية؛ فتُشتق الإشارة من فرق سطر التسوية (SignedDelta) ومن ترتيب الحركة
+    /// (أصغر Id لكل مرجع = الأصل، وأي حركة أخرى = عكس). المطابقة حتمية ومستهلكة (multiset):
+    /// سطور المستند الصالحة فقط (delta ≠ 0) مرتّبة بـId، والحركات مرتّبة (TransactionId ثم LineId)،
+    /// وكل سطر تسوية يُستهلك مرة واحدة لكل حركة فلا يُطابَق سطران لحركة واحدة (والاستهلاك يُعاد لكل
+    /// حركة لأن الإلغاء يعكس نفس سطور المستند). أي سطر بلا سطر تسوية صالح يُترك بلا إشارة فيرجع
+    /// المستدعي للسلوك القديم (SignedQuantityChange).
+    /// </summary>
+    private async Task<Dictionary<(int TransactionId, int LineId), decimal>> GetAdjustmentSignsAsync(
+        IReadOnlyList<AdjustmentSignProbe> lines, CancellationToken ct)
+    {
+        var signs = new Dictionary<(int TransactionId, int LineId), decimal>();
+
+        var candidates = lines
+            .Where(l => (l.MovementType == InventoryTransactionType.Adjustment
+                         || l.MovementType == InventoryTransactionType.OpeningBalance)
+                        && l.ReferenceType == InventoryReferenceType.Adjustment
+                        && l.ReferenceId.HasValue)
+            .ToList();
+
+        if (candidates.Count == 0)
+            return signs;
+
+        var referenceIds = candidates.Select(l => l.ReferenceId!.Value).Distinct().ToList();
+
+        // الأصل = أصغر Id لكل مستند مرجعي؛ وأي حركة أخرى لنفس المرجع = حركة إلغاء (عكس)
+        var transactions = await _context.InventoryTransactions
+            .AsNoTracking()
+            .Where(t => t.ReferenceType == InventoryReferenceType.Adjustment
+                        && t.ReferenceId.HasValue
+                        && referenceIds.Contains(t.ReferenceId.Value))
+            .Select(t => new { t.Id, t.ReferenceId })
+            .ToListAsync(ct);
+
+        var originalTxByReference = transactions
+            .GroupBy(t => t.ReferenceId!.Value)
+            .ToDictionary(g => g.Key, g => g.Min(t => t.Id));
+
+        // تُقرأ السطور مباشرة (بلا الفلتر العام على رأس التسوية) لأن التسوية الملغاة تحتاج سطورها لاشتقاق إشارة الإلغاء
+        var adjustmentLines = await _context.InventoryAdjustmentLines
+            .AsNoTracking()
+            .Where(l => referenceIds.Contains(l.InventoryAdjustmentId))
+            .Select(l => new AdjustmentLineProbe(
+                l.Id, l.InventoryAdjustmentId, l.ProductUnitId, l.ExpectedQuantity, l.ActualQuantity))
+            .ToListAsync(ct);
+
+        // تُستبعد سطور delta == 0 نهائياً (لا تصلح هدفاً للمطابقة ولا للـfallback)، والسطور مرتّبة بـId
+        var validLinesByAdjustment = adjustmentLines
+            .Select(l => (
+                Line: l,
+                Delta: InventoryAdjustmentQuantity.SignedDelta(l.ExpectedQuantity, l.ActualQuantity)))
+            .Where(x => x.Delta != 0m)
+            .GroupBy(x => x.Line.InventoryAdjustmentId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderBy(x => x.Line.Id).ToList());
+
+        // استهلاك مرة واحدة لكل سطر تسوية في كل حركة (multiset)
+        var consumed = new HashSet<(int TransactionId, int AdjustmentLineId)>();
+
+        foreach (var candidate in candidates
+                     .OrderBy(c => c.TransactionId)
+                     .ThenBy(c => c.LineId))
+        {
+            var referenceId = candidate.ReferenceId!.Value;
+            if (!validLinesByAdjustment.TryGetValue(referenceId, out var docLines))
+                continue;
+
+            // أولاً: ProductUnitId + |delta| = الكمية المحفوظة (غير المستهلك)، وإلا أول سطر غير مستهلك بنفس ProductUnitId
+            var match = docLines.FirstOrDefault(x =>
+                !consumed.Contains((candidate.TransactionId, x.Line.Id))
+                && x.Line.ProductUnitId == candidate.ProductUnitId
+                && Math.Abs(x.Delta) == candidate.Quantity);
+            if (match.Line is null)
+            {
+                match = docLines.FirstOrDefault(x =>
+                    !consumed.Contains((candidate.TransactionId, x.Line.Id))
+                    && x.Line.ProductUnitId == candidate.ProductUnitId);
+            }
+            if (match.Line is null)
+                continue;
+
+            consumed.Add((candidate.TransactionId, match.Line.Id));
+
+            var sign = match.Delta > 0m ? 1m : -1m;
+            var isReversal = originalTxByReference.TryGetValue(referenceId, out var originalTxId)
+                             && candidate.TransactionId != originalTxId;
+            signs[(candidate.TransactionId, candidate.LineId)] = isReversal ? -sign : sign;
+        }
+
+        return signs;
     }
 
     private static string GetInventoryTransactionTypeArabic(InventoryTransactionType type) => type switch
