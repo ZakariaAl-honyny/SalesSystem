@@ -725,7 +725,7 @@ partial class frmCRUDCExpensesMaster
         btnRangeToday.Name = "btnRangeToday";
         btnRangeToday.Size = new Size(100, 30);
         btnRangeToday.TabIndex = 7;
-        btnRangeToday.Text = "اليوم";
+        btnRangeToday.Text = "📅 اليوم";
         btnRangeToday.UseVisualStyleBackColor = false;
         btnRangeToday.Click += btnRangeToday_Click;
         // 
@@ -740,7 +740,7 @@ partial class frmCRUDCExpensesMaster
         btnRangeMonth.Name = "btnRangeMonth";
         btnRangeMonth.Size = new Size(110, 30);
         btnRangeMonth.TabIndex = 8;
-        btnRangeMonth.Text = "هذا الشهر";
+        btnRangeMonth.Text = "🗓️ هذا الشهر";
         btnRangeMonth.UseVisualStyleBackColor = false;
         btnRangeMonth.Click += btnRangeMonth_Click;
         // 
@@ -755,7 +755,7 @@ partial class frmCRUDCExpensesMaster
         btnRange30.Name = "btnRange30";
         btnRange30.Size = new Size(125, 30);
         btnRange30.TabIndex = 9;
-        btnRange30.Text = "آخر 30 يوماً";
+        btnRange30.Text = "📆 آخر 30 يوماً";
         btnRange30.UseVisualStyleBackColor = false;
         btnRange30.Click += btnRange30_Click;
         // 
@@ -790,7 +790,7 @@ partial class frmCRUDCExpensesMaster
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(140, 104);
         btnToggleFilters.TabIndex = 11;
-        btnToggleFilters.Text = "إخفاء التصفية";
+        btnToggleFilters.Text = "🔽 إخفاء التصفية";
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
         // pnlGrid

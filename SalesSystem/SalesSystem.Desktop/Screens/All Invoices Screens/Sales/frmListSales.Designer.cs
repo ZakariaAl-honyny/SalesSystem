@@ -181,7 +181,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnAdd.Name = "btnAdd";
             btnAdd.Size = new Size(140, 40);
             btnAdd.TabIndex = 0;
-            btnAdd.Text = "فاتورة جديدة";
+            btnAdd.Text = "➕ فاتورة جديدة";
             btnAdd.UseVisualStyleBackColor = false;
             btnAdd.Click += btnAdd_Click;
             // 
@@ -197,7 +197,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnView.Name = "btnView";
             btnView.Size = new Size(174, 40);
             btnView.TabIndex = 1;
-            btnView.Text = "عرض / تعديل";
+            btnView.Text = "👁️ عرض / تعديل";
             btnView.UseVisualStyleBackColor = false;
             btnView.Click += btnView_Click;
             // 
@@ -212,7 +212,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnPost.Name = "btnPost";
             btnPost.Size = new Size(140, 40);
             btnPost.TabIndex = 2;
-            btnPost.Text = "ترحيل";
+            btnPost.Text = "📤 ترحيل";
             btnPost.UseVisualStyleBackColor = false;
             btnPost.Click += btnPost_Click;
             // 
@@ -227,7 +227,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(140, 40);
             btnCancel.TabIndex = 3;
-            btnCancel.Text = "إلغاء الفاتورة";
+            btnCancel.Text = "🚫 إلغاء الفاتورة";
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Click += btnCancel_Click;
             // 
@@ -241,7 +241,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(140, 40);
             btnRefresh.TabIndex = 4;
-            btnRefresh.Text = "تحديث";
+            btnRefresh.Text = "🔄 تحديث";
             btnRefresh.UseVisualStyleBackColor = false;
             btnRefresh.Click += btnRefresh_Click;
             // 
@@ -255,7 +255,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(140, 40);
             btnClose.TabIndex = 5;
-            btnClose.Text = "خروج";
+            btnClose.Text = "🚪 خروج";
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += btnClose_Click;
             // 
@@ -441,7 +441,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnRangeToday.Name = "btnRangeToday";
             btnRangeToday.Size = new Size(100, 30);
             btnRangeToday.TabIndex = 10;
-            btnRangeToday.Text = "اليوم";
+            btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
             btnRangeToday.Click += btnRangeToday_Click;
             // 
@@ -455,7 +455,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnRangeMonth.Name = "btnRangeMonth";
             btnRangeMonth.Size = new Size(131, 32);
             btnRangeMonth.TabIndex = 11;
-            btnRangeMonth.Text = "هذا الشهر";
+            btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
             btnRangeMonth.Click += btnRangeMonth_Click;
             // 
@@ -469,7 +469,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnRange30.Name = "btnRange30";
             btnRange30.Size = new Size(128, 30);
             btnRange30.TabIndex = 12;
-            btnRange30.Text = "آخر 30 يوماً";
+            btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
             btnRange30.Click += btnRange30_Click;
             // 
@@ -505,7 +505,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnToggleFilters.Name = "btnToggleFilters";
             btnToggleFilters.Size = new Size(140, 102);
             btnToggleFilters.TabIndex = 13;
-            btnToggleFilters.Text = "إخفاء التصفية";
+            btnToggleFilters.Text = "🔽 إخفاء التصفية";
             btnToggleFilters.UseVisualStyleBackColor = false;
             // 
             // gbSummary
@@ -877,7 +877,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             tsmiView.Name = "tsmiView";
             tsmiView.ShortcutKeyDisplayString = "F3";
             tsmiView.Size = new Size(241, 32);
-            tsmiView.Text = "عرض / تعديل";
+            tsmiView.Text = "👁️ عرض / تعديل";
             tsmiView.Click += tsmiView_Click;
             // 
             // tsmiPost
@@ -885,7 +885,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             tsmiPost.Name = "tsmiPost";
             tsmiPost.ShortcutKeyDisplayString = "F4";
             tsmiPost.Size = new Size(241, 32);
-            tsmiPost.Text = "ترحيل";
+            tsmiPost.Text = "📤 ترحيل";
             tsmiPost.Click += tsmiPost_Click;
             // 
             // tsmiCancel
@@ -893,7 +893,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             tsmiCancel.Name = "tsmiCancel";
             tsmiCancel.ShortcutKeyDisplayString = "Delete";
             tsmiCancel.Size = new Size(241, 32);
-            tsmiCancel.Text = "إلغاء الفاتورة";
+            tsmiCancel.Text = "🚫 إلغاء الفاتورة";
             tsmiCancel.Click += tsmiCancel_Click;
             // 
             // tsSep1
@@ -905,7 +905,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             tsmiCopyInvoiceNo.Name = "tsmiCopyInvoiceNo";
             tsmiCopyInvoiceNo.Size = new Size(241, 32);
-            tsmiCopyInvoiceNo.Text = "نسخ رقم الفاتورة";
+            tsmiCopyInvoiceNo.Text = "📋 نسخ رقم الفاتورة";
             tsmiCopyInvoiceNo.Click += tsmiCopyInvoiceNo_Click;
             // 
             // tlpRoot

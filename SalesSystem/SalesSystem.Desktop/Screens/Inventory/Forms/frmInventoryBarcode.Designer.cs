@@ -70,7 +70,7 @@ partial class frmInventoryBarcode
         btnPrint.Name = "btnPrint";
         btnPrint.Size = new Size(150, 36);
         btnPrint.TabIndex = 0;
-        btnPrint.Text = "طباعة الملصقات";
+        btnPrint.Text = "🖨 طباعة الملصقات";
         tooltip.SetToolTip(btnPrint, "طباعة الملصقات (نسخة تجريبية)");
         btnPrint.UseVisualStyleBackColor = false;
         btnPrint.Click += btnPrint_Click;
@@ -89,7 +89,7 @@ partial class frmInventoryBarcode
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(140, 36);
         btnClose.TabIndex = 1;
-        btnClose.Text = "إغلاق";
+        btnClose.Text = "✖ إغلاق";
         tooltip.SetToolTip(btnClose, "إغلاق النافذة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;

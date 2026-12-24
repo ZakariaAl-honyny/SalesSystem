@@ -94,10 +94,10 @@ public partial class frmOpeningStock : Form
     private const string FormTitle = "بضاعة أول المدة";
 
     /// <summary>نص زر الإضافة الافتراضي (وضع الإضافة).</summary>
-    private const string AddLineText = "إضافة السطر";
+    private const string AddLineText = "➕ إضافة السطر";
 
     /// <summary>نص زر الإضافة في وضع تعديل سطر محمَّل.</summary>
-    private const string UpdateLineText = "تحديث السطر";
+    private const string UpdateLineText = "🔄 تحديث السطر";
 
     public frmOpeningStock(IServiceScopeFactory scopeFactory)
     {

@@ -127,7 +127,7 @@ partial class frmInventoryFifo
         // 
         miClose.Name = "miClose";
         miClose.Size = new Size(236, 30);
-        miClose.Text = "إغلاق";
+        miClose.Text = "✖ إغلاق";
         miClose.Click += miClose_Click;
         // 
         // btnClose
@@ -144,7 +144,7 @@ partial class frmInventoryFifo
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(219, 38);
         btnClose.TabIndex = 4;
-        btnClose.Text = "إغلاق";
+        btnClose.Text = "✖ إغلاق";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;

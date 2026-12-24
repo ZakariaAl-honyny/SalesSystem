@@ -112,7 +112,7 @@ partial class frmOpeningStock
         btnNew.Name = "btnNew";
         btnNew.Size = new Size(150, 36);
         btnNew.TabIndex = 0;
-        btnNew.Text = "جديد (F2)";
+        btnNew.Text = "🆕 جديد (F2)";
         tooltip.SetToolTip(btnNew, "بدء مستند بضاعة أول المدة جديد (F2)");
         btnNew.UseVisualStyleBackColor = false;
         btnNew.Click += btnNew_Click;
@@ -130,7 +130,7 @@ partial class frmOpeningStock
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(206, 36);
         btnSave.TabIndex = 1;
-        btnSave.Text = "حفظ وترحيل (F4)";
+        btnSave.Text = "✅ حفظ وترحيل (F4)";
         tooltip.SetToolTip(btnSave, "حفظ وترحيل الأرصدة الافتتاحية ثم بدء مستند جديد (F4)");
         btnSave.UseVisualStyleBackColor = false;
         btnSave.Click += btnSave_Click;
@@ -148,7 +148,7 @@ partial class frmOpeningStock
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(150, 36);
         btnClose.TabIndex = 2;
-        btnClose.Text = "إغلاق (Esc)";
+        btnClose.Text = "✖ إغلاق (Esc)";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
@@ -219,7 +219,7 @@ partial class frmOpeningStock
         btnPickProduct.Name = "btnPickProduct";
         btnPickProduct.Size = new Size(150, 40);
         btnPickProduct.TabIndex = 7;
-        btnPickProduct.Text = "اختيار منتج (F4)";
+        btnPickProduct.Text = "✅ اختيار منتج (F4)";
         tooltip.SetToolTip(btnPickProduct, "فتح قائمة الأصناف واختيار صنف (F4)");
         btnPickProduct.UseVisualStyleBackColor = false;
         btnPickProduct.Click += btnPickProduct_Click;
@@ -318,7 +318,7 @@ partial class frmOpeningStock
         btnAddLine.Name = "btnAddLine";
         btnAddLine.Size = new Size(160, 40);
         btnAddLine.TabIndex = 13;
-        btnAddLine.Text = "إضافة السطر";
+        btnAddLine.Text = "➕ إضافة السطر";
         tooltip.SetToolTip(btnAddLine, "إضافة السطر إلى المستند (Enter في آخر حقل يفعل نفس الشيء)");
         btnAddLine.UseVisualStyleBackColor = false;
         btnAddLine.Click += btnAddLine_Click;
@@ -336,7 +336,7 @@ partial class frmOpeningStock
         btnCancelLine.Name = "btnCancelLine";
         btnCancelLine.Size = new Size(160, 40);
         btnCancelLine.TabIndex = 14;
-        btnCancelLine.Text = "إلغاء السطر";
+        btnCancelLine.Text = "✖ إلغاء السطر";
         tooltip.SetToolTip(btnCancelLine, "إلغاء تعديل السطر وإفراغ لوحة الإدخال (Esc)");
         btnCancelLine.UseVisualStyleBackColor = false;
         btnCancelLine.Click += btnCancelLine_Click;
@@ -401,21 +401,21 @@ partial class frmOpeningStock
         // 
         miEditLine.Name = "miEditLine";
         miEditLine.Size = new Size(212, 30);
-        miEditLine.Text = "تعديل السطر";
+        miEditLine.Text = "✏️ تعديل السطر";
         miEditLine.Click += miEditLine_Click;
         // 
         // miRemoveLine
         // 
         miRemoveLine.Name = "miRemoveLine";
         miRemoveLine.Size = new Size(212, 30);
-        miRemoveLine.Text = "حذف السطر";
+        miRemoveLine.Text = "🗑 حذف السطر";
         miRemoveLine.Click += miRemoveLine_Click;
         // 
         // miPickProduct
         // 
         miPickProduct.Name = "miPickProduct";
         miPickProduct.Size = new Size(212, 30);
-        miPickProduct.Text = "اختيار منتج (F4)";
+        miPickProduct.Text = "✅ اختيار منتج (F4)";
         miPickProduct.Click += miPickProduct_Click;
         // 
         // txtTotalCost

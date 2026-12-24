@@ -204,7 +204,7 @@ partial class frmPasswordChange
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(160, 44);
         btnSave.TabIndex = 0;
-        btnSave.Text = "حفظ (F2)";
+        btnSave.Text = "💾 حفظ (F2)";
         btnSave.UseVisualStyleBackColor = false;
         btnSave.Click += btnSave_Click;
         // 
@@ -220,7 +220,7 @@ partial class frmPasswordChange
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(160, 44);
         btnClose.TabIndex = 1;
-        btnClose.Text = "إلغاء (Esc)";
+        btnClose.Text = "✖ إلغاء (Esc)";
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
         // 

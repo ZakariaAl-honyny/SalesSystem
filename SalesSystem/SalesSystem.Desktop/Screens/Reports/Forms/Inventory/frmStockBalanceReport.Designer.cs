@@ -210,7 +210,7 @@ partial class frmStockBalanceReport
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(133, 36);
         btnRefresh.TabIndex = 1;
-        btnRefresh.Text = "تحديث";
+        btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
         btnRefresh.Click += btnRefresh_Click;
         // 
@@ -226,7 +226,7 @@ partial class frmStockBalanceReport
         btnExport.Name = "btnExport";
         btnExport.Size = new Size(133, 36);
         btnExport.TabIndex = 2;
-        btnExport.Text = "تصدير Excel";
+        btnExport.Text = "📊 تصدير Excel";
         btnExport.UseVisualStyleBackColor = false;
         btnExport.Click += btnExport_Click;
         // 
@@ -428,7 +428,7 @@ partial class frmStockBalanceReport
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(140, 36);
         btnClose.TabIndex = 0;
-        btnClose.Text = "إغلاق";
+        btnClose.Text = "✖ إغلاق";
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
         // 

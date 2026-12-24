@@ -83,21 +83,21 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             tsmiView.Name = "tsmiView";
             tsmiView.Size = new Size(215, 30);
-            tsmiView.Text = "عرض التفاصيل";
+            tsmiView.Text = "👁️ عرض التفاصيل";
             tsmiView.Click += tsmiView_Click;
             // 
             // tsmiExport
             // 
             tsmiExport.Name = "tsmiExport";
             tsmiExport.Size = new Size(215, 30);
-            tsmiExport.Text = "تصدير إلى Excel";
+            tsmiExport.Text = "📊 تصدير إلى Excel";
             tsmiExport.Click += tsmiExport_Click;
             // 
             // tsmiRefresh
             // 
             tsmiRefresh.Name = "tsmiRefresh";
             tsmiRefresh.Size = new Size(215, 30);
-            tsmiRefresh.Text = "تحديث";
+            tsmiRefresh.Text = "🔄 تحديث";
             tsmiRefresh.Click += tsmiRefresh_Click;
             // 
             // pnlHeader
@@ -164,7 +164,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(124, 36);
             btnRefresh.TabIndex = 0;
-            btnRefresh.Text = "تحديث";
+            btnRefresh.Text = "🔄 تحديث";
             btnRefresh.UseVisualStyleBackColor = false;
             btnRefresh.Click += btnRefresh_Click;
             // 
@@ -179,7 +179,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(124, 36);
             btnClose.TabIndex = 1;
-            btnClose.Text = "إغلاق";
+            btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += btnClose_Click;
             // 
@@ -354,7 +354,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRangeToday.Name = "btnRangeToday";
             btnRangeToday.Size = new Size(100, 30);
             btnRangeToday.TabIndex = 9;
-            btnRangeToday.Text = "اليوم";
+            btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
             btnRangeToday.Click += btnRangeToday_Click;
             // 
@@ -368,7 +368,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRange30.Name = "btnRange30";
             btnRange30.Size = new Size(128, 30);
             btnRange30.TabIndex = 10;
-            btnRange30.Text = "آخر 30 يوماً";
+            btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
             btnRange30.Click += btnRange30_Click;
             // 
@@ -382,7 +382,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRangeMonth.Name = "btnRangeMonth";
             btnRangeMonth.Size = new Size(100, 30);
             btnRangeMonth.TabIndex = 11;
-            btnRangeMonth.Text = "هذا الشهر";
+            btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
             btnRangeMonth.Click += btnRangeMonth_Click;
             // 
@@ -472,7 +472,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPickProduct.Name = "btnPickProduct";
             btnPickProduct.Size = new Size(100, 30);
             btnPickProduct.TabIndex = 15;
-            btnPickProduct.Text = "اختيار صنف";
+            btnPickProduct.Text = "✅ اختيار صنف";
             toolTip1.SetToolTip(btnPickProduct, "اختيار صنف من قائمة الأصناف بالبحث (F4)");
             btnPickProduct.UseVisualStyleBackColor = false;
             btnPickProduct.Click += btnPickProduct_Click;
@@ -518,7 +518,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnToggleFilters.Name = "btnToggleFilters";
             btnToggleFilters.Size = new Size(140, 104);
             btnToggleFilters.TabIndex = 20;
-            btnToggleFilters.Text = "إخفاء التصفية";
+            btnToggleFilters.Text = "🔽 إخفاء التصفية";
             btnToggleFilters.UseVisualStyleBackColor = false;
             // 
             // pnlGrid

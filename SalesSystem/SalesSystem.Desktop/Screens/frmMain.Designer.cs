@@ -148,14 +148,14 @@ namespace SalesSystem.Desktop.Screens
             // 
             msbtnDashboard.Name = "msbtnDashboard";
             msbtnDashboard.Size = new Size(140, 33);
-            msbtnDashboard.Text = "لوحة التحكم";
+            msbtnDashboard.Text = "📊 لوحة التحكم";
             msbtnDashboard.Click += msbtnDashboard_Click;
             // 
             // msbtnChangePassword
             // 
             msbtnChangePassword.Name = "msbtnChangePassword";
             msbtnChangePassword.Size = new Size(300, 38);
-            msbtnChangePassword.Text = "تغيير كلمة المرور";
+            msbtnChangePassword.Text = "🔑 تغيير كلمة المرور";
             msbtnChangePassword.Click += msbtnChangePassword_Click;
             // 
             // msBasis
@@ -167,41 +167,41 @@ namespace SalesSystem.Desktop.Screens
             });
             msBasis.Name = "msBasis";
             msBasis.Size = new Size(105, 33);
-            msBasis.Text = "المنتجات";
+            msBasis.Text = "📦 المنتجات";
             // 
             // msbtnManageProducts
             // 
             msbtnManageProducts.Name = "msbtnManageProducts";
             msbtnManageProducts.Size = new Size(300, 38);
-            msbtnManageProducts.Text = "إدارة المنتجات";
+            msbtnManageProducts.Text = "📦 إدارة المنتجات";
             msbtnManageProducts.Click += msbtnManageProducts_Click;
             // 
             // msbtnManageCustomers
             // 
             msbtnManageCustomers.Name = "msbtnManageCustomers";
             msbtnManageCustomers.Size = new Size(300, 38);
-            msbtnManageCustomers.Text = "إدارة العملاء";
+            msbtnManageCustomers.Text = "👥 إدارة العملاء";
             msbtnManageCustomers.Click += msbtnManageCustomers_Click;
             // 
             // msbtnManageSuppliers
             // 
             msbtnManageSuppliers.Name = "msbtnManageSuppliers";
             msbtnManageSuppliers.Size = new Size(300, 38);
-            msbtnManageSuppliers.Text = "إدارة الموردين";
+            msbtnManageSuppliers.Text = "🚚 إدارة الموردين";
             msbtnManageSuppliers.Click += msbtnManageSuppliers_Click;
             // 
             // msbtnManageCategories
             // 
             msbtnManageCategories.Name = "msbtnManageCategories";
             msbtnManageCategories.Size = new Size(300, 38);
-            msbtnManageCategories.Text = "التصنيفات";
+            msbtnManageCategories.Text = "🗂️ التصنيفات";
             msbtnManageCategories.Click += msbtnManageCategories_Click;
             // 
             // msbtnManageUnits
             // 
             msbtnManageUnits.Name = "msbtnManageUnits";
             msbtnManageUnits.Size = new Size(300, 38);
-            msbtnManageUnits.Text = "الوحدات";
+            msbtnManageUnits.Text = "📏 الوحدات";
             msbtnManageUnits.Click += msbtnManageUnits_Click;
             // 
             // msStore
@@ -215,34 +215,34 @@ namespace SalesSystem.Desktop.Screens
             });
             msStore.Name = "msStore";
             msStore.Size = new Size(95, 33);
-            msStore.Text = "المخزون";
+            msStore.Text = "🏬 المخزون";
             // 
             // msbtnManageWarehouses
             // 
             msbtnManageWarehouses.Name = "msbtnManageWarehouses";
             msbtnManageWarehouses.Size = new Size(300, 38);
-            msbtnManageWarehouses.Text = "إدارة المخازن";
+            msbtnManageWarehouses.Text = "🏬 إدارة المخازن";
             msbtnManageWarehouses.Click += msbtnManageWarehouses_Click;
             // 
             // msbtnInventoryAdjustments
             // 
             msbtnInventoryAdjustments.Name = "msbtnInventoryAdjustments";
             msbtnInventoryAdjustments.Size = new Size(300, 38);
-            msbtnInventoryAdjustments.Text = "تعديل المخزون";
+            msbtnInventoryAdjustments.Text = "⚖️ تعديل المخزون";
             msbtnInventoryAdjustments.Click += msbtnInventoryAdjustments_Click;
             // 
             // msbtnInventoryTransactions
             // 
             msbtnInventoryTransactions.Name = "msbtnInventoryTransactions";
             msbtnInventoryTransactions.Size = new Size(300, 38);
-            msbtnInventoryTransactions.Text = "حركة المخزون التفصيلية";
+            msbtnInventoryTransactions.Text = "📋 حركة المخزون التفصيلية";
             msbtnInventoryTransactions.Click += msbtnInventoryTransactions_Click;
             // 
             // msbtnInventoryBatches
             // 
             msbtnInventoryBatches.Name = "msbtnInventoryBatches";
             msbtnInventoryBatches.Size = new Size(300, 38);
-            msbtnInventoryBatches.Text = "دفعات المخزون — أولوية الصرف (FEFO/FIFO)";
+            msbtnInventoryBatches.Text = "🗃️ دفعات المخزون — أولوية الصرف (FEFO/FIFO)";
             msbtnInventoryBatches.Click += msbtnInventoryBatches_Click;
             // 
             // msbtnOpeningStockMenu
@@ -251,20 +251,20 @@ namespace SalesSystem.Desktop.Screens
                 msbtnOpeningStock, msbtnOpeningStockImportExcel });
             msbtnOpeningStockMenu.Name = "msbtnOpeningStockMenu";
             msbtnOpeningStockMenu.Size = new Size(300, 38);
-            msbtnOpeningStockMenu.Text = "بضاعة أول المدة";
+            msbtnOpeningStockMenu.Text = "📥 بضاعة أول المدة";
             // 
             // msbtnOpeningStock
             // 
             msbtnOpeningStock.Name = "msbtnOpeningStock";
             msbtnOpeningStock.Size = new Size(300, 38);
-            msbtnOpeningStock.Text = "إدخال رصيد افتتاحي (يدوي)";
+            msbtnOpeningStock.Text = "📝 إدخال رصيد افتتاحي (يدوي)";
             msbtnOpeningStock.Click += msbtnOpeningStock_Click;
             // 
             // msbtnOpeningStockImportExcel
             // 
             msbtnOpeningStockImportExcel.Name = "msbtnOpeningStockImportExcel";
             msbtnOpeningStockImportExcel.Size = new Size(300, 38);
-            msbtnOpeningStockImportExcel.Text = "استيراد أرصدة افتتاحية من Excel";
+            msbtnOpeningStockImportExcel.Text = "📥 استيراد أرصدة افتتاحية من Excel";
             msbtnOpeningStockImportExcel.Click += msbtnOpeningStockImportExcel_Click;
             // 
             // msBuy
@@ -278,27 +278,27 @@ namespace SalesSystem.Desktop.Screens
             });
             msBuy.Name = "msBuy";
             msBuy.Size = new Size(115, 33);
-            msBuy.Text = "المشتريات";
+            msBuy.Text = "🛒 المشتريات";
             // 
             // msbtnManagePurchases
             // 
             msbtnManagePurchases.Name = "msbtnManagePurchases";
             msbtnManagePurchases.Size = new Size(300, 38);
-            msbtnManagePurchases.Text = "إدارة المشتريات";
+            msbtnManagePurchases.Text = "🛒 إدارة المشتريات";
             msbtnManagePurchases.Click += msbtnManagePurchases_Click;
             // 
             // msbtnPurchaseInvoice
             // 
             msbtnPurchaseInvoice.Name = "msbtnPurchaseInvoice";
             msbtnPurchaseInvoice.Size = new Size(300, 38);
-            msbtnPurchaseInvoice.Text = "فاتورة شراء";
+            msbtnPurchaseInvoice.Text = "🧾 فاتورة شراء";
             msbtnPurchaseInvoice.Click += msbtnPurchaseInvoice_Click;
             // 
             // msbtnPurchaseReturn
             // 
             msbtnPurchaseReturn.Name = "msbtnPurchaseReturn";
             msbtnPurchaseReturn.Size = new Size(300, 38);
-            msbtnPurchaseReturn.Text = "مرتجع شراء";
+            msbtnPurchaseReturn.Text = "↩️ مرتجع شراء";
             msbtnPurchaseReturn.Click += msbtnPurchaseReturn_Click;
             // 
             // msSale
@@ -314,41 +314,41 @@ namespace SalesSystem.Desktop.Screens
             });
             msSale.Name = "msSale";
             msSale.Size = new Size(105, 33);
-            msSale.Text = "المبيعات";
+            msSale.Text = "💰 المبيعات";
             // 
             // msbtnManageSales
             // 
             msbtnManageSales.Name = "msbtnManageSales";
             msbtnManageSales.Size = new Size(300, 38);
-            msbtnManageSales.Text = "إدارة المبيعات";
+            msbtnManageSales.Text = "💵 إدارة المبيعات";
             msbtnManageSales.Click += msbtnManageSales_Click;
             // 
             // msbtnSalesInvoice
             // 
             msbtnSalesInvoice.Name = "msbtnSalesInvoice";
             msbtnSalesInvoice.Size = new Size(300, 38);
-            msbtnSalesInvoice.Text = "فاتورة بيع";
+            msbtnSalesInvoice.Text = "🧾 فاتورة بيع";
             msbtnSalesInvoice.Click += msbtnSalesInvoice_Click;
             // 
             // msbtnSalesReturn
             // 
             msbtnSalesReturn.Name = "msbtnSalesReturn";
             msbtnSalesReturn.Size = new Size(300, 38);
-            msbtnSalesReturn.Text = "مرتجع بيع";
+            msbtnSalesReturn.Text = "↩️ مرتجع بيع";
             msbtnSalesReturn.Click += msbtnSalesReturn_Click;
             // 
             // msbtnReturnsList
             // 
             msbtnReturnsList.Name = "msbtnReturnsList";
             msbtnReturnsList.Size = new Size(300, 38);
-            msbtnReturnsList.Text = "قائمة المرتجعات (بيع وشراء)";
+            msbtnReturnsList.Text = "📋 قائمة المرتجعات (بيع وشراء)";
             msbtnReturnsList.Click += msbtnReturnsList_Click;
             // 
             // msbtnPOS
             // 
             msbtnPOS.Name = "msbtnPOS";
             msbtnPOS.Size = new Size(300, 38);
-            msbtnPOS.Text = "نقطة البيع";
+            msbtnPOS.Text = "💳 نقطة البيع";
             msbtnPOS.Click += msbtnPOS_Click;
             // 
             // msRevenue
@@ -358,41 +358,41 @@ namespace SalesSystem.Desktop.Screens
             });
             msRevenue.Name = "msRevenue";
             msRevenue.Size = new Size(95, 33);
-            msRevenue.Text = "الخزينة";
+            msRevenue.Text = "💵 الخزينة";
             // 
             // msbtnCashBoxes
             // 
             msbtnCashBoxes.Name = "msbtnCashBoxes";
             msbtnCashBoxes.Size = new Size(300, 38);
-            msbtnCashBoxes.Text = "صناديق النقدية";
+            msbtnCashBoxes.Text = "💼 صناديق النقدية";
             msbtnCashBoxes.Click += msbtnCashBoxes_Click;
             // 
             // msbtnCashBoxTransactions
             // 
             msbtnCashBoxTransactions.Name = "msbtnCashBoxTransactions";
             msbtnCashBoxTransactions.Size = new Size(300, 38);
-            msbtnCashBoxTransactions.Text = "حركات الصندوق";
+            msbtnCashBoxTransactions.Text = "📑 حركات الصندوق";
             msbtnCashBoxTransactions.Click += msbtnCashBoxTransactions_Click;
             // 
             // msbtnExpenses
             // 
             msbtnExpenses.Name = "msbtnExpenses";
             msbtnExpenses.Size = new Size(300, 38);
-            msbtnExpenses.Text = "المصروفات";
+            msbtnExpenses.Text = "💸 المصروفات";
             msbtnExpenses.Click += msbtnExpenses_Click;
             // 
             // msbtnCustomerReceipts
             // 
             msbtnCustomerReceipts.Name = "msbtnCustomerReceipts";
             msbtnCustomerReceipts.Size = new Size(300, 38);
-            msbtnCustomerReceipts.Text = "سندات قبض العملاء";
+            msbtnCustomerReceipts.Text = "📥 سندات قبض العملاء";
             msbtnCustomerReceipts.Click += msbtnCustomerReceipts_Click;
             // 
             // msbtnSupplierPayments
             // 
             msbtnSupplierPayments.Name = "msbtnSupplierPayments";
             msbtnSupplierPayments.Size = new Size(300, 38);
-            msbtnSupplierPayments.Text = "سداد الموردين";
+            msbtnSupplierPayments.Text = "📤 سداد الموردين";
             msbtnSupplierPayments.Click += msbtnSupplierPayments_Click;
             // 
             // msData
@@ -402,34 +402,34 @@ namespace SalesSystem.Desktop.Screens
             });
             msData.Name = "msData";
             msData.Size = new Size(80, 33);
-            msData.Text = "البيانات";
+            msData.Text = "🗂️ البيانات";
             // 
             // msbtnManageUsers
             // 
             msbtnManageUsers.Name = "msbtnManageUsers";
             msbtnManageUsers.Size = new Size(300, 38);
-            msbtnManageUsers.Text = "المستخدمين";
+            msbtnManageUsers.Text = "👤 المستخدمين";
             msbtnManageUsers.Click += msbtnManageUsers_Click;
             // 
             // msbtnImportProducts
             // 
             msbtnImportProducts.Name = "msbtnImportProducts";
             msbtnImportProducts.Size = new Size(300, 38);
-            msbtnImportProducts.Text = "استيراد الأصناف من Excel";
+            msbtnImportProducts.Text = "📥 استيراد الأصناف من Excel";
             msbtnImportProducts.Click += msbtnImportProducts_Click;
             // 
             // msbtnInventoryFifo
             // 
             msbtnInventoryFifo.Name = "msbtnInventoryFifo";
             msbtnInventoryFifo.Size = new Size(300, 38);
-            msbtnInventoryFifo.Text = "توزيع الدفعات (FIFO / FEFO)";
+            msbtnInventoryFifo.Text = "🔀 توزيع الدفعات (FIFO / FEFO)";
             msbtnInventoryFifo.Click += msbtnInventoryFifo_Click;
             // 
             // msbtnInventoryBarcode
             // 
             msbtnInventoryBarcode.Name = "msbtnInventoryBarcode";
             msbtnInventoryBarcode.Size = new Size(300, 38);
-            msbtnInventoryBarcode.Text = "طباعة باركود الأصناف";
+            msbtnInventoryBarcode.Text = "🏷️ طباعة باركود الأصناف";
             msbtnInventoryBarcode.Click += msbtnInventoryBarcode_Click;
             // 
             // msTools
@@ -439,13 +439,13 @@ namespace SalesSystem.Desktop.Screens
             });
             msTools.Name = "msTools";
             msTools.Size = new Size(79, 33);
-            msTools.Text = "الأدوات";
+            msTools.Text = "🛠️ الأدوات";
             // 
             // msbtnCalculator
             // 
             msbtnCalculator.Name = "msbtnCalculator";
             msbtnCalculator.Size = new Size(300, 38);
-            msbtnCalculator.Text = "الآلة الحاسبة";
+            msbtnCalculator.Text = "🧮 الآلة الحاسبة";
             msbtnCalculator.Click += msbtnCalculator_Click;
             // 
             // msReport
@@ -460,7 +460,7 @@ namespace SalesSystem.Desktop.Screens
             });
             msReport.Name = "msReport";
             msReport.Size = new Size(79, 33);
-            msReport.Text = "التقارير";
+            msReport.Text = "📊 التقارير";
             // 
             // msReportSales
             // 
@@ -476,62 +476,62 @@ namespace SalesSystem.Desktop.Screens
             });
             msReportSales.Name = "msReportSales";
             msReportSales.Size = new Size(300, 38);
-            msReportSales.Text = "تقارير المبيعات";
+            msReportSales.Text = "📈 تقارير المبيعات";
             // 
             // msReportSalesReport
             // 
             msReportSalesReport.Name = "msReportSalesReport";
             msReportSalesReport.Size = new Size(280, 34);
-            msReportSalesReport.Text = "المبيعات";
+            msReportSalesReport.Text = "📈 المبيعات";
             msReportSalesReport.Click += msReportSalesReport_Click;
             // 
             // msReportDailySales
             // 
             msReportDailySales.Name = "msReportDailySales";
             msReportDailySales.Size = new Size(280, 34);
-            msReportDailySales.Text = "المبيعات اليومية";
+            msReportDailySales.Text = "📅 المبيعات اليومية";
             msReportDailySales.Click += msReportDailySales_Click;
             // 
             // msReportSalesByCustomer
             // 
             msReportSalesByCustomer.Name = "msReportSalesByCustomer";
             msReportSalesByCustomer.Size = new Size(280, 34);
-            msReportSalesByCustomer.Text = "المبيعات حسب العميل";
+            msReportSalesByCustomer.Text = "👥 المبيعات حسب العميل";
             msReportSalesByCustomer.Click += msReportSalesByCustomer_Click;
             // 
             // msReportSalesByProduct
             // 
             msReportSalesByProduct.Name = "msReportSalesByProduct";
             msReportSalesByProduct.Size = new Size(280, 34);
-            msReportSalesByProduct.Text = "المبيعات حسب الصنف";
+            msReportSalesByProduct.Text = "📦 المبيعات حسب الصنف";
             msReportSalesByProduct.Click += msReportSalesByProduct_Click;
             // 
             // msReportSalesByCategory
             // 
             msReportSalesByCategory.Name = "msReportSalesByCategory";
             msReportSalesByCategory.Size = new Size(280, 34);
-            msReportSalesByCategory.Text = "المبيعات حسب التصنيف";
+            msReportSalesByCategory.Text = "🗂️ المبيعات حسب التصنيف";
             msReportSalesByCategory.Click += msReportSalesByCategory_Click;
             // 
             // msReportProfitByCustomer
             // 
             msReportProfitByCustomer.Name = "msReportProfitByCustomer";
             msReportProfitByCustomer.Size = new Size(280, 34);
-            msReportProfitByCustomer.Text = "الربحية حسب العميل";
+            msReportProfitByCustomer.Text = "💹 الربحية حسب العميل";
             msReportProfitByCustomer.Click += msReportProfitByCustomer_Click;
             // 
             // msReportProductProfitability
             // 
             msReportProductProfitability.Name = "msReportProductProfitability";
             msReportProductProfitability.Size = new Size(280, 34);
-            msReportProductProfitability.Text = "ربحية الأصناف";
+            msReportProductProfitability.Text = "📊 ربحية الأصناف";
             msReportProductProfitability.Click += msReportProductProfitability_Click;
             // 
             // msReportReturns
             // 
             msReportReturns.Name = "msReportReturns";
             msReportReturns.Size = new Size(280, 34);
-            msReportReturns.Text = "المرتجعات";
+            msReportReturns.Text = "↩️ المرتجعات";
             msReportReturns.Click += msReportReturns_Click;
             // 
             // msReportPurchases
@@ -543,27 +543,27 @@ namespace SalesSystem.Desktop.Screens
             });
             msReportPurchases.Name = "msReportPurchases";
             msReportPurchases.Size = new Size(300, 38);
-            msReportPurchases.Text = "تقارير المشتريات";
+            msReportPurchases.Text = "📉 تقارير المشتريات";
             // 
             // msReportPurchasesReport
             // 
             msReportPurchasesReport.Name = "msReportPurchasesReport";
             msReportPurchasesReport.Size = new Size(280, 34);
-            msReportPurchasesReport.Text = "المشتريات";
+            msReportPurchasesReport.Text = "📉 المشتريات";
             msReportPurchasesReport.Click += msReportPurchasesReport_Click;
             // 
             // msReportPurchasesBySupplier
             // 
             msReportPurchasesBySupplier.Name = "msReportPurchasesBySupplier";
             msReportPurchasesBySupplier.Size = new Size(280, 34);
-            msReportPurchasesBySupplier.Text = "المشتريات حسب المورد";
+            msReportPurchasesBySupplier.Text = "🚚 المشتريات حسب المورد";
             msReportPurchasesBySupplier.Click += msReportPurchasesBySupplier_Click;
             // 
             // msReportPurchasesByProduct
             // 
             msReportPurchasesByProduct.Name = "msReportPurchasesByProduct";
             msReportPurchasesByProduct.Size = new Size(280, 34);
-            msReportPurchasesByProduct.Text = "المشتريات حسب الصنف";
+            msReportPurchasesByProduct.Text = "📦 المشتريات حسب الصنف";
             msReportPurchasesByProduct.Click += msReportPurchasesByProduct_Click;
             // 
             // msReportInventory
@@ -579,55 +579,55 @@ namespace SalesSystem.Desktop.Screens
             });
             msReportInventory.Name = "msReportInventory";
             msReportInventory.Size = new Size(300, 38);
-            msReportInventory.Text = "تقارير المخزون";
+            msReportInventory.Text = "🏬 تقارير المخزون";
             // 
             // msReportInventoryReport
             // 
             msReportInventoryReport.Name = "msReportInventoryReport";
             msReportInventoryReport.Size = new Size(280, 34);
-            msReportInventoryReport.Text = "المخزون";
+            msReportInventoryReport.Text = "🏬 المخزون";
             msReportInventoryReport.Click += msReportInventoryReport_Click;
             // 
             // msReportStockBalance
             // 
             msReportStockBalance.Name = "msReportStockBalance";
             msReportStockBalance.Size = new Size(280, 34);
-            msReportStockBalance.Text = "أرصدة المخزون";
+            msReportStockBalance.Text = "⚖️ أرصدة المخزون";
             msReportStockBalance.Click += msReportStockBalance_Click;
             // 
             // msReportWarehouseMovement
             // 
             msReportWarehouseMovement.Name = "msReportWarehouseMovement";
             msReportWarehouseMovement.Size = new Size(280, 34);
-            msReportWarehouseMovement.Text = "حركة المستودعات";
+            msReportWarehouseMovement.Text = "🔄 حركة المستودعات";
             msReportWarehouseMovement.Click += msReportWarehouseMovement_Click;
             // 
             // msReportDetailedStockLedger
             // 
             msReportDetailedStockLedger.Name = "msReportDetailedStockLedger";
             msReportDetailedStockLedger.Size = new Size(280, 34);
-            msReportDetailedStockLedger.Text = "دفتر حركة المخزون التفصيلي";
+            msReportDetailedStockLedger.Text = "📋 دفتر حركة المخزون التفصيلي";
             msReportDetailedStockLedger.Click += msReportDetailedStockLedger_Click;
             // 
             // msReportProductMovement
             // 
             msReportProductMovement.Name = "msReportProductMovement";
             msReportProductMovement.Size = new Size(280, 34);
-            msReportProductMovement.Text = "حركة صنف";
+            msReportProductMovement.Text = "🔀 حركة صنف";
             msReportProductMovement.Click += msReportProductMovement_Click;
             // 
             // msReportLowStock
             // 
             msReportLowStock.Name = "msReportLowStock";
             msReportLowStock.Size = new Size(280, 34);
-            msReportLowStock.Text = "النواقص";
+            msReportLowStock.Text = "⚠️ النواقص";
             msReportLowStock.Click += msReportLowStock_Click;
             // 
             // msReportExpiredProducts
             // 
             msReportExpiredProducts.Name = "msReportExpiredProducts";
             msReportExpiredProducts.Size = new Size(280, 34);
-            msReportExpiredProducts.Text = "منتهي الصلاحية";
+            msReportExpiredProducts.Text = "⏰ منتهي الصلاحية";
             msReportExpiredProducts.Click += msReportExpiredProducts_Click;
             // 
             // msReportFinance
@@ -639,27 +639,27 @@ namespace SalesSystem.Desktop.Screens
             });
             msReportFinance.Name = "msReportFinance";
             msReportFinance.Size = new Size(300, 38);
-            msReportFinance.Text = "التقارير المالية";
+            msReportFinance.Text = "💹 التقارير المالية";
             // 
             // msReportIncomeStatement
             // 
             msReportIncomeStatement.Name = "msReportIncomeStatement";
             msReportIncomeStatement.Size = new Size(280, 34);
-            msReportIncomeStatement.Text = "قائمة الدخل";
+            msReportIncomeStatement.Text = "📈 قائمة الدخل";
             msReportIncomeStatement.Click += msReportIncomeStatement_Click;
             // 
             // msReportCashFlow
             // 
             msReportCashFlow.Name = "msReportCashFlow";
             msReportCashFlow.Size = new Size(280, 34);
-            msReportCashFlow.Text = "التدفقات النقدية";
+            msReportCashFlow.Text = "💵 التدفقات النقدية";
             msReportCashFlow.Click += msReportCashFlow_Click;
             // 
             // msReportAccountStatement
             // 
             msReportAccountStatement.Name = "msReportAccountStatement";
             msReportAccountStatement.Size = new Size(280, 34);
-            msReportAccountStatement.Text = "كشف حساب";
+            msReportAccountStatement.Text = "📄 كشف حساب";
             msReportAccountStatement.Click += msReportAccountStatement_Click;
             // 
             // msReportParties
@@ -671,27 +671,27 @@ namespace SalesSystem.Desktop.Screens
             });
             msReportParties.Name = "msReportParties";
             msReportParties.Size = new Size(300, 38);
-            msReportParties.Text = "تقارير العملاء والموردين";
+            msReportParties.Text = "👥 تقارير العملاء والموردين";
             // 
             // msReportCustomerBalance
             // 
             msReportCustomerBalance.Name = "msReportCustomerBalance";
             msReportCustomerBalance.Size = new Size(280, 34);
-            msReportCustomerBalance.Text = "أرصدة العملاء";
+            msReportCustomerBalance.Text = "👥 أرصدة العملاء";
             msReportCustomerBalance.Click += msReportCustomerBalance_Click;
             // 
             // msReportSupplierBalance
             // 
             msReportSupplierBalance.Name = "msReportSupplierBalance";
             msReportSupplierBalance.Size = new Size(280, 34);
-            msReportSupplierBalance.Text = "أرصدة الموردين";
+            msReportSupplierBalance.Text = "🚚 أرصدة الموردين";
             msReportSupplierBalance.Click += msReportSupplierBalance_Click;
             // 
             // msReportAging
             // 
             msReportAging.Name = "msReportAging";
             msReportAging.Size = new Size(280, 34);
-            msReportAging.Text = "أعمار الديون";
+            msReportAging.Text = "⏳ أعمار الديون";
             msReportAging.Click += msReportAging_Click;
             // 
             // msReportCashBox
@@ -702,20 +702,20 @@ namespace SalesSystem.Desktop.Screens
             });
             msReportCashBox.Name = "msReportCashBox";
             msReportCashBox.Size = new Size(300, 38);
-            msReportCashBox.Text = "تقارير الصندوق";
+            msReportCashBox.Text = "💰 تقارير الصندوق";
             // 
             // msReportCashBoxSummary
             // 
             msReportCashBoxSummary.Name = "msReportCashBoxSummary";
             msReportCashBoxSummary.Size = new Size(280, 34);
-            msReportCashBoxSummary.Text = "ملخص الصندوق";
+            msReportCashBoxSummary.Text = "📊 ملخص الصندوق";
             msReportCashBoxSummary.Click += msReportCashBoxSummary_Click;
             // 
             // msReportDailyClosure
             // 
             msReportDailyClosure.Name = "msReportDailyClosure";
             msReportDailyClosure.Size = new Size(280, 34);
-            msReportDailyClosure.Text = "الإغلاق اليومي";
+            msReportDailyClosure.Text = "🔒 الإغلاق اليومي";
             msReportDailyClosure.Click += msReportDailyClosure_Click;
             // 
             // msSettings
@@ -725,27 +725,27 @@ namespace SalesSystem.Desktop.Screens
             });
             msSettings.Name = "msSettings";
             msSettings.Size = new Size(120, 33);
-            msSettings.Text = "الإعدادات";
+            msSettings.Text = "⚙️ الإعدادات";
             // 
             // msbtnSystemColors
             // 
             msbtnSystemColors.Name = "msbtnSystemColors";
             msbtnSystemColors.Size = new Size(300, 38);
-            msbtnSystemColors.Text = "ألوان النظام";
+            msbtnSystemColors.Text = "🎨 ألوان النظام";
             msbtnSystemColors.Click += msbtnSystemColors_Click;
             // 
             // msbtnFormatSettings
             // 
             msbtnFormatSettings.Name = "msbtnFormatSettings";
             msbtnFormatSettings.Size = new Size(300, 38);
-            msbtnFormatSettings.Text = "إعدادات التنسيق";
+            msbtnFormatSettings.Text = "🔢 إعدادات التنسيق";
             msbtnFormatSettings.Click += msbtnFormatSettings_Click;
             // 
             // msbtnBackup
             // 
             msbtnBackup.Name = "msbtnBackup";
             msbtnBackup.Size = new Size(300, 38);
-            msbtnBackup.Text = "النسخ الاحتياطي";
+            msbtnBackup.Text = "🗄️ النسخ الاحتياطي";
             msbtnBackup.Click += msbtnBackup_Click;
             // 
             // msAccoutSettings
@@ -757,13 +757,13 @@ namespace SalesSystem.Desktop.Screens
             });
             msAccoutSettings.Name = "msAccoutSettings";
             msAccoutSettings.Size = new Size(176, 33);
-            msAccoutSettings.Text = "إعدادات الحساب";
+            msAccoutSettings.Text = "👤 إعدادات الحساب";
             // 
             // msbtnLogout
             // 
             msbtnLogout.Name = "msbtnLogout";
             msbtnLogout.Size = new Size(300, 38);
-            msbtnLogout.Text = "تسجيل الخروج";
+            msbtnLogout.Text = "🚪 تسجيل الخروج";
             msbtnLogout.Click += msbtnLogout_Click;
             // 
             // frmMain

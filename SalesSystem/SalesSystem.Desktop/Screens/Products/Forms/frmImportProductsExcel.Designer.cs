@@ -157,7 +157,7 @@ partial class frmImportProductsExcel
         btnSelectFile.Name = "btnSelectFile";
         btnSelectFile.Size = new Size(160, 38);
         btnSelectFile.TabIndex = 0;
-        btnSelectFile.Text = "اختر ملف إكسل";
+        btnSelectFile.Text = "📂 اختر ملف إكسل";
         toolTip.SetToolTip(btnSelectFile, "اختيار ملف Excel (F5)");
         btnSelectFile.UseVisualStyleBackColor = false;
         btnSelectFile.Click += btnSelectFile_Click;
@@ -173,7 +173,7 @@ partial class frmImportProductsExcel
         btnDownloadTemplate.Name = "btnDownloadTemplate";
         btnDownloadTemplate.Size = new Size(160, 38);
         btnDownloadTemplate.TabIndex = 1;
-        btnDownloadTemplate.Text = "تحميل نموذج";
+        btnDownloadTemplate.Text = "📥 تحميل نموذج";
         toolTip.SetToolTip(btnDownloadTemplate, "تنزيل قالب Excel: صف شرح + صف مثال جاهز للنسخ + رأس الأعمدة الأخضر + ورقة تعليمات");
         btnDownloadTemplate.UseVisualStyleBackColor = false;
         btnDownloadTemplate.Click += btnDownloadTemplate_Click;
@@ -230,7 +230,7 @@ partial class frmImportProductsExcel
         btnGenerateBarcodes.Name = "btnGenerateBarcodes";
         btnGenerateBarcodes.Size = new Size(250, 38);
         btnGenerateBarcodes.TabIndex = 0;
-        btnGenerateBarcodes.Text = "توليد باركود للوحدة الأساسية";
+        btnGenerateBarcodes.Text = "🏷️ توليد باركود للوحدة الأساسية";
         toolTip.SetToolTip(btnGenerateBarcodes, "توليد باركود للوحدات الأساسية التي لا تحمل باركوداً");
         btnGenerateBarcodes.UseVisualStyleBackColor = false;
         btnGenerateBarcodes.Click += btnGenerateBarcodes_Click;
@@ -349,7 +349,7 @@ partial class frmImportProductsExcel
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Size = new Size(150, 34);
         btnClearFilters.TabIndex = 5;
-        btnClearFilters.Text = "مسح التصفية";
+        btnClearFilters.Text = "🧹 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح أدوات التصفية فقط — لا يعيد تحميل الملف");
         btnClearFilters.UseVisualStyleBackColor = false;
         btnClearFilters.Click += btnClearFilters_Click;
@@ -368,7 +368,7 @@ partial class frmImportProductsExcel
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(140, 120);
         btnToggleFilters.TabIndex = 1;
-        btnToggleFilters.Text = "إخفاء التصفية";
+        btnToggleFilters.Text = "🔽 إخفاء التصفية";
         toolTip.SetToolTip(btnToggleFilters, "إخفاء/إظهار لوحة التصفية — F9");
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
@@ -600,14 +600,14 @@ partial class frmImportProductsExcel
         // 
         tsmiCopyCellValue.Name = "tsmiCopyCellValue";
         tsmiCopyCellValue.Size = new Size(385, 30);
-        tsmiCopyCellValue.Text = "نسخ قيمة الخلية";
+        tsmiCopyCellValue.Text = "📋 نسخ قيمة الخلية";
         tsmiCopyCellValue.Click += tsmiCopyCellValue_Click;
         // 
         // tsmiGenerateMissingBarcode
         // 
         tsmiGenerateMissingBarcode.Name = "tsmiGenerateMissingBarcode";
         tsmiGenerateMissingBarcode.Size = new Size(385, 30);
-        tsmiGenerateMissingBarcode.Text = "توليد باركود الوحدة الأساسية المفقود";
+        tsmiGenerateMissingBarcode.Text = "🏷️ توليد باركود الوحدة الأساسية المفقود";
         tsmiGenerateMissingBarcode.Click += tsmiGenerateMissingBarcode_Click;
         // 
         // pnlSummary
@@ -655,7 +655,7 @@ partial class frmImportProductsExcel
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(200, 44);
         btnSave.TabIndex = 0;
-        btnSave.Text = "اعتماد وحفظ الأصناف (F2)";
+        btnSave.Text = "✅ اعتماد وحفظ الأصناف (F2)";
         toolTip.SetToolTip(btnSave, "اعتماد وحفظ الأصناف الصالحة (F2)");
         btnSave.UseVisualStyleBackColor = false;
         btnSave.Click += btnSave_Click;
@@ -672,7 +672,7 @@ partial class frmImportProductsExcel
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(120, 44);
         btnClose.TabIndex = 1;
-        btnClose.Text = "إغلاق (Esc)";
+        btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;

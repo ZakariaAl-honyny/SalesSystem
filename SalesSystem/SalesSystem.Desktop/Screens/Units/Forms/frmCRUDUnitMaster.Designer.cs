@@ -449,7 +449,7 @@ partial class frmCRUDUnitMaster
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(140, 104);
         btnToggleFilters.TabIndex = 25;
-        btnToggleFilters.Text = "إخفاء التصفية";
+        btnToggleFilters.Text = "🔽 إخفاء التصفية";
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
         // pnlSummary

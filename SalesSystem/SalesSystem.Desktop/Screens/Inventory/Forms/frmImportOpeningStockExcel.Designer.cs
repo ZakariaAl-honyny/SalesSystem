@@ -140,7 +140,7 @@ partial class frmImportOpeningStockExcel
         btnSelectFile.Name = "btnSelectFile";
         btnSelectFile.Size = new Size(160, 40);
         btnSelectFile.TabIndex = 0;
-        btnSelectFile.Text = "استيراد من Excel";
+        btnSelectFile.Text = "📥 استيراد من Excel";
         toolTip.SetToolTip(btnSelectFile, "اختيار ملف الأرصدة الافتتاحية (.xlsx) وبناء المعاينة");
         btnSelectFile.UseVisualStyleBackColor = false;
         btnSelectFile.Click += btnSelectFile_Click;
@@ -156,7 +156,7 @@ partial class frmImportOpeningStockExcel
         btnDownloadTemplate.Name = "btnDownloadTemplate";
         btnDownloadTemplate.Size = new Size(200, 40);
         btnDownloadTemplate.TabIndex = 1;
-        btnDownloadTemplate.Text = "تنزيل ملف الأرصدة الافتتاحية";
+        btnDownloadTemplate.Text = "📥 تنزيل ملف الأرصدة الافتتاحية";
         toolTip.SetToolTip(btnDownloadTemplate, "تنزيل ملف Excel مُعبّأ بالأصناف المطابقة ووحداتها (F5)");
         btnDownloadTemplate.UseVisualStyleBackColor = false;
         btnDownloadTemplate.Click += btnDownloadTemplate_Click;
@@ -360,7 +360,7 @@ partial class frmImportOpeningStockExcel
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Size = new Size(160, 34);
         btnClearFilters.TabIndex = 8;
-        btnClearFilters.Text = "مسح التصفية";
+        btnClearFilters.Text = "🧹 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح أدوات التصفية فقط — لا يعيد تحميل البيانات");
         btnClearFilters.UseVisualStyleBackColor = false;
         btnClearFilters.Click += btnClearFilters_Click;
@@ -390,7 +390,7 @@ partial class frmImportOpeningStockExcel
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(140, 148);
         btnToggleFilters.TabIndex = 1;
-        btnToggleFilters.Text = "إخفاء التصفية";
+        btnToggleFilters.Text = "🔽 إخفاء التصفية";
         toolTip.SetToolTip(btnToggleFilters, "إخفاء/إظهار لوحة التصفية — F9");
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
@@ -467,7 +467,7 @@ partial class frmImportOpeningStockExcel
         // 
         tsmiCopyCellValue.Name = "tsmiCopyCellValue";
         tsmiCopyCellValue.Size = new Size(221, 30);
-        tsmiCopyCellValue.Text = "نسخ قيمة الخلية";
+        tsmiCopyCellValue.Text = "📋 نسخ قيمة الخلية";
         tsmiCopyCellValue.Click += tsmiCopyCellValue_Click;
         // 
         // lblNoData
@@ -515,7 +515,7 @@ partial class frmImportOpeningStockExcel
         btnPost.Name = "btnPost";
         btnPost.Size = new Size(210, 44);
         btnPost.TabIndex = 0;
-        btnPost.Text = "حفظ وترحيل (F4)";
+        btnPost.Text = "✅ حفظ وترحيل (F4)";
         toolTip.SetToolTip(btnPost, "ترحيل الأرصدة الافتتاحية كمستند «بضاعة أول المدة» واحد (F4)");
         btnPost.UseVisualStyleBackColor = false;
         btnPost.Click += btnPost_Click;
@@ -532,7 +532,7 @@ partial class frmImportOpeningStockExcel
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(149, 44);
         btnClose.TabIndex = 1;
-        btnClose.Text = "إغلاق (Esc)";
+        btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;

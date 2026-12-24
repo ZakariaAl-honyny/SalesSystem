@@ -104,7 +104,7 @@ partial class frmShowSupplierCard
         btnEdit.Name = "btnEdit";
         btnEdit.Size = new Size(130, 36);
         btnEdit.TabIndex = 1;
-        btnEdit.Text = "تعديل";
+        btnEdit.Text = "✏️ تعديل";
         btnEdit.UseVisualStyleBackColor = false;
         btnEdit.Click += btnEdit_Click;
         // 
@@ -120,7 +120,7 @@ partial class frmShowSupplierCard
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(130, 36);
         btnClose.TabIndex = 0;
-        btnClose.Text = "إغلاق";
+        btnClose.Text = "✖ إغلاق";
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
         // 

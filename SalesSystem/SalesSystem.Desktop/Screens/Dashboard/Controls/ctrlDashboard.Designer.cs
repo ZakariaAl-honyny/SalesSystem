@@ -156,7 +156,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Controls
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(150, 37);
             btnRefresh.TabIndex = 1;
-            btnRefresh.Text = "تحديث (F5)";
+            btnRefresh.Text = "🔄 تحديث (F5)";
             btnRefresh.UseVisualStyleBackColor = false;
             btnRefresh.Click += btnRefresh_Click;
             // 

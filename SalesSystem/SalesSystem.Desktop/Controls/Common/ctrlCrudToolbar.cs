@@ -177,9 +177,9 @@ public partial class ctrlCrudToolbar : UserControl
         // الوسم يتبع الوضع (نص عربي واحد لكل وضع — لا حكم على النص في أي مكان آخر).
         btnSave.Visible = _showSave;
         btnSave.Enabled = _showSave && editMode;
-        btnSave.Text = adding ? "حفظ الإضافة" : _mode == CrudMode.Editing ? "حفظ التعديل" : "حفظ";
+        btnSave.Text = adding ? "💾 حفظ الإضافة" : _mode == CrudMode.Editing ? "💾 حفظ التعديل" : "💾 حفظ";
         btnCancelEdit.Enabled = editMode;
-        btnCancelEdit.Text = adding ? "إلغاء الإضافة" : "إلغاء التعديل";
+        btnCancelEdit.Text = adding ? "✖ إلغاء الإضافة" : "✖ إلغاء التعديل";
 
         // «خروج» يتبع الحاضن
         btnClose.Visible = _showClose;

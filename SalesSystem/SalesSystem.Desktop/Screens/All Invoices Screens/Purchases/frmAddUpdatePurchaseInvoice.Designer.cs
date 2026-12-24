@@ -156,7 +156,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnSaveDraft.Name = "btnSaveDraft";
             btnSaveDraft.Size = new Size(188, 37);
             btnSaveDraft.TabIndex = 0;
-            btnSaveDraft.Text = "حفظ مسودة (F3)";
+            btnSaveDraft.Text = "💾 حفظ مسودة (F3)";
             toolTip.SetToolTip(btnSaveDraft, "حفظ الفاتورة كمسودة — F3");
             btnSaveDraft.UseVisualStyleBackColor = false;
             btnSaveDraft.Click += btnSaveDraft_Click;
@@ -174,7 +174,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPost.Name = "btnPost";
             btnPost.Size = new Size(140, 37);
             btnPost.TabIndex = 1;
-            btnPost.Text = "ترحيل";
+            btnPost.Text = "📤 ترحيل";
             toolTip.SetToolTip(btnPost, "ترحيل الفاتورة وزيادة المخزون — على هذا الزر فقط (F4 مخصّص لمنتقي الأصناف في لوحة الإضافة)");
             btnPost.UseVisualStyleBackColor = false;
             btnPost.Click += btnPost_Click;
@@ -192,7 +192,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancelInvoice.Name = "btnCancelInvoice";
             btnCancelInvoice.Size = new Size(150, 37);
             btnCancelInvoice.TabIndex = 2;
-            btnCancelInvoice.Text = "إلغاء الفاتورة";
+            btnCancelInvoice.Text = "🚫 إلغاء الفاتورة";
             toolTip.SetToolTip(btnCancelInvoice, "إلغاء الفاتورة المرحّلة وعكس أثر المخزون");
             btnCancelInvoice.UseVisualStyleBackColor = false;
             btnCancelInvoice.Click += btnCancelInvoice_Click;
@@ -210,7 +210,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPrintA4.Name = "btnPrintA4";
             btnPrintA4.Size = new Size(120, 37);
             btnPrintA4.TabIndex = 3;
-            btnPrintA4.Text = "طباعة A4";
+            btnPrintA4.Text = "🖨 طباعة A4";
             toolTip.SetToolTip(btnPrintA4, "معاينة وطباعة الفاتورة A4");
             btnPrintA4.UseVisualStyleBackColor = false;
             btnPrintA4.Click += btnPrintA4_Click;
@@ -228,7 +228,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(134, 37);
             btnClose.TabIndex = 4;
-            btnClose.Text = "إغلاق (Esc)";
+            btnClose.Text = "✖ إغلاق (Esc)";
             toolTip.SetToolTip(btnClose, "إغلاق الشاشة — Esc");
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += btnClose_Click;
@@ -280,7 +280,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPickInvoice.Name = "btnPickInvoice";
             btnPickInvoice.Size = new Size(140, 37);
             btnPickInvoice.TabIndex = 13;
-            btnPickInvoice.Text = "اختيار فاتورة";
+            btnPickInvoice.Text = "✅ اختيار فاتورة";
             toolTip.SetToolTip(btnPickInvoice, "تعبئة المرتجع من فاتورة شراء موجودة (وضع المرتجع)");
             btnPickInvoice.UseVisualStyleBackColor = false;
             btnPickInvoice.Visible = false;

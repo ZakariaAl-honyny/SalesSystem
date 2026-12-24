@@ -175,7 +175,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnAdd.Padding = new Padding(12, 0, 12, 0);
             btnAdd.Size = new Size(140, 40);
             btnAdd.TabIndex = 0;
-            btnAdd.Text = "مرتجع جديد";
+            btnAdd.Text = "➕ مرتجع جديد";
             btnAdd.UseVisualStyleBackColor = false;
             btnAdd.Click += btnAdd_Click;
             // 
@@ -195,7 +195,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnView.Padding = new Padding(12, 0, 12, 0);
             btnView.Size = new Size(140, 40);
             btnView.TabIndex = 1;
-            btnView.Text = "عرض / تعديل";
+            btnView.Text = "👁️ عرض / تعديل";
             btnView.UseVisualStyleBackColor = false;
             btnView.Click += btnView_Click;
             // 
@@ -213,7 +213,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnRefresh.Padding = new Padding(12, 0, 12, 0);
             btnRefresh.Size = new Size(140, 40);
             btnRefresh.TabIndex = 2;
-            btnRefresh.Text = "تحديث";
+            btnRefresh.Text = "🔄 تحديث";
             btnRefresh.UseVisualStyleBackColor = false;
             btnRefresh.Click += btnRefresh_Click;
             // 
@@ -231,7 +231,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnClose.Padding = new Padding(12, 0, 12, 0);
             btnClose.Size = new Size(140, 40);
             btnClose.TabIndex = 3;
-            btnClose.Text = "إغلاق";
+            btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += btnClose_Click;
             // 
@@ -420,7 +420,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnRangeToday.Padding = new Padding(12, 0, 12, 0);
             btnRangeToday.Size = new Size(100, 30);
             btnRangeToday.TabIndex = 10;
-            btnRangeToday.Text = "اليوم";
+            btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
             btnRangeToday.Click += btnRangeToday_Click;
             // 
@@ -438,7 +438,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
             btnRangeMonth.Size = new Size(131, 30);
             btnRangeMonth.TabIndex = 11;
-            btnRangeMonth.Text = "هذا الشهر";
+            btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
             btnRangeMonth.Click += btnRangeMonth_Click;
             // 
@@ -456,7 +456,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnRange30.Padding = new Padding(12, 0, 12, 0);
             btnRange30.Size = new Size(128, 30);
             btnRange30.TabIndex = 12;
-            btnRange30.Text = "آخر 30 يوماً";
+            btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
             btnRange30.Click += btnRange30_Click;
             // 
@@ -494,7 +494,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnToggleFilters.Name = "btnToggleFilters";
             btnToggleFilters.Size = new Size(140, 102);
             btnToggleFilters.TabIndex = 13;
-            btnToggleFilters.Text = "إخفاء التصفية";
+            btnToggleFilters.Text = "🔽 إخفاء التصفية";
             btnToggleFilters.UseVisualStyleBackColor = false;
             // 
             // pnlSummary
@@ -930,7 +930,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             tsmiOpen.Name = "tsmiOpen";
             tsmiOpen.ShortcutKeyDisplayString = "F3";
             tsmiOpen.Size = new Size(213, 32);
-            tsmiOpen.Text = "فتح / تعديل";
+            tsmiOpen.Text = "👁️ فتح / تعديل";
             tsmiOpen.Click += tsmiOpen_Click;
             // 
             // tsSep1
@@ -943,7 +943,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             tsmiRefresh.Name = "tsmiRefresh";
             tsmiRefresh.ShortcutKeyDisplayString = "F5";
             tsmiRefresh.Size = new Size(213, 32);
-            tsmiRefresh.Text = "تحديث القائمة";
+            tsmiRefresh.Text = "🔄 تحديث القائمة";
             tsmiRefresh.Click += tsmiRefresh_Click;
             // 
             // gbToolbar

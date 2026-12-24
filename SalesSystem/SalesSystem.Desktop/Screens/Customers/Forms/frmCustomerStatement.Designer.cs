@@ -28,6 +28,8 @@ partial class frmCustomerStatement
         lblMode = new Label();
         gbToolbar = new GroupBox();
         flpToolbar = new FlowLayoutPanel();
+        btnRefresh = new Button();
+        btnClose = new Button();
         pnlFilter = new Panel();
         flowFilter = new FlowLayoutPanel();
         lblCustomerCaption = new Label();
@@ -37,8 +39,6 @@ partial class frmCustomerStatement
         dtpFrom = new DateTimePicker();
         lblTo = new Label();
         dtpTo = new DateTimePicker();
-        btnRefresh = new Button();
-        btnClose = new Button();
         pnlStats = new Panel();
         flowCards = new FlowLayoutPanel();
         cardOpening = new Panel();
@@ -97,7 +97,7 @@ partial class frmCustomerStatement
         // 
         // pnlHeader
         // 
-        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlHeader.BackColor = Color.FromArgb(170, 220, 170);
         pnlHeader.Controls.Add(lblMode);
         pnlHeader.Dock = DockStyle.Top;
         pnlHeader.Location = new Point(0, 0);
@@ -107,10 +107,10 @@ partial class frmCustomerStatement
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Fill;
         lblMode.Font = new Font("Tahoma", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(880, 56);
@@ -120,11 +120,11 @@ partial class frmCustomerStatement
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
         gbToolbar.Controls.Add(flpToolbar);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
         gbToolbar.Location = new Point(0, 56);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(6, 4, 6, 4);
@@ -135,7 +135,7 @@ partial class frmCustomerStatement
         // 
         // flpToolbar
         // 
-        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
         flpToolbar.Controls.Add(btnRefresh);
         flpToolbar.Controls.Add(btnClose);
         flpToolbar.Dock = DockStyle.Fill;
@@ -146,9 +146,43 @@ partial class frmCustomerStatement
         flpToolbar.TabIndex = 0;
         flpToolbar.WrapContents = false;
         // 
+        // btnRefresh
+        // 
+        btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
+        btnRefresh.FlatStyle = FlatStyle.Flat;
+        btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnRefresh.ForeColor = Color.White;
+        btnRefresh.Location = new Point(716, 8);
+        btnRefresh.Margin = new Padding(2, 8, 2, 8);
+        btnRefresh.Name = "btnRefresh";
+        btnRefresh.Size = new Size(138, 34);
+        btnRefresh.TabIndex = 0;
+        btnRefresh.Text = "🔄 تحديث";
+        tooltip.SetToolTip(btnRefresh, "تحديث كشف الحساب (F5)");
+        btnRefresh.UseVisualStyleBackColor = false;
+        btnRefresh.Click += btnRefresh_Click;
+        // 
+        // btnClose
+        // 
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
+        btnClose.DialogResult = DialogResult.Cancel;
+        btnClose.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnClose.FlatStyle = FlatStyle.Flat;
+        btnClose.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnClose.ForeColor = Color.White;
+        btnClose.Location = new Point(572, 8);
+        btnClose.Margin = new Padding(2, 8, 2, 8);
+        btnClose.Name = "btnClose";
+        btnClose.Size = new Size(140, 34);
+        btnClose.TabIndex = 1;
+        btnClose.Text = "✖ إغلاق";
+        tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
+        btnClose.UseVisualStyleBackColor = false;
+        btnClose.Click += btnClose_Click;
+        // 
         // pnlFilter
         // 
-        pnlFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFilter.BackColor = Color.FromArgb(170, 220, 170);
         pnlFilter.Controls.Add(flowFilter);
         pnlFilter.Dock = DockStyle.Top;
         pnlFilter.Location = new Point(0, 139);
@@ -158,7 +192,7 @@ partial class frmCustomerStatement
         // 
         // flowFilter
         // 
-        flowFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flowFilter.BackColor = Color.FromArgb(170, 220, 170);
         flowFilter.Controls.Add(lblCustomerCaption);
         flowFilter.Controls.Add(cmbCustomer);
         flowFilter.Controls.Add(lblCustomerInfo);
@@ -179,7 +213,7 @@ partial class frmCustomerStatement
         // 
         lblCustomerCaption.AutoSize = true;
         lblCustomerCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblCustomerCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblCustomerCaption.ForeColor = Color.FromArgb(33, 37, 41);
         lblCustomerCaption.Location = new Point(781, 14);
         lblCustomerCaption.Margin = new Padding(4, 12, 2, 12);
         lblCustomerCaption.Name = "lblCustomerCaption";
@@ -189,7 +223,7 @@ partial class frmCustomerStatement
         // 
         // cmbCustomer
         // 
-        cmbCustomer.BackColor = System.Drawing.Color.White;
+        cmbCustomer.BackColor = Color.White;
         cmbCustomer.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbCustomer.FlatStyle = FlatStyle.Flat;
         cmbCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -204,7 +238,7 @@ partial class frmCustomerStatement
         // 
         lblCustomerInfo.AutoSize = true;
         lblCustomerInfo.Font = new Font("Tahoma", 8.5F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        lblCustomerInfo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        lblCustomerInfo.ForeColor = Color.FromArgb(108, 117, 125);
         lblCustomerInfo.Location = new Point(553, 16);
         lblCustomerInfo.Margin = new Padding(2, 14, 8, 14);
         lblCustomerInfo.Name = "lblCustomerInfo";
@@ -215,7 +249,7 @@ partial class frmCustomerStatement
         // 
         lblFrom.AutoSize = true;
         lblFrom.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblFrom.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblFrom.ForeColor = Color.FromArgb(33, 37, 41);
         lblFrom.Location = new Point(495, 14);
         lblFrom.Margin = new Padding(4, 12, 2, 12);
         lblFrom.Name = "lblFrom";
@@ -225,7 +259,7 @@ partial class frmCustomerStatement
         // 
         // dtpFrom
         // 
-        dtpFrom.BackColor = System.Drawing.Color.White;
+        dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpFrom.Format = DateTimePickerFormat.Short;
         dtpFrom.Location = new Point(371, 14);
@@ -239,7 +273,7 @@ partial class frmCustomerStatement
         // 
         lblTo.AutoSize = true;
         lblTo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblTo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblTo.ForeColor = Color.FromArgb(33, 37, 41);
         lblTo.Location = new Point(313, 14);
         lblTo.Margin = new Padding(4, 12, 2, 12);
         lblTo.Name = "lblTo";
@@ -249,7 +283,7 @@ partial class frmCustomerStatement
         // 
         // dtpTo
         // 
-        dtpTo.BackColor = System.Drawing.Color.White;
+        dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpTo.Format = DateTimePickerFormat.Short;
         dtpTo.Location = new Point(189, 14);
@@ -259,43 +293,9 @@ partial class frmCustomerStatement
         dtpTo.TabIndex = 6;
         dtpTo.ValueChanged += dtpTo_ValueChanged;
         // 
-        // btnRefresh
-        // 
-        btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
-        btnRefresh.FlatStyle = FlatStyle.Flat;
-        btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnRefresh.ForeColor = System.Drawing.Color.White;
-        btnRefresh.Location = new Point(758, 12);
-        btnRefresh.Margin = new Padding(2, 8, 2, 8);
-        btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(102, 34);
-        btnRefresh.TabIndex = 0;
-        btnRefresh.Text = "تحديث";
-        tooltip.SetToolTip(btnRefresh, "تحديث كشف الحساب (F5)");
-        btnRefresh.UseVisualStyleBackColor = false;
-        btnRefresh.Click += btnRefresh_Click;
-        // 
-        // btnClose
-        // 
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
-        btnClose.DialogResult = DialogResult.Cancel;
-        btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-        btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(644, 10);
-        btnClose.Margin = new Padding(2, 8, 2, 8);
-        btnClose.Name = "btnClose";
-        btnClose.Size = new Size(110, 38);
-        btnClose.TabIndex = 1;
-        btnClose.Text = "إغلاق";
-        tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
-        btnClose.UseVisualStyleBackColor = false;
-        btnClose.Click += btnClose_Click;
-        // 
         // pnlStats
         // 
-        pnlStats.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlStats.BackColor = Color.FromArgb(170, 220, 170);
         pnlStats.Controls.Add(flowCards);
         pnlStats.Dock = DockStyle.Top;
         pnlStats.Location = new Point(0, 193);
@@ -305,13 +305,12 @@ partial class frmCustomerStatement
         // 
         // flowCards
         // 
-        flowCards.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flowCards.BackColor = Color.FromArgb(170, 220, 170);
         flowCards.Controls.Add(cardOpening);
         flowCards.Controls.Add(cardDebit);
         flowCards.Controls.Add(cardCredit);
         flowCards.Controls.Add(cardClosing);
         flowCards.Dock = DockStyle.Fill;
-        flowCards.FlowDirection = FlowDirection.LeftToRight;
         flowCards.Location = new Point(0, 0);
         flowCards.Name = "flowCards";
         flowCards.Padding = new Padding(8, 6, 8, 6);
@@ -320,11 +319,11 @@ partial class frmCustomerStatement
         // 
         // cardOpening
         // 
-        cardOpening.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        cardOpening.BackColor = Color.FromArgb(170, 220, 170);
         cardOpening.Controls.Add(cardOpeningAccent);
         cardOpening.Controls.Add(cardOpeningTitle);
         cardOpening.Controls.Add(cardOpeningValue);
-        cardOpening.Location = new Point(16, 12);
+        cardOpening.Location = new Point(666, 12);
         cardOpening.Margin = new Padding(8, 6, 8, 6);
         cardOpening.Name = "cardOpening";
         cardOpening.Padding = new Padding(10, 4, 10, 4);
@@ -333,7 +332,7 @@ partial class frmCustomerStatement
         // 
         // cardOpeningAccent
         // 
-        cardOpeningAccent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(149), Convert.ToInt32(165), Convert.ToInt32(166));
+        cardOpeningAccent.BackColor = Color.FromArgb(149, 165, 166);
         cardOpeningAccent.Dock = DockStyle.Bottom;
         cardOpeningAccent.Location = new Point(10, 65);
         cardOpeningAccent.Name = "cardOpeningAccent";
@@ -344,7 +343,7 @@ partial class frmCustomerStatement
         // 
         cardOpeningTitle.AutoSize = true;
         cardOpeningTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        cardOpeningTitle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        cardOpeningTitle.ForeColor = Color.FromArgb(108, 117, 125);
         cardOpeningTitle.Location = new Point(10, 4);
         cardOpeningTitle.Name = "cardOpeningTitle";
         cardOpeningTitle.Size = new Size(134, 22);
@@ -355,7 +354,7 @@ partial class frmCustomerStatement
         // 
         cardOpeningValue.AutoSize = true;
         cardOpeningValue.Font = new Font("Tahoma", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        cardOpeningValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(52), Convert.ToInt32(73), Convert.ToInt32(94));
+        cardOpeningValue.ForeColor = Color.FromArgb(52, 73, 94);
         cardOpeningValue.Location = new Point(10, 28);
         cardOpeningValue.Name = "cardOpeningValue";
         cardOpeningValue.Size = new Size(78, 34);
@@ -364,11 +363,11 @@ partial class frmCustomerStatement
         // 
         // cardDebit
         // 
-        cardDebit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        cardDebit.BackColor = Color.FromArgb(170, 220, 170);
         cardDebit.Controls.Add(cardDebitAccent);
         cardDebit.Controls.Add(cardDebitTitle);
         cardDebit.Controls.Add(cardDebitValue);
-        cardDebit.Location = new Point(222, 12);
+        cardDebit.Location = new Point(460, 12);
         cardDebit.Margin = new Padding(8, 6, 8, 6);
         cardDebit.Name = "cardDebit";
         cardDebit.Padding = new Padding(10, 4, 10, 4);
@@ -377,7 +376,7 @@ partial class frmCustomerStatement
         // 
         // cardDebitAccent
         // 
-        cardDebitAccent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(192), Convert.ToInt32(57), Convert.ToInt32(43));
+        cardDebitAccent.BackColor = Color.FromArgb(192, 57, 43);
         cardDebitAccent.Dock = DockStyle.Bottom;
         cardDebitAccent.Location = new Point(10, 65);
         cardDebitAccent.Name = "cardDebitAccent";
@@ -388,7 +387,7 @@ partial class frmCustomerStatement
         // 
         cardDebitTitle.AutoSize = true;
         cardDebitTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        cardDebitTitle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        cardDebitTitle.ForeColor = Color.FromArgb(108, 117, 125);
         cardDebitTitle.Location = new Point(10, 4);
         cardDebitTitle.Name = "cardDebitTitle";
         cardDebitTitle.Size = new Size(135, 22);
@@ -399,7 +398,7 @@ partial class frmCustomerStatement
         // 
         cardDebitValue.AutoSize = true;
         cardDebitValue.Font = new Font("Tahoma", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        cardDebitValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(192), Convert.ToInt32(57), Convert.ToInt32(43));
+        cardDebitValue.ForeColor = Color.FromArgb(192, 57, 43);
         cardDebitValue.Location = new Point(10, 28);
         cardDebitValue.Name = "cardDebitValue";
         cardDebitValue.Size = new Size(78, 34);
@@ -408,11 +407,11 @@ partial class frmCustomerStatement
         // 
         // cardCredit
         // 
-        cardCredit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        cardCredit.BackColor = Color.FromArgb(170, 220, 170);
         cardCredit.Controls.Add(cardCreditAccent);
         cardCredit.Controls.Add(cardCreditTitle);
         cardCredit.Controls.Add(cardCreditValue);
-        cardCredit.Location = new Point(428, 12);
+        cardCredit.Location = new Point(254, 12);
         cardCredit.Margin = new Padding(8, 6, 8, 6);
         cardCredit.Name = "cardCredit";
         cardCredit.Padding = new Padding(10, 4, 10, 4);
@@ -421,7 +420,7 @@ partial class frmCustomerStatement
         // 
         // cardCreditAccent
         // 
-        cardCreditAccent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(39), Convert.ToInt32(174), Convert.ToInt32(96));
+        cardCreditAccent.BackColor = Color.FromArgb(39, 174, 96);
         cardCreditAccent.Dock = DockStyle.Bottom;
         cardCreditAccent.Location = new Point(10, 65);
         cardCreditAccent.Name = "cardCreditAccent";
@@ -432,7 +431,7 @@ partial class frmCustomerStatement
         // 
         cardCreditTitle.AutoSize = true;
         cardCreditTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        cardCreditTitle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        cardCreditTitle.ForeColor = Color.FromArgb(108, 117, 125);
         cardCreditTitle.Location = new Point(10, 4);
         cardCreditTitle.Name = "cardCreditTitle";
         cardCreditTitle.Size = new Size(129, 22);
@@ -443,7 +442,7 @@ partial class frmCustomerStatement
         // 
         cardCreditValue.AutoSize = true;
         cardCreditValue.Font = new Font("Tahoma", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        cardCreditValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(39), Convert.ToInt32(174), Convert.ToInt32(96));
+        cardCreditValue.ForeColor = Color.FromArgb(39, 174, 96);
         cardCreditValue.Location = new Point(10, 28);
         cardCreditValue.Name = "cardCreditValue";
         cardCreditValue.Size = new Size(78, 34);
@@ -452,11 +451,11 @@ partial class frmCustomerStatement
         // 
         // cardClosing
         // 
-        cardClosing.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        cardClosing.BackColor = Color.FromArgb(170, 220, 170);
         cardClosing.Controls.Add(cardClosingAccent);
         cardClosing.Controls.Add(cardClosingTitle);
         cardClosing.Controls.Add(cardClosingValue);
-        cardClosing.Location = new Point(634, 12);
+        cardClosing.Location = new Point(48, 12);
         cardClosing.Margin = new Padding(8, 6, 8, 6);
         cardClosing.Name = "cardClosing";
         cardClosing.Padding = new Padding(10, 4, 10, 4);
@@ -465,7 +464,7 @@ partial class frmCustomerStatement
         // 
         // cardClosingAccent
         // 
-        cardClosingAccent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(243), Convert.ToInt32(156), Convert.ToInt32(18));
+        cardClosingAccent.BackColor = Color.FromArgb(243, 156, 18);
         cardClosingAccent.Dock = DockStyle.Bottom;
         cardClosingAccent.Location = new Point(10, 65);
         cardClosingAccent.Name = "cardClosingAccent";
@@ -476,7 +475,7 @@ partial class frmCustomerStatement
         // 
         cardClosingTitle.AutoSize = true;
         cardClosingTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        cardClosingTitle.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        cardClosingTitle.ForeColor = Color.FromArgb(108, 117, 125);
         cardClosingTitle.Location = new Point(10, 4);
         cardClosingTitle.Name = "cardClosingTitle";
         cardClosingTitle.Size = new Size(132, 22);
@@ -487,7 +486,7 @@ partial class frmCustomerStatement
         // 
         cardClosingValue.AutoSize = true;
         cardClosingValue.Font = new Font("Tahoma", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        cardClosingValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(52), Convert.ToInt32(73), Convert.ToInt32(94));
+        cardClosingValue.ForeColor = Color.FromArgb(52, 73, 94);
         cardClosingValue.Location = new Point(10, 28);
         cardClosingValue.Name = "cardClosingValue";
         cardClosingValue.Size = new Size(78, 34);
@@ -496,10 +495,10 @@ partial class frmCustomerStatement
         // 
         // lblAgingTitle
         // 
-        lblAgingTitle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblAgingTitle.BackColor = Color.FromArgb(14, 165, 103);
         lblAgingTitle.Dock = DockStyle.Top;
         lblAgingTitle.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblAgingTitle.ForeColor = System.Drawing.Color.White;
+        lblAgingTitle.ForeColor = Color.White;
         lblAgingTitle.Location = new Point(0, 0);
         lblAgingTitle.Name = "lblAgingTitle";
         lblAgingTitle.Size = new Size(880, 28);
@@ -512,34 +511,34 @@ partial class frmCustomerStatement
         dgvAging.AllowUserToAddRows = false;
         dgvAging.AllowUserToDeleteRows = false;
         dgvAging.AllowUserToResizeRows = false;
-        dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
         dgvAging.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvAging.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvAging.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvAging.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvAging.BorderStyle = BorderStyle.None;
         dgvAging.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
         dgvAging.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
         dataGridViewCellStyle2.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
         dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
         dgvAging.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvAging.ColumnHeadersHeight = 45;
         dgvAging.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
+        dataGridViewCellStyle3.BackColor = Color.White;
         dataGridViewCellStyle3.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
         dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
         dgvAging.DefaultCellStyle = dataGridViewCellStyle3;
         dgvAging.Dock = DockStyle.Fill;
         dgvAging.EnableHeadersVisualStyles = false;
-        dgvAging.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        dgvAging.GridColor = Color.FromArgb(205, 225, 205);
         dgvAging.Location = new Point(0, 28);
         dgvAging.MultiSelect = false;
         dgvAging.Name = "dgvAging";
@@ -555,7 +554,7 @@ partial class frmCustomerStatement
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
         pnlFooter.Controls.Add(lblRecordsLabel);
         pnlFooter.Controls.Add(lblRecordsCount);
         pnlFooter.Controls.Add(lblFooterLine);
@@ -570,7 +569,7 @@ partial class frmCustomerStatement
         lblRecordsLabel.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         lblRecordsLabel.AutoSize = true;
         lblRecordsLabel.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblRecordsLabel.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        lblRecordsLabel.ForeColor = Color.FromArgb(108, 117, 125);
         lblRecordsLabel.Location = new Point(330, 15);
         lblRecordsLabel.Margin = new Padding(4, 0, 4, 0);
         lblRecordsLabel.Name = "lblRecordsLabel";
@@ -583,7 +582,7 @@ partial class frmCustomerStatement
         lblRecordsCount.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         lblRecordsCount.AutoSize = true;
         lblRecordsCount.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblRecordsCount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblRecordsCount.ForeColor = Color.FromArgb(33, 37, 41);
         lblRecordsCount.Location = new Point(500, 15);
         lblRecordsCount.Margin = new Padding(4, 0, 4, 0);
         lblRecordsCount.Name = "lblRecordsCount";
@@ -593,7 +592,7 @@ partial class frmCustomerStatement
         // 
         // lblFooterLine
         // 
-        lblFooterLine.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        lblFooterLine.BackColor = Color.FromArgb(205, 225, 205);
         lblFooterLine.Dock = DockStyle.Top;
         lblFooterLine.Location = new Point(0, 0);
         lblFooterLine.Name = "lblFooterLine";
@@ -605,36 +604,36 @@ partial class frmCustomerStatement
         dgvStatement.AllowUserToAddRows = false;
         dgvStatement.AllowUserToDeleteRows = false;
         dgvStatement.AllowUserToResizeRows = false;
-        dataGridViewCellStyle4.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
         dgvStatement.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
         dgvStatement.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvStatement.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvStatement.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvStatement.BorderStyle = BorderStyle.None;
         dgvStatement.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
         dgvStatement.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle5.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
         dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle5.ForeColor = System.Drawing.Color.White;
-        dataGridViewCellStyle5.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dataGridViewCellStyle5.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle5.ForeColor = Color.White;
+        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle5.SelectionForeColor = Color.White;
         dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
         dgvStatement.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
         dgvStatement.ColumnHeadersHeight = 45;
         dgvStatement.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         dgvStatement.ContextMenuStrip = cmsStatement;
         dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle6.BackColor = System.Drawing.Color.White;
+        dataGridViewCellStyle6.BackColor = Color.White;
         dataGridViewCellStyle6.Font = new Font("Tahoma", 9.5F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle6.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
         dataGridViewCellStyle6.Padding = new Padding(6, 0, 6, 0);
-        dataGridViewCellStyle6.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        dataGridViewCellStyle6.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
         dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
         dgvStatement.DefaultCellStyle = dataGridViewCellStyle6;
         dgvStatement.Dock = DockStyle.Fill;
         dgvStatement.EnableHeadersVisualStyles = false;
-        dgvStatement.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        dgvStatement.GridColor = Color.FromArgb(205, 225, 205);
         dgvStatement.Location = new Point(0, 0);
         dgvStatement.MultiSelect = false;
         dgvStatement.Name = "dgvStatement";
@@ -655,20 +654,20 @@ partial class frmCustomerStatement
         cmsStatement.ImageScalingSize = new Size(24, 24);
         cmsStatement.Items.AddRange(new ToolStripItem[] { cmsStatementRefresh, cmsStatementClose });
         cmsStatement.Name = "cmsStatement";
-        cmsStatement.Size = new Size(168, 68);
+        cmsStatement.Size = new Size(198, 68);
         // 
         // cmsStatementRefresh
         // 
         cmsStatementRefresh.Name = "cmsStatementRefresh";
-        cmsStatementRefresh.Size = new Size(167, 32);
-        cmsStatementRefresh.Text = "تحديث (F5)";
+        cmsStatementRefresh.Size = new Size(197, 32);
+        cmsStatementRefresh.Text = "🔄 تحديث (F5)";
         cmsStatementRefresh.Click += cmsStatementRefresh_Click;
         // 
         // cmsStatementClose
         // 
         cmsStatementClose.Name = "cmsStatementClose";
-        cmsStatementClose.Size = new Size(167, 32);
-        cmsStatementClose.Text = "إغلاق";
+        cmsStatementClose.Size = new Size(197, 32);
+        cmsStatementClose.Text = "✖ إغلاق";
         cmsStatementClose.Click += cmsStatementClose_Click;
         // 
         // splitMain
@@ -697,9 +696,9 @@ partial class frmCustomerStatement
         // lblNoData
         // 
         lblNoData.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        lblNoData.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        lblNoData.BackColor = Color.FromArgb(170, 220, 170);
         lblNoData.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblNoData.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblNoData.ForeColor = Color.FromArgb(33, 37, 41);
         lblNoData.Location = new Point(0, 0);
         lblNoData.Name = "lblNoData";
         lblNoData.Size = new Size(880, 252);
@@ -710,7 +709,7 @@ partial class frmCustomerStatement
         // 
         // tlpRoot
         // 
-        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
         tlpRoot.ColumnCount = 3;
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 880F));
@@ -720,7 +719,6 @@ partial class frmCustomerStatement
         tlpRoot.Location = new Point(0, 0);
         tlpRoot.Margin = new Padding(0);
         tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpRoot.Size = new Size(880, 723);
@@ -728,7 +726,7 @@ partial class frmCustomerStatement
         // 
         // pnlContent
         // 
-        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
         pnlContent.Controls.Add(splitMain);
         pnlContent.Controls.Add(pnlFooter);
         pnlContent.Controls.Add(pnlStats);
@@ -739,21 +737,18 @@ partial class frmCustomerStatement
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
         pnlContent.Size = new Size(880, 723);
         pnlContent.TabIndex = 0;
         // 
         // frmCustomerStatement
         // 
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
         ClientSize = new Size(880, 723);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = true;
-        MinimizeBox = true;
         Name = "frmCustomerStatement";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -787,7 +782,6 @@ partial class frmCustomerStatement
         splitMain.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 

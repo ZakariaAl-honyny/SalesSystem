@@ -79,7 +79,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(160, 44);
             btnClose.TabIndex = 2;
-            btnClose.Text = "إغلاق";
+            btnClose.Text = "✖ إغلاق";
             toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += btnClose_Click;

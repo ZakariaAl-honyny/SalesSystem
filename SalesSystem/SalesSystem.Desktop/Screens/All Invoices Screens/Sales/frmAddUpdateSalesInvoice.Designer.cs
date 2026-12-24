@@ -321,7 +321,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnPickInvoice.Name = "btnPickInvoice";
             btnPickInvoice.Size = new Size(170, 36);
             btnPickInvoice.TabIndex = 23;
-            btnPickInvoice.Text = "اختيار فاتورة";
+            btnPickInvoice.Text = "✅ اختيار فاتورة";
             toolTip1.SetToolTip(btnPickInvoice, "تعبئة المرتجع بسطور فاتورة بيع محفوظة");
             btnPickInvoice.UseVisualStyleBackColor = false;
             btnPickInvoice.Visible = false;

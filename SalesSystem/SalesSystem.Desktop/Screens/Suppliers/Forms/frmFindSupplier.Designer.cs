@@ -61,7 +61,7 @@ partial class frmFindSupplier
         btnSelect.Name = "btnSelect";
         btnSelect.Size = new Size(130, 36);
         btnSelect.TabIndex = 0;
-        btnSelect.Text = "اختيار";
+        btnSelect.Text = "✅ اختيار";
         btnSelect.UseVisualStyleBackColor = false;
         btnSelect.Click += btnSelect_Click;
         // 
@@ -78,7 +78,7 @@ partial class frmFindSupplier
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(130, 36);
         btnClose.TabIndex = 1;
-        btnClose.Text = "إغلاق";
+        btnClose.Text = "✖ إغلاق";
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
         // 

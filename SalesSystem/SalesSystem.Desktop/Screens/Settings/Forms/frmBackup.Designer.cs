@@ -165,7 +165,7 @@ partial class frmBackup
         btnCreateBackup.Name = "btnCreateBackup";
         btnCreateBackup.Size = new Size(210, 36);
         btnCreateBackup.TabIndex = 0;
-        btnCreateBackup.Text = "إنشاء نسخة احتياطية الآن";
+        btnCreateBackup.Text = "🗄️ إنشاء نسخة احتياطية الآن";
         toolTip.SetToolTip(btnCreateBackup, "إنشاء نسخة كاملة الآن (F2)");
         btnCreateBackup.UseVisualStyleBackColor = false;
         btnCreateBackup.Click += btnCreateBackup_Click;
@@ -183,7 +183,7 @@ partial class frmBackup
         btnRestoreBackup.Name = "btnRestoreBackup";
         btnRestoreBackup.Size = new Size(210, 36);
         btnRestoreBackup.TabIndex = 1;
-        btnRestoreBackup.Text = "استعادة النسخة المحددة";
+        btnRestoreBackup.Text = "♻️ استعادة النسخة المحددة";
         toolTip.SetToolTip(btnRestoreBackup, "استعادة النسخة المحددة — تستبدل كل البيانات الحالية (F4)");
         btnRestoreBackup.UseVisualStyleBackColor = false;
         btnRestoreBackup.Click += btnRestoreBackup_Click;
@@ -201,7 +201,7 @@ partial class frmBackup
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(130, 36);
         btnRefresh.TabIndex = 2;
-        btnRefresh.Text = "تحديث (F5)";
+        btnRefresh.Text = "🔄 تحديث (F5)";
         toolTip.SetToolTip(btnRefresh, "إعادة تحميل كل بيانات الشاشة وإرجاع التصفية إلى الافتراضي (F5)");
         btnRefresh.UseVisualStyleBackColor = false;
         btnRefresh.Click += btnRefresh_Click;
@@ -342,7 +342,7 @@ partial class frmBackup
         btnRangeToday.Name = "btnRangeToday";
         btnRangeToday.Size = new Size(118, 30);
         btnRangeToday.TabIndex = 7;
-        btnRangeToday.Text = "اليوم";
+        btnRangeToday.Text = "📅 اليوم";
         toolTip.SetToolTip(btnRangeToday, "نسخ اليوم فقط");
         btnRangeToday.UseVisualStyleBackColor = false;
         btnRangeToday.Click += btnRangeToday_Click;
@@ -359,7 +359,7 @@ partial class frmBackup
         btnRangeMonth.Name = "btnRangeMonth";
         btnRangeMonth.Size = new Size(118, 30);
         btnRangeMonth.TabIndex = 8;
-        btnRangeMonth.Text = "هذا الشهر";
+        btnRangeMonth.Text = "🗓️ هذا الشهر";
         toolTip.SetToolTip(btnRangeMonth, "نسخ الشهر الحالي حتى اليوم");
         btnRangeMonth.UseVisualStyleBackColor = false;
         btnRangeMonth.Click += btnRangeMonth_Click;
@@ -376,7 +376,7 @@ partial class frmBackup
         btnRange30.Name = "btnRange30";
         btnRange30.Size = new Size(118, 30);
         btnRange30.TabIndex = 9;
-        btnRange30.Text = "آخر 30 يوماً";
+        btnRange30.Text = "📆 آخر 30 يوماً";
         toolTip.SetToolTip(btnRange30, "نسخ آخر 30 يوماً");
         btnRange30.UseVisualStyleBackColor = false;
         btnRange30.Click += btnRange30_Click;
@@ -393,7 +393,7 @@ partial class frmBackup
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Size = new Size(140, 30);
         btnClearFilters.TabIndex = 10;
-        btnClearFilters.Text = "مسح التصفية";
+        btnClearFilters.Text = "🧹 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "يمسح أدوات التصفية فقط بلا إعادة تحميل");
         btnClearFilters.UseVisualStyleBackColor = false;
         btnClearFilters.Click += btnClearFilters_Click;
@@ -413,7 +413,7 @@ partial class frmBackup
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(130, 112);
         btnToggleFilters.TabIndex = 1;
-        btnToggleFilters.Text = "إخفاء التصفية";
+        btnToggleFilters.Text = "🔽 إخفاء التصفية";
         toolTip.SetToolTip(btnToggleFilters, "إخفاء/إظهار لوحة التصفية — F9");
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
@@ -542,14 +542,14 @@ partial class frmBackup
         // 
         createBackupToolStripMenuItem.Name = "createBackupToolStripMenuItem";
         createBackupToolStripMenuItem.Size = new Size(225, 30);
-        createBackupToolStripMenuItem.Text = "إنشاء نسخة احتياطية";
+        createBackupToolStripMenuItem.Text = "🗄️ إنشاء نسخة احتياطية";
         createBackupToolStripMenuItem.Click += createBackupToolStripMenuItem_Click;
         // 
         // restoreToolStripMenuItem
         // 
         restoreToolStripMenuItem.Name = "restoreToolStripMenuItem";
         restoreToolStripMenuItem.Size = new Size(225, 30);
-        restoreToolStripMenuItem.Text = "استعادة النسخة المحددة";
+        restoreToolStripMenuItem.Text = "♻️ استعادة النسخة المحددة";
         restoreToolStripMenuItem.Click += restoreToolStripMenuItem_Click;
         // 
         // toolStripSeparator1
@@ -561,7 +561,7 @@ partial class frmBackup
         // 
         refreshToolStripMenuItem.Name = "refreshToolStripMenuItem";
         refreshToolStripMenuItem.Size = new Size(225, 30);
-        refreshToolStripMenuItem.Text = "تحديث";
+        refreshToolStripMenuItem.Text = "🔄 تحديث";
         refreshToolStripMenuItem.Click += refreshToolStripMenuItem_Click;
         // 
         // pnlSummary
@@ -643,7 +643,7 @@ partial class frmBackup
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(140, 40);
         btnClose.TabIndex = 3;
-        btnClose.Text = "إغلاق (Esc)";
+        btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;

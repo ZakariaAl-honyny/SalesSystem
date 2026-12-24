@@ -495,7 +495,7 @@ public partial class frmLogin : Form
         cmbUsers.Enabled = !isLoading;
         txtPassword.Enabled = !isLoading;
         btnLogin.Enabled = !isLoading;
-        btnLogin.Text = isLoading ? "جاري الدخول..." : "دخول";
+        btnLogin.Text = isLoading ? "⏳ جاري الدخول..." : "🔑 دخول";
     }
 
     // ── عنصر قائمة اختيار المستخدم ──────────────────────────────────────────

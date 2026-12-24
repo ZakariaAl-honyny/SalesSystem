@@ -408,7 +408,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnSave.Name = "btnSave";
             btnSave.Size = new Size(140, 40);
             btnSave.TabIndex = 0;
-            btnSave.Text = "حفظ السند (F4)";
+            btnSave.Text = "💾 حفظ السند (F4)";
             btnSave.UseVisualStyleBackColor = false;
             btnSave.Click += btnSave_Click;
             // 
@@ -440,7 +440,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(136, 40);
             btnCancel.TabIndex = 2;
-            btnCancel.Text = "إلغاء (Esc)";
+            btnCancel.Text = "✖ إلغاء (Esc)";
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Click += btnCancel_Click;
             // 

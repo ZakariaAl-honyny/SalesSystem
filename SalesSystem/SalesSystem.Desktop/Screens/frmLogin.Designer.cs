@@ -139,7 +139,7 @@ namespace SalesSystem.Desktop.Screens
             btnLogin.Name = "btnLogin";
             btnLogin.Size = new Size(300, 46);
             btnLogin.TabIndex = 5;
-            btnLogin.Text = "دخول";
+            btnLogin.Text = "🔑 دخول";
             btnLogin.UseVisualStyleBackColor = false;
             btnLogin.Click += btnLogin_Click;
             // 

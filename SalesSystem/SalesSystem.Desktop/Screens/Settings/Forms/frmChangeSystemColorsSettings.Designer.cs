@@ -176,7 +176,7 @@ partial class frmChangeSystemColorsSettings
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(140, 36);
         btnSave.TabIndex = 0;
-        btnSave.Text = "حفظ وتطبيق";
+        btnSave.Text = "💾 حفظ وتطبيق";
         toolTip.SetToolTip(btnSave, "حفظ الألوان وتطبيقها على النظام كله (Enter)");
         btnSave.UseVisualStyleBackColor = false;
         btnSave.Click += btnSave_Click;
@@ -194,7 +194,7 @@ partial class frmChangeSystemColorsSettings
         btnReset.Name = "btnReset";
         btnReset.Size = new Size(140, 36);
         btnReset.TabIndex = 1;
-        btnReset.Text = "استعادة الافتراضي";
+        btnReset.Text = "↺ استعادة الافتراضي";
         toolTip.SetToolTip(btnReset, "استعادة كل الألوان إلى قيمها الافتراضية بعد تأكيد");
         btnReset.UseVisualStyleBackColor = false;
         btnReset.Click += btnReset_Click;
@@ -212,7 +212,7 @@ partial class frmChangeSystemColorsSettings
         btnPickColor.Name = "btnPickColor";
         btnPickColor.Size = new Size(140, 36);
         btnPickColor.TabIndex = 2;
-        btnPickColor.Text = "اختيار اللون";
+        btnPickColor.Text = "🎨 اختيار اللون";
         toolTip.SetToolTip(btnPickColor, "اختيار لون للسطر المحدد من لوحة الألوان (F2)");
         btnPickColor.UseVisualStyleBackColor = false;
         btnPickColor.Click += btnPickColor_Click;
@@ -230,7 +230,7 @@ partial class frmChangeSystemColorsSettings
         btnBestSuggestion.Name = "btnBestSuggestion";
         btnBestSuggestion.Size = new Size(140, 36);
         btnBestSuggestion.TabIndex = 3;
-        btnBestSuggestion.Text = "أفضل اقتراح";
+        btnBestSuggestion.Text = "✨ أفضل اقتراح";
         toolTip.SetToolTip(btnBestSuggestion, "تطبيق أفضل لون مقترح ومجرّب التباين على السطر المحدد (Ctrl+B)");
         btnBestSuggestion.UseVisualStyleBackColor = false;
         btnBestSuggestion.Click += btnBestSuggestion_Click;
@@ -249,7 +249,7 @@ partial class frmChangeSystemColorsSettings
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(140, 36);
         btnRefresh.TabIndex = 4;
-        btnRefresh.Text = "تحديث";
+        btnRefresh.Text = "🔄 تحديث";
         toolTip.SetToolTip(btnRefresh, "إعادة تحميل الألوان من المخزن ومسح التصفية (F5)");
         btnRefresh.UseVisualStyleBackColor = false;
         btnRefresh.Click += btnRefresh_Click;
@@ -267,7 +267,7 @@ partial class frmChangeSystemColorsSettings
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(140, 36);
         btnClose.TabIndex = 5;
-        btnClose.Text = "إغلاق";
+        btnClose.Text = "✖ إغلاق";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
@@ -385,7 +385,7 @@ partial class frmChangeSystemColorsSettings
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Size = new Size(180, 30);
         btnClearFilters.TabIndex = 6;
-        btnClearFilters.Text = "مسح التصفية";
+        btnClearFilters.Text = "🧹 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية — لا يعيد تحميل البيانات");
         btnClearFilters.UseVisualStyleBackColor = false;
         btnClearFilters.Click += btnClearFilters_Click;
@@ -404,7 +404,7 @@ partial class frmChangeSystemColorsSettings
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(140, 112);
         btnToggleFilters.TabIndex = 1;
-        btnToggleFilters.Text = "إخفاء التصفية";
+        btnToggleFilters.Text = "🔽 إخفاء التصفية";
         toolTip.SetToolTip(btnToggleFilters, "إخفاء/إظهار صندوق التصفية (F9)");
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
@@ -577,21 +577,21 @@ partial class frmChangeSystemColorsSettings
         // 
         miPickColor.Name = "miPickColor";
         miPickColor.Size = new Size(189, 24);
-        miPickColor.Text = "اختيار اللون";
+        miPickColor.Text = "🎨 اختيار اللون";
         miPickColor.Click += miPickColor_Click;
         // 
         // miCopyHex
         // 
         miCopyHex.Name = "miCopyHex";
         miCopyHex.Size = new Size(189, 24);
-        miCopyHex.Text = "نسخ قيمة اللون";
+        miCopyHex.Text = "📋 نسخ قيمة اللون";
         miCopyHex.Click += miCopyHex_Click;
         // 
         // miPasteColor
         // 
         miPasteColor.Name = "miPasteColor";
         miPasteColor.Size = new Size(189, 24);
-        miPasteColor.Text = "لصق قيمة اللون";
+        miPasteColor.Text = "📥 لصق قيمة اللون";
         miPasteColor.Click += miPasteColor_Click;
         // 
         // pnlPreviewScroll
@@ -771,7 +771,7 @@ partial class frmChangeSystemColorsSettings
         btnPreviewAdd.Size = new Size(62, 28);
         btnPreviewAdd.TabIndex = 0;
         btnPreviewAdd.TabStop = false;
-        btnPreviewAdd.Text = "جديد";
+        btnPreviewAdd.Text = "🆕 جديد";
         toolTip.SetToolTip(btnPreviewAdd, "زر معاينة فقط — يعرض لون زر «جديد/إضافة»");
         btnPreviewAdd.UseVisualStyleBackColor = false;
         // 
@@ -788,7 +788,7 @@ partial class frmChangeSystemColorsSettings
         btnPreviewSave.Size = new Size(62, 28);
         btnPreviewSave.TabIndex = 1;
         btnPreviewSave.TabStop = false;
-        btnPreviewSave.Text = "حفظ";
+        btnPreviewSave.Text = "💾 حفظ";
         toolTip.SetToolTip(btnPreviewSave, "زر معاينة فقط — يعرض لون زر «حفظ»");
         btnPreviewSave.UseVisualStyleBackColor = false;
         // 
@@ -805,7 +805,7 @@ partial class frmChangeSystemColorsSettings
         btnPreviewDelete.Size = new Size(62, 28);
         btnPreviewDelete.TabIndex = 2;
         btnPreviewDelete.TabStop = false;
-        btnPreviewDelete.Text = "حذف";
+        btnPreviewDelete.Text = "🗑 حذف";
         toolTip.SetToolTip(btnPreviewDelete, "زر معاينة فقط — يعرض لون زر «حذف»");
         btnPreviewDelete.UseVisualStyleBackColor = false;
         // 
@@ -822,7 +822,7 @@ partial class frmChangeSystemColorsSettings
         btnPreviewCancel.Size = new Size(62, 28);
         btnPreviewCancel.TabIndex = 3;
         btnPreviewCancel.TabStop = false;
-        btnPreviewCancel.Text = "إغلاق";
+        btnPreviewCancel.Text = "✖ إغلاق";
         toolTip.SetToolTip(btnPreviewCancel, "زر معاينة فقط — يعرض لون زر «إلغاء/إغلاق»");
         btnPreviewCancel.UseVisualStyleBackColor = false;
         // 
@@ -839,7 +839,7 @@ partial class frmChangeSystemColorsSettings
         btnPreviewInfo.Size = new Size(62, 28);
         btnPreviewInfo.TabIndex = 4;
         btnPreviewInfo.TabStop = false;
-        btnPreviewInfo.Text = "تصدير";
+        btnPreviewInfo.Text = "📊 تصدير";
         toolTip.SetToolTip(btnPreviewInfo, "زر معاينة فقط — يعرض لون زر «تصدير/معلومات»");
         btnPreviewInfo.UseVisualStyleBackColor = false;
         // 

@@ -375,7 +375,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnRefreshCatalog.Name = "btnRefreshCatalog";
             btnRefreshCatalog.Size = new Size(142, 40);
             btnRefreshCatalog.TabIndex = 3;
-            btnRefreshCatalog.Text = "تحديث الأصناف [F5]";
+            btnRefreshCatalog.Text = "🔄 تحديث الأصناف [F5]";
             btnRefreshCatalog.UseVisualStyleBackColor = false;
             // 
             // gbCustomerPayment
@@ -985,7 +985,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnApplyLine.Name = "btnApplyLine";
             btnApplyLine.Size = new Size(171, 40);
             btnApplyLine.TabIndex = 5;
-            btnApplyLine.Text = "تطبيق";
+            btnApplyLine.Text = "✅ تطبيق";
             btnApplyLine.UseVisualStyleBackColor = false;
             // 
             // btnRemoveLine
@@ -1001,7 +1001,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnRemoveLine.Name = "btnRemoveLine";
             btnRemoveLine.Size = new Size(157, 40);
             btnRemoveLine.TabIndex = 6;
-            btnRemoveLine.Text = "حذف السطر [Del]";
+            btnRemoveLine.Text = "🗑 حذف السطر [Del]";
             btnRemoveLine.UseVisualStyleBackColor = false;
             // 
             // btnToggleGridEdit
@@ -1168,7 +1168,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnSave.Name = "btnSave";
             btnSave.Size = new Size(231, 46);
             btnSave.TabIndex = 0;
-            btnSave.Text = "حفظ وترحيل [F4]";
+            btnSave.Text = "✅ حفظ وترحيل [F4]";
             btnSave.UseVisualStyleBackColor = false;
             // 
             // btnNew
@@ -1184,7 +1184,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnNew.Name = "btnNew";
             btnNew.Size = new Size(148, 46);
             btnNew.TabIndex = 1;
-            btnNew.Text = "جديد [F2]";
+            btnNew.Text = "🆕 جديد [F2]";
             btnNew.UseVisualStyleBackColor = false;
             // 
             // btnClose
@@ -1200,7 +1200,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(148, 46);
             btnClose.TabIndex = 2;
-            btnClose.Text = "إغلاق [Esc]";
+            btnClose.Text = "✖ إغلاق [Esc]";
             btnClose.UseVisualStyleBackColor = false;
             // 
             // errorProvider

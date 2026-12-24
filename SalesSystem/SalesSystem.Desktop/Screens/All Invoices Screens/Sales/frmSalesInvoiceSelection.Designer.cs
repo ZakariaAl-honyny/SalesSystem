@@ -183,7 +183,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnSelect.Name = "btnSelect";
             btnSelect.Size = new Size(118, 40);
             btnSelect.TabIndex = 0;
-            btnSelect.Text = "اختيار";
+            btnSelect.Text = "✅ اختيار";
             tooltip.SetToolTip(btnSelect, "اختيار الفاتورة المحددة لبناء المرتجع (Enter)");
             btnSelect.UseVisualStyleBackColor = false;
             btnSelect.Click += btnSelect_Click;
@@ -201,7 +201,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(118, 40);
             btnCancel.TabIndex = 1;
-            btnCancel.Text = "إلغاء";
+            btnCancel.Text = "✖ إلغاء";
             tooltip.SetToolTip(btnCancel, "إلغاء وإغلاق الشاشة (Esc)");
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Click += btnCancel_Click;
@@ -219,7 +219,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(118, 40);
             btnRefresh.TabIndex = 2;
-            btnRefresh.Text = "تحديث";
+            btnRefresh.Text = "🔄 تحديث";
             tooltip.SetToolTip(btnRefresh, "إعادة تحميل قائمة الفواتير (F5)");
             btnRefresh.UseVisualStyleBackColor = false;
             btnRefresh.Click += btnRefresh_Click;
@@ -383,7 +383,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnClearFilters.Name = "btnClearFilters";
             btnClearFilters.Size = new Size(200, 32);
             btnClearFilters.TabIndex = 8;
-            btnClearFilters.Text = "مسح التصفية";
+            btnClearFilters.Text = "🧹 مسح التصفية";
             tooltip.SetToolTip(btnClearFilters, "مسح أدوات التصفية فقط — لا يغيّر الفاتورة المحددة");
             btnClearFilters.UseVisualStyleBackColor = false;
             btnClearFilters.Click += btnClearFilters_Click;
@@ -403,7 +403,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnToggleFilters.Name = "btnToggleFilters";
             btnToggleFilters.Size = new Size(140, 102);
             btnToggleFilters.TabIndex = 1;
-            btnToggleFilters.Text = "إخفاء التصفية";
+            btnToggleFilters.Text = "🔽 إخفاء التصفية";
             btnToggleFilters.UseVisualStyleBackColor = false;
             // 
             // gbSummary

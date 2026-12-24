@@ -112,14 +112,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             miCopyCell.Name = "miCopyCell";
             miCopyCell.Size = new Size(228, 32);
-            miCopyCell.Text = "نسخ قيمة الخلية";
+            miCopyCell.Text = "📋 نسخ قيمة الخلية";
             miCopyCell.Click += miCopyCell_Click;
             // 
             // miRefresh
             // 
             miRefresh.Name = "miRefresh";
             miRefresh.Size = new Size(228, 32);
-            miRefresh.Text = "تحديث البيانات (F5)";
+            miRefresh.Text = "🔄 تحديث البيانات (F5)";
             miRefresh.Click += miRefresh_Click;
             // 
             // lblMode
@@ -183,7 +183,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnSaveDraft.Name = "btnSaveDraft";
             btnSaveDraft.Size = new Size(140, 34);
             btnSaveDraft.TabIndex = 0;
-            btnSaveDraft.Text = "حفظ مسودة";
+            btnSaveDraft.Text = "💾 حفظ مسودة";
             btnSaveDraft.UseVisualStyleBackColor = false;
             btnSaveDraft.Click += btnSaveDraft_Click;
             // 
@@ -199,7 +199,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPost.Name = "btnPost";
             btnPost.Size = new Size(140, 34);
             btnPost.TabIndex = 1;
-            btnPost.Text = "ترحيل (F4)";
+            btnPost.Text = "📤 ترحيل (F4)";
             btnPost.UseVisualStyleBackColor = false;
             btnPost.Click += btnPost_Click;
             // 
@@ -216,7 +216,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(120, 34);
             btnClose.TabIndex = 2;
-            btnClose.Text = "إغلاق";
+            btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += btnClose_Click;
             // 
@@ -592,7 +592,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPickProduct.Name = "btnPickProduct";
             btnPickProduct.Size = new Size(130, 34);
             btnPickProduct.TabIndex = 0;
-            btnPickProduct.Text = "اختيار صنف";
+            btnPickProduct.Text = "✅ اختيار صنف";
             btnPickProduct.UseVisualStyleBackColor = false;
             btnPickProduct.Click += btnPickProduct_Click;
             // 
@@ -731,7 +731,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnAddLine.Name = "btnAddLine";
             btnAddLine.Size = new Size(140, 34);
             btnAddLine.TabIndex = 6;
-            btnAddLine.Text = "إضافة صنف";
+            btnAddLine.Text = "➕ إضافة صنف";
             btnAddLine.UseVisualStyleBackColor = false;
             btnAddLine.Click += btnAddLine_Click;
             // 

@@ -908,4 +908,9 @@ public partial class frmCashBoxTransactions : Form
             if (!IsDisposed) Cursor = Cursors.Default;
         }
     }
+
+    private void chkDefaultCashBox_CheckedChanged(object sender, EventArgs e)
+    {
+
+    }
 }

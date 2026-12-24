@@ -145,7 +145,7 @@ namespace SalesSystem.Desktop.Products.Forms
             btnSelect.Name = "btnSelect";
             btnSelect.Size = new Size(118, 40);
             btnSelect.TabIndex = 0;
-            btnSelect.Text = "اختيار";
+            btnSelect.Text = "✅ اختيار";
             tooltip.SetToolTip(btnSelect, "اختيار المنتج والوحدة المحددة (Enter)");
             btnSelect.UseVisualStyleBackColor = false;
             btnSelect.Click += btnSelect_Click;
@@ -164,7 +164,7 @@ namespace SalesSystem.Desktop.Products.Forms
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(118, 40);
             btnCancel.TabIndex = 1;
-            btnCancel.Text = "إلغاء";
+            btnCancel.Text = "✖ إلغاء";
             tooltip.SetToolTip(btnCancel, "إلغاء و إغلاق النافذة (Esc)");
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Click += btnCancel_Click;
@@ -242,7 +242,7 @@ namespace SalesSystem.Desktop.Products.Forms
             btnClearFilters.Name = "btnClearFilters";
             btnClearFilters.Size = new Size(190, 32);
             btnClearFilters.TabIndex = 2;
-            btnClearFilters.Text = "مسح التصفية";
+            btnClearFilters.Text = "🧹 مسح التصفية";
             tooltip.SetToolTip(btnClearFilters, "مسح التصفية فقط — لا يعيد تحميل البيانات ولا يغيّر السطر المحدد");
             btnClearFilters.UseVisualStyleBackColor = false;
             btnClearFilters.Click += btnClearFilters_Click;
@@ -262,7 +262,7 @@ namespace SalesSystem.Desktop.Products.Forms
             btnToggleFilters.Name = "btnToggleFilters";
             btnToggleFilters.Size = new Size(140, 102);
             btnToggleFilters.TabIndex = 1;
-            btnToggleFilters.Text = "إخفاء التصفية";
+            btnToggleFilters.Text = "🔽 إخفاء التصفية";
             btnToggleFilters.UseVisualStyleBackColor = false;
             // 
             // pnlSummary

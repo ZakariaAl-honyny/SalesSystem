@@ -1142,4 +1142,9 @@ public partial class frmCRUDCustomerMaster : Form
 
         return false;
     }
+
+    private void gbEditor_Enter(object sender, EventArgs e)
+    {
+
+    }
 }

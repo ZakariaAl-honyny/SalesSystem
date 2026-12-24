@@ -139,7 +139,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnAddNew.Name = "btnAddNew";
             btnAddNew.Size = new Size(116, 38);
             btnAddNew.TabIndex = 0;
-            btnAddNew.Text = "+ صرف جديد";
+            btnAddNew.Text = "➕ صرف جديد";
             btnAddNew.UseVisualStyleBackColor = false;
             btnAddNew.Click += btnAddNew_Click;
             // 
@@ -154,7 +154,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(116, 38);
             btnRefresh.TabIndex = 1;
-            btnRefresh.Text = "تحديث";
+            btnRefresh.Text = "🔄 تحديث";
             btnRefresh.UseVisualStyleBackColor = false;
             btnRefresh.Click += btnRefresh_Click;
             // 
@@ -299,7 +299,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnRangeToday.Name = "btnRangeToday";
             btnRangeToday.Size = new Size(100, 30);
             btnRangeToday.TabIndex = 7;
-            btnRangeToday.Text = "اليوم";
+            btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
             btnRangeToday.Click += btnRangeToday_Click;
             // 
@@ -315,7 +315,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnRangeMonth.Name = "btnRangeMonth";
             btnRangeMonth.Size = new Size(128, 30);
             btnRangeMonth.TabIndex = 8;
-            btnRangeMonth.Text = "هذا الشهر";
+            btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
             btnRangeMonth.Click += btnRangeMonth_Click;
             // 
@@ -331,7 +331,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnRange30.Name = "btnRange30";
             btnRange30.Size = new Size(134, 30);
             btnRange30.TabIndex = 9;
-            btnRange30.Text = "آخر 30 يوماً";
+            btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
             btnRange30.Click += btnRange30_Click;
             // 
@@ -391,7 +391,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnToggleFilters.Name = "btnToggleFilters";
             btnToggleFilters.Size = new Size(140, 104);
             btnToggleFilters.TabIndex = 12;
-            btnToggleFilters.Text = "إخفاء التصفية";
+            btnToggleFilters.Text = "🔽 إخفاء التصفية";
             btnToggleFilters.UseVisualStyleBackColor = false;
             // 
             // pnlGrid
@@ -479,7 +479,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             tsmiRefresh.Name = "tsmiRefresh";
             tsmiRefresh.Size = new Size(171, 32);
-            tsmiRefresh.Text = "تحديث";
+            tsmiRefresh.Text = "🔄 تحديث";
             tsmiRefresh.Click += tsmiRefresh_Click;
             // 
             // toolStripSeparator1
@@ -491,14 +491,14 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             // 
             tsmiEdit.Name = "tsmiEdit";
             tsmiEdit.Size = new Size(171, 32);
-            tsmiEdit.Text = "عرض السند";
+            tsmiEdit.Text = "👁️ عرض السند";
             tsmiEdit.Click += tsmiEdit_Click;
             // 
             // tsmiAdd
             // 
             tsmiAdd.Name = "tsmiAdd";
             tsmiAdd.Size = new Size(171, 32);
-            tsmiAdd.Text = "صرف جديد";
+            tsmiAdd.Text = "➕ صرف جديد";
             tsmiAdd.Click += tsmiAdd_Click;
             // 
             // pnlSummary
@@ -574,7 +574,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(116, 38);
             btnClose.TabIndex = 0;
-            btnClose.Text = "إغلاق";
+            btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
             btnClose.Click += btnClose_Click;
             // 

@@ -59,7 +59,7 @@ partial class ctrlCrudToolbar
         btnAdd.Name = "btnAdd";
         btnAdd.Size = new Size(130, 40);
         btnAdd.TabIndex = 0;
-        btnAdd.Text = "+ إضافة";
+        btnAdd.Text = "➕ إضافة";
         toolTip1.SetToolTip(btnAdd, "إضافة سجل جديد (F2)");
         btnAdd.UseVisualStyleBackColor = false;
         btnAdd.Click += btnAdd_Click;
@@ -77,7 +77,7 @@ partial class ctrlCrudToolbar
         btnEdit.Name = "btnEdit";
         btnEdit.Size = new Size(130, 40);
         btnEdit.TabIndex = 1;
-        btnEdit.Text = "تعديل";
+        btnEdit.Text = "✏️ تعديل";
         toolTip1.SetToolTip(btnEdit, "تعديل السجل المحدد (F3)");
         btnEdit.UseVisualStyleBackColor = false;
         btnEdit.Click += btnEdit_Click;
@@ -95,7 +95,7 @@ partial class ctrlCrudToolbar
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(130, 40);
         btnSave.TabIndex = 2;
-        btnSave.Text = "حفظ";
+        btnSave.Text = "💾 حفظ";
         toolTip1.SetToolTip(btnSave, "حفظ التغييرات في وضع الإضافة/التعديل");
         btnSave.UseVisualStyleBackColor = false;
         btnSave.Visible = false;
@@ -114,7 +114,7 @@ partial class ctrlCrudToolbar
         btnCancelEdit.Name = "btnCancelEdit";
         btnCancelEdit.Size = new Size(130, 40);
         btnCancelEdit.TabIndex = 3;
-        btnCancelEdit.Text = "إلغاء التعديل";
+        btnCancelEdit.Text = "✖ إلغاء التعديل";
         toolTip1.SetToolTip(btnCancelEdit, "إلغاء الإضافة/التعديل والعودة إلى وضع العرض (Esc)");
         btnCancelEdit.UseVisualStyleBackColor = false;
         btnCancelEdit.Click += btnCancelEdit_Click;
@@ -132,7 +132,7 @@ partial class ctrlCrudToolbar
         btnDelete.Name = "btnDelete";
         btnDelete.Size = new Size(130, 40);
         btnDelete.TabIndex = 4;
-        btnDelete.Text = "حذف";
+        btnDelete.Text = "🗑 حذف";
         toolTip1.SetToolTip(btnDelete, "حذف/تعطيل السجل المحدد بعد تأكيد");
         btnDelete.UseVisualStyleBackColor = false;
         btnDelete.Click += btnDelete_Click;
@@ -150,7 +150,7 @@ partial class ctrlCrudToolbar
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(130, 40);
         btnRefresh.TabIndex = 5;
-        btnRefresh.Text = "تحديث بيانات";
+        btnRefresh.Text = "🔄 تحديث بيانات";
         toolTip1.SetToolTip(btnRefresh, "إعادة تحميل البيانات من الخدمة (F5)");
         btnRefresh.UseVisualStyleBackColor = false;
         btnRefresh.Click += btnRefresh_Click;
@@ -168,7 +168,7 @@ partial class ctrlCrudToolbar
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(130, 40);
         btnClose.TabIndex = 6;
-        btnClose.Text = "خروج";
+        btnClose.Text = "🚪 خروج";
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;

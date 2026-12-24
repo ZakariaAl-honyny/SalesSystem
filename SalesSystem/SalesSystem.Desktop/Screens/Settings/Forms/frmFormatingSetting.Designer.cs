@@ -739,7 +739,7 @@ partial class frmFormatingSetting
         btnReset.Name = "btnReset";
         btnReset.Size = new Size(187, 38);
         btnReset.TabIndex = 1;
-        btnReset.Text = "استعادة الافتراضي";
+        btnReset.Text = "↺ استعادة الافتراضي";
         toolTip.SetToolTip(btnReset, "إعادة كل إعدادات التنسيق إلى قيمها الافتراضية بعد تأكيد");
         btnReset.UseVisualStyleBackColor = false;
         btnReset.Click += btnReset_Click;
@@ -757,7 +757,7 @@ partial class frmFormatingSetting
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(120, 38);
         btnClose.TabIndex = 2;
-        btnClose.Text = "إغلاق";
+        btnClose.Text = "✖ إغلاق";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة بلا حفظ (Esc)");
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
@@ -775,7 +775,7 @@ partial class frmFormatingSetting
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(150, 38);
         btnSave.TabIndex = 0;
-        btnSave.Text = "حفظ وتطبيق";
+        btnSave.Text = "💾 حفظ وتطبيق";
         toolTip.SetToolTip(btnSave, "حفظ إعدادات التنسيق وتطبيقها على النظام كله (Enter)");
         btnSave.UseVisualStyleBackColor = false;
         btnSave.Click += btnSave_Click;

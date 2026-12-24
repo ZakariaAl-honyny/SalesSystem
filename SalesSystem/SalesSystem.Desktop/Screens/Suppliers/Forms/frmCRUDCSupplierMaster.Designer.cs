@@ -394,7 +394,7 @@ partial class frmCRUDCSupplierMaster
         btnReactivate.Name = "btnReactivate";
         btnReactivate.Size = new Size(138, 35);
         btnReactivate.TabIndex = 20;
-        btnReactivate.Text = "إعادة تنشيط";
+        btnReactivate.Text = "↺ إعادة تنشيط";
         toolTip.SetToolTip(btnReactivate, "إعادة تنشيط السجل المعطّل");
         btnReactivate.UseVisualStyleBackColor = false;
         btnReactivate.Click += btnReactivate_Click;
@@ -440,7 +440,7 @@ partial class frmCRUDCSupplierMaster
         btnShowCard.Name = "btnShowCard";
         btnShowCard.Size = new Size(130, 35);
         btnShowCard.TabIndex = 23;
-        btnShowCard.Text = "بطاقة";
+        btnShowCard.Text = "🪪 بطاقة";
         btnShowCard.UseVisualStyleBackColor = false;
         liveTip.SetToolTip(btnShowCard, "عرض بطاقة المورد المحدد");
         btnShowCard.Click += btnShowCard_Click;
@@ -456,7 +456,7 @@ partial class frmCRUDCSupplierMaster
         btnFindSupplier.Name = "btnFindSupplier";
         btnFindSupplier.Size = new Size(130, 35);
         btnFindSupplier.TabIndex = 24;
-        btnFindSupplier.Text = "بحث عن مورد";
+        btnFindSupplier.Text = "🔍 بحث عن مورد";
         btnFindSupplier.UseVisualStyleBackColor = false;
         liveTip.SetToolTip(btnFindSupplier, "البحث عن مورد وتحديده في الشبكة");
         btnFindSupplier.Click += btnFindSupplier_Click;
@@ -636,7 +636,7 @@ partial class frmCRUDCSupplierMaster
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(140, 104);
         btnToggleFilters.TabIndex = 25;
-        btnToggleFilters.Text = "إخفاء التصفية";
+        btnToggleFilters.Text = "🔽 إخفاء التصفية";
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
         // pnlSummary
@@ -781,7 +781,7 @@ partial class frmCRUDCSupplierMaster
         // 
         cmsShowSupplierCard.Name = "cmsShowSupplierCard";
         cmsShowSupplierCard.Size = new Size(244, 30);
-        cmsShowSupplierCard.Text = "بطاقة المورد";
+        cmsShowSupplierCard.Text = "🪪 بطاقة المورد";
         cmsShowSupplierCard.Click += cmsShowSupplierCard_Click;
         // 
         // cmsDelete
@@ -802,7 +802,7 @@ partial class frmCRUDCSupplierMaster
         // 
         cmsFindSupplier.Name = "cmsFindSupplier";
         cmsFindSupplier.Size = new Size(244, 30);
-        cmsFindSupplier.Text = "بحث وتصفية عن مورد";
+        cmsFindSupplier.Text = "🔍 بحث وتصفية عن مورد";
         cmsFindSupplier.Click += cmsFindSupplier_Click;
         // 
         // cmsSeparator

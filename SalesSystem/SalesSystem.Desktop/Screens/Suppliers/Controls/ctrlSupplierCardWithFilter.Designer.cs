@@ -45,7 +45,7 @@ partial class ctrlSupplierCardWithFilter
         btnReload.Name = "btnReload";
         btnReload.Size = new Size(120, 32);
         btnReload.TabIndex = 2;
-        btnReload.Text = "تحديث القائمة";
+        btnReload.Text = "🔄 تحديث القائمة";
         toolTip1.SetToolTip(btnReload, "إعادة تحميل قائمة الموردين");
         btnReload.UseVisualStyleBackColor = false;
         btnReload.Click += btnReload_Click;
@@ -109,7 +109,7 @@ partial class ctrlSupplierCardWithFilter
         btnAddNew.Name = "btnAddNew";
         btnAddNew.Size = new Size(110, 32);
         btnAddNew.TabIndex = 3;
-        btnAddNew.Text = "جديد";
+        btnAddNew.Text = "🆕 جديد";
         btnAddNew.UseVisualStyleBackColor = false;
         btnAddNew.Click += btnAddNew_Click;
         // 

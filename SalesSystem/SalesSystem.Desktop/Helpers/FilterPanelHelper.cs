@@ -55,8 +55,8 @@ public static class FilterPanelHelper
     /// <summary>عرض زر التبديل.</summary>
     private const int ToggleButtonWidth = 140;
 
-    private const string TextCollapse = "إخفاء التصفية";
-    private const string TextExpand = "إظهار التصفية";
+    private const string TextCollapse = "🔽 إخفاء التصفية";
+    private const string TextExpand = "🔼 إظهار التصفية";
     private const string TipToggle = "إخفاء/إظهار لوحة التصفية — F9";
     private const string TipCollapse = "إخفاء لوحة التصفية — F9";
     private const string TipExpand = "إظهار لوحة التصفية — F9";
