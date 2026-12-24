@@ -15,16 +15,15 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             // RULE-N134: ألوان المصمّم = ثوابت GreenThemeHelper حرفياً (المصمّم = وقت التشغيل).
             // RULE-N204: كل لون بصيغة Convert.ToInt32 — لا صيغة مختصرة ولا صيغة التحويل الصريح.
             // RULE-N125: ترتيب Controls.Add بصري معكوس (المضاف أخيراً يُرسى أولاً).
-            // الهيكل: نفس هيكل frmListSales — pnlHeader · pnlToolbar · pnlFilters · pnlGrid · pnlSummary · pnlFooter.
+            // RULE-N255 / SCREEN-LAYOUT-LAW §4.5 (DIALOG): lblMode ← gbToolbar «أوامر الشاشة» ← pnlFilters ← pnlSummary ← pnlGrid ← pnlFooter (تلميح فقط).
             components = new System.ComponentModel.Container();
             tooltip = new ToolTip(components);
             cmsRows = new ContextMenuStrip(components);
             cmsSelect = new ToolStripMenuItem();
             cmsSeparator = new ToolStripSeparator();
             cmsRefresh = new ToolStripMenuItem();
-            pnlHeader = new Panel();
             lblMode = new Label();
-            pnlToolbar = new Panel();
+            gbToolbar = new GroupBox();
             flpToolbar = new FlowLayoutPanel();
             btnSelect = new Button();
             btnCancel = new Button();
@@ -49,8 +48,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             tlpRoot = new TableLayoutPanel();
             pnlContent = new Panel();
             ((System.ComponentModel.ISupportInitialize)dgvSuppliers).BeginInit();
-            pnlHeader.SuspendLayout();
-            pnlToolbar.SuspendLayout();
+            gbToolbar.SuspendLayout();
             flpToolbar.SuspendLayout();
             pnlFilters.SuspendLayout();
             gbFilter.SuspendLayout();
@@ -63,41 +61,37 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             pnlContent.SuspendLayout();
             SuspendLayout();
             // 
-            // pnlHeader
-            // 
-            pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlHeader.Controls.Add(lblMode);
-            pnlHeader.Dock = DockStyle.Top;
-            pnlHeader.Location = new Point(0, 0);
-            pnlHeader.Margin = new Padding(0);
-            pnlHeader.Name = "pnlHeader";
-            pnlHeader.Size = new Size(940, 56);
-            pnlHeader.TabIndex = 0;
-            // 
             // lblMode
             // 
+            // RULE-N255 / §4.5 (DIALOG): شريط العنوان أولاً — مباشر في pnlContent (بلا pnlHeader) بارتفاع 46.
             lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            lblMode.Dock = DockStyle.Fill;
+            lblMode.Dock = DockStyle.Top;
             lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
             lblMode.ForeColor = System.Drawing.Color.White;
             lblMode.Location = new Point(0, 0);
             lblMode.Margin = new Padding(0);
             lblMode.Name = "lblMode";
-            lblMode.Size = new Size(940, 56);
+            lblMode.Size = new Size(940, 46);
             lblMode.TabIndex = 0;
             lblMode.Text = "اختيار مورد";
             lblMode.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // pnlToolbar
+            // gbToolbar
             // 
-            pnlToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlToolbar.Controls.Add(flpToolbar);
-            pnlToolbar.Dock = DockStyle.Top;
-            pnlToolbar.Location = new Point(0, 56);
-            pnlToolbar.Margin = new Padding(0);
-            pnlToolbar.Name = "pnlToolbar";
-            pnlToolbar.Size = new Size(940, 64);
-            pnlToolbar.TabIndex = 1;
+            // RULE-N255 / §4.5 (DIALOG): «أوامر الشاشة» بأزرارها أعلى الشاشة — صندوق مجموعة يحتضن flpToolbar.
+            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            gbToolbar.Controls.Add(flpToolbar);
+            gbToolbar.Dock = DockStyle.Top;
+            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbToolbar.Location = new Point(0, 46);
+            gbToolbar.Margin = new Padding(0);
+            gbToolbar.Name = "gbToolbar";
+            gbToolbar.Padding = new Padding(6, 4, 6, 4);
+            gbToolbar.Size = new Size(940, 85);
+            gbToolbar.TabIndex = 1;
+            gbToolbar.TabStop = false;
+            gbToolbar.Text = "أوامر الشاشة";
             // 
             // flpToolbar
             // 
@@ -105,11 +99,11 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             flpToolbar.Controls.Add(btnSelect);
             flpToolbar.Controls.Add(btnCancel);
             flpToolbar.Dock = DockStyle.Fill;
-            flpToolbar.Location = new Point(0, 0);
+            flpToolbar.Location = new Point(6, 29);
             flpToolbar.Margin = new Padding(0);
             flpToolbar.Name = "flpToolbar";
-            flpToolbar.Padding = new Padding(10);
-            flpToolbar.Size = new Size(940, 64);
+            flpToolbar.Padding = new Padding(6, 0, 6, 0);
+            flpToolbar.Size = new Size(928, 52);
             flpToolbar.TabIndex = 0;
             flpToolbar.WrapContents = false;
             // 
@@ -121,7 +115,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             btnSelect.FlatStyle = FlatStyle.Flat;
             btnSelect.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnSelect.ForeColor = System.Drawing.Color.White;
-            btnSelect.Location = new Point(806, 16);
+            btnSelect.Location = new Point(798, 6);
             btnSelect.Margin = new Padding(6);
             btnSelect.Name = "btnSelect";
             btnSelect.Size = new Size(118, 40);
@@ -140,7 +134,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancel.ForeColor = System.Drawing.Color.White;
-            btnCancel.Location = new Point(676, 16);
+            btnCancel.Location = new Point(668, 6);
             btnCancel.Margin = new Padding(6);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(118, 40);
@@ -156,7 +150,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             pnlFilters.Controls.Add(gbFilter);
             pnlFilters.Controls.Add(btnToggleFilters);
             pnlFilters.Dock = DockStyle.Top;
-            pnlFilters.Location = new Point(0, 120);
+            pnlFilters.Location = new Point(0, 131);
             pnlFilters.Margin = new Padding(0);
             pnlFilters.Name = "pnlFilters";
             pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -311,11 +305,11 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             pnlGrid.Controls.Add(lblNoData);
             pnlGrid.Controls.Add(dgvSuppliers);
             pnlGrid.Dock = DockStyle.Fill;
-            pnlGrid.Location = new Point(0, 230);
+            pnlGrid.Location = new Point(0, 241);
             pnlGrid.Margin = new Padding(0);
             pnlGrid.Name = "pnlGrid";
             pnlGrid.Padding = new Padding(0, 10, 0, 0);
-            pnlGrid.Size = new Size(940, 346);
+            pnlGrid.Size = new Size(940, 335);
             pnlGrid.TabIndex = 4;
             // 
             // lblNoData
@@ -328,7 +322,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             lblNoData.Location = new Point(0, 10);
             lblNoData.Margin = new Padding(0);
             lblNoData.Name = "lblNoData";
-            lblNoData.Size = new Size(940, 336);
+            lblNoData.Size = new Size(940, 325);
             lblNoData.TabIndex = 1;
             lblNoData.Text = "لا توجد بيانات";
             lblNoData.TextAlign = ContentAlignment.MiddleCenter;
@@ -372,7 +366,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             dgvSuppliers.RowHeadersWidth = 62;
             dgvSuppliers.RowTemplate.Height = 32;
             dgvSuppliers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvSuppliers.Size = new Size(940, 336);
+            dgvSuppliers.Size = new Size(940, 325);
             dgvSuppliers.TabIndex = 0;
             dgvSuppliers.TabStop = false;
             tooltip.SetToolTip(dgvSuppliers, "انقر مرتين (أو Enter) لتحديد المورد");
@@ -468,8 +462,8 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             pnlContent.Controls.Add(pnlSummary);
             pnlContent.Controls.Add(pnlFooter);
             pnlContent.Controls.Add(pnlFilters);
-            pnlContent.Controls.Add(pnlToolbar);
-            pnlContent.Controls.Add(pnlHeader);
+            pnlContent.Controls.Add(gbToolbar);
+            pnlContent.Controls.Add(lblMode);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
@@ -491,14 +485,14 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             KeyPreview = true;
             MaximizeBox = true;
             MinimizeBox = true;
+            MinimumSize = new Size(940, 680);
             Name = "frmSupplierSelection";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
             StartPosition = FormStartPosition.CenterScreen;
             Text = "اختيار مورد";
             Load += frmSupplierSelection_Load;
-            pnlHeader.ResumeLayout(false);
-            pnlToolbar.ResumeLayout(false);
+            gbToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
@@ -514,11 +508,11 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             pnlContent.ResumeLayout(false);
             pnlContent.PerformLayout();
             ResumeLayout(false);
+            PerformLayout();
         }
 
-        private System.Windows.Forms.Panel pnlHeader;
         private System.Windows.Forms.Label lblMode;
-        private System.Windows.Forms.Panel pnlToolbar;
+        private System.Windows.Forms.GroupBox gbToolbar;
         private System.Windows.Forms.FlowLayoutPanel flpToolbar;
         private System.Windows.Forms.Button btnSelect;
         private System.Windows.Forms.Button btnCancel;
