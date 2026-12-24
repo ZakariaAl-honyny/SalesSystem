@@ -28,14 +28,16 @@ partial class frmPasswordChange
         lblConfirmPassword = new Label();
         txtConfirmPassword = new TextBox();
         lblError = new Label();
-        pnlFooter = new Panel();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnSave = new Button();
         btnClose = new Button();
         errorProvider = new ErrorProvider(components);
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         gbPassword.SuspendLayout();
-        pnlFooter.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
@@ -66,7 +68,7 @@ partial class frmPasswordChange
         gbPassword.Controls.Add(txtConfirmPassword);
         gbPassword.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbPassword.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        gbPassword.Location = new Point(12, 58);
+        gbPassword.Location = new Point(12, 141);
         gbPassword.Name = "gbPassword";
         gbPassword.Padding = new Padding(8);
         gbPassword.Size = new Size(596, 232);
@@ -156,24 +158,40 @@ partial class frmPasswordChange
         // 
         lblError.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblError.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
-        lblError.Location = new Point(12, 298);
+        lblError.Location = new Point(12, 383);
         lblError.Name = "lblError";
         lblError.Size = new Size(596, 26);
         lblError.TabIndex = 3;
         lblError.TextAlign = ContentAlignment.MiddleCenter;
         lblError.Visible = false;
         // 
-        // pnlFooter
+        // gbToolbar
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlFooter.Controls.Add(btnSave);
-        pnlFooter.Controls.Add(btnClose);
-        pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 342);
-        pnlFooter.Name = "pnlFooter";
-        pnlFooter.Padding = new Padding(10);
-        pnlFooter.Size = new Size(620, 68);
-        pnlFooter.TabIndex = 2;
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 46);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(620, 83);
+        gbToolbar.TabIndex = 2;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(608, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnSave
         // 
@@ -226,7 +244,7 @@ partial class frmPasswordChange
         tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(620, 410);
+        tlpRoot.Size = new Size(620, 430);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -234,14 +252,14 @@ partial class frmPasswordChange
         pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(gbPassword);
         pnlContent.Controls.Add(lblError);
-        pnlContent.Controls.Add(pnlFooter);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
         pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(620, 410);
+        pnlContent.Size = new Size(620, 430);
         pnlContent.TabIndex = 0;
         // 
         // frmPasswordChange
@@ -250,12 +268,12 @@ partial class frmPasswordChange
         AutoScaleMode = AutoScaleMode.None;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         CancelButton = btnClose;
-        ClientSize = new Size(620, 410);
+        ClientSize = new Size(620, 430);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = true;
-        MinimumSize = new Size(620, 410);
+        MinimumSize = new Size(620, 430);
         MinimizeBox = true;
         Name = "frmPasswordChange";
         RightToLeft = RightToLeft.Yes;
@@ -265,7 +283,8 @@ partial class frmPasswordChange
         Load += frmPasswordChange_Load;
         gbPassword.ResumeLayout(false);
         gbPassword.PerformLayout();
-        pnlFooter.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
@@ -286,7 +305,8 @@ partial class frmPasswordChange
     private Label lblConfirmPassword;
     private TextBox txtConfirmPassword;
     private Label lblError;
-    private Panel pnlFooter;
+    private GroupBox gbToolbar;
+    private FlowLayoutPanel flpToolbar;
     private Button btnSave;
     private Button btnClose;
     private System.Windows.Forms.ErrorProvider errorProvider;
