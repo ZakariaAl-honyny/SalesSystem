@@ -47,6 +47,8 @@ partial class frmWarehouseMovementReport
     private DateTimePicker dtpTo;
     private Label label3;
     private Label label4;
+    private Label lblWarehouse;
+    private ComboBox cmbWarehouse;
 
     private void InitializeComponent()
     {
@@ -66,6 +68,8 @@ partial class frmWarehouseMovementReport
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
         flpFilterControls = new FlowLayoutPanel();
+        lblWarehouse = new Label();
+        cmbWarehouse = new ComboBox();
         label3 = new Label();
         dtpFrom = new DateTimePicker();
         label4 = new Label();
@@ -249,6 +253,8 @@ partial class frmWarehouseMovementReport
         // flpFilterControls
         // 
         flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpFilterControls.Controls.Add(lblWarehouse);
+        flpFilterControls.Controls.Add(cmbWarehouse);
         flpFilterControls.Controls.Add(label3);
         flpFilterControls.Controls.Add(dtpFrom);
         flpFilterControls.Controls.Add(label4);
@@ -261,6 +267,29 @@ partial class frmWarehouseMovementReport
         flpFilterControls.Size = new Size(1184, 79);
         flpFilterControls.TabIndex = 0;
         flpFilterControls.WrapContents = true;
+        // 
+        // lblWarehouse
+        // 
+        lblWarehouse.AutoSize = true;
+        lblWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblWarehouse.Location = new Point(1090, 4);
+        lblWarehouse.Name = "lblWarehouse";
+        lblWarehouse.Size = new Size(90, 24);
+        lblWarehouse.TabIndex = 1;
+        lblWarehouse.Text = "المستودع:";
+        lblWarehouse.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // cmbWarehouse
+        // 
+        cmbWarehouse.BackColor = System.Drawing.Color.White;
+        cmbWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbWarehouse.FlatStyle = FlatStyle.Flat;
+        cmbWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        cmbWarehouse.Location = new Point(884, 7);
+        cmbWarehouse.Name = "cmbWarehouse";
+        cmbWarehouse.Size = new Size(200, 32);
+        cmbWarehouse.TabIndex = 2;
         // 
         // label3
         // 

@@ -36,10 +36,19 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
 
     private async Task LoadReportAsync()
     {
+        // RULE-N229/المعيار: «خلال عدد أيام» — 0 = المنتهي حتى اليوم، 30 = ما ينتهي خلال 30 يوماً.
+        var rawDays = txtThresholdDays.Text?.Trim();
+        if (string.IsNullOrEmpty(rawDays)) rawDays = "0";
+        if (!int.TryParse(rawDays, out int thresholdDays) || thresholdDays < 0)
+        {
+            clsDialogs.Warning("يرجى إدخال عدد أيام صحيح (0 أو أكثر)");
+            return;
+        }
+
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetExpiredProductsAsync(0, default);
+            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetExpiredProductsAsync(thresholdDays, default);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();

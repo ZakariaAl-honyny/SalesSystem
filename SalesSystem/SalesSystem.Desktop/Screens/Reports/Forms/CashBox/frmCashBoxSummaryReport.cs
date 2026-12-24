@@ -22,6 +22,7 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
     {
         _serviceProvider = serviceProvider;
         InitializeComponent();
+        dtpAsOfDate.Value = DateTime.Today;
         dgvReport.DataSource = _bindingSource;
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
@@ -41,9 +42,10 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
         {
             ShowLoading(true);
 
-            // نطاق البيانات: العقد يمنح تاريخاً واحداً (asOfDate) لا مدى، وافتراضه DateTime.Today
-            // في BLL وMock معاً ⇒ لا يوجد «نطاق مقلوب» هنا، ولا يُصنع فلتر على العميل.
-            var result = await _serviceProvider.GetRequiredService<ICashBoxReportDesktopService>().GetCashBoxSummaryAsync();
+            // نطاق البيانات: العقد يمنح تاريخاً واحداً (asOfDate) لا مدى، والقيمة تأتي من حقل «حتى تاريخ»
+            // (وافتراضه DateTime.Today في BLL وMock) ⇒ لا يوجد «نطاق مقلوب» هنا، ولا يُصنع فلتر على العميل.
+            DateTime asOfDate = dtpAsOfDate.Value.Date;
+            var result = await _serviceProvider.GetRequiredService<ICashBoxReportDesktopService>().GetCashBoxSummaryAsync(asOfDate);
 
             if (!result.IsSuccess)
             {
@@ -53,7 +55,7 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
 
             var list = result.Value?.ToList() ?? new List<CashBoxSummaryDto>();
             _bindingSource.DataSource = list;
-            UpdateSummary(list);
+            UpdateSummary(list, asOfDate);
             FormatGrid();
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل ملخص الصناديق النقدية"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
@@ -63,12 +65,12 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
     /// <summary>
     /// شريط الإجماليات: العدد والتاريخ من البيت الواحد <c>clsFormat</c> (<c>RULE-N169</c>) فلا تُتجاهل
     /// منازل الأعداد ولا الأرقام العربية ٠-٩ ولا صيغة التاريخ المحفوظة — بدل <c>ToString()</c> الخام.
-    /// ويُعلن نطاق البيانات صراحةً (تراكمي حتى تاريخ اليوم) لأن العقد <c>GetCashBoxSummaryAsync(asOfDate)</c>
+    /// ويُعلن نطاق البيانات صراحةً (تراكمي حتى التاريخ المختار في «حتى تاريخ») لأن العقد <c>GetCashBoxSummaryAsync(asOfDate)</c>
     /// افتراضه <c>DateTime.Today</c> — فلا يقرأ المستخدم الرقم على أنه حركة يوم واحد.
     /// </summary>
-    private void UpdateSummary(List<CashBoxSummaryDto> list)
+    private void UpdateSummary(List<CashBoxSummaryDto> list, DateTime asOfDate)
         => lblRecordsCount.Text =
-            $"عدد الصناديق: {clsFormat.Number(list.Count)} — حتى تاريخ: {clsFormat.DateToShort(DateTime.Today)}";
+            $"عدد الصناديق: {clsFormat.Number(list.Count)} — حتى تاريخ: {clsFormat.DateToShort(asOfDate)}";
 
     private void FormatGrid()
     {

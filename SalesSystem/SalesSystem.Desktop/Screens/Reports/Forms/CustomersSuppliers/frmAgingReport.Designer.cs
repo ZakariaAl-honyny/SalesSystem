@@ -16,8 +16,8 @@ partial class frmAgingReport
     // gbToolbar / gbGrid / gbSummary / flpToolbar / flpSummary)،
     // فيعود BuildReportShell فوراً عند وجود pnlReportRoot وتبقى بقية الأدوات تجد
     // عناصرها بالاسم ⇒ المصمّم = وقت التشغيل (RULE-N134 + §2.34).
-    // هذا التقرير بلا عناصر تصفية ⇒ صفّ التصفية مطويّ (ارتفاع 0 + pnlFilters مخفية)
-    // بلا gbFilter فارغ، تماماً كما يفعل BuildShellFilters وقت التشغيل.
+    // صفّ التصفية ظاهر (ارتفاع 96) ويستضيف gbFilter «بحث وتصفية»: نوع الطرف
+    // (العملاء/الموردون) + الطرف المختار + اختيار الطرف + عرض الكل.
     // ولا يُشير أي سطر هنا إلى Helpers (RULE-N128).
     private TableLayoutPanel pnlReportRoot;
     private Panel pnlHeader;
@@ -26,6 +26,8 @@ partial class frmAgingReport
     private GroupBox gbToolbar;
     private FlowLayoutPanel flpToolbar;
     private Panel pnlFilters;
+    private GroupBox gbFilter;
+    private FlowLayoutPanel flpFilterControls;
     private Panel pnlGrid;
     private GroupBox gbGrid;
     private Panel pnlSummary;
@@ -38,6 +40,11 @@ partial class frmAgingReport
     private Button btnClose;
     private Label label1;
     private Label lblRecordsCount;
+    private Label lblPartyType;
+    private ComboBox cmbPartyType;
+    private Label lblSelectedParty;
+    private Button btnPickParty;
+    private Button btnShowAllParties;
     private Panel loadingPanel;
 
     // RULE-N228 — حاوية توسيط أفقية (نمط frmOpeningStock المرجعي)
@@ -59,7 +66,15 @@ partial class frmAgingReport
         flpToolbar = new FlowLayoutPanel();
         btnRefresh = new Button();
         btnExport = new Button();
+        btnClose = new Button();
         pnlFilters = new Panel();
+        gbFilter = new GroupBox();
+        flpFilterControls = new FlowLayoutPanel();
+        lblPartyType = new Label();
+        cmbPartyType = new ComboBox();
+        lblSelectedParty = new Label();
+        btnPickParty = new Button();
+        btnShowAllParties = new Button();
         pnlGrid = new Panel();
         gbGrid = new GroupBox();
         dgvReport = new DataGridView();
@@ -68,26 +83,57 @@ partial class frmAgingReport
         flpSummary = new FlowLayoutPanel();
         label1 = new Label();
         lblRecordsCount = new Label();
-        btnClose = new Button();
         loadingPanel = new Panel();
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
         pnlReportRoot.SuspendLayout();
         pnlHeader.SuspendLayout();
         pnlToolbar.SuspendLayout();
         gbToolbar.SuspendLayout();
         flpToolbar.SuspendLayout();
+        pnlFilters.SuspendLayout();
+        gbFilter.SuspendLayout();
+        flpFilterControls.SuspendLayout();
         pnlGrid.SuspendLayout();
         gbGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvReport).BeginInit();
         pnlSummary.SuspendLayout();
         gbSummary.SuspendLayout();
         flpSummary.SuspendLayout();
-        tlpRoot.SuspendLayout();
-        pnlContent.SuspendLayout();
         SuspendLayout();
+        // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1200F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(1200, 738);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+        pnlContent.Controls.Add(pnlReportRoot);
+        pnlContent.Controls.Add(loadingPanel);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Size = new Size(1200, 738);
+        pnlContent.TabIndex = 0;
         // 
         // pnlReportRoot
         // 
-        pnlReportRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlReportRoot.BackColor = Color.FromArgb(170, 220, 170);
         pnlReportRoot.ColumnCount = 1;
         pnlReportRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         pnlReportRoot.Controls.Add(pnlHeader, 0, 0);
@@ -102,15 +148,15 @@ partial class frmAgingReport
         pnlReportRoot.RowCount = 5;
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));
-        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
+        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 96F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
-        pnlReportRoot.Size = new Size(1200, 680);
+        pnlReportRoot.Size = new Size(1200, 738);
         pnlReportRoot.TabIndex = 0;
         // 
         // pnlHeader
         // 
-        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlHeader.BackColor = Color.FromArgb(170, 220, 170);
         pnlHeader.Controls.Add(lblMode);
         pnlHeader.Dock = DockStyle.Fill;
         pnlHeader.Location = new Point(0, 0);
@@ -121,10 +167,10 @@ partial class frmAgingReport
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Fill;
         lblMode.Font = new Font("Tahoma", 16F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(1200, 46);
@@ -134,7 +180,7 @@ partial class frmAgingReport
         // 
         // pnlToolbar
         // 
-        pnlToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlToolbar.BackColor = Color.FromArgb(170, 220, 170);
         pnlToolbar.Controls.Add(gbToolbar);
         pnlToolbar.Dock = DockStyle.Fill;
         pnlToolbar.Location = new Point(0, 46);
@@ -145,11 +191,11 @@ partial class frmAgingReport
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
         gbToolbar.Controls.Add(flpToolbar);
         gbToolbar.Dock = DockStyle.Fill;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
         gbToolbar.Location = new Point(0, 0);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(8, 2, 8, 4);
@@ -161,7 +207,7 @@ partial class frmAgingReport
         // flpToolbar
         // 
         flpToolbar.AutoScroll = true;
-        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
         flpToolbar.Controls.Add(btnRefresh);
         flpToolbar.Controls.Add(btnExport);
         flpToolbar.Controls.Add(btnClose);
@@ -175,11 +221,11 @@ partial class frmAgingReport
         // 
         // btnRefresh
         // 
-        btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        btnRefresh.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        btnRefresh.BackColor = Color.FromArgb(14, 165, 103);
+        btnRefresh.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnRefresh.ForeColor = System.Drawing.Color.White;
+        btnRefresh.ForeColor = Color.White;
         btnRefresh.Location = new Point(991, 12);
         btnRefresh.Margin = new Padding(4);
         btnRefresh.Name = "btnRefresh";
@@ -191,11 +237,11 @@ partial class frmAgingReport
         // 
         // btnExport
         // 
-        btnExport.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
-        btnExport.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        btnExport.BackColor = Color.FromArgb(23, 162, 184);
+        btnExport.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
         btnExport.FlatStyle = FlatStyle.Flat;
         btnExport.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnExport.ForeColor = System.Drawing.Color.White;
+        btnExport.ForeColor = Color.White;
         btnExport.Location = new Point(810, 12);
         btnExport.Margin = new Padding(4);
         btnExport.Name = "btnExport";
@@ -205,40 +251,158 @@ partial class frmAgingReport
         btnExport.UseVisualStyleBackColor = false;
         btnExport.Click += btnExport_Click;
         // 
+        // btnClose
+        // 
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
+        btnClose.DialogResult = DialogResult.Cancel;
+        btnClose.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
+        btnClose.FlatStyle = FlatStyle.Flat;
+        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnClose.ForeColor = Color.White;
+        btnClose.Location = new Point(621, 12);
+        btnClose.Margin = new Padding(4);
+        btnClose.Name = "btnClose";
+        btnClose.Size = new Size(181, 36);
+        btnClose.TabIndex = 0;
+        btnClose.Text = "✖ إغلاق";
+        btnClose.UseVisualStyleBackColor = false;
+        btnClose.Click += btnClose_Click;
+        // 
         // pnlFilters
         // 
-        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
+        pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Dock = DockStyle.Fill;
         pnlFilters.Location = new Point(0, 128);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
-        pnlFilters.Size = new Size(1200, 1);
+        pnlFilters.Size = new Size(1200, 96);
         pnlFilters.TabIndex = 2;
-        pnlFilters.Visible = false;
+        // 
+        // gbFilter
+        // 
+        gbFilter.BackColor = Color.FromArgb(170, 220, 170);
+        gbFilter.Controls.Add(flpFilterControls);
+        gbFilter.Dock = DockStyle.Fill;
+        gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbFilter.ForeColor = Color.FromArgb(14, 82, 52);
+        gbFilter.Location = new Point(0, 0);
+        gbFilter.Name = "gbFilter";
+        gbFilter.Padding = new Padding(8);
+        gbFilter.Size = new Size(1200, 96);
+        gbFilter.TabIndex = 0;
+        gbFilter.TabStop = false;
+        gbFilter.Text = "بحث وتصفية";
+        // 
+        // flpFilterControls
+        // 
+        flpFilterControls.BackColor = Color.FromArgb(170, 220, 170);
+        flpFilterControls.Controls.Add(lblPartyType);
+        flpFilterControls.Controls.Add(cmbPartyType);
+        flpFilterControls.Controls.Add(lblSelectedParty);
+        flpFilterControls.Controls.Add(btnPickParty);
+        flpFilterControls.Controls.Add(btnShowAllParties);
+        flpFilterControls.Dock = DockStyle.Fill;
+        flpFilterControls.Location = new Point(8, 33);
+        flpFilterControls.Name = "flpFilterControls";
+        flpFilterControls.Padding = new Padding(0, 4, 0, 0);
+        flpFilterControls.Size = new Size(1184, 55);
+        flpFilterControls.TabIndex = 0;
+        // 
+        // lblPartyType
+        // 
+        lblPartyType.AutoSize = true;
+        lblPartyType.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblPartyType.ForeColor = Color.FromArgb(33, 37, 41);
+        lblPartyType.Location = new Point(1066, 4);
+        lblPartyType.Name = "lblPartyType";
+        lblPartyType.Size = new Size(115, 24);
+        lblPartyType.TabIndex = 3;
+        lblPartyType.Text = "نوع الطرف:";
+        lblPartyType.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // cmbPartyType
+        // 
+        cmbPartyType.BackColor = Color.White;
+        cmbPartyType.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbPartyType.FlatStyle = FlatStyle.Flat;
+        cmbPartyType.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        cmbPartyType.Items.AddRange(new object[] { "العملاء", "الموردون" });
+        cmbPartyType.Location = new Point(910, 7);
+        cmbPartyType.Name = "cmbPartyType";
+        cmbPartyType.Size = new Size(150, 32);
+        cmbPartyType.TabIndex = 4;
+        cmbPartyType.SelectedIndexChanged += cmbPartyType_SelectedIndexChanged;
+        // 
+        // lblSelectedParty
+        // 
+        lblSelectedParty.AutoEllipsis = true;
+        lblSelectedParty.BackColor = Color.White;
+        lblSelectedParty.BorderStyle = BorderStyle.FixedSingle;
+        lblSelectedParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        lblSelectedParty.ForeColor = Color.FromArgb(33, 37, 41);
+        lblSelectedParty.Location = new Point(694, 4);
+        lblSelectedParty.Name = "lblSelectedParty";
+        lblSelectedParty.Size = new Size(210, 30);
+        lblSelectedParty.TabIndex = 6;
+        lblSelectedParty.Text = "جميع العملاء";
+        lblSelectedParty.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // btnPickParty
+        // 
+        btnPickParty.BackColor = Color.FromArgb(23, 162, 184);
+        btnPickParty.Cursor = Cursors.Hand;
+        btnPickParty.FlatAppearance.BorderSize = 0;
+        btnPickParty.FlatStyle = FlatStyle.Flat;
+        btnPickParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickParty.ForeColor = Color.White;
+        btnPickParty.Location = new Point(564, 7);
+        btnPickParty.Name = "btnPickParty";
+        btnPickParty.Size = new Size(124, 30);
+        btnPickParty.TabIndex = 4;
+        btnPickParty.Text = "✅ اختيار الطرف";
+        btnPickParty.UseVisualStyleBackColor = false;
+        btnPickParty.Click += btnPickParty_Click;
+        // 
+        // btnShowAllParties
+        // 
+        btnShowAllParties.BackColor = Color.FromArgb(248, 249, 250);
+        btnShowAllParties.Cursor = Cursors.Hand;
+        btnShowAllParties.FlatAppearance.BorderSize = 0;
+        btnShowAllParties.FlatStyle = FlatStyle.Flat;
+        btnShowAllParties.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnShowAllParties.ForeColor = Color.FromArgb(33, 37, 41);
+        btnShowAllParties.Location = new Point(458, 7);
+        btnShowAllParties.Name = "btnShowAllParties";
+        btnShowAllParties.Size = new Size(100, 30);
+        btnShowAllParties.TabIndex = 5;
+        btnShowAllParties.Text = "عرض الكل";
+        btnShowAllParties.UseVisualStyleBackColor = false;
+        btnShowAllParties.Click += btnShowAllParties_Click;
         // 
         // pnlGrid
         // 
-        pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
         pnlGrid.Controls.Add(gbGrid);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 128);
+        pnlGrid.Location = new Point(0, 224);
         pnlGrid.Margin = new Padding(0);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(8);
-        pnlGrid.Size = new Size(1200, 428);
+        pnlGrid.Size = new Size(1200, 446);
         pnlGrid.TabIndex = 3;
         // 
         // gbGrid
         // 
-        gbGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbGrid.BackColor = Color.FromArgb(170, 220, 170);
         gbGrid.Controls.Add(dgvReport);
         gbGrid.Dock = DockStyle.Fill;
         gbGrid.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbGrid.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbGrid.ForeColor = Color.FromArgb(33, 37, 41);
         gbGrid.Location = new Point(8, 8);
         gbGrid.Name = "gbGrid";
         gbGrid.Padding = new Padding(8, 2, 8, 4);
-        gbGrid.Size = new Size(1184, 412);
+        gbGrid.Size = new Size(1184, 430);
         gbGrid.TabIndex = 0;
         gbGrid.TabStop = false;
         gbGrid.Text = "بيانات التقرير";
@@ -249,33 +413,33 @@ partial class frmAgingReport
         dgvReport.AllowUserToDeleteRows = false;
         dgvReport.AllowUserToOrderColumns = true;
         dgvReport.AllowUserToResizeRows = false;
-        dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
         dgvReport.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvReport.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvReport.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvReport.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvReport.BorderStyle = BorderStyle.None;
         dgvReport.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
         dgvReport.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
         dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
         dgvReport.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvReport.ColumnHeadersHeight = 45;
         dgvReport.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
+        dataGridViewCellStyle3.BackColor = Color.White;
         dataGridViewCellStyle3.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
         dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
         dgvReport.DefaultCellStyle = dataGridViewCellStyle3;
         dgvReport.Dock = DockStyle.Fill;
         dgvReport.EnableHeadersVisualStyles = false;
-        dgvReport.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        dgvReport.GridColor = Color.FromArgb(205, 225, 205);
         dgvReport.Location = new Point(8, 27);
         dgvReport.MultiSelect = false;
         dgvReport.Name = "dgvReport";
@@ -284,16 +448,16 @@ partial class frmAgingReport
         dgvReport.RowHeadersWidth = 62;
         dgvReport.RowTemplate.Height = 32;
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvReport.Size = new Size(1168, 381);
+        dgvReport.Size = new Size(1168, 399);
         dgvReport.TabIndex = 34;
         dgvReport.TabStop = false;
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(gbSummary);
         pnlSummary.Dock = DockStyle.Fill;
-        pnlSummary.Location = new Point(0, 556);
+        pnlSummary.Location = new Point(0, 670);
         pnlSummary.Margin = new Padding(0);
         pnlSummary.Name = "pnlSummary";
         pnlSummary.Size = new Size(1200, 68);
@@ -301,11 +465,11 @@ partial class frmAgingReport
         // 
         // gbSummary
         // 
-        gbSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbSummary.BackColor = Color.FromArgb(170, 220, 170);
         gbSummary.Controls.Add(flpSummary);
         gbSummary.Dock = DockStyle.Fill;
         gbSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbSummary.ForeColor = Color.FromArgb(33, 37, 41);
         gbSummary.Location = new Point(0, 0);
         gbSummary.Name = "gbSummary";
         gbSummary.Padding = new Padding(8, 2, 8, 4);
@@ -316,7 +480,7 @@ partial class frmAgingReport
         // 
         // flpSummary
         // 
-        flpSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpSummary.BackColor = Color.FromArgb(170, 220, 170);
         flpSummary.Controls.Add(label1);
         flpSummary.Controls.Add(lblRecordsCount);
         flpSummary.Dock = DockStyle.Fill;
@@ -331,7 +495,7 @@ partial class frmAgingReport
         // 
         label1.AutoSize = true;
         label1.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        label1.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        label1.ForeColor = Color.FromArgb(14, 82, 52);
         label1.Location = new Point(1013, 10);
         label1.Margin = new Padding(10, 6, 0, 0);
         label1.Name = "label1";
@@ -343,7 +507,7 @@ partial class frmAgingReport
         // 
         lblRecordsCount.AutoSize = true;
         lblRecordsCount.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblRecordsCount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblRecordsCount.ForeColor = Color.FromArgb(14, 82, 52);
         lblRecordsCount.Location = new Point(980, 10);
         lblRecordsCount.Margin = new Padding(10, 6, 0, 0);
         lblRecordsCount.Name = "lblRecordsCount";
@@ -351,87 +515,43 @@ partial class frmAgingReport
         lblRecordsCount.TabIndex = 4;
         lblRecordsCount.Text = "0";
         // 
-        // btnClose
-        // 
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
-        btnClose.DialogResult = DialogResult.Cancel;
-        btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(999, 10);
-        btnClose.Margin = new Padding(4);
-        btnClose.Name = "btnClose";
-        btnClose.Size = new Size(181, 36);
-        btnClose.TabIndex = 0;
-        btnClose.Text = "✖ إغلاق";
-        btnClose.UseVisualStyleBackColor = false;
-        btnClose.Click += btnClose_Click;
-        // 
         // loadingPanel
         // 
-        loadingPanel.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(100), Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(255));
+        loadingPanel.BackColor = Color.FromArgb(100, 255, 255, 255);
         loadingPanel.Dock = DockStyle.Fill;
         loadingPanel.Location = new Point(0, 0);
         loadingPanel.Name = "loadingPanel";
-        loadingPanel.Size = new Size(1200, 680);
+        loadingPanel.Size = new Size(1200, 738);
         loadingPanel.TabIndex = 35;
         loadingPanel.Visible = false;
-        // 
-        // tlpRoot
-        // 
-        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        tlpRoot.ColumnCount = 3;
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1200F));
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        tlpRoot.Controls.Add(pnlContent, 1, 0);
-        tlpRoot.Dock = DockStyle.Fill;
-        tlpRoot.Location = new Point(0, 0);
-        tlpRoot.Margin = new Padding(0);
-        tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
-        tlpRoot.RowCount = 1;
-        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1200, 738);
-        tlpRoot.TabIndex = 0;
-        // 
-        // pnlContent
-        // 
-        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlContent.Controls.Add(pnlReportRoot);
-        pnlContent.Controls.Add(loadingPanel);
-        pnlContent.Dock = DockStyle.Fill;
-        pnlContent.Location = new Point(0, 0);
-        pnlContent.Margin = new Padding(0);
-        pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(1200, 738);
-        pnlContent.TabIndex = 0;
         // 
         // frmAgingReport
         // 
         AcceptButton = btnClose;
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
         ClientSize = new Size(1200, 738);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = true;
-        MinimizeBox = true;
         Name = "frmAgingReport";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
         StartPosition = FormStartPosition.CenterScreen;
         Text = "تقرير الأعمار المدينة";
         Load += frmAgingReport_Load;
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
         pnlReportRoot.ResumeLayout(false);
         pnlHeader.ResumeLayout(false);
         pnlToolbar.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        pnlFilters.ResumeLayout(false);
+        gbFilter.ResumeLayout(false);
+        flpFilterControls.ResumeLayout(false);
+        flpFilterControls.PerformLayout();
         pnlGrid.ResumeLayout(false);
         gbGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvReport).EndInit();
@@ -439,9 +559,6 @@ partial class frmAgingReport
         gbSummary.ResumeLayout(false);
         flpSummary.ResumeLayout(false);
         flpSummary.PerformLayout();
-        tlpRoot.ResumeLayout(false);
-        pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 }

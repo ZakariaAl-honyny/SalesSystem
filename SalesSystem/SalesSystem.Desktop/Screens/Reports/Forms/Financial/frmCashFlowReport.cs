@@ -1,7 +1,9 @@
 ﻿using Serilog;
 using SalesSystem.DTO;
+using SalesSystem.DTO.Responses;
 using SalesSystem.DTO.Common;
 using SalesSystem.Common;
+using SalesSystem.Desktop.Controls.Common;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Screens.Reports;
@@ -18,6 +20,11 @@ public partial class frmCashFlowReport : Form, IExportableReport
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
+    private IReadOnlyList<CashBoxDto> _cashBoxes = new List<CashBoxDto>();
+
+    // يمنع إعادة التحميل أثناء تعبئة قائمة الصناديق (SelectedIndexChanged الناتج عن التعبئة).
+    private bool _suppressCashBoxReload;
+
     public frmCashFlowReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -27,7 +34,15 @@ public partial class frmCashFlowReport : Form, IExportableReport
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
-        this.Load += async (s, e) => await LoadReportAsync();
+
+        // RULE-N59 — تصفية الصندوق فورية: اختيار الصندوق يعيد تحميل التقرير.
+        cmbCashBox.SelectedIndexChanged += cmbCashBox_SelectedIndexChanged;
+
+        this.Load += async (s, e) =>
+        {
+            await LoadCashBoxesAsync();
+            await LoadReportAsync();
+        };
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
@@ -45,6 +60,62 @@ public partial class frmCashFlowReport : Form, IExportableReport
         _ = ExportToExcelAsync();
     }
 
+    private async Task LoadCashBoxesAsync()
+    {
+        try
+        {
+            var cbResult = await _serviceProvider.GetRequiredService<ICashBoxDesktopService>().GetAllAsync(true);
+            if (cbResult.IsSuccess)
+            {
+                _cashBoxes = cbResult.Value;
+                _suppressCashBoxReload = true;
+                try
+                {
+                    cmbCashBox.Items.Clear();
+                    cmbCashBox.Items.Add(new ComboBoxItem { Text = "جميع الصناديق", Value = null });
+                    foreach (var cb in _cashBoxes)
+                    {
+                        cmbCashBox.Items.Add(new ComboBoxItem { Text = cb.Name, Value = cb.Id });
+                    }
+                    cmbCashBox.SelectedIndex = 0;
+                }
+                finally
+                {
+                    _suppressCashBoxReload = false;
+                }
+            }
+            else
+            {
+                clsDialogs.Error(cbResult.Error ?? "حدث خطأ في تحميل قائمة الصناديق");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحميل قائمة الصناديق");
+            clsDialogs.Error("حدث خطأ أثناء تحميل قائمة الصناديق.");
+        }
+    }
+
+    private void cmbCashBox_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_suppressCashBoxReload) return;
+        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
+    }
+
+    private int? GetSelectedCashBoxId()
+    {
+        if (cmbCashBox.SelectedItem is ComboBoxItem item && item.Value is not null)
+        {
+            return item.Value switch
+            {
+                int iid => iid,
+                short sid => sid,
+                _ => null
+            };
+        }
+        return null;
+    }
+
     private async Task LoadReportAsync()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
@@ -57,7 +128,8 @@ public partial class frmCashFlowReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetCashFlowReportAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), null, default);
+            int? cashBoxId = GetSelectedCashBoxId();
+            var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetCashFlowReportAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), cashBoxId, default);
             if (result.IsSuccess && result.Value != null)
             {
                 var allItems = new List<object>();

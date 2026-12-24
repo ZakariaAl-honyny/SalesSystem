@@ -23,6 +23,10 @@ partial class frmExpiredProductsReport
     private GroupBox gbToolbar;
     private FlowLayoutPanel flpToolbar;
     private Panel pnlFilters;
+    private GroupBox gbFilter;
+    private FlowLayoutPanel flpFilterControls;
+    private Label lblThresholdDays;
+    private TextBox txtThresholdDays;
     private Panel pnlGrid;
     private GroupBox gbGrid;
     private Panel pnlSummary;
@@ -58,6 +62,10 @@ partial class frmExpiredProductsReport
         btnRefresh = new Button();
         btnExport = new Button();
         pnlFilters = new Panel();
+        gbFilter = new GroupBox();
+        flpFilterControls = new FlowLayoutPanel();
+        lblThresholdDays = new Label();
+        txtThresholdDays = new TextBox();
         pnlGrid = new Panel();
         gbGrid = new GroupBox();
         dgvReport = new DataGridView();
@@ -75,6 +83,8 @@ partial class frmExpiredProductsReport
         gbToolbar.SuspendLayout();
         flpToolbar.SuspendLayout();
         pnlFilters.SuspendLayout();
+        gbFilter.SuspendLayout();
+        flpFilterControls.SuspendLayout();
         pnlGrid.SuspendLayout();
         gbGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvReport).BeginInit();
@@ -102,7 +112,7 @@ partial class frmExpiredProductsReport
         pnlReportRoot.RowCount = 5;
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));
-        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
+        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 96F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
         pnlReportRoot.Size = new Size(1200, 680);
@@ -209,13 +219,65 @@ partial class frmExpiredProductsReport
         // pnlFilters
         // 
         pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Dock = DockStyle.Fill;
         pnlFilters.Location = new Point(0, 128);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
-        pnlFilters.Size = new Size(1200, 0);
+        pnlFilters.Size = new Size(1200, 96);
         pnlFilters.TabIndex = 2;
-        pnlFilters.Visible = false;
+        // 
+        // gbFilter
+        // 
+        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbFilter.Controls.Add(flpFilterControls);
+        gbFilter.Dock = DockStyle.Fill;
+        gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbFilter.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbFilter.Location = new Point(0, 0);
+        gbFilter.Name = "gbFilter";
+        gbFilter.Padding = new Padding(8);
+        gbFilter.Size = new Size(1200, 96);
+        gbFilter.TabIndex = 0;
+        gbFilter.TabStop = false;
+        gbFilter.Text = "بحث وتصفية";
+        // 
+        // flpFilterControls
+        // 
+        flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpFilterControls.Controls.Add(lblThresholdDays);
+        flpFilterControls.Controls.Add(txtThresholdDays);
+        flpFilterControls.Dock = DockStyle.Fill;
+        flpFilterControls.FlowDirection = FlowDirection.LeftToRight;
+        flpFilterControls.Location = new Point(8, 33);
+        flpFilterControls.Name = "flpFilterControls";
+        flpFilterControls.Padding = new Padding(0, 4, 0, 0);
+        flpFilterControls.Size = new Size(1184, 55);
+        flpFilterControls.TabIndex = 0;
+        flpFilterControls.WrapContents = true;
+        // 
+        // lblThresholdDays
+        // 
+        lblThresholdDays.AutoSize = true;
+        lblThresholdDays.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblThresholdDays.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblThresholdDays.Location = new Point(1134, 4);
+        lblThresholdDays.Name = "lblThresholdDays";
+        lblThresholdDays.Size = new Size(102, 24);
+        lblThresholdDays.TabIndex = 1;
+        lblThresholdDays.Text = "خلال عدد أيام:";
+        lblThresholdDays.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // txtThresholdDays
+        // 
+        txtThresholdDays.BackColor = System.Drawing.Color.White;
+        txtThresholdDays.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        txtThresholdDays.Location = new Point(1036, 7);
+        txtThresholdDays.Name = "txtThresholdDays";
+        txtThresholdDays.Size = new Size(90, 32);
+        txtThresholdDays.TabIndex = 2;
+        txtThresholdDays.Text = "0";
+        txtThresholdDays.TextAlign = HorizontalAlignment.Center;
         // 
         // pnlGrid
         // 
@@ -448,6 +510,9 @@ partial class frmExpiredProductsReport
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
         pnlFilters.ResumeLayout(false);
+        gbFilter.ResumeLayout(false);
+        flpFilterControls.ResumeLayout(false);
+        flpFilterControls.PerformLayout();
         pnlGrid.ResumeLayout(false);
         gbGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvReport).EndInit();

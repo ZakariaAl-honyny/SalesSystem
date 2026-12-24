@@ -25,6 +25,7 @@ public partial class frmDailyClosureReport : Form, IExportableReport
         dgvReport.DataSource = _bindingSource;
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
+        dtpAsOfDate.Value = DateTime.Today;
         _ShowDataScopeNotice();   // لافتة الصدق دائمة — تُضبط مرة واحدة قبل أي تحميل (RULE-N166)
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
@@ -43,7 +44,8 @@ public partial class frmDailyClosureReport : Form, IExportableReport
             ShowLoading(true);
 
             // لا عقد إقفال يومي بعد (T-41 مجمَّد) ⇒ نفس خدمة ملخص الصناديق. ولا يُصنع فلتر يومي على العميل.
-            var result = await _serviceProvider.GetRequiredService<ICashBoxReportDesktopService>().GetCashBoxSummaryAsync();
+            DateTime asOfDate = dtpAsOfDate.Value.Date;
+            var result = await _serviceProvider.GetRequiredService<ICashBoxReportDesktopService>().GetCashBoxSummaryAsync(asOfDate);
 
             if (!result.IsSuccess)
             {
@@ -76,7 +78,7 @@ public partial class frmDailyClosureReport : Form, IExportableReport
     /// </summary>
     private void UpdateSummary(List<CashBoxSummaryDto> list)
         => lblRecordsCount.Text =
-            $"عدد الصناديق: {clsFormat.Number(list.Count)} — حتى تاريخ: {clsFormat.DateToShort(DateTime.Today)}";
+            $"عدد الصناديق: {clsFormat.Number(list.Count)} — حتى تاريخ: {clsFormat.DateToShort(dtpAsOfDate.Value.Date)}";
 
     private void FormatGrid()
     {

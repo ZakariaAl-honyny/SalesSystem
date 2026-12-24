@@ -2,6 +2,7 @@
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
 using SalesSystem.Common;
+using SalesSystem.Desktop.Controls.Common;
 using SalesSystem.Desktop.Screens.Reports;
 using SalesSystem.Desktop.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,11 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
+    private IReadOnlyList<WarehouseDto> _warehouses = new List<WarehouseDto>();
+
+    // يمنع إعادة التحميل أثناء تعبئة قائمة المستودعات (SelectedIndexChanged الناتج عن التعبئة).
+    private bool _suppressWarehouseReload;
+
     public frmWarehouseMovementReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -27,13 +33,75 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         dgvReport.AllowUserToAddRows = false;
         dtpTo.Value = DateTime.Today;
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
+
+        // RULE-N59 — تصفية المستودع فورية: اختيار المستودع يعيد تحميل التقرير.
+        cmbWarehouse.SelectedIndexChanged += cmbWarehouse_SelectedIndexChanged;
+
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
     private async void frmWarehouseMovementReport_Load(object sender, EventArgs e)
     {
+        await LoadWarehousesAsync();
         await LoadReportAsync();
+    }
+
+    private async Task LoadWarehousesAsync()
+    {
+        try
+        {
+            var whResult = await _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAllAsync(true);
+            if (whResult.IsSuccess)
+            {
+                _warehouses = whResult.Value;
+                _suppressWarehouseReload = true;
+                try
+                {
+                    cmbWarehouse.Items.Clear();
+                    cmbWarehouse.Items.Add(new ComboBoxItem { Text = "جميع المستودعات", Value = null });
+                    foreach (var wh in _warehouses)
+                    {
+                        cmbWarehouse.Items.Add(new ComboBoxItem { Text = wh.Name, Value = wh.Id });
+                    }
+                    cmbWarehouse.SelectedIndex = 0;
+                }
+                finally
+                {
+                    _suppressWarehouseReload = false;
+                }
+            }
+            else
+            {
+                clsDialogs.Error(whResult.Error ?? "حدث خطأ في تحميل قائمة المستودعات");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحميل قائمة المستودعات");
+            clsDialogs.Error("حدث خطأ أثناء تحميل قائمة المستودعات.");
+        }
+    }
+
+    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_suppressWarehouseReload) return;
+        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
+    }
+
+    private int? GetSelectedWarehouseId()
+    {
+        if (cmbWarehouse.SelectedItem is ComboBoxItem item && item.Value is not null)
+        {
+            // WarehouseDto.Id نوعه short (يُعبَّأ boxed short) — و«as int?» كان يعيد null دائماً فيُتجاهل الفلتر.
+            return item.Value switch
+            {
+                short sid => sid,
+                int iid => iid,
+                _ => null
+            };
+        }
+        return null;
     }
 
     private async Task LoadReportAsync()
@@ -48,8 +116,9 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
+            int? warehouseId = GetSelectedWarehouseId();
             // نهاية اليوم شاملة: ReportRepository.GetWarehouseMovementsAsync يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير.
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetWarehouseMovementsAsync(null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
+            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetWarehouseMovementsAsync(warehouseId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();

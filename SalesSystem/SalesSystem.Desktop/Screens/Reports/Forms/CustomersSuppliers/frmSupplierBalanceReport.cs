@@ -7,6 +7,7 @@ using SalesSystem.Desktop.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.GlobalClasses;
+using SalesSystem.Desktop.Suppliers.Forms;
 
 namespace SalesSystem.Desktop.Screens.Reports.Forms;
 
@@ -18,6 +19,12 @@ public partial class frmSupplierBalanceReport : Form, IExportableReport
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
+    // المورد المختار للتصفية — null يعني «جميع الموردين».
+    private SupplierDto? _selectedSupplier;
+
+    // رقم جيل التحميل: يمنع نتائج نداء قديم من الكتابة فوق أحدث اختيار أو إخفاء مؤشر التحميل (RULE-N25).
+    private int _loadGeneration;
+
     public frmSupplierBalanceReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -28,6 +35,9 @@ public partial class frmSupplierBalanceReport : Form, IExportableReport
         dgvReport.AllowUserToAddRows = false;
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvReport.AutoGenerateColumns = true;
+
+        _UpdateSupplierDisplay();
+
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
@@ -44,12 +54,71 @@ public partial class frmSupplierBalanceReport : Form, IExportableReport
 
     private void btnExport_Click(object? sender, EventArgs e) => _ = ExportToExcelAsync();
 
-    private async Task LoadReportAsync()
+    /// <summary>
+    /// «اختيار مورد» — يفتح منتقي الموردين القائم <see cref="frmSupplierSelection"/> نمطياً.
+    /// الإلغاء يترك الاختيار الحالي كما هو. الاختيار يعيد تحميل التقرير للمورد المحدد فقط.
+    /// </summary>
+    private async void btnPickSupplier_Click(object? sender, EventArgs e)
     {
         try
         {
+            Cursor = Cursors.WaitCursor;
+
+            using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+                return;
+
+            _selectedSupplier = supplier;
+            _UpdateSupplierDisplay();
+
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "فشل فتح قائمة الموردين في تقرير أرصدة الموردين");
+            clsDialogs.Error("تعذر فتح قائمة الموردين. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>«عرض الكل» — يُلغي تصفية المورد ويعيد التقرير إلى كل الموردين.</summary>
+    private void btnShowAllSuppliers_Click(object? sender, EventArgs e)
+    {
+        if (_selectedSupplier is null) return;
+
+        _selectedSupplier = null;
+        _UpdateSupplierDisplay();
+
+        _ = LoadReportAsync();
+    }
+
+    /// <summary>يعرض المورد المختار في التسمية المقروءة — «جميع الموردين» عند عدم الاختيار.</summary>
+    private void _UpdateSupplierDisplay()
+    {
+        lblSelectedSupplier.Text = _selectedSupplier switch
+        {
+            null => "جميع الموردين",
+            var supplier when !string.IsNullOrWhiteSpace(supplier.Name) => supplier.Name,
+            var supplier => $"#{supplier.Id}"
+        };
+    }
+
+    private async Task LoadReportAsync()
+    {
+        int generation = ++_loadGeneration;
+
+        try
+        {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetSupplierBalancesAsync(null);
+            int? supplierId = GetSelectedSupplierId();
+            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetSupplierBalancesAsync(supplierId);
+
+            // اختيار أحدث سبق هذا النداء ⇒ تُهمل النتيجة القديمة ولا تمسّ الشبكة (RULE-N25).
+            if (generation != _loadGeneration) return;
 
             if (result.IsSuccess)
             {
@@ -65,14 +134,19 @@ public partial class frmSupplierBalanceReport : Form, IExportableReport
         }
         catch (Exception ex)
         {
+            if (generation != _loadGeneration) return;
+
             Log.Error(ex, "خطأ في تحميل تقرير أرصدة الموردين");
             clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير. تم تسجيل التفاصيل للدعم الفني.");
         }
         finally
         {
-            ShowLoading(false);
+            // مؤشر التحميل يملكه أحدث نداء وحده؛ النداء الأقدم لا يخفيه قبل اكتمال الأحدث.
+            if (generation == _loadGeneration) ShowLoading(false);
         }
     }
+
+    private int? GetSelectedSupplierId() => _selectedSupplier?.Id;
 
     private void UpdateSummary(List<SupplierBalanceReportDto> list)
     {

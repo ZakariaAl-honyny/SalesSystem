@@ -148,11 +148,11 @@ public class DirectReportService : IReportDesktopService
         }
     }
 
-    public async Task<Result<IReadOnlyList<LowStockReportDto>>> GetLowStockAsync(CancellationToken ct = default)
+    public async Task<Result<IReadOnlyList<LowStockReportDto>>> GetLowStockAsync(int? warehouseId = null, CancellationToken ct = default)
     {
         try
         {
-            var r = await _reports.GetLowStockReportAsync(null, ct);
+            var r = await _reports.GetLowStockReportAsync(warehouseId, ct);
             return r.IsSuccess
                 ? Result<IReadOnlyList<LowStockReportDto>>.Success(r.Value!.ToList())
                 : Result<IReadOnlyList<LowStockReportDto>>.Failure(r.Error!, r.ErrorCode);

@@ -23,6 +23,8 @@ partial class frmStockBalanceReport
     private GroupBox gbToolbar;
     private FlowLayoutPanel flpToolbar;
     private Panel pnlFilters;
+    private GroupBox gbFilter;
+    private FlowLayoutPanel flpFilterControls;
     private Panel pnlGrid;
     private GroupBox gbGrid;
     private Panel pnlSummary;
@@ -40,6 +42,8 @@ partial class frmStockBalanceReport
     // RULE-N134 — طبقة التحميل شفافة (As < 255) فلا يُعاد تلوينها (RULE-N129)
     private Panel loadingPanel;
     private Label ll;
+    private ComboBox cmbWarehouse;
+    private Label lblWarehouse;
 
     // RULE-N228 — حاوية توسيط أفقية (نمط frmOpeningStock المرجعي)
     private TableLayoutPanel tlpRoot;
@@ -61,6 +65,10 @@ partial class frmStockBalanceReport
         btnRefresh = new Button();
         btnExport = new Button();
         pnlFilters = new Panel();
+        gbFilter = new GroupBox();
+        flpFilterControls = new FlowLayoutPanel();
+        lblWarehouse = new Label();
+        cmbWarehouse = new ComboBox();
         pnlGrid = new Panel();
         gbGrid = new GroupBox();
         dgvReport = new DataGridView();
@@ -79,6 +87,8 @@ partial class frmStockBalanceReport
         gbToolbar.SuspendLayout();
         flpToolbar.SuspendLayout();
         pnlFilters.SuspendLayout();
+        gbFilter.SuspendLayout();
+        flpFilterControls.SuspendLayout();
         pnlGrid.SuspendLayout();
         gbGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvReport).BeginInit();
@@ -107,7 +117,7 @@ partial class frmStockBalanceReport
         pnlReportRoot.RowCount = 5;
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));
-        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
+        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 96F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
         pnlReportRoot.Size = new Size(1200, 680);
@@ -214,24 +224,76 @@ partial class frmStockBalanceReport
         // pnlFilters
         // 
         pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Dock = DockStyle.Fill;
         pnlFilters.Location = new Point(0, 128);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
-        pnlFilters.Size = new Size(1200, 0);
+        pnlFilters.Size = new Size(1200, 96);
         pnlFilters.TabIndex = 2;
-        pnlFilters.Visible = false;
+        // 
+        // gbFilter
+        // 
+        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbFilter.Controls.Add(flpFilterControls);
+        gbFilter.Dock = DockStyle.Fill;
+        gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbFilter.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbFilter.Location = new Point(0, 0);
+        gbFilter.Name = "gbFilter";
+        gbFilter.Padding = new Padding(8);
+        gbFilter.Size = new Size(1200, 96);
+        gbFilter.TabIndex = 0;
+        gbFilter.TabStop = false;
+        gbFilter.Text = "بحث وتصفية";
+        // 
+        // flpFilterControls
+        // 
+        flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpFilterControls.Controls.Add(lblWarehouse);
+        flpFilterControls.Controls.Add(cmbWarehouse);
+        flpFilterControls.Dock = DockStyle.Fill;
+        flpFilterControls.FlowDirection = FlowDirection.LeftToRight;
+        flpFilterControls.Location = new Point(8, 33);
+        flpFilterControls.Name = "flpFilterControls";
+        flpFilterControls.Padding = new Padding(0, 4, 0, 0);
+        flpFilterControls.Size = new Size(1184, 55);
+        flpFilterControls.TabIndex = 0;
+        flpFilterControls.WrapContents = true;
+        // 
+        // lblWarehouse
+        // 
+        lblWarehouse.AutoSize = true;
+        lblWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblWarehouse.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblWarehouse.Location = new Point(1090, 4);
+        lblWarehouse.Name = "lblWarehouse";
+        lblWarehouse.Size = new Size(90, 24);
+        lblWarehouse.TabIndex = 3;
+        lblWarehouse.Text = "المستودع:";
+        lblWarehouse.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // cmbWarehouse
+        // 
+        cmbWarehouse.BackColor = System.Drawing.Color.White;
+        cmbWarehouse.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbWarehouse.FlatStyle = FlatStyle.Flat;
+        cmbWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        cmbWarehouse.Location = new Point(884, 7);
+        cmbWarehouse.Name = "cmbWarehouse";
+        cmbWarehouse.Size = new Size(200, 32);
+        cmbWarehouse.TabIndex = 4;
         // 
         // pnlGrid
         // 
         pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlGrid.Controls.Add(gbGrid);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 128);
+        pnlGrid.Location = new Point(0, 224);
         pnlGrid.Margin = new Padding(0);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(8);
-        pnlGrid.Size = new Size(1200, 428);
+        pnlGrid.Size = new Size(1200, 332);
         pnlGrid.TabIndex = 3;
         // 
         // gbGrid
@@ -244,7 +306,7 @@ partial class frmStockBalanceReport
         gbGrid.Location = new Point(8, 8);
         gbGrid.Name = "gbGrid";
         gbGrid.Padding = new Padding(8, 2, 8, 4);
-        gbGrid.Size = new Size(1184, 412);
+        gbGrid.Size = new Size(1184, 316);
         gbGrid.TabIndex = 0;
         gbGrid.TabStop = false;
         gbGrid.Text = "بيانات التقرير";
@@ -290,7 +352,7 @@ partial class frmStockBalanceReport
         dgvReport.RowHeadersWidth = 62;
         dgvReport.RowTemplate.Height = 32;
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvReport.Size = new Size(1168, 381);
+        dgvReport.Size = new Size(1168, 285);
         dgvReport.TabIndex = 11;
         dgvReport.TabStop = false;
         // 
@@ -465,6 +527,9 @@ partial class frmStockBalanceReport
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
         pnlFilters.ResumeLayout(false);
+        gbFilter.ResumeLayout(false);
+        flpFilterControls.ResumeLayout(false);
+        flpFilterControls.PerformLayout();
         pnlGrid.ResumeLayout(false);
         gbGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvReport).EndInit();

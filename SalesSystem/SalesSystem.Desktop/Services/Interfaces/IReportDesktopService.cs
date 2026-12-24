@@ -12,7 +12,7 @@ public interface IReportDesktopService
     Task<Result<IReadOnlyList<CustomerBalanceReportDto>>> GetCustomerBalancesAsync(int? customerId = null, CancellationToken ct = default);
     Task<Result<IReadOnlyList<SupplierBalanceReportDto>>> GetSupplierBalancesAsync(int? supplierId = null, CancellationToken ct = default);
     Task<Result<IReadOnlyList<ProductMovementReportDto>>> GetMovementsAsync(int? productId = null, int? warehouseId = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
-    Task<Result<IReadOnlyList<LowStockReportDto>>> GetLowStockAsync(CancellationToken ct = default);
+    Task<Result<IReadOnlyList<LowStockReportDto>>> GetLowStockAsync(int? warehouseId = null, CancellationToken ct = default);
     Task<Result<IReadOnlyList<ExpiredProductDto>>> GetExpiredProductsAsync(int thresholdDays = 0, CancellationToken ct = default);
     Task<Result<IReadOnlyList<StockBalanceReportDto>>> GetStockBalanceAsync(int? warehouseId = null, CancellationToken ct = default);
     Task<Result<IReadOnlyList<WarehouseMovementReportDto>>> GetWarehouseMovementsAsync(int? warehouseId = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);

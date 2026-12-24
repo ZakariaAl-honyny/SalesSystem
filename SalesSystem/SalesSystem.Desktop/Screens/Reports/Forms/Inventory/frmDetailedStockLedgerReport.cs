@@ -7,6 +7,8 @@ using SalesSystem.Desktop.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.GlobalClasses;
+using SalesSystem.Desktop.Controls.Common;
+using SalesSystem.Desktop.Products.Forms;
 
 namespace SalesSystem.Desktop.Screens.Reports.Forms;
 
@@ -18,6 +20,10 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
+    private ProductDto? _selectedProduct;
+    private IReadOnlyList<WarehouseDto> _warehouses = new List<WarehouseDto>();
+    private bool _suppressWarehouseReload;
+
     public frmDetailedStockLedgerReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -27,13 +33,118 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
         dgvReport.AllowUserToAddRows = false;
         dtpTo.Value = DateTime.Today;
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
+        _UpdateProductDisplay();
+        cmbWarehouse.SelectedIndexChanged += cmbWarehouse_SelectedIndexChanged;
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
     private async void frmDetailedStockLedgerReport_Load(object sender, EventArgs e)
     {
+        await LoadWarehousesAsync();
         await LoadReportAsync();
+    }
+
+    private async Task LoadWarehousesAsync()
+    {
+        try
+        {
+            var whResult = await _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAllAsync(true);
+            if (whResult.IsSuccess)
+            {
+                _warehouses = whResult.Value;
+                _suppressWarehouseReload = true;
+                try
+                {
+                    cmbWarehouse.Items.Clear();
+                    cmbWarehouse.Items.Add(new ComboBoxItem { Text = "جميع المستودعات", Value = null });
+                    foreach (var wh in _warehouses)
+                    {
+                        cmbWarehouse.Items.Add(new ComboBoxItem { Text = wh.Name, Value = wh.Id });
+                    }
+                    cmbWarehouse.SelectedIndex = 0;
+                }
+                finally
+                {
+                    _suppressWarehouseReload = false;
+                }
+            }
+            else
+            {
+                clsDialogs.Error(whResult.Error ?? "حدث خطأ في تحميل قائمة المستودعات");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحميل قائمة المستودعات");
+            clsDialogs.Error("حدث خطأ أثناء تحميل قائمة المستودعات.");
+        }
+    }
+
+    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_suppressWarehouseReload) return;
+        _ = LoadReportAsync();
+    }
+
+    private int? GetSelectedWarehouseId()
+    {
+        if (cmbWarehouse.SelectedItem is ComboBoxItem item && item.Value is not null)
+        {
+            return item.Value switch
+            {
+                short sid => sid,
+                int iid => iid,
+                _ => null
+            };
+        }
+        return null;
+    }
+
+    private void btnPickProduct_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            Cursor = Cursors.WaitCursor;
+
+            using var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
+            dialog.ShowWarehouseWarning = false;
+            dialog.ConfirmZeroStock = false;
+
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is not ProductDto product)
+                return;
+
+            _selectedProduct = product;
+            _UpdateProductDisplay();
+
+            _ = LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "فشل فتح قائمة الأصناف في دفتر الأستاذ التفصيلي للمخزون");
+            clsDialogs.Error("تعذر فتح قائمة الأصناف. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    private void btnShowAllProducts_Click(object? sender, EventArgs e)
+    {
+        _selectedProduct = null;
+        _UpdateProductDisplay();
+        _ = LoadReportAsync();
+    }
+
+    private void _UpdateProductDisplay()
+    {
+        lblSelectedProduct.Text = _selectedProduct is null
+            ? "جميع الأصناف"
+            : string.IsNullOrWhiteSpace(_selectedProduct.Name)
+                ? $"صنف #{_selectedProduct.Id}"
+                : _selectedProduct.Name;
     }
 
     private async Task LoadReportAsync()
@@ -49,7 +160,7 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
         {
             ShowLoading(true);
             // نهاية اليوم شاملة: ReportRepository.GetDetailedStockLedgerAsync يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير.
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetDetailedStockLedgerAsync(null, null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
+            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetDetailedStockLedgerAsync(_selectedProduct?.Id, GetSelectedWarehouseId(), dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();

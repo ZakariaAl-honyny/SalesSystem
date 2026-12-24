@@ -44,6 +44,8 @@ partial class frmCashFlowReport
     private Label label3;
     private Label label4;
     private Label ll;
+    private Label lblCashBox;
+    private ComboBox cmbCashBox;
 
     // RULE-N228 — حاوية توسيط أفقية (نمط frmOpeningStock المرجعي)
     private TableLayoutPanel tlpRoot;
@@ -71,6 +73,8 @@ partial class frmCashFlowReport
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
         flpFilterControls = new FlowLayoutPanel();
+        lblCashBox = new Label();
+        cmbCashBox = new ComboBox();
         label3 = new Label();
         dtpFrom = new DateTimePicker();
         label4 = new Label();
@@ -255,6 +259,8 @@ partial class frmCashFlowReport
         // flpFilterControls
         // 
         flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpFilterControls.Controls.Add(lblCashBox);
+        flpFilterControls.Controls.Add(cmbCashBox);
         flpFilterControls.Controls.Add(label3);
         flpFilterControls.Controls.Add(dtpFrom);
         flpFilterControls.Controls.Add(label4);
@@ -265,6 +271,29 @@ partial class frmCashFlowReport
         flpFilterControls.Padding = new Padding(0, 4, 0, 0);
         flpFilterControls.Size = new Size(1184, 79);
         flpFilterControls.TabIndex = 0;
+        // 
+        // lblCashBox
+        // 
+        lblCashBox.AutoSize = true;
+        lblCashBox.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblCashBox.Location = new Point(1090, 4);
+        lblCashBox.Name = "lblCashBox";
+        lblCashBox.Size = new Size(70, 24);
+        lblCashBox.TabIndex = 8;
+        lblCashBox.Text = "الصندوق:";
+        lblCashBox.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // cmbCashBox
+        // 
+        cmbCashBox.BackColor = System.Drawing.Color.White;
+        cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbCashBox.FlatStyle = FlatStyle.Flat;
+        cmbCashBox.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        cmbCashBox.Location = new Point(884, 7);
+        cmbCashBox.Name = "cmbCashBox";
+        cmbCashBox.Size = new Size(200, 32);
+        cmbCashBox.TabIndex = 9;
         // 
         // label3
         // 

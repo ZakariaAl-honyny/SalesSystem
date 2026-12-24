@@ -3,6 +3,8 @@ using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
 using SalesSystem.Common;
 using SalesSystem.Desktop.Screens.Reports;
+using SalesSystem.Desktop.Screens.Customers.Forms;
+using SalesSystem.Desktop.Suppliers.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
@@ -18,6 +20,13 @@ public partial class frmAgingReport : Form, IExportableReport
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
+    // الطرف المختار للتصفية — 0 يعني «جميع العملاء» أو «جميع الموردين» حسب نوع الطرف.
+    private int _selectedPartyId;
+    private string _selectedPartyName = string.Empty;
+
+    // حارس تهيئة: يمنع معالج تغيير نوع الطرف من إطلاق أي تحميل أثناء InitializeComponent.
+    private bool _suppressPartyReload = true;
+
     public frmAgingReport(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -25,6 +34,9 @@ public partial class frmAgingReport : Form, IExportableReport
         dgvReport.DataSource = _bindingSource;
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
+        if (cmbPartyType.SelectedIndex < 0) cmbPartyType.SelectedIndex = 0;
+        _suppressPartyReload = false;
+        _UpdatePartyDisplay();
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
@@ -34,12 +46,92 @@ public partial class frmAgingReport : Form, IExportableReport
         await LoadReportAsync();
     }
 
+    /// <summary>يُعيد نوع الطرف المطلوب من الخدمة: "Customers" أو "Suppliers".</summary>
+    private string SelectedPartyType => cmbPartyType.SelectedIndex == 1 ? "Suppliers" : "Customers";
+
+    /// <summary>يعرض الطرف المختار في التسمية المقروءة — «جميع العملاء/جميع الموردين» عند عدم الاختيار.</summary>
+    private void _UpdatePartyDisplay()
+    {
+        bool hasParty = _selectedPartyId > 0;
+
+        lblSelectedParty.Text = hasParty
+            ? (string.IsNullOrWhiteSpace(_selectedPartyName) ? $"#{_selectedPartyId}" : _selectedPartyName)
+            : (SelectedPartyType == "Suppliers" ? "جميع الموردين" : "جميع العملاء");
+    }
+
+    /// <summary>تغيير نوع الطرف يُبطل الاختيار السابق (عميل ≠ مورد) ويُعيد تحميل التقرير للنوع الجديد.</summary>
+    private void cmbPartyType_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_suppressPartyReload) return;
+
+        _selectedPartyId = 0;
+        _selectedPartyName = string.Empty;
+        _UpdatePartyDisplay();
+        _ = LoadReportAsync();
+    }
+
+    /// <summary>
+    /// «اختيار الطرف» — يفتح منتقي العميل <see cref="frmCustomerSelection"/> أو منتقي المورد
+    /// <see cref="frmSupplierSelection"/> حسب نوع الطرف المحدد. الإلغاء يترك الحالة كما هي،
+    /// والاختيار يعيد تحميل التقرير للطرف المحدد فقط.
+    /// </summary>
+    private async void btnPickParty_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            Cursor = Cursors.WaitCursor;
+
+            if (SelectedPartyType == "Customers")
+            {
+                using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
+                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+                    return;
+
+                _selectedPartyId = customer.Id;
+                _selectedPartyName = customer.Name ?? string.Empty;
+            }
+            else
+            {
+                using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
+                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+                    return;
+
+                _selectedPartyId = supplier.Id;
+                _selectedPartyName = supplier.Name ?? string.Empty;
+            }
+
+            _UpdatePartyDisplay();
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "فشل فتح قائمة اختيار الطرف في تقرير الأعمار المدينة");
+            clsDialogs.Error("تعذر فتح قائمة الطرف. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>«عرض الكل» — يُلغي تصفية الطرف ويعيد التقرير إلى جميع أطراف النوع المحدد.</summary>
+    private void btnShowAllParties_Click(object? sender, EventArgs e)
+    {
+        _selectedPartyId = 0;
+        _selectedPartyName = string.Empty;
+        _UpdatePartyDisplay();
+        _ = LoadReportAsync();
+    }
+
     private async Task LoadReportAsync()
     {
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetAgingReportAsync("Customers", null, default);
+            string partyType = SelectedPartyType;
+            int? partyId = _selectedPartyId > 0 ? _selectedPartyId : (int?)null;
+            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetAgingReportAsync(partyType, partyId, default);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();
@@ -101,4 +193,3 @@ public partial class frmAgingReport : Form, IExportableReport
     private void btnClose_Click(object sender, EventArgs e)
         => Close();
 }
-

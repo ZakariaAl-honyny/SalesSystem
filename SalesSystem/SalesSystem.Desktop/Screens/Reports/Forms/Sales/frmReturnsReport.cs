@@ -7,6 +7,7 @@ using SalesSystem.Desktop.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
+using SalesSystem.Desktop.Products.Forms;
 
 namespace SalesSystem.Desktop.Screens.Reports.Forms;
 
@@ -17,6 +18,9 @@ public partial class frmReturnsReport : Form, IExportableReport
 
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
+
+    /// <summary>الصنف المختار للتصفية — null يعني «جميع الأصناف».</summary>
+    private ProductDto? _selectedProduct;
 
     public frmReturnsReport(IServiceProvider serviceProvider)
     {
@@ -48,7 +52,9 @@ public partial class frmReturnsReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetReturnsReportAsync(null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), null, default);
+            string? returnType = cmbReturnType.SelectedIndex switch { 1 => "Sales", 2 => "Purchases", _ => null };
+            int? productId = _selectedProduct?.Id;
+            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetReturnsReportAsync(returnType, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), productId, default);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();
@@ -102,6 +108,61 @@ public partial class frmReturnsReport : Form, IExportableReport
     }
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);
+
+    /// <summary>
+    /// «اختيار صنف» — يفتح منتقي الأصناف القائم بالبحث للتصفية على صنف واحد.
+    /// الإلغاء يترك الاختيار الحالي كما هو. الاختيار يعيد تحميل التقرير بالصنف المحدد.
+    /// </summary>
+    private void btnPickProduct_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            Cursor = Cursors.WaitCursor;
+
+            using var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
+            // تصفية فقط: لا تحذير مخزن على الشاشة ولا تأكيد رصيد صفري.
+            dialog.ShowWarehouseWarning = false;
+            dialog.ConfirmZeroStock = false;
+
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is not ProductDto product)
+                return;
+
+            _selectedProduct = product;
+            _UpdateProductDisplay();
+
+            _ = LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "فشل فتح قائمة الأصناف في تقرير المرتجعات");
+            clsDialogs.Error("تعذر فتح قائمة الأصناف. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>«عرض الكل» — يلغي تصفية الصنف ويعيد تحميل التقرير لكل الأصناف.</summary>
+    private void btnShowAllProducts_Click(object? sender, EventArgs e)
+    {
+        if (_selectedProduct is null) return;
+
+        _selectedProduct = null;
+        _UpdateProductDisplay();
+        _ = LoadReportAsync();
+    }
+
+    /// <summary>يعرض الصنف المختار في التسمية المقروءة — «جميع الأصناف» عند عدم الاختيار.</summary>
+    private void _UpdateProductDisplay()
+    {
+        lblSelectedProduct.Text = _selectedProduct is null
+            ? "جميع الأصناف"
+            : string.IsNullOrWhiteSpace(_selectedProduct.Name)
+                ? $"صنف #{_selectedProduct.Id}"
+                : _selectedProduct.Name;
+    }
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {

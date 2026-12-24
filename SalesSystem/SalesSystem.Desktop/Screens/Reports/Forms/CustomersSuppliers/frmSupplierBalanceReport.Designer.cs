@@ -16,8 +16,7 @@ partial class frmSupplierBalanceReport
     // gbToolbar / gbGrid / gbSummary / flpToolbar / flpSummary)،
     // فيعود BuildReportShell فوراً عند وجود pnlReportRoot وتبقى بقية الأدوات تجد
     // عناصرها بالاسم ⇒ المصمّم = وقت التشغيل (RULE-N134 + §2.34).
-    // هذا التقرير بلا عناصر تصفية ⇒ صفّ التصفية مطويّ (ارتفاع 0 + pnlFilters مخفية)
-    // بلا gbFilter فارغ، تماماً كما يفعل BuildShellFilters وقت التشغيل.
+    // صفّ التصفية مفتوح (ارتفاع 96) ويحمل صندوق «بحث وتصفية» لاختيار المورد.
     // ولا يُشير أي سطر هنا إلى Helpers (RULE-N128).
     private TableLayoutPanel pnlReportRoot;
     private Panel pnlHeader;
@@ -26,6 +25,8 @@ partial class frmSupplierBalanceReport
     private GroupBox gbToolbar;
     private FlowLayoutPanel flpToolbar;
     private Panel pnlFilters;
+    private GroupBox gbFilter;
+    private FlowLayoutPanel flpFilterControls;
     private Panel pnlGrid;
     private GroupBox gbGrid;
     private Panel pnlSummary;
@@ -39,6 +40,10 @@ partial class frmSupplierBalanceReport
     private Label label1;
     private Label lblRecordsCount;
     private Label lblSummary;
+    private Label lblSupplier;
+    private Label lblSelectedSupplier;
+    private Button btnPickSupplier;
+    private Button btnShowAllSuppliers;
     private Panel loadingPanel;
     private Label ll;
 
@@ -62,6 +67,12 @@ partial class frmSupplierBalanceReport
         btnRefresh = new Button();
         btnExport = new Button();
         pnlFilters = new Panel();
+        gbFilter = new GroupBox();
+        flpFilterControls = new FlowLayoutPanel();
+        lblSupplier = new Label();
+        lblSelectedSupplier = new Label();
+        btnPickSupplier = new Button();
+        btnShowAllSuppliers = new Button();
         pnlGrid = new Panel();
         gbGrid = new GroupBox();
         dgvReport = new DataGridView();
@@ -79,6 +90,9 @@ partial class frmSupplierBalanceReport
         pnlToolbar.SuspendLayout();
         gbToolbar.SuspendLayout();
         flpToolbar.SuspendLayout();
+        pnlFilters.SuspendLayout();
+        gbFilter.SuspendLayout();
+        flpFilterControls.SuspendLayout();
         pnlGrid.SuspendLayout();
         gbGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvReport).BeginInit();
@@ -107,7 +121,7 @@ partial class frmSupplierBalanceReport
         pnlReportRoot.RowCount = 5;
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));
-        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
+        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 96F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
         pnlReportRoot.Size = new Size(1200, 680);
@@ -213,13 +227,101 @@ partial class frmSupplierBalanceReport
         // pnlFilters
         // 
         pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Dock = DockStyle.Fill;
         pnlFilters.Location = new Point(0, 128);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
-        pnlFilters.Size = new Size(1200, 1);
+        pnlFilters.Size = new Size(1200, 96);
         pnlFilters.TabIndex = 2;
-        pnlFilters.Visible = false;
+        // 
+        // gbFilter
+        // 
+        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbFilter.Controls.Add(flpFilterControls);
+        gbFilter.Dock = DockStyle.Fill;
+        gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbFilter.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbFilter.Location = new Point(0, 0);
+        gbFilter.Name = "gbFilter";
+        gbFilter.Padding = new Padding(8);
+        gbFilter.Size = new Size(1200, 96);
+        gbFilter.TabIndex = 0;
+        gbFilter.TabStop = false;
+        gbFilter.Text = "بحث وتصفية";
+        // 
+        // flpFilterControls
+        // 
+        flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpFilterControls.Controls.Add(lblSupplier);
+        flpFilterControls.Controls.Add(lblSelectedSupplier);
+        flpFilterControls.Controls.Add(btnPickSupplier);
+        flpFilterControls.Controls.Add(btnShowAllSuppliers);
+        flpFilterControls.Dock = DockStyle.Fill;
+        flpFilterControls.Location = new Point(8, 33);
+        flpFilterControls.Name = "flpFilterControls";
+        flpFilterControls.Padding = new Padding(0, 4, 0, 0);
+        flpFilterControls.Size = new Size(1184, 55);
+        flpFilterControls.TabIndex = 0;
+        // 
+        // lblSupplier
+        // 
+        lblSupplier.AutoSize = true;
+        lblSupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblSupplier.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblSupplier.Location = new Point(1102, 4);
+        lblSupplier.Name = "lblSupplier";
+        lblSupplier.Size = new Size(79, 24);
+        lblSupplier.TabIndex = 3;
+        lblSupplier.Text = "المورد:";
+        lblSupplier.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // lblSelectedSupplier
+        // 
+        lblSelectedSupplier.AutoEllipsis = true;
+        lblSelectedSupplier.BackColor = System.Drawing.Color.White;
+        lblSelectedSupplier.BorderStyle = BorderStyle.FixedSingle;
+        lblSelectedSupplier.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        lblSelectedSupplier.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblSelectedSupplier.Location = new Point(916, 2);
+        lblSelectedSupplier.Name = "lblSelectedSupplier";
+        lblSelectedSupplier.Size = new Size(180, 28);
+        lblSelectedSupplier.TabIndex = 6;
+        lblSelectedSupplier.TabStop = false;
+        lblSelectedSupplier.Text = "جميع الموردين";
+        lblSelectedSupplier.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // btnPickSupplier
+        // 
+        btnPickSupplier.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickSupplier.Cursor = Cursors.Hand;
+        btnPickSupplier.FlatAppearance.BorderSize = 0;
+        btnPickSupplier.FlatStyle = FlatStyle.Flat;
+        btnPickSupplier.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickSupplier.ForeColor = System.Drawing.Color.White;
+        btnPickSupplier.Location = new Point(786, 2);
+        btnPickSupplier.Name = "btnPickSupplier";
+        btnPickSupplier.Size = new Size(124, 28);
+        btnPickSupplier.TabIndex = 4;
+        btnPickSupplier.Text = "✅ اختيار مورد";
+        btnPickSupplier.UseVisualStyleBackColor = false;
+        btnPickSupplier.Click += btnPickSupplier_Click;
+        // 
+        // btnShowAllSuppliers
+        // 
+        btnShowAllSuppliers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnShowAllSuppliers.Cursor = Cursors.Hand;
+        btnShowAllSuppliers.FlatAppearance.BorderSize = 0;
+        btnShowAllSuppliers.FlatStyle = FlatStyle.Flat;
+        btnShowAllSuppliers.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnShowAllSuppliers.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        btnShowAllSuppliers.Location = new Point(680, 2);
+        btnShowAllSuppliers.Name = "btnShowAllSuppliers";
+        btnShowAllSuppliers.Size = new Size(100, 28);
+        btnShowAllSuppliers.TabIndex = 5;
+        btnShowAllSuppliers.Text = "عرض الكل";
+        btnShowAllSuppliers.UseVisualStyleBackColor = false;
+        btnShowAllSuppliers.Click += btnShowAllSuppliers_Click;
         // 
         // pnlGrid
         // 
@@ -460,6 +562,10 @@ partial class frmSupplierBalanceReport
         pnlToolbar.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        pnlFilters.ResumeLayout(false);
+        gbFilter.ResumeLayout(false);
+        flpFilterControls.ResumeLayout(false);
+        flpFilterControls.PerformLayout();
         pnlGrid.ResumeLayout(false);
         gbGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvReport).EndInit();

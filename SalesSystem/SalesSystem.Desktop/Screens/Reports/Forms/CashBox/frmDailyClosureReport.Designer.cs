@@ -16,8 +16,7 @@ partial class frmDailyClosureReport
     // gbToolbar / gbGrid / gbSummary / flpToolbar / flpSummary)،
     // فيعود BuildReportShell فوراً عند وجود pnlReportRoot وتبقى بقية الأدوات تجد
     // عناصرها بالاسم ⇒ المصمّم = وقت التشغيل (RULE-N134 + §2.34).
-    // هذا التقرير بلا عناصر تصفية ⇒ صفّ التصفية مطويّ (ارتفاع 0 + pnlFilters مخفية)
-    // بلا gbFilter فارغ، تماماً كما يفعل BuildShellFilters وقت التشغيل.
+    // قسم «بحث وتصفية» بحقل «حتى تاريخ» (كما في التقارير المجاورة) — صفّ التصفية ظاهر بارتفاع 96.
     // ولا يُشير أي سطر هنا إلى Helpers (RULE-N128).
     private TableLayoutPanel pnlReportRoot;
     private Panel pnlHeader;
@@ -26,6 +25,10 @@ partial class frmDailyClosureReport
     private GroupBox gbToolbar;
     private FlowLayoutPanel flpToolbar;
     private Panel pnlFilters;
+    private GroupBox gbFilter;
+    private FlowLayoutPanel flpFilterControls;
+    private Label lblAsOfDate;
+    private DateTimePicker dtpAsOfDate;
     private Panel pnlGrid;
     private GroupBox gbGrid;
     private Panel pnlSummary;
@@ -60,6 +63,10 @@ partial class frmDailyClosureReport
         btnRefresh = new Button();
         btnExport = new Button();
         pnlFilters = new Panel();
+        gbFilter = new GroupBox();
+        flpFilterControls = new FlowLayoutPanel();
+        lblAsOfDate = new Label();
+        dtpAsOfDate = new DateTimePicker();
         pnlGrid = new Panel();
         gbGrid = new GroupBox();
         dgvReport = new DataGridView();
@@ -75,6 +82,10 @@ partial class frmDailyClosureReport
         pnlToolbar.SuspendLayout();
         gbToolbar.SuspendLayout();
         flpToolbar.SuspendLayout();
+        pnlFilters.SuspendLayout();
+        gbFilter.SuspendLayout();
+        flpFilterControls.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)dtpAsOfDate).BeginInit();
         pnlGrid.SuspendLayout();
         gbGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvReport).BeginInit();
@@ -102,7 +113,7 @@ partial class frmDailyClosureReport
         pnlReportRoot.RowCount = 5;
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));
-        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
+        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 96F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
         pnlReportRoot.Size = new Size(1200, 680);
@@ -208,13 +219,65 @@ partial class frmDailyClosureReport
         // pnlFilters
         // 
         pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Dock = DockStyle.Fill;
         pnlFilters.Location = new Point(0, 128);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
-        pnlFilters.Size = new Size(1200, 1);
+        pnlFilters.Size = new Size(1200, 96);
         pnlFilters.TabIndex = 2;
-        pnlFilters.Visible = false;
+        // 
+        // gbFilter
+        // 
+        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbFilter.Controls.Add(flpFilterControls);
+        gbFilter.Dock = DockStyle.Fill;
+        gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbFilter.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbFilter.Location = new Point(0, 0);
+        gbFilter.Name = "gbFilter";
+        gbFilter.Padding = new Padding(8);
+        gbFilter.Size = new Size(1200, 96);
+        gbFilter.TabIndex = 0;
+        gbFilter.TabStop = false;
+        gbFilter.Text = "بحث وتصفية";
+        // 
+        // flpFilterControls
+        // 
+        flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpFilterControls.Controls.Add(lblAsOfDate);
+        flpFilterControls.Controls.Add(dtpAsOfDate);
+        flpFilterControls.Dock = DockStyle.Fill;
+        flpFilterControls.FlowDirection = FlowDirection.LeftToRight;
+        flpFilterControls.Location = new Point(8, 33);
+        flpFilterControls.Name = "flpFilterControls";
+        flpFilterControls.Padding = new Padding(0, 4, 0, 0);
+        flpFilterControls.Size = new Size(1184, 55);
+        flpFilterControls.TabIndex = 0;
+        flpFilterControls.WrapContents = true;
+        // 
+        // lblAsOfDate
+        // 
+        lblAsOfDate.AutoSize = true;
+        lblAsOfDate.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblAsOfDate.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        lblAsOfDate.Location = new Point(1081, 4);
+        lblAsOfDate.Name = "lblAsOfDate";
+        lblAsOfDate.Size = new Size(99, 24);
+        lblAsOfDate.TabIndex = 3;
+        lblAsOfDate.Text = "حتى تاريخ:";
+        lblAsOfDate.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // dtpAsOfDate
+        // 
+        dtpAsOfDate.BackColor = System.Drawing.Color.White;
+        dtpAsOfDate.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        dtpAsOfDate.Format = DateTimePickerFormat.Short;
+        dtpAsOfDate.Location = new Point(902, 7);
+        dtpAsOfDate.Name = "dtpAsOfDate";
+        dtpAsOfDate.Size = new Size(175, 32);
+        dtpAsOfDate.TabIndex = 4;
+        dtpAsOfDate.Value = new DateTime(2026, 12, 24);
         // 
         // pnlGrid
         // 
@@ -432,6 +495,11 @@ partial class frmDailyClosureReport
         pnlToolbar.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        pnlFilters.ResumeLayout(false);
+        gbFilter.ResumeLayout(false);
+        flpFilterControls.ResumeLayout(false);
+        flpFilterControls.PerformLayout();
+        ((System.ComponentModel.ISupportInitialize)dtpAsOfDate).EndInit();
         pnlGrid.ResumeLayout(false);
         gbGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvReport).EndInit();

@@ -325,11 +325,13 @@ public class MockReportDesktopService : IReportDesktopService
     // ═══════════════════════════════════════════════
     // 7) المخزون المنخفض
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<LowStockReportDto>>> GetLowStockAsync(CancellationToken ct = default)
+    public Task<Result<IReadOnlyList<LowStockReportDto>>> GetLowStockAsync(
+        int? warehouseId = null, CancellationToken ct = default)
     {
         try
         {
             var rows = BuildLowStockStockRows()
+                .Where(r => !warehouseId.HasValue || r.WarehouseId == warehouseId.Value)
                 .OrderBy(r => r.ProductName)
                 .Select(r =>
                 {
