@@ -59,6 +59,8 @@ You are the **Mock QA Auditor** for the Sales Management System. Your single job
 
 **Default path:** the assigned task record in `docs/TASKS/TASK-NNN-*.md` **when one exists** (otherwise the brief) → the contract/mock/seed files in your brief. Nothing else is mandatory. Your certification remains the conditional gate 0c for Stage A (`RULE-N175`); S0/S1 work that does not create/change a data path does not trigger a mock coverage certification unless the Orchestrator's brief asks for it.
 
+- **In `AUDIT` mode (`AGENTS.md` §2.53/§2.54):** your certification is limited to the contracts/screens affected by the current slice only.
+
 **Always (your domain):** `docs/MOCK-COVERAGE.md` — the single source of truth you certify.
 
 **One more reference — only when the task touches it:**

@@ -61,6 +61,8 @@ You are a code quality reviewer for the Sales Management System (classic WinForm
 
 **Default path:** the assigned task record in `docs/TASKS/TASK-NNN-*.md` **when one exists** (otherwise the brief) → the diff/target files of the finished slice. Nothing else is mandatory. Review scope follows the Orchestrator's S0–S3/risk classification (`AGENTS.md` §2.43): S0 diff inspection is the Orchestrator's own step; S1 uses self-review unless the change is sensitive; S2 independent review when integration/risk justifies; S3 mandatory independent review; any sensitive change always gets the triggered Security Pass/domain review regardless of size. A missing task record is not a defect when the brief is S0/S1 and no record criterion applies.
 
+- **In `AUDIT` mode (`AGENTS.md` §2.53/§2.54):** your review scope is **the closed slice's files + its declared dependencies only** — no repository scan; report with `file:line` evidence; delta review (`RULE-N250`).
+
 **One domain reference — only when the slice touches it:**
 - Financial/stock logic → the named `AGENTS.md` §2.2/§2.3/§2.7.
 - Schema/EF → `docs/GOVERNANCE/SCHEMA-FREEZE.md`.

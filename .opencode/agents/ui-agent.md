@@ -65,6 +65,8 @@ You are the WinForms Desktop specialist for the Sales Management System (N-Layer
 
 **Default path:** the assigned task record in `docs/TASKS/TASK-NNN-*.md` **when one exists** (otherwise the user request/brief) → the actual target files in your brief. Nothing else is mandatory. Follow the Orchestrator's S0–S3 classification and review scope (`AGENTS.md` §2.43); a missing task record is not a defect when the brief is S0/S1 and no record criterion applies.
 
+- **الوضع وقائمة الملفات المغلقة:** التزم بالوضع المعلن في أول رسالة (`AGENTS.md` §2.54) وبقائمة الملفات المغلقة — لا تقرأ ملفات خارجها.
+
 **One domain reference — only when the task touches it:**
 - UI/WinForms → `docs/GOVERNANCE/PROJECT-STANDARDS.md` + the named `AGENTS.md` §2.x.
 - Schema/EF → `docs/GOVERNANCE/SCHEMA-FREEZE.md`.
