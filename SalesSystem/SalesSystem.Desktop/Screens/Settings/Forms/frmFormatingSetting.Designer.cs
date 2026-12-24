@@ -20,6 +20,9 @@ partial class frmFormatingSetting
         lblMode = new Label();
         gbToolbar = new GroupBox();
         flpToolbar = new FlowLayoutPanel();
+        btnSave = new Button();
+        btnReset = new Button();
+        btnClose = new Button();
         gbNumbers = new GroupBox();
         lblMoneyDecimals = new Label();
         cmbMoneyDecimals = new ComboBox();
@@ -69,10 +72,7 @@ partial class frmFormatingSetting
         lblSummary = new Label();
         pnlFooter = new Panel();
         lblFooterHint = new Label();
-        btnReset = new Button();
-        btnClose = new Button();
         toolTip = new ToolTip(components);
-        btnSave = new Button();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlHeader.SuspendLayout();
@@ -92,7 +92,7 @@ partial class frmFormatingSetting
         // 
         // pnlHeader
         // 
-        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlHeader.BackColor = Color.FromArgb(170, 220, 170);
         pnlHeader.Controls.Add(lblMode);
         pnlHeader.Dock = DockStyle.Top;
         pnlHeader.Location = new Point(0, 0);
@@ -103,10 +103,10 @@ partial class frmFormatingSetting
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Fill;
         lblMode.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(1180, 56);
@@ -116,11 +116,11 @@ partial class frmFormatingSetting
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
         gbToolbar.Controls.Add(flpToolbar);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
         gbToolbar.Location = new Point(0, 56);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(6, 4, 6, 4);
@@ -131,7 +131,7 @@ partial class frmFormatingSetting
         // 
         // flpToolbar
         // 
-        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
         flpToolbar.Controls.Add(btnSave);
         flpToolbar.Controls.Add(btnReset);
         flpToolbar.Controls.Add(btnClose);
@@ -144,9 +144,66 @@ partial class frmFormatingSetting
         flpToolbar.TabIndex = 0;
         flpToolbar.WrapContents = false;
         // 
+        // btnSave
+        // 
+        btnSave.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnSave.BackColor = Color.FromArgb(25, 135, 84);
+        btnSave.Cursor = Cursors.Hand;
+        btnSave.FlatAppearance.BorderSize = 0;
+        btnSave.FlatStyle = FlatStyle.Flat;
+        btnSave.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnSave.ForeColor = Color.White;
+        btnSave.Location = new Point(991, 0);
+        btnSave.Margin = new Padding(0, 0, 8, 0);
+        btnSave.Name = "btnSave";
+        btnSave.Size = new Size(165, 38);
+        btnSave.TabIndex = 0;
+        btnSave.Text = "💾 حفظ وتطبيق";
+        toolTip.SetToolTip(btnSave, "حفظ إعدادات التنسيق وتطبيقها على النظام كله (Enter)");
+        btnSave.UseVisualStyleBackColor = false;
+        btnSave.Click += btnSave_Click;
+        // 
+        // btnReset
+        // 
+        btnReset.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnReset.BackColor = Color.FromArgb(108, 117, 125);
+        btnReset.Cursor = Cursors.Hand;
+        btnReset.FlatAppearance.BorderSize = 0;
+        btnReset.FlatStyle = FlatStyle.Flat;
+        btnReset.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnReset.ForeColor = Color.White;
+        btnReset.Location = new Point(776, 0);
+        btnReset.Margin = new Padding(0, 0, 8, 0);
+        btnReset.Name = "btnReset";
+        btnReset.Size = new Size(207, 38);
+        btnReset.TabIndex = 1;
+        btnReset.Text = "↺ استعادة الافتراضي";
+        toolTip.SetToolTip(btnReset, "إعادة كل إعدادات التنسيق إلى قيمها الافتراضية بعد تأكيد");
+        btnReset.UseVisualStyleBackColor = false;
+        btnReset.Click += btnReset_Click;
+        // 
+        // btnClose
+        // 
+        btnClose.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
+        btnClose.Cursor = Cursors.Hand;
+        btnClose.FlatAppearance.BorderSize = 0;
+        btnClose.FlatStyle = FlatStyle.Flat;
+        btnClose.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnClose.ForeColor = Color.White;
+        btnClose.Location = new Point(648, 0);
+        btnClose.Margin = new Padding(0);
+        btnClose.Name = "btnClose";
+        btnClose.Size = new Size(120, 38);
+        btnClose.TabIndex = 2;
+        btnClose.Text = "✖ إغلاق";
+        toolTip.SetToolTip(btnClose, "إغلاق الشاشة بلا حفظ (Esc)");
+        btnClose.UseVisualStyleBackColor = false;
+        btnClose.Click += btnClose_Click;
+        // 
         // gbNumbers
         // 
-        gbNumbers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbNumbers.BackColor = Color.FromArgb(170, 220, 170);
         gbNumbers.Controls.Add(lblMoneyDecimals);
         gbNumbers.Controls.Add(cmbMoneyDecimals);
         gbNumbers.Controls.Add(lblQuantityDecimals);
@@ -163,7 +220,7 @@ partial class frmFormatingSetting
         gbNumbers.Controls.Add(cmbDecimalSeparator);
         gbNumbers.Dock = DockStyle.Top;
         gbNumbers.Font = new Font("Tahoma", 10F);
-        gbNumbers.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbNumbers.ForeColor = Color.FromArgb(14, 82, 52);
         gbNumbers.Location = new Point(0, 139);
         gbNumbers.Name = "gbNumbers";
         gbNumbers.Padding = new Padding(8);
@@ -183,7 +240,7 @@ partial class frmFormatingSetting
         // 
         // cmbMoneyDecimals
         // 
-        cmbMoneyDecimals.BackColor = System.Drawing.Color.White;
+        cmbMoneyDecimals.BackColor = Color.White;
         cmbMoneyDecimals.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbMoneyDecimals.FlatStyle = FlatStyle.Flat;
         cmbMoneyDecimals.Font = new Font("Tahoma", 10F);
@@ -204,7 +261,7 @@ partial class frmFormatingSetting
         // 
         // cmbQuantityDecimals
         // 
-        cmbQuantityDecimals.BackColor = System.Drawing.Color.White;
+        cmbQuantityDecimals.BackColor = Color.White;
         cmbQuantityDecimals.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbQuantityDecimals.FlatStyle = FlatStyle.Flat;
         cmbQuantityDecimals.Font = new Font("Tahoma", 10F);
@@ -225,7 +282,7 @@ partial class frmFormatingSetting
         // 
         // cmbNumberDecimals
         // 
-        cmbNumberDecimals.BackColor = System.Drawing.Color.White;
+        cmbNumberDecimals.BackColor = Color.White;
         cmbNumberDecimals.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbNumberDecimals.FlatStyle = FlatStyle.Flat;
         cmbNumberDecimals.Font = new Font("Tahoma", 10F);
@@ -246,7 +303,7 @@ partial class frmFormatingSetting
         // 
         // cmbPercentDecimals
         // 
-        cmbPercentDecimals.BackColor = System.Drawing.Color.White;
+        cmbPercentDecimals.BackColor = Color.White;
         cmbPercentDecimals.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbPercentDecimals.FlatStyle = FlatStyle.Flat;
         cmbPercentDecimals.Font = new Font("Tahoma", 10F);
@@ -267,7 +324,7 @@ partial class frmFormatingSetting
         // 
         // pnlThousandsOptions
         // 
-        pnlThousandsOptions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlThousandsOptions.BackColor = Color.FromArgb(170, 220, 170);
         pnlThousandsOptions.Controls.Add(rdoThousandsYes);
         pnlThousandsOptions.Controls.Add(rdoThousandsNo);
         pnlThousandsOptions.Location = new Point(736, 86);
@@ -280,7 +337,7 @@ partial class frmFormatingSetting
         rdoThousandsYes.AutoSize = true;
         rdoThousandsYes.Checked = true;
         rdoThousandsYes.Font = new Font("Tahoma", 10F);
-        rdoThousandsYes.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        rdoThousandsYes.ForeColor = Color.FromArgb(14, 82, 52);
         rdoThousandsYes.Location = new Point(220, 6);
         rdoThousandsYes.Name = "rdoThousandsYes";
         rdoThousandsYes.Size = new Size(65, 28);
@@ -293,7 +350,7 @@ partial class frmFormatingSetting
         // 
         rdoThousandsNo.AutoSize = true;
         rdoThousandsNo.Font = new Font("Tahoma", 10F);
-        rdoThousandsNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        rdoThousandsNo.ForeColor = Color.FromArgb(14, 82, 52);
         rdoThousandsNo.Location = new Point(140, 6);
         rdoThousandsNo.Name = "rdoThousandsNo";
         rdoThousandsNo.Size = new Size(47, 28);
@@ -313,7 +370,7 @@ partial class frmFormatingSetting
         // 
         // pnlArabicDigitsOptions
         // 
-        pnlArabicDigitsOptions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlArabicDigitsOptions.BackColor = Color.FromArgb(170, 220, 170);
         pnlArabicDigitsOptions.Controls.Add(rdoArabicYes);
         pnlArabicDigitsOptions.Controls.Add(rdoArabicNo);
         pnlArabicDigitsOptions.Location = new Point(168, 86);
@@ -325,7 +382,7 @@ partial class frmFormatingSetting
         // 
         rdoArabicYes.AutoSize = true;
         rdoArabicYes.Font = new Font("Tahoma", 10F);
-        rdoArabicYes.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        rdoArabicYes.ForeColor = Color.FromArgb(14, 82, 52);
         rdoArabicYes.Location = new Point(220, 6);
         rdoArabicYes.Name = "rdoArabicYes";
         rdoArabicYes.Size = new Size(65, 28);
@@ -339,7 +396,7 @@ partial class frmFormatingSetting
         rdoArabicNo.AutoSize = true;
         rdoArabicNo.Checked = true;
         rdoArabicNo.Font = new Font("Tahoma", 10F);
-        rdoArabicNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        rdoArabicNo.ForeColor = Color.FromArgb(14, 82, 52);
         rdoArabicNo.Location = new Point(140, 6);
         rdoArabicNo.Name = "rdoArabicNo";
         rdoArabicNo.Size = new Size(47, 28);
@@ -359,7 +416,7 @@ partial class frmFormatingSetting
         // 
         // cmbDecimalSeparator
         // 
-        cmbDecimalSeparator.BackColor = System.Drawing.Color.White;
+        cmbDecimalSeparator.BackColor = Color.White;
         cmbDecimalSeparator.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbDecimalSeparator.FlatStyle = FlatStyle.Flat;
         cmbDecimalSeparator.Font = new Font("Tahoma", 10F);
@@ -371,7 +428,7 @@ partial class frmFormatingSetting
         // 
         // gbDates
         // 
-        gbDates.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbDates.BackColor = Color.FromArgb(170, 220, 170);
         gbDates.Controls.Add(lblDateShortPattern);
         gbDates.Controls.Add(cmbDateShortPattern);
         gbDates.Controls.Add(lblDateDayMonthYearPattern);
@@ -381,7 +438,7 @@ partial class frmFormatingSetting
         gbDates.Controls.Add(lblDateHint);
         gbDates.Dock = DockStyle.Top;
         gbDates.Font = new Font("Tahoma", 10F);
-        gbDates.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbDates.ForeColor = Color.FromArgb(14, 82, 52);
         gbDates.Location = new Point(0, 339);
         gbDates.Name = "gbDates";
         gbDates.Padding = new Padding(8);
@@ -401,7 +458,7 @@ partial class frmFormatingSetting
         // 
         // cmbDateShortPattern
         // 
-        cmbDateShortPattern.BackColor = System.Drawing.Color.White;
+        cmbDateShortPattern.BackColor = Color.White;
         cmbDateShortPattern.FlatStyle = FlatStyle.Flat;
         cmbDateShortPattern.Font = new Font("Tahoma", 10F);
         cmbDateShortPattern.Location = new Point(806, 34);
@@ -422,7 +479,7 @@ partial class frmFormatingSetting
         // 
         // cmbDateDayMonthYearPattern
         // 
-        cmbDateDayMonthYearPattern.BackColor = System.Drawing.Color.White;
+        cmbDateDayMonthYearPattern.BackColor = Color.White;
         cmbDateDayMonthYearPattern.FlatStyle = FlatStyle.Flat;
         cmbDateDayMonthYearPattern.Font = new Font("Tahoma", 10F);
         cmbDateDayMonthYearPattern.Location = new Point(450, 34);
@@ -443,7 +500,7 @@ partial class frmFormatingSetting
         // 
         // cmbDateLongPattern
         // 
-        cmbDateLongPattern.BackColor = System.Drawing.Color.White;
+        cmbDateLongPattern.BackColor = Color.White;
         cmbDateLongPattern.FlatStyle = FlatStyle.Flat;
         cmbDateLongPattern.Font = new Font("Tahoma", 10F);
         cmbDateLongPattern.Location = new Point(74, 34);
@@ -465,11 +522,11 @@ partial class frmFormatingSetting
         // 
         // gbPreview
         // 
-        gbPreview.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbPreview.BackColor = Color.FromArgb(170, 220, 170);
         gbPreview.Controls.Add(pnlPreviewScroll);
         gbPreview.Dock = DockStyle.Fill;
         gbPreview.Font = new Font("Tahoma", 10F);
-        gbPreview.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbPreview.ForeColor = Color.FromArgb(14, 82, 52);
         gbPreview.Location = new Point(0, 471);
         gbPreview.Name = "gbPreview";
         gbPreview.Padding = new Padding(8);
@@ -481,7 +538,7 @@ partial class frmFormatingSetting
         // pnlPreviewScroll
         // 
         pnlPreviewScroll.AutoScroll = true;
-        pnlPreviewScroll.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlPreviewScroll.BackColor = Color.FromArgb(170, 220, 170);
         pnlPreviewScroll.Controls.Add(lblPreviewMoneyCaption);
         pnlPreviewScroll.Controls.Add(lblPreviewMoney);
         pnlPreviewScroll.Controls.Add(lblPreviewQuantityCaption);
@@ -508,7 +565,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewMoneyCaption.AutoSize = true;
         lblPreviewMoneyCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewMoneyCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewMoneyCaption.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewMoneyCaption.Location = new Point(1000, 14);
         lblPreviewMoneyCaption.Name = "lblPreviewMoneyCaption";
         lblPreviewMoneyCaption.Size = new Size(73, 24);
@@ -519,7 +576,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewMoney.AutoSize = true;
         lblPreviewMoney.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewMoney.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewMoney.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewMoney.Location = new Point(640, 14);
         lblPreviewMoney.Name = "lblPreviewMoney";
         lblPreviewMoney.Size = new Size(28, 24);
@@ -530,7 +587,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewQuantityCaption.AutoSize = true;
         lblPreviewQuantityCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewQuantityCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewQuantityCaption.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewQuantityCaption.Location = new Point(1000, 48);
         lblPreviewQuantityCaption.Name = "lblPreviewQuantityCaption";
         lblPreviewQuantityCaption.Size = new Size(76, 24);
@@ -541,7 +598,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewQuantity.AutoSize = true;
         lblPreviewQuantity.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewQuantity.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewQuantity.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewQuantity.Location = new Point(640, 48);
         lblPreviewQuantity.Name = "lblPreviewQuantity";
         lblPreviewQuantity.Size = new Size(28, 24);
@@ -552,7 +609,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewNumberCaption.AutoSize = true;
         lblPreviewNumberCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewNumberCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewNumberCaption.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewNumberCaption.Location = new Point(1000, 82);
         lblPreviewNumberCaption.Name = "lblPreviewNumberCaption";
         lblPreviewNumberCaption.Size = new Size(65, 24);
@@ -563,7 +620,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewNumber.AutoSize = true;
         lblPreviewNumber.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewNumber.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewNumber.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewNumber.Location = new Point(640, 82);
         lblPreviewNumber.Name = "lblPreviewNumber";
         lblPreviewNumber.Size = new Size(28, 24);
@@ -574,7 +631,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewPercentCaption.AutoSize = true;
         lblPreviewPercentCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewPercentCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewPercentCaption.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewPercentCaption.Location = new Point(1000, 116);
         lblPreviewPercentCaption.Name = "lblPreviewPercentCaption";
         lblPreviewPercentCaption.Size = new Size(82, 24);
@@ -585,7 +642,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewPercent.AutoSize = true;
         lblPreviewPercent.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewPercent.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewPercent.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewPercent.Location = new Point(640, 116);
         lblPreviewPercent.Name = "lblPreviewPercent";
         lblPreviewPercent.Size = new Size(28, 24);
@@ -596,7 +653,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewDateShortCaption.AutoSize = true;
         lblPreviewDateShortCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewDateShortCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewDateShortCaption.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewDateShortCaption.Location = new Point(1000, 150);
         lblPreviewDateShortCaption.Name = "lblPreviewDateShortCaption";
         lblPreviewDateShortCaption.Size = new Size(145, 24);
@@ -607,7 +664,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewDateShort.AutoSize = true;
         lblPreviewDateShort.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewDateShort.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewDateShort.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewDateShort.Location = new Point(640, 150);
         lblPreviewDateShort.Name = "lblPreviewDateShort";
         lblPreviewDateShort.Size = new Size(28, 24);
@@ -618,7 +675,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewDateDMYCaption.AutoSize = true;
         lblPreviewDateDMYCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewDateDMYCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewDateDMYCaption.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewDateDMYCaption.Location = new Point(1000, 184);
         lblPreviewDateDMYCaption.Name = "lblPreviewDateDMYCaption";
         lblPreviewDateDMYCaption.Size = new Size(160, 24);
@@ -629,7 +686,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewDateDMY.AutoSize = true;
         lblPreviewDateDMY.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewDateDMY.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewDateDMY.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewDateDMY.Location = new Point(640, 184);
         lblPreviewDateDMY.Name = "lblPreviewDateDMY";
         lblPreviewDateDMY.Size = new Size(28, 24);
@@ -640,7 +697,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewDateLongCaption.AutoSize = true;
         lblPreviewDateLongCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewDateLongCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewDateLongCaption.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewDateLongCaption.Location = new Point(1000, 218);
         lblPreviewDateLongCaption.Name = "lblPreviewDateLongCaption";
         lblPreviewDateLongCaption.Size = new Size(150, 24);
@@ -651,7 +708,7 @@ partial class frmFormatingSetting
         // 
         lblPreviewDateLong.AutoSize = true;
         lblPreviewDateLong.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewDateLong.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewDateLong.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewDateLong.Location = new Point(640, 218);
         lblPreviewDateLong.Name = "lblPreviewDateLong";
         lblPreviewDateLong.Size = new Size(28, 24);
@@ -661,7 +718,7 @@ partial class frmFormatingSetting
         // lblPreviewSample
         // 
         lblPreviewSample.Font = new Font("Tahoma", 9F);
-        lblPreviewSample.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewSample.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewSample.Location = new Point(10, 254);
         lblPreviewSample.Name = "lblPreviewSample";
         lblPreviewSample.Size = new Size(1140, 26);
@@ -672,7 +729,7 @@ partial class frmFormatingSetting
         // lblValidation
         // 
         lblValidation.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblValidation.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
+        lblValidation.ForeColor = Color.FromArgb(220, 53, 69);
         lblValidation.Location = new Point(10, 286);
         lblValidation.Name = "lblValidation";
         lblValidation.Size = new Size(1140, 28);
@@ -681,7 +738,7 @@ partial class frmFormatingSetting
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
         pnlSummary.Location = new Point(0, 835);
@@ -694,7 +751,7 @@ partial class frmFormatingSetting
         // 
         lblSummary.Dock = DockStyle.Fill;
         lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
         lblSummary.Location = new Point(0, 0);
         lblSummary.Name = "lblSummary";
         lblSummary.Size = new Size(1180, 42);
@@ -704,7 +761,7 @@ partial class frmFormatingSetting
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
         pnlFooter.Controls.Add(lblFooterHint);
         pnlFooter.Dock = DockStyle.Bottom;
         pnlFooter.Location = new Point(0, 877);
@@ -717,7 +774,7 @@ partial class frmFormatingSetting
         // 
         lblFooterHint.Dock = DockStyle.Fill;
         lblFooterHint.Font = new Font("Tahoma", 9F);
-        lblFooterHint.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblFooterHint.ForeColor = Color.FromArgb(14, 82, 52);
         lblFooterHint.Location = new Point(0, 0);
         lblFooterHint.Name = "lblFooterHint";
         lblFooterHint.Padding = new Padding(16, 0, 0, 0);
@@ -726,63 +783,9 @@ partial class frmFormatingSetting
         lblFooterHint.Text = "اضبط القيم ثم راقب المعاينة الفورية — لا يُطبَّق شيء على الشاشات قبل «حفظ وتطبيق».";
         lblFooterHint.TextAlign = ContentAlignment.MiddleRight;
         // 
-        // btnReset
-        // 
-        btnReset.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
-        btnReset.Cursor = Cursors.Hand;
-        btnReset.FlatAppearance.BorderSize = 0;
-        btnReset.FlatStyle = FlatStyle.Flat;
-        btnReset.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnReset.ForeColor = System.Drawing.Color.White;
-        btnReset.Location = new Point(159, 11);
-        btnReset.Margin = new Padding(0, 0, 8, 0);
-        btnReset.Name = "btnReset";
-        btnReset.Size = new Size(187, 38);
-        btnReset.TabIndex = 1;
-        btnReset.Text = "↺ استعادة الافتراضي";
-        toolTip.SetToolTip(btnReset, "إعادة كل إعدادات التنسيق إلى قيمها الافتراضية بعد تأكيد");
-        btnReset.UseVisualStyleBackColor = false;
-        btnReset.Click += btnReset_Click;
-        // 
-        // btnClose
-        // 
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
-        btnClose.Cursor = Cursors.Hand;
-        btnClose.FlatAppearance.BorderSize = 0;
-        btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(31, 11);
-        btnClose.Margin = new Padding(0);
-        btnClose.Name = "btnClose";
-        btnClose.Size = new Size(120, 38);
-        btnClose.TabIndex = 2;
-        btnClose.Text = "✖ إغلاق";
-        toolTip.SetToolTip(btnClose, "إغلاق الشاشة بلا حفظ (Esc)");
-        btnClose.UseVisualStyleBackColor = false;
-        btnClose.Click += btnClose_Click;
-        // 
-        // btnSave
-        // 
-        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
-        btnSave.Cursor = Cursors.Hand;
-        btnSave.FlatAppearance.BorderSize = 0;
-        btnSave.FlatStyle = FlatStyle.Flat;
-        btnSave.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnSave.ForeColor = System.Drawing.Color.White;
-        btnSave.Location = new Point(354, 11);
-        btnSave.Margin = new Padding(0, 0, 8, 0);
-        btnSave.Name = "btnSave";
-        btnSave.Size = new Size(150, 38);
-        btnSave.TabIndex = 0;
-        btnSave.Text = "💾 حفظ وتطبيق";
-        toolTip.SetToolTip(btnSave, "حفظ إعدادات التنسيق وتطبيقها على النظام كله (Enter)");
-        btnSave.UseVisualStyleBackColor = false;
-        btnSave.Click += btnSave_Click;
-        // 
         // tlpRoot
         // 
-        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
         tlpRoot.ColumnCount = 3;
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1180F));
@@ -792,7 +795,6 @@ partial class frmFormatingSetting
         tlpRoot.Location = new Point(0, 0);
         tlpRoot.Margin = new Padding(0);
         tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpRoot.Size = new Size(1180, 937);
@@ -800,7 +802,7 @@ partial class frmFormatingSetting
         // 
         // pnlContent
         // 
-        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
         pnlContent.Controls.Add(gbPreview);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFooter);
@@ -812,7 +814,6 @@ partial class frmFormatingSetting
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
         pnlContent.Size = new Size(1180, 937);
         pnlContent.TabIndex = 0;
         // 
@@ -820,21 +821,19 @@ partial class frmFormatingSetting
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         ClientSize = new Size(1180, 937);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = true;
-        MinimizeBox = true;
         MinimumSize = new Size(1120, 863);
         Name = "frmFormatingSetting";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
         StartPosition = FormStartPosition.CenterParent;
         Text = "إعدادات التنسيق";
-        Load += frmFormatingSetting_Load;
         FormClosing += frmFormatingSetting_FormClosing;
+        Load += frmFormatingSetting_Load;
         pnlHeader.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
@@ -853,7 +852,6 @@ partial class frmFormatingSetting
         pnlFooter.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 

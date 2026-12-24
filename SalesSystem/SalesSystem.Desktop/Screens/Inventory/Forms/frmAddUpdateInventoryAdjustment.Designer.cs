@@ -21,6 +21,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             errorProvider = new ErrorProvider(components);
             toolTip1 = new ToolTip(components);
+            chkDefaultWarehouse = new CheckBox();
+            cmbExpiryChoice = new ComboBox();
             liveTip = new ToolTip(components);
             cmsLines = new ContextMenuStrip(components);
             miCopyCell = new ToolStripMenuItem();
@@ -34,15 +36,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupHeader = new GroupBox();
             lblAdjustmentNo = new Label();
             txtAdjustmentNo = new TextBox();
-            lblWarehouse = new Label();
             lblWarehouseReq = new Label();
+            lblWarehouse = new Label();
             cmbWarehouse = new ComboBox();
-            chkDefaultWarehouse = new CheckBox();
-            lblAdjustmentType = new Label();
             lblAdjustmentTypeReq = new Label();
+            lblAdjustmentType = new Label();
             cmbAdjustmentType = new ComboBox();
-            lblReason = new Label();
             lblReasonReq = new Label();
+            lblReason = new Label();
             txtReason = new TextBox();
             gbTotals = new GroupBox();
             label1 = new Label();
@@ -52,9 +53,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblTotalsValueTitle = new Label();
             txtTotalsValue = new TextBox();
             gbEntry = new GroupBox();
-            groupLines = new GroupBox();
-            dgvLines = new DataGridView();
-            lblEmpty = new Label();
             pnlLineEntry = new Panel();
             lblEntryProduct = new Label();
             txtEntryProduct = new TextBox();
@@ -68,8 +66,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblExpiryCaption = new Label();
             dtpExpiry = new DateTimePicker();
             lblExpiryChoiceCaption = new Label();
-            cmbExpiryChoice = new ComboBox();
             btnAddLine = new Button();
+            groupLines = new GroupBox();
+            dgvLines = new DataGridView();
+            lblEmpty = new Label();
             tlpRoot = new TableLayoutPanel();
             pnlContent = new Panel();
             ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
@@ -78,9 +78,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupHeader.SuspendLayout();
             gbTotals.SuspendLayout();
             gbEntry.SuspendLayout();
+            pnlLineEntry.SuspendLayout();
             groupLines.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvLines).BeginInit();
-            pnlLineEntry.SuspendLayout();
             tlpRoot.SuspendLayout();
             pnlContent.SuspendLayout();
             SuspendLayout();
@@ -97,6 +97,37 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             toolTip1.BackColor = Color.White;
             toolTip1.ForeColor = Color.Black;
             // 
+            // chkDefaultWarehouse
+            // 
+            chkDefaultWarehouse.AutoSize = true;
+            chkDefaultWarehouse.BackColor = Color.FromArgb(170, 220, 170);
+            chkDefaultWarehouse.Cursor = Cursors.Hand;
+            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            chkDefaultWarehouse.ForeColor = Color.FromArgb(14, 82, 52);
+            chkDefaultWarehouse.Location = new Point(690, 61);
+            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
+            chkDefaultWarehouse.Size = new Size(112, 26);
+            chkDefaultWarehouse.TabIndex = 8;
+            chkDefaultWarehouse.Text = "افتراضي";
+            toolTip1.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
+            chkDefaultWarehouse.UseVisualStyleBackColor = false;
+            // 
+            // cmbExpiryChoice
+            // 
+            cmbExpiryChoice.BackColor = Color.White;
+            cmbExpiryChoice.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbExpiryChoice.FlatStyle = FlatStyle.Flat;
+            cmbExpiryChoice.Font = new Font("Tahoma", 10F);
+            cmbExpiryChoice.ForeColor = Color.FromArgb(33, 37, 41);
+            cmbExpiryChoice.FormattingEnabled = true;
+            cmbExpiryChoice.Items.AddRange(new object[] { "نعم", "لا" });
+            cmbExpiryChoice.Location = new Point(330, 34);
+            cmbExpiryChoice.Name = "cmbExpiryChoice";
+            cmbExpiryChoice.RightToLeft = RightToLeft.Yes;
+            cmbExpiryChoice.Size = new Size(120, 32);
+            cmbExpiryChoice.TabIndex = 4;
+            toolTip1.SetToolTip(cmbExpiryChoice, "اختر «نعم» لتفعيل تاريخ انتهاء الدفعة واختيار التاريخ، أو «لا» إذا لم يكن للسطر تاريخ انتهاء");
+            // 
             // liveTip
             // 
             liveTip.AutomaticDelay = 300;
@@ -109,19 +140,19 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cmsLines.Items.AddRange(new ToolStripItem[] { miCopyCell, miRefresh });
             cmsLines.Name = "cmsLines";
             cmsLines.RightToLeft = RightToLeft.Yes;
-            cmsLines.Size = new Size(229, 68);
+            cmsLines.Size = new Size(259, 68);
             // 
             // miCopyCell
             // 
             miCopyCell.Name = "miCopyCell";
-            miCopyCell.Size = new Size(228, 32);
+            miCopyCell.Size = new Size(258, 32);
             miCopyCell.Text = "📋 نسخ قيمة الخلية";
             miCopyCell.Click += miCopyCell_Click;
             // 
             // miRefresh
             // 
             miRefresh.Name = "miRefresh";
-            miRefresh.Size = new Size(228, 32);
+            miRefresh.Size = new Size(258, 32);
             miRefresh.Text = "🔄 تحديث البيانات (F5)";
             miRefresh.Click += miRefresh_Click;
             // 
@@ -160,7 +191,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnNew
             // 
-            btnNew.BackColor = Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+            btnNew.BackColor = Color.FromArgb(13, 110, 253);
             btnNew.Cursor = Cursors.Hand;
             btnNew.FlatAppearance.BorderSize = 0;
             btnNew.FlatStyle = FlatStyle.Flat;
@@ -273,6 +304,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtAdjustmentNo.TabIndex = 1;
             txtAdjustmentNo.TabStop = false;
             // 
+            // lblWarehouseReq
+            // 
+            lblWarehouseReq.AutoSize = true;
+            lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblWarehouseReq.ForeColor = Color.Red;
+            lblWarehouseReq.Location = new Point(882, 26);
+            lblWarehouseReq.Name = "lblWarehouseReq";
+            lblWarehouseReq.Size = new Size(23, 24);
+            lblWarehouseReq.TabIndex = 20;
+            lblWarehouseReq.Text = "*";
+            // 
             // lblWarehouse
             // 
             lblWarehouse.AutoSize = true;
@@ -284,17 +326,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblWarehouse.TabIndex = 2;
             lblWarehouse.Text = "المستودع:";
             // 
-            // lblWarehouseReq
-            // 
-            lblWarehouseReq.AutoSize = true;
-            lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblWarehouseReq.ForeColor = System.Drawing.Color.Red;
-            lblWarehouseReq.Location = new Point(882, 26);
-            lblWarehouseReq.Name = "lblWarehouseReq";
-            lblWarehouseReq.Size = new Size(23, 24);
-            lblWarehouseReq.TabIndex = 20;
-            lblWarehouseReq.Text = "*";
-            // 
             // cmbWarehouse
             // 
             cmbWarehouse.BackColor = Color.White;
@@ -302,25 +333,21 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cmbWarehouse.FlatStyle = FlatStyle.Flat;
             cmbWarehouse.Font = new Font("Tahoma", 10F);
             cmbWarehouse.FormattingEnabled = true;
-            cmbWarehouse.Location = new Point(690, 23);
+            cmbWarehouse.Location = new Point(676, 23);
             cmbWarehouse.Name = "cmbWarehouse";
             cmbWarehouse.Size = new Size(200, 32);
             cmbWarehouse.TabIndex = 3;
             // 
-            // chkDefaultWarehouse
+            // lblAdjustmentTypeReq
             // 
-            chkDefaultWarehouse.AutoSize = true;
-            chkDefaultWarehouse.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            chkDefaultWarehouse.Cursor = Cursors.Hand;
-            chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            chkDefaultWarehouse.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-            chkDefaultWarehouse.Location = new Point(690, 61);
-            chkDefaultWarehouse.Name = "chkDefaultWarehouse";
-            chkDefaultWarehouse.Size = new Size(75, 21);
-            chkDefaultWarehouse.TabIndex = 8;
-            chkDefaultWarehouse.Text = "افتراضي";
-            chkDefaultWarehouse.UseVisualStyleBackColor = false;
-            toolTip1.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
+            lblAdjustmentTypeReq.AutoSize = true;
+            lblAdjustmentTypeReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblAdjustmentTypeReq.ForeColor = Color.Red;
+            lblAdjustmentTypeReq.Location = new Point(538, 26);
+            lblAdjustmentTypeReq.Name = "lblAdjustmentTypeReq";
+            lblAdjustmentTypeReq.Size = new Size(23, 24);
+            lblAdjustmentTypeReq.TabIndex = 21;
+            lblAdjustmentTypeReq.Text = "*";
             // 
             // lblAdjustmentType
             // 
@@ -333,17 +360,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblAdjustmentType.TabIndex = 4;
             lblAdjustmentType.Text = "نوع التسوية:";
             // 
-            // lblAdjustmentTypeReq
-            // 
-            lblAdjustmentTypeReq.AutoSize = true;
-            lblAdjustmentTypeReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblAdjustmentTypeReq.ForeColor = System.Drawing.Color.Red;
-            lblAdjustmentTypeReq.Location = new Point(538, 26);
-            lblAdjustmentTypeReq.Name = "lblAdjustmentTypeReq";
-            lblAdjustmentTypeReq.Size = new Size(23, 24);
-            lblAdjustmentTypeReq.TabIndex = 21;
-            lblAdjustmentTypeReq.Text = "*";
-            // 
             // cmbAdjustmentType
             // 
             cmbAdjustmentType.BackColor = Color.White;
@@ -351,10 +367,21 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cmbAdjustmentType.FlatStyle = FlatStyle.Flat;
             cmbAdjustmentType.Font = new Font("Tahoma", 10F);
             cmbAdjustmentType.FormattingEnabled = true;
-            cmbAdjustmentType.Location = new Point(346, 23);
+            cmbAdjustmentType.Location = new Point(339, 23);
             cmbAdjustmentType.Name = "cmbAdjustmentType";
             cmbAdjustmentType.Size = new Size(200, 32);
             cmbAdjustmentType.TabIndex = 5;
+            // 
+            // lblReasonReq
+            // 
+            lblReasonReq.AutoSize = true;
+            lblReasonReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            lblReasonReq.ForeColor = Color.Red;
+            lblReasonReq.Location = new Point(1182, 78);
+            lblReasonReq.Name = "lblReasonReq";
+            lblReasonReq.Size = new Size(23, 24);
+            lblReasonReq.TabIndex = 22;
+            lblReasonReq.Text = "*";
             // 
             // lblReason
             // 
@@ -367,22 +394,11 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblReason.TabIndex = 6;
             lblReason.Text = "السبب:";
             // 
-            // lblReasonReq
-            // 
-            lblReasonReq.AutoSize = true;
-            lblReasonReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblReasonReq.ForeColor = System.Drawing.Color.Red;
-            lblReasonReq.Location = new Point(1182, 78);
-            lblReasonReq.Name = "lblReasonReq";
-            lblReasonReq.Size = new Size(23, 24);
-            lblReasonReq.TabIndex = 22;
-            lblReasonReq.Text = "*";
-            // 
             // txtReason
             // 
             txtReason.BackColor = Color.White;
             txtReason.Font = new Font("Tahoma", 10F);
-            txtReason.Location = new Point(860, 75);
+            txtReason.Location = new Point(846, 75);
             txtReason.Name = "txtReason";
             txtReason.Size = new Size(330, 32);
             txtReason.TabIndex = 7;
@@ -492,6 +508,182 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbEntry.TabStop = false;
             gbEntry.Text = "إضافة صنف";
             // 
+            // pnlLineEntry
+            // 
+            pnlLineEntry.BackColor = Color.FromArgb(170, 220, 170);
+            pnlLineEntry.BorderStyle = BorderStyle.FixedSingle;
+            pnlLineEntry.Controls.Add(lblEntryProduct);
+            pnlLineEntry.Controls.Add(txtEntryProduct);
+            pnlLineEntry.Controls.Add(btnPickProduct);
+            pnlLineEntry.Controls.Add(lblEntryExpected);
+            pnlLineEntry.Controls.Add(txtEntryExpected);
+            pnlLineEntry.Controls.Add(lblEntryActual);
+            pnlLineEntry.Controls.Add(txtEntryActual);
+            pnlLineEntry.Controls.Add(lblEntryUnitCost);
+            pnlLineEntry.Controls.Add(txtEntryUnitCost);
+            pnlLineEntry.Controls.Add(lblExpiryCaption);
+            pnlLineEntry.Controls.Add(dtpExpiry);
+            pnlLineEntry.Controls.Add(lblExpiryChoiceCaption);
+            pnlLineEntry.Controls.Add(cmbExpiryChoice);
+            pnlLineEntry.Controls.Add(btnAddLine);
+            pnlLineEntry.Dock = DockStyle.Fill;
+            pnlLineEntry.Location = new Point(8, 33);
+            pnlLineEntry.Margin = new Padding(0);
+            pnlLineEntry.Name = "pnlLineEntry";
+            pnlLineEntry.Size = new Size(1344, 84);
+            pnlLineEntry.TabIndex = 0;
+            // 
+            // lblEntryProduct
+            // 
+            lblEntryProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblEntryProduct.ForeColor = Color.FromArgb(108, 117, 125);
+            lblEntryProduct.Location = new Point(850, 8);
+            lblEntryProduct.Name = "lblEntryProduct";
+            lblEntryProduct.Size = new Size(468, 22);
+            lblEntryProduct.TabIndex = 7;
+            lblEntryProduct.Text = "الصنف:";
+            lblEntryProduct.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // txtEntryProduct
+            // 
+            txtEntryProduct.BackColor = Color.White;
+            txtEntryProduct.Font = new Font("Tahoma", 10F);
+            txtEntryProduct.Location = new Point(988, 34);
+            txtEntryProduct.Name = "txtEntryProduct";
+            txtEntryProduct.ReadOnly = true;
+            txtEntryProduct.Size = new Size(330, 32);
+            txtEntryProduct.TabIndex = 13;
+            txtEntryProduct.TabStop = false;
+            txtEntryProduct.TextAlign = HorizontalAlignment.Right;
+            // 
+            // btnPickProduct
+            // 
+            btnPickProduct.BackColor = Color.FromArgb(23, 162, 184);
+            btnPickProduct.Cursor = Cursors.Hand;
+            btnPickProduct.FlatAppearance.BorderSize = 0;
+            btnPickProduct.FlatStyle = FlatStyle.Flat;
+            btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnPickProduct.ForeColor = Color.White;
+            btnPickProduct.Location = new Point(850, 34);
+            btnPickProduct.Name = "btnPickProduct";
+            btnPickProduct.Size = new Size(130, 34);
+            btnPickProduct.TabIndex = 0;
+            btnPickProduct.Text = "✅ اختيار صنف";
+            btnPickProduct.UseVisualStyleBackColor = false;
+            btnPickProduct.Click += btnPickProduct_Click;
+            // 
+            // lblEntryExpected
+            // 
+            lblEntryExpected.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblEntryExpected.ForeColor = Color.FromArgb(108, 117, 125);
+            lblEntryExpected.Location = new Point(720, 8);
+            lblEntryExpected.Name = "lblEntryExpected";
+            lblEntryExpected.Size = new Size(120, 22);
+            lblEntryExpected.TabIndex = 8;
+            lblEntryExpected.Text = "الكمية المتوقعة:";
+            lblEntryExpected.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // txtEntryExpected
+            // 
+            txtEntryExpected.BackColor = Color.White;
+            txtEntryExpected.Font = new Font("Tahoma", 10F);
+            txtEntryExpected.Location = new Point(720, 34);
+            txtEntryExpected.Name = "txtEntryExpected";
+            txtEntryExpected.Size = new Size(120, 32);
+            txtEntryExpected.TabIndex = 1;
+            txtEntryExpected.TextAlign = HorizontalAlignment.Right;
+            // 
+            // lblEntryActual
+            // 
+            lblEntryActual.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblEntryActual.ForeColor = Color.FromArgb(108, 117, 125);
+            lblEntryActual.Location = new Point(590, 8);
+            lblEntryActual.Name = "lblEntryActual";
+            lblEntryActual.Size = new Size(120, 22);
+            lblEntryActual.TabIndex = 9;
+            lblEntryActual.Text = "الكمية الفعلية:";
+            lblEntryActual.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // txtEntryActual
+            // 
+            txtEntryActual.BackColor = Color.White;
+            txtEntryActual.Font = new Font("Tahoma", 10F);
+            txtEntryActual.Location = new Point(590, 34);
+            txtEntryActual.Name = "txtEntryActual";
+            txtEntryActual.Size = new Size(120, 32);
+            txtEntryActual.TabIndex = 2;
+            txtEntryActual.TextAlign = HorizontalAlignment.Right;
+            // 
+            // lblEntryUnitCost
+            // 
+            lblEntryUnitCost.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblEntryUnitCost.ForeColor = Color.FromArgb(108, 117, 125);
+            lblEntryUnitCost.Location = new Point(460, 8);
+            lblEntryUnitCost.Name = "lblEntryUnitCost";
+            lblEntryUnitCost.Size = new Size(120, 22);
+            lblEntryUnitCost.TabIndex = 10;
+            lblEntryUnitCost.Text = "تكلفة الوحدة:";
+            lblEntryUnitCost.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // txtEntryUnitCost
+            // 
+            txtEntryUnitCost.BackColor = Color.White;
+            txtEntryUnitCost.Font = new Font("Tahoma", 10F);
+            txtEntryUnitCost.Location = new Point(460, 34);
+            txtEntryUnitCost.Name = "txtEntryUnitCost";
+            txtEntryUnitCost.Size = new Size(120, 32);
+            txtEntryUnitCost.TabIndex = 3;
+            txtEntryUnitCost.TextAlign = HorizontalAlignment.Right;
+            // 
+            // lblExpiryCaption
+            // 
+            lblExpiryCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblExpiryCaption.ForeColor = Color.FromArgb(108, 117, 125);
+            lblExpiryCaption.Location = new Point(180, 8);
+            lblExpiryCaption.Name = "lblExpiryCaption";
+            lblExpiryCaption.Size = new Size(140, 22);
+            lblExpiryCaption.TabIndex = 12;
+            lblExpiryCaption.Text = "تاريخ الانتهاء";
+            lblExpiryCaption.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // dtpExpiry
+            // 
+            dtpExpiry.BackColor = Color.White;
+            dtpExpiry.CalendarMonthBackground = Color.White;
+            dtpExpiry.Font = new Font("Tahoma", 10F);
+            dtpExpiry.Format = DateTimePickerFormat.Short;
+            dtpExpiry.Location = new Point(180, 34);
+            dtpExpiry.Name = "dtpExpiry";
+            dtpExpiry.Size = new Size(140, 32);
+            dtpExpiry.TabIndex = 5;
+            // 
+            // lblExpiryChoiceCaption
+            // 
+            lblExpiryChoiceCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblExpiryChoiceCaption.ForeColor = Color.FromArgb(108, 117, 125);
+            lblExpiryChoiceCaption.Location = new Point(330, 8);
+            lblExpiryChoiceCaption.Name = "lblExpiryChoiceCaption";
+            lblExpiryChoiceCaption.Size = new Size(120, 22);
+            lblExpiryChoiceCaption.TabIndex = 11;
+            lblExpiryChoiceCaption.Text = "هل ينتهي؟";
+            lblExpiryChoiceCaption.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // btnAddLine
+            // 
+            btnAddLine.BackColor = Color.FromArgb(13, 110, 253);
+            btnAddLine.Cursor = Cursors.Hand;
+            btnAddLine.FlatAppearance.BorderSize = 0;
+            btnAddLine.FlatStyle = FlatStyle.Flat;
+            btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnAddLine.ForeColor = Color.White;
+            btnAddLine.Location = new Point(30, 34);
+            btnAddLine.Name = "btnAddLine";
+            btnAddLine.Size = new Size(140, 34);
+            btnAddLine.TabIndex = 6;
+            btnAddLine.Text = "➕ إضافة صنف";
+            btnAddLine.UseVisualStyleBackColor = false;
+            btnAddLine.Click += btnAddLine_Click;
+            // 
             // groupLines
             // 
             groupLines.BackColor = Color.FromArgb(170, 220, 170);
@@ -500,12 +692,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupLines.Dock = DockStyle.Fill;
             groupLines.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             groupLines.ForeColor = Color.FromArgb(33, 37, 41);
-            groupLines.Location = new Point(0, 238);
+            groupLines.Location = new Point(0, 363);
             groupLines.Margin = new Padding(0);
             groupLines.Name = "groupLines";
             groupLines.Padding = new Padding(8);
             groupLines.RightToLeft = RightToLeft.Yes;
-            groupLines.Size = new Size(1360, 466);
+            groupLines.Size = new Size(1360, 341);
             groupLines.TabIndex = 4;
             groupLines.TabStop = false;
             groupLines.Text = "أصناف التسوية";
@@ -541,7 +733,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvLines.Dock = DockStyle.Fill;
             dgvLines.EnableHeadersVisualStyles = false;
             dgvLines.GridColor = Color.FromArgb(205, 225, 205);
-            dgvLines.Location = new Point(8, 125);
+            dgvLines.Location = new Point(8, 33);
             dgvLines.Margin = new Padding(0);
             dgvLines.MultiSelect = false;
             dgvLines.Name = "dgvLines";
@@ -550,7 +742,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvLines.RowHeadersWidth = 62;
             dgvLines.RowTemplate.Height = 32;
             dgvLines.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvLines.Size = new Size(1344, 333);
+            dgvLines.Size = new Size(1344, 300);
             dgvLines.TabIndex = 1;
             dgvLines.TabStop = false;
             // 
@@ -560,219 +752,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblEmpty.Dock = DockStyle.Fill;
             lblEmpty.Font = new Font("Tahoma", 12F, FontStyle.Bold);
             lblEmpty.ForeColor = Color.FromArgb(33, 37, 41);
-            lblEmpty.Location = new Point(8, 125);
+            lblEmpty.Location = new Point(8, 33);
             lblEmpty.Margin = new Padding(0);
             lblEmpty.Name = "lblEmpty";
-            lblEmpty.Size = new Size(1344, 333);
+            lblEmpty.Size = new Size(1344, 300);
             lblEmpty.TabIndex = 2;
             lblEmpty.Text = "لا توجد بنود في هذه التسوية";
             lblEmpty.TextAlign = ContentAlignment.MiddleCenter;
             lblEmpty.Visible = false;
-            // 
-            // pnlLineEntry
-            // 
-            pnlLineEntry.BackColor = Color.FromArgb(170, 220, 170);
-            pnlLineEntry.BorderStyle = BorderStyle.FixedSingle;
-            pnlLineEntry.Controls.Add(lblEntryProduct);
-            pnlLineEntry.Controls.Add(txtEntryProduct);
-            pnlLineEntry.Controls.Add(btnPickProduct);
-            pnlLineEntry.Controls.Add(lblEntryExpected);
-            pnlLineEntry.Controls.Add(txtEntryExpected);
-            pnlLineEntry.Controls.Add(lblEntryActual);
-            pnlLineEntry.Controls.Add(txtEntryActual);
-            pnlLineEntry.Controls.Add(lblEntryUnitCost);
-            pnlLineEntry.Controls.Add(txtEntryUnitCost);
-            pnlLineEntry.Controls.Add(lblExpiryCaption);
-            pnlLineEntry.Controls.Add(dtpExpiry);
-            pnlLineEntry.Controls.Add(lblExpiryChoiceCaption);
-            pnlLineEntry.Controls.Add(cmbExpiryChoice);
-            pnlLineEntry.Controls.Add(btnAddLine);
-            pnlLineEntry.Dock = DockStyle.Fill;
-            pnlLineEntry.Location = new Point(8, 33);
-            pnlLineEntry.Margin = new Padding(0);
-            pnlLineEntry.Name = "pnlLineEntry";
-            pnlLineEntry.Size = new Size(1344, 84);
-            pnlLineEntry.TabIndex = 0;
-            // 
-            // lblEntryProduct
-            // 
-            lblEntryProduct.AutoSize = false;
-            lblEntryProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            lblEntryProduct.ForeColor = Color.FromArgb(108, 117, 125);
-            lblEntryProduct.Location = new Point(850, 8);
-            lblEntryProduct.Name = "lblEntryProduct";
-            lblEntryProduct.Size = new Size(468, 22);
-            lblEntryProduct.TabIndex = 7;
-            lblEntryProduct.TabStop = false;
-            lblEntryProduct.Text = "الصنف:";
-            lblEntryProduct.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // txtEntryProduct
-            // 
-            txtEntryProduct.BackColor = Color.White;
-            txtEntryProduct.Font = new Font("Tahoma", 10F);
-            txtEntryProduct.Location = new Point(988, 34);
-            txtEntryProduct.Name = "txtEntryProduct";
-            txtEntryProduct.ReadOnly = true;
-            txtEntryProduct.Size = new Size(330, 34);
-            txtEntryProduct.TabIndex = 13;
-            txtEntryProduct.TabStop = false;
-            txtEntryProduct.TextAlign = HorizontalAlignment.Right;
-            // 
-            // btnPickProduct
-            // 
-            btnPickProduct.BackColor = Color.FromArgb(23, 162, 184);
-            btnPickProduct.Cursor = Cursors.Hand;
-            btnPickProduct.FlatAppearance.BorderSize = 0;
-            btnPickProduct.FlatStyle = FlatStyle.Flat;
-            btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnPickProduct.ForeColor = Color.White;
-            btnPickProduct.Location = new Point(850, 34);
-            btnPickProduct.Name = "btnPickProduct";
-            btnPickProduct.Size = new Size(130, 34);
-            btnPickProduct.TabIndex = 0;
-            btnPickProduct.Text = "✅ اختيار صنف";
-            btnPickProduct.UseVisualStyleBackColor = false;
-            btnPickProduct.Click += btnPickProduct_Click;
-            // 
-            // lblEntryExpected
-            // 
-            lblEntryExpected.AutoSize = false;
-            lblEntryExpected.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            lblEntryExpected.ForeColor = Color.FromArgb(108, 117, 125);
-            lblEntryExpected.Location = new Point(720, 8);
-            lblEntryExpected.Name = "lblEntryExpected";
-            lblEntryExpected.Size = new Size(120, 22);
-            lblEntryExpected.TabIndex = 8;
-            lblEntryExpected.TabStop = false;
-            lblEntryExpected.Text = "الكمية المتوقعة:";
-            lblEntryExpected.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // txtEntryExpected
-            // 
-            txtEntryExpected.BackColor = Color.White;
-            txtEntryExpected.Font = new Font("Tahoma", 10F);
-            txtEntryExpected.Location = new Point(720, 34);
-            txtEntryExpected.Name = "txtEntryExpected";
-            txtEntryExpected.Size = new Size(120, 34);
-            txtEntryExpected.TabIndex = 1;
-            txtEntryExpected.TextAlign = HorizontalAlignment.Right;
-            // 
-            // lblEntryActual
-            // 
-            lblEntryActual.AutoSize = false;
-            lblEntryActual.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            lblEntryActual.ForeColor = Color.FromArgb(108, 117, 125);
-            lblEntryActual.Location = new Point(590, 8);
-            lblEntryActual.Name = "lblEntryActual";
-            lblEntryActual.Size = new Size(120, 22);
-            lblEntryActual.TabIndex = 9;
-            lblEntryActual.TabStop = false;
-            lblEntryActual.Text = "الكمية الفعلية:";
-            lblEntryActual.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // txtEntryActual
-            // 
-            txtEntryActual.BackColor = Color.White;
-            txtEntryActual.Font = new Font("Tahoma", 10F);
-            txtEntryActual.Location = new Point(590, 34);
-            txtEntryActual.Name = "txtEntryActual";
-            txtEntryActual.Size = new Size(120, 34);
-            txtEntryActual.TabIndex = 2;
-            txtEntryActual.TextAlign = HorizontalAlignment.Right;
-            // 
-            // lblEntryUnitCost
-            // 
-            lblEntryUnitCost.AutoSize = false;
-            lblEntryUnitCost.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            lblEntryUnitCost.ForeColor = Color.FromArgb(108, 117, 125);
-            lblEntryUnitCost.Location = new Point(460, 8);
-            lblEntryUnitCost.Name = "lblEntryUnitCost";
-            lblEntryUnitCost.Size = new Size(120, 22);
-            lblEntryUnitCost.TabIndex = 10;
-            lblEntryUnitCost.TabStop = false;
-            lblEntryUnitCost.Text = "تكلفة الوحدة:";
-            lblEntryUnitCost.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // txtEntryUnitCost
-            // 
-            txtEntryUnitCost.BackColor = Color.White;
-            txtEntryUnitCost.Font = new Font("Tahoma", 10F);
-            txtEntryUnitCost.Location = new Point(460, 34);
-            txtEntryUnitCost.Name = "txtEntryUnitCost";
-            txtEntryUnitCost.Size = new Size(120, 34);
-            txtEntryUnitCost.TabIndex = 3;
-            txtEntryUnitCost.TextAlign = HorizontalAlignment.Right;
-            // 
-            // lblExpiryCaption
-            // 
-            lblExpiryCaption.AutoSize = false;
-            lblExpiryCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            lblExpiryCaption.ForeColor = Color.FromArgb(108, 117, 125);
-            lblExpiryCaption.Location = new Point(180, 8);
-            lblExpiryCaption.Name = "lblExpiryCaption";
-            lblExpiryCaption.Size = new Size(140, 22);
-            lblExpiryCaption.TabIndex = 12;
-            lblExpiryCaption.TabStop = false;
-            lblExpiryCaption.Text = "تاريخ الانتهاء";
-            lblExpiryCaption.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // dtpExpiry
-            // 
-            dtpExpiry.BackColor = Color.White;
-            dtpExpiry.CalendarMonthBackground = Color.White;
-            dtpExpiry.Font = new Font("Tahoma", 10F);
-            dtpExpiry.Format = DateTimePickerFormat.Short;
-            dtpExpiry.Location = new Point(180, 34);
-            dtpExpiry.Name = "dtpExpiry";
-            dtpExpiry.ShowCheckBox = false;
-            dtpExpiry.Size = new Size(140, 34);
-            dtpExpiry.TabIndex = 5;
-            // 
-            // lblExpiryChoiceCaption
-            // 
-            lblExpiryChoiceCaption.AutoSize = false;
-            lblExpiryChoiceCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            lblExpiryChoiceCaption.ForeColor = Color.FromArgb(108, 117, 125);
-            lblExpiryChoiceCaption.Location = new Point(330, 8);
-            lblExpiryChoiceCaption.Name = "lblExpiryChoiceCaption";
-            lblExpiryChoiceCaption.Size = new Size(120, 22);
-            lblExpiryChoiceCaption.TabIndex = 11;
-            lblExpiryChoiceCaption.TabStop = false;
-            lblExpiryChoiceCaption.Text = "هل ينتهي؟";
-            lblExpiryChoiceCaption.TextAlign = ContentAlignment.MiddleCenter;
-            // 
-            // cmbExpiryChoice
-            // 
-            cmbExpiryChoice.BackColor = Color.White;
-            cmbExpiryChoice.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbExpiryChoice.FlatStyle = FlatStyle.Flat;
-            cmbExpiryChoice.Font = new Font("Tahoma", 10F);
-            cmbExpiryChoice.ForeColor = Color.FromArgb(33, 37, 41);
-            cmbExpiryChoice.FormattingEnabled = true;
-            cmbExpiryChoice.Items.AddRange(new object[] { "نعم", "لا" });
-            cmbExpiryChoice.Location = new Point(330, 34);
-            cmbExpiryChoice.Name = "cmbExpiryChoice";
-            cmbExpiryChoice.RightToLeft = RightToLeft.Yes;
-            cmbExpiryChoice.Size = new Size(120, 34);
-            cmbExpiryChoice.TabIndex = 4;
-            toolTip1.SetToolTip(cmbExpiryChoice, "اختر «نعم» لتفعيل تاريخ انتهاء الدفعة واختيار التاريخ، أو «لا» إذا لم يكن للسطر تاريخ انتهاء");
-            // 
-            // btnAddLine
-            // 
-            btnAddLine.BackColor = Color.FromArgb(13, 110, 253);
-            btnAddLine.Cursor = Cursors.Hand;
-            btnAddLine.FlatAppearance.BorderSize = 0;
-            btnAddLine.FlatStyle = FlatStyle.Flat;
-            btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnAddLine.ForeColor = Color.White;
-            btnAddLine.Location = new Point(30, 34);
-            btnAddLine.Name = "btnAddLine";
-            btnAddLine.Size = new Size(140, 34);
-            btnAddLine.TabIndex = 6;
-            btnAddLine.Text = "➕ إضافة صنف";
-            btnAddLine.UseVisualStyleBackColor = false;
-            btnAddLine.Click += btnAddLine_Click;
             // 
             // tlpRoot
             // 
@@ -786,7 +773,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             tlpRoot.Location = new Point(0, 0);
             tlpRoot.Margin = new Padding(0);
             tlpRoot.Name = "tlpRoot";
-            tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpRoot.Size = new Size(1360, 780);
@@ -805,7 +791,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Padding = new Padding(0);
             pnlContent.Size = new Size(1360, 780);
             pnlContent.TabIndex = 0;
             // 
@@ -818,8 +803,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = true;
-            MinimizeBox = true;
             Name = "frmAddUpdateInventoryAdjustment";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -833,14 +816,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupHeader.PerformLayout();
             gbTotals.ResumeLayout(false);
             gbTotals.PerformLayout();
-            groupLines.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)dgvLines).EndInit();
             gbEntry.ResumeLayout(false);
             pnlLineEntry.ResumeLayout(false);
             pnlLineEntry.PerformLayout();
+            groupLines.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)dgvLines).EndInit();
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
-            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 

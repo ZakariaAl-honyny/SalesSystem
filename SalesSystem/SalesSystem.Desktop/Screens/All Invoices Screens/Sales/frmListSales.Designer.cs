@@ -177,9 +177,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnAdd.FlatStyle = FlatStyle.Flat;
             btnAdd.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnAdd.ForeColor = Color.White;
-            btnAdd.Location = new Point(1409, 13);
+            btnAdd.Location = new Point(1376, 13);
             btnAdd.Name = "btnAdd";
-            btnAdd.Size = new Size(140, 40);
+            btnAdd.Size = new Size(173, 40);
             btnAdd.TabIndex = 0;
             btnAdd.Text = "➕ فاتورة جديدة";
             btnAdd.UseVisualStyleBackColor = false;
@@ -193,9 +193,9 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnView.FlatStyle = FlatStyle.Flat;
             btnView.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnView.ForeColor = Color.FromArgb(30, 41, 59);
-            btnView.Location = new Point(1229, 13);
+            btnView.Location = new Point(1190, 13);
             btnView.Name = "btnView";
-            btnView.Size = new Size(174, 40);
+            btnView.Size = new Size(180, 40);
             btnView.TabIndex = 1;
             btnView.Text = "👁️ عرض / تعديل";
             btnView.UseVisualStyleBackColor = false;
@@ -208,7 +208,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnPost.FlatStyle = FlatStyle.Flat;
             btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnPost.ForeColor = Color.White;
-            btnPost.Location = new Point(1083, 13);
+            btnPost.Location = new Point(1044, 13);
             btnPost.Name = "btnPost";
             btnPost.Size = new Size(140, 40);
             btnPost.TabIndex = 2;
@@ -223,7 +223,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnCancel.ForeColor = Color.White;
-            btnCancel.Location = new Point(937, 13);
+            btnCancel.Location = new Point(898, 13);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(140, 40);
             btnCancel.TabIndex = 3;
@@ -237,7 +237,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnRefresh.ForeColor = Color.White;
-            btnRefresh.Location = new Point(791, 13);
+            btnRefresh.Location = new Point(752, 13);
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(140, 40);
             btnRefresh.TabIndex = 4;
@@ -251,7 +251,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(645, 13);
+            btnClose.Location = new Point(606, 13);
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(140, 40);
             btnClose.TabIndex = 5;
@@ -869,14 +869,14 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             ctxMenu.Items.AddRange(new ToolStripItem[] { tsmiView, tsmiPost, tsmiCancel, tsSep1, tsmiCopyInvoiceNo });
             ctxMenu.Name = "ctxMenu";
             ctxMenu.RightToLeft = RightToLeft.Yes;
-            ctxMenu.Size = new Size(242, 138);
+            ctxMenu.Size = new Size(272, 138);
             ctxMenu.Opening += ctxMenu_Opening;
             // 
             // tsmiView
             // 
             tsmiView.Name = "tsmiView";
             tsmiView.ShortcutKeyDisplayString = "F3";
-            tsmiView.Size = new Size(241, 32);
+            tsmiView.Size = new Size(271, 32);
             tsmiView.Text = "👁️ عرض / تعديل";
             tsmiView.Click += tsmiView_Click;
             // 
@@ -884,7 +884,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             tsmiPost.Name = "tsmiPost";
             tsmiPost.ShortcutKeyDisplayString = "F4";
-            tsmiPost.Size = new Size(241, 32);
+            tsmiPost.Size = new Size(271, 32);
             tsmiPost.Text = "📤 ترحيل";
             tsmiPost.Click += tsmiPost_Click;
             // 
@@ -892,19 +892,19 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             tsmiCancel.Name = "tsmiCancel";
             tsmiCancel.ShortcutKeyDisplayString = "Delete";
-            tsmiCancel.Size = new Size(241, 32);
+            tsmiCancel.Size = new Size(271, 32);
             tsmiCancel.Text = "🚫 إلغاء الفاتورة";
             tsmiCancel.Click += tsmiCancel_Click;
             // 
             // tsSep1
             // 
             tsSep1.Name = "tsSep1";
-            tsSep1.Size = new Size(238, 6);
+            tsSep1.Size = new Size(268, 6);
             // 
             // tsmiCopyInvoiceNo
             // 
             tsmiCopyInvoiceNo.Name = "tsmiCopyInvoiceNo";
-            tsmiCopyInvoiceNo.Size = new Size(241, 32);
+            tsmiCopyInvoiceNo.Size = new Size(271, 32);
             tsmiCopyInvoiceNo.Text = "📋 نسخ رقم الفاتورة";
             tsmiCopyInvoiceNo.Click += tsmiCopyInvoiceNo_Click;
             // 

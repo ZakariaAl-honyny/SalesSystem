@@ -48,10 +48,10 @@ partial class frmPasswordChange
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Top;
         lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(620, 46);
@@ -61,7 +61,7 @@ partial class frmPasswordChange
         // 
         // gbPassword
         // 
-        gbPassword.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbPassword.BackColor = Color.FromArgb(170, 220, 170);
         gbPassword.Controls.Add(lblHint);
         gbPassword.Controls.Add(lblCurrentPassword);
         gbPassword.Controls.Add(lblCurrentPasswordReq);
@@ -73,7 +73,7 @@ partial class frmPasswordChange
         gbPassword.Controls.Add(lblConfirmPasswordReq);
         gbPassword.Controls.Add(txtConfirmPassword);
         gbPassword.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbPassword.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbPassword.ForeColor = Color.FromArgb(33, 37, 41);
         gbPassword.Location = new Point(12, 141);
         gbPassword.Name = "gbPassword";
         gbPassword.Padding = new Padding(8);
@@ -86,10 +86,10 @@ partial class frmPasswordChange
         // 
         lblHint.AutoSize = true;
         lblHint.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        lblHint.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        lblHint.Location = new Point(16, 28);
+        lblHint.ForeColor = Color.FromArgb(33, 37, 41);
+        lblHint.Location = new Point(53, 28);
         lblHint.Name = "lblHint";
-        lblHint.Size = new Size(316, 19);
+        lblHint.Size = new Size(337, 22);
         lblHint.TabIndex = 0;
         lblHint.Text = "يجب إدخال كلمة المرور الحالية لتأكيد التغيير.";
         lblHint.TextAlign = ContentAlignment.MiddleRight;
@@ -100,7 +100,7 @@ partial class frmPasswordChange
         lblCurrentPassword.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblCurrentPassword.Location = new Point(390, 66);
         lblCurrentPassword.Name = "lblCurrentPassword";
-        lblCurrentPassword.Size = new Size(186, 24);
+        lblCurrentPassword.Size = new Size(193, 24);
         lblCurrentPassword.TabIndex = 1;
         lblCurrentPassword.Text = "كلمة المرور الحالية:";
         // 
@@ -108,7 +108,7 @@ partial class frmPasswordChange
         // 
         lblCurrentPasswordReq.AutoSize = true;
         lblCurrentPasswordReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblCurrentPasswordReq.ForeColor = System.Drawing.Color.Red;
+        lblCurrentPasswordReq.ForeColor = Color.Red;
         lblCurrentPasswordReq.Location = new Point(372, 66);
         lblCurrentPasswordReq.Name = "lblCurrentPasswordReq";
         lblCurrentPasswordReq.Size = new Size(23, 24);
@@ -117,9 +117,9 @@ partial class frmPasswordChange
         // 
         // txtCurrentPassword
         // 
-        txtCurrentPassword.BackColor = System.Drawing.Color.White;
+        txtCurrentPassword.BackColor = Color.White;
         txtCurrentPassword.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtCurrentPassword.Location = new Point(94, 64);
+        txtCurrentPassword.Location = new Point(78, 64);
         txtCurrentPassword.Name = "txtCurrentPassword";
         txtCurrentPassword.PasswordChar = '*';
         txtCurrentPassword.RightToLeft = RightToLeft.Yes;
@@ -133,7 +133,7 @@ partial class frmPasswordChange
         lblNewPassword.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblNewPassword.Location = new Point(390, 124);
         lblNewPassword.Name = "lblNewPassword";
-        lblNewPassword.Size = new Size(193, 24);
+        lblNewPassword.Size = new Size(200, 24);
         lblNewPassword.TabIndex = 3;
         lblNewPassword.Text = "كلمة المرور الجديدة:";
         // 
@@ -141,7 +141,7 @@ partial class frmPasswordChange
         // 
         lblNewPasswordReq.AutoSize = true;
         lblNewPasswordReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblNewPasswordReq.ForeColor = System.Drawing.Color.Red;
+        lblNewPasswordReq.ForeColor = Color.Red;
         lblNewPasswordReq.Location = new Point(372, 124);
         lblNewPasswordReq.Name = "lblNewPasswordReq";
         lblNewPasswordReq.Size = new Size(23, 24);
@@ -150,9 +150,9 @@ partial class frmPasswordChange
         // 
         // txtNewPassword
         // 
-        txtNewPassword.BackColor = System.Drawing.Color.White;
+        txtNewPassword.BackColor = Color.White;
         txtNewPassword.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtNewPassword.Location = new Point(94, 122);
+        txtNewPassword.Location = new Point(78, 122);
         txtNewPassword.Name = "txtNewPassword";
         txtNewPassword.PasswordChar = '*';
         txtNewPassword.RightToLeft = RightToLeft.Yes;
@@ -166,7 +166,7 @@ partial class frmPasswordChange
         lblConfirmPassword.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblConfirmPassword.Location = new Point(390, 182);
         lblConfirmPassword.Name = "lblConfirmPassword";
-        lblConfirmPassword.Size = new Size(168, 24);
+        lblConfirmPassword.Size = new Size(175, 24);
         lblConfirmPassword.TabIndex = 5;
         lblConfirmPassword.Text = "تأكيد كلمة المرور:";
         // 
@@ -174,7 +174,7 @@ partial class frmPasswordChange
         // 
         lblConfirmPasswordReq.AutoSize = true;
         lblConfirmPasswordReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblConfirmPasswordReq.ForeColor = System.Drawing.Color.Red;
+        lblConfirmPasswordReq.ForeColor = Color.Red;
         lblConfirmPasswordReq.Location = new Point(372, 182);
         lblConfirmPasswordReq.Name = "lblConfirmPasswordReq";
         lblConfirmPasswordReq.Size = new Size(23, 24);
@@ -183,9 +183,9 @@ partial class frmPasswordChange
         // 
         // txtConfirmPassword
         // 
-        txtConfirmPassword.BackColor = System.Drawing.Color.White;
+        txtConfirmPassword.BackColor = Color.White;
         txtConfirmPassword.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtConfirmPassword.Location = new Point(94, 180);
+        txtConfirmPassword.Location = new Point(78, 180);
         txtConfirmPassword.Name = "txtConfirmPassword";
         txtConfirmPassword.PasswordChar = '*';
         txtConfirmPassword.RightToLeft = RightToLeft.Yes;
@@ -196,7 +196,7 @@ partial class frmPasswordChange
         // lblError
         // 
         lblError.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblError.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
+        lblError.ForeColor = Color.FromArgb(220, 53, 69);
         lblError.Location = new Point(12, 383);
         lblError.Name = "lblError";
         lblError.Size = new Size(596, 26);
@@ -206,11 +206,11 @@ partial class frmPasswordChange
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
         gbToolbar.Controls.Add(flpToolbar);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
         gbToolbar.Location = new Point(0, 46);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(6, 4, 6, 4);
@@ -221,7 +221,7 @@ partial class frmPasswordChange
         // 
         // flpToolbar
         // 
-        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
         flpToolbar.Controls.Add(btnSave);
         flpToolbar.Controls.Add(btnClose);
         flpToolbar.Dock = DockStyle.Fill;
@@ -234,12 +234,12 @@ partial class frmPasswordChange
         // 
         // btnSave
         // 
-        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.FlatAppearance.BorderSize = 0;
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnSave.ForeColor = System.Drawing.Color.White;
-        btnSave.Location = new Point(440, 12);
+        btnSave.ForeColor = Color.White;
+        btnSave.Location = new Point(433, 3);
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(160, 44);
         btnSave.TabIndex = 0;
@@ -249,13 +249,13 @@ partial class frmPasswordChange
         // 
         // btnClose
         // 
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(270, 12);
+        btnClose.ForeColor = Color.White;
+        btnClose.Location = new Point(267, 3);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(160, 44);
         btnClose.TabIndex = 1;
@@ -270,7 +270,7 @@ partial class frmPasswordChange
         // 
         // tlpRoot
         // 
-        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
         tlpRoot.ColumnCount = 3;
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 620F));
@@ -280,7 +280,6 @@ partial class frmPasswordChange
         tlpRoot.Location = new Point(0, 0);
         tlpRoot.Margin = new Padding(0);
         tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpRoot.Size = new Size(620, 430);
@@ -288,7 +287,7 @@ partial class frmPasswordChange
         // 
         // pnlContent
         // 
-        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
         pnlContent.Controls.Add(gbPassword);
         pnlContent.Controls.Add(lblError);
         pnlContent.Controls.Add(gbToolbar);
@@ -297,7 +296,6 @@ partial class frmPasswordChange
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
         pnlContent.Size = new Size(620, 430);
         pnlContent.TabIndex = 0;
         // 
@@ -305,15 +303,13 @@ partial class frmPasswordChange
         // 
         AcceptButton = btnSave;
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
         ClientSize = new Size(620, 430);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = true;
         MinimumSize = new Size(620, 430);
-        MinimizeBox = true;
         Name = "frmPasswordChange";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -327,9 +323,7 @@ partial class frmPasswordChange
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
-        PerformLayout();
     }
 
     #endregion

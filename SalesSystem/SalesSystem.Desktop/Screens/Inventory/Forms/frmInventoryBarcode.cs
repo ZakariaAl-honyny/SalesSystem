@@ -498,4 +498,9 @@ public partial class frmInventoryBarcode : Form
     {
 
     }
+
+    private void lblProduct_Click(object sender, EventArgs e)
+    {
+
+    }
 }

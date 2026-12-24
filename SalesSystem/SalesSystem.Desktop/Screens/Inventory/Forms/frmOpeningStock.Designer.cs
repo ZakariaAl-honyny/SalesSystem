@@ -45,16 +45,16 @@ partial class frmOpeningStock
         miPickProduct = new ToolStripMenuItem();
         txtTotalCost = new TextBox();
         lblTafqitValue = new Label();
+        cmbExpiryChoice = new ComboBox();
         lblExpiryCaption = new Label();
         lblExpiryChoiceCaption = new Label();
-        cmbExpiryChoice = new ComboBox();
         liveTip = new ToolTip(components);
         lblMode = new Label();
         gbToolbar = new GroupBox();
         flpToolbar = new FlowLayoutPanel();
         gbInfo = new GroupBox();
-        lblWarehouse = new Label();
         lblWarehouseReq = new Label();
+        lblWarehouse = new Label();
         lblDate = new Label();
         gbEntry = new GroupBox();
         pnlEntry = new Panel();
@@ -102,6 +102,7 @@ partial class frmOpeningStock
         // 
         // btnNew
         // 
+        btnNew.AutoSize = true;
         btnNew.BackColor = Color.FromArgb(13, 110, 253);
         btnNew.Cursor = Cursors.Hand;
         btnNew.FlatAppearance.BorderSize = 0;
@@ -120,16 +121,17 @@ partial class frmOpeningStock
         // 
         // btnSave
         // 
+        btnSave.AutoSize = true;
         btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.Cursor = Cursors.Hand;
         btnSave.FlatAppearance.BorderSize = 0;
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(1208, 8);
+        btnSave.Location = new Point(1199, 8);
         btnSave.Margin = new Padding(6, 4, 6, 4);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(206, 36);
+        btnSave.Size = new Size(215, 36);
         btnSave.TabIndex = 1;
         btnSave.Text = "✅ حفظ وترحيل (F4)";
         tooltip.SetToolTip(btnSave, "حفظ وترحيل الأرصدة الافتتاحية ثم بدء مستند جديد (F4)");
@@ -138,16 +140,17 @@ partial class frmOpeningStock
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(1046, 8);
+        btnClose.Location = new Point(1025, 8);
         btnClose.Margin = new Padding(6, 4, 6, 4);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(150, 36);
+        btnClose.Size = new Size(162, 36);
         btnClose.TabIndex = 2;
         btnClose.Text = "✖ إغلاق (Esc)";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -171,13 +174,13 @@ partial class frmOpeningStock
         // chkDefaultWarehouse
         // 
         chkDefaultWarehouse.AutoSize = true;
-        chkDefaultWarehouse.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        chkDefaultWarehouse.BackColor = Color.FromArgb(170, 220, 170);
         chkDefaultWarehouse.Cursor = Cursors.Hand;
         chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        chkDefaultWarehouse.ForeColor = Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        chkDefaultWarehouse.ForeColor = Color.FromArgb(14, 82, 52);
         chkDefaultWarehouse.Location = new Point(1310, 58);
         chkDefaultWarehouse.Name = "chkDefaultWarehouse";
-        chkDefaultWarehouse.Size = new Size(100, 22);
+        chkDefaultWarehouse.Size = new Size(112, 26);
         chkDefaultWarehouse.TabIndex = 4;
         chkDefaultWarehouse.Text = "افتراضي";
         tooltip.SetToolTip(chkDefaultWarehouse, "استخدام المخزن الافتراضي المحفوظ في إعدادات النظام");
@@ -201,7 +204,7 @@ partial class frmOpeningStock
         txtBarcode.BackColor = Color.White;
         txtBarcode.Font = new Font("Tahoma", 11F, FontStyle.Bold);
         txtBarcode.ForeColor = Color.FromArgb(33, 37, 41);
-        txtBarcode.Location = new Point(1300, 31);
+        txtBarcode.Location = new Point(1316, 28);
         txtBarcode.Name = "txtBarcode";
         txtBarcode.Size = new Size(270, 34);
         txtBarcode.TabIndex = 6;
@@ -216,9 +219,9 @@ partial class frmOpeningStock
         btnPickProduct.FlatStyle = FlatStyle.Flat;
         btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickProduct.ForeColor = Color.White;
-        btnPickProduct.Location = new Point(1140, 28);
+        btnPickProduct.Location = new Point(1136, 29);
         btnPickProduct.Name = "btnPickProduct";
-        btnPickProduct.Size = new Size(150, 40);
+        btnPickProduct.Size = new Size(174, 35);
         btnPickProduct.TabIndex = 7;
         btnPickProduct.Text = "✅ اختيار منتج (F4)";
         tooltip.SetToolTip(btnPickProduct, "فتح قائمة الأصناف واختيار صنف (F4)");
@@ -302,7 +305,6 @@ partial class frmOpeningStock
         dtpExpiry.Location = new Point(550, 95);
         dtpExpiry.Name = "dtpExpiry";
         dtpExpiry.RightToLeft = RightToLeft.Yes;
-        dtpExpiry.ShowCheckBox = false;
         dtpExpiry.Size = new Size(236, 32);
         dtpExpiry.TabIndex = 16;
         tooltip.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية دفعة هذا الصنف — يُفعَّل عند اختيار «نعم»");
@@ -396,26 +398,26 @@ partial class frmOpeningStock
         cmsLines.Items.AddRange(new ToolStripItem[] { miEditLine, miRemoveLine, miPickProduct });
         cmsLines.Name = "cmsLines";
         cmsLines.RightToLeft = RightToLeft.Yes;
-        cmsLines.Size = new Size(213, 94);
+        cmsLines.Size = new Size(242, 94);
         // 
         // miEditLine
         // 
         miEditLine.Name = "miEditLine";
-        miEditLine.Size = new Size(212, 30);
+        miEditLine.Size = new Size(241, 30);
         miEditLine.Text = "✏️ تعديل السطر";
         miEditLine.Click += miEditLine_Click;
         // 
         // miRemoveLine
         // 
         miRemoveLine.Name = "miRemoveLine";
-        miRemoveLine.Size = new Size(212, 30);
+        miRemoveLine.Size = new Size(241, 30);
         miRemoveLine.Text = "🗑 حذف السطر";
         miRemoveLine.Click += miRemoveLine_Click;
         // 
         // miPickProduct
         // 
         miPickProduct.Name = "miPickProduct";
-        miPickProduct.Size = new Size(212, 30);
+        miPickProduct.Size = new Size(241, 30);
         miPickProduct.Text = "✅ اختيار منتج (F4)";
         miPickProduct.Click += miPickProduct_Click;
         // 
@@ -448,6 +450,22 @@ partial class frmOpeningStock
         lblTafqitValue.TextAlign = ContentAlignment.MiddleRight;
         tooltip.SetToolTip(lblTafqitValue, "إجمالي تكلفة المستند كتابةً (تفقيط)");
         // 
+        // cmbExpiryChoice
+        // 
+        cmbExpiryChoice.BackColor = Color.White;
+        cmbExpiryChoice.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbExpiryChoice.FlatStyle = FlatStyle.Flat;
+        cmbExpiryChoice.Font = new Font("Tahoma", 10F);
+        cmbExpiryChoice.ForeColor = Color.FromArgb(33, 37, 41);
+        cmbExpiryChoice.FormattingEnabled = true;
+        cmbExpiryChoice.Items.AddRange(new object[] { "نعم", "لا" });
+        cmbExpiryChoice.Location = new Point(820, 95);
+        cmbExpiryChoice.Name = "cmbExpiryChoice";
+        cmbExpiryChoice.RightToLeft = RightToLeft.Yes;
+        cmbExpiryChoice.Size = new Size(130, 32);
+        cmbExpiryChoice.TabIndex = 15;
+        tooltip.SetToolTip(cmbExpiryChoice, "اختر «نعم» لتفعيل تاريخ الانتهاء واختيار التاريخ، أو «لا» إذا لم يكن للصنف تاريخ انتهاء");
+        // 
         // lblExpiryCaption
         // 
         lblExpiryCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
@@ -469,22 +487,6 @@ partial class frmOpeningStock
         lblExpiryChoiceCaption.TabIndex = 7;
         lblExpiryChoiceCaption.Text = "هل ينتهي؟";
         lblExpiryChoiceCaption.TextAlign = ContentAlignment.MiddleCenter;
-        // 
-        // cmbExpiryChoice
-        // 
-        cmbExpiryChoice.BackColor = Color.White;
-        cmbExpiryChoice.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbExpiryChoice.FlatStyle = FlatStyle.Flat;
-        cmbExpiryChoice.Font = new Font("Tahoma", 10F);
-        cmbExpiryChoice.ForeColor = Color.FromArgb(33, 37, 41);
-        cmbExpiryChoice.FormattingEnabled = true;
-        cmbExpiryChoice.Items.AddRange(new object[] { "نعم", "لا" });
-        cmbExpiryChoice.Location = new Point(820, 95);
-        cmbExpiryChoice.Name = "cmbExpiryChoice";
-        cmbExpiryChoice.RightToLeft = RightToLeft.Yes;
-        cmbExpiryChoice.Size = new Size(130, 32);
-        cmbExpiryChoice.TabIndex = 15;
-        tooltip.SetToolTip(cmbExpiryChoice, "اختر «نعم» لتفعيل تاريخ الانتهاء واختيار التاريخ، أو «لا» إذا لم يكن للصنف تاريخ انتهاء");
         // 
         // liveTip
         // 
@@ -554,6 +556,17 @@ partial class frmOpeningStock
         gbInfo.TabStop = false;
         gbInfo.Text = "بيانات المستند";
         // 
+        // lblWarehouseReq
+        // 
+        lblWarehouseReq.AutoSize = true;
+        lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblWarehouseReq.ForeColor = Color.Red;
+        lblWarehouseReq.Location = new Point(1449, 34);
+        lblWarehouseReq.Name = "lblWarehouseReq";
+        lblWarehouseReq.Size = new Size(23, 24);
+        lblWarehouseReq.TabIndex = 20;
+        lblWarehouseReq.Text = "*";
+        // 
         // lblWarehouse
         // 
         lblWarehouse.Font = new Font("Tahoma", 10F);
@@ -564,17 +577,6 @@ partial class frmOpeningStock
         lblWarehouse.TabIndex = 1;
         lblWarehouse.Text = "المخزن:";
         lblWarehouse.TextAlign = ContentAlignment.MiddleLeft;
-        // 
-        // lblWarehouseReq
-        // 
-        lblWarehouseReq.AutoSize = true;
-        lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblWarehouseReq.ForeColor = System.Drawing.Color.Red;
-        lblWarehouseReq.Location = new Point(1422, 30);
-        lblWarehouseReq.Name = "lblWarehouseReq";
-        lblWarehouseReq.Size = new Size(23, 24);
-        lblWarehouseReq.TabIndex = 20;
-        lblWarehouseReq.Text = "*";
         // 
         // lblDate
         // 
@@ -634,7 +636,7 @@ partial class frmOpeningStock
         // 
         lblBarcodeLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblBarcodeLabel.ForeColor = Color.FromArgb(108, 117, 125);
-        lblBarcodeLabel.Location = new Point(1300, 6);
+        lblBarcodeLabel.Location = new Point(1316, 3);
         lblBarcodeLabel.Name = "lblBarcodeLabel";
         lblBarcodeLabel.Size = new Size(270, 22);
         lblBarcodeLabel.TabIndex = 0;
@@ -822,7 +824,6 @@ partial class frmOpeningStock
         tlpRoot.Location = new Point(0, 0);
         tlpRoot.Margin = new Padding(0);
         tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpRoot.Size = new Size(1600, 800);
@@ -841,7 +842,6 @@ partial class frmOpeningStock
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
         pnlContent.Size = new Size(1600, 800);
         pnlContent.TabIndex = 0;
         // 
@@ -855,8 +855,6 @@ partial class frmOpeningStock
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = true;
-        MinimizeBox = true;
         Name = "frmOpeningStock";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -868,7 +866,9 @@ partial class frmOpeningStock
         cmsLines.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         gbInfo.ResumeLayout(false);
+        gbInfo.PerformLayout();
         gbEntry.ResumeLayout(false);
         pnlEntry.ResumeLayout(false);
         pnlEntry.PerformLayout();
@@ -877,7 +877,6 @@ partial class frmOpeningStock
         gbTotals.PerformLayout();
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 

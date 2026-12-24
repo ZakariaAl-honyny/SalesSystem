@@ -205,10 +205,10 @@ partial class frmCRUDWarehouseMaster
         // txtNotes
         // 
         txtNotes.BackColor = Color.White;
-        txtNotes.Location = new Point(511, 85);
+        txtNotes.Location = new Point(226, 85);
         txtNotes.Multiline = true;
         txtNotes.Name = "txtNotes";
-        txtNotes.Size = new Size(702, 56);
+        txtNotes.Size = new Size(987, 56);
         txtNotes.TabIndex = 4;
         // 
         // gbToolbar
@@ -252,7 +252,7 @@ partial class frmCRUDWarehouseMaster
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(1269, 3);
+        btnNew.Location = new Point(1263, 3);
         btnNew.Name = "btnNew";
         btnNew.Size = new Size(142, 35);
         btnNew.TabIndex = 0;
@@ -266,7 +266,7 @@ partial class frmCRUDWarehouseMaster
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(1135, 3);
+        btnSave.Location = new Point(1129, 3);
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(128, 35);
         btnSave.TabIndex = 1;
@@ -280,7 +280,7 @@ partial class frmCRUDWarehouseMaster
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
-        btnEdit.Location = new Point(1001, 3);
+        btnEdit.Location = new Point(995, 3);
         btnEdit.Name = "btnEdit";
         btnEdit.Size = new Size(128, 35);
         btnEdit.TabIndex = 2;
@@ -294,7 +294,7 @@ partial class frmCRUDWarehouseMaster
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDelete.ForeColor = Color.White;
-        btnDelete.Location = new Point(857, 3);
+        btnDelete.Location = new Point(851, 3);
         btnDelete.Name = "btnDelete";
         btnDelete.Size = new Size(138, 35);
         btnDelete.TabIndex = 3;
@@ -311,7 +311,7 @@ partial class frmCRUDWarehouseMaster
         btnReactivate.FlatStyle = FlatStyle.Flat;
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReactivate.ForeColor = Color.White;
-        btnReactivate.Location = new Point(691, 3);
+        btnReactivate.Location = new Point(685, 3);
         btnReactivate.Name = "btnReactivate";
         btnReactivate.Size = new Size(160, 35);
         btnReactivate.TabIndex = 27;
@@ -326,7 +326,7 @@ partial class frmCRUDWarehouseMaster
         btnSetDefault.FlatStyle = FlatStyle.Flat;
         btnSetDefault.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSetDefault.ForeColor = Color.FromArgb(30, 41, 59);
-        btnSetDefault.Location = new Point(495, 3);
+        btnSetDefault.Location = new Point(489, 3);
         btnSetDefault.Name = "btnSetDefault";
         btnSetDefault.Size = new Size(190, 35);
         btnSetDefault.TabIndex = 4;
@@ -340,7 +340,7 @@ partial class frmCRUDWarehouseMaster
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(359, 3);
+        btnRefresh.Location = new Point(353, 3);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(130, 35);
         btnRefresh.TabIndex = 5;
@@ -354,7 +354,7 @@ partial class frmCRUDWarehouseMaster
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(223, 3);
+        btnClose.Location = new Point(217, 3);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(130, 35);
         btnClose.TabIndex = 6;
@@ -401,7 +401,7 @@ partial class frmCRUDWarehouseMaster
         // label1
         // 
         label1.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        label1.Location = new Point(970, 30);
+        label1.Location = new Point(292, 24);
         label1.Margin = new Padding(0);
         label1.Name = "label1";
         label1.Size = new Size(90, 26);
@@ -417,7 +417,7 @@ partial class frmCRUDWarehouseMaster
         cbStatus.Font = new Font("Tahoma", 10F);
         cbStatus.FormattingEnabled = true;
         cbStatus.Items.AddRange(new object[] { "الكل", "نشط", "معطّل" });
-        cbStatus.Location = new Point(832, 26);
+        cbStatus.Location = new Point(154, 20);
         cbStatus.Margin = new Padding(0);
         cbStatus.Name = "cbStatus";
         cbStatus.Size = new Size(130, 32);
@@ -427,7 +427,7 @@ partial class frmCRUDWarehouseMaster
         // label2
         // 
         label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        label2.Location = new Point(712, 30);
+        label2.Location = new Point(964, 25);
         label2.Margin = new Padding(0);
         label2.Name = "label2";
         label2.Size = new Size(110, 26);
@@ -443,7 +443,7 @@ partial class frmCRUDWarehouseMaster
         cbFilterBy.Font = new Font("Tahoma", 10F);
         cbFilterBy.FormattingEnabled = true;
         cbFilterBy.Items.AddRange(new object[] { "الكل", "الاسم", "العنوان", "الهاتف" });
-        cbFilterBy.Location = new Point(564, 26);
+        cbFilterBy.Location = new Point(816, 21);
         cbFilterBy.Margin = new Padding(0);
         cbFilterBy.Name = "cbFilterBy";
         cbFilterBy.Size = new Size(146, 32);
@@ -454,7 +454,7 @@ partial class frmCRUDWarehouseMaster
         // 
         txtFilterValue.BackColor = Color.White;
         txtFilterValue.Font = new Font("Tahoma", 10F);
-        txtFilterValue.Location = new Point(140, 26);
+        txtFilterValue.Location = new Point(392, 21);
         txtFilterValue.Margin = new Padding(0);
         txtFilterValue.Name = "txtFilterValue";
         txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
@@ -649,7 +649,6 @@ partial class frmCRUDWarehouseMaster
         tlpRoot.Location = new Point(0, 0);
         tlpRoot.Margin = new Padding(0);
         tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpRoot.Size = new Size(1432, 823);
@@ -668,7 +667,6 @@ partial class frmCRUDWarehouseMaster
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
         pnlContent.Size = new Size(1432, 823);
         pnlContent.TabIndex = 0;
         // 
@@ -682,8 +680,6 @@ partial class frmCRUDWarehouseMaster
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         KeyPreview = true;
-        MaximizeBox = true;
-        MinimizeBox = true;
         MinimumSize = new Size(1200, 723);
         Name = "frmCRUDWarehouseMaster";
         RightToLeft = RightToLeft.Yes;
@@ -705,7 +701,6 @@ partial class frmCRUDWarehouseMaster
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 

@@ -118,7 +118,8 @@ public partial class frmCRUDCExpensesMaster : Form
         // RULE-N47 — الاختصارات الموحّدة: F2 جديد · F4 ترحيل · F5 تحديث · Esc مسح التصفية/إلغاء المحرر.
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnNew.PerformClick()),
-            (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }),
+            (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }
+        ),
             (Keys.F5, () => btnRefresh.PerformClick()),
             (Keys.Escape, _GlobalEscape));
 
@@ -1195,5 +1196,10 @@ public partial class frmCRUDCExpensesMaster : Form
         cmsCancel.Enabled = btnCancelDocument.Enabled;
         cmsDelete.Enabled = btnDelete.Enabled;
         cmsRefresh.Enabled = btnRefresh.Enabled;
+    }
+
+    private void txtNotes_TextChanged(object sender, EventArgs e)
+    {
+
     }
 }

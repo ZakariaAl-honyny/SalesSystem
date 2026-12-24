@@ -16,12 +16,12 @@ partial class frmChangeSystemColorsSettings
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle styleColorsAlternate = new DataGridViewCellStyle();
-        DataGridViewCellStyle styleColorsHeader = new DataGridViewCellStyle();
-        DataGridViewCellStyle styleColorsCell = new DataGridViewCellStyle();
-        DataGridViewCellStyle stylePreviewHeader = new DataGridViewCellStyle();
-        DataGridViewCellStyle stylePreviewCell = new DataGridViewCellStyle();
-        DataGridViewCellStyle stylePreviewAlternate = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         pnlHeader = new Panel();
         lblMode = new Label();
         gbToolbar = new GroupBox();
@@ -52,11 +52,11 @@ partial class frmChangeSystemColorsSettings
         colKey = new DataGridViewTextBoxColumn();
         colHex = new DataGridViewTextBoxColumn();
         colSample = new DataGridViewTextBoxColumn();
-        lblNoData = new Label();
         cmsColors = new ContextMenuStrip(components);
         miPickColor = new ToolStripMenuItem();
         miCopyHex = new ToolStripMenuItem();
         miPasteColor = new ToolStripMenuItem();
+        lblNoData = new Label();
         gbPreview = new GroupBox();
         pnlPreviewScroll = new Panel();
         lblPreviewCaption = new Label();
@@ -101,8 +101,6 @@ partial class frmChangeSystemColorsSettings
         pnlPreviewShell.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvPreview).BeginInit();
         flpPreviewButtons.SuspendLayout();
-        flpSuggestions.SuspendLayout();
-        flpLadder.SuspendLayout();
         pnlFooter.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
@@ -110,7 +108,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlHeader
         // 
-        pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlHeader.BackColor = Color.FromArgb(170, 220, 170);
         pnlHeader.Controls.Add(lblMode);
         pnlHeader.Dock = DockStyle.Top;
         pnlHeader.Location = new Point(0, 0);
@@ -120,10 +118,10 @@ partial class frmChangeSystemColorsSettings
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Fill;
         lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(1200, 56);
@@ -133,7 +131,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
         gbToolbar.Controls.Add(flpToolbar);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F);
@@ -147,7 +145,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // flpToolbar
         // 
-        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
         flpToolbar.Controls.Add(btnSave);
         flpToolbar.Controls.Add(btnReset);
         flpToolbar.Controls.Add(btnPickColor);
@@ -155,26 +153,26 @@ partial class frmChangeSystemColorsSettings
         flpToolbar.Controls.Add(btnRefresh);
         flpToolbar.Controls.Add(btnClose);
         flpToolbar.Dock = DockStyle.Fill;
-        flpToolbar.FlowDirection = FlowDirection.LeftToRight;
-        flpToolbar.Location = new Point(6, 22);
+        flpToolbar.Location = new Point(6, 29);
         flpToolbar.Name = "flpToolbar";
         flpToolbar.Padding = new Padding(6, 0, 6, 0);
-        flpToolbar.Size = new Size(1188, 57);
+        flpToolbar.Size = new Size(1188, 50);
         flpToolbar.TabIndex = 0;
         flpToolbar.WrapContents = false;
         // 
         // btnSave
         // 
-        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnSave.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.Cursor = Cursors.Hand;
         btnSave.FlatAppearance.BorderSize = 0;
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnSave.ForeColor = System.Drawing.Color.White;
-        btnSave.Location = new Point(0, 0);
+        btnSave.ForeColor = Color.White;
+        btnSave.Location = new Point(1013, 0);
         btnSave.Margin = new Padding(0, 0, 8, 0);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(140, 36);
+        btnSave.Size = new Size(163, 36);
         btnSave.TabIndex = 0;
         btnSave.Text = "💾 حفظ وتطبيق";
         toolTip.SetToolTip(btnSave, "حفظ الألوان وتطبيقها على النظام كله (Enter)");
@@ -183,16 +181,17 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnReset
         // 
-        btnReset.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnReset.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnReset.BackColor = Color.FromArgb(108, 117, 125);
         btnReset.Cursor = Cursors.Hand;
         btnReset.FlatAppearance.BorderSize = 0;
         btnReset.FlatStyle = FlatStyle.Flat;
         btnReset.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnReset.ForeColor = System.Drawing.Color.White;
-        btnReset.Location = new Point(148, 0);
+        btnReset.ForeColor = Color.White;
+        btnReset.Location = new Point(797, 0);
         btnReset.Margin = new Padding(0, 0, 8, 0);
         btnReset.Name = "btnReset";
-        btnReset.Size = new Size(140, 36);
+        btnReset.Size = new Size(208, 36);
         btnReset.TabIndex = 1;
         btnReset.Text = "↺ استعادة الافتراضي";
         toolTip.SetToolTip(btnReset, "استعادة كل الألوان إلى قيمها الافتراضية بعد تأكيد");
@@ -201,16 +200,17 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnPickColor
         // 
-        btnPickColor.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+        btnPickColor.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnPickColor.BackColor = Color.FromArgb(13, 110, 253);
         btnPickColor.Cursor = Cursors.Hand;
         btnPickColor.FlatAppearance.BorderSize = 0;
         btnPickColor.FlatStyle = FlatStyle.Flat;
         btnPickColor.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnPickColor.ForeColor = System.Drawing.Color.White;
-        btnPickColor.Location = new Point(296, 0);
+        btnPickColor.ForeColor = Color.White;
+        btnPickColor.Location = new Point(630, 0);
         btnPickColor.Margin = new Padding(0, 0, 8, 0);
         btnPickColor.Name = "btnPickColor";
-        btnPickColor.Size = new Size(140, 36);
+        btnPickColor.Size = new Size(159, 36);
         btnPickColor.TabIndex = 2;
         btnPickColor.Text = "🎨 اختيار اللون";
         toolTip.SetToolTip(btnPickColor, "اختيار لون للسطر المحدد من لوحة الألوان (F2)");
@@ -219,16 +219,17 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnBestSuggestion
         // 
-        btnBestSuggestion.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnBestSuggestion.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnBestSuggestion.BackColor = Color.FromArgb(25, 135, 84);
         btnBestSuggestion.Cursor = Cursors.Hand;
         btnBestSuggestion.FlatAppearance.BorderSize = 0;
         btnBestSuggestion.FlatStyle = FlatStyle.Flat;
         btnBestSuggestion.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnBestSuggestion.ForeColor = System.Drawing.Color.White;
-        btnBestSuggestion.Location = new Point(444, 0);
+        btnBestSuggestion.ForeColor = Color.White;
+        btnBestSuggestion.Location = new Point(463, 0);
         btnBestSuggestion.Margin = new Padding(0, 0, 8, 0);
         btnBestSuggestion.Name = "btnBestSuggestion";
-        btnBestSuggestion.Size = new Size(140, 36);
+        btnBestSuggestion.Size = new Size(159, 36);
         btnBestSuggestion.TabIndex = 3;
         btnBestSuggestion.Text = "✨ أفضل اقتراح";
         toolTip.SetToolTip(btnBestSuggestion, "تطبيق أفضل لون مقترح ومجرّب التباين على السطر المحدد (Ctrl+B)");
@@ -237,14 +238,14 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnRefresh
         // 
-        btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnRefresh.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnRefresh.BackColor = Color.FromArgb(248, 249, 250);
         btnRefresh.Cursor = Cursors.Hand;
-        btnRefresh.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-        btnRefresh.FlatAppearance.BorderSize = 1;
+        btnRefresh.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnRefresh.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        btnRefresh.Location = new Point(592, 0);
+        btnRefresh.ForeColor = Color.FromArgb(14, 82, 52);
+        btnRefresh.Location = new Point(315, 0);
         btnRefresh.Margin = new Padding(0, 0, 8, 0);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(140, 36);
@@ -256,13 +257,14 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnClose
         // 
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClose.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(740, 0);
+        btnClose.ForeColor = Color.White;
+        btnClose.Location = new Point(167, 0);
         btnClose.Margin = new Padding(0, 0, 8, 0);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(140, 36);
@@ -274,7 +276,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlFilters
         // 
-        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
@@ -287,7 +289,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // gbFilter
         // 
-        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbFilter.BackColor = Color.FromArgb(170, 220, 170);
         gbFilter.Controls.Add(label2);
         gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtFilterValue);
@@ -310,62 +312,59 @@ partial class frmChangeSystemColorsSettings
         // label2
         // 
         label2.AutoSize = true;
-        label2.Location = new Point(884, 14);
+        label2.Location = new Point(884, 34);
         label2.Name = "label2";
-        label2.Size = new Size(88, 24);
+        label2.Size = new Size(83, 24);
         label2.TabIndex = 0;
         label2.Text = "تصفية بـ:";
         // 
         // cbFilterBy
         // 
-        cbFilterBy.BackColor = System.Drawing.Color.White;
+        cbFilterBy.BackColor = Color.White;
         cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
         cbFilterBy.FlatStyle = FlatStyle.Flat;
         cbFilterBy.Items.AddRange(new object[] { "الكل", "اللون", "المفتاح", "المجموعة" });
-        cbFilterBy.Location = new Point(718, 8);
+        cbFilterBy.Location = new Point(718, 28);
         cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.SelectedIndex = 0;
-        cbFilterBy.Size = new Size(160, 30);
+        cbFilterBy.Size = new Size(160, 32);
         cbFilterBy.TabIndex = 1;
         cbFilterBy.SelectedIndexChanged += Filter_Changed;
         // 
         // txtFilterValue
         // 
-        txtFilterValue.BackColor = System.Drawing.Color.White;
-        txtFilterValue.Location = new Point(400, 8);
+        txtFilterValue.BackColor = Color.White;
+        txtFilterValue.Location = new Point(400, 28);
         txtFilterValue.Name = "txtFilterValue";
         txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
-        txtFilterValue.Size = new Size(310, 30);
+        txtFilterValue.Size = new Size(310, 32);
         txtFilterValue.TabIndex = 2;
         txtFilterValue.TextChanged += Filter_Changed;
         // 
         // label1
         // 
         label1.AutoSize = true;
-        label1.Location = new Point(286, 14);
+        label1.Location = new Point(286, 34);
         label1.Name = "label1";
-        label1.Size = new Size(106, 24);
+        label1.Size = new Size(98, 24);
         label1.TabIndex = 3;
         label1.Text = "المجموعة:";
         // 
         // cbGroup
         // 
-        cbGroup.BackColor = System.Drawing.Color.White;
+        cbGroup.BackColor = Color.White;
         cbGroup.DropDownStyle = ComboBoxStyle.DropDownList;
         cbGroup.FlatStyle = FlatStyle.Flat;
         cbGroup.Items.AddRange(new object[] { "كل المجموعات" });
-        cbGroup.Location = new Point(98, 8);
+        cbGroup.Location = new Point(98, 28);
         cbGroup.Name = "cbGroup";
-        cbGroup.SelectedIndex = 0;
-        cbGroup.Size = new Size(180, 30);
+        cbGroup.Size = new Size(180, 32);
         cbGroup.TabIndex = 4;
         cbGroup.SelectedIndexChanged += Filter_Changed;
         // 
         // chkOnlyChanged
         // 
-        chkOnlyChanged.AutoSize = false;
         chkOnlyChanged.FlatStyle = FlatStyle.Flat;
-        chkOnlyChanged.Location = new Point(816, 44);
+        chkOnlyChanged.Location = new Point(718, 66);
         chkOnlyChanged.Name = "chkOnlyChanged";
         chkOnlyChanged.Size = new Size(160, 28);
         chkOnlyChanged.TabIndex = 5;
@@ -374,32 +373,32 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnClearFilters
         // 
-        btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnClearFilters.ForeColor = System.Drawing.Color.White;
-        btnClearFilters.Location = new Point(576, 44);
+        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.Location = new Point(530, 64);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Size = new Size(180, 30);
         btnClearFilters.TabIndex = 6;
-        btnClearFilters.Text = "🧹 مسح التصفية";
+        btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية — لا يعيد تحميل البيانات");
         btnClearFilters.UseVisualStyleBackColor = false;
         btnClearFilters.Click += btnClearFilters_Click;
         // 
         // btnToggleFilters
         // 
-        btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
         btnToggleFilters.Cursor = Cursors.Hand;
         btnToggleFilters.Dock = DockStyle.Left;
-        btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-        btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
+        btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
         btnToggleFilters.FlatStyle = FlatStyle.Flat;
         btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
+        btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Size = new Size(140, 112);
@@ -410,7 +409,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Top;
         pnlSummary.Location = new Point(0, 259);
@@ -423,7 +422,7 @@ partial class frmChangeSystemColorsSettings
         // 
         lblSummary.Dock = DockStyle.Fill;
         lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
         lblSummary.Location = new Point(0, 0);
         lblSummary.Name = "lblSummary";
         lblSummary.Size = new Size(1200, 40);
@@ -433,7 +432,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // gbColors
         // 
-        gbColors.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbColors.BackColor = Color.FromArgb(170, 220, 170);
         gbColors.Controls.Add(dgvColors);
         gbColors.Controls.Add(lblNoData);
         gbColors.Dock = DockStyle.Fill;
@@ -451,35 +450,35 @@ partial class frmChangeSystemColorsSettings
         dgvColors.AllowUserToAddRows = false;
         dgvColors.AllowUserToDeleteRows = false;
         dgvColors.AllowUserToResizeRows = false;
-        styleColorsAlternate.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
-        dgvColors.AlternatingRowsDefaultCellStyle = styleColorsAlternate;
+        dataGridViewCellStyle7.BackColor = Color.FromArgb(245, 252, 245);
+        dgvColors.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle7;
         dgvColors.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvColors.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvColors.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvColors.BorderStyle = BorderStyle.None;
         dgvColors.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle8.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle8.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        dataGridViewCellStyle8.ForeColor = Color.White;
+        dataGridViewCellStyle8.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle8.SelectionForeColor = Color.White;
+        dataGridViewCellStyle8.WrapMode = DataGridViewTriState.True;
+        dgvColors.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle8;
         dgvColors.ColumnHeadersHeight = 40;
-        styleColorsHeader.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        styleColorsHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        styleColorsHeader.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        styleColorsHeader.ForeColor = System.Drawing.Color.White;
-        styleColorsHeader.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        styleColorsHeader.SelectionForeColor = System.Drawing.Color.White;
-        styleColorsHeader.WrapMode = DataGridViewTriState.True;
-        dgvColors.ColumnHeadersDefaultCellStyle = styleColorsHeader;
         dgvColors.Columns.AddRange(new DataGridViewColumn[] { colNo, colGroup, colLabel, colKey, colHex, colSample });
         dgvColors.ContextMenuStrip = cmsColors;
-        styleColorsCell.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        styleColorsCell.BackColor = System.Drawing.Color.White;
-        styleColorsCell.Font = new Font("Tahoma", 10F);
-        styleColorsCell.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        styleColorsCell.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        styleColorsCell.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        styleColorsCell.WrapMode = DataGridViewTriState.False;
-        dgvColors.DefaultCellStyle = styleColorsCell;
+        dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle9.BackColor = Color.White;
+        dataGridViewCellStyle9.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle9.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle9.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle9.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle9.WrapMode = DataGridViewTriState.False;
+        dgvColors.DefaultCellStyle = dataGridViewCellStyle9;
         dgvColors.Dock = DockStyle.Fill;
         dgvColors.EnableHeadersVisualStyles = false;
-        dgvColors.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-        dgvColors.Location = new Point(8, 30);
+        dgvColors.GridColor = Color.FromArgb(205, 225, 205);
+        dgvColors.Location = new Point(8, 33);
         dgvColors.MultiSelect = false;
         dgvColors.Name = "dgvColors";
         dgvColors.ReadOnly = true;
@@ -487,7 +486,7 @@ partial class frmChangeSystemColorsSettings
         dgvColors.RowHeadersWidth = 51;
         dgvColors.RowTemplate.Height = 28;
         dgvColors.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvColors.Size = new Size(804, 427);
+        dgvColors.Size = new Size(784, 424);
         dgvColors.TabIndex = 0;
         dgvColors.CellDoubleClick += dgvColors_CellDoubleClick;
         dgvColors.CellFormatting += dgvColors_CellFormatting;
@@ -532,7 +531,6 @@ partial class frmChangeSystemColorsSettings
         // 
         // colHex
         // 
-        colHex.FillWeight = 100F;
         colHex.HeaderText = "القيمة (HEX)";
         colHex.MinimumWidth = 100;
         colHex.Name = "colHex";
@@ -548,15 +546,41 @@ partial class frmChangeSystemColorsSettings
         colSample.ReadOnly = true;
         colSample.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
+        // cmsColors
+        // 
+        cmsColors.ImageScalingSize = new Size(24, 24);
+        cmsColors.Items.AddRange(new ToolStripItem[] { miPickColor, miCopyHex, miPasteColor });
+        cmsColors.Name = "cmsColors";
+        cmsColors.RightToLeft = RightToLeft.Yes;
+        cmsColors.Size = new Size(236, 100);
+        // 
+        // miPickColor
+        // 
+        miPickColor.Name = "miPickColor";
+        miPickColor.Size = new Size(235, 32);
+        miPickColor.Text = "🎨 اختيار اللون";
+        miPickColor.Click += miPickColor_Click;
+        // 
+        // miCopyHex
+        // 
+        miCopyHex.Name = "miCopyHex";
+        miCopyHex.Size = new Size(235, 32);
+        miCopyHex.Text = "📋 نسخ قيمة اللون";
+        miCopyHex.Click += miCopyHex_Click;
+        // 
+        // miPasteColor
+        // 
+        miPasteColor.Name = "miPasteColor";
+        miPasteColor.Size = new Size(235, 32);
+        miPasteColor.Text = "📥 لصق قيمة اللون";
+        miPasteColor.Click += miPasteColor_Click;
+        // 
         // lblNoData
         // 
-        // لا Dock = Fill: الشبكة (Dock = Fill) تأخذ كل مساحة gbColors أولاً فيبقى هذا التسمية بلا مساحة
-        // فلا تظهر رسالة «لا توجد بيانات» أبداً. تثبيت الحواف الأربعة + BringToFront (بالأسفل) يجعلها
-        // طبقة فوق الشبكة تُرى فعلاً عند تصفية بلا نتائج — بلا إعادة ترتيب Controls (RULE-N125).
-        lblNoData.Anchor = ((AnchorStyles)((((AnchorStyles.Top | AnchorStyles.Bottom) | AnchorStyles.Left) | AnchorStyles.Right)));
-        lblNoData.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        lblNoData.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        lblNoData.BackColor = Color.FromArgb(170, 220, 170);
         lblNoData.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblNoData.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblNoData.ForeColor = Color.FromArgb(14, 82, 52);
         lblNoData.Location = new Point(8, 30);
         lblNoData.Name = "lblNoData";
         lblNoData.Size = new Size(804, 427);
@@ -564,56 +588,10 @@ partial class frmChangeSystemColorsSettings
         lblNoData.Text = "لا توجد بيانات";
         lblNoData.TextAlign = ContentAlignment.MiddleCenter;
         lblNoData.Visible = false;
-        lblNoData.BringToFront();
-        // 
-        // cmsColors
-        // 
-        cmsColors.Items.AddRange(new ToolStripItem[] { miPickColor, miCopyHex, miPasteColor });
-        cmsColors.Name = "cmsColors";
-        cmsColors.RightToLeft = RightToLeft.Yes;
-        cmsColors.Size = new Size(190, 76);
-        // 
-        // miPickColor
-        // 
-        miPickColor.Name = "miPickColor";
-        miPickColor.Size = new Size(189, 24);
-        miPickColor.Text = "🎨 اختيار اللون";
-        miPickColor.Click += miPickColor_Click;
-        // 
-        // miCopyHex
-        // 
-        miCopyHex.Name = "miCopyHex";
-        miCopyHex.Size = new Size(189, 24);
-        miCopyHex.Text = "📋 نسخ قيمة اللون";
-        miCopyHex.Click += miCopyHex_Click;
-        // 
-        // miPasteColor
-        // 
-        miPasteColor.Name = "miPasteColor";
-        miPasteColor.Size = new Size(189, 24);
-        miPasteColor.Text = "📥 لصق قيمة اللون";
-        miPasteColor.Click += miPasteColor_Click;
-        // 
-        // pnlPreviewScroll
-        // 
-        pnlPreviewScroll.Dock = DockStyle.Fill;
-        pnlPreviewScroll.AutoScroll = true;
-        pnlPreviewScroll.Controls.Add(lblPreviewCaption);
-        pnlPreviewScroll.Controls.Add(pnlPreviewShell);
-        pnlPreviewScroll.Controls.Add(lblSelectedColor);
-        pnlPreviewScroll.Controls.Add(pnlSwatch);
-        pnlPreviewScroll.Controls.Add(txtHex);
-        pnlPreviewScroll.Controls.Add(lblPreviewHint);
-        pnlPreviewScroll.Controls.Add(lblSuggestions);
-        pnlPreviewScroll.Controls.Add(flpSuggestions);
-        pnlPreviewScroll.Controls.Add(lblLadder);
-        pnlPreviewScroll.Controls.Add(flpLadder);
-        pnlPreviewScroll.Name = "pnlPreviewScroll";
-        pnlPreviewScroll.TabIndex = 0;
         // 
         // gbPreview
         // 
-        gbPreview.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbPreview.BackColor = Color.FromArgb(170, 220, 170);
         gbPreview.Controls.Add(pnlPreviewScroll);
         gbPreview.Dock = DockStyle.Right;
         gbPreview.Font = new Font("Tahoma", 10F);
@@ -625,20 +603,39 @@ partial class frmChangeSystemColorsSettings
         gbPreview.TabStop = false;
         gbPreview.Text = "معاينة فورية";
         // 
+        // pnlPreviewScroll
+        // 
+        pnlPreviewScroll.AutoScroll = true;
+        pnlPreviewScroll.Controls.Add(lblPreviewCaption);
+        pnlPreviewScroll.Controls.Add(pnlPreviewShell);
+        pnlPreviewScroll.Controls.Add(lblSelectedColor);
+        pnlPreviewScroll.Controls.Add(pnlSwatch);
+        pnlPreviewScroll.Controls.Add(txtHex);
+        pnlPreviewScroll.Controls.Add(lblPreviewHint);
+        pnlPreviewScroll.Controls.Add(lblSuggestions);
+        pnlPreviewScroll.Controls.Add(flpSuggestions);
+        pnlPreviewScroll.Controls.Add(lblLadder);
+        pnlPreviewScroll.Controls.Add(flpLadder);
+        pnlPreviewScroll.Dock = DockStyle.Fill;
+        pnlPreviewScroll.Location = new Point(8, 33);
+        pnlPreviewScroll.Name = "pnlPreviewScroll";
+        pnlPreviewScroll.Size = new Size(384, 424);
+        pnlPreviewScroll.TabIndex = 0;
+        // 
         // lblPreviewCaption
         // 
         lblPreviewCaption.AutoSize = true;
         lblPreviewCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewCaption.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewCaption.Location = new Point(222, 32);
         lblPreviewCaption.Name = "lblPreviewCaption";
-        lblPreviewCaption.Size = new Size(140, 24);
+        lblPreviewCaption.Size = new Size(145, 24);
         lblPreviewCaption.TabIndex = 0;
         lblPreviewCaption.Text = "معاينة مباشرة";
         // 
         // pnlPreviewShell
         // 
-        pnlPreviewShell.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(242), Convert.ToInt32(245));
+        pnlPreviewShell.BackColor = Color.FromArgb(240, 242, 245);
         pnlPreviewShell.BorderStyle = BorderStyle.FixedSingle;
         pnlPreviewShell.Controls.Add(lblPreviewHeader);
         pnlPreviewShell.Controls.Add(lblPreviewField);
@@ -653,10 +650,10 @@ partial class frmChangeSystemColorsSettings
         // 
         // lblPreviewHeader
         // 
-        lblPreviewHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(16), Convert.ToInt32(150), Convert.ToInt32(96));
+        lblPreviewHeader.BackColor = Color.FromArgb(16, 150, 96);
         lblPreviewHeader.Dock = DockStyle.Top;
         lblPreviewHeader.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPreviewHeader.ForeColor = System.Drawing.Color.White;
+        lblPreviewHeader.ForeColor = Color.White;
         lblPreviewHeader.Location = new Point(0, 0);
         lblPreviewHeader.Name = "lblPreviewHeader";
         lblPreviewHeader.Size = new Size(354, 30);
@@ -667,20 +664,20 @@ partial class frmChangeSystemColorsSettings
         // lblPreviewField
         // 
         lblPreviewField.AutoSize = true;
-        lblPreviewField.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewField.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewField.Location = new Point(222, 42);
         lblPreviewField.Name = "lblPreviewField";
-        lblPreviewField.Size = new Size(120, 24);
+        lblPreviewField.Size = new Size(116, 24);
         lblPreviewField.TabIndex = 1;
         lblPreviewField.Text = "اسم العميل:";
         // 
         // txtPreviewInput
         // 
-        txtPreviewInput.BackColor = System.Drawing.Color.White;
+        txtPreviewInput.BackColor = Color.White;
         txtPreviewInput.Location = new Point(52, 38);
         txtPreviewInput.Name = "txtPreviewInput";
         txtPreviewInput.ReadOnly = true;
-        txtPreviewInput.Size = new Size(164, 30);
+        txtPreviewInput.Size = new Size(164, 32);
         txtPreviewInput.TabIndex = 2;
         txtPreviewInput.Text = "عميل نقدي";
         // 
@@ -689,31 +686,32 @@ partial class frmChangeSystemColorsSettings
         dgvPreview.AllowUserToAddRows = false;
         dgvPreview.AllowUserToDeleteRows = false;
         dgvPreview.AllowUserToResizeRows = false;
-        stylePreviewAlternate.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
-        dgvPreview.AlternatingRowsDefaultCellStyle = stylePreviewAlternate;
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(248, 249, 250);
+        dgvPreview.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvPreview.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvPreview.BackgroundColor = System.Drawing.Color.White;
+        dgvPreview.BackgroundColor = Color.White;
         dgvPreview.BorderStyle = BorderStyle.None;
         dgvPreview.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(16, 150, 96);
+        dataGridViewCellStyle2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(16, 150, 96);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dgvPreview.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvPreview.ColumnHeadersHeight = 28;
         dgvPreview.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        stylePreviewHeader.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        stylePreviewHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(16), Convert.ToInt32(150), Convert.ToInt32(96));
-        stylePreviewHeader.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        stylePreviewHeader.ForeColor = System.Drawing.Color.White;
-        stylePreviewHeader.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(16), Convert.ToInt32(150), Convert.ToInt32(96));
-        stylePreviewHeader.SelectionForeColor = System.Drawing.Color.White;
-        dgvPreview.ColumnHeadersDefaultCellStyle = stylePreviewHeader;
         dgvPreview.Columns.AddRange(new DataGridViewColumn[] { colPreviewLabel, colPreviewAmount });
-        stylePreviewCell.BackColor = System.Drawing.Color.White;
-        stylePreviewCell.Font = new Font("Tahoma", 9F);
-        stylePreviewCell.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        stylePreviewCell.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(243), Convert.ToInt32(205));
-        stylePreviewCell.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        stylePreviewCell.WrapMode = DataGridViewTriState.False;
-        dgvPreview.DefaultCellStyle = stylePreviewCell;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle3.BackColor = Color.White;
+        dataGridViewCellStyle3.Font = new Font("Tahoma", 9F);
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 243, 205);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+        dgvPreview.DefaultCellStyle = dataGridViewCellStyle3;
         dgvPreview.EnableHeadersVisualStyles = false;
-        dgvPreview.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(222), Convert.ToInt32(226), Convert.ToInt32(230));
+        dgvPreview.GridColor = Color.FromArgb(222, 226, 230);
         dgvPreview.Location = new Point(8, 74);
         dgvPreview.MultiSelect = false;
         dgvPreview.Name = "dgvPreview";
@@ -745,13 +743,12 @@ partial class frmChangeSystemColorsSettings
         // 
         // flpPreviewButtons
         // 
-        flpPreviewButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpPreviewButtons.BackColor = Color.FromArgb(170, 220, 170);
         flpPreviewButtons.Controls.Add(btnPreviewAdd);
         flpPreviewButtons.Controls.Add(btnPreviewSave);
         flpPreviewButtons.Controls.Add(btnPreviewDelete);
         flpPreviewButtons.Controls.Add(btnPreviewCancel);
         flpPreviewButtons.Controls.Add(btnPreviewInfo);
-        flpPreviewButtons.FlowDirection = FlowDirection.LeftToRight;
         flpPreviewButtons.Location = new Point(8, 152);
         flpPreviewButtons.Name = "flpPreviewButtons";
         flpPreviewButtons.Size = new Size(338, 30);
@@ -760,12 +757,12 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnPreviewAdd
         // 
-        btnPreviewAdd.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+        btnPreviewAdd.BackColor = Color.FromArgb(13, 110, 253);
         btnPreviewAdd.FlatAppearance.BorderSize = 0;
         btnPreviewAdd.FlatStyle = FlatStyle.Flat;
         btnPreviewAdd.Font = new Font("Tahoma", 8F, FontStyle.Bold);
-        btnPreviewAdd.ForeColor = System.Drawing.Color.White;
-        btnPreviewAdd.Location = new Point(0, 0);
+        btnPreviewAdd.ForeColor = Color.White;
+        btnPreviewAdd.Location = new Point(276, 0);
         btnPreviewAdd.Margin = new Padding(0, 0, 4, 0);
         btnPreviewAdd.Name = "btnPreviewAdd";
         btnPreviewAdd.Size = new Size(62, 28);
@@ -777,12 +774,12 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnPreviewSave
         // 
-        btnPreviewSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnPreviewSave.BackColor = Color.FromArgb(25, 135, 84);
         btnPreviewSave.FlatAppearance.BorderSize = 0;
         btnPreviewSave.FlatStyle = FlatStyle.Flat;
         btnPreviewSave.Font = new Font("Tahoma", 8F, FontStyle.Bold);
-        btnPreviewSave.ForeColor = System.Drawing.Color.White;
-        btnPreviewSave.Location = new Point(66, 0);
+        btnPreviewSave.ForeColor = Color.White;
+        btnPreviewSave.Location = new Point(210, 0);
         btnPreviewSave.Margin = new Padding(0, 0, 4, 0);
         btnPreviewSave.Name = "btnPreviewSave";
         btnPreviewSave.Size = new Size(62, 28);
@@ -794,12 +791,12 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnPreviewDelete
         // 
-        btnPreviewDelete.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
+        btnPreviewDelete.BackColor = Color.FromArgb(220, 53, 69);
         btnPreviewDelete.FlatAppearance.BorderSize = 0;
         btnPreviewDelete.FlatStyle = FlatStyle.Flat;
         btnPreviewDelete.Font = new Font("Tahoma", 8F, FontStyle.Bold);
-        btnPreviewDelete.ForeColor = System.Drawing.Color.White;
-        btnPreviewDelete.Location = new Point(132, 0);
+        btnPreviewDelete.ForeColor = Color.White;
+        btnPreviewDelete.Location = new Point(144, 0);
         btnPreviewDelete.Margin = new Padding(0, 0, 4, 0);
         btnPreviewDelete.Name = "btnPreviewDelete";
         btnPreviewDelete.Size = new Size(62, 28);
@@ -811,12 +808,12 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnPreviewCancel
         // 
-        btnPreviewCancel.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnPreviewCancel.BackColor = Color.FromArgb(108, 117, 125);
         btnPreviewCancel.FlatAppearance.BorderSize = 0;
         btnPreviewCancel.FlatStyle = FlatStyle.Flat;
         btnPreviewCancel.Font = new Font("Tahoma", 8F, FontStyle.Bold);
-        btnPreviewCancel.ForeColor = System.Drawing.Color.White;
-        btnPreviewCancel.Location = new Point(198, 0);
+        btnPreviewCancel.ForeColor = Color.White;
+        btnPreviewCancel.Location = new Point(78, 0);
         btnPreviewCancel.Margin = new Padding(0, 0, 4, 0);
         btnPreviewCancel.Name = "btnPreviewCancel";
         btnPreviewCancel.Size = new Size(62, 28);
@@ -828,12 +825,12 @@ partial class frmChangeSystemColorsSettings
         // 
         // btnPreviewInfo
         // 
-        btnPreviewInfo.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPreviewInfo.BackColor = Color.FromArgb(23, 162, 184);
         btnPreviewInfo.FlatAppearance.BorderSize = 0;
         btnPreviewInfo.FlatStyle = FlatStyle.Flat;
         btnPreviewInfo.Font = new Font("Tahoma", 8F, FontStyle.Bold);
-        btnPreviewInfo.ForeColor = System.Drawing.Color.White;
-        btnPreviewInfo.Location = new Point(264, 0);
+        btnPreviewInfo.ForeColor = Color.White;
+        btnPreviewInfo.Location = new Point(12, 0);
         btnPreviewInfo.Margin = new Padding(0, 0, 4, 0);
         btnPreviewInfo.Name = "btnPreviewInfo";
         btnPreviewInfo.Size = new Size(62, 28);
@@ -848,7 +845,7 @@ partial class frmChangeSystemColorsSettings
         txtPreviewDisabled.Enabled = false;
         txtPreviewDisabled.Location = new Point(52, 190);
         txtPreviewDisabled.Name = "txtPreviewDisabled";
-        txtPreviewDisabled.Size = new Size(290, 30);
+        txtPreviewDisabled.Size = new Size(290, 32);
         txtPreviewDisabled.TabIndex = 5;
         txtPreviewDisabled.TabStop = false;
         txtPreviewDisabled.Text = "حقل معطّل";
@@ -856,7 +853,7 @@ partial class frmChangeSystemColorsSettings
         // lblSelectedColor
         // 
         lblSelectedColor.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblSelectedColor.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblSelectedColor.ForeColor = Color.FromArgb(14, 82, 52);
         lblSelectedColor.Location = new Point(12, 322);
         lblSelectedColor.Name = "lblSelectedColor";
         lblSelectedColor.Size = new Size(354, 26);
@@ -866,7 +863,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlSwatch
         // 
-        pnlSwatch.BackColor = System.Drawing.Color.White;
+        pnlSwatch.BackColor = Color.White;
         pnlSwatch.BorderStyle = BorderStyle.FixedSingle;
         pnlSwatch.Location = new Point(342, 352);
         pnlSwatch.Name = "pnlSwatch";
@@ -875,18 +872,17 @@ partial class frmChangeSystemColorsSettings
         // 
         // txtHex
         // 
-        txtHex.BackColor = System.Drawing.Color.White;
+        txtHex.BackColor = Color.White;
         txtHex.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         txtHex.Location = new Point(230, 350);
         txtHex.Name = "txtHex";
-        txtHex.ReadOnly = false;
-        txtHex.Size = new Size(106, 28);
+        txtHex.Size = new Size(106, 32);
         txtHex.TabIndex = 4;
         txtHex.TextAlign = HorizontalAlignment.Center;
         // 
         // lblPreviewHint
         // 
-        lblPreviewHint.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblPreviewHint.ForeColor = Color.FromArgb(14, 82, 52);
         lblPreviewHint.Location = new Point(12, 388);
         lblPreviewHint.Name = "lblPreviewHint";
         lblPreviewHint.Size = new Size(354, 50);
@@ -897,18 +893,17 @@ partial class frmChangeSystemColorsSettings
         // 
         lblSuggestions.AutoSize = true;
         lblSuggestions.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblSuggestions.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblSuggestions.ForeColor = Color.FromArgb(14, 82, 52);
         lblSuggestions.Location = new Point(12, 448);
         lblSuggestions.Name = "lblSuggestions";
-        lblSuggestions.Size = new Size(238, 22);
+        lblSuggestions.Size = new Size(267, 22);
         lblSuggestions.TabIndex = 6;
         lblSuggestions.Text = "اقتراحات ذكية (مجرّبة التباين):";
         // 
         // flpSuggestions
         // 
         flpSuggestions.AutoScroll = true;
-        flpSuggestions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        flpSuggestions.FlowDirection = FlowDirection.LeftToRight;
+        flpSuggestions.BackColor = Color.FromArgb(170, 220, 170);
         flpSuggestions.Location = new Point(10, 474);
         flpSuggestions.Name = "flpSuggestions";
         flpSuggestions.Size = new Size(356, 64);
@@ -918,18 +913,17 @@ partial class frmChangeSystemColorsSettings
         // 
         lblLadder.AutoSize = true;
         lblLadder.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblLadder.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblLadder.ForeColor = Color.FromArgb(14, 82, 52);
         lblLadder.Location = new Point(12, 546);
         lblLadder.Name = "lblLadder";
-        lblLadder.Size = new Size(214, 22);
+        lblLadder.Size = new Size(217, 22);
         lblLadder.TabIndex = 8;
         lblLadder.Text = "سلم ألوان مقترح (تدرّج):";
         // 
         // flpLadder
         // 
         flpLadder.AutoScroll = true;
-        flpLadder.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        flpLadder.FlowDirection = FlowDirection.LeftToRight;
+        flpLadder.BackColor = Color.FromArgb(170, 220, 170);
         flpLadder.Location = new Point(10, 572);
         flpLadder.Name = "flpLadder";
         flpLadder.Size = new Size(356, 52);
@@ -937,10 +931,10 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlFooter
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
         pnlFooter.Controls.Add(lblFooterHint);
         pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 771);
+        pnlFooter.Location = new Point(0, 764);
         pnlFooter.Name = "pnlFooter";
         pnlFooter.Size = new Size(1200, 56);
         pnlFooter.TabIndex = 6;
@@ -948,7 +942,7 @@ partial class frmChangeSystemColorsSettings
         // lblFooterHint
         // 
         lblFooterHint.Dock = DockStyle.Fill;
-        lblFooterHint.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblFooterHint.ForeColor = Color.FromArgb(14, 82, 52);
         lblFooterHint.Location = new Point(0, 0);
         lblFooterHint.Name = "lblFooterHint";
         lblFooterHint.Padding = new Padding(16, 0, 0, 0);
@@ -959,7 +953,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // tlpRoot
         // 
-        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
         tlpRoot.ColumnCount = 3;
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1200F));
@@ -969,7 +963,6 @@ partial class frmChangeSystemColorsSettings
         tlpRoot.Location = new Point(0, 0);
         tlpRoot.Margin = new Padding(0);
         tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpRoot.Size = new Size(1200, 820);
@@ -977,7 +970,7 @@ partial class frmChangeSystemColorsSettings
         // 
         // pnlContent
         // 
-        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
         pnlContent.Controls.Add(gbColors);
         pnlContent.Controls.Add(gbPreview);
         pnlContent.Controls.Add(pnlFooter);
@@ -989,7 +982,6 @@ partial class frmChangeSystemColorsSettings
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
         pnlContent.Size = new Size(1200, 820);
         pnlContent.TabIndex = 0;
         // 
@@ -997,13 +989,11 @@ partial class frmChangeSystemColorsSettings
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         ClientSize = new Size(1200, 820);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = true;
-        MinimizeBox = true;
         MinimumSize = new Size(1140, 760);
         Name = "frmChangeSystemColorsSettings";
         RightToLeft = RightToLeft.Yes;
@@ -1023,19 +1013,15 @@ partial class frmChangeSystemColorsSettings
         ((System.ComponentModel.ISupportInitialize)dgvColors).EndInit();
         cmsColors.ResumeLayout(false);
         gbPreview.ResumeLayout(false);
-        gbPreview.PerformLayout();
+        pnlPreviewScroll.ResumeLayout(false);
+        pnlPreviewScroll.PerformLayout();
         pnlPreviewShell.ResumeLayout(false);
         pnlPreviewShell.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)dgvPreview).EndInit();
         flpPreviewButtons.ResumeLayout(false);
-        flpSuggestions.ResumeLayout(false);
-        flpLadder.ResumeLayout(false);
-        pnlPreviewScroll.ResumeLayout(false);
-        pnlPreviewScroll.PerformLayout();
         pnlFooter.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 

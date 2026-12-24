@@ -1135,4 +1135,9 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         long longId when longId is > 0 and <= int.MaxValue => (int)longId,
         _ => null
     };
+
+    private void gbDocument_Enter(object sender, EventArgs e)
+    {
+
+    }
 }

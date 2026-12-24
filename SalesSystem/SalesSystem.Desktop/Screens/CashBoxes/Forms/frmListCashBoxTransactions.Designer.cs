@@ -137,10 +137,10 @@ partial class frmCashBoxTransactions
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(1148, 4);
+        btnRefresh.Location = new Point(1121, 4);
         btnRefresh.Margin = new Padding(4);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(140, 34);
+        btnRefresh.Size = new Size(167, 34);
         btnRefresh.TabIndex = 0;
         btnRefresh.Text = "🔄 تحديث (F5)";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -153,10 +153,10 @@ partial class frmCashBoxTransactions
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(1000, 4);
+        btnClose.Location = new Point(925, 4);
         btnClose.Margin = new Padding(4);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(140, 34);
+        btnClose.Size = new Size(188, 34);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق (Esc)";
         btnClose.UseVisualStyleBackColor = false;

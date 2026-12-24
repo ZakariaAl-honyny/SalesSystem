@@ -131,8 +131,12 @@ public partial class frmListInventoryTransactions : Form
         // RULE-N179: لا صيغة حرفية في العمود — العرض الرقمي/التاريخي يمرّ عبر clsFormat في CellFormatting.
         return new DataGridViewTextBoxColumn
         {
-            Name = name, HeaderText = header, DataPropertyName = name,
-            MinimumWidth = min, FillWeight = fill, ReadOnly = true,
+            Name = name,
+            HeaderText = header,
+            DataPropertyName = name,
+            MinimumWidth = min,
+            FillWeight = fill,
+            ReadOnly = true,
         };
     }
 
@@ -713,4 +717,9 @@ public partial class frmListInventoryTransactions : Form
     }
 
     private void tsmiView_Click(object sender, EventArgs e) { _ViewDetails(); }
+
+    private void lblRecordsCount_Click(object sender, EventArgs e)
+    {
+
+    }
 }

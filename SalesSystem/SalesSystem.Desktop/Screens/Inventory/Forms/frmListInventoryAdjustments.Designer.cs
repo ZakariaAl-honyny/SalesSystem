@@ -15,9 +15,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
             contextMenuStrip = new ContextMenuStrip(components);
             tsmiView = new ToolStripMenuItem();
             tsmiPost = new ToolStripMenuItem();
@@ -27,14 +27,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblMode = new Label();
             gbToolbar = new GroupBox();
             flpToolbar = new FlowLayoutPanel();
-            btnRefresh = new Button();
-            btnCancelAdjustment = new Button();
-            btnPost = new Button();
-            btnView = new Button();
             btnAdd = new Button();
+            btnView = new Button();
+            btnPost = new Button();
+            btnCancelAdjustment = new Button();
+            btnRefresh = new Button();
             btnClose = new Button();
             pnlFilters = new Panel();
             gbFilter = new GroupBox();
+            label2 = new Label();
+            cbFilterBy = new ComboBox();
+            txtFilterValue = new TextBox();
             label4 = new Label();
             dtpTo = new DateTimePicker();
             label3 = new Label();
@@ -54,9 +57,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblSummary = new Label();
             lblRecordsCount = new Label();
             toolTip1 = new ToolTip(components);
-            txtFilterValue = new TextBox();
-            label2 = new Label();
-            cbFilterBy = new ComboBox();
             tlpRoot = new TableLayoutPanel();
             pnlContent = new Panel();
             contextMenuStrip.SuspendLayout();
@@ -79,26 +79,26 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             contextMenuStrip.Items.AddRange(new ToolStripItem[] { tsmiView, tsmiPost, tsmiCancel });
             contextMenuStrip.Name = "contextMenuStrip";
             contextMenuStrip.RightToLeft = RightToLeft.Yes;
-            contextMenuStrip.Size = new Size(200, 94);
+            contextMenuStrip.Size = new Size(229, 94);
             // 
             // tsmiView
             // 
             tsmiView.Name = "tsmiView";
-            tsmiView.Size = new Size(199, 30);
+            tsmiView.Size = new Size(228, 30);
             tsmiView.Text = "👁️ عرض التفاصيل";
             tsmiView.Click += tsmiView_Click;
             // 
             // tsmiPost
             // 
             tsmiPost.Name = "tsmiPost";
-            tsmiPost.Size = new Size(199, 30);
+            tsmiPost.Size = new Size(228, 30);
             tsmiPost.Text = "📤 ترحيل";
             tsmiPost.Click += tsmiPost_Click;
             // 
             // tsmiCancel
             // 
             tsmiCancel.Name = "tsmiCancel";
-            tsmiCancel.Size = new Size(199, 30);
+            tsmiCancel.Size = new Size(228, 30);
             tsmiCancel.Text = "✖ إلغاء";
             tsmiCancel.Click += tsmiCancel_Click;
             // 
@@ -107,32 +107,32 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvAdjustments.AllowUserToAddRows = false;
             dgvAdjustments.AllowUserToDeleteRows = false;
             dgvAdjustments.AllowUserToOrderColumns = true;
-            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
-            dgvAdjustments.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
-            dgvAdjustments.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+            dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
+            dgvAdjustments.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+            dgvAdjustments.BackgroundColor = Color.FromArgb(220, 240, 220);
             dgvAdjustments.BorderStyle = BorderStyle.None;
             dgvAdjustments.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
-            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
-            dgvAdjustments.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            dataGridViewCellStyle5.ForeColor = Color.White;
+            dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle5.SelectionForeColor = Color.White;
+            dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
+            dgvAdjustments.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             dgvAdjustments.ColumnHeadersHeight = 45;
             dgvAdjustments.ContextMenuStrip = contextMenuStrip;
-            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
-            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
-            dgvAdjustments.DefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle6.BackColor = Color.White;
+            dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
+            dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
+            dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
+            dgvAdjustments.DefaultCellStyle = dataGridViewCellStyle6;
             dgvAdjustments.Dock = DockStyle.Fill;
             dgvAdjustments.EnableHeadersVisualStyles = false;
-            dgvAdjustments.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+            dgvAdjustments.GridColor = Color.FromArgb(205, 225, 205);
             dgvAdjustments.Location = new Point(6, 31);
             dgvAdjustments.Margin = new Padding(0);
             dgvAdjustments.MultiSelect = false;
@@ -151,7 +151,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // pnlHeader
             // 
-            pnlHeader.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlHeader.BackColor = Color.FromArgb(170, 220, 170);
             pnlHeader.Controls.Add(lblMode);
             pnlHeader.Dock = DockStyle.Top;
             pnlHeader.Location = new Point(0, 0);
@@ -163,10 +163,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // lblMode
             // 
-            lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+            lblMode.BackColor = Color.FromArgb(14, 165, 103);
             lblMode.Dock = DockStyle.Fill;
             lblMode.Font = new Font("Tahoma", 16F, FontStyle.Bold);
-            lblMode.ForeColor = System.Drawing.Color.White;
+            lblMode.ForeColor = Color.White;
             lblMode.Location = new Point(4, 4);
             lblMode.Margin = new Padding(0);
             lblMode.Name = "lblMode";
@@ -177,11 +177,11 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // gbToolbar
             // 
-            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
             gbToolbar.Controls.Add(flpToolbar);
             gbToolbar.Dock = DockStyle.Top;
             gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
             gbToolbar.Location = new Point(0, 56);
             gbToolbar.Margin = new Padding(0);
             gbToolbar.Name = "gbToolbar";
@@ -193,7 +193,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // flpToolbar
             // 
-            flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
             flpToolbar.Controls.Add(btnAdd);
             flpToolbar.Controls.Add(btnView);
             flpToolbar.Controls.Add(btnPost);
@@ -209,73 +209,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             flpToolbar.TabIndex = 0;
             flpToolbar.WrapContents = false;
             // 
-            // btnRefresh
-            // 
-            btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
-            btnRefresh.FlatStyle = FlatStyle.Flat;
-            btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnRefresh.ForeColor = System.Drawing.Color.White;
-            btnRefresh.Location = new Point(813, 5);
-            btnRefresh.Margin = new Padding(4, 0, 4, 0);
-            btnRefresh.Name = "btnRefresh";
-            btnRefresh.Size = new Size(120, 46);
-            btnRefresh.TabIndex = 5;
-            btnRefresh.Text = "🔄 تحديث";
-            btnRefresh.UseVisualStyleBackColor = false;
-            btnRefresh.Click += btnRefresh_Click;
-            // 
-            // btnCancelAdjustment
-            // 
-            btnCancelAdjustment.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
-            btnCancelAdjustment.FlatStyle = FlatStyle.Flat;
-            btnCancelAdjustment.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnCancelAdjustment.ForeColor = System.Drawing.Color.White;
-            btnCancelAdjustment.Location = new Point(948, 5);
-            btnCancelAdjustment.Margin = new Padding(4, 0, 4, 0);
-            btnCancelAdjustment.Name = "btnCancelAdjustment";
-            btnCancelAdjustment.Size = new Size(156, 46);
-            btnCancelAdjustment.TabIndex = 4;
-            btnCancelAdjustment.Text = "↩️ إلغاء الترحيل";
-            btnCancelAdjustment.UseVisualStyleBackColor = false;
-            btnCancelAdjustment.Click += btnCancel_Click;
-            // 
-            // btnPost
-            // 
-            btnPost.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
-            btnPost.FlatStyle = FlatStyle.Flat;
-            btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnPost.ForeColor = System.Drawing.Color.White;
-            btnPost.Location = new Point(1114, 5);
-            btnPost.Margin = new Padding(4, 0, 4, 0);
-            btnPost.Name = "btnPost";
-            btnPost.Size = new Size(120, 46);
-            btnPost.TabIndex = 3;
-            btnPost.Text = "📤 ترحيل";
-            btnPost.UseVisualStyleBackColor = false;
-            btnPost.Click += btnPost_Click;
-            // 
-            // btnView
-            // 
-            btnView.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
-            btnView.FlatStyle = FlatStyle.Flat;
-            btnView.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnView.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-            btnView.Location = new Point(1244, 5);
-            btnView.Margin = new Padding(4, 0, 4, 0);
-            btnView.Name = "btnView";
-            btnView.Size = new Size(120, 46);
-            btnView.TabIndex = 2;
-            btnView.Text = "👁️ عرض";
-            btnView.UseVisualStyleBackColor = false;
-            btnView.Click += btnView_Click;
-            // 
             // btnAdd
             // 
-            btnAdd.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+            btnAdd.AutoSize = true;
+            btnAdd.BackColor = Color.FromArgb(13, 110, 253);
             btnAdd.FlatStyle = FlatStyle.Flat;
             btnAdd.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnAdd.ForeColor = System.Drawing.Color.White;
-            btnAdd.Location = new Point(1376, 5);
+            btnAdd.ForeColor = Color.White;
+            btnAdd.Location = new Point(1360, 0);
             btnAdd.Margin = new Padding(4, 0, 4, 0);
             btnAdd.Name = "btnAdd";
             btnAdd.Size = new Size(176, 46);
@@ -284,14 +225,79 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnAdd.UseVisualStyleBackColor = false;
             btnAdd.Click += btnAdd_Click;
             // 
+            // btnView
+            // 
+            btnView.AutoSize = true;
+            btnView.BackColor = Color.FromArgb(248, 249, 250);
+            btnView.FlatStyle = FlatStyle.Flat;
+            btnView.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnView.ForeColor = Color.FromArgb(30, 41, 59);
+            btnView.Location = new Point(1232, 0);
+            btnView.Margin = new Padding(4, 0, 4, 0);
+            btnView.Name = "btnView";
+            btnView.Size = new Size(120, 46);
+            btnView.TabIndex = 2;
+            btnView.Text = "👁️ عرض";
+            btnView.UseVisualStyleBackColor = false;
+            btnView.Click += btnView_Click;
+            // 
+            // btnPost
+            // 
+            btnPost.AutoSize = true;
+            btnPost.BackColor = Color.FromArgb(25, 135, 84);
+            btnPost.FlatStyle = FlatStyle.Flat;
+            btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnPost.ForeColor = Color.White;
+            btnPost.Location = new Point(1104, 0);
+            btnPost.Margin = new Padding(4, 0, 4, 0);
+            btnPost.Name = "btnPost";
+            btnPost.Size = new Size(120, 46);
+            btnPost.TabIndex = 3;
+            btnPost.Text = "📤 ترحيل";
+            btnPost.UseVisualStyleBackColor = false;
+            btnPost.Click += btnPost_Click;
+            // 
+            // btnCancelAdjustment
+            // 
+            btnCancelAdjustment.AutoSize = true;
+            btnCancelAdjustment.BackColor = Color.FromArgb(220, 53, 69);
+            btnCancelAdjustment.FlatStyle = FlatStyle.Flat;
+            btnCancelAdjustment.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnCancelAdjustment.ForeColor = Color.White;
+            btnCancelAdjustment.Location = new Point(937, 0);
+            btnCancelAdjustment.Margin = new Padding(4, 0, 4, 0);
+            btnCancelAdjustment.Name = "btnCancelAdjustment";
+            btnCancelAdjustment.Size = new Size(159, 46);
+            btnCancelAdjustment.TabIndex = 4;
+            btnCancelAdjustment.Text = "↩️ إلغاء الترحيل";
+            btnCancelAdjustment.UseVisualStyleBackColor = false;
+            btnCancelAdjustment.Click += btnCancel_Click;
+            // 
+            // btnRefresh
+            // 
+            btnRefresh.AutoSize = true;
+            btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
+            btnRefresh.FlatStyle = FlatStyle.Flat;
+            btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnRefresh.ForeColor = Color.White;
+            btnRefresh.Location = new Point(809, 0);
+            btnRefresh.Margin = new Padding(4, 0, 4, 0);
+            btnRefresh.Name = "btnRefresh";
+            btnRefresh.Size = new Size(120, 46);
+            btnRefresh.TabIndex = 5;
+            btnRefresh.Text = "🔄 تحديث";
+            btnRefresh.UseVisualStyleBackColor = false;
+            btnRefresh.Click += btnRefresh_Click;
+            // 
             // btnClose
             // 
-            btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            btnClose.AutoSize = true;
+            btnClose.BackColor = Color.FromArgb(108, 117, 125);
             btnClose.DialogResult = DialogResult.Cancel;
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnClose.ForeColor = System.Drawing.Color.White;
-            btnClose.Location = new Point(676, 5);
+            btnClose.ForeColor = Color.White;
+            btnClose.Location = new Point(681, 0);
             btnClose.Margin = new Padding(4, 0, 4, 0);
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(120, 46);
@@ -302,7 +308,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // pnlFilters
             // 
-            pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
             pnlFilters.Controls.Add(gbFilter);
             pnlFilters.Controls.Add(btnToggleFilters);
             pnlFilters.Dock = DockStyle.Top;
@@ -314,7 +320,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // gbFilter
             // 
-            gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            gbFilter.BackColor = Color.FromArgb(170, 220, 170);
             gbFilter.Controls.Add(label2);
             gbFilter.Controls.Add(cbFilterBy);
             gbFilter.Controls.Add(txtFilterValue);
@@ -342,6 +348,47 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.TabStop = false;
             gbFilter.Text = "بحث وتصفية";
             // 
+            // label2
+            // 
+            label2.AutoSize = true;
+            label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            label2.Location = new Point(618, 30);
+            label2.Margin = new Padding(0);
+            label2.Name = "label2";
+            label2.Size = new Size(86, 22);
+            label2.TabIndex = 6;
+            label2.Text = "تصفية بـ:";
+            label2.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // cbFilterBy
+            // 
+            cbFilterBy.BackColor = Color.White;
+            cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbFilterBy.FlatStyle = FlatStyle.Flat;
+            cbFilterBy.Font = new Font("Tahoma", 9F);
+            cbFilterBy.FormattingEnabled = true;
+            cbFilterBy.Items.AddRange(new object[] { "لا شيء", "رقم التسوية", "المستودع", "البيان" });
+            cbFilterBy.Location = new Point(438, 26);
+            cbFilterBy.Margin = new Padding(0);
+            cbFilterBy.Name = "cbFilterBy";
+            cbFilterBy.Size = new Size(160, 30);
+            cbFilterBy.TabIndex = 7;
+            cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
+            // 
+            // txtFilterValue
+            // 
+            txtFilterValue.BackColor = Color.White;
+            txtFilterValue.Font = new Font("Tahoma", 9F);
+            txtFilterValue.Location = new Point(206, 27);
+            txtFilterValue.Margin = new Padding(0);
+            txtFilterValue.Name = "txtFilterValue";
+            txtFilterValue.RightToLeft = RightToLeft.Yes;
+            txtFilterValue.Size = new Size(220, 29);
+            txtFilterValue.TabIndex = 8;
+            txtFilterValue.TextChanged += txtFilterValue_TextChanged;
+            txtFilterValue.KeyDown += txtFilterValue_KeyDown;
+            txtFilterValue.KeyPress += txtFilterValue_KeyPress;
+            // 
             // label4
             // 
             label4.Font = new Font("Tahoma", 9F, FontStyle.Bold);
@@ -355,7 +402,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // dtpTo
             // 
-            dtpTo.BackColor = System.Drawing.Color.White;
+            dtpTo.BackColor = Color.White;
             dtpTo.Font = new Font("Tahoma", 9F);
             dtpTo.Format = DateTimePickerFormat.Short;
             dtpTo.Location = new Point(718, 27);
@@ -378,7 +425,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // dtpFrom
             // 
-            dtpFrom.BackColor = System.Drawing.Color.White;
+            dtpFrom.BackColor = Color.White;
             dtpFrom.Font = new Font("Tahoma", 9F);
             dtpFrom.Format = DateTimePickerFormat.Short;
             dtpFrom.Location = new Point(919, 27);
@@ -401,7 +448,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // cbStatus
             // 
-            cbStatus.BackColor = System.Drawing.Color.White;
+            cbStatus.BackColor = Color.White;
             cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             cbStatus.FlatStyle = FlatStyle.Flat;
             cbStatus.Font = new Font("Tahoma", 9F);
@@ -415,14 +462,15 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnRangeMonth
             // 
-            btnRangeMonth.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+            btnRangeMonth.AutoSize = true;
+            btnRangeMonth.BackColor = Color.FromArgb(248, 249, 250);
             btnRangeMonth.FlatStyle = FlatStyle.Flat;
             btnRangeMonth.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            btnRangeMonth.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
+            btnRangeMonth.ForeColor = Color.FromArgb(30, 41, 59);
             btnRangeMonth.Location = new Point(833, 64);
             btnRangeMonth.Margin = new Padding(0);
             btnRangeMonth.Name = "btnRangeMonth";
-            btnRangeMonth.Size = new Size(110, 30);
+            btnRangeMonth.Size = new Size(135, 34);
             btnRangeMonth.TabIndex = 9;
             btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
@@ -430,14 +478,15 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnRange30
             // 
-            btnRange30.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+            btnRange30.AutoSize = true;
+            btnRange30.BackColor = Color.FromArgb(248, 249, 250);
             btnRange30.FlatStyle = FlatStyle.Flat;
             btnRange30.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            btnRange30.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-            btnRange30.Location = new Point(953, 64);
+            btnRange30.ForeColor = Color.FromArgb(30, 41, 59);
+            btnRange30.Location = new Point(982, 64);
             btnRange30.Margin = new Padding(0);
             btnRange30.Name = "btnRange30";
-            btnRange30.Size = new Size(125, 30);
+            btnRange30.Size = new Size(143, 34);
             btnRange30.TabIndex = 10;
             btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
@@ -445,14 +494,15 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnRangeToday
             // 
-            btnRangeToday.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+            btnRangeToday.AutoSize = true;
+            btnRangeToday.BackColor = Color.FromArgb(248, 249, 250);
             btnRangeToday.FlatStyle = FlatStyle.Flat;
             btnRangeToday.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            btnRangeToday.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-            btnRangeToday.Location = new Point(1088, 64);
+            btnRangeToday.ForeColor = Color.FromArgb(30, 41, 59);
+            btnRangeToday.Location = new Point(1137, 64);
             btnRangeToday.Margin = new Padding(0);
             btnRangeToday.Name = "btnRangeToday";
-            btnRangeToday.Size = new Size(70, 30);
+            btnRangeToday.Size = new Size(90, 34);
             btnRangeToday.TabIndex = 11;
             btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
@@ -461,7 +511,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // chkIncludeCancelled
             // 
             chkIncludeCancelled.Font = new Font("Tahoma", 9F);
-            chkIncludeCancelled.Location = new Point(659, 66);
+            chkIncludeCancelled.Location = new Point(659, 68);
             chkIncludeCancelled.Margin = new Padding(0);
             chkIncludeCancelled.Name = "chkIncludeCancelled";
             chkIncludeCancelled.Size = new Size(150, 26);
@@ -473,7 +523,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // chkOnlyCancelled
             // 
             chkOnlyCancelled.Font = new Font("Tahoma", 9F);
-            chkOnlyCancelled.Location = new Point(479, 66);
+            chkOnlyCancelled.Location = new Point(521, 68);
             chkOnlyCancelled.Margin = new Padding(0);
             chkOnlyCancelled.Name = "chkOnlyCancelled";
             chkOnlyCancelled.Size = new Size(140, 26);
@@ -484,13 +534,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnClearFilters
             // 
-            btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+            btnClearFilters.AutoSize = true;
+            btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
             btnClearFilters.Cursor = Cursors.Hand;
             btnClearFilters.Enabled = false;
             btnClearFilters.FlatAppearance.BorderSize = 0;
             btnClearFilters.FlatStyle = FlatStyle.Flat;
             btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            btnClearFilters.ForeColor = System.Drawing.Color.White;
+            btnClearFilters.ForeColor = Color.White;
             btnClearFilters.Location = new Point(206, 63);
             btnClearFilters.Margin = new Padding(0);
             btnClearFilters.Name = "btnClearFilters";
@@ -503,14 +554,14 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnToggleFilters
             // 
-            btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+            btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
             btnToggleFilters.Cursor = Cursors.Hand;
             btnToggleFilters.Dock = DockStyle.Left;
-            btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-            btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
+            btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+            btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
             btnToggleFilters.FlatStyle = FlatStyle.Flat;
             btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
+            btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
             btnToggleFilters.Location = new Point(6, 4);
             btnToggleFilters.Name = "btnToggleFilters";
             btnToggleFilters.Size = new Size(140, 104);
@@ -520,7 +571,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // pnlGrid
             // 
-            pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
             pnlGrid.Controls.Add(lblEmpty);
             pnlGrid.Controls.Add(dgvAdjustments);
             pnlGrid.Dock = DockStyle.Fill;
@@ -536,10 +587,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // lblEmpty
             // 
-            lblEmpty.BackColor = System.Drawing.Color.Transparent;
+            lblEmpty.BackColor = Color.Transparent;
             lblEmpty.Dock = DockStyle.Fill;
             lblEmpty.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-            lblEmpty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblEmpty.ForeColor = Color.FromArgb(33, 37, 41);
             lblEmpty.Location = new Point(6, 31);
             lblEmpty.Margin = new Padding(0);
             lblEmpty.Name = "lblEmpty";
@@ -551,7 +602,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // pnlSummary
             // 
-            pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
             pnlSummary.Controls.Add(lblSummary);
             pnlSummary.Controls.Add(lblRecordsCount);
             pnlSummary.Dock = DockStyle.Bottom;
@@ -568,7 +619,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // lblSummary
             // 
             lblSummary.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            lblSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+            lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
             lblSummary.Location = new Point(9, 25);
             lblSummary.Margin = new Padding(0);
             lblSummary.Name = "lblSummary";
@@ -581,7 +632,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // lblRecordsCount
             // 
             lblRecordsCount.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            lblRecordsCount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            lblRecordsCount.ForeColor = Color.FromArgb(33, 37, 41);
             lblRecordsCount.Location = new Point(1455, 25);
             lblRecordsCount.Margin = new Padding(0);
             lblRecordsCount.Name = "lblRecordsCount";
@@ -593,53 +644,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // toolTip1
             // 
             toolTip1.AutomaticDelay = 300;
-            toolTip1.BackColor = System.Drawing.Color.White;
-            toolTip1.ForeColor = System.Drawing.Color.Black;
-            // 
-            // txtFilterValue
-            // 
-            txtFilterValue.BackColor = System.Drawing.Color.White;
-            txtFilterValue.Font = new Font("Tahoma", 9F);
-            txtFilterValue.Location = new Point(206, 27);
-            txtFilterValue.Margin = new Padding(0);
-            txtFilterValue.Name = "txtFilterValue";
-            txtFilterValue.RightToLeft = RightToLeft.Yes;
-            txtFilterValue.Size = new Size(220, 29);
-            txtFilterValue.TabIndex = 8;
-            txtFilterValue.TextChanged += txtFilterValue_TextChanged;
-            txtFilterValue.KeyDown += txtFilterValue_KeyDown;
-            txtFilterValue.KeyPress += txtFilterValue_KeyPress;
-            // 
-            // label2
-            // 
-            label2.AutoSize = true;
-            label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            label2.Location = new Point(618, 30);
-            label2.Margin = new Padding(0);
-            label2.Name = "label2";
-            label2.Size = new Size(86, 22);
-            label2.TabIndex = 6;
-            label2.Text = "تصفية بـ:";
-            label2.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // cbFilterBy
-            // 
-            cbFilterBy.BackColor = System.Drawing.Color.White;
-            cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbFilterBy.FlatStyle = FlatStyle.Flat;
-            cbFilterBy.Font = new Font("Tahoma", 9F);
-            cbFilterBy.FormattingEnabled = true;
-            cbFilterBy.Items.AddRange(new object[] { "لا شيء", "رقم التسوية", "المستودع", "البيان" });
-            cbFilterBy.Location = new Point(438, 26);
-            cbFilterBy.Margin = new Padding(0);
-            cbFilterBy.Name = "cbFilterBy";
-            cbFilterBy.Size = new Size(160, 30);
-            cbFilterBy.TabIndex = 7;
-            cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
+            toolTip1.BackColor = Color.White;
+            toolTip1.ForeColor = Color.Black;
             // 
             // tlpRoot
             // 
-            tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
             tlpRoot.ColumnCount = 3;
             tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1564F));
@@ -649,7 +659,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             tlpRoot.Location = new Point(0, 0);
             tlpRoot.Margin = new Padding(0);
             tlpRoot.Name = "tlpRoot";
-            tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpRoot.Size = new Size(1564, 783);
@@ -657,7 +666,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // pnlContent
             // 
-            pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            pnlContent.BackColor = Color.FromArgb(170, 220, 170);
             pnlContent.Controls.Add(pnlGrid);
             pnlContent.Controls.Add(pnlSummary);
             pnlContent.Controls.Add(pnlFilters);
@@ -667,21 +676,18 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Padding = new Padding(0);
             pnlContent.Size = new Size(1564, 783);
             pnlContent.TabIndex = 0;
             // 
             // frmListInventoryAdjustments
             // 
             AutoScaleMode = AutoScaleMode.None;
-            BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            BackColor = Color.FromArgb(170, 220, 170);
             CancelButton = btnClose;
             ClientSize = new Size(1564, 783);
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 12F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = true;
-            MinimizeBox = true;
             Name = "frmListInventoryAdjustments";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -693,6 +699,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlHeader.ResumeLayout(false);
             gbToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
+            flpToolbar.PerformLayout();
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
             gbFilter.PerformLayout();
@@ -700,7 +707,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlSummary.ResumeLayout(false);
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
-            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 

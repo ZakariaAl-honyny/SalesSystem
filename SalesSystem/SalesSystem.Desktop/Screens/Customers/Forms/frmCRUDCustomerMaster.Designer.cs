@@ -16,9 +16,9 @@ partial class frmCRUDCustomerMaster
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlGrid = new Panel();
@@ -174,30 +174,30 @@ partial class frmCRUDCustomerMaster
         // 
         dgvCustomers.AllowUserToAddRows = false;
         dgvCustomers.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
-        dgvCustomers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dgvCustomers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvCustomers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvCustomers.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvCustomers.BorderStyle = BorderStyle.None;
         dgvCustomers.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        dataGridViewCellStyle5.ForeColor = Color.White;
-        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle5.SelectionForeColor = Color.White;
-        dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
-        dgvCustomers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
+        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+        dgvCustomers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvCustomers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         dgvCustomers.ContextMenuStrip = cmsGrid;
-        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle6.BackColor = Color.White;
-        dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
-        dgvCustomers.DefaultCellStyle = dataGridViewCellStyle6;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle3.BackColor = Color.White;
+        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+        dgvCustomers.DefaultCellStyle = dataGridViewCellStyle3;
         dgvCustomers.Dock = DockStyle.Fill;
         dgvCustomers.EnableHeadersVisualStyles = false;
         dgvCustomers.GridColor = Color.FromArgb(205, 225, 205);
@@ -648,14 +648,15 @@ partial class frmCRUDCustomerMaster
         // 
         // btnFindCustomer
         // 
+        btnFindCustomer.AutoSize = true;
         btnFindCustomer.BackColor = Color.FromArgb(23, 162, 184);
         btnFindCustomer.Cursor = Cursors.Hand;
         btnFindCustomer.FlatStyle = FlatStyle.Flat;
         btnFindCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnFindCustomer.ForeColor = Color.White;
-        btnFindCustomer.Location = new Point(105, 13);
+        btnFindCustomer.Location = new Point(46, 13);
         btnFindCustomer.Name = "btnFindCustomer";
-        btnFindCustomer.Size = new Size(130, 35);
+        btnFindCustomer.Size = new Size(189, 36);
         btnFindCustomer.TabIndex = 8;
         btnFindCustomer.Text = "🔍 بحث عن عميل";
         liveTip.SetToolTip(btnFindCustomer, "البحث عن عميل وتحديده في الشبكة");
@@ -901,6 +902,7 @@ partial class frmCRUDCustomerMaster
         gbFilter.PerformLayout();
         gbToolbar.ResumeLayout(false);
         pnlButtons.ResumeLayout(false);
+        pnlButtons.PerformLayout();
         pnlFields.ResumeLayout(false);
         gbEditor.ResumeLayout(false);
         gbEditor.PerformLayout();

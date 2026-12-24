@@ -985,7 +985,7 @@ public partial class frmCRUDCProductMaster : Form
         _mode = EntryMode.Adding;
         _ApplyModeState();
 
-        txtName.Focus();
+        cmbCategory.Focus();
     }
 
     // ── Buttons ───────────────────────────────────────────────────────────────

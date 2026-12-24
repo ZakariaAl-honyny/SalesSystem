@@ -513,10 +513,10 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpPaid.BackColor = Color.FromArgb(170, 220, 170);
             flpPaid.Controls.Add(lblPaidCaption);
             flpPaid.Controls.Add(numPaid);
-            flpPaid.Location = new Point(906, 4);
+            flpPaid.Location = new Point(830, 4);
             flpPaid.Margin = new Padding(4);
             flpPaid.Name = "flpPaid";
-            flpPaid.Size = new Size(172, 38);
+            flpPaid.Size = new Size(248, 38);
             flpPaid.TabIndex = 5;
             flpPaid.WrapContents = false;
             // 
@@ -525,7 +525,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             lblPaidCaption.AutoSize = true;
             lblPaidCaption.Font = new Font("Tahoma", 10F);
             lblPaidCaption.ForeColor = Color.FromArgb(33, 37, 41);
-            lblPaidCaption.Location = new Point(92, 6);
+            lblPaidCaption.Location = new Point(168, 6);
             lblPaidCaption.Margin = new Padding(0, 6, 4, 0);
             lblPaidCaption.Name = "lblPaidCaption";
             lblPaidCaption.Size = new Size(80, 24);
@@ -543,7 +543,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             numPaid.Margin = new Padding(4, 3, 4, 3);
             numPaid.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
             numPaid.Name = "numPaid";
-            numPaid.Size = new Size(80, 32);
+            numPaid.Size = new Size(156, 32);
             numPaid.TabIndex = 1;
             numPaid.TextAlign = HorizontalAlignment.Center;
             // 
@@ -551,7 +551,7 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // 
             lblRemaining.Font = new Font("Tahoma", 11F, FontStyle.Bold);
             lblRemaining.ForeColor = Color.FromArgb(14, 82, 52);
-            lblRemaining.Location = new Point(752, 4);
+            lblRemaining.Location = new Point(676, 4);
             lblRemaining.Margin = new Padding(4);
             lblRemaining.Name = "lblRemaining";
             lblRemaining.Size = new Size(146, 34);
