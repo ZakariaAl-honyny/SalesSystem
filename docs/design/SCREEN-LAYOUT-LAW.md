@@ -256,14 +256,16 @@
 
 | الحاوية | الاسم القياسي | الدور | ملاحظات |
 |---|---|---|---|
-| جذر التوسيط | `tlpRoot` | `TableLayoutPanel` · 3 أعمدة: `50%` / `Absolute = ClientSize.Width` / `50%` · صف واحد `100%` | `RULE-N248` · `Margin/Padding = 0` |
-| حاوية المحتوى | `pnlContent` | `Panel` · `Dock = Fill` داخل العمود الأوسط · خلفية = خلفية النموذج | `RULE-N248` |
+| جذر التوسيط | `tlpRoot` | `TableLayoutPanel` · 3 أعمدة **`Absolute 0` / `Percent 100` / `Absolute 0`** في `*.Designer.cs` (فسحب حافة النموذج في مصمّم VS يوسّع/يضيّق المحتوى مباشرة) · صف واحد `Percent 100` · **وقت التشغيل:** `WindowLayoutHelper.Apply` (بلا تغيير في الكود) يقرأ `form.ClientSize.Width` ويضبط الأعمدة على `Percent 50` / `Absolute = ClientSize.Width` / `Percent 50` ⇒ التوسيط بمسافتين متساويتين عند تكبير النافذة | `RULE-N248` (المعدَّل) · `Margin/Padding = 0` |
+| حاوية المحتوى | `pnlContent` | `Panel` · `Dock = Fill` داخل العمود الأوسط · `Margin = Padding = 0` · `Location = (0,0)` · `Size = ClientSize` · خلفية = خلفية النموذج | `RULE-N248` (المعدَّل) |
 | شريط العنوان | `lblMode` | عنوان الشاشة/وضعها | `Dock = Top` أو داخل `pnlHeader` |
 | أوامر الشاشة | `gbToolbar` + `flpToolbar` | كل أزرار الشاشة | «أوامر الشاشة» (وفي التقارير «أوامر التقرير») |
 | التصفية | `pnlFilters` + `gbFilter` | «بحث وتصفية» + `btnToggleFilters` + `btnClearFilters` | `RULE-N56`…`N63` · `RULE-N148` |
 | الملخص | `pnlSummary` | عدد/إجماليات | `RULE-N61` |
 | الشبكة | `pnlGrid` | شبكة البيانات | `RULE-N22` (و`N22a` لشبكات السطور) |
 | التذييل | `pnlFooter` | تلميح/حالة فقط | **بلا أزرار** |
+
+> **حالة (2026-12-24):** النمط الجديد (`Absolute 0` / `Percent 100` / `Absolute 0`) مشهود بالتجربة `frmCRUDSupplierPaymentsMaster` (كومِت `77d843a`)، والتعميم جارٍ على **69 مصمّماً** في **18 دفعة** — السجل `docs/TASKS/TASK-083-content-width-follows-form.md`.
 
 ### 5.2 ترتيب الأزرار من اليمين إلى اليسار (RTL)
 
@@ -387,7 +389,7 @@
 | **`pnlFooter` — الارتفاع** | 58 | **58** | `frmListSales`/`frmCustomerSelection` |
 | **`pnlFooter` — الخط** | Tahoma 9 Regular | **Tahoma 9 Regular** | `lblHint` في `frmListSales` |
 | **`pnlButtons` (ماستر) — الارتفاع/Padding** | 60 · `(10)` | **60** · `(10)` ثم يُوحَّد إلى `gbToolbar` | `frmCRUDCProductMaster` |
-| **`pnlContent`/`tlpRoot`** | 3 أعمدة 50% / Absolute = ClientSize.Width / 50% · صف 100% · Margin/Padding 0 | **ثابت** | `frmOpeningStock` · `frmListSales` · `frmCRUDCProductMaster` · `frmPOS` · `frmImport*` |
+| **`pnlContent`/`tlpRoot`** | `*.Designer.cs`: 3 أعمدة **`Absolute 0` / `Percent 100` / `Absolute 0`** · صف 100% · `pnlContent` `Dock = Fill` · `Location = (0,0)` · `Size = ClientSize` · Margin/Padding 0 · **وقت التشغيل:** `WindowLayoutHelper.Apply` ⇒ `Percent 50` / `Absolute = ClientSize.Width` / `Percent 50` | **ثابت** | `frmOpeningStock` · `frmListSales` · `frmCRUDCProductMaster` · `frmPOS` · `frmImport*` · `frmCRUDSupplierPaymentsMaster` |
 | **`gbInvoiceInfo` / `gbInfo` / بيانات الرأس** | 86–175 | حسب عدد الحقول (صف واحد ≈ 86 · عدة صفوف ≈ 175) | `frmOpeningStock` `gbInfo` 86 · `frmAddUpdateSalesInvoice` `gbInvoiceInfo` 175 |
 | **`gbItems`/`gbTotals` (DOC)** | `gbItems` 319–332 · `gbTotals` 76–107 | حسب المتاح | `frmAddUpdateSalesInvoice` `gbItems` 319/`gbTotals` 107 · `frmOpeningStock` `gbItems` 332/`gbTotals` 96 · `frmPOS` `gbTotals` 76 |
 | **`pnlItemActions` «شريط أوامر السطور»** | 52 · `flpItemActions` Padding `(6)` | **52** · `(6)` | `frmAddUpdateSalesInvoice` |

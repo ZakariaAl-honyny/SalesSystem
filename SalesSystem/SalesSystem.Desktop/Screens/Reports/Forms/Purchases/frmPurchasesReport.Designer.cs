@@ -502,9 +502,9 @@ partial class frmPurchasesReport
         // 
         tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         tlpRoot.ColumnCount = 3;
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1200F));
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
         tlpRoot.Controls.Add(pnlContent, 1, 0);
         tlpRoot.Dock = DockStyle.Fill;
         tlpRoot.Location = new Point(0, 0);
