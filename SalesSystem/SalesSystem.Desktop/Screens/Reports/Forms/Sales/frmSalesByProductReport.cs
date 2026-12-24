@@ -34,7 +34,6 @@ public partial class frmSalesByProductReport : Form, IExportableReport
         this.Load += async (s, e) => await LoadReportAsync();
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private void btnClose_Click(object sender, EventArgs e)

@@ -29,7 +29,6 @@ public partial class frmReturnsReport : Form, IExportableReport
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private async void frmReturnsReport_Load(object sender, EventArgs e)

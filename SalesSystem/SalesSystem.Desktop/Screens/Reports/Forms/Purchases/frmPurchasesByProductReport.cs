@@ -28,7 +28,6 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private void frmPurchasesByProductReport_Load(object sender, EventArgs e)

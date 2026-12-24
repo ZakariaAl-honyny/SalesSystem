@@ -14,7 +14,7 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
 {
     public DataGridView GetDataGridView() => dgvReport;
 
-    // العنوان «الربح حسب العميل» مملوك لقائمة التقارير (ReportNavigationHelper.Catalog في Helpers/ — للقراءة فقط هنا)،
+    // العنوان «الربح حسب العميل» مملوك لقائمة التقارير في frmMain — للقراءة فقط هنا،
     // وعقد البيانات SalesByCustomerDto لا يحمل حقل ربح لكل عميل؛ فلا يُخترع حقل ولا ربح محلي:
     // الشاشة تُظهر النقص في lblContractNote وتعرض المستحق (DueAmount) بصدق في شريط الإجماليات.
     public string GetReportName() => "الربح حسب العميل";
@@ -32,7 +32,6 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private void frmProfitByCustomerReport_Load(object sender, EventArgs e)

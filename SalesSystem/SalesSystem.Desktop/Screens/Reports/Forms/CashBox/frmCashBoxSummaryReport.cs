@@ -27,7 +27,6 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
         dgvReport.AllowUserToAddRows = false;
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private void frmCashBoxSummaryReport_Load(object sender, EventArgs e)

@@ -37,7 +37,6 @@ public partial class frmPurchasesReport : Form, IExportableReport
 
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private void btnClose_Click(object sender, EventArgs e)

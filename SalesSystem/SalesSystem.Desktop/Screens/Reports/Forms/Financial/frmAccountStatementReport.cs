@@ -47,7 +47,6 @@ public partial class frmAccountStatementReport : Form, IExportableReport
         _UpdatePartyDisplay();
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private void btnClose_Click(object sender, EventArgs e)

@@ -28,7 +28,6 @@ public partial class frmDailyClosureReport : Form, IExportableReport
         _ShowDataScopeNotice();   // لافتة الصدق دائمة — تُضبط مرة واحدة قبل أي تحميل (RULE-N166)
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private void frmDailyClosureReport_Load(object sender, EventArgs e)

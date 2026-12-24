@@ -40,7 +40,6 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
 
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     protected override async void OnLoad(EventArgs e)

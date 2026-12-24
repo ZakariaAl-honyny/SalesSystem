@@ -15,13 +15,12 @@
 //
 // مظهر الشاشة المرجعية (اختياري لكل تقرير على حدة) — ترتيب الأسطر إلزامي:
 //     ReportUiStandardizer.ApplyForm(this);            // (1) الهيكل + الثيم الأخضر
-//     ReportUiStandardizer.ApplyReferenceLook(this);   // (2) مظهر frmAddUpdateSalesInvoice
-//     ReportNavigationHelper.Attach(this, _serviceProvider);   // (3) يبقى الأخير دائماً
+//     ReportUiStandardizer.ApplyReferenceLook(this);   // (2) مظهر frmAddUpdateSalesInvoice — يبقى الأخير دائماً
 //
 // ما تفعله الأداة:
 //   0) في ApplyForm وحدها، وقبل أي تنسيق، تبني الهيكل المرجعي للتقرير RULE-N79(أ)
-//      مرة واحدة وقت التشغيل: pnlReportRoot (جدول 6 صفوف) ← pnlHeader + pnlToolbar
-//      + pnlFilters + pnlGrid + pnlSummary + pnlFooter، بنقل العناصر القائمة (Reparent)
+//      مرة واحدة وقت التشغيل: pnlReportRoot (جدول 5 صفوف) ← pnlHeader + pnlToolbar
+//      + pnlFilters + pnlGrid + pnlSummary، بنقل العناصر القائمة (Reparent)
 //      لا بإعادة إنشائها، وبلا إحداثيات مطلقة؛ وتبقى loadingPanel شفافة فوق الهيكل كله.
 //   1) تمرّ على شجرة العناصر وتُطبّق GreenThemeHelper.ApplyGrid على **كل**
 //      DataGridView — وهذا يتجاوز أي ThemeHelper.ApplyDataGridViewStyle سابق
@@ -142,17 +141,11 @@ public static class ReportUiStandardizer
     /// <summary>صف شريط الملخص — يستضيف عدد السجلات والإجماليات.</summary>
     private const string ShellSummaryControlName = "pnlSummary";
 
-    /// <summary>صف التذييل — يستضيف زر الإغلاق.</summary>
-    private const string ShellFooterControlName = "pnlFooter";
-
     /// <summary>حاوية تدفّق أزرار شريط الأدوات.</summary>
     private const string ToolbarFlowControlName = "flpToolbar";
 
     /// <summary>حاوية تدفّق تسميات شريط الملخص.</summary>
     private const string SummaryFlowControlName = "flpSummary";
-
-    /// <summary>حاوية تدفّق زر التذييل.</summary>
-    private const string FooterFlowControlName = "flpFooter";
 
     /// <summary>لوحة التحميل الشفافة التي تبقى فوق الهيكل كله.</summary>
     private const string LoadingPanelControlName = "loadingPanel";
@@ -182,9 +175,6 @@ public static class ReportUiStandardizer
     /// <summary>ارتفاع صف الملخص بالبكسل (RULE-N79 أ).</summary>
     private const int ShellSummaryRowHeight = 34;
 
-    /// <summary>ارتفاع صف التذييل بالبكسل (RULE-N79 أ).</summary>
-    private const int ShellFooterRowHeight = 56;
-
     /// <summary>
     /// سماحية الصف البصري بالبكسل عند جمع عناصر التصفية (RULE-N57): العنصران ينتميان
     /// إلى الصف نفسه ما دام الفرق بين إحداثيّي <see cref="Control.Top"/> لا يتجاوز هذه
@@ -198,13 +188,12 @@ public static class ReportUiStandardizer
     /// </summary>
     private const int RowTopTolerance = 12;
 
-    /// <summary>أرقام صفوف الهيكل الستة في <c>pnlReportRoot</c>.</summary>
+    /// <summary>أرقام صفوف الهيكل الخمسة في <c>pnlReportRoot</c>.</summary>
     private const int ShellHeaderRow = 0;
     private const int ShellToolbarRow = 1;
     private const int ShellFiltersRow = 2;
     private const int ShellGridRow = 3;
     private const int ShellSummaryRow = 4;
-    private const int ShellFooterRow = 5;
 
     /// <summary>تسميات شريط الملخص بترتيبها داخل <c>flpSummary</c> (RULE-N79 أ).</summary>
     private static readonly string[] SummaryLabelNames = { "lblSummary", "label1", "lblRecordsCount" };
@@ -335,9 +324,8 @@ public static class ReportUiStandardizer
     /// أفقية بلا خطوط رأسية، وشريط الملخص وصندوق التصفية بألوان الثيم، ثم تجميع كتل الشاشة
     /// في صناديق مجموعة معنونة كما في الشاشة المرجعية (§2.34 — <c>RULE-N135</c>…<c>N137</c>).
     /// <para>ترتيب الاستدعاء إلزامي: **بعد** <see cref="ApplyForm"/> — لأن
-    /// <see cref="GreenThemeHelper.Apply"/> يعيد طلاء اللوحات فيمحو أي تنسيق سابق — و**قبل**
-    /// <c>ReportNavigationHelper.Attach</c> الذي يحجز مساحة شريط التنقل ويبقى آخر سطر
-    /// في المُنشئ.</para>
+    /// <see cref="GreenThemeHelper.Apply"/> يعيد طلاء اللوحات فيمحو أي تنسيق سابق — ويبقى
+    /// آخر خطوة تنسيق في مُنشئ النموذج.</para>
     /// <para>لا يُعيد تسمية أي عنصر ولا يُنشئ عنصراً جديداً (RULE-N113)، ولا يمسّ
     /// <c>Text</c> ولا <c>Location</c> ولا <c>TabIndex</c> ولا <c>DialogResult</c> ولا أي
     /// معالج حدث — و<see cref="Control.Width"/> لا يُقلَّص أبداً، يُوسَّع فقط ليتّسع لنص
@@ -368,14 +356,12 @@ public static class ReportUiStandardizer
     /// <summary>
     /// (1) أزرار الإجراءات المعروفة (<c>btnRefresh</c> / <c>btnExport</c> / <c>btnClose</c>)
     /// بمقاس وخط المظهر المرجعي وألوان الثيم وحدها (RULE-N54 / RULE-N112).
-    /// يُستثنى شريط تنقل التقارير لأنه يُنسّق نفسه في <c>ReportNavigationHelper</c>.
     /// </summary>
     private static void ApplyReferenceActionButtons(Form form)
     {
         foreach (var button in EnumerateButtons(form))
         {
             if (button is null || button.IsDisposed) continue;
-            if (IsInReportNavStrip(button)) continue;
 
             var colors = ResolveReferenceButtonColors(button.Name);
             if (colors is null) continue;   // ليس زر إجراء تقرير معروفاً ⇒ يُترك كما هو
@@ -576,13 +562,13 @@ public static class ReportUiStandardizer
     /// <summary>
     /// (5) يُغلِّف كتل الشاشة الثلاث — أوامر التقرير والشبكة والإجماليات — في صناديق
     /// مجموعة معنونة، على الترتيب الرأسي الثابت نفسه: العنوان (بلا صندوق) ← أوامر التقرير ←
-    /// بحث وتصفية (صندوقه موجود أصلاً) ← بيانات التقرير ← الإجماليات ← شريط الأسفل
-    /// (بلا صندوق) — كما في <c>frmAddUpdateSalesInvoice</c> (<c>RULE-N135</c>…<c>N137</c>).
+    /// بحث وتصفية (صندوقه موجود أصلاً) ← بيانات التقرير ← الإجماليات — كما في
+    /// <c>frmAddUpdateSalesInvoice</c> (<c>RULE-N135</c>…<c>N137</c>).
     /// <para>ثلاثة صفوف فقط تُغلَّف: <c>pnlToolbar</c> ⇒ <c>gbToolbar</c> «أوامر التقرير»،
     /// و<c>pnlGrid</c> ⇒ <c>gbGrid</c> «بيانات التقرير»، و<c>pnlSummary</c> ⇒
     /// <c>gbSummary</c> «الإجماليات». أما <c>pnlFilters</c> فصندوقه <c>gbFilter</c> قائم
-    /// فلا يُغلَّف داخل صندوق (ممنوع صندوق داخل صندوق)، و<c>pnlHeader</c>/<c>pnlFooter</c>
-    /// بلا صندوق (شريط العنوان وشريط الأزرار في الشاشة المرجعية).
+    /// فلا يُغلَّف داخل صندوق (ممنوع صندوق داخل صندوق)، و<c>pnlHeader</c>
+    /// بلا صندوق (شريط العنوان في الشاشة المرجعية).
     /// <para><b>لا نقل حذف:</b> المحتوى القائم يُنقل (Reparent) بـ <see cref="MoveControl"/>
     /// الذي يُلغي الـAnchor المطلق (<c>RULE-N126</c>) ويحفظ النص والخط والمقاس والمعالجات
     /// وسلوك الشبكة (<c>RULE-N52</c>)؛ ولا تُمسّ <c>loadingPanel</c> لأنها ابن النموذج
@@ -753,7 +739,7 @@ public static class ReportUiStandardizer
     /// <summary>
     /// يبني هيكل شاشة التقرير المرجعي <c>RULE-N79(أ)</c> داخل النموذج نفسه:
     /// <c>pnlHeader</c> + <c>pnlToolbar</c> + <c>pnlFilters</c> + <c>pnlGrid</c> +
-    /// <c>pnlSummary</c> + <c>pnlFooter</c> داخل <c>pnlReportRoot</c> (جدول بستة صفوف).
+    /// <c>pnlSummary</c> داخل <c>pnlReportRoot</c> (جدول بخمسة صفوف).
     /// العناصر القائمة تُنقل (Reparent) ولا تُعاد إنشاءها، فلا تُفقد معالجات الأحداث
     /// ولا تُلمس الأسماء ولا الخطوط ولا أحجام الأزرار ولا <c>DialogResult</c> ولا
     /// سلوك الشبكة (<c>RULE-N52</c>) — ولا يُعدَّل أي ملف مصمّم.
@@ -792,13 +778,13 @@ public static class ReportUiStandardizer
             // (2أ) ارتفاع صف التصفية حسب عدد عناصره: سطر واحد أو سطران ملتفّان (RULE-N56).
             int filtersRowHeight = hasFilters ? ResolveFiltersRowHeight(filterControls.Count) : 0;
 
-            // (3) جدول الهيكل: عمود واحد وستة صفوف بلا هوامش ولا حشو.
+            // (3) جدول الهيكل: عمود واحد وخمسة صفوف بلا هوامش ولا حشو.
             var root = new TableLayoutPanel
             {
                 Name = ShellRootControlName,
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 6,
+                RowCount = 5,
                 Margin = new Padding(0),
                 Padding = new Padding(0)
             };
@@ -809,7 +795,6 @@ public static class ReportUiStandardizer
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, filtersRowHeight));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // الشبكة تأخذ المساحة الباقية
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, ShellSummaryRowHeight));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, ShellFooterRowHeight));
 
             // (4) يُضاف أولاً ويُدفع إلى الخلف ليبقى أي عنصر غير معروف فوقه سليماً.
             form.Controls.Add(root);
@@ -820,13 +805,12 @@ public static class ReportUiStandardizer
             AddShellRow(root, BuildShellFilters(form, filterControls), ShellFiltersRow);
             AddShellRow(root, BuildShellGrid(form), ShellGridRow);
             AddShellRow(root, BuildShellSummary(form), ShellSummaryRow);
-            AddShellRow(root, BuildShellFooter(form), ShellFooterRow);
 
             // (5) لوحة التحميل تبقى فوق الهيكل كله (أياً كان موضعها في شجرة النموذج).
             KeepLoadingOverlayOnTop(form);
 
-            // (6) حارس طبقات: أي عنصر يُضاف لاحقاً (شريط تنقل التقارير مثلاً) يبقى
-            //     أمام الهيكل، فلا يُغطّيه الجدول ولا يختفي شريط أُضيف بعدنا.
+            // (6) حارس طبقات: أي عنصر يُضاف لاحقاً يبقى أمام الهيكل،
+            //     فلا يُغطّيه الجدول ولا يختفي عنصر أُضيف بعدنا.
             KeepShellBehindForeignControls(form, root);
         }
         catch (Exception ex)
@@ -851,7 +835,7 @@ public static class ReportUiStandardizer
         return panel;
     }
 
-    /// <summary>صف الأدوات: أزرار التحديث والتصدير داخل حاوية تدفّق من اليمين إلى اليسار.</summary>
+    /// <summary>صف الأدوات: أزرار التحديث والتصدير والإغلاق داخل حاوية تدفّق من اليمين إلى اليسار.</summary>
     private static Panel BuildShellToolbar(Form form)
     {
         var panel = CreateShellPanel(ShellToolbarControlName);
@@ -859,6 +843,7 @@ public static class ReportUiStandardizer
 
         MoveDirectChild(form, "btnRefresh", flow);
         MoveDirectChild(form, "btnExport", flow);
+        MoveDirectChild(form, "btnClose", flow);
 
         panel.Controls.Add(flow);
         return panel;
@@ -932,24 +917,6 @@ public static class ReportUiStandardizer
         return panel;
     }
 
-    /// <summary>صف التذييل: زر الإغلاق مع الحفاظ على <c>DialogResult</c> والمقاس والخط والمعالج.</summary>
-    private static Panel BuildShellFooter(Form form)
-    {
-        var panel = CreateShellPanel(ShellFooterControlName);
-        var flow = CreateShellFlow(FooterFlowControlName, wrapContents: false, padding: new Padding(8, 6, 8, 6));
-
-        if (!MoveDirectChild(form, "btnClose", flow)
-            && form.CancelButton is Button cancel
-            && cancel.Parent == form)
-        {
-            // اسم زر الإغلاق غير معتاد ⇒ يُنقل زر الإلغاء الحقيقي كما هو.
-            MoveControl(cancel, flow);
-        }
-
-        panel.Controls.Add(flow);
-        return panel;
-    }
-
     /// <summary>
     /// يُبقي <c>loadingPanel</c> ممتداً على كل المساحة وفي مقدمة عناصر أبيه
     /// (SetChildIndex = 0) ليغطي الهيكل كله — ويُبحث عنه داخل شجرة النموذج كلها
@@ -976,15 +943,14 @@ public static class ReportUiStandardizer
     /// <list type="bullet">
     /// <item>عنصر يُضاف **غير مراسٍ** (<c>Dock == None</c> — عنصر مطلق فوق الهيكل):
     /// يُدفع <c>pnlReportRoot</c> إلى الخلف فيراه المستخدم فوق الجدول.</item>
-    /// <item>عنصر يُضاف **مراسياً** (شريط تنقل التقارير <c>pnlReportNav</c> بـ
-    /// <c>Dock = Bottom</c> الذي يضيفه <c>ReportNavigationHelper</c> بعد هذه الأداة):
-    /// **لا** يُعاد الترتيب — يبقى الترتيب الطبيعي <c>[التحميل(0)، الهيكل(1)، الشريط(2)]</c>،
-    /// فيحتل الشريط حافة الأسفل أولاً ثم يتقلّص الجدول الممتد (Fill) فوقه. لو دُفع الجدول
-    /// إلى الخلف بعد إضافة الشريط لصار الترتيب <c>[التحميل(0)، الشريط(1)، الهيكل(2)]</c>،
-    /// ولَرُسم الجدول الممتد على كامل مساحة العميل ثم طُلي عليه الشريط آخر 58 بكسل —
-    /// وهي بالضبط منطقة <c>pnlFooter</c> التي يقطنها <c>btnClose</c> فيختفي زر الإغلاق.</item>
+    /// <item>عنصر يُضاف **مراسياً** (<c>Dock = Bottom</c> أو أي حافة — عنصر أجنبي يضيفه
+    /// مستهلك آخر بعد هذه الأداة): **لا** يُعاد الترتيب — يبقى الترتيب الطبيعي
+    /// <c>[التحميل(0)، الهيكل(1)، العنصر(2)]</c>، فيحتل العنصر حافته أولاً ثم يتقلّص الجدول
+    /// الممتد (Fill) فوقه. لو دُفع الجدول إلى الخلف بعد إضافة العنصر لصار الترتيب
+    /// <c>[التحميل(0)، العنصر(1)، الهيكل(2)]</c>، ولَرُسم الجدول الممتد على كامل مساحة
+    /// العميل ثم طُلي عليه العنصر — فيُغطّي جزءاً من محتواه.</item>
     /// </list>
-    /// ولوحة التحميل تبقى في المقدمة (فهرس 0) في الحالتين — فلا يختفي شريط أُضيف بعدنا
+    /// ولوحة التحميل تبقى في المقدمة (فهرس 0) في الحالتين — فلا يختفي عنصر أُضيف بعدنا
     /// ولا يغطّي الجدول زراً، وتبقى الشفافية كما هي (RULE-N79 أ).
     /// </summary>
     private static void KeepShellBehindForeignControls(Form form, Control root)
@@ -1680,8 +1646,6 @@ public static class ReportUiStandardizer
     /// و<c>btnExport</c> و<c>btnClose</c> — من لوحة <see cref="GreenThemeHelper"/> وحدها
     /// (RULE-N112: لا أرقام لون داخل الشاشة). لا يُلمس المقاس ولا الموضع ولا الـAnchor
     /// ولا عائلة/حجم الخط ولا النص ولا التبويب ولا <c>DialogResult</c> ولا أي معالج حدث.
-    /// <para>يُستثنى شريط تنقل التقارير (<c>pnlReportNav</c> وأزرار <c>btnNav…</c>)
-    /// لأنه يُنسّق نفسه في <c>ReportNavigationHelper</c>.</para>
     /// </summary>
     private static void StyleActionButtons(Form form)
     {
@@ -1692,7 +1656,6 @@ public static class ReportUiStandardizer
             foreach (var button in EnumerateButtons(form))
             {
                 if (button is null || button.IsDisposed) continue;
-                if (IsInReportNavStrip(button)) continue;
 
                 var colors = ResolveActionButtonColors(button.Name);
                 if (colors is null) continue;   // ليس زر إجراء تقرير معروفاً ⇒ يُترك كما هو
@@ -1747,36 +1710,6 @@ public static class ReportUiStandardizer
         {
             Serilog.Log.Error(ex, "تعذر تنسيق زر إجراء تقرير: {Button}", button?.Name);
         }
-    }
-
-    /// <summary>
-    /// هل الزر جزء من شريط تنقل التقارير؟ (اسمه يبدأ بـ <c>btnNav</c> أو أحد آبائه
-    /// <c>pnlReportNav</c>) — الشريط يُنسّق نفسه في <c>ReportNavigationHelper</c>.
-    /// </summary>
-    private static bool IsInReportNavStrip(Control? control)
-    {
-        if (control is null) return false;
-
-        try
-        {
-            if (!string.IsNullOrEmpty(control.Name)
-                && control.Name.StartsWith("btnNav", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            for (var parent = control.Parent; parent is not null; parent = parent.Parent)
-            {
-                if (string.Equals(parent.Name, "pnlReportNav", StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.Error(ex, "تعذر فحص انتماء زر تقرير لشريط التنقل");
-        }
-
-        return false;
     }
 
     /// <summary>يُوصِّل F5 إلى زر التحديث المرئي إن أمكن العثور عليه (RULE-N47).</summary>

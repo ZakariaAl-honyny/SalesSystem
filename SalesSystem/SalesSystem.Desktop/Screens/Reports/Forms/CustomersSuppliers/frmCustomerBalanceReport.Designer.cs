@@ -13,8 +13,8 @@ partial class frmCustomerBalanceReport
     // ── الهيكل المرجعي RULE-N79(أ) — مبنيّ في المصمّم لا وقت التشغيل ─────────────
     // أسماء الحاويات هنا مطابقة حرفياً لثوابت معيار واجهة التقارير
     // (pnlReportRoot / pnlHeader / pnlToolbar / pnlFilters / pnlGrid / pnlSummary /
-    // pnlFooter / gbToolbar / gbFilter / gbGrid / gbSummary / flpToolbar /
-    // flpFilterControls / flpSummary / flpFooter)، فيعود BuildReportShell فوراً عند
+    // gbToolbar / gbFilter / gbGrid / gbSummary / flpToolbar /
+    // flpFilterControls / flpSummary)، فيعود BuildReportShell فوراً عند
     // وجود pnlReportRoot وتبقى بقية الأدوات تجد عناصرها بالاسم ⇒ المصمّم = وقت التشغيل
     // (RULE-N134 + §2.34). ولا يُشير أي سطر هنا إلى Helpers (RULE-N128).
     private TableLayoutPanel pnlReportRoot;
@@ -31,8 +31,6 @@ partial class frmCustomerBalanceReport
     private Panel pnlSummary;
     private GroupBox gbSummary;
     private FlowLayoutPanel flpSummary;
-    private Panel pnlFooter;
-    private FlowLayoutPanel flpFooter;
 
     private DataGridView dgvReport;
     private Button btnRefresh;
@@ -46,11 +44,6 @@ partial class frmCustomerBalanceReport
     private Button btnPickCustomer;
     private Button btnShowAllCustomers;
     private Panel loadingPanel;
-    // RULE-N146 — شريط تنقل التقارير مُعلَن في المصمّم كما يظهر وقت التشغيل
-    private Panel pnlReportNav;
-    private FlowLayoutPanel flpReportNav;
-    private Label lblNavCaption;
-    private Button btnNavAllReports;
     private Label ll;
 
     // RULE-N228 — حاوية توسيط أفقية (نمط frmOpeningStock المرجعي)
@@ -88,15 +81,9 @@ partial class frmCustomerBalanceReport
         label1 = new Label();
         lblRecordsCount = new Label();
         lblSummary = new Label();
-        pnlFooter = new Panel();
-        flpFooter = new FlowLayoutPanel();
         btnClose = new Button();
         loadingPanel = new Panel();
         ll = new Label();
-        pnlReportNav = new Panel();
-        flpReportNav = new FlowLayoutPanel();
-        btnNavAllReports = new Button();
-        lblNavCaption = new Label();
         pnlReportRoot.SuspendLayout();
         pnlHeader.SuspendLayout();
         pnlToolbar.SuspendLayout();
@@ -111,11 +98,7 @@ partial class frmCustomerBalanceReport
         pnlSummary.SuspendLayout();
         gbSummary.SuspendLayout();
         flpSummary.SuspendLayout();
-        pnlFooter.SuspendLayout();
-        flpFooter.SuspendLayout();
         loadingPanel.SuspendLayout();
-        pnlReportNav.SuspendLayout();
-        flpReportNav.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
@@ -130,18 +113,16 @@ partial class frmCustomerBalanceReport
         pnlReportRoot.Controls.Add(pnlFilters, 0, 2);
         pnlReportRoot.Controls.Add(pnlGrid, 0, 3);
         pnlReportRoot.Controls.Add(pnlSummary, 0, 4);
-        pnlReportRoot.Controls.Add(pnlFooter, 0, 5);
         pnlReportRoot.Dock = DockStyle.Fill;
         pnlReportRoot.Location = new Point(0, 0);
         pnlReportRoot.Margin = new Padding(0);
         pnlReportRoot.Name = "pnlReportRoot";
-        pnlReportRoot.RowCount = 6;
+        pnlReportRoot.RowCount = 5;
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 82F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 96F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
-        pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 56F));
         pnlReportRoot.Size = new Size(1200, 680);
         pnlReportRoot.TabIndex = 0;
         // 
@@ -201,6 +182,7 @@ partial class frmCustomerBalanceReport
         flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpToolbar.Controls.Add(btnRefresh);
         flpToolbar.Controls.Add(btnExport);
+        flpToolbar.Controls.Add(btnClose);
         flpToolbar.Dock = DockStyle.Fill;
         flpToolbar.Location = new Point(8, 27);
         flpToolbar.Name = "flpToolbar";
@@ -488,30 +470,6 @@ partial class frmCustomerBalanceReport
         lblSummary.TabIndex = 8;
         lblSummary.Text = "جاهز";
         // 
-        // pnlFooter
-        // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlFooter.Controls.Add(flpFooter);
-        pnlFooter.Dock = DockStyle.Fill;
-        pnlFooter.Location = new Point(0, 624);
-        pnlFooter.Margin = new Padding(0);
-        pnlFooter.Name = "pnlFooter";
-        pnlFooter.Size = new Size(1200, 56);
-        pnlFooter.TabIndex = 5;
-        // 
-        // flpFooter
-        // 
-        flpFooter.AutoScroll = true;
-        flpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        flpFooter.Controls.Add(btnClose);
-        flpFooter.Dock = DockStyle.Fill;
-        flpFooter.Location = new Point(0, 0);
-        flpFooter.Name = "flpFooter";
-        flpFooter.Padding = new Padding(8, 6, 8, 6);
-        flpFooter.Size = new Size(1200, 56);
-        flpFooter.TabIndex = 0;
-        flpFooter.WrapContents = false;
-        // 
         // btnClose
         // 
         btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
@@ -551,59 +509,6 @@ partial class frmCustomerBalanceReport
         ll.TabIndex = 0;
         ll.Text = "جارٍ التحميل...";
         // 
-        // pnlReportNav
-        // 
-        pnlReportNav.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlReportNav.Controls.Add(flpReportNav);
-        pnlReportNav.Controls.Add(lblNavCaption);
-        pnlReportNav.Dock = DockStyle.Bottom;
-        pnlReportNav.Location = new Point(0, 680);
-        pnlReportNav.Name = "pnlReportNav";
-        pnlReportNav.RightToLeft = RightToLeft.Yes;
-        pnlReportNav.Size = new Size(1200, 58);
-        pnlReportNav.TabIndex = 32;
-        // 
-        // flpReportNav
-        // 
-        flpReportNav.AutoScroll = true;
-        flpReportNav.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        flpReportNav.Controls.Add(btnNavAllReports);
-        flpReportNav.Dock = DockStyle.Fill;
-        flpReportNav.Location = new Point(0, 0);
-        flpReportNav.Margin = new Padding(0);
-        flpReportNav.Name = "flpReportNav";
-        flpReportNav.Size = new Size(1050, 58);
-        flpReportNav.TabIndex = 0;
-        flpReportNav.WrapContents = false;
-        // 
-        // btnNavAllReports
-        // 
-        btnNavAllReports.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
-        btnNavAllReports.FlatStyle = FlatStyle.Flat;
-        btnNavAllReports.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnNavAllReports.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-        btnNavAllReports.Location = new Point(896, 4);
-        btnNavAllReports.Margin = new Padding(4);
-        btnNavAllReports.Name = "btnNavAllReports";
-        btnNavAllReports.RightToLeft = RightToLeft.Yes;
-        btnNavAllReports.Size = new Size(150, 40);
-        btnNavAllReports.TabIndex = 0;
-        btnNavAllReports.Text = "كل التقارير ▾";
-        btnNavAllReports.UseVisualStyleBackColor = false;
-        // 
-        // lblNavCaption
-        // 
-        lblNavCaption.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        lblNavCaption.Dock = DockStyle.Right;
-        lblNavCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblNavCaption.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        lblNavCaption.Location = new Point(1050, 0);
-        lblNavCaption.Name = "lblNavCaption";
-        lblNavCaption.Size = new Size(150, 58);
-        lblNavCaption.TabIndex = 1;
-        lblNavCaption.Text = "تقارير هذه المجموعة:";
-        lblNavCaption.TextAlign = ContentAlignment.MiddleCenter;
-        // 
         // tlpRoot
         // 
         tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
@@ -627,7 +532,6 @@ partial class frmCustomerBalanceReport
         pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(pnlReportRoot);
         pnlContent.Controls.Add(loadingPanel);
-        pnlContent.Controls.Add(pnlReportNav);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
@@ -668,12 +572,8 @@ partial class frmCustomerBalanceReport
         gbSummary.ResumeLayout(false);
         flpSummary.ResumeLayout(false);
         flpSummary.PerformLayout();
-        pnlFooter.ResumeLayout(false);
-        flpFooter.ResumeLayout(false);
         loadingPanel.ResumeLayout(false);
         loadingPanel.PerformLayout();
-        pnlReportNav.ResumeLayout(false);
-        flpReportNav.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
         pnlContent.PerformLayout();

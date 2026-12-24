@@ -29,7 +29,6 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
-        ReportNavigationHelper.Attach(this, _serviceProvider);
     }
 
     private async void frmWarehouseMovementReport_Load(object sender, EventArgs e)
