@@ -9,6 +9,10 @@ using SalesSystem.Common.Exceptions;
 
 namespace SalesSystem.Business.Services;
 
+/// <summary>
+/// تخصيصات سندات صرف الموردين على فواتير الشراء — تُستبقي عند إلغاء السند للسجل التاريخي (M2/TASK-081)،
+/// والحسابات الفعلية تعتمد تخصيصات السندات المرحّلة فقط عبر <c>SupplierPaymentApplicationCalculator</c>.
+/// </summary>
 public class SupplierPaymentApplicationService : ISupplierPaymentApplicationService
 {
     private readonly IUnitOfWork _uow;
@@ -106,25 +110,14 @@ public class SupplierPaymentApplicationService : ISupplierPaymentApplicationServ
         }
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct)
+    // Minor #7 (TASK-081): التخصيص سجل تاريخي — لا حذف فعلي ولا كتابة على القاعدة
+    public Task<Result> DeleteAsync(int id, CancellationToken ct)
     {
-        try
-        {
-            var application = await _uow.SupplierPaymentApplications.GetByIdAsync(id, ct);
-            if (application == null)
-                return Result.Failure("تخصيص الدفعة غير موجود", ErrorCodes.NotFound);
-
-            _uow.SupplierPaymentApplications.DeleteRange(new[] { application });
-            await _uow.SaveChangesAsync(ct);
-
-            _logger.LogInformation("Supplier payment application deleted (ID: {Id})", id);
-            return Result.Success();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting supplier payment application {Id}", id);
-            return Result.Failure("حدث خطأ أثناء حذف تخصيص الدفعة");
-        }
+        _logger.LogInformation(
+            "Supplier payment application delete refused (ID: {Id}) — allocation is a historical record", id);
+        return Task.FromResult(Result.Failure(
+            "لا يمكن حذف تخصيص الدفعة — التخصيص سجل تاريخي يُحفظ عند إلغاء السند.",
+            ErrorCodes.InvalidOperation));
     }
 
     private static SupplierPaymentApplicationDto MapToDto(SupplierPaymentApplication application)

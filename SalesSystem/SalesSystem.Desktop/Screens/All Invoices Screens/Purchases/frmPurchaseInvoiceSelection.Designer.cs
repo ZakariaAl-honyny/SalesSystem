@@ -18,12 +18,16 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             components = new System.ComponentModel.Container();
             DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
             tooltip = new ToolTip(components);
             btnSelect = new Button();
+            btnViewInvoice = new Button();
             btnCancel = new Button();
             btnRefresh = new Button();
             txtSearch = new TextBox();
@@ -119,6 +123,26 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnSelect.UseVisualStyleBackColor = false;
             btnSelect.Click += btnSelect_Click;
             // 
+            // btnViewInvoice
+            // 
+            btnViewInvoice.BackColor = Color.FromArgb(23, 162, 184);
+            btnViewInvoice.Cursor = Cursors.Hand;
+            btnViewInvoice.Enabled = false;
+            btnViewInvoice.Visible = false;
+            btnViewInvoice.FlatAppearance.BorderSize = 0;
+            btnViewInvoice.FlatStyle = FlatStyle.Flat;
+            btnViewInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnViewInvoice.ForeColor = Color.White;
+            btnViewInvoice.Location = new Point(870, 10);
+            btnViewInvoice.Margin = new Padding(4, 0, 4, 0);
+            btnViewInvoice.Name = "btnViewInvoice";
+            btnViewInvoice.Size = new Size(168, 40);
+            btnViewInvoice.TabIndex = 3;
+            btnViewInvoice.Text = "👁️ عرض / تعديل الفاتورة";
+            tooltip.SetToolTip(btnViewInvoice, "فتح شاشة الفاتورة المحددة — المُرحّلة تُفتح للعرض فقط والمسودة قابلة للتعديل");
+            btnViewInvoice.UseVisualStyleBackColor = false;
+            btnViewInvoice.Click += btnViewInvoice_Click;
+            // 
             // btnCancel
             // 
             btnCancel.BackColor = Color.FromArgb(108, 117, 125);
@@ -128,7 +152,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancel.ForeColor = Color.White;
-            btnCancel.Location = new Point(920, 10);
+            btnCancel.Location = new Point(744, 10);
             btnCancel.Margin = new Padding(4, 0, 4, 0);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(118, 40);
@@ -146,7 +170,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRefresh.ForeColor = Color.White;
-            btnRefresh.Location = new Point(794, 10);
+            btnRefresh.Location = new Point(618, 10);
             btnRefresh.Margin = new Padding(4, 0, 4, 0);
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(118, 40);
@@ -161,7 +185,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtSearch.BackColor = Color.White;
             txtSearch.BorderStyle = BorderStyle.FixedSingle;
             txtSearch.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtSearch.Location = new Point(560, 30);
+            txtSearch.Location = new Point(415, 30);
             txtSearch.Margin = new Padding(0);
             txtSearch.Name = "txtSearch";
             txtSearch.Size = new Size(400, 32);
@@ -176,7 +200,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cbStatus.FlatStyle = FlatStyle.Flat;
             cbStatus.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             cbStatus.FormattingEnabled = true;
-            cbStatus.Location = new Point(290, 30);
+            cbStatus.Location = new Point(145, 30);
             cbStatus.Margin = new Padding(0);
             cbStatus.Name = "cbStatus";
             cbStatus.Size = new Size(190, 32);
@@ -193,12 +217,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClearFilters.FlatStyle = FlatStyle.Flat;
             btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             btnClearFilters.ForeColor = Color.White;
-            btnClearFilters.Location = new Point(150, 66);
+            btnClearFilters.Location = new Point(145, 67);
             btnClearFilters.Margin = new Padding(0);
             btnClearFilters.Name = "btnClearFilters";
-            btnClearFilters.Size = new Size(200, 32);
+            btnClearFilters.Size = new Size(190, 32);
             btnClearFilters.TabIndex = 8;
-            btnClearFilters.Text = "🧹 مسح التصفية";
+            btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
             tooltip.SetToolTip(btnClearFilters, "مسح التصفية فقط — لا يعيد تحميل بيانات الشاشة ولا يغيّر الفاتورة المحددة");
             btnClearFilters.UseVisualStyleBackColor = false;
             btnClearFilters.Click += btnClearFilters_Click;
@@ -227,14 +251,14 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvInvoices.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvInvoices.Columns.AddRange(new DataGridViewColumn[] { colInvId, colInvNo, colInvDate, colInvSupplier, colInvPaymentType, colInvTotal, colInvPaid, colInvRemaining, colInvStatus });
             dgvInvoices.ContextMenuStrip = cmsRows;
-            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = Color.White;
-            dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
-            dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
-            dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
-            dgvInvoices.DefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle4.BackColor = Color.White;
+            dataGridViewCellStyle4.Font = new Font("Tahoma", 10F);
+            dataGridViewCellStyle4.ForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle4.SelectionBackColor = Color.FromArgb(255, 255, 180);
+            dataGridViewCellStyle4.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle4.WrapMode = DataGridViewTriState.False;
+            dgvInvoices.DefaultCellStyle = dataGridViewCellStyle4;
             dgvInvoices.Dock = DockStyle.Fill;
             dgvInvoices.EnableHeadersVisualStyles = false;
             dgvInvoices.GridColor = Color.FromArgb(205, 225, 205);
@@ -255,8 +279,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // colInvId
             // 
-            // RULE-N254 (TASK-079): أول عمود من اليمين — «الرقم» = invoice.Id من قاعدة البيانات (للقراءة فقط · توسيط).
-            colInvId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colInvId.DefaultCellStyle = dataGridViewCellStyle3;
             colInvId.FillWeight = 5F;
             colInvId.HeaderText = "الرقم";
             colInvId.MinimumWidth = 55;
@@ -369,32 +393,32 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvLines.AllowUserToAddRows = false;
             dgvLines.AllowUserToDeleteRows = false;
             dgvLines.AllowUserToResizeRows = false;
-            dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
-            dgvLines.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+            dataGridViewCellStyle5.BackColor = Color.FromArgb(245, 252, 245);
+            dgvLines.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle5;
             dgvLines.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvLines.BackgroundColor = Color.FromArgb(220, 240, 220);
             dgvLines.BorderStyle = BorderStyle.None;
             dgvLines.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvLines.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
-            dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            dataGridViewCellStyle5.ForeColor = Color.White;
-            dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
-            dataGridViewCellStyle5.SelectionForeColor = Color.White;
-            dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
-            dgvLines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
+            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle6.BackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle6.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            dataGridViewCellStyle6.ForeColor = Color.White;
+            dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle6.SelectionForeColor = Color.White;
+            dataGridViewCellStyle6.WrapMode = DataGridViewTriState.True;
+            dgvLines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle6;
             dgvLines.ColumnHeadersHeight = 45;
             dgvLines.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvLines.Columns.AddRange(new DataGridViewColumn[] { colLineId, colLineProductId, colLineProduct, colLineQuantity, colLineCost, colLineDiscount, colLineTotal });
-            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle6.BackColor = Color.White;
-            dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
-            dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
-            dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
-            dgvLines.DefaultCellStyle = dataGridViewCellStyle6;
+            dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle9.BackColor = Color.White;
+            dataGridViewCellStyle9.Font = new Font("Tahoma", 10F);
+            dataGridViewCellStyle9.ForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle9.SelectionBackColor = Color.FromArgb(255, 255, 180);
+            dataGridViewCellStyle9.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle9.WrapMode = DataGridViewTriState.False;
+            dgvLines.DefaultCellStyle = dataGridViewCellStyle9;
             dgvLines.Dock = DockStyle.Fill;
             dgvLines.EnableHeadersVisualStyles = false;
             dgvLines.GridColor = Color.FromArgb(205, 225, 205);
@@ -413,8 +437,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // colLineId
             // 
-            // RULE-N254 (TASK-079): «رقم السطر» = LineId من قاعدة البيانات — أول عمود من اليمين (لا ترقيم وهمي).
-            colLineId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colLineId.DefaultCellStyle = dataGridViewCellStyle7;
             colLineId.FillWeight = 5F;
             colLineId.HeaderText = "رقم السطر";
             colLineId.MinimumWidth = 55;
@@ -424,8 +448,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // colLineProductId
             // 
-            // RULE-N254 (TASK-079): «رقم الصنف» = ProductId من قاعدة البيانات.
-            colLineProductId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            colLineProductId.DefaultCellStyle = dataGridViewCellStyle8;
             colLineProductId.FillWeight = 6F;
             colLineProductId.HeaderText = "رقم الصنف";
             colLineProductId.MinimumWidth = 65;
@@ -532,6 +556,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
             flpToolbar.Controls.Add(btnSelect);
+            flpToolbar.Controls.Add(btnViewInvoice);
             flpToolbar.Controls.Add(btnCancel);
             flpToolbar.Controls.Add(btnRefresh);
             flpToolbar.Dock = DockStyle.Fill;
@@ -585,7 +610,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblSearch.AutoSize = true;
             lblSearch.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             lblSearch.ForeColor = Color.FromArgb(33, 37, 41);
-            lblSearch.Location = new Point(980, 34);
+            lblSearch.Location = new Point(835, 34);
             lblSearch.Margin = new Padding(0);
             lblSearch.Name = "lblSearch";
             lblSearch.Size = new Size(60, 24);
@@ -598,7 +623,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblStatus.AutoSize = true;
             lblStatus.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             lblStatus.ForeColor = Color.FromArgb(33, 37, 41);
-            lblStatus.Location = new Point(480, 34);
+            lblStatus.Location = new Point(335, 34);
             lblStatus.Margin = new Padding(0);
             lblStatus.Name = "lblStatus";
             lblStatus.Size = new Size(72, 24);
@@ -611,7 +636,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblFrom.AutoSize = true;
             lblFrom.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             lblFrom.ForeColor = Color.FromArgb(33, 37, 41);
-            lblFrom.Location = new Point(980, 70);
+            lblFrom.Location = new Point(835, 70);
             lblFrom.Margin = new Padding(0);
             lblFrom.Name = "lblFrom";
             lblFrom.Size = new Size(46, 24);
@@ -624,7 +649,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dtpFrom.BackColor = Color.White;
             dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             dtpFrom.Format = DateTimePickerFormat.Short;
-            dtpFrom.Location = new Point(810, 66);
+            dtpFrom.Location = new Point(665, 66);
             dtpFrom.Margin = new Padding(0);
             dtpFrom.Name = "dtpFrom";
             dtpFrom.Size = new Size(154, 32);
@@ -636,7 +661,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblTo.AutoSize = true;
             lblTo.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             lblTo.ForeColor = Color.FromArgb(33, 37, 41);
-            lblTo.Location = new Point(750, 70);
+            lblTo.Location = new Point(605, 70);
             lblTo.Margin = new Padding(0);
             lblTo.Name = "lblTo";
             lblTo.Size = new Size(52, 24);
@@ -649,7 +674,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dtpTo.BackColor = Color.White;
             dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             dtpTo.Format = DateTimePickerFormat.Short;
-            dtpTo.Location = new Point(588, 66);
+            dtpTo.Location = new Point(443, 66);
             dtpTo.Margin = new Padding(0);
             dtpTo.Name = "dtpTo";
             dtpTo.Size = new Size(154, 32);
@@ -849,7 +874,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tlpRoot.Location = new Point(0, 0);
             tlpRoot.Margin = new Padding(0);
             tlpRoot.Name = "tlpRoot";
-            tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpRoot.Size = new Size(1200, 860);
@@ -868,7 +892,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Padding = new Padding(0);
             pnlContent.Size = new Size(1200, 860);
             pnlContent.TabIndex = 0;
             // 
@@ -884,8 +907,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
             MaximizeBox = true;
-            MinimizeBox = true;
             MinimumSize = new Size(1000, 700);
+            MinimizeBox = true;
             Name = "frmPurchaseInvoiceSelection";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -913,7 +936,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbInvoices.ResumeLayout(false);
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
-            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -928,6 +950,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.Panel pnlToolbar;
         private System.Windows.Forms.FlowLayoutPanel flpToolbar;
         private System.Windows.Forms.Button btnSelect;
+        private System.Windows.Forms.Button btnViewInvoice;
         private System.Windows.Forms.Button btnCancel;
         private System.Windows.Forms.Button btnRefresh;
         private System.Windows.Forms.Panel pnlFilters;

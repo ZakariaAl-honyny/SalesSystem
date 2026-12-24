@@ -118,6 +118,8 @@ public class MockReportDesktopService : IReportDesktopService
 
         try
         {
+            // TASK-081 — المدفوع/المتبقي الفعليان لكل فاتورة = المخزَّن عند الإنشاء + سندات الصرف
+            // المرحّلة المرتبطة بها (بيت الحساب الواحد MockSupplierPaymentsData — نظير ReportRepository/BLL).
             var rows = MockPurchasesData.Purchases
                 .Where(p => p.Status == Posted)
                 .Select(p => new { Purchase = p, Date = p.InvoiceDate.ToDateTime(TimeOnly.MinValue).Date })
@@ -132,8 +134,8 @@ public class MockReportDesktopService : IReportDesktopService
                     SubTotal: Money(x.Purchase.SubTotal),
                     DiscountAmount: Money(x.Purchase.DiscountAmount),
                     TotalAmount: Money(x.Purchase.NetTotal),
-                    PaidAmount: Money(x.Purchase.PaidAmount),
-                    DueAmount: Money(x.Purchase.RemainingAmount)))
+                    PaidAmount: Money(MockSupplierPaymentsData.EffectivePaid(x.Purchase)),
+                    DueAmount: Money(MockSupplierPaymentsData.EffectiveRemaining(x.Purchase))))
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<PurchaseReportDto>>.Success(rows));

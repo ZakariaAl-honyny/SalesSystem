@@ -163,8 +163,8 @@
 | 31 | `frmWarehouseTransferNew` | Inventory | 0 | 0 | 2 | ❌ غير مطبَّق | نقل كل تنسيق إلى clsFormat |
 | 32 | `frmWarehouseTransferPrint` | Inventory | 0 | 0 | 0 | ➖ لا ينطبق | — |
 | 33 | `frmListPayments` | Payments | 0 | 7 | 0 | ❌ غير مطبَّق | نقل كل تنسيق إلى clsFormat |
-| 34 | `frmListSupplierPayments` | Payments | 1 | 1 | 0 | ⚠️ جزئي | إزالة الصيغ الحرفية + توصيل الشبكة |
-| 35 | `frmSupplierPaymentDialog` | Payments | 1 | 1 | 0 | ⚠️ جزئي | إزالة الصيغ الحرفية + توصيل الشبكة |
+| 34 | `frmCRUDSupplierPaymentsMaster` | Payments | 18 | 0 | 0 | ✅ متوافق | — (مقيس 2026-12-24: 18 استدعاء `clsFormat.` في 16 سطراً · صفر صيغة حرفية · صفر صيغة شبكة في المصمّم · الشبكة موصولة بـ`GridFormatHelper.ApplyColumn(dgvMain, "colAmount", GridFormatKind.Money)`) |
+| 35 | `frmSupplierPaymentDialog` — **محذوفة/مؤرشفة 2026-12-24** (`docs/archive/dead-code-2026-12-24/`) | Payments | 0 | 0 | 0 | ➖ لا ينطبق | — |
 | 36 | `frmPOS` | POS | 0 | 7 | 4 | ❌ غير مطبَّق | نقل كل تنسيق إلى clsFormat |
 | 37 | `frmImportProductsExcel` | Products | 0 | 0 | 0 | ⚠️ شبكة بلا صيغة | توصيل GridFormatHelper |
 | 38 | `frmCRUDCProductMaster` | Products | 0 | 0 | 0 | ⚠️ شبكة بلا صيغة | توصيل GridFormatHelper |

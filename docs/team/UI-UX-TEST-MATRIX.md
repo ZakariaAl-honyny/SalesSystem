@@ -60,7 +60,7 @@
 | 29 | نقطة البيع — `frmPOS` | ⬜ | ⬜ | — | — |
 | 30 | المرتجعات — `frmListReturns` | ⬜ | ⬜ | — | — |
 | 31 | سندات القبض — `frmCRUDCustomerReceiptsMaster` | ⬜ | ⬜ | — | — |
-| 32 | سندات صرف الموردين — `frmListSupplierPayments` / `frmSupplierPaymentDialog` | ⬜ | ⬜ | — | — |
+| 32 | سندات صرف الموردين — `frmCRUDSupplierPaymentsMaster` | ⬜ | ⬜ | — | — |
 | 33 | المصروفات — `frmCRUDCExpensesMaster` | ⬜ | ⬜ | — | — |
 | 34 | الرصيد الافتتاحي — `frmOpeningStock` | ⬜ | ⬜ | — | — |
 | 35 | حركات المخزون — `frmListInventoryTransactions` | ⬜ | ⬜ | — | — |

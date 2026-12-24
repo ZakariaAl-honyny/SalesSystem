@@ -7,7 +7,8 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <summary>
 /// محاكاة تقارير المشتريات — تُشتق كل الأرقام من مخازن بيانات التجربة فقط:
 /// <c>MockPurchasesData.Purchases</c> (الفواتير وسطورها)، <c>MockSuppliersData.Suppliers</c>
-/// (أسماء الموردين) و<c>MockData.Products</c> (أسماء الأصناف).
+/// (أسماء الموردين) و<c>MockData.Products</c> (أسماء الأصناف)، و<c>MockSupplierPaymentsData</c>
+/// (المدفوع/المتبقي الفعليان لكل فاتورة — TASK-081).
 /// لا تلمس قاعدة البيانات ولا أي اتصال شبكي ولا ترمي استثناءً.
 /// </summary>
 public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
@@ -30,6 +31,8 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
 
         var invoices = PostedPurchases(from, to);
 
+        // TASK-081 — المدفوع/المتبقي الفعليان لكل فاتورة (المخزَّن عند الإنشاء + سندات الصرف المرحّلة
+        // المرتبطة) من بيت الحساب الواحد MockSupplierPaymentsData — نظير PurchaseReportService في الباك-إند.
         var list = invoices
             .GroupBy(i => i.SupplierId)
             .Select(g => new PurchasesBySupplierDto(
@@ -37,8 +40,8 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
                 SupplierName(g.Key, g.Select(i => i.SupplierName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
                 g.Count(),
                 Money(g.Sum(i => i.NetTotal)),
-                Money(g.Sum(i => i.PaidAmount)),
-                Money(g.Sum(i => i.RemainingAmount))))
+                Money(g.Sum(MockSupplierPaymentsData.EffectivePaid)),
+                Money(g.Sum(MockSupplierPaymentsData.EffectiveRemaining))))
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 

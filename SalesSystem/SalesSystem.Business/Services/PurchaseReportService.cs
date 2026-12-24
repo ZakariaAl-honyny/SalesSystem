@@ -37,15 +37,32 @@ public class PurchaseReportService : IPurchaseReportService
                 q => q.Include(pi => pi.Supplier),
                 ct);
 
-            var grouped = invoices
-                .GroupBy(pi => new { pi.SupplierId, SupplierName = pi.Supplier?.Name ?? "مورد" })
+            // B1/B2: القيم الفعلية = المخزَّن عند الإنشاء + تخصيصات سندات الصرف المرحّلة (استعلام واحد)
+            var postedAppliedByInvoice = await SupplierPaymentApplicationCalculator
+                .GetPostedAppliedByInvoiceAsync(_uow, invoices.Select(pi => pi.Id).ToList(), ct);
+
+            var rows = invoices.Select(pi =>
+            {
+                var applied = postedAppliedByInvoice.GetValueOrDefault(pi.Id, 0m);
+                return new
+                {
+                    pi.SupplierId,
+                    SupplierName = pi.Supplier?.Name ?? "مورد",
+                    pi.NetTotal,
+                    PaidAmount = SupplierPaymentApplicationCalculator.EffectivePaid(pi.PaidAmount, applied),
+                    RemainingAmount = SupplierPaymentApplicationCalculator.EffectiveRemaining(pi.NetTotal, pi.PaidAmount, applied)
+                };
+            }).ToList();
+
+            var grouped = rows
+                .GroupBy(r => new { r.SupplierId, r.SupplierName })
                 .Select(g => new PurchasesBySupplierDto(
                     g.Key.SupplierId,
                     g.Key.SupplierName,
                     g.Count(),
-                    g.Sum(pi => pi.NetTotal),
-                    g.Sum(pi => pi.PaidAmount),
-                    g.Sum(pi => pi.RemainingAmount)
+                    g.Sum(r => r.NetTotal),
+                    g.Sum(r => r.PaidAmount),
+                    g.Sum(r => r.RemainingAmount)
                 ))
                 .OrderByDescending(dto => dto.TotalAmount)
                 .ToList();

@@ -24,14 +24,32 @@ public partial class frmPurchaseInvoiceSelection : Form
     private sealed record StatusOption(byte? Value, string Text);
 
     private const string NoInvoiceSelectedText = "لم تُحدَّد فاتورة";
+    private const string PaymentModeTitle = "اختيار فاتورة لسداد المورد";
+
+    // حالات فاتورة الشراء (RULE-019) — ثوابت بدل الأرقام الصريحة.
+    private const byte DraftStatus = 1;
+    private const byte PostedStatus = 2;
+    private const byte CancelledStatus = 3;
 
     private static Color FocusColor => ThemePalette.DefaultFor(ThemePalette.SelectionRowColor);
 
     private readonly Dictionary<int, PurchaseInvoiceDto> _invoicesById = new();
     private List<PurchaseInvoiceDto> _invoices = new();
 
-    private readonly DateTime _defaultFrom;
-    private readonly DateTime _defaultTo;
+    private DateTime _defaultFrom;
+    private DateTime _defaultTo;
+
+    // ── وضع «سداد المورد» (TASK — منتقي فاتورة لسداد الموردين) ─────────────────
+    // الوضع الافتراضي (مرتجع الشراء) لا يتغيّر: التصفية والتحقق وسلوك الاختيار كما هي.
+    private bool _supplierPaymentMode;
+    private int _supplierFilterId;
+    private string? _supplierName;
+
+    /// <summary>آخر فاتورة اختيرت في وضع السداد — تُستخدم لاستعادة الاختيار عند إعادة الفتح.</summary>
+    private static int? _lastSelectedInvoiceId;
+
+    /// <summary>مورد آخر فاتورة محفوظة في <see cref="_lastSelectedInvoiceId"/> — يمنع تسرّب الاختيار بين الموردين.</summary>
+    private static int? _lastSelectedInvoiceSupplierId;
 
     private CancellationTokenSource? _listCts;
     private CancellationTokenSource? _detailCts;
@@ -77,6 +95,50 @@ public partial class frmPurchaseInvoiceSelection : Form
         FilterPanelHelper.Attach(this, serviceProvider);
     }
 
+    /// <summary>
+    /// وضع «سداد المورد» (يُستدعى قبل <see cref="Form.ShowDialog()"/>): يقصر القائمة على فواتير
+    /// المورد المحدد، ويوسّع المدى الافتراضي إلى 5 سنوات حتى لا تُخفى الفواتير القديمة غير المسددة،
+    /// ويغيّر قواعد الاختيار إلى «فاتورة شراء مُرحّلة وعليها متبقٍّ». الوضع الافتراضي (مرتجع الشراء)
+    /// لا يتأثر إن لم يُستدعَ هذا التهيئة.
+    /// </summary>
+    public void ConfigureForSupplierPayment(int supplierId, string? supplierName = null)
+    {
+        _supplierPaymentMode = true;
+        _supplierFilterId = supplierId;
+        _supplierName = string.IsNullOrWhiteSpace(supplierName) ? null : supplierName.Trim();
+
+        // لا يتسرّب آخر اختيار من مورد لآخر: يُصفَّر عند تغيّر المورد ويُسجَّل المورد الحالي.
+        if (_lastSelectedInvoiceSupplierId != supplierId)
+            _lastSelectedInvoiceId = null;
+        _lastSelectedInvoiceSupplierId = supplierId;
+
+        // مدى افتراضي أوسع في هذا الوضع (5 سنوات) — يُقرأ في Load وفي «مسح التصفية».
+        _defaultFrom = DateTime.Today.AddYears(-5);
+        _defaultTo = DateTime.Today;
+
+        lblMode.Text = _supplierName is null
+            ? PaymentModeTitle
+            : $"{PaymentModeTitle} — {_supplierName}";
+        Text = PaymentModeTitle;
+
+        // عناصر واجهة خاصة بوضع السداد (لا تُلمس نصوص الوضع الافتراضي — مرتجع الشراء).
+        btnViewInvoice.Visible = true;
+        tooltip.SetToolTip(btnSelect, "اختيار الفاتورة المحددة لسداد المورد (Enter)");
+        lblHint.Text = "سطر مزدوج النقر أو Enter للاختيار · F5 تحديث · Esc إلغاء";
+
+        bool wasInitializing = _isInitializing;
+        _isInitializing = true;
+        try
+        {
+            dtpFrom.Value = _defaultFrom;
+            dtpTo.Value = _defaultTo;
+        }
+        finally
+        {
+            _isInitializing = wasInitializing;
+        }
+    }
+
     // ── التهيئة ────────────────────────────────────────────────────────────────
 
     /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «اختيار» (يبقى على زرّه ولا يُستدعى تلقائياً من حقول التصفية).</summary>
@@ -90,7 +152,7 @@ public partial class frmPurchaseInvoiceSelection : Form
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);   // RULE-N46 + RULE-N54b — لون الحقل النشط حيّاً
         KeyboardHelper.WireArrowNavigation(this);              // RULE-N45
-        KeyboardHelper.WireButtonDisabledVisual(btnSelect, btnClearFilters);   // RULE-N43
+        KeyboardHelper.WireButtonDisabledVisual(btnSelect, btnViewInvoice, btnClearFilters);   // RULE-N43
         KeyboardHelper.WireGlobalShortcuts(this,               // RULE-N47 — Esc يملكه CancelButton
             (Keys.F5, _RefreshInvoicesList));
 
@@ -184,6 +246,12 @@ public partial class frmPurchaseInvoiceSelection : Form
             if (result.IsSuccess && result.Value != null)
             {
                 loaded = result.Value.ToList();
+
+                // وضع سداد المورد: الخدمة لا تقبل تصفية بمورد — تُصفّى القائمة هنا على مورد السند
+                // (كل الحالات تبقى ظاهرة؛ التحقق من صلاحية الاختيار في مكانه).
+                if (_supplierPaymentMode)
+                    loaded = loaded.Where(i => i.SupplierId == _supplierFilterId).ToList();
+
                 succeeded = true;
             }
             else
@@ -222,6 +290,10 @@ public partial class frmPurchaseInvoiceSelection : Form
     {
         int? keepSelectionId = _selectedInvoiceId;
 
+        // وضع السداد: استعادة آخر فاتورة اختيرت لهذا المورد (إن لم يكن هناك تحديد حالي وما زالت في القائمة).
+        if (_supplierPaymentMode && keepSelectionId is null && _lastSelectedInvoiceSupplierId == _supplierFilterId)
+            keepSelectionId = _lastSelectedInvoiceId;
+
         _populating = true;
         try
         {
@@ -251,8 +323,8 @@ public partial class frmPurchaseInvoiceSelection : Form
                 // حتى لا يبقى لون سطر سابق على سطر معاد استخدامه.
                 row.DefaultCellStyle.BackColor = inv.Status switch
                 {
-                    3 => GreenThemeHelper.StatusDangerBack,
-                    1 => GreenThemeHelper.StatusWarningBack,
+                    CancelledStatus => GreenThemeHelper.StatusDangerBack,
+                    DraftStatus => GreenThemeHelper.StatusWarningBack,
                     _ => Color.Empty
                 };
             }
@@ -421,10 +493,28 @@ public partial class frmPurchaseInvoiceSelection : Form
         return _invoicesById.TryGetValue(invoiceId, out var invoice) ? invoice : null;
     }
 
-    /// <summary>RULE-N43: «اختيار» مفعّل فقط عند وجود فاتورة محددة.</summary>
+    /// <summary>
+    /// قاعدة أهلية الاختيار: الوضع الافتراضي (مرتجع الشراء) = وجود فاتورة محددة فقط (والتحقق
+    /// التفصيلي عند الضغط كما هو)؛ وضع سداد المورد = فاتورة شراء مُرحّلة (2) وعليها متبقٍّ موجب.
+    /// </summary>
+    private bool _IsInvoiceSelectable(PurchaseInvoiceDto? invoice)
+    {
+        if (invoice is null)
+            return false;
+
+        if (!_supplierPaymentMode)
+            return true;
+
+        return invoice.Status == PostedStatus && invoice.RemainingAmount > 0m;
+    }
+
+    /// <summary>RULE-N43: «اختيار» مفعّل حسب أهلية الفاتورة المحددة، و«عرض/تعديل» عند وجود تحديد.</summary>
     private void _UpdateActionButtons()
     {
-        btnSelect.Enabled = _GetSelectedInvoice() is not null;
+        var invoice = _GetSelectedInvoice();
+
+        btnSelect.Enabled = _IsInvoiceSelectable(invoice);
+        btnViewInvoice.Enabled = invoice is not null;
     }
 
     /// <summary>RULE-N148/RULE-N43: «مسح التصفية» مفعّل فقط عند وجود تصفية نشطة.</summary>
@@ -516,8 +606,23 @@ public partial class frmPurchaseInvoiceSelection : Form
             return;
         }
 
-        // لا مرتجع إلا من فاتورة شراء مُرحَّلة (Posted = 2 — RULE-019): لا مسودة ولا ملغاة.
-        if (invoice.Status != 2)
+        if (_supplierPaymentMode)
+        {
+            // وضع سداد المورد: لا سداد إلا لفاتورة شراء مُرحّلة وعليها مبلغ متبقٍّ.
+            if (invoice.Status != PostedStatus)
+            {
+                clsDialogs.Warning("لا يمكن سداد إلا فاتورة شراء مُرحّلة. اختر فاتورة مُرحّلة.");
+                return;
+            }
+
+            if (invoice.RemainingAmount <= 0m)
+            {
+                clsDialogs.Warning("هذه الفاتورة مدفوعة بالكامل ولا يوجد مبلغ متبقٍّ لسدادها.");
+                return;
+            }
+        }
+        // الوضع الافتراضي (مرتجع الشراء): لا مرتجع إلا من فاتورة شراء مُرحَّلة (Posted — RULE-019): لا مسودة ولا ملغاة.
+        else if (invoice.Status != PostedStatus)
         {
             clsDialogs.Warning("لا يمكن إنشاء مرتجع إلا من فاتورة شراء مُرحَّلة. اختر فاتورة مُرحَّلة.");
             return;
@@ -553,8 +658,72 @@ public partial class frmPurchaseInvoiceSelection : Form
         }
 
         SelectedInvoice = _detailInvoice;
+
+        // «آخر اختيار» خاص بوضع السداد فقط — لا يُكتب في وضع مرتجع الشراء.
+        if (_supplierPaymentMode)
+        {
+            _lastSelectedInvoiceId = invoice.Id;
+            _lastSelectedInvoiceSupplierId = _supplierFilterId;
+        }
+
         DialogResult = DialogResult.OK;
         Close();
+    }
+
+    /// <summary>
+    /// «عرض / تعديل الفاتورة»: يفتح شاشة فاتورة الشراء الموحّدة على الفاتورة المحددة
+    /// (<c>LoadData</c> — المُرحّلة تُفتح للعرض فقط حسب منطق الشاشة نفسها)، ثم يُعيد تحميل
+    /// القائمة بعد الإغلاق مع الحفاظ على التحديد لتظهر أي تعديلات/ترحيل/سداد.
+    /// </summary>
+    private async void btnViewInvoice_Click(object? sender, EventArgs e)
+    {
+        Cursor = Cursors.WaitCursor;
+        try
+        {
+            var invoice = _GetSelectedInvoice();
+            if (invoice is null || _serviceProvider is null)
+                return;
+
+            PurchaseInvoiceDto? full = _detailInvoice is not null && _detailInvoiceId == invoice.Id
+                ? _detailInvoice
+                : null;
+
+            if (full is null)
+            {
+                var result = await PurchaseApi.GetByIdAsync(invoice.Id);
+
+                if (!result.IsSuccess || result.Value is null)
+                {
+                    clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات الفاتورة المحددة. يرجى إعادة المحاولة.");
+                    return;
+                }
+
+                full = result.Value;
+                _detailInvoice = full;
+                _detailInvoiceId = full.Id;
+            }
+
+            using var editor = _serviceProvider.GetRequiredService<frmAddUpdatePurchaseInvoice>();
+            editor.LoadData(full);
+            editor.ShowDialog(this);
+
+            if (IsDisposed)
+                return;
+
+            _RefreshInvoicesList();
+            _UpdateActionButtons();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل فتح شاشة فاتورة الشراء من شاشة اختيار الفاتورة");
+            if (!IsDisposed)
+                clsDialogs.Error("تعذر فتح شاشة الفاتورة المحددة. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
     }
 
     /// <summary>

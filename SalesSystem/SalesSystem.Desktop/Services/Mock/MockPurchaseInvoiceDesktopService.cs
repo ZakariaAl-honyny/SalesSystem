@@ -23,8 +23,15 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <b>أثر المخزون (RULE-N167):</b> الثابت الملزم — رصيد بيانات التجربة (<c>MockData.Products.CurrentStock</c>)
 /// يعكس المستندات <b>المرحّلة وغير الملغاة</b> فقط: الحفظ كمسودة (<c>Status = 1</c>) لا يزيد أي رصيد،
 /// والزيادة تقع <b>مرة واحدة</b> في <see cref="PostAsync"/> عند نجاح الانتقال مسودة → مرحلة،
-/// و<see cref="CancelAsync"/> يخصم الكميات <b>مرة واحدة</b> فقط إن كانت الفاتورة مرحلة.
+/// و<see cref="CancelAsync"/> يخصم الكميات <b>مرة واحدة</b> فقط إن كانت الفاتورة مرحلة، ويرفض الإلغاء إن كان
+/// على الفاتورة مرتجع شراء مرحّل أو سند صرف مرحّل مرتبط (نفس حارسَي <c>PurchaseService.CancelAsync</c>).
 /// وكل حركة تُسجَّل في سجل الحركات الواحد (<c>MockStockLedger</c>) بنوع «شراء» ومخزن الفاتورة ورقمها.
+/// </para>
+/// <para>
+/// <b>المدفوع/المتبقي الفعليان (TASK-081):</b> المخزَّن في <c>MockPurchasesData</c> هو «المدفوع عند
+/// إنشاء الفاتورة فقط»، ولا يتغيّر عند إنشاء/إلغاء سند صرف؛ وما يعيده <see cref="GetAllAsync"/> و
+/// <see cref="GetByIdAsync"/> (وبقية الإرجاعات) يحمل القيم الفعلية = المخزَّن + سندات الصرف المرحّلة
+/// المرتبطة بالفاتورة (بيت الحساب الواحد <see cref="MockSupplierPaymentsData"/>).
 /// </para>
 /// </summary>
 public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
@@ -41,6 +48,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
     private const string InsufficientStockMessage = MockStockLedger.ShortageMessage;
 
     private const string UnexpectedErrorMessage = "تعذر إتمام العملية في وضع التجربة. يرجى إعادة المحاولة.";
+
+    /// <summary>حالة المستند كما في <c>InvoiceStatus</c> (RULE-019) — المرحّل = 2 (لحرّاس إلغاء الفاتورة).</summary>
+    private const byte PostedStatus = 2;
 
     public Task<Result<IReadOnlyList<PurchaseInvoiceDto>>> GetAllAsync(
         string? search = null, DateTime? from = null, DateTime? to = null,
@@ -73,7 +83,8 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
         }
 
         return Task.FromResult(Result<IReadOnlyList<PurchaseInvoiceDto>>.Success(
-            query.OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.InvoiceNo).ToList().AsReadOnly()));
+            query.OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.InvoiceNo)
+                .Select(WithEffectiveAmounts).ToList().AsReadOnly()));
     }
 
     public Task<Result<PurchaseInvoiceDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -81,7 +92,7 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
         var invoice = MockPurchasesData.Purchases.FirstOrDefault(i => i.Id == id);
         return invoice is null
             ? Task.FromResult(Result<PurchaseInvoiceDto>.Failure("فاتورة المشتريات غير موجودة"))
-            : Task.FromResult(Result<PurchaseInvoiceDto>.Success(invoice));
+            : Task.FromResult(Result<PurchaseInvoiceDto>.Success(WithEffectiveAmounts(invoice)));
     }
 
     public Task<Result<PurchaseInvoiceDto>> CreateAsync(CreatePurchaseInvoiceRequest r, CancellationToken ct = default)
@@ -138,7 +149,7 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
 
             // لا أثر مخزني عند الحفظ: المسودة (Status = 1) لا تحرّك رصيداً — الزيادة في PostAsync وحده.
 
-            return Task.FromResult(Result<PurchaseInvoiceDto>.Success(invoice));
+            return Task.FromResult(Result<PurchaseInvoiceDto>.Success(WithEffectiveAmounts(invoice)));
         }
         catch (Exception ex)
         {
@@ -206,7 +217,7 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
 
             // لا أثر مخزني عند التعديل: المسودة لا تحرّك رصيداً، والمرحّلة غير قابلة للتعديل أصلاً.
 
-            return Task.FromResult(Result<PurchaseInvoiceDto>.Success(updated));
+            return Task.FromResult(Result<PurchaseInvoiceDto>.Success(WithEffectiveAmounts(updated)));
         }
         catch (Exception ex)
         {
@@ -280,6 +291,16 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             if (existing.Status == 3)
                 return Task.FromResult(Result.Failure("الفاتورة ملغية بالفعل"));
 
+            // GUARD (تكافؤ مع PurchaseService.CancelAsync — TASK-081 · Major #2): لا تُلغى فاتورة
+            // عليها مرتجعات شراء مرحّلة (المسودة غير المرتبطة لا تكفي — المرحّلة وحدها تمنع).
+            if (MockReturnsData.PurchaseReturns.Any(r => r.Status == PostedStatus && r.PurchaseInvoiceId == id))
+                return Task.FromResult(Result.Failure("لا يمكن إلغاء فاتورة عليها مرتجعات مسجلة. استخدم إلغاء المرتجع أولاً."));
+
+            // GUARD (تكافؤ مع PurchaseService.CancelAsync — TASK-081): لا تُلغى فاتورة عليها سندات صرف
+            // مرحّلة مرتبطة (الملغاة لا تمنع — نظير فلتر Status == Posted في الباك-إند).
+            if (MockSupplierPaymentsData.Payments.Any(p => p.Status == PostedStatus && p.PurchaseInvoiceId == id))
+                return Task.FromResult(Result.Failure("لا يمكن إلغاء فاتورة تم سداد جزء من قيمتها. استخدم مرتجع بدلاً من الإلغاء."));
+
             var index = MockPurchasesData.Purchases.IndexOf(existing);
 
             // الإلغاء يعكس الأثر مرة واحدة فقط: المرحّلة (2) أضافت عند الترحيل فتُخصم كمياتها الآن،
@@ -310,6 +331,24 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             return Task.FromResult(Result.Failure(UnexpectedErrorMessage));
         }
     }
+
+    // ═══════════════════════════════════════════════
+    // القيم الفعلية للمدفوع/المتبقي على الـDTO المُعاد (TASK-081)
+    // ═══════════════════════════════════════════════
+
+    /// <summary>
+    /// TASK-081 — نظير <c>MapToDto</c> + <c>SupplierPaymentApplicationCalculator</c> في الباك-إند:
+    /// المخزَّن في <c>MockPurchasesData.Purchases</c> هو «المدفوع عند إنشاء الفاتورة فقط» ولا يُعدَّل
+    /// عند إنشاء/إلغاء سند صرف؛ والقيم الفعلية تُحسب عند القراءة من البيت الواحد
+    /// <see cref="MockSupplierPaymentsData"/> (المدفوع الفعلي = المخزَّن + مخصصات السندات المرحّلة ·
+    /// المتبقي الفعلي = <c>NetTotal − المدفوع الفعلي</c> بحد أدنى صفر) — بلا مسّ للمخزن.
+    /// </summary>
+    private static PurchaseInvoiceDto WithEffectiveAmounts(PurchaseInvoiceDto invoice)
+        => invoice with
+        {
+            PaidAmount = MockSupplierPaymentsData.EffectivePaid(invoice),
+            RemainingAmount = MockSupplierPaymentsData.EffectiveRemaining(invoice)
+        };
 
     // ═══════════════════════════════════════════════
     // بناء السطور والحسابات — مكان واحد للفورمولا (AGENTS §2.2)

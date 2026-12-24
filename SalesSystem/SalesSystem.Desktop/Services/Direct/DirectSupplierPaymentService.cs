@@ -59,4 +59,17 @@ public class DirectSupplierPaymentService : ISupplierPaymentDesktopService
             return Result<SupplierPaymentDto>.Failure("حدث خطأ غير متوقع أثناء إضافة دفعة المورد.");
         }
     }
+
+    public async Task<Result> CancelAsync(int id, CancellationToken ct = default)
+    {
+        try
+        {
+            return await _bll.CancelAsync(id, UserId, ct);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "DirectSupplierPaymentService.CancelAsync failed");
+            return Result.Failure("تعذر إلغاء سند الصرف.");
+        }
+    }
 }

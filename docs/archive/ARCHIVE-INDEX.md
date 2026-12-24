@@ -2,6 +2,27 @@
 
 > يملكه `EMP-007` — أمين الأرشيف والتوثيق. كل صف = نسخة أرشيفية بتاريخ وسبب ومسار أصل ومسار نسخة ومرجع.
 
+## 2026-12-24 — حزمة `dead-code-2026-12-24` (أرشفة شاشتَي مدفوعات الموردين القديمتين قبل إزالتهما — قرار المالك)
+
+- **التاريخ:** 2026-12-24
+- **السبب:** قرار المالك 2026-12-24 — اعتماد الشاشة المدمجة الجديدة `frmCRUDSupplierPaymentsMaster` واستبدال القديمتين بها: شاشة القائمة `frmListSupplierPayments` وحوار سند الصرف `frmSupplierPaymentDialog`؛ فتُؤرشف الشاشتان بملفاتهما الستة **قبل** إزالتهما من المشروع.
+- **الموظف المنفّذ:** `EMP-007` — أمين الأرشيف والتوثيق.
+- **عدد الملفات:** 6 ملفات (شاشتان × `.cs` + `.Designer.cs` + `.resx`).
+- **ملاحظة:** نسخ كاملة المحتوى تحت `docs/archive/dead-code-2026-12-24/` بمسار يحاكي الأصل تحت `SalesSystem.Desktop/`؛ الأرشفة سبقت الإزالة (EMP-007 لا يحذف ولا يعدّل الأصل) — إزالة المصدر من `SalesSystem/**` يقوم بها المتخصص المنفّذ بعد الأرشفة.
+- **الحالة وقت القيد (2026-12-24):** أرشفة مسبقة — الأصول الستة لا تزال في `SalesSystem.Desktop/Screens/Payments/Forms/` وقت إنشاء الحزمة.
+
+| # | الشاشة | الملف | مسار الأصل (تحت `SalesSystem/`) | مسار النسخة (تحت `docs/archive/dead-code-2026-12-24/`) |
+|---|---|---|---|---|
+| 1 | `frmListSupplierPayments` | `.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListSupplierPayments.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListSupplierPayments.cs` |
+| 2 | `frmListSupplierPayments` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListSupplierPayments.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListSupplierPayments.Designer.cs` |
+| 3 | `frmListSupplierPayments` | `.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListSupplierPayments.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmListSupplierPayments.resx` |
+| 4 | `frmSupplierPaymentDialog` | `.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmSupplierPaymentDialog.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmSupplierPaymentDialog.cs` |
+| 5 | `frmSupplierPaymentDialog` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmSupplierPaymentDialog.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmSupplierPaymentDialog.Designer.cs` |
+| 6 | `frmSupplierPaymentDialog` | `.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmSupplierPaymentDialog.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmSupplierPaymentDialog.resx` |
+
+- **دليل الحزمة:** `docs/archive/dead-code-2026-12-24/README.md`.
+- **القيد في `CHANGELOG`:** `docs/CHANGELOG.md` — 2026-12-24 — «أرشفة شاشتَي مدفوعات الموردين القديمتين `frmListSupplierPayments` و`frmSupplierPaymentDialog` (6 ملفات) قبل إزالتهما من المشروع — قرار المالك: استبدالهما بالشاشة المدمجة `frmCRUDSupplierPaymentsMaster`».
+
 ## 2026-12-23 — حزمة `dead-code-2026-12-23` (أرشفة شاشة frmCalculator قبل إزالتها — قرار المالك)
 
 - **التاريخ:** 2026-12-23

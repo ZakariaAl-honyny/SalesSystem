@@ -94,3 +94,12 @@ docs/archive/
 - **تحديث 2026-12-23 — الأصل أُزيل من المشروع بعد الأرشفة:** نُقلت الملفات الثلاثة فعلياً إلى الحزمة وحُذف المصدر من `SalesSystem.Desktop/Screens/Tools/Forms/` — **النسخة الأرشيفية هي المرجع الوحيد**؛ `Program.cs` لم يعد يسجّل `frmCalculator` · `frmMain.msbtnCalculator_Click` يفتح `calc.exe` عبر `ProcessStartInfo` مع `UseShellExecute = true` (و`try/catch` + `Log.Error` + `clsDialogs.Error` برسالة عربية) — أداة «الأدوات ← الآلة الحاسبة» الآن **آلة حاسبة ويندوز**.
 - **البناء بعد الإزالة (2026-12-23):** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` ⇒ **0 Error(s) · 91 Warning(s)** (مخرَج البناء من تقرير التنفيذ — لم أُعِد البناء بنفسي).
 - **دليل الحزمة:** `docs/archive/dead-code-2026-12-23/README.md` · **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (أعلى الملف — 3 صفوف) · **القيد:** `docs/CHANGELOG.md` (2026-12-23).
+
+### 2026-12-24 — `dead-code-2026-12-24` (أرشفة شاشتَي مدفوعات الموردين القديمتين قبل الإزالة)
+
+- **التاريخ:** 2026-12-24
+- **السبب:** قرار المالك 2026-12-24 — اعتماد الشاشة المدمجة الجديدة `frmCRUDSupplierPaymentsMaster` واستبدال القديمتين بها: شاشة القائمة `frmListSupplierPayments` وحوار سند الصرف `frmSupplierPaymentDialog`؛ فتُؤرشف الشاشتان بملفاتهما الستة **قبل** إزالتهما من المشروع.
+- **العدد:** **6 ملفات** — `frmListSupplierPayments.cs` · `frmListSupplierPayments.Designer.cs` · `frmListSupplierPayments.resx` · `frmSupplierPaymentDialog.cs` · `frmSupplierPaymentDialog.Designer.cs` · `frmSupplierPaymentDialog.resx` (نسخ كاملة المحتوى).
+- **المسار:** `docs/archive/dead-code-2026-12-24/SalesSystem.Desktop/Screens/Payments/Forms/` (مسار يحاكي الأصل تحت `SalesSystem.Desktop/`).
+- **الحالة وقت القيد (2026-12-24):** أرشفة مسبقة — الأصول الستة لا تزال في `SalesSystem.Desktop/Screens/Payments/Forms/`؛ EMP-007 لا يحذف ولا يعدّل الأصل — إزالة المصدر من `SalesSystem/**` يقوم بها المتخصص المنفّذ **بعد** الأرشفة.
+- **دليل الحزمة:** `docs/archive/dead-code-2026-12-24/README.md` · **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (أعلى الملف — 6 صفوف) · **القيد:** `docs/CHANGELOG.md` (2026-12-24).

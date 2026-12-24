@@ -323,7 +323,7 @@ public partial class frmMain : Form
         => OpenScreen<frmCRUDCustomerReceiptsMaster>();
 
     private void msbtnSupplierPayments_Click(object sender, EventArgs e)
-        => OpenScreen<frmListSupplierPayments>();
+        => OpenScreen<frmCRUDSupplierPaymentsMaster>();
 
     // ── بيانات (Data / Users) ────────────────────────────────────────────────
 

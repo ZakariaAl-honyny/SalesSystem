@@ -2,6 +2,41 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-24 — توحيد شاشة سندات صرف الموردين + إصلاح منطق التخصيص/الإلغاء (TASK-081)
+
+- **السبب:** أمر المالك 2026-12-24 — تصحيح منطق شاشة سندات صرف الموردين الجديدة `frmCRUDSupplierPaymentsMaster` وما يرتبط بها في الباك-إند والـMock بعد مراجعة مستقلة، وإغلاق العيوب، ثم تحديث التوثيق.
+- **العيوب المُغلقة:**
+  - **B1/B2** — احتساب مزدوج لدفعة السند في رصيد المورد/التقادم/كشف الحساب/الصندوق: أُبقي `PurchaseInvoice.PaidAmount/RemainingAmount` المخزَّنان «المدفوع عند إنشاء الفاتورة فقط»، وتُحسب القيم الفعلية من `SupplierPaymentApplications` للسندات `Posted` عبر بيت واحد جديد `Business/Helpers/SupplierPaymentApplicationCalculator.cs`.
+  - **M1** — تكرار رقم سند ملغي يُفحص بـ`AnyIgnoreFiltersAsync` ⇒ رسالة عربية بلا استثناء SQL.
+  - **M2** — الإلغاء لم يعد يحذف التخصيصات ولا يمسّ الفاتورة — `payment.Cancel()` فقط، ورقم الفاتورة يبقى على السند الملغي · `DeleteAsync` صار تفويضاً إلى `CancelAsync`.
+  - **M3** — تكافؤ Mock: حذف سقف السداد غير المرتبط.
+  - **m4** — عرض المدفوع/المتبقي الفعليين في Mock الفاتورة وتقرير المشتريات.
+  - **Major #1** — تقرير المشتريات العام `ReportRepository.GetPurchasesReportAsync` + `MockReportDesktopService.GetPurchasesAsync` يعرضان القيم الفعلية.
+  - **Major #2/ف-4-ب** — حارسا إلغاء الفاتورة في Mock الفاتورة بنصّي BLL حرفياً.
+  - **Major #3** — `PurchaseService.CancelAsync` يقرأ بعد الإلغاء بـ`FirstOrDefaultIgnoreFiltersAsync` بدل الفلتر العام الذي كان يُرجع Failure ويتراجع الإلغاء.
+  - **Minors** — قراءة السند الملغي · رفض حذف التخصيص · رسالة الفاتورة الملغاة · إزالة Include زائد.
+- **الشاشة والملفات:** فُتحت `frmCRUDSupplierPaymentsMaster` (مدمجة) واستُبدلت `frmListSupplierPayments` و`frmSupplierPaymentDialog` (المؤرشفتان في `docs/archive/dead-code-2026-12-24/`) · شملت الحزمة أيضاً `frmPurchaseInvoiceSelection` (وضع «سداد المورد») وربط DI/القائمة/`DocumentTextHelper`.
+- **الأدلة المقيسة:**
+  - البناء `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=<temp>\ss-artifacts --no-incremental --nologo -v:minimal` ⇒ **0 Error(s) · 123 Warning(s)**.
+  - مراجعة `code-reviewer`: الجولة الأولى `CHANGES_REQUESTED` (0B/3M/6m/2Nit) ← الجولة الثانية **PASS (0 Blocker · 0 Major · 3 Minor قديمة/خارج النطاق · 3 Nit)** · Security Pass 0B/0M/0m.
+  - تصديق `mock-qa`: **`مؤهل للمراجعة`** لوحدة سندات صرف الموردين (`ف-4` مغلقة).
+- **سجل المهمة:** `docs/TASKS/TASK-081-supplier-payments-master-logic-fix.md` · **ملاحظات مفتوحة مؤجَّلة بقرار المالك:** عيب `CancelAsync` المشابه في `SalesService` · `SalesReturnService` · `PurchaseReturnService` (3 خدمات — مؤجَّلة للدفعة التالية) · ملاحظات Minor قديمة موثّقة في السجل.
+- **القيد:** هذا القسم في `docs/CHANGELOG.md` وحده — إضافة فقط بلا حذف أو مسّ أي سجل قديم. لا اختبار آلي (`RULE-N115`).
+
+---
+
+## 2026-12-24 — أرشفة شاشتَي مدفوعات الموردين القديمتين قبل إزالتهما (قرار المالك — استبدالهما بـ`frmCRUDSupplierPaymentsMaster`)
+
+- **السبب:** قرار المالك 2026-12-24 — اعتماد الشاشة المدمجة الجديدة `frmCRUDSupplierPaymentsMaster` واستبدال القديمتين بها — شاشة القائمة `frmListSupplierPayments` وحوار سند الصرف `frmSupplierPaymentDialog` — فأُرشفت الشاشتان بملفاتهما الستة **قبل** إزالتهما من المشروع.
+- **القيد (أرشفة):** أرشفة **6 ملفات** نسخاً كاملة المحتوى (UTF-8 — بلا أي تعديل على الكود): `frmListSupplierPayments.{cs,Designer.cs,resx}` · `frmSupplierPaymentDialog.{cs,Designer.cs,resx}` — من `SalesSystem.Desktop/Screens/Payments/Forms/`.
+- **مسار الأرشيف:** `docs/archive/dead-code-2026-12-24/SalesSystem.Desktop/Screens/Payments/Forms/` — 6 ملفات بمسار يحاكي الأصل تحت `SalesSystem.Desktop/`. دليل الحزمة: `docs/archive/dead-code-2026-12-24/README.md`.
+- **الحالة:** أرشفة مسبقة فقط — **لم يُحذف ولم يُعدَّل أي أصل** من `SalesSystem/**` (EMP-007 لا يحذف ولا يعدّل الأصل)؛ إزالة المصدر من المشروع مسؤولية المتخصص المنفّذ **بعد** الأرشفة.
+- **الفهرس:** `docs/archive/ARCHIVE-INDEX.md` (أعلى الملف — قسم 2026-12-24 · 6 صفوف) · `docs/archive/README.md` §8.
+- **ما لم يُنفَّذ:** لم يُحذف أي ملف من `SalesSystem/**` في هذه المرحلة · لم يُعدّل `SalesSystem/**` · لم يُنفَّذ `commit`/`push` (بانتظار موافقة المالك — `RULE-N232`/`RULE-N244`) · لا اختبار آلي مكتوب (`RULE-N115`).
+- **القيد:** هذا القسم في `docs/CHANGELOG.md` وحده (EMP-007) — إضافة فقط بلا مسّ أي سجل قديم ولا حذف.
+
+---
+
 ## 2026-12-23 — اعتماد قانون عرض «الرقم» (ID قاعدة البيانات) في شبكات DataGridView — `RULE-N254` (`TASK-079`)
 
 - **السبب:** أمر المالك 2026-12-23 — «لازم ننزل الرقم الآي دي… الرقم في الداتا جريد فيو يكون الآي دي من قواعد البيانات… ما نستخدمش آي دي عشوائي لترقيم الصفوف… مطبق في كل الشاشات» — قاعدة واقعية مبنية على أرقام السوق: المستخدم يعتمد على معرّف قاعدة البيانات في العرض.

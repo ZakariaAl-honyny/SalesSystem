@@ -9,17 +9,20 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// محاكاة خدمة سندات صرف الموردين — تعيد بيانات من MockSupplierPaymentsData.
 /// </summary>
 /// <remarks>
-/// RULE-N167 — تكافؤ الرفض: مبلغ صفر أو سالب (بنص الكيان حرفياً) · مبلغ أكبر من المتبقي للمورد
-/// (بعد خصم مرتجعات الشراء المرحّلة) · صندوق غير موجود · رقم مستند غير صالح «رقم المستند يجب أن يكون
-/// أكبر من الصفر» (نص <c>DocumentSequenceService</c> حرفياً) · رقم سند مكرر.
+/// RULE-N167 — تكافؤ الرفض: مبلغ صفر أو سالب (بنص الكيان حرفياً) · مبلغ أكبر من المتبقي الفعلي
+/// للفاتورة المرتبطة (عند ربط السند بفاتورة) · صندوق غير موجود · رقم مستند غير صالح «رقم المستند
+/// يجب أن يكون أكبر من الصفر» (نص <c>DocumentSequenceService</c> حرفياً) · رقم سند مكرر.
 /// R-1 — السند يُرحَّل فور الإنشاء (نظير <c>SupplierPaymentService.CreateAsync</c> الذي ينادي
 /// <c>payment.Post()</c>) ويُربط بالصندوق المرسل في الطلب؛ حالته تطابق <c>InvoiceStatus</c>
 /// (Draft=1 · Posted=2 · Cancelled=3 — RULE-019) كما يعيدها <c>MapToDto</c> في الباك-إند.
-/// العقد <see cref="ISupplierPaymentDesktopService"/> يعرّض <c>GetAllAsync</c> و<c>CreateAsync</c> فقط،
-/// فلا ترحيل/إلغاء/جلب-بالمعرّف زائد خارج العقد (Minor #9 — TASK-066).
-/// «المتبقي للمورد» في وضع التجربة = مجموع <c>RemainingAmount</c> لفواتير الشراء غير الملغاة
-/// (<c>MockPurchasesData.Purchases</c>) − صافي مرتجعات الشراء المرحّلة، أو متبقي الفاتورة المرتبطة
-/// − مرتجعاتها المرحّلة إن وُجدت — لأن <c>SupplierDto.CurrentBalance</c> ثابت على صفر في هذه الطبقة.
+/// العقد <see cref="ISupplierPaymentDesktopService"/> يعرّض <c>GetAllAsync</c> و<c>CreateAsync</c>
+/// و<c>CancelAsync</c> (إلغاء السند بحالة «ملغي» — بديل الحذف RULE-004)، فلا جلب-بالمعرّف زائد
+/// خارج العقد (Minor #9 — TASK-066).
+/// TASK-081 — المخزَّن في <c>MockPurchasesData.Purchases</c> هو «المدفوع عند إنشاء الفاتورة فقط»
+/// ولا يُعدَّل عند إنشاء/إلغاء سند؛ والقيم الفعلية (المدفوع الفعلي = المخزَّن + مخصصات السندات
+/// المرحّلة · المتبقي الفعلي = <c>NetTotal − المدفوع الفعلي</c> بحد أدنى صفر) تُحسب عند القراءة
+/// من البيت الواحد <see cref="MockSupplierPaymentsData"/> — نظير <c>SupplierPaymentApplicationCalculator</c>
+/// في الباك-إند. ولا سقف على سداد غير مرتبط بفاتورة (الباك-إند يفرض السقف على الفاتورة المرتبطة وحدها).
 /// </remarks>
 public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
 {
@@ -58,9 +61,30 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
             if (supplier is null)
                 return Task.FromResult(Result<SupplierPaymentDto>.Failure("المورد غير موجود"));
 
-            // RULE-N167 — لا سداد أكبر من المتبقي للمورد (أو من متبقي الفاتورة إن رُبط السند بها).
-            if (r.Amount > _RemainingFor(r.SupplierId, r.PurchaseInvoiceId))
-                return Task.FromResult(Result<SupplierPaymentDto>.Failure("المبلغ أكبر من المتبقي للمورد"));
+            // ربط السند بفاتورة شراء (RULE-N167 — تكافؤ مع الباك-إند): تحقق من وجودها ونسبتها للمورد
+            // وأنها مُرحّلة وأن المبلغ لا يتجاوز متبقيها الفعلي (المخزَّن + مخصصات السندات المرحّلة — TASK-081).
+            if (r.PurchaseInvoiceId is int invoiceId)
+            {
+                int idx = MockPurchasesData.Purchases.FindIndex(i => i.Id == invoiceId);
+                if (idx < 0)
+                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("فاتورة الشراء غير موجودة"));
+
+                var linkedInvoice = MockPurchasesData.Purchases[idx];
+
+                // Minor #4 (TASK-081) — الباك-إند يقرأ الفاتورة بفلتر الاستعلام الذي يخفي الملغى،
+                // ففاتورة ملغاة تُعامل «غير موجودة» (قبل فحص المورد وحالة الترحيل).
+                if (linkedInvoice.Status == CancelledStatus)
+                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("فاتورة الشراء غير موجودة"));
+
+                if (linkedInvoice.SupplierId != r.SupplierId)
+                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("فاتورة الشراء لا تتبع المورد المحدد"));
+
+                if (linkedInvoice.Status != PostedStatus)
+                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("لا يمكن سداد إلا فاتورة شراء مُرحّلة"));
+
+                if (r.Amount > MockSupplierPaymentsData.EffectiveRemaining(linkedInvoice))
+                    return Task.FromResult(Result<SupplierPaymentDto>.Failure("المبلغ أكبر من المتبقي في الفاتورة"));
+            }
 
             // R-1 — الصندوق إن أُرسل يجب أن يكون موجوداً في بيانات التجربة.
             if (r.CashBoxId is int boxId && !MockData.CashBoxes.Any(b => b.Id == boxId))
@@ -74,6 +98,7 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
                 if (requestedNo <= 0)
                     return Task.FromResult(Result<SupplierPaymentDto>.Failure("رقم المستند يجب أن يكون أكبر من الصفر"));
 
+                // يشمل السند الملغى أيضاً (بلا تصفية حالة) — نظير AnyIgnoreFiltersAsync في الباك-إند (الفهرس الفريد يغطي الرقم).
                 if (MockSupplierPaymentsData.Payments.Any(p =>
                         int.TryParse(p.PaymentNo, out int existingNo) && existingNo == requestedNo))
                     return Task.FromResult(Result<SupplierPaymentDto>.Failure("رقم سند الصرف مستخدم بالفعل"));
@@ -107,7 +132,10 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
                 Status: PostedStatus,
                 StatusName: PostedStatusName);
 
+            // TASK-081 — لا يُعدَّل صف الفاتورة المرتبطة: المخزَّن «المدفوع عند الإنشاء فقط»،
+            // والقيم الفعلية تُحسب عند القراءة من سندات الصرف المرحّلة (MockSupplierPaymentsData).
             MockSupplierPaymentsData.Payments.Add(payment);
+
             return Task.FromResult(Result<SupplierPaymentDto>.Success(payment));
         }
         catch (Exception)
@@ -115,6 +143,37 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
             return Task.FromResult(Result<SupplierPaymentDto>.Failure("تعذر حفظ سند الصرف"));
         }
     }
+
+    /// <summary>
+    /// إلغاء سند صرف (RULE-004 — الإلغاء حالة لا حذف): يحوّل حالة السند إلى ملغي (<c>3</c>)
+    /// ويرفض غير الموجود والملغى بالفعل برسائل عربية (<c>RULE-N167</c>).
+    /// TASK-081 — لا يمسّ الفاتورة المرتبطة (ويبقى <c>PurchaseInvoiceId</c> كما هو): القيم الفعلية
+    /// تُحسب عند القراءة من السندات المرحّلة وحدها، فالسند الملغى يخرج من الحساب تلقائياً.
+    /// </summary>
+    public Task<Result> CancelAsync(int id, CancellationToken ct = default)
+    {
+        try
+        {
+            int index = MockSupplierPaymentsData.Payments.FindIndex(p => p.Id == id);
+            if (index < 0)
+                return Task.FromResult(Result.Failure("سند الصرف غير موجود"));
+
+            var payment = MockSupplierPaymentsData.Payments[index];
+            if (payment.Status == CancelledStatus)
+                return Task.FromResult(Result.Failure("سند الصرف ملغي بالفعل."));
+
+            MockSupplierPaymentsData.Payments[index] = payment with { Status = CancelledStatus, StatusName = CancelledStatusName };
+            return Task.FromResult(Result.Success());
+        }
+        catch (Exception)
+        {
+            return Task.FromResult(Result.Failure("تعذر إلغاء سند الصرف"));
+        }
+    }
+
+    private const byte CancelledStatus = 3;
+
+    private const string CancelledStatusName = "ملغي";
 
     /// <summary>
     /// توافق الحالة بعد R-1: بذور <c>MockSupplierPaymentsData</c> تحمل <c>Status = 2 (Posted)</c>
@@ -125,36 +184,6 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
             ? p with { Status = PostedStatus, StatusName = PostedStatusName }
             : p;
 
-    /// <summary>
-    /// RULE-N167 — المتبقي: متبقي الفاتورة المرتبطة إن وُجدت، وإلا مجموع متبقي فواتير المورد
-    /// غير الملغاة (مسودة + مرحّلة) من بيانات المشتريات التجريبية — وفي الحالتين تُخصم مرتجعات الشراء
-    /// **المرحّلة** بصافيها <c>TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount</c>
-    /// (R-1/R-14 — نفس صيغة <see cref="MockCashBoxReportDesktopService.PurchaseReturnNetAmount"/> المستخدمة في تقارير المحاكاة).
-    /// </summary>
-    private static decimal _RemainingFor(int supplierId, int? purchaseInvoiceId)
-    {
-        if (purchaseInvoiceId is int invoiceId)
-        {
-            var invoice = MockPurchasesData.Purchases
-                .FirstOrDefault(i => i.Id == invoiceId && i.SupplierId == supplierId && i.Status != 3);
-
-            if (invoice is null) return 0m;
-
-            decimal linkedReturns = MockReturnsData.PurchaseReturns
-                .Where(r => r.Status == PostedStatus && r.SupplierId == supplierId && r.PurchaseInvoiceId == invoiceId)
-                .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount);
-
-            return Math.Max(0m, invoice.RemainingAmount - linkedReturns);
-        }
-
-        decimal remaining = MockPurchasesData.Purchases
-            .Where(i => i.SupplierId == supplierId && i.Status != 3)
-            .Sum(i => i.RemainingAmount);
-
-        decimal postedReturns = MockReturnsData.PurchaseReturns
-            .Where(r => r.Status == PostedStatus && r.SupplierId == supplierId)
-            .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount);
-
-        return Math.Max(0m, remaining - postedReturns);
-    }
+    // TASK-081 — حُذف سقف السداد غير المرتبط (_RemainingFor): الباك-إند لا يفرض سقفاً على سند
+    // غير مرتبط بفاتورة، بل على الفاتورة المرتبطة وحدها عبر المتبقي الفعلي (MockSupplierPaymentsData).
 }

@@ -12,6 +12,8 @@ namespace SalesSystem.Business.Helpers;
 /// <item>المورد (دائن): <c>Σ Posted PurchaseInvoices (NetTotal − PaidAmount) − Σ Posted PurchaseReturns net − Σ Posted SupplierPayments.Amount</c> (سندات الصرف المرحّلة فقط).</item>
 /// </list>
 /// سندات القبض لا تُحدِّث <c>PaidAmount</c> على الفاتورة (الإثبات من <c>CustomerReceiptService</c>) فلا يوجد خصم مزدوج.
+/// وبالمثل: <c>PurchaseInvoice.PaidAmount</c> المخزَّن = المدفوع عند إنشاء الفاتورة فقط (تخصيصات
+/// <c>SupplierPaymentApplications</c> لا تُضاف إليه)، وسندات الصرف المرحّلة تُخصم مرة واحدة هنا — فلا احتساب مزدوج (B1/B2/TASK-081).
 /// </summary>
 public static class PartyBalanceCalculator
 {

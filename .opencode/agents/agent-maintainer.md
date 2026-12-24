@@ -14,6 +14,8 @@ permissions:
   - { action: "edit", resource: "docs/BUSINESS-RULES.md", effect: "allow" }
   - { action: "edit", resource: "docs/Inventory.md", effect: "allow" }
   - { action: "edit", resource: "docs/database-schema.md", effect: "allow" }
+  - { action: "edit", resource: "docs/MOCK-COVERAGE.md", effect: "allow" }
+  - { action: "edit", resource: "docs/FORMAT-COVERAGE.md", effect: "allow" }
   - { action: "shell", resource: "*", effect: "deny" }
   - { action: "shell", resource: "git status *", effect: "allow" }
   - { action: "shell", resource: "git diff *", effect: "allow" }

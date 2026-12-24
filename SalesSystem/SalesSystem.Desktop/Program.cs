@@ -322,10 +322,7 @@ static class Program
                     services.AddTransient<frmCRUDCustomerReceiptsMaster>();
 
                     // Supplier Payments Module
-                    services.AddTransient<frmListSupplierPayments>();
-
-                    // Payment Dialogs
-                    services.AddTransient<frmSupplierPaymentDialog>();
+                    services.AddTransient<frmCRUDSupplierPaymentsMaster>();
 
                     // Product Management Forms
                     services.AddTransient<frmCRUDCProductUnitMaster>();

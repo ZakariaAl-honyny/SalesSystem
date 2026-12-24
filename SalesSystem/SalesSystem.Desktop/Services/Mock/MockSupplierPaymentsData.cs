@@ -68,4 +68,31 @@ internal static class MockSupplierPaymentsData
             Status: 2, // Posted
             StatusName: "مرحّل")
     };
+
+    /// <summary>حالة المستند كما في <c>InvoiceStatus</c> (RULE-019) — Posted = 2.</summary>
+    private const byte PostedStatus = 2;
+
+    // ═══════════════════════════════════════════════
+    // القيم الفعلية للمدفوع/المتبقي — بيت الحساب الواحد (TASK-081 · RULE-N169/N172)
+    // ═══════════════════════════════════════════════
+    // قاعدة TASK-081: <c>PurchaseInvoice.PaidAmount/RemainingAmount</c> المخزَّن في
+    // <c>MockPurchasesData.Purchases</c> هو «المدفوع عند إنشاء الفاتورة فقط» ولا يُعدَّل عند
+    // إنشاء/إلغاء سند صرف. المدفوع الفعلي = المخزَّن + مجموع سندات الصرف المرحّلة (Posted)
+    // المرتبطة بالفاتورة، والمتبقي الفعلي = NetTotal − المدفوع الفعلي بحد أدنى صفر —
+    // نظير SupplierPaymentApplicationCalculator في الباك-إند، ويُستهلك عند القراءة فقط
+    // (طبقة العرض والتحقق والتقارير) فلا تُنسخ المعادلة في أي ملف آخر.
+
+    /// <summary>مجموع مبالغ سندات الصرف المرحّلة (<c>Status = 2</c>) المرتبطة بفاتورة شراء واحدة — السند الملغى لا يُحتسب.</summary>
+    internal static decimal PostedAppliedForInvoice(int invoiceId)
+        => MockInvoiceMath.Money(Payments
+            .Where(p => p.Status == PostedStatus && p.PurchaseInvoiceId == invoiceId)
+            .Sum(p => p.Amount));
+
+    /// <summary>المدفوع الفعلي = <c>PaidAmount</c> المخزَّن (المدفوع عند الإنشاء) + مخصصات السندات المرحّلة.</summary>
+    internal static decimal EffectivePaid(PurchaseInvoiceDto invoice)
+        => MockInvoiceMath.Money(invoice.PaidAmount + PostedAppliedForInvoice(invoice.Id));
+
+    /// <summary>المتبقي الفعلي = <c>NetTotal − المدفوع الفعلي</c> بحد أدنى صفر.</summary>
+    internal static decimal EffectiveRemaining(PurchaseInvoiceDto invoice)
+        => Math.Max(0m, MockInvoiceMath.Money(invoice.NetTotal - EffectivePaid(invoice)));
 }

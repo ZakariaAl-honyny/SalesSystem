@@ -61,7 +61,9 @@ public class PurchaseService : IPurchaseService
         if (invoice == null)
             return Result<PurchaseInvoiceDto>.Failure("فاتورة المشتريات غير موجودة", ErrorCodes.NotFound);
 
-        return Result<PurchaseInvoiceDto>.Success(MapToDto(invoice));
+        // B1/B2: القيمة الفعلية = PaidAmount المخزَّن (المدفوع عند الإنشاء) + تخصيصات سندات الصرف المرحّلة
+        var postedApplied = await SupplierPaymentApplicationCalculator.GetPostedAppliedAsync(_uow, invoice.Id, ct);
+        return Result<PurchaseInvoiceDto>.Success(MapToDto(invoice, postedApplied));
     }
 
     public async Task<Result<PagedResult<PurchaseInvoiceDto>>> GetAllAsync(
@@ -96,7 +98,12 @@ public class PurchaseService : IPurchaseService
         var (items, total) = await _uow.PurchaseInvoices.GetPagedAsync(
             predicate, q => q.OrderByDescending(i => i.InvoiceDate), page, pageSize, ct, includeInactive, includes);
 
-        var dtos = items.Select(MapToDto).ToList();
+        // B1/B2: استعلام واحد لمخصصات السندات المرحّلة لكل فواتير الصفحة
+        var postedAppliedByInvoice = await SupplierPaymentApplicationCalculator
+            .GetPostedAppliedByInvoiceAsync(_uow, items.Select(i => i.Id).ToList(), ct);
+        var dtos = items
+            .Select(i => MapToDto(i, postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m)))
+            .ToList();
 
         return Result<PagedResult<PurchaseInvoiceDto>>.Success(PagedResult<PurchaseInvoiceDto>.Create(dtos, total, page, pageSize));
     }
@@ -620,9 +627,12 @@ public class PurchaseService : IPurchaseService
             return Result<PurchaseInvoiceDto>.Failure("لا يمكن إلغاء فاتورة عليها مرتجعات مسجلة. استخدم إلغاء المرتجع أولاً.",
                 ErrorCodes.InvalidOperation);
 
-        // GUARD: Check for supplier payments applied to this invoice
+        // GUARD: Check for posted supplier payments applied to this invoice
+        // M2: تخصيصات السندات الملغاة تبقى للسجل التاريخي ولا تمنع الإلغاء — تُعدّ المرحّلة فقط
         var hasPayments = await _uow.SupplierPaymentApplications.AnyAsync(
-            a => a.PurchaseInvoiceId == id, ct);
+            a => a.PurchaseInvoiceId == id
+                 && a.SupplierPayment != null
+                 && a.SupplierPayment.Status == InvoiceStatus.Posted, ct);
         if (hasPayments)
             return Result<PurchaseInvoiceDto>.Failure("لا يمكن إلغاء فاتورة تم سداد جزء من قيمتها. استخدم مرتجع بدلاً من الإلغاء.",
                 ErrorCodes.InvalidOperation);
@@ -734,7 +744,16 @@ public class PurchaseService : IPurchaseService
 
                 _logger.LogInformation("تم إلغاء فاتورة الشراء: المعرف {Id} بواسطة المستخدم {UserId}", invoice.Id, userId);
 
-                return await GetByIdAsync(invoice.Id, ct);
+                // Major #3: القراءة بعد الإلغاء عبر الفلتر العام تُعيد null لأن Status == Cancelled
+                // فيُعيد Failure داخل المعاملة فيتراجع كل الإلغاء (RULE-N213).
+                // نقرأ بـIgnoreQueryFilters ونعيد DTO للفاتورة الملغاة.
+                var cancelled = await _uow.PurchaseInvoices.FirstOrDefaultIgnoreFiltersAsync(
+                    i => i.Id == invoice.Id, ct,
+                    "Supplier", "Warehouse", "Items.Product", "Items.ProductUnit.Unit");
+                if (cancelled == null)
+                    return Result<PurchaseInvoiceDto>.Failure("فاتورة المشتريات غير موجودة", ErrorCodes.NotFound);
+
+                return Result<PurchaseInvoiceDto>.Success(MapToDto(cancelled, postedApplied: 0m));
             }
             catch (DomainException ex)
             {
@@ -749,7 +768,7 @@ public class PurchaseService : IPurchaseService
         }, ct);
     }
 
-    private PurchaseInvoiceDto MapToDto(PurchaseInvoice i)
+    private PurchaseInvoiceDto MapToDto(PurchaseInvoice i, decimal postedApplied = 0m)
     {
         return new PurchaseInvoiceDto(
             i.Id,
@@ -766,8 +785,8 @@ public class PurchaseService : IPurchaseService
             i.DiscountRate,
             i.OtherCharges,
             i.NetTotal,
-            i.PaidAmount,
-            i.RemainingAmount,
+            SupplierPaymentApplicationCalculator.EffectivePaid(i.PaidAmount, postedApplied),
+            SupplierPaymentApplicationCalculator.EffectiveRemaining(i.NetTotal, i.PaidAmount, postedApplied),
             i.Notes,
             i.SupplierInvoiceNo,
             i.AttachmentPath,

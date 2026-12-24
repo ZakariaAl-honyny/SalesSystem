@@ -61,4 +61,31 @@ public static class DocumentTextHelper
             (2, StatusText(2)),
             (3, StatusText(3))
         };
+
+    /// <summary>
+    /// نص طريقة الدفع بالعربية لقيمة <see cref="SalesSystem.DTO.Enums.PaymentMethod"/>:
+    /// نقدي · شيك · تحويل بنكي · بطاقة ائتمان — البيت الواحد لطريقة الدفع (<c>RULE-N169</c>…<c>RULE-N172</c>).
+    /// </summary>
+    /// <param name="paymentMethod">قيمة طريقة الدفع (<c>1</c> نقدي · <c>2</c> شيك · <c>3</c> تحويل بنكي · <c>4</c> بطاقة ائتمان).</param>
+    public static string PaymentMethodText(byte paymentMethod) => paymentMethod switch
+    {
+        1 => "نقدي",
+        2 => "شيك",
+        3 => "تحويل بنكي",
+        4 => "بطاقة ائتمان",
+        _ => "غير معروف"
+    };
+
+    /// <summary>
+    /// أزواج (قيمة طريقة الدفع ↔ نصها) لقوائم الاختيار والتصفية — المصدر الوحيد،
+    /// والنصوص تُقرأ من <see cref="PaymentMethodText(byte)"/> نفسها ولا تُكرَّر هنا (<c>RULE-N171</c>).
+    /// </summary>
+    public static IReadOnlyList<(byte Value, string Text)> PaymentMethodOptions { get; } =
+        new (byte Value, string Text)[]
+        {
+            (1, PaymentMethodText(1)),
+            (2, PaymentMethodText(2)),
+            (3, PaymentMethodText(3)),
+            (4, PaymentMethodText(4))
+        };
 }

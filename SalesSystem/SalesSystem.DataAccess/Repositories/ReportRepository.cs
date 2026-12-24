@@ -52,24 +52,63 @@ public class ReportRepository : IReportRepository
         var fromDateOnly = DateOnly.FromDateTime(startDate);
         var toDateOnly = DateOnly.FromDateTime(to.Date);
 
-        return await _context.PurchaseInvoices
+        // TASK-081: المخزَّن في PurchaseInvoices.PaidAmount/RemainingAmount هو المدفوع عند إنشاء الفاتورة فقط ولا يُعدَّل
+        // عند سندات الصرف — فالقيم الفعلية = المخزَّن + تخصيصات سندات الصرف المرحّلة (SupplierPaymentApplications).
+        var invoices = await _context.PurchaseInvoices
             .Include(i => i.Supplier)
             .Where(i => i.Status == InvoiceStatus.Posted &&
                         i.InvoiceDate >= fromDateOnly &&
                         i.InvoiceDate <= toDateOnly &&
                         (!warehouseId.HasValue || i.WarehouseId == warehouseId.Value))
             .OrderBy(i => i.InvoiceDate)
-            .Select(i => new PurchaseReportDto(
-                i.InvoiceDate.ToDateTime(TimeOnly.MinValue),
+            .Select(i => new
+            {
                 i.Id,
-                i.Supplier != null ? i.Supplier.Name : "غير معروف",
+                i.InvoiceDate,
                 i.SubTotal,
                 i.DiscountAmount,
                 i.NetTotal,
                 i.PaidAmount,
-                i.RemainingAmount
-            ))
+                SupplierName = i.Supplier != null ? i.Supplier.Name : "غير معروف"
+            })
             .ToListAsync(ct);
+
+        if (invoices.Count == 0)
+            return new List<PurchaseReportDto>();
+
+        var invoiceIds = invoices.Select(i => i.Id).ToList();
+
+        var appliedAmounts = await _context.SupplierPaymentApplications
+            .Where(a => invoiceIds.Contains(a.PurchaseInvoiceId) &&
+                        a.SupplierPayment != null &&
+                        a.SupplierPayment.Status == InvoiceStatus.Posted)
+            .GroupBy(a => a.PurchaseInvoiceId)
+            .Select(g => new
+            {
+                InvoiceId = g.Key,
+                Amount = g.Sum(a => a.AppliedAmount)
+            })
+            .ToListAsync(ct);
+
+        var postedAppliedByInvoice = appliedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
+
+        return invoices.Select(i =>
+        {
+            var postedApplied = postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m);
+            var effectivePaid = RoundMoney(i.PaidAmount + postedApplied);
+            var effectiveRemaining = Math.Max(0m, RoundMoney(i.NetTotal - effectivePaid));
+
+            return new PurchaseReportDto(
+                i.InvoiceDate.ToDateTime(TimeOnly.MinValue),
+                i.Id,
+                i.SupplierName,
+                i.SubTotal,
+                i.DiscountAmount,
+                i.NetTotal,
+                effectivePaid,
+                effectiveRemaining
+            );
+        }).ToList();
     }
 
     public async Task<IEnumerable<StockReportDto>> GetStockReportAsync(int? warehouseId, CancellationToken ct)
