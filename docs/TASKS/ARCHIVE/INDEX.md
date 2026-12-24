@@ -37,6 +37,7 @@
 | 14 | `docs/TASKS/ARCHIVE/TASK-009-accounts-editor-toolbar.md` | سجل مهمة · **مؤرشف** | — (لا كود في V1) | 2026-11-18 | تعيد بناء شريط محرر الحسابات في V2 |
 | 15 | `docs/TASKS/ARCHIVE/TASK-010-accounts-editor-inline.md` | سجل مهمة · **مؤرشف** | — (لا كود في V1) | 2026-11-18 | تعيد بناء المحرر المضمَّن في V2 |
 | 16 | `docs/TASKS/ARCHIVE/F-003-accounts-tree/` | ميزة · **مؤرشفة** | — (لا كود في V1) | 2026-11-18 | تعيد بناء شجرة الحسابات (`ctrlTreeOfAccounts` + `frmAccountsTree`) في V2 |
+| 17 | `docs/TASKS/ARCHIVE/TASK-083-content-width-follows-form.md` | سجل مهمة · **مؤرشف** | `Screens/**/*.Designer.cs` (69 مصمّماً) · `AGENTS.md` §2.49 · `docs/design/SCREEN-LAYOUT-LAW.md` | 2026-12-24 | تعدّل صيغة أعمدة `tlpRoot` في أي مصمّم (`Absolute 0` / `Percent 100` / `Absolute 0`) أو `pnlContent.Location=(0,0)`/`Size = ClientSize` أو إطار النافذة/توسيط المحتوى — **الصيغة الملزمة في المصمّم** والنموذج المشهود والشهادة والكومِتات |
 
 ## 3. الفهرس العكسي — بالملف/المنطقة (هذا هو «المراجعة بالاسم»)
 
@@ -60,6 +61,10 @@
 | `Global Classes/clsFormat.cs` · `Settings/Forms/frmFormatingSetting*` | `docs/FORMAT-COVERAGE.md` · `FORMAT-PROGRESS.md` | الإعدادات العشرة · `Definitions`/`ValidateAll`/`TryApplyAll` |
 | `Screens/Reports/Forms/**` (31 تقريراً) | `AGENTS.md` §2.24 (`RULE-N121`) | استثناء التقارير من لوحة المفاتيح و`gbFilter` · `ReportUiStandardizer` |
 | أي ملف/جدول/شاشة محاسبية | `ARCHIVE/TASK-008`…`TASK-010` + `ARCHIVE/F-003-accounts-tree/` + `docs/database-schema-v2-deferred.md` | **لا شيء محاسبي في V1** — الكود محذوف (قياس 2026-11-18: صفر مرجع) · التصميم لإعادة البناء في V2 فقط |
+| `SalesSystem/SalesSystem.Desktop/Screens/**/*.Designer.cs` — صيغة أعمدة `tlpRoot` (`Absolute 0` / `Percent 100` / `Absolute 0`) و`pnlContent.Location=(0,0)` و`Size = ClientSize` (69 مصمّماً + النموذج المشهود) | `ARCHIVE/TASK-083-content-width-follows-form.md` (+ `TASK-072` لنمط الإطار والتوسيط) | الصيغة الملزمة في المصمّم (وقت التشغيل `WindowLayoutHelper` بلا تغيير) · أي المصمّمات عُدِّلت فعلاً (18 دفعة · 5 موجات · 69) · خصوصية `frmAddUpdateSalesInvoice` (5+/5−) · الشهادة والكومِتات والدليل |
+| `AGENTS.md` §2.49 (`RULE-N247`…`RULE-N249` · صيغة المصمّم `RULE-N248`) | `ARCHIVE/TASK-083-content-width-follows-form.md` | نص صيغة الأعمدة الثلاثة في المصمّم · ما يُمنع في موجة النمط (لا عنصر داخلي ولا لون ولا `.cs`/`.resx`) |
+| `docs/design/SCREEN-LAYOUT-LAW.md` (حاويات `tlpRoot`/`pnlContent` · 4 مواضع) | `ARCHIVE/TASK-083-content-width-follows-form.md` | القالب الموحّد للحاويات وسبب صيغة الأعمدة الملزمة |
+| `Helpers/WindowLayoutHelper.cs` · `Helpers/WindowLayoutOptions.cs` — نافذة الشكل وتوسيط عمود المحتوى (وقت التشغيل) | `ARCHIVE/TASK-083-content-width-follows-form.md` (+ `TASK-072`) | وقت التشغيل **لا يتغيّر** مع صيغة المصمّم (`ResolveContentWidth` يسقط إلى `ClientSize.Width` لأن الأوسط ليس `Absolute`) — لا يُلمس الـHelper |
 
 ## 4. كيف يُضاف صف (بروتوكول — جزء من خطوات الإغلاق)
 
