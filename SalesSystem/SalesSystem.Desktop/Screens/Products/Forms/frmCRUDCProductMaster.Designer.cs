@@ -62,7 +62,8 @@ partial class frmCRUDCProductMaster
         txtMainUnitBarcode = new TextBox();
         lblMainUnitMaxDiscount = new Label();
         numMainUnitMaxDiscount = new NumericUpDown();
-        pnlButtons = new FlowLayoutPanel();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnNew = new Button();
         btnSave = new Button();
         btnEdit = new Button();
@@ -96,7 +97,8 @@ partial class frmCRUDCProductMaster
         ((System.ComponentModel.ISupportInitialize)numMainUnitSalePrice).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numMainUnitWholesalePrice).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numMainUnitMaxDiscount).BeginInit();
-        pnlButtons.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvProducts).BeginInit();
         pnlFilters.SuspendLayout();
@@ -503,24 +505,42 @@ partial class frmCRUDCProductMaster
         numMainUnitMaxDiscount.BackColor = System.Drawing.Color.White;
         numMainUnitMaxDiscount.Size = new Size(127, 32);
         numMainUnitMaxDiscount.TabIndex = 3;
-        // 
-        // pnlButtons
-        // 
-        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlButtons.Controls.Add(btnNew);
-        pnlButtons.Controls.Add(btnSave);
-        pnlButtons.Controls.Add(btnEdit);
-        pnlButtons.Controls.Add(btnDelete);
-        pnlButtons.Controls.Add(btnReactivate);
-        pnlButtons.Controls.Add(btnRefresh);
-        pnlButtons.Controls.Add(btnManageUnits);
-        pnlButtons.Controls.Add(btnClose);
-        pnlButtons.Dock = DockStyle.Top;
-        pnlButtons.Location = new Point(0, 250);
-        pnlButtons.Name = "pnlButtons";
-        pnlButtons.Padding = new Padding(10);
-        pnlButtons.Size = new Size(1432, 60);
-        pnlButtons.TabIndex = 2;
+        // 
+        // gbToolbar
+        // 
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 250);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.RightToLeft = RightToLeft.Yes;
+        gbToolbar.Size = new Size(1432, 83);
+        gbToolbar.TabIndex = 2;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnNew);
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnEdit);
+        flpToolbar.Controls.Add(btnDelete);
+        flpToolbar.Controls.Add(btnReactivate);
+        flpToolbar.Controls.Add(btnRefresh);
+        flpToolbar.Controls.Add(btnManageUnits);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1420, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnNew
         // 
@@ -641,10 +661,10 @@ partial class frmCRUDCProductMaster
         // 
         pnlGrid.Controls.Add(dgvProducts);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 422);
+        pnlGrid.Location = new Point(0, 445);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(0, 10, 0, 0);
-        pnlGrid.Size = new Size(1432, 292);
+        pnlGrid.Size = new Size(1432, 269);
         pnlGrid.TabIndex = 4;
         // 
         // dgvProducts
@@ -685,7 +705,7 @@ partial class frmCRUDCProductMaster
         dgvProducts.RowHeadersWidth = 62;
         dgvProducts.RowTemplate.Height = 32;
         dgvProducts.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvProducts.Size = new Size(1432, 282);
+        dgvProducts.Size = new Size(1432, 259);
         dgvProducts.TabIndex = 0;
         dgvProducts.CellClick += dgvProducts_CellClick;
         // 
@@ -694,7 +714,7 @@ partial class frmCRUDCProductMaster
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 310);
+        pnlFilters.Location = new Point(0, 333);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -902,7 +922,7 @@ partial class frmCRUDCProductMaster
         pnlContent.Controls.Add(pnlGrid);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFilters);
-        pnlContent.Controls.Add(pnlButtons);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlFields);
         pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
@@ -940,7 +960,8 @@ partial class frmCRUDCProductMaster
         ((System.ComponentModel.ISupportInitialize)numMainUnitSalePrice).EndInit();
         ((System.ComponentModel.ISupportInitialize)numMainUnitWholesalePrice).EndInit();
         ((System.ComponentModel.ISupportInitialize)numMainUnitMaxDiscount).EndInit();
-        pnlButtons.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         pnlGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvProducts).EndInit();
         pnlFilters.ResumeLayout(false);
@@ -995,7 +1016,8 @@ partial class frmCRUDCProductMaster
     private System.Windows.Forms.Label lblMainUnitMaxDiscount;
     private System.Windows.Forms.NumericUpDown numMainUnitMaxDiscount;
 
-    private System.Windows.Forms.FlowLayoutPanel pnlButtons;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnNew;
     private System.Windows.Forms.Button btnSave;
     private System.Windows.Forms.Button btnEdit;

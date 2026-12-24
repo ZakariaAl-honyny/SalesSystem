@@ -49,7 +49,8 @@ partial class frmCRUDCExpensesMaster
         lblNotes = new Label();
         lblNotesReq = new Label();
         txtNotes = new TextBox();
-        pnlButtons = new FlowLayoutPanel();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnNew = new Button();
         btnSave = new Button();
         btnEdit = new Button();
@@ -96,7 +97,8 @@ partial class frmCRUDCExpensesMaster
         pnlFields.SuspendLayout();
         gbDocument.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numAmount).BeginInit();
-        pnlButtons.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlFilters.SuspendLayout();
         gbFilter.SuspendLayout();
         pnlGrid.SuspendLayout();
@@ -407,23 +409,40 @@ partial class frmCRUDCExpensesMaster
         txtNotes.Size = new Size(520, 60);
         txtNotes.TabIndex = 3;
         // 
-        // pnlButtons
+        // gbToolbar
         // 
-        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlButtons.Controls.Add(btnNew);
-        pnlButtons.Controls.Add(btnSave);
-        pnlButtons.Controls.Add(btnEdit);
-        pnlButtons.Controls.Add(btnDelete);
-        pnlButtons.Controls.Add(btnPost);
-        pnlButtons.Controls.Add(btnCancelDocument);
-        pnlButtons.Controls.Add(btnRefresh);
-        pnlButtons.Controls.Add(btnClose);
-        pnlButtons.Dock = DockStyle.Top;
-        pnlButtons.Location = new Point(0, 260);
-        pnlButtons.Name = "pnlButtons";
-        pnlButtons.Padding = new Padding(10);
-        pnlButtons.Size = new Size(1432, 60);
-        pnlButtons.TabIndex = 2;
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 260);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1432, 83);
+        gbToolbar.TabIndex = 2;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnNew);
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnEdit);
+        flpToolbar.Controls.Add(btnDelete);
+        flpToolbar.Controls.Add(btnPost);
+        flpToolbar.Controls.Add(btnCancelDocument);
+        flpToolbar.Controls.Add(btnRefresh);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1420, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnNew
         // 
@@ -543,7 +562,7 @@ partial class frmCRUDCExpensesMaster
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 320);
+        pnlFilters.Location = new Point(0, 343);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -779,7 +798,7 @@ partial class frmCRUDCExpensesMaster
         pnlGrid.Controls.Add(dgvMain);
         pnlGrid.Controls.Add(lblEmpty);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 432);
+        pnlGrid.Location = new Point(0, 455);
         pnlGrid.Margin = new Padding(0);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(0, 10, 0, 0);
@@ -902,7 +921,7 @@ partial class frmCRUDCExpensesMaster
         // 
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
-        pnlSummary.Location = new Point(0, 748);
+        pnlSummary.Location = new Point(0, 771);
         pnlSummary.Margin = new Padding(0);
         pnlSummary.Name = "pnlSummary";
         pnlSummary.Size = new Size(1432, 32);
@@ -953,7 +972,7 @@ partial class frmCRUDCExpensesMaster
         tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1432, 780);
+        tlpRoot.Size = new Size(1432, 803);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -962,7 +981,7 @@ partial class frmCRUDCExpensesMaster
         pnlContent.Controls.Add(pnlGrid);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFilters);
-        pnlContent.Controls.Add(pnlButtons);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlFields);
         pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
@@ -970,7 +989,7 @@ partial class frmCRUDCExpensesMaster
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
         pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(1432, 780);
+        pnlContent.Size = new Size(1432, 803);
         pnlContent.TabIndex = 0;
         // 
         // frmExpensesMaster
@@ -978,11 +997,12 @@ partial class frmCRUDCExpensesMaster
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        ClientSize = new Size(1432, 780);
+        ClientSize = new Size(1432, 803);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = true;
+        MinimumSize = new Size(1432, 803);
         MinimizeBox = true;
         Name = "frmExpensesMaster";
         RightToLeft = RightToLeft.Yes;
@@ -995,7 +1015,8 @@ partial class frmCRUDCExpensesMaster
         gbDocument.ResumeLayout(false);
         gbDocument.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)numAmount).EndInit();
-        pnlButtons.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
@@ -1032,7 +1053,8 @@ partial class frmCRUDCExpensesMaster
     private System.Windows.Forms.Label lblNotes;
     private System.Windows.Forms.Label lblNotesReq;
     private System.Windows.Forms.TextBox txtNotes;
-    private System.Windows.Forms.FlowLayoutPanel pnlButtons;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnNew;
     private System.Windows.Forms.Button btnSave;
     private System.Windows.Forms.Button btnEdit;
