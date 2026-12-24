@@ -32,7 +32,8 @@ partial class frmCRUDWarehouseMaster
         txtAddress = new TextBox();
         lblNotes = new Label();
         txtNotes = new TextBox();
-        pnlButtons = new FlowLayoutPanel();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnNew = new Button();
         btnSave = new Button();
         btnEdit = new Button();
@@ -66,7 +67,8 @@ partial class frmCRUDWarehouseMaster
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlFields.SuspendLayout();
-        pnlButtons.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlFilters.SuspendLayout();
         gbFilter.SuspendLayout();
         pnlSummary.SuspendLayout();
@@ -209,23 +211,40 @@ partial class frmCRUDWarehouseMaster
         txtNotes.Size = new Size(702, 56);
         txtNotes.TabIndex = 4;
         // 
-        // pnlButtons
+        // gbToolbar
         // 
-        pnlButtons.BackColor = Color.FromArgb(170, 220, 170);
-        pnlButtons.Controls.Add(btnNew);
-        pnlButtons.Controls.Add(btnSave);
-        pnlButtons.Controls.Add(btnEdit);
-        pnlButtons.Controls.Add(btnDelete);
-        pnlButtons.Controls.Add(btnReactivate);
-        pnlButtons.Controls.Add(btnSetDefault);
-        pnlButtons.Controls.Add(btnRefresh);
-        pnlButtons.Controls.Add(btnClose);
-        pnlButtons.Dock = DockStyle.Top;
-        pnlButtons.Location = new Point(0, 200);
-        pnlButtons.Name = "pnlButtons";
-        pnlButtons.Padding = new Padding(10);
-        pnlButtons.Size = new Size(1432, 60);
-        pnlButtons.TabIndex = 2;
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+        gbToolbar.Location = new Point(0, 200);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1432, 83);
+        gbToolbar.TabIndex = 2;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        flpToolbar.Controls.Add(btnNew);
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnEdit);
+        flpToolbar.Controls.Add(btnDelete);
+        flpToolbar.Controls.Add(btnReactivate);
+        flpToolbar.Controls.Add(btnSetDefault);
+        flpToolbar.Controls.Add(btnRefresh);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1420, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnNew
         // 
@@ -233,7 +252,7 @@ partial class frmCRUDWarehouseMaster
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(1267, 13);
+        btnNew.Location = new Point(1269, 3);
         btnNew.Name = "btnNew";
         btnNew.Size = new Size(142, 35);
         btnNew.TabIndex = 0;
@@ -247,7 +266,7 @@ partial class frmCRUDWarehouseMaster
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(1133, 13);
+        btnSave.Location = new Point(1135, 3);
         btnSave.Name = "btnSave";
         btnSave.Size = new Size(128, 35);
         btnSave.TabIndex = 1;
@@ -261,7 +280,7 @@ partial class frmCRUDWarehouseMaster
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
-        btnEdit.Location = new Point(999, 13);
+        btnEdit.Location = new Point(1001, 3);
         btnEdit.Name = "btnEdit";
         btnEdit.Size = new Size(128, 35);
         btnEdit.TabIndex = 2;
@@ -275,7 +294,7 @@ partial class frmCRUDWarehouseMaster
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDelete.ForeColor = Color.White;
-        btnDelete.Location = new Point(855, 13);
+        btnDelete.Location = new Point(857, 3);
         btnDelete.Name = "btnDelete";
         btnDelete.Size = new Size(138, 35);
         btnDelete.TabIndex = 3;
@@ -292,7 +311,7 @@ partial class frmCRUDWarehouseMaster
         btnReactivate.FlatStyle = FlatStyle.Flat;
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReactivate.ForeColor = Color.White;
-        btnReactivate.Location = new Point(689, 13);
+        btnReactivate.Location = new Point(691, 3);
         btnReactivate.Name = "btnReactivate";
         btnReactivate.Size = new Size(160, 35);
         btnReactivate.TabIndex = 27;
@@ -307,7 +326,7 @@ partial class frmCRUDWarehouseMaster
         btnSetDefault.FlatStyle = FlatStyle.Flat;
         btnSetDefault.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSetDefault.ForeColor = Color.FromArgb(30, 41, 59);
-        btnSetDefault.Location = new Point(493, 13);
+        btnSetDefault.Location = new Point(495, 3);
         btnSetDefault.Name = "btnSetDefault";
         btnSetDefault.Size = new Size(190, 35);
         btnSetDefault.TabIndex = 4;
@@ -321,7 +340,7 @@ partial class frmCRUDWarehouseMaster
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(357, 13);
+        btnRefresh.Location = new Point(359, 3);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(130, 35);
         btnRefresh.TabIndex = 5;
@@ -335,7 +354,7 @@ partial class frmCRUDWarehouseMaster
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(221, 13);
+        btnClose.Location = new Point(223, 3);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(130, 35);
         btnClose.TabIndex = 6;
@@ -350,7 +369,7 @@ partial class frmCRUDWarehouseMaster
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 260);
+        pnlFilters.Location = new Point(0, 283);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -497,7 +516,7 @@ partial class frmCRUDWarehouseMaster
         pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
-        pnlSummary.Location = new Point(0, 768);
+        pnlSummary.Location = new Point(0, 791);
         pnlSummary.Margin = new Padding(0);
         pnlSummary.Name = "pnlSummary";
         pnlSummary.Size = new Size(1432, 32);
@@ -520,7 +539,7 @@ partial class frmCRUDWarehouseMaster
         pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
         pnlGrid.Controls.Add(dgvWarehouses);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 372);
+        pnlGrid.Location = new Point(0, 395);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(10);
         pnlGrid.Size = new Size(1432, 396);
@@ -633,7 +652,7 @@ partial class frmCRUDWarehouseMaster
         tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1432, 800);
+        tlpRoot.Size = new Size(1432, 823);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -642,7 +661,7 @@ partial class frmCRUDWarehouseMaster
         pnlContent.Controls.Add(pnlGrid);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFilters);
-        pnlContent.Controls.Add(pnlButtons);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlFields);
         pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
@@ -650,7 +669,7 @@ partial class frmCRUDWarehouseMaster
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
         pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(1432, 800);
+        pnlContent.Size = new Size(1432, 823);
         pnlContent.TabIndex = 0;
         // 
         // frmCRUDWarehouseMaster
@@ -658,14 +677,14 @@ partial class frmCRUDWarehouseMaster
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.FromArgb(170, 220, 170);
-        ClientSize = new Size(1432, 800);
+        ClientSize = new Size(1432, 823);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         KeyPreview = true;
         MaximizeBox = true;
         MinimizeBox = true;
-        MinimumSize = new Size(1200, 700);
+        MinimumSize = new Size(1200, 723);
         Name = "frmCRUDWarehouseMaster";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -674,7 +693,8 @@ partial class frmCRUDWarehouseMaster
         Load += frmWarehouseMaster_Load;
         pnlFields.ResumeLayout(false);
         pnlFields.PerformLayout();
-        pnlButtons.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
@@ -702,7 +722,8 @@ partial class frmCRUDWarehouseMaster
     private System.Windows.Forms.TextBox txtAddress;
     private System.Windows.Forms.Label lblNotes;
     private System.Windows.Forms.TextBox txtNotes;
-    private System.Windows.Forms.FlowLayoutPanel pnlButtons;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnNew;
     private System.Windows.Forms.Button btnSave;
     private System.Windows.Forms.Button btnEdit;

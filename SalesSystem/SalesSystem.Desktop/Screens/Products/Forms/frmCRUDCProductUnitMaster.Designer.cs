@@ -44,7 +44,8 @@ partial class frmCRUDCProductUnitMaster
         numCostPrice = new NumericUpDown();
         lblMaxDiscount = new Label();
         numMaxDiscount = new NumericUpDown();
-        pnlButtons = new FlowLayoutPanel();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnNew = new Button();
         btnSave = new Button();
         btnEdit = new Button();
@@ -74,7 +75,8 @@ partial class frmCRUDCProductUnitMaster
         ((System.ComponentModel.ISupportInitialize)numWholesalePrice).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numCostPrice).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numMaxDiscount).BeginInit();
-        pnlButtons.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvUnits).BeginInit();
         pnlFilters.SuspendLayout();
@@ -330,22 +332,38 @@ partial class frmCRUDCProductUnitMaster
         numMaxDiscount.TabIndex = 6;
         numMaxDiscount.ThousandsSeparator = true;
         // 
-        // pnlButtons
+        // gbToolbar
         // 
-        pnlButtons.BackColor = Color.FromArgb(170, 220, 170);
-        pnlButtons.Controls.Add(btnNew);
-        pnlButtons.Controls.Add(btnSave);
-        pnlButtons.Controls.Add(btnEdit);
-        pnlButtons.Controls.Add(btnDelete);
-        pnlButtons.Controls.Add(btnRefresh);
-        pnlButtons.Controls.Add(btnClose);
-        pnlButtons.Dock = DockStyle.Top;
-        pnlButtons.FlowDirection = FlowDirection.TopDown;
-        pnlButtons.Location = new Point(0, 230);
-        pnlButtons.Name = "pnlButtons";
-        pnlButtons.Padding = new Padding(10);
-        pnlButtons.Size = new Size(1200, 60);
-        pnlButtons.TabIndex = 2;
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+        gbToolbar.Location = new Point(0, 230);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1200, 83);
+        gbToolbar.TabIndex = 2;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        flpToolbar.Controls.Add(btnNew);
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnEdit);
+        flpToolbar.Controls.Add(btnDelete);
+        flpToolbar.Controls.Add(btnRefresh);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1188, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnNew
         // 
@@ -443,7 +461,7 @@ partial class frmCRUDCProductUnitMaster
         pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
         pnlGrid.Controls.Add(dgvUnits);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 402);
+        pnlGrid.Location = new Point(0, 425);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(0, 10, 0, 0);
         pnlGrid.Size = new Size(1200, 346);
@@ -498,7 +516,7 @@ partial class frmCRUDCProductUnitMaster
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 290);
+        pnlFilters.Location = new Point(0, 313);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Size = new Size(1200, 112);
         pnlFilters.TabIndex = 3;
@@ -627,7 +645,7 @@ partial class frmCRUDCProductUnitMaster
         pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
-        pnlSummary.Location = new Point(0, 748);
+        pnlSummary.Location = new Point(0, 771);
         pnlSummary.Name = "pnlSummary";
         pnlSummary.Padding = new Padding(10, 0, 10, 0);
         pnlSummary.Size = new Size(1200, 32);
@@ -673,7 +691,7 @@ partial class frmCRUDCProductUnitMaster
         pnlContent.Controls.Add(pnlGrid);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFilters);
-        pnlContent.Controls.Add(pnlButtons);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlFields);
         pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
@@ -688,13 +706,13 @@ partial class frmCRUDCProductUnitMaster
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.FromArgb(170, 220, 170);
-        ClientSize = new Size(1200, 780);
+        ClientSize = new Size(1200, 803);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = true;
         MinimizeBox = true;
-        MinimumSize = new Size(900, 700);
+        MinimumSize = new Size(1200, 803);
         Name = "frmCRUDCProductUnitMaster";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -710,7 +728,8 @@ partial class frmCRUDCProductUnitMaster
         ((System.ComponentModel.ISupportInitialize)numWholesalePrice).EndInit();
         ((System.ComponentModel.ISupportInitialize)numCostPrice).EndInit();
         ((System.ComponentModel.ISupportInitialize)numMaxDiscount).EndInit();
-        pnlButtons.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         pnlGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvUnits).EndInit();
         pnlFilters.ResumeLayout(false);
@@ -742,7 +761,8 @@ partial class frmCRUDCProductUnitMaster
     private System.Windows.Forms.NumericUpDown numCostPrice;
     private System.Windows.Forms.Label lblMaxDiscount;
     private System.Windows.Forms.NumericUpDown numMaxDiscount;
-    private System.Windows.Forms.FlowLayoutPanel pnlButtons;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnNew;
     private System.Windows.Forms.Button btnSave;
     private System.Windows.Forms.Button btnEdit;
