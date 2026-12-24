@@ -400,12 +400,9 @@ public static class ReportUiStandardizer
     {
         try
         {
-            button.AutoSize = false;
             button.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            button.Height = ReferenceButtonHeight;
             button.Padding = Padding.Empty;
             button.Margin = new Padding(4);
-            button.MinimumSize = Size.Empty;
 
             // العرض لا يُقلَّص إطلاقاً — يُوسَّع فقط ليتّسع لنصه المقيس (الأيقونة تزيد العرض).
             // نص فارغ أو null ⇒ يبقى الحد الأدنى وحده (بلا استثناء ولا قياس).
@@ -417,8 +414,10 @@ public static class ReportUiStandardizer
                 if (measured > needed) needed = measured;
             }
 
-            if (button.Width < needed)
-                button.Width = needed;
+            // AutoSize GrowOnly: مقاس المصمّم/المقيس حداً أدنى، والزر يكبر لنصه وأيقونته
+            button.AutoSizeMode = AutoSizeMode.GrowOnly;
+            button.MinimumSize = new Size(needed, ReferenceButtonHeight);
+            button.AutoSize = true;
 
             button.BackColor = backColor;
             button.ForeColor = foreColor;

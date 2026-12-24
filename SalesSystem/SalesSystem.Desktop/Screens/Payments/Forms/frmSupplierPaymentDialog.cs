@@ -85,16 +85,15 @@ public partial class frmSupplierPaymentDialog : Form
         // يُعاد ضبط ما فرضه ThemeHelper (AutoSize/خط Segoe UI) إلى قيم المصمّم.
         foreach (var btn in new[] { btnSave, btnNew, btnCancel })
         {
-            btn.AutoSize = false;
             btn.UseVisualStyleBackColor = false;
             btn.FlatStyle = FlatStyle.Flat;
             btn.FlatAppearance.BorderSize = 0;
             btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         }
 
-        btnSave.Size = new Size(140, 40);
-        btnNew.Size = new Size(136, 40);
-        btnCancel.Size = new Size(136, 40);
+        btnSave.MinimumSize = new Size(140, 40);
+        btnNew.MinimumSize = new Size(136, 40);
+        btnCancel.MinimumSize = new Size(136, 40);
 
         GreenThemeHelper.Apply(this);   // ← الأخير دائماً (RULE-N50)
     }

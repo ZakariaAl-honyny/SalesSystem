@@ -191,16 +191,15 @@ public partial class frmPOS : Form
         // أزرار نقطة البيع أكبر من القياسي — تُضبط بعد ApplyButtonStyle (يفرض AutoSize/ارتفاع 35)
         foreach (var button in new[] { btnSave, btnNew, btnClose, btnRemoveLine, btnRefreshCatalog, btnToggleGridEdit })
         {
-            button.AutoSize = false;
             button.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         }
 
-        btnSave.Size = new Size(202, 46);
-        btnNew.Size = new Size(148, 46);
-        btnClose.Size = new Size(126, 46);
-        btnRemoveLine.Size = new Size(128, 40);
-        btnRefreshCatalog.Size = new Size(142, 40);
-        btnToggleGridEdit.Size = new Size(190, 40);
+        btnSave.MinimumSize = new Size(202, 46);
+        btnNew.MinimumSize = new Size(148, 46);
+        btnClose.MinimumSize = new Size(126, 46);
+        btnRemoveLine.MinimumSize = new Size(128, 40);
+        btnRefreshCatalog.MinimumSize = new Size(142, 40);
+        btnToggleGridEdit.MinimumSize = new Size(190, 40);
         btnSave.Font = new Font("Tahoma", 12F, FontStyle.Bold);
 
         // RULE-N47 — كل زر يحمل اختصاره في ToolTip

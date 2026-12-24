@@ -101,10 +101,9 @@ public partial class frmListSales : Form
 
         foreach (var btn in new[] { btnAdd, btnView, btnPost, btnCancel, btnRefresh, btnClose })
         {
-            btn.AutoSize = false;
             btn.UseVisualStyleBackColor = false; // يُظهر لون الثيم بدل ألوان النظام
             btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btn.Size = new Size(140, 40);
+            btn.MinimumSize = new Size(140, 40);
             btn.Margin = new Padding(4, 0, 4, 0);
         }
 
@@ -125,21 +124,15 @@ public partial class frmListSales : Form
         ThemeHelper.ApplyButtonStyle(btnRangeMonth, ThemeHelper.ButtonType.Neutral);
         ThemeHelper.ApplyButtonStyle(btnRangeToday, ThemeHelper.ButtonType.Neutral);
 
-        btnRange30.AutoSize = false;
         btnRange30.UseVisualStyleBackColor = false;
-        btnRange30.MinimumSize = Size.Empty; // حتى لا يُفرض ارتفاع 35 على صف الأزرار الثاني
         btnRange30.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnRange30.Size = new Size(128, 30);
-        btnRangeMonth.AutoSize = false;
+        btnRange30.MinimumSize = new Size(128, 30);
         btnRangeMonth.UseVisualStyleBackColor = false;
-        btnRangeMonth.MinimumSize = Size.Empty;
         btnRangeMonth.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnRangeMonth.Size = new Size(100, 30);
-        btnRangeToday.AutoSize = false;
+        btnRangeMonth.MinimumSize = new Size(100, 30);
         btnRangeToday.UseVisualStyleBackColor = false;
-        btnRangeToday.MinimumSize = Size.Empty;
         btnRangeToday.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnRangeToday.Size = new Size(100, 30);
+        btnRangeToday.MinimumSize = new Size(100, 30);
 
         toolTip1.SetToolTip(btnRangeToday, "تصفية فواتير اليوم فقط");
         toolTip1.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");

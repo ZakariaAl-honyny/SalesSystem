@@ -82,6 +82,7 @@ public static class ThemeHelper
         btn.Height = StandardControlHeight;
         btn.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btn.Padding = new Padding(12, 0, 12, 0);
+        btn.AutoSizeMode = AutoSizeMode.GrowOnly; // لا يتقلّص الزر عن مقاسه ويتمدد لنصه وأيقونته
         btn.AutoSize = true;
         btn.MinimumSize = new Size(StandardButtonWidth, StandardControlHeight);
         btn.FlatAppearance.BorderSize = 0;

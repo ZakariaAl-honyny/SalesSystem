@@ -131,12 +131,11 @@ public partial class frmCashBoxTransactions : Form
         // يُعاد ضبط ما فرضه ThemeHelper (AutoSize/خط Segoe UI) إلى قيم المصمّم.
         foreach (var btn in new[] { btnRefresh, btnClose })
         {
-            btn.AutoSize = false;
             btn.UseVisualStyleBackColor = false;
             btn.FlatStyle = FlatStyle.Flat;
             btn.FlatAppearance.BorderSize = 0;
             btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btn.Size = new Size(140, 34);
+            btn.MinimumSize = new Size(140, 34);
         }
 
         // أزرار النطاقات السريعة داخل gbFilter — نمط ثانوي صغير (RULE-N57).
@@ -146,17 +145,14 @@ public partial class frmCashBoxTransactions : Form
 
         foreach (var btn in new[] { btnRangeToday, btnRangeMonth, btnRange30 })
         {
-            btn.AutoSize = false;
             btn.UseVisualStyleBackColor = false;
             btn.FlatStyle = FlatStyle.Popup;
-            btn.MinimumSize = Size.Empty;
             btn.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            btn.Height = 34;
         }
 
-        btnRangeToday.Width = 96;
-        btnRangeMonth.Width = 122;
-        btnRange30.Width = 124;
+        btnRangeToday.MinimumSize = new Size(96, 34);
+        btnRangeMonth.MinimumSize = new Size(122, 34);
+        btnRange30.MinimumSize = new Size(124, 34);
 
         GreenThemeHelper.ApplyHeader(lblMode);                  // RULE-N53
         GreenThemeHelper.ApplyGrid(dgvTransactions);            // RULE-N51/N52

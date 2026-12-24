@@ -126,23 +126,20 @@ public partial class frmListInventoryBatches : Form
         // ThemeHelper يفرض Segoe UI ويوسّع الأزرار — نثبّت Tahoma والأحجام (RULE-N21).
         foreach (var btn in new[] { btnRefresh, btnClose })
         {
-            btn.AutoSize = false;
             btn.UseVisualStyleBackColor = false;
             btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btn.Size = new Size(124, 36);
+            btn.MinimumSize = new Size(124, 36);
             btn.Margin = new Padding(4, 0, 4, 0);
         }
 
         foreach (var btn in new[] { btnRangeToday, btnRange30, btnRangeMonth })
         {
-            btn.AutoSize = false;
             btn.UseVisualStyleBackColor = false;
-            btn.MinimumSize = Size.Empty;
             btn.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         }
-        btnRangeToday.Size = new Size(100, 30);
-        btnRange30.Size = new Size(128, 30);
-        btnRangeMonth.Size = new Size(100, 30);
+        btnRangeToday.MinimumSize = new Size(100, 30);
+        btnRange30.MinimumSize = new Size(128, 30);
+        btnRangeMonth.MinimumSize = new Size(100, 30);
 
         toolTip1.SetToolTip(btnRefresh, "إعادة تحميل الدفعات من المصدر (F5)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة");

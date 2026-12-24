@@ -666,9 +666,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         // (3) استعادة شكل المصمّم على أزرار الشاشة (Tahoma 10 Bold · ارتفاع 36 · بلا AutoSize).
         foreach (var btn in ActionButtons)
         {
-            btn.AutoSize = false;
             btn.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btn.Height = 36;
+            btn.MinimumSize = new Size(btn.Width, 36);
             btn.Padding = Padding.Empty;
             btn.UseVisualStyleBackColor = false;
             btn.Cursor = Cursors.Hand;
