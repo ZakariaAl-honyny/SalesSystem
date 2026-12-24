@@ -33,8 +33,9 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             dtpDate = new DateTimePicker();
             lblNotes = new Label();
             txtNotes = new TextBox();
-            pnlFooter = new Panel();
-            flpButtons = new FlowLayoutPanel();
+            lblMode = new Label();
+            gbToolbar = new GroupBox();
+            flpToolbar = new FlowLayoutPanel();
             tlpRoot = new TableLayoutPanel();
             pnlContent = new Panel();
             btnSave = new Button();
@@ -47,8 +48,8 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             tlpInfo.SuspendLayout();
             pnlCashBoxDefault.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)numAmount).BeginInit();
-            pnlFooter.SuspendLayout();
-            flpButtons.SuspendLayout();
+            gbToolbar.SuspendLayout();
+            flpToolbar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
             tlpRoot.SuspendLayout();
             pnlContent.SuspendLayout();
@@ -61,11 +62,11 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             gbPaymentInfo.Dock = DockStyle.Fill;
             gbPaymentInfo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             gbPaymentInfo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-            gbPaymentInfo.Location = new Point(0, 0);
+            gbPaymentInfo.Location = new Point(0, 127);
             gbPaymentInfo.Margin = new Padding(0);
             gbPaymentInfo.Name = "gbPaymentInfo";
             gbPaymentInfo.Padding = new Padding(12, 6, 12, 8);
-            gbPaymentInfo.Size = new Size(640, 510);
+            gbPaymentInfo.Size = new Size(640, 511);
             gbPaymentInfo.TabIndex = 0;
             gbPaymentInfo.TabStop = false;
             gbPaymentInfo.Text = "بيانات السند";
@@ -105,7 +106,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
             tlpInfo.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpInfo.Size = new Size(616, 478);
+            tlpInfo.Size = new Size(616, 479);
             tlpInfo.TabIndex = 0;
             // 
             // lblPaymentNo
@@ -329,7 +330,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblNotes.Location = new Point(4, 322);
             lblNotes.Margin = new Padding(4, 0, 4, 0);
             lblNotes.Name = "lblNotes";
-            lblNotes.Size = new Size(162, 156);
+            lblNotes.Size = new Size(162, 157);
             lblNotes.TabIndex = 14;
             lblNotes.Text = "ملاحظات:";
             lblNotes.TextAlign = ContentAlignment.TopRight;
@@ -344,35 +345,56 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             txtNotes.Multiline = true;
             txtNotes.Name = "txtNotes";
             txtNotes.ScrollBars = ScrollBars.Vertical;
-            txtNotes.Size = new Size(438, 140);
+            txtNotes.Size = new Size(438, 141);
             txtNotes.TabIndex = 15;
             // 
-            // pnlFooter
+            // lblMode
             // 
-            pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlFooter.Controls.Add(flpButtons);
-            pnlFooter.Dock = DockStyle.Bottom;
-            pnlFooter.Location = new Point(0, 510);
-            pnlFooter.Margin = new Padding(0);
-            pnlFooter.Name = "pnlFooter";
-            pnlFooter.Size = new Size(640, 74);
-            pnlFooter.TabIndex = 1;
+            // RULE-N255 (§2.52 · DIALOG): شريط العنوان أعلى الشاشة — أخضر ThemePalette.HeaderBarColor ونص أبيض.
+            lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+            lblMode.Dock = DockStyle.Top;
+            lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblMode.ForeColor = System.Drawing.Color.White;
+            lblMode.Location = new Point(0, 0);
+            lblMode.Margin = new Padding(0);
+            lblMode.Name = "lblMode";
+            lblMode.Size = new Size(640, 46);
+            lblMode.TabIndex = 2;
+            lblMode.Text = "سند صرف مورد";
+            lblMode.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // flpButtons
+            // gbToolbar
             // 
-            flpButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            flpButtons.Controls.Add(btnSave);
-            flpButtons.Controls.Add(btnNew);
-            flpButtons.Controls.Add(btnCancel);
-            flpButtons.Dock = DockStyle.Fill;
-            flpButtons.FlowDirection = FlowDirection.RightToLeft;
-            flpButtons.Location = new Point(0, 0);
-            flpButtons.Margin = new Padding(0);
-            flpButtons.Name = "flpButtons";
-            flpButtons.Padding = new Padding(12, 11, 12, 11);
-            flpButtons.Size = new Size(640, 74);
-            flpButtons.TabIndex = 0;
-            flpButtons.WrapContents = false;
+            // RULE-N255 (§2.52 · DIALOG · فجوة G1): «أوامر الشاشة» أعلى الشاشة — لا pnlFooter بأزرار في الأسفل.
+            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            gbToolbar.Controls.Add(flpToolbar);
+            gbToolbar.Dock = DockStyle.Top;
+            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbToolbar.Location = new Point(0, 46);
+            gbToolbar.Margin = new Padding(0);
+            gbToolbar.Name = "gbToolbar";
+            gbToolbar.Padding = new Padding(6, 4, 6, 4);
+            gbToolbar.Size = new Size(640, 81);
+            gbToolbar.TabIndex = 1;
+            gbToolbar.TabStop = false;
+            gbToolbar.Text = "أوامر الشاشة";
+            // 
+            // flpToolbar
+            // 
+            flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            flpToolbar.Controls.Add(btnSave);
+            flpToolbar.Controls.Add(btnNew);
+            flpToolbar.Controls.Add(btnCancel);
+            flpToolbar.Dock = DockStyle.Fill;
+            flpToolbar.FlowDirection = FlowDirection.RightToLeft;
+            flpToolbar.Location = new Point(6, 29);
+            flpToolbar.Margin = new Padding(0);
+            flpToolbar.Name = "flpToolbar";
+            flpToolbar.Padding = new Padding(6, 0, 6, 0);
+            flpToolbar.Size = new Size(628, 48);
+            flpToolbar.TabIndex = 0;
+            flpToolbar.WrapContents = false;
             // 
             // btnSave
             // 
@@ -381,7 +403,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnSave.FlatStyle = FlatStyle.Flat;
             btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnSave.ForeColor = System.Drawing.Color.White;
-            btnSave.Location = new Point(486, 11);
+            btnSave.Location = new Point(478, 4);
             btnSave.Margin = new Padding(4);
             btnSave.Name = "btnSave";
             btnSave.Size = new Size(140, 40);
@@ -397,7 +419,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnNew.FlatStyle = FlatStyle.Flat;
             btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnNew.ForeColor = System.Drawing.Color.White;
-            btnNew.Location = new Point(342, 11);
+            btnNew.Location = new Point(334, 4);
             btnNew.Margin = new Padding(4);
             btnNew.Name = "btnNew";
             btnNew.Size = new Size(136, 40);
@@ -413,7 +435,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnCancel.ForeColor = System.Drawing.Color.White;
-            btnCancel.Location = new Point(198, 11);
+            btnCancel.Location = new Point(190, 4);
             btnCancel.Margin = new Padding(4);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(136, 40);
@@ -455,20 +477,23 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpRoot.Size = new Size(640, 584);
+            tlpRoot.Size = new Size(640, 638);
             tlpRoot.TabIndex = 0;
             // 
             // pnlContent
             // 
             pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            // RULE-N125: ترتيب الإضافة ملزم — المحتوى (Fill) ثم gbToolbar (Top) ثم lblMode (Top) أخيراً،
+            // فيُرسى lblMode أعلى الشاشة وتحته gbToolbar ثم يملأ المحتوى الباقي (بصرياً: العنوان ← الأوامر ← المحتوى).
             pnlContent.Controls.Add(gbPaymentInfo);
-            pnlContent.Controls.Add(pnlFooter);
+            pnlContent.Controls.Add(gbToolbar);
+            pnlContent.Controls.Add(lblMode);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
             pnlContent.Padding = new Padding(0);
-            pnlContent.Size = new Size(640, 584);
+            pnlContent.Size = new Size(640, 638);
             pnlContent.TabIndex = 0;
             // 
             // frmSupplierPaymentDialog
@@ -477,7 +502,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             AutoScaleMode = AutoScaleMode.None;
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             CancelButton = btnCancel;
-            ClientSize = new Size(640, 584);
+            ClientSize = new Size(640, 638);
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -485,6 +510,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             Margin = new Padding(4);
             MaximizeBox = true;
             MinimizeBox = true;
+            MinimumSize = new Size(640, 638);
             Name = "frmSupplierPaymentDialog";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -496,13 +522,14 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             pnlCashBoxDefault.ResumeLayout(false);
             pnlCashBoxDefault.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)numAmount).EndInit();
-            pnlFooter.ResumeLayout(false);
-            flpButtons.ResumeLayout(false);
+            gbToolbar.ResumeLayout(false);
+            flpToolbar.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
             pnlContent.PerformLayout();
             ResumeLayout(false);
+            PerformLayout();
         }
 
         private System.Windows.Forms.GroupBox gbPaymentInfo;
@@ -514,9 +541,10 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
         private System.Windows.Forms.CheckBox chkDefaultCashBox;
         private System.Windows.Forms.NumericUpDown numAmount;
         private System.Windows.Forms.DateTimePicker dtpDate;
-        private System.Windows.Forms.Panel pnlFooter;
-        private System.Windows.Forms.FlowLayoutPanel flpButtons;
-        private System.Windows.Forms.Button btnSave, btnNew, btnCancel;
+        private Label lblMode;
+        private GroupBox gbToolbar;
+        private FlowLayoutPanel flpToolbar;
+        private Button btnSave, btnNew, btnCancel;
         private System.Windows.Forms.ToolTip toolTip1;
         private System.Windows.Forms.ToolTip liveTip;
         private System.Windows.Forms.ErrorProvider errorProvider;

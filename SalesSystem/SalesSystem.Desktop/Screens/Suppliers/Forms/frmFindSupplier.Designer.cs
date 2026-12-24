@@ -16,30 +16,36 @@ partial class frmFindSupplier
     // ملاحظات المصمّم:
     //   • المصمّم = التشغيل (RULE-N134 / RULE-N140 / RULE-N204): كل لون بالقيمة الحرفية نفسها
     //     التي يطبّقها GreenThemeHelper وقت التشغيل، وبصيغة Convert.ToInt32.
-    //   • ‏RULE-N125: ctrlSupplierCardWithFilter1 هو المراسي Fill ويُضاف أولاً، ثم pnlFooter (Bottom).
+    //   • ‏RULE-N255 (عائلة DIALOG): lblMode ← gbToolbar «أوامر الشاشة» أعلى ← المحتوى — بلا أزرار سفلية.
+    //   • ‏RULE-N125: ترتيب الإضافة [المحتوى] ← gbToolbar ← lblMode (يُرسى الأخير أولاً: Top ثم Top ثم Fill).
     private void InitializeComponent()
     {
-        pnlFooter = new Panel();
+        lblMode = new Label();
         btnSelect = new Button();
         btnClose = new Button();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         ctrlSupplierCardWithFilter1 = new SalesSystem.Desktop.Suppliers.Controls.ctrlSupplierCardWithFilter();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
-        pnlFooter.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
         // 
-        // pnlFooter
+        // lblMode
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlFooter.Controls.Add(btnSelect);
-        pnlFooter.Controls.Add(btnClose);
-        pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 600);
-        pnlFooter.Name = "pnlFooter";
-        pnlFooter.Size = new Size(940, 60);
-        pnlFooter.TabIndex = 1;
+        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.Dock = DockStyle.Top;
+        lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.Location = new Point(0, 0);
+        lblMode.Name = "lblMode";
+        lblMode.Size = new Size(940, 46);
+        lblMode.TabIndex = 0;
+        lblMode.Text = "البحث عن مورد";
+        lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // btnSelect
         // 
@@ -51,7 +57,7 @@ partial class frmFindSupplier
         btnSelect.FlatStyle = FlatStyle.Flat;
         btnSelect.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSelect.ForeColor = System.Drawing.Color.White;
-        btnSelect.Location = new Point(653, 12);
+        btnSelect.Location = new Point(6, 3);
         btnSelect.Name = "btnSelect";
         btnSelect.Size = new Size(130, 36);
         btnSelect.TabIndex = 0;
@@ -68,7 +74,7 @@ partial class frmFindSupplier
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(798, 12);
+        btnClose.Location = new Point(142, 3);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(130, 36);
         btnClose.TabIndex = 1;
@@ -81,11 +87,39 @@ partial class frmFindSupplier
         ctrlSupplierCardWithFilter1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         ctrlSupplierCardWithFilter1.Dock = DockStyle.Fill;
         ctrlSupplierCardWithFilter1.Font = new Font("Tahoma", 10F);
-        ctrlSupplierCardWithFilter1.Location = new Point(0, 0);
+        ctrlSupplierCardWithFilter1.Location = new Point(0, 124);
         ctrlSupplierCardWithFilter1.Name = "ctrlSupplierCardWithFilter1";
         ctrlSupplierCardWithFilter1.RightToLeft = RightToLeft.Yes;
-        ctrlSupplierCardWithFilter1.Size = new Size(940, 600);
+        ctrlSupplierCardWithFilter1.Size = new Size(940, 570);
         ctrlSupplierCardWithFilter1.TabIndex = 0;
+        // 
+        // gbToolbar
+        // 
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 46);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(940, 78);
+        gbToolbar.TabIndex = 2;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnSelect);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(928, 45);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // tlpRoot
         // 
@@ -102,20 +136,21 @@ partial class frmFindSupplier
         tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(940, 660);
+        tlpRoot.Size = new Size(940, 694);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
         // 
         pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(ctrlSupplierCardWithFilter1);
-        pnlContent.Controls.Add(pnlFooter);
+        pnlContent.Controls.Add(gbToolbar);
+        pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
         pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(940, 660);
+        pnlContent.Size = new Size(940, 694);
         pnlContent.TabIndex = 0;
         // 
         // frmFindSupplier
@@ -124,12 +159,13 @@ partial class frmFindSupplier
         AutoScaleMode = AutoScaleMode.None;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         CancelButton = btnClose;
-        ClientSize = new Size(940, 660);
+        ClientSize = new Size(940, 694);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         KeyPreview = true;
         MaximizeBox = true;
+        MinimumSize = new Size(940, 694);
         MinimizeBox = true;
         Name = "frmFindSupplier";
         RightToLeft = RightToLeft.Yes;
@@ -137,16 +173,20 @@ partial class frmFindSupplier
         StartPosition = FormStartPosition.CenterScreen;
         Text = "البحث عن مورد";
         Shown += frmFindSupplier_Shown;
-        pnlFooter.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
         pnlContent.PerformLayout();
         ResumeLayout(false);
+        PerformLayout();
     }
 
-    private System.Windows.Forms.Panel pnlFooter;
+    private System.Windows.Forms.Label lblMode;
     private System.Windows.Forms.Button btnSelect;
     private System.Windows.Forms.Button btnClose;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private SalesSystem.Desktop.Suppliers.Controls.ctrlSupplierCardWithFilter ctrlSupplierCardWithFilter1;
     private TableLayoutPanel tlpRoot;
     private Panel pnlContent;

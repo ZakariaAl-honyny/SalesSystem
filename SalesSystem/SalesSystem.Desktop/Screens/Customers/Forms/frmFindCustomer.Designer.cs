@@ -16,30 +16,64 @@ partial class frmFindCustomer
     // ملاحظات المصمّم:
     //   • المصمّم = التشغيل (RULE-N134 / RULE-N140 / RULE-N204): كل لون بالقيمة الحرفية نفسها
     //     التي يطبّقها GreenThemeHelper وقت التشغيل، وبصيغة Convert.ToInt32.
-    //   • ‏RULE-N125: ctrlCustomerCardWithFilter1 هو المراسي Fill ويُضاف أولاً، ثم pnlFooter (Bottom).
+    //   • ‏RULE-N255 (قالب DIALOG — §4.5 من SCREEN-LAYOUT-LAW): lblMode أعلى الشاشة، ثم gbToolbar «أوامر الشاشة»، ثم المحتوى — بلا pnlFooter.
+    //   • ‏RULE-N125: ctrlCustomerCardWithFilter1 هو المراسي Fill ويُضاف أولاً، ثم gbToolbar (Top)، ثم lblMode (Top) أخيراً.
     private void InitializeComponent()
     {
-        pnlFooter = new Panel();
+        lblMode = new Label();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnSelect = new Button();
         btnClose = new Button();
         ctrlCustomerCardWithFilter1 = new SalesSystem.Desktop.Screens.Customers.Controls.ctrlCustomerCardWithFilter();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
-        pnlFooter.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
         // 
-        // pnlFooter
+        // lblMode
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlFooter.Controls.Add(btnSelect);
-        pnlFooter.Controls.Add(btnClose);
-        pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 600);
-        pnlFooter.Name = "pnlFooter";
-        pnlFooter.Size = new Size(940, 60);
-        pnlFooter.TabIndex = 1;
+        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.Dock = DockStyle.Top;
+        lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
+        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.Location = new Point(0, 0);
+        lblMode.Name = "lblMode";
+        lblMode.Size = new Size(940, 46);
+        lblMode.TabIndex = 0;
+        lblMode.Text = "البحث عن عميل";
+        lblMode.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // gbToolbar
+        // 
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 46);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(940, 83);
+        gbToolbar.TabIndex = 1;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnSelect);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(928, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnSelect
         // 
@@ -81,10 +115,10 @@ partial class frmFindCustomer
         ctrlCustomerCardWithFilter1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         ctrlCustomerCardWithFilter1.Dock = DockStyle.Fill;
         ctrlCustomerCardWithFilter1.Font = new Font("Tahoma", 10F);
-        ctrlCustomerCardWithFilter1.Location = new Point(0, 0);
+        ctrlCustomerCardWithFilter1.Location = new Point(0, 129);
         ctrlCustomerCardWithFilter1.Name = "ctrlCustomerCardWithFilter1";
         ctrlCustomerCardWithFilter1.RightToLeft = RightToLeft.Yes;
-        ctrlCustomerCardWithFilter1.Size = new Size(940, 600);
+        ctrlCustomerCardWithFilter1.Size = new Size(940, 531);
         ctrlCustomerCardWithFilter1.TabIndex = 0;
         // 
         // tlpRoot
@@ -109,7 +143,8 @@ partial class frmFindCustomer
         // 
         pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(ctrlCustomerCardWithFilter1);
-        pnlContent.Controls.Add(pnlFooter);
+        pnlContent.Controls.Add(gbToolbar);
+        pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
@@ -130,6 +165,7 @@ partial class frmFindCustomer
         FormBorderStyle = FormBorderStyle.FixedSingle;
         KeyPreview = true;
         MaximizeBox = true;
+        MinimumSize = new Size(940, 660);
         MinimizeBox = true;
         Name = "frmFindCustomer";
         RightToLeft = RightToLeft.Yes;
@@ -137,14 +173,17 @@ partial class frmFindCustomer
         StartPosition = FormStartPosition.CenterScreen;
         Text = "البحث عن عميل";
         Shown += frmFindCustomer_Shown;
-        pnlFooter.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
         pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
-    private System.Windows.Forms.Panel pnlFooter;
+    private System.Windows.Forms.Label lblMode;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnSelect;
     private System.Windows.Forms.Button btnClose;
     private SalesSystem.Desktop.Screens.Customers.Controls.ctrlCustomerCardWithFilter ctrlCustomerCardWithFilter1;

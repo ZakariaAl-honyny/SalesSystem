@@ -16,21 +16,41 @@ partial class frmShowCustomerCard
     // ملاحظات المصمّم:
     //   • المصمّم = التشغيل (RULE-N134 / RULE-N140 / RULE-N204): كل لون بالقيمة الحرفية نفسها
     //     التي يطبّقها GreenThemeHelper وقت التشغيل، وبصيغة Convert.ToInt32.
-    //   • ‏RULE-N125: ctrlCustomerCard1 هو المراسي Fill ويُضاف أولاً، ثم pnlFooter (Bottom)
-    //     ثم lblTitle (Top) — فيُرسى الشريط أولاً ويتقلّص الممتد فوقه.
+    //   • ‏RULE-N125 + RULE-N255 (قالب DIALOG — §4.5): الترتيب من أعلى لأسفل:
+    //     lblMode («بطاقة العميل») ← gbToolbar «أوامر الشاشة» (flpToolbar: btnEdit ثم btnClose) ←
+    //     المحتوى ctrlCustomerCard1 (Dock = Fill). أُضيفت العناصر بترتيب: المحتوى Fill أولاً،
+    //     ثم الشرائط العلوية، وlblMode آخراً — فتُرسى الشرائط أولاً ثم يتقلّص الممتد تحتها.
+    //   • lblTitle يُبقى معرَّفاً (الكود الخلفي يستدعي GreenThemeHelper.ApplyHeader(lblTitle))
+    //     ومخفياً (Visible = false) لأن شريط العنوان القياسي صار lblMode — فلا شريط مكرّر.
     private void InitializeComponent()
     {
+        lblMode = new Label();
         lblTitle = new Label();
-        pnlFooter = new Panel();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnEdit = new Button();
         btnClose = new Button();
         ctrlCustomerCard1 = new SalesSystem.Desktop.Screens.Customers.Controls.ctrlCustomerCard();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
-        pnlFooter.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
+        // 
+        // lblMode
+        // 
+        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.Dock = DockStyle.Top;
+        lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
+        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.Location = new Point(0, 0);
+        lblMode.Name = "lblMode";
+        lblMode.Size = new Size(940, 46);
+        lblMode.TabIndex = 0;
+        lblMode.Text = "بطاقة العميل";
+        lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // lblTitle
         // 
@@ -41,20 +61,38 @@ partial class frmShowCustomerCard
         lblTitle.Location = new Point(0, 0);
         lblTitle.Name = "lblTitle";
         lblTitle.Size = new Size(940, 50);
-        lblTitle.TabIndex = 0;
+        lblTitle.TabIndex = 4;
         lblTitle.Text = "(( بطاقة العميل ))";
         lblTitle.TextAlign = ContentAlignment.MiddleCenter;
+        lblTitle.Visible = false;
         // 
-        // pnlFooter
+        // gbToolbar
         // 
-        pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlFooter.Controls.Add(btnEdit);
-        pnlFooter.Controls.Add(btnClose);
-        pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 560);
-        pnlFooter.Name = "pnlFooter";
-        pnlFooter.Size = new Size(940, 60);
-        pnlFooter.TabIndex = 1;
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 46);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(940, 83);
+        gbToolbar.TabIndex = 1;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnEdit);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(928, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnEdit
         // 
@@ -65,10 +103,10 @@ partial class frmShowCustomerCard
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-        btnEdit.Location = new Point(662, 12);
+        btnEdit.Margin = new Padding(6, 4, 6, 4);
         btnEdit.Name = "btnEdit";
         btnEdit.Size = new Size(130, 36);
-        btnEdit.TabIndex = 1;
+        btnEdit.TabIndex = 0;
         btnEdit.Text = "تعديل";
         btnEdit.UseVisualStyleBackColor = false;
         btnEdit.Click += btnEdit_Click;
@@ -81,10 +119,10 @@ partial class frmShowCustomerCard
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(798, 12);
+        btnClose.Margin = new Padding(6, 4, 6, 4);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(130, 36);
-        btnClose.TabIndex = 0;
+        btnClose.TabIndex = 1;
         btnClose.Text = "إغلاق";
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
@@ -94,11 +132,11 @@ partial class frmShowCustomerCard
         ctrlCustomerCard1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         ctrlCustomerCard1.Dock = DockStyle.Fill;
         ctrlCustomerCard1.Font = new Font("Tahoma", 10F);
-        ctrlCustomerCard1.Location = new Point(0, 50);
+        ctrlCustomerCard1.Location = new Point(0, 129);
         ctrlCustomerCard1.Name = "ctrlCustomerCard1";
         ctrlCustomerCard1.RightToLeft = RightToLeft.Yes;
-        ctrlCustomerCard1.Size = new Size(940, 510);
-        ctrlCustomerCard1.TabIndex = 2;
+        ctrlCustomerCard1.Size = new Size(940, 511);
+        ctrlCustomerCard1.TabIndex = 3;
         // 
         // tlpRoot
         // 
@@ -115,49 +153,53 @@ partial class frmShowCustomerCard
         tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(940, 620);
+        tlpRoot.Size = new Size(940, 640);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
         // 
         pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(ctrlCustomerCard1);
-        pnlContent.Controls.Add(pnlFooter);
         pnlContent.Controls.Add(lblTitle);
+        pnlContent.Controls.Add(gbToolbar);
+        pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
         pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(940, 620);
+        pnlContent.Size = new Size(940, 640);
         pnlContent.TabIndex = 0;
         // 
         // frmShowCustomerCard
         // 
         AutoScaleMode = AutoScaleMode.None;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        ClientSize = new Size(940, 620);
+        ClientSize = new Size(940, 640);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         KeyPreview = true;
         MaximizeBox = true;
         MinimizeBox = true;
-        MinimumSize = new Size(940, 660);
+        MinimumSize = new Size(940, 680);
         Name = "frmShowCustomerCard";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
         StartPosition = FormStartPosition.CenterScreen;
         Text = "بطاقة العميل";
-        pnlFooter.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
         pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 
+    private System.Windows.Forms.Label lblMode;
     private System.Windows.Forms.Label lblTitle;
-    private System.Windows.Forms.Panel pnlFooter;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnEdit;
     private System.Windows.Forms.Button btnClose;
     private SalesSystem.Desktop.Screens.Customers.Controls.ctrlCustomerCard ctrlCustomerCard1;
