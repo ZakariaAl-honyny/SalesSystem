@@ -156,9 +156,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnAdd.FlatStyle = FlatStyle.Flat;
             btnAdd.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnAdd.ForeColor = Color.White;
-            btnAdd.Location = new Point(1409, 13);
+            btnAdd.Location = new Point(1370, 13);
             btnAdd.Name = "btnAdd";
-            btnAdd.Size = new Size(140, 40);
+            btnAdd.Size = new Size(179, 40);
             btnAdd.TabIndex = 0;
             btnAdd.Text = "فاتورة مشتريات";
             btnAdd.UseVisualStyleBackColor = false;
@@ -172,9 +172,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnView.FlatStyle = FlatStyle.Flat;
             btnView.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnView.ForeColor = Color.FromArgb(30, 41, 59);
-            btnView.Location = new Point(1263, 13);
+            btnView.Location = new Point(1189, 13);
             btnView.Name = "btnView";
-            btnView.Size = new Size(140, 40);
+            btnView.Size = new Size(175, 40);
             btnView.TabIndex = 1;
             btnView.Text = "عرض / تعديل";
             btnView.UseVisualStyleBackColor = false;
@@ -187,7 +187,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPost.FlatStyle = FlatStyle.Flat;
             btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnPost.ForeColor = Color.White;
-            btnPost.Location = new Point(1117, 13);
+            btnPost.Location = new Point(1043, 13);
             btnPost.Name = "btnPost";
             btnPost.Size = new Size(140, 40);
             btnPost.TabIndex = 2;
@@ -202,7 +202,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnCancel.ForeColor = Color.White;
-            btnCancel.Location = new Point(971, 13);
+            btnCancel.Location = new Point(897, 13);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(140, 40);
             btnCancel.TabIndex = 3;
@@ -217,7 +217,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnRefresh.ForeColor = Color.White;
-            btnRefresh.Location = new Point(825, 13);
+            btnRefresh.Location = new Point(751, 13);
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(140, 40);
             btnRefresh.TabIndex = 4;
@@ -231,7 +231,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(679, 13);
+            btnClose.Location = new Point(605, 13);
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(140, 40);
             btnClose.TabIndex = 5;
@@ -509,6 +509,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbSummary.Location = new Point(0, 764);
             gbSummary.Name = "gbSummary";
             gbSummary.Padding = new Padding(6, 4, 6, 4);
+            gbSummary.RightToLeft = RightToLeft.Yes;
             gbSummary.Size = new Size(1584, 97);
             gbSummary.TabIndex = 4;
             gbSummary.TabStop = false;
@@ -533,7 +534,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblSummary.Dock = DockStyle.Fill;
             lblSummary.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
-            lblSummary.Location = new Point(8, 0);
+            lblSummary.Location = new Point(202, 0);
             lblSummary.Margin = new Padding(0, 0, 8, 0);
             lblSummary.Name = "lblSummary";
             lblSummary.Size = new Size(1362, 64);
@@ -543,10 +544,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // label1
             // 
-            label1.Dock = DockStyle.Right;
+            label1.Dock = DockStyle.Left;
             label1.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label1.ForeColor = Color.FromArgb(33, 37, 41);
-            label1.Location = new Point(1370, 0);
+            label1.Location = new Point(68, 0);
             label1.Margin = new Padding(0);
             label1.Name = "label1";
             label1.Size = new Size(134, 64);
@@ -556,10 +557,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // lblRecordsCount
             // 
-            lblRecordsCount.Dock = DockStyle.Right;
+            lblRecordsCount.Dock = DockStyle.Left;
             lblRecordsCount.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblRecordsCount.ForeColor = Color.FromArgb(33, 37, 41);
-            lblRecordsCount.Location = new Point(1504, 0);
+            lblRecordsCount.Location = new Point(8, 0);
             lblRecordsCount.Margin = new Padding(0);
             lblRecordsCount.Name = "lblRecordsCount";
             lblRecordsCount.Size = new Size(60, 64);
@@ -712,7 +713,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tlpRoot.Location = new Point(0, 0);
             tlpRoot.Margin = new Padding(0);
             tlpRoot.Name = "tlpRoot";
-            tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpRoot.Size = new Size(1584, 861);
@@ -730,7 +730,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Padding = new Padding(0);
             pnlContent.Size = new Size(1584, 861);
             pnlContent.TabIndex = 0;
             // 
@@ -742,8 +741,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = true;
-            MinimizeBox = true;
             KeyPreview = true;
             MinimumSize = new Size(1200, 700);
             Name = "frmListPurchases";
@@ -767,7 +764,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             ctxMenu.ResumeLayout(false);
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
-            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 

@@ -111,6 +111,7 @@ public partial class ctrlDashboard : UserControl
         ApplyRoleVisibility();
         ApplyWelcomeText();
         ClearCards();          // لا أصفار مُفترضة قبل أول تحميل — «—» حتى تصل الأرقام
+        ShowDetailsMessage("جارٍ تحميل بيانات اللوحة…"); // الجدول مخفي ورسالة الانتظار ظاهرة
         ApplyUiTheme();
     }
 
@@ -214,8 +215,8 @@ public partial class ctrlDashboard : UserControl
         lblCustomersSub.Text = $"الموردون النشطون: {clsFormat.Number(s.ActiveSuppliersCount)}";
         lblStockSub.Text = $"إجمالي الأصناف: {clsFormat.Number(s.TotalProductsCount)}";
 
-        // كتلة التفاصيل «ملخص الأرقام» — كل المبالغ من clsFormat.Money والأعداد من clsFormat.Number
-        lblDetails.Text = BuildDetailsText(s);
+        // جدول «ملخص الأرقام» — الخلايا معلَنة في المصمّم وتُملأ بالترتيب (RULE-N145)
+        FillDetailsTable(s);
 
         // هل هناك حركة فعلاً؟ إن لا، نقولها للمستخدم بصراحة بدل أصفار صامتة
         bool noMovement = s.TotalSalesToday == 0m
@@ -230,33 +231,93 @@ public partial class ctrlDashboard : UserControl
     }
 
     /// <summary>
-    /// نص «ملخص الأرقام». يحترم ما أخفاه <see cref="ApplyRoleVisibility"/>:
-    /// لا يُعاد رقم بطاقة مخفية داخل النص (أمين الصندوق لا يرى المشتريات ولا المستحقات علينا).
+    /// يملأ جدول «ملخص الأرقام» (12 زوجاً [بيان | قيمة] = 6 صفوف × 4 أعمدة) بالترتيب،
+    /// ويحترم ما أخفاه <see cref="ApplyRoleVisibility"/>: لا يُعاد رقم بطاقة مخفية في
+    /// الجدول (أمين الصندوق لا يرى المشتريات ولا المستحقات علينا)، وتُفرَّغ الخانات
+    /// الزائدة حتى لا يبقى رقم قديم. كل المبالغ من clsFormat.Money والأعداد من clsFormat.Number.
     /// </summary>
-    private string BuildDetailsText(DashboardSummaryDto s)
+    private void FillDetailsTable(DashboardSummaryDto s)
     {
         bool showPurchases = cardPurchases.Visible;
         bool showPayables = cardPayables.Visible;
 
-        var lines = new List<string>
+        var items = new List<(string Label, string Value)>
         {
-            $"مبيعات اليوم: {clsFormat.Money(s.TotalSalesToday)}   |   عدد فواتير اليوم: {clsFormat.Number(s.NumberOfSalesToday)}",
-            showPurchases
-                ? $"مبيعات الشهر: {clsFormat.Money(s.TotalSalesMonth)}   |   مشتريات الشهر: {clsFormat.Money(s.TotalPurchasesMonth)}"
-                : $"مبيعات الشهر: {clsFormat.Money(s.TotalSalesMonth)}"
+            ("مبيعات اليوم", clsFormat.Money(s.TotalSalesToday)),
+            ("عدد فواتير اليوم", clsFormat.Number(s.NumberOfSalesToday)),
+            ("مبيعات الشهر", clsFormat.Money(s.TotalSalesMonth))
         };
 
         if (showPurchases)
-            lines.Add($"مشتريات اليوم: {clsFormat.Money(s.TotalPurchasesToday)}");
+        {
+            items.Add(("مشتريات اليوم", clsFormat.Money(s.TotalPurchasesToday)));
+            items.Add(("مشتريات الشهر", clsFormat.Money(s.TotalPurchasesMonth)));
+        }
 
-        lines.Add(showPayables
-            ? $"مستحقات لنا (عملاء): {clsFormat.Money(s.TotalReceivables)}   |   مستحقات علينا (موردون): {clsFormat.Money(s.TotalPayables)}"
-            : $"مستحقات لنا (عملاء): {clsFormat.Money(s.TotalReceivables)}");
+        items.Add(("مستحقات لنا (عملاء)", clsFormat.Money(s.TotalReceivables)));
 
-        lines.Add($"العملاء النشطون: {clsFormat.Number(s.ActiveCustomersCount)}   |   الموردون النشطون: {clsFormat.Number(s.ActiveSuppliersCount)}");
-        lines.Add($"إجمالي الأصناف: {clsFormat.Number(s.TotalProductsCount)}   |   أصناف بمخزون منخفض: {clsFormat.Number(s.LowStockItemsCount)}");
+        if (showPayables)
+            items.Add(("مستحقات علينا (موردون)", clsFormat.Money(s.TotalPayables)));
 
-        return string.Join(Environment.NewLine, lines);
+        items.Add(("العملاء النشطون", clsFormat.Number(s.ActiveCustomersCount)));
+        items.Add(("الموردون النشطون", clsFormat.Number(s.ActiveSuppliersCount)));
+        items.Add(("إجمالي الأصناف", clsFormat.Number(s.TotalProductsCount)));
+        items.Add(("أصناف بمخزون منخفض", clsFormat.Number(s.LowStockItemsCount)));
+
+        var labelCells = DetailLabelCells();
+        var valueCells = DetailValueCells();
+
+        for (int i = 0; i < labelCells.Length; i++)
+        {
+            bool hasData = i < items.Count;
+            labelCells[i].Text = hasData ? items[i].Label : string.Empty;
+            valueCells[i].Text = hasData ? items[i].Value : string.Empty;
+        }
+
+        ShowDetailsTable();
+    }
+
+    /// <summary>خلايا «البيان» الـ12 في جدول «ملخص الأرقام» — معلَنة في المصمّم بالترتيب.</summary>
+    private Label[] DetailLabelCells() => new[]
+    {
+        lblDetailLabel1, lblDetailLabel2, lblDetailLabel3, lblDetailLabel4,
+        lblDetailLabel5, lblDetailLabel6, lblDetailLabel7, lblDetailLabel8,
+        lblDetailLabel9, lblDetailLabel10, lblDetailLabel11, lblDetailLabel12
+    };
+
+    /// <summary>خلايا «القيمة» الـ12 المقابلة لخلايا البيان — معلَنة في المصمّم.</summary>
+    private Label[] DetailValueCells() => new[]
+    {
+        lblDetailValue1, lblDetailValue2, lblDetailValue3, lblDetailValue4,
+        lblDetailValue5, lblDetailValue6, lblDetailValue7, lblDetailValue8,
+        lblDetailValue9, lblDetailValue10, lblDetailValue11, lblDetailValue12
+    };
+
+    /// <summary>يعرض جدول «ملخص الأرقام» ويخفي رسالة الانتظار/الفراغ.</summary>
+    private void ShowDetailsTable()
+    {
+        lblDetailsMessage.Visible = false;
+        tlpDetails.Visible = true;
+    }
+
+    /// <summary>
+    /// يعرض رسالة مكان الجدول (انتظار/لا توجد بيانات) ويخفي الجدول ويُفرّغ خلاياه —
+    /// فلا تبقى أرقام تحميل سابق ظاهرة عند العودة لعرض الجدول.
+    /// </summary>
+    private void ShowDetailsMessage(string message)
+    {
+        var labelCells = DetailLabelCells();
+        var valueCells = DetailValueCells();
+
+        for (int i = 0; i < labelCells.Length; i++)
+        {
+            labelCells[i].Text = string.Empty;
+            valueCells[i].Text = string.Empty;
+        }
+
+        tlpDetails.Visible = false;
+        lblDetailsMessage.Text = message;
+        lblDetailsMessage.Visible = true;
     }
 
     /// <summary>حالة «لا توجد بيانات» — تُعرض بدل أي استثناء أو نافذة خطأ.</summary>
@@ -265,7 +326,8 @@ public partial class ctrlDashboard : UserControl
         // لا نُبقي أرقام تحميل سابق: بطاقة تعرض رقماً لم تُرجعه الخدمة الآن = بيانات كاذبة
         ClearCards();
 
-        lblDetails.Text = "لا توجد بيانات لعرضها حالياً.\nستُحدَّث الأرقام تلقائياً عند تسجيل أول حركة.";
+        // الجدول يُخفى وتُفرَّغ خلاياه وتظهر الرسالة في مكانه — لا أرقام قديمة عالقة
+        ShowDetailsMessage("لا توجد بيانات لعرضها حالياً.\nستُحدَّث الأرقام تلقائياً عند تسجيل أول حركة.");
         SetStatus("لا توجد بيانات — آخر محاولة: " + DateTime.Now.ToString("HH:mm:ss"));
     }
 
@@ -337,8 +399,12 @@ public partial class ctrlDashboard : UserControl
         lblStockSub.ForeColor = GreenThemeHelper.TextStrong;
         lblWelcome.ForeColor = GreenThemeHelper.TextStrong;
         lblPeriod.ForeColor = GreenThemeHelper.TextStrong;
-        lblDetails.ForeColor = GreenThemeHelper.TextStrong;
+        lblDetailsMessage.ForeColor = GreenThemeHelper.TextStrong;
         lblDataStatus.ForeColor = GreenThemeHelper.TextStrong;
+
+        // خلايا «البيان» في جدول ملخص الأرقام (خلايا القيمة تبقى بلون نص الخلايا من المصمّم)
+        foreach (var detailLabel in DetailLabelCells())
+            detailLabel.ForeColor = GreenThemeHelper.TextStrong;
 
         GreenThemeHelper.ApplyHeader(lblMode);   // RULE-N53
         GreenThemeHelper.Apply(this);            // آخر سطر دائماً (RULE-N50 / RULE-N69)
