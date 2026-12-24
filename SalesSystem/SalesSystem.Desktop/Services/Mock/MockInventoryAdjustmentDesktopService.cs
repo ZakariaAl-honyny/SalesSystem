@@ -33,6 +33,9 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
     /// <summary>نمط التسوية «رصيد افتتاحي» (AdjustmentType = 4) — حركة المخزون تُسجَّل بنوع <c>OpeningBalance</c>.</summary>
     private const byte OpeningType = 4;
 
+    /// <summary>نص رفض وحدة الصنف غير الموجودة — مصدر واحد لمسار الإضافة والتحويل والترحيل.</summary>
+    private const string ProductUnitMissingMessage = "وحدة الصنف غير موجودة";
+
     public Task<Result<IReadOnlyList<InventoryAdjustmentDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         IEnumerable<InventoryAdjustmentDto> query = MockInventoryData.Adjustments;
@@ -151,12 +154,25 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
             var (inboundTotals, outboundTotals) = _Aggregate(effects);
 
             // RULE-N167 + §2.7 — لا خصم يتجاوز الرصيد المتاح في مخزن التسوية (بالوحدة الأساسية).
-            if (outboundTotals.Any(pair => pair.Value > _AvailableStock(pair.Key, existing.WarehouseId)))
+            if (outboundTotals.Any(pair => pair.Value > MockStockLedger.RemainingQuantity(pair.Key, existing.WarehouseId)))
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية المخصومة أكبر من الرصيد المتاح"));
 
-            // RULE-N167 + §2.7 — تحقّق ثانٍ من رصيد الصنف نفسه قبل الكتابة (لا رصيد سالب).
-            if (!MockStockLedger.HasSufficientStock(outboundTotals))
-                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية المخصومة أكبر من الرصيد المتاح"));
+            // S16-05 — الرصيد الافتتاحي لا يُضاف لصنف له رصيد حالي في المخزن نفسه (RULE-N167).
+            if (existing.AdjustmentType == OpeningType)
+            {
+                foreach (var (productId, quantity) in inboundTotals)
+                {
+                    if (quantity <= 0m)
+                        continue;
+
+                    if (MockStockLedger.RemainingQuantity(productId, existing.WarehouseId) > 0m)
+                    {
+                        var existingName = MockData.Products.FirstOrDefault(p => p.Id == productId)?.Name ?? $"صنف {productId}";
+                        return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(
+                            $"لا يمكن إضافة رصيد افتتاحي للصنف «{existingName}» — له رصيد حالي في المخزن"));
+                    }
+                }
+            }
 
             var index = MockInventoryData.Adjustments.IndexOf(existing);
             var posted = existing with
@@ -223,7 +239,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
 
                 // RULE-N167 + §2.7 — سحب ما سبق إضافته عند الترحيل لا يجعل الرصيد سالباً إن بيعت الكمية بعده؛
                 // والتحقق **قبل** أي كتابة على الرصيد (لا حركة جزئية عند الرفض)، بنفس نص الرفض الموحّد.
-                if (!MockStockLedger.HasSufficientStock(inboundTotals))
+                if (inboundTotals.Any(pair => pair.Value > MockStockLedger.RemainingQuantity(pair.Key, existing.WarehouseId)))
                     return Task.FromResult(Result.Failure(MockStockLedger.ShortageMessage));
 
                 // RULE-N206 — إلغاء الزيادة يقرأ **دفعات المستند نفسها** بالـId (سجل الزيادات لهذا المستند):
@@ -278,6 +294,22 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
             if (existing.Status != 1)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("لا يمكن إضافة أصناف لتسوية غير مسودة"));
 
+            // RULE-N167 — الحقول السالبة ووحدة الصنف تُرفض قبل أي إضافة.
+            if (request.ExpectedQuantity < 0m)
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية المتوقعة لا يمكن أن تكون سالبة."));
+
+            if (request.ActualQuantity < 0m)
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية الفعلية لا يمكن أن تكون سالبة."));
+
+            if (request.UnitCost < 0m)
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("تكلفة الوحدة لا يمكن أن تكون سالبة."));
+
+            var productUnit = request.ProductUnitId <= 0
+                ? null
+                : MockData.ProductUnits.FirstOrDefault(pu => pu.Id == request.ProductUnitId);
+            if (productUnit is null)
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(ProductUnitMissingMessage));
+
             // RULE-N167 + TASK-053 — كمية الحركة (الفرق الموقّع) لا تساوي صفراً؛ السالب نقص صالح.
             if (InventoryAdjustmentQuantity.SignedDelta(request.ExpectedQuantity, request.ActualQuantity) == 0m)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية يجب أن تكون أكبر من صفر"));
@@ -288,7 +320,6 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
                 .DefaultIfEmpty(0)
                 .Max() + 1;
 
-            var productUnit = MockData.ProductUnits.FirstOrDefault(pu => pu.Id == request.ProductUnitId);
             var productName = MockData.Products.FirstOrDefault(p => p.Id == productUnit?.ProductId)?.Name;
 
             var line = new InventoryAdjustmentLineDto(
@@ -332,7 +363,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
     /// <summary>
     /// <c>RULE-N207</c> — يحوّل كل بنود التسوية إلى الوحدة الأساسية <b>قبل</b> أي كتابة، ويجمع بنود المستند
     /// في قائمة واحدة يستهلكها <c>PostAsync</c> و<c>CancelAsync</c> (لا تحويل ثانٍ في أي منهما — <c>RULE-N172</c>).
-    /// بند وحدته غير موجودة يُتخطّى (مثل مسار BLL)، ومعامل <c>&lt;= 0</c> يوقف كل شيء برسالة عربية بلا كتابة.
+    /// وحدة بند غير موجودة ترفض كل شيء برسالة عربية بلا كتابة، ومعامل <c>&lt;= 0</c> يوقف كل شيء برسالة عربية بلا كتابة.
     /// </summary>
     private static bool _TryBuildBaseEffects(
         InventoryAdjustmentDto adjustment,
@@ -346,7 +377,10 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
         {
             var productUnit = MockData.ProductUnits.FirstOrDefault(pu => pu.Id == line.ProductUnitId);
             if (productUnit is null)
-                continue;
+            {
+                error = ProductUnitMissingMessage;
+                return false;
+            }
 
             decimal factor = productUnit.ConversionFactor;
             if (factor <= 0m)
@@ -445,10 +479,4 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
 
         return batches;
     }
-
-    /// <summary>الرصيد المتاح = مجموع الكمية المتبقية من دفعات الصنف في المخزن المحدد.</summary>
-    private static decimal _AvailableStock(int productId, short warehouseId)
-        => MockInventoryData.Batches
-            .Where(b => b.ProductId == productId && b.WarehouseId == warehouseId)
-            .Sum(b => b.QuantityRemaining);
 }

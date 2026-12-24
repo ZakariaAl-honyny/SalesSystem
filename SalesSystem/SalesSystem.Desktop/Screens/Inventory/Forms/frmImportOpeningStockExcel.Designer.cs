@@ -57,6 +57,19 @@ partial class frmImportOpeningStockExcel
         toolTip = new ToolTip(components);
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
+        colRowNo = new DataGridViewTextBoxColumn();
+        colStatus = new DataGridViewTextBoxColumn();
+        colName = new DataGridViewTextBoxColumn();
+        colCategory = new DataGridViewTextBoxColumn();
+        colUnit = new DataGridViewTextBoxColumn();
+        colFactor = new DataGridViewTextBoxColumn();
+        colQty = new DataGridViewTextBoxColumn();
+        colBaseQty = new DataGridViewTextBoxColumn();
+        colUnitCost = new DataGridViewTextBoxColumn();
+        colLineTotal = new DataGridViewTextBoxColumn();
+        colExpiryDate = new DataGridViewTextBoxColumn();
+        colCurrentStock = new DataGridViewTextBoxColumn();
+        colMessage = new DataGridViewTextBoxColumn();
         gbToolbar.SuspendLayout();
         flpToolbar.SuspendLayout();
         gbFile.SuspendLayout();
@@ -482,6 +495,7 @@ partial class frmImportOpeningStockExcel
         // 
         dgvPreview.AllowUserToAddRows = false;
         dgvPreview.AllowUserToDeleteRows = false;
+        dgvPreview.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
         dgvPreview.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
         dgvPreview.BackgroundColor = Color.FromArgb(220, 240, 220);
@@ -519,6 +533,137 @@ partial class frmImportOpeningStockExcel
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvPreview.Size = new Size(1060, 240);
         dgvPreview.TabIndex = 0;
+        dgvPreview.Columns.AddRange(new DataGridViewColumn[] { colRowNo, colStatus, colName, colCategory, colUnit, colFactor, colQty, colBaseQty, colUnitCost, colLineTotal, colExpiryDate, colCurrentStock, colMessage });
+        // 
+        // colRowNo
+        // 
+        colRowNo.DataPropertyName = "RowNo";
+        colRowNo.FillWeight = 6F;
+        colRowNo.HeaderText = "رقم الصف";
+        colRowNo.MinimumWidth = 70;
+        colRowNo.Name = "colRowNo";
+        colRowNo.ReadOnly = true;
+        colRowNo.Width = 70;
+        // 
+        // colStatus
+        // 
+        colStatus.DataPropertyName = "Status";
+        colStatus.FillWeight = 8F;
+        colStatus.HeaderText = "الحالة";
+        colStatus.MinimumWidth = 90;
+        colStatus.Name = "colStatus";
+        colStatus.ReadOnly = true;
+        colStatus.Width = 90;
+        // 
+        // colName
+        // 
+        colName.DataPropertyName = "Name";
+        colName.FillWeight = 20F;
+        colName.HeaderText = "اسم الصنف";
+        colName.MinimumWidth = 160;
+        colName.Name = "colName";
+        colName.ReadOnly = true;
+        colName.Width = 160;
+        // 
+        // colCategory
+        // 
+        colCategory.DataPropertyName = "Category";
+        colCategory.FillWeight = 10F;
+        colCategory.HeaderText = "التصنيف";
+        colCategory.MinimumWidth = 100;
+        colCategory.Name = "colCategory";
+        colCategory.ReadOnly = true;
+        colCategory.Width = 100;
+        // 
+        // colUnit
+        // 
+        colUnit.DataPropertyName = "Unit";
+        colUnit.FillWeight = 8F;
+        colUnit.HeaderText = "الوحدة";
+        colUnit.MinimumWidth = 80;
+        colUnit.Name = "colUnit";
+        colUnit.ReadOnly = true;
+        colUnit.Width = 80;
+        // 
+        // colFactor
+        // 
+        colFactor.DataPropertyName = "Factor";
+        colFactor.FillWeight = 8F;
+        colFactor.HeaderText = "معامل التحويل";
+        colFactor.MinimumWidth = 85;
+        colFactor.Name = "colFactor";
+        colFactor.ReadOnly = true;
+        colFactor.Width = 85;
+        // 
+        // colQty
+        // 
+        colQty.DataPropertyName = "Qty";
+        colQty.FillWeight = 9F;
+        colQty.HeaderText = "الكمية الافتتاحية";
+        colQty.MinimumWidth = 95;
+        colQty.Name = "colQty";
+        colQty.ReadOnly = true;
+        colQty.Width = 95;
+        // 
+        // colBaseQty
+        // 
+        colBaseQty.DataPropertyName = "BaseQty";
+        colBaseQty.FillWeight = 10F;
+        colBaseQty.HeaderText = "الكمية الأساسية";
+        colBaseQty.MinimumWidth = 100;
+        colBaseQty.Name = "colBaseQty";
+        colBaseQty.ReadOnly = true;
+        colBaseQty.Width = 100;
+        // 
+        // colUnitCost
+        // 
+        colUnitCost.DataPropertyName = "UnitCost";
+        colUnitCost.FillWeight = 9F;
+        colUnitCost.HeaderText = "تكلفة الوحدة";
+        colUnitCost.MinimumWidth = 95;
+        colUnitCost.Name = "colUnitCost";
+        colUnitCost.ReadOnly = true;
+        colUnitCost.Width = 95;
+        // 
+        // colLineTotal
+        // 
+        colLineTotal.DataPropertyName = "LineTotal";
+        colLineTotal.FillWeight = 10F;
+        colLineTotal.HeaderText = "الإجمالي";
+        colLineTotal.MinimumWidth = 95;
+        colLineTotal.Name = "colLineTotal";
+        colLineTotal.ReadOnly = true;
+        colLineTotal.Width = 95;
+        // 
+        // colExpiryDate
+        // 
+        colExpiryDate.DataPropertyName = "ExpiryDate";
+        colExpiryDate.FillWeight = 10F;
+        colExpiryDate.HeaderText = "تاريخ الانتهاء";
+        colExpiryDate.MinimumWidth = 100;
+        colExpiryDate.Name = "colExpiryDate";
+        colExpiryDate.ReadOnly = true;
+        colExpiryDate.Width = 100;
+        // 
+        // colCurrentStock
+        // 
+        colCurrentStock.DataPropertyName = "CurrentStock";
+        colCurrentStock.FillWeight = 9F;
+        colCurrentStock.HeaderText = "الرصيد الحالي";
+        colCurrentStock.MinimumWidth = 95;
+        colCurrentStock.Name = "colCurrentStock";
+        colCurrentStock.ReadOnly = true;
+        colCurrentStock.Width = 95;
+        // 
+        // colMessage
+        // 
+        colMessage.DataPropertyName = "Message";
+        colMessage.FillWeight = 18F;
+        colMessage.HeaderText = "الملاحظة";
+        colMessage.MinimumWidth = 150;
+        colMessage.Name = "colMessage";
+        colMessage.ReadOnly = true;
+        colMessage.Width = 150;
         // 
         // cmsRows
         // 

@@ -136,6 +136,15 @@ internal static class MockStockLedger
     }
 
     /// <summary>
+    /// الرصيد المتبقي للصنف في مخزن واحد = مجموع <c>QuantityRemaining</c> لدفعاته في المخزن نفسه
+    /// (<c>RULE-N206</c>) — البيت الواحد لقراءة الرصيد المخزني في وضع التجربة (<c>RULE-N169</c>/<c>RULE-N172</c>).
+    /// </summary>
+    internal static decimal RemainingQuantity(int productId, short warehouseId)
+        => MockInventoryData.Batches
+            .Where(b => b.ProductId == productId && b.WarehouseId == warehouseId)
+            .Sum(b => b.QuantityRemaining);
+
+    /// <summary>
     /// يطبّق الأثر على الأرصدة دفعة واحدة، ويسجّل **حركة مخزون لكل صنف تغيّر رصيده فعلاً**:
     /// <c>direction = -1</c> خصم (بيع · مرتجع شراء) و<c>+1</c> إضافة (شراء · مرتجع بيع).
     /// </summary>
