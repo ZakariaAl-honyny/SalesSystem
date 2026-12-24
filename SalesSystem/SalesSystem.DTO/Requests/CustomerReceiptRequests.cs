@@ -6,7 +6,8 @@ public record CreateCustomerReceiptRequest(
     decimal Amount,
     string? Notes = null,
     byte PaymentMethod = 1,
-    int? ReceiptNo = null
+    int? ReceiptNo = null,
+    DateTime? ReceiptDate = null
 );
 
 public record UpdateCustomerReceiptRequest(

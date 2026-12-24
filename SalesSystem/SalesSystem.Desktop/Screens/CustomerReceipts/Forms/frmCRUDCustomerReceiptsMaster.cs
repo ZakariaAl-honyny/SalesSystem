@@ -17,10 +17,12 @@ namespace SalesSystem.Desktop.Screens.CustomerReceipts.Forms;
 /// + <c>pnlSummary</c> + شبكة القائمة في شاشة واحدة، بدل <c>frmListCustomerReceipts</c> +
 /// <c>frmAddUpdateCustomerReceipt</c>.
 /// <para>
-/// <b>العقد كما هو بلا تعديل (<c>D-04</c>):</b> <c>ICustomerReceiptDesktopService</c> —
+/// <b>العقد (<c>D-04</c> — مُحدَّث):</b> <c>ICustomerReceiptDesktopService</c> —
 /// <c>GetAllAsync</c> · <c>GetByIdAsync</c> · <c>CreateAsync</c> · <c>UpdateAsync</c> ·
-/// <c>PostAsync</c> · <c>CancelAsync</c>. <b>لا <c>DeleteAsync</c></b> ⇒ لا زر حذف:
-/// إلغاء المستند هو بديل الحذف (<c>RULE-004</c>).
+/// <c>PostAsync</c> (يعيد <c>Result</c>) · <c>AddApplicationAsync</c> (تخصيص السند للفواتير) ·
+/// <c>CancelAsync</c>. <b>لا <c>DeleteAsync</c></b> ⇒ لا زر حذف: إلغاء المستند هو بديل الحذف
+/// (<c>RULE-004</c>). وقائمة الفواتير القابلة للتخصيص تُقرأ عبر واجهة
+/// <c>ISalesInvoiceDesktopService</c> (<c>GetAllAsync</c>).
 /// </para>
 /// <para>
 /// <b>آلة الحالة (<c>RULE-N150</c>):</b> <see cref="EntryMode"/> + <c>_ApplyModeState()</c>
@@ -41,6 +43,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     private ICustomerReceiptDesktopService ReceiptService => _serviceProvider.GetRequiredService<ICustomerReceiptDesktopService>();
     private ICashBoxDesktopService CashBoxService => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
     private IDocumentSequenceDesktopService DocumentSequenceService => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
+    private ISalesInvoiceDesktopService SalesInvoiceService => _serviceProvider.GetRequiredService<ISalesInvoiceDesktopService>();
 
     // ── الحالة ────────────────────────────────────────────────────────────────
     /// <summary>كل السندات كما وردت من الخدمة (مصدر التصفية والملخّص).</summary>
@@ -62,12 +65,6 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     /// <summary>حالة السند المحمَّل — أساس حظر الحفظ/الترحيل لغير المسودة.</summary>
     private byte _loadedStatus = StatusDraft;
 
-    /// <summary>
-    /// طريقة دفع السند المحمَّل: <see cref="UpdateCustomerReceiptRequest"/> يحملها وقيمتها
-    /// الافتراضية «نقدي» (1)، فإرسال الافتراضي كان يحوّل سنداً غير نقدي إلى نقدي عند أي تعديل.
-    /// </summary>
-    private byte _loadedPaymentMethod = 1;
-
     /// <summary>تعليق التصفية الفورية أثناء التهيئة وإعادة الضبط البرمجية (RULE-N59).</summary>
     private bool _isInitializing = true;
 
@@ -84,6 +81,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     private bool _dataLoaded;
 
     private const string FormTitle = "(( سندات القبض ))";
+    private const string EmptyAllocationSummary = "المخصص: 0.00 — غير المخصص: 0.00";
 
     private const byte StatusDraft = 1;
     private const byte StatusPosted = 2;
@@ -116,6 +114,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         _defaultFrom = _StartOfCurrentMonth();
         _defaultTo = DateTime.Today;
         _LoadStatusOptions();
+        _BindPaymentMethods();
         _SetDateRange(_defaultFrom, _defaultTo);
         _isInitializing = false;
 
@@ -127,12 +126,16 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         KeyboardHelper.WireArrowNavigation(this);                                                    // RULE-N45
 
         // مظهر التعطيل الموحّد لأزرار الوضع (RULE-N43/RULE-N154).
-        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnPost, btnCancelDocument, btnClearFilters, btnPickCustomer);
+        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnPost, btnCancelDocument, btnClearFilters, btnPickCustomer, btnAddAllocation);
 
-        // الاختصارات الموحّدة (RULE-N47): F2 جديد · F5 تحديث · Esc إلغاء/مسح التصفية.
+        // الاختصارات الموحّدة (RULE-N47): F2 جديد · F3 عرض/تحرير · F4 ترحيل · F5 تحديث · Delete إلغاء · Esc مسح التصفية/وضع العرض.
+        // الحذف (Delete) محميّ داخل KeyboardHelper أثناء الكتابة في حقل نصي.
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnNew.PerformClick()),
+            (Keys.F3, () => cmsEdit.PerformClick()),
+            (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }),
             (Keys.F5, () => btnRefresh.PerformClick()),
+            (Keys.Delete, () => { if (btnCancelDocument.Enabled) btnCancelDocument.PerformClick(); }),
             (Keys.Escape, _GlobalEscape));
 
         // Enter = الزر الأساسي للوضع الحالي (RULE-N147).
@@ -145,8 +148,10 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
             new RequiredField(txtSelectedCustomer, "يرجى اختيار العميل."),
             new RequiredField(cmbCashBox, "يرجى اختيار الصندوق."));
 
-        // RULE-N97 — التفقيط الحيّ كتلميح على حقل المبلغ (تلميح مستقل عن تلميحات الأزرار).
-        LiveTafqeetHelper.Attach(liveTip, (numAmount, "المبلغ", LiveTafqeetHelper.ReadMode.Money));
+        // RULE-N97 — التفقيط الحيّ كتلميح على حقلي المبلغ والمبلغ المخصص (تلميح مستقل عن تلميحات الأزرار).
+        LiveTafqeetHelper.Attach(liveTip,
+            (numAmount, "المبلغ", LiveTafqeetHelper.ReadMode.Money),
+            (numAllocationAmount, "المبلغ المخصص", LiveTafqeetHelper.ReadMode.Money));
 
         // الثيم الأخضر آخر كتلة (RULE-N50) — بعد RequiredFieldHelper (RULE-N183) وقبل توصيل التصفية.
         ApplyUiTheme();
@@ -169,14 +174,28 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
         _pendingSelectId = id;
 
-        if (_dataLoaded) _ApplyPendingSelection();
+        if (_dataLoaded) _ApplyPendingSelectionSafe();
+    }
+
+    /// <summary>غلاف <c>async void</c> محمي لحدّ الخطأ الواحد (RULE-N25) لتطبيق التحديد المطلوب بعد اكتمال التحميل.</summary>
+    private async void _ApplyPendingSelectionSafe()
+    {
+        try
+        {
+            await _ApplyPendingSelectionAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تطبيق التحديد المطلوب في شاشة سندات القبض");
+            clsDialogs.Error("تعذر عرض بيانات السند المحدد. يرجى إعادة المحاولة.");
+        }
     }
 
     /// <summary>
     /// يطبّق التحديد المطلوب على البيانات المحمَّلة. السجل غير الموجود لا يُظهر رسالة:
     /// التنقّل لا يُفشل الشاشة، والمستخدم يرى القائمة كما هي.
     /// </summary>
-    private void _ApplyPendingSelection()
+    private async Task _ApplyPendingSelectionAsync()
     {
         if (_pendingSelectId is not int id) return;
 
@@ -186,6 +205,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
         _SelectGridRow(id);              // نفس السطر الذي يحدده نقر المستخدم (RULE-N179)
         _ApplyReceiptToEditor(receipt);  // تعبئة المحرر + ضبط الوضع (تعديل/عرض)
+        await _LoadInvoiceOptionsAsync();
     }
 
     // ── الثيم ─────────────────────────────────────────────────────────────────
@@ -198,6 +218,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     {
         GreenThemeHelper.ApplyHeader(lblMode);
         GreenThemeHelper.ApplyGrid(dgvMain);
+        GreenThemeHelper.ApplyGrid(dgvAllocations);
         lblSummary.ForeColor = GreenThemeHelper.TextStrong;   // RULE-N53
 
         GreenThemeHelper.Apply(this);   // ← الأخير دائماً (RULE-N50)
@@ -215,7 +236,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
             _ResetForm();
 
             _dataLoaded = true;          // من هنا يمكن تحديد سند مطلوب من شاشة أخرى
-            _ApplyPendingSelection();    // تنقّل من شاشة أخرى (RULE-N132)
+            await _ApplyPendingSelectionAsync();    // تنقّل من شاشة أخرى (RULE-N132)
 
             ApplyUiTheme();   // RULE-N50 — آخر خطوة في مسار التحميل
         }
@@ -331,6 +352,41 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         if (index <= 0 || index > DocumentTextHelper.StatusOptions.Count) return null;
 
         return DocumentTextHelper.StatusOptions[index - 1].Value;
+    }
+
+    /// <summary>
+    /// ربط طرق الدفع من البيت الواحد <see cref="DocumentTextHelper.PaymentMethodOptions"/>
+    /// (RULE-N60 — القيمة بالمعرّف والنص من المصدر الوحيد).
+    /// </summary>
+    private void _BindPaymentMethods()
+    {
+        cmbPaymentMethod.DisplayMember = "Text";
+        cmbPaymentMethod.ValueMember = "Value";
+        cmbPaymentMethod.DataSource = DocumentTextHelper.PaymentMethodOptions
+            .Select(o => new { o.Value, o.Text })
+            .ToList();
+    }
+
+    /// <summary>
+    /// اختيار طريقة الدفع بالمعرّف لا بالنص (RULE-N60) — يعالج اختلاف النوع المربوط
+    /// (byte/int)، والافتراضي «نقدي» (1) عند قيمة غير معروفة.
+    /// </summary>
+    private void _SelectPaymentMethod(byte value)
+    {
+        byte target = value == 0 ? (byte)1 : value;
+
+        cmbPaymentMethod.SelectedValue = target;
+        if (_TryGetSelectedId(cmbPaymentMethod) == target) return;
+
+        // احتياط: مطابقة عددية عبر ترتيب البيت الواحد إن اختلف نوع القيمة المربوطة.
+        for (int i = 0; i < DocumentTextHelper.PaymentMethodOptions.Count; i++)
+        {
+            if (DocumentTextHelper.PaymentMethodOptions[i].Value != target) continue;
+            if (i < cmbPaymentMethod.Items.Count) cmbPaymentMethod.SelectedIndex = i;
+            return;
+        }
+
+        if (cmbPaymentMethod.Items.Count > 0) cmbPaymentMethod.SelectedIndex = 0;
     }
 
     private static DateTime _StartOfCurrentMonth()
@@ -490,13 +546,19 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
             || dtpTo.Value.Date != _defaultTo.Date;
     }
 
-    /// <summary>RULE-N47 + RULE-N59: Esc داخل صندوق التصفية = مسحها، وخارجه = إعادة الشاشة لوضع العرض.</summary>
+    /// <summary>RULE-N47 + RULE-N59: Esc داخل صندوق التصفية = مسحها، وخارجه = إعادة الشاشة لوضع العرض (بتأكيد عند وجود تعديلات غير محفوظة).</summary>
     private void _GlobalEscape()
     {
         if (gbFilter.ContainsFocus)
         {
             _ClearAllFilters();
             return;
+        }
+
+        if (_mode == EntryMode.Adding || (_mode == EntryMode.Editing && _loadedStatus == StatusDraft))
+        {
+            if (!clsDialogs.Confirm("هل تريد تجاهل التعديلات غير المحفوظة والعودة لوضع العرض؟"))
+                return;
         }
 
         _ResetForm();
@@ -615,13 +677,13 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         }
 
         _ApplyReceiptToEditor(result.Value);
+        await _LoadInvoiceOptionsAsync();
     }
 
     private void _ApplyReceiptToEditor(CustomerReceiptDto receipt)
     {
         _editId = receipt.Id;
         _loadedStatus = receipt.Status;
-        _loadedPaymentMethod = receipt.PaymentMethod;
 
         DocumentNumberHelper.ShowStored(txtReceiptNo, receipt.ReceiptNo);
         dtpDate.Value = receipt.ReceiptDate.Date;
@@ -632,11 +694,147 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
             numAmount.Maximum = receipt.Amount;
         numAmount.Value = NumericInputHelper.Clamp(numAmount, receipt.Amount);
         txtNotes.Text = receipt.Notes ?? string.Empty;
-        lblPaymentMethodValue.Text = string.IsNullOrWhiteSpace(receipt.PaymentMethodName) ? "—" : receipt.PaymentMethodName;
+        _SelectPaymentMethod(receipt.PaymentMethod);
 
         _mode = EntryMode.Editing;   // RULE-N44: اختيار سند = وضع التعديل (أو عرض للقراءة)
         _UpdateAmountValue();
+        numAllocationAmount.Value = 0m;
+        _PopulateAllocationsGrid();
         _ApplyModeState();
+    }
+
+    // ── تخصيص السند للفواتير ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// إجمالي المبالغ المخصّصة على فاتورة عبر كل السندات غير الملغاة
+    /// (المخصّص الفعّال فقط) — أساس حساب «المتاح» للفاتورة في القائمة.
+    /// </summary>
+    private decimal _AppliedToInvoice(int invoiceId)
+        => _allReceipts
+            .Where(r => r.Status != StatusCancelled)
+            .SelectMany(r => r.Applications ?? Enumerable.Empty<CustomerReceiptApplicationDto>())
+            .Where(a => a.SalesInvoiceId == invoiceId && a.IsActive)
+            .Sum(a => a.AppliedAmount);
+
+    /// <summary>
+    /// عرض تخصيصات السند الحالي في <c>dgvAllocations</c> وتحديث ملخّص المخصص/غير المخصص.
+    /// بلا سند محمَّل: شبكة فارغة والملخّص الافتراضي.
+    /// </summary>
+    private void _PopulateAllocationsGrid()
+    {
+        dgvAllocations.Rows.Clear();
+
+        var current = _editId is int id ? _allReceipts.FirstOrDefault(r => r.Id == id) : null;
+
+        if (current is null)
+        {
+            lblAllocationSummary.Text = EmptyAllocationSummary;
+            return;
+        }
+
+        foreach (var app in current.Applications ?? Enumerable.Empty<CustomerReceiptApplicationDto>())
+        {
+            if (!app.IsActive) continue;
+
+            dgvAllocations.Rows.Add(
+                app.Id,
+                app.InvoiceNo?.ToString() ?? app.SalesInvoiceId.ToString(),
+                clsFormat.Money(app.AppliedAmount));
+        }
+
+        lblAllocationSummary.Text =
+            $"المخصص: {clsFormat.Money(_GetAppliedAmount(current))} — غير المخصص: {clsFormat.Money(_GetUnappliedAmount(current))}";
+    }
+
+    /// <summary>
+    /// ربط قائمة الفواتير بفواتير العميل المختار **المرحّلة فقط** التي ما زال لها متاح
+    /// (<c>RemainingAmount − المخصّص الفعّال</c>) — لا يرمي استثناء؛ الفشل رسالة عربية.
+    /// </summary>
+    private async Task _LoadInvoiceOptionsAsync()
+    {
+        cmbInvoice.DataSource = null;
+
+        if (_selectedCustomerId <= 0)
+        {
+            _ApplyModeState();
+            return;
+        }
+
+        var result = await SalesInvoiceService.GetAllAsync(status: 2);
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            clsDialogs.Error(result.Error ?? "تعذر تحميل فواتير العميل.");
+            _ApplyModeState();
+            return;
+        }
+
+        var options = result.Value
+            .Where(i => i.CustomerId == _selectedCustomerId && i.Status == 2)
+            .Select(i => new { i.Id, i.InvoiceNo, Available = i.RemainingAmount - _AppliedToInvoice(i.Id) })
+            .Where(i => i.Available > 0m)
+            .Select(i => new { i.Id, Display = $"{i.InvoiceNo} — متاح {clsFormat.Money(i.Available)}" })
+            .ToList();
+
+        cmbInvoice.DisplayMember = "Display";
+        cmbInvoice.ValueMember = "Id";
+        cmbInvoice.DataSource = options;
+        if (cmbInvoice.Items.Count > 0) cmbInvoice.SelectedIndex = 0;
+
+        _ApplyModeState();
+    }
+
+    /// <summary>تخصيص جزء من مبلغ السند المسودة لفاتورة مبيعات مرحّلة عبر العقد.</summary>
+    private async void btnAddAllocation_Click(object? sender, EventArgs e)
+    {
+        if (_editId is not int id || _loadedStatus != StatusDraft)
+        {
+            clsDialogs.Warning("لا يمكن تخصيص المبلغ إلا لسند قبض محفوظ في حالة مسودة.");
+            return;
+        }
+
+        if (_TryGetSelectedId(cmbInvoice) is not int invoiceId)
+        {
+            clsDialogs.Warning("يرجى اختيار فاتورة.");
+            return;
+        }
+
+        if (numAllocationAmount.Value <= 0m)
+        {
+            errorProvider.SetError(numAllocationAmount, "المبلغ المخصص يجب أن يكون أكبر من صفر.");
+            clsInputFeedback.ShowRejectTooltip(numAllocationAmount, "المبلغ المخصص يجب أن يكون أكبر من صفر.", liveTip);
+            numAllocationAmount.Focus();
+            return;
+        }
+
+        errorProvider.SetError(numAllocationAmount, string.Empty);
+
+        Cursor = Cursors.WaitCursor;
+        try
+        {
+            var result = await ReceiptService.AddApplicationAsync(id,
+                new AddReceiptApplicationRequest(id, invoiceId, numAllocationAmount.Value));
+
+            if (result.IsSuccess)
+            {
+                clsDialogs.Success("تمت إضافة التخصيص بنجاح.");
+                await _ReloadAndSelectAsync(id);
+            }
+            else
+            {
+                clsDialogs.Error($"لم يتم تخصيص المبلغ.\n{result.Error}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تخصيص مبلغ سند القبض {ReceiptId} للفاتورة {InvoiceId}", id, invoiceId);
+            clsDialogs.Error("تعذر تخصيص المبلغ. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            _ApplyModeState();
+            Cursor = Cursors.Default;
+        }
     }
 
     /// <summary>
@@ -707,6 +905,12 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
             dtpDate.Enabled = _mode == EntryMode.Adding;
         }
 
+        // التخصيص للفواتير متاح لسند محفوظ في حالة مسودة فقط، والزر يتطلب فواتير متاحة للعميل.
+        bool canAllocate = editable && _editId is not null && _loadedStatus == StatusDraft;
+        cmbInvoice.Enabled = canAllocate;
+        numAllocationAmount.Enabled = canAllocate;
+        btnAddAllocation.Enabled = canAllocate && cmbInvoice.Items.Count > 0;
+
         btnNew.Enabled = true;
         btnRefresh.Enabled = true;
         btnClose.Enabled = true;
@@ -734,7 +938,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     /// <summary>حقول المحرر التي تُعطَّل في وضع العرض وتُفعَّل عند «جديد» أو عند تحرير مسودة.</summary>
     private Control[] _EditorInputs() => new Control[]
     {
-        dtpDate, txtSelectedCustomer, btnPickCustomer, numAmount, txtNotes
+        dtpDate, txtSelectedCustomer, btnPickCustomer, numAmount, cmbPaymentMethod, txtNotes
     };
 
     private void _SetEditorEnabled(bool enabled)
@@ -769,7 +973,6 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         _editId = null;
         _mode = EntryMode.Browsing;
         _loadedStatus = StatusDraft;
-        _loadedPaymentMethod = 1;
 
         errorProvider.Clear();
         RequiredFieldHelper.Clear(this);
@@ -779,7 +982,12 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         dtpDate.Value = DateTime.Today;
         numAmount.Value = 0m;
         txtNotes.Clear();
-        lblPaymentMethodValue.Text = "—";
+        _SelectPaymentMethod(1);
+
+        // لوحة التخصيص تعود لافتراضياتها (لا سند محمَّل).
+        cmbInvoice.DataSource = null;
+        numAllocationAmount.Value = 0m;
+        _PopulateAllocationsGrid();
 
         _ClearSelectedCustomer();
 
@@ -795,7 +1003,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     }
 
     /// <summary>بدء سند جديد (زر «جديد» / F2): تفريغ ثم تفعيل الحقول (RULE-N149).</summary>
-    private void _StartNewEntry()
+    private async Task _StartNewEntryAsync()
     {
         _ResetForm();
 
@@ -804,12 +1012,23 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
         // D-08 — سند جديد: يُعرض الرقم التالي بلا استهلاك (PeekNext) في حقل قابل للتعديل.
         txtReceiptNo.Clear();
-        _ = DocumentNumberHelper.LoadNextAsync(txtReceiptNo, DocumentSequenceService, DocumentSequenceKeys.CustomerReceipt);
+        await DocumentNumberHelper.LoadNextAsync(txtReceiptNo, DocumentSequenceService, DocumentSequenceKeys.CustomerReceipt);
 
         btnPickCustomer.Focus();
     }
 
-    private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
+    private async void btnNew_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _StartNewEntryAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تجهيز سند قبض جديد");
+            clsDialogs.Error("تعذر تجهيز سند جديد. يرجى إعادة المحاولة.");
+        }
+    }
 
     /// <summary>
     /// «اختيار عميل» — يفتح منتقي العملاء <see cref="frmCustomerSelection"/> المحلول من الحاوية
@@ -886,6 +1105,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
         string? notes = string.IsNullOrWhiteSpace(txtNotes.Text) ? null : txtNotes.Text.Trim();
         decimal amount = numAmount.Value;
+        byte paymentMethod = (byte)(_TryGetSelectedId(cmbPaymentMethod) ?? 1);
 
         Cursor = Cursors.WaitCursor;
         btnSave.Enabled = false;
@@ -895,7 +1115,8 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
             if (isNew)
             {
                 var created = await ReceiptService.CreateAsync(
-                    new CreateCustomerReceiptRequest(customerId!.Value, cashBoxId, amount, notes, ReceiptNo: enteredReceiptNo));
+                    new CreateCustomerReceiptRequest(customerId!.Value, cashBoxId, amount, notes,
+                        PaymentMethod: paymentMethod, ReceiptNo: enteredReceiptNo, ReceiptDate: dtpDate.Value.Date));
 
                 if (created.IsSuccess && created.Value is not null)
                 {
@@ -911,9 +1132,8 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
             {
                 int id = _editId!.Value;
 
-                // طريقة الدفع المحمَّلة تُعاد كما هي (العقد قيمته الافتراضية «نقدي»).
                 var updated = await ReceiptService.UpdateAsync(id,
-                    new UpdateCustomerReceiptRequest(cashBoxId, amount, notes, _loadedPaymentMethod));
+                    new UpdateCustomerReceiptRequest(cashBoxId, amount, notes, paymentMethod));
 
                 if (updated.IsSuccess)
                 {
@@ -1136,8 +1356,4 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         _ => null
     };
 
-    private void gbDocument_Enter(object sender, EventArgs e)
-    {
-
-    }
 }
