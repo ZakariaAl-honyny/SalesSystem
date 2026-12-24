@@ -663,12 +663,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         ThemeHelper.ApplyButtonStyle(btnCancelInvoice, ThemeHelper.ButtonType.Danger);
         ThemeHelper.ApplyButtonStyle(btnClose, ThemeHelper.ButtonType.Neutral);
 
-        // (3) استعادة شكل المصمّم على أزرار الشاشة (Tahoma 10 Bold · ارتفاع 36 · بلا AutoSize).
+        // (3) استعادة ألوان المصمّم على أزرار الشاشة؛ الخط/الحشوة/المقاس من Fit المركزي
+        //     (ButtonAutoSizeHelper عبر GreenThemeHelper.Apply — RULE-N169…N172).
         foreach (var btn in ActionButtons)
         {
-            btn.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            btn.MinimumSize = new Size(btn.Width, 36);
-            btn.Padding = Padding.Empty;
             btn.UseVisualStyleBackColor = false;
             btn.Cursor = Cursors.Hand;
             btn.BackColor = designerLook[btn].Back;

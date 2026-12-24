@@ -123,23 +123,18 @@ public partial class frmListInventoryBatches : Form
         ThemeHelper.ApplyButtonStyle(btnRange30, ThemeHelper.ButtonType.Neutral);
         ThemeHelper.ApplyButtonStyle(btnRangeMonth, ThemeHelper.ButtonType.Neutral);
 
-        // ThemeHelper يفرض Segoe UI ويوسّع الأزرار — نثبّت Tahoma والأحجام (RULE-N21).
+        // ألوان الأزرار وهامشها تبقى من المصمّم؛ الخط/الحشوة/المقاس من البيت المركزي
+        // (ButtonAutoSizeHelper عبر GreenThemeHelper.Apply — RULE-N169…N172).
         foreach (var btn in new[] { btnRefresh, btnClose })
         {
             btn.UseVisualStyleBackColor = false;
-            btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btn.MinimumSize = new Size(124, 36);
             btn.Margin = new Padding(4, 0, 4, 0);
         }
 
         foreach (var btn in new[] { btnRangeToday, btnRange30, btnRangeMonth })
         {
             btn.UseVisualStyleBackColor = false;
-            btn.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         }
-        btnRangeToday.MinimumSize = new Size(100, 30);
-        btnRange30.MinimumSize = new Size(128, 30);
-        btnRangeMonth.MinimumSize = new Size(100, 30);
 
         toolTip1.SetToolTip(btnRefresh, "إعادة تحميل الدفعات من المصدر (F5)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة");

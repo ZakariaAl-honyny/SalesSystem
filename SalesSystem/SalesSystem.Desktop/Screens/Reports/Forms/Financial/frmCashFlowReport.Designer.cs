@@ -200,6 +200,8 @@ partial class frmCashFlowReport
         // 
         // btnRefresh
         // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         btnRefresh.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         btnRefresh.FlatStyle = FlatStyle.Flat;
@@ -207,8 +209,10 @@ partial class frmCashFlowReport
         btnRefresh.ForeColor = System.Drawing.Color.White;
         btnRefresh.Location = new Point(1031, 12);
         btnRefresh.Margin = new Padding(4);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(133, 36);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 1;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -216,6 +220,8 @@ partial class frmCashFlowReport
         // 
         // btnExport
         // 
+        btnExport.AutoSize = true;
+        btnExport.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnExport.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnExport.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         btnExport.FlatStyle = FlatStyle.Flat;
@@ -223,8 +229,10 @@ partial class frmCashFlowReport
         btnExport.ForeColor = System.Drawing.Color.White;
         btnExport.Location = new Point(890, 12);
         btnExport.Margin = new Padding(4);
+        btnExport.MaximumSize = new Size(0, 35);
+        btnExport.MinimumSize = new Size(0, 35);
         btnExport.Name = "btnExport";
-        btnExport.Size = new Size(133, 36);
+        btnExport.Padding = new Padding(12, 0, 12, 0);
         btnExport.TabIndex = 2;
         btnExport.Text = "📊 تصدير Excel";
         btnExport.UseVisualStyleBackColor = false;
@@ -489,6 +497,8 @@ partial class frmCashFlowReport
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
@@ -497,8 +507,10 @@ partial class frmCashFlowReport
         btnClose.ForeColor = System.Drawing.Color.White;
         btnClose.Location = new Point(1040, 10);
         btnClose.Margin = new Padding(4);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(140, 36);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 0;
         btnClose.Text = "✖ إغلاق";
         btnClose.UseVisualStyleBackColor = false;

@@ -196,16 +196,20 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // btnSave
             // 
             btnSave.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            btnSave.AutoSize = true;
+            btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnSave.BackColor = Color.FromArgb(25, 135, 84);
             btnSave.Cursor = Cursors.Hand;
             btnSave.FlatAppearance.BorderSize = 0;
             btnSave.FlatStyle = FlatStyle.Flat;
-            btnSave.Font = new Font("Tahoma", 12F, FontStyle.Bold);
+            btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnSave.ForeColor = Color.White;
             btnSave.Location = new Point(1120, 0);
             btnSave.Margin = new Padding(6, 0, 6, 0);
+            btnSave.MaximumSize = new Size(0, 35);
+            btnSave.MinimumSize = new Size(0, 35);
             btnSave.Name = "btnSave";
-            btnSave.Size = new Size(231, 46);
+            btnSave.Padding = new Padding(12, 0, 12, 0);
             btnSave.TabIndex = 0;
             btnSave.Text = "✅ حفظ وترحيل [F4]";
             btnSave.UseVisualStyleBackColor = false;
@@ -213,6 +217,8 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // btnNew
             // 
             btnNew.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            btnNew.AutoSize = true;
+            btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnNew.BackColor = Color.FromArgb(13, 110, 253);
             btnNew.Cursor = Cursors.Hand;
             btnNew.FlatAppearance.BorderSize = 0;
@@ -221,8 +227,10 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnNew.ForeColor = Color.White;
             btnNew.Location = new Point(960, 0);
             btnNew.Margin = new Padding(6, 0, 6, 0);
+            btnNew.MaximumSize = new Size(0, 35);
+            btnNew.MinimumSize = new Size(0, 35);
             btnNew.Name = "btnNew";
-            btnNew.Size = new Size(148, 46);
+            btnNew.Padding = new Padding(12, 0, 12, 0);
             btnNew.TabIndex = 1;
             btnNew.Text = "🆕 جديد [F2]";
             btnNew.UseVisualStyleBackColor = false;
@@ -230,6 +238,8 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // btnClose
             // 
             btnClose.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            btnClose.AutoSize = true;
+            btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnClose.BackColor = Color.FromArgb(108, 117, 125);
             btnClose.Cursor = Cursors.Hand;
             btnClose.FlatAppearance.BorderSize = 0;
@@ -238,8 +248,10 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnClose.ForeColor = Color.White;
             btnClose.Location = new Point(781, 0);
             btnClose.Margin = new Padding(6, 0, 6, 0);
+            btnClose.MaximumSize = new Size(0, 35);
+            btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
-            btnClose.Size = new Size(167, 46);
+            btnClose.Padding = new Padding(12, 0, 12, 0);
             btnClose.TabIndex = 2;
             btnClose.Text = "✖ إغلاق [Esc]";
             btnClose.UseVisualStyleBackColor = false;
@@ -406,6 +418,8 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // 
             // btnRefreshCatalog
             // 
+            btnRefreshCatalog.AutoSize = true;
+            btnRefreshCatalog.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnRefreshCatalog.BackColor = Color.FromArgb(23, 162, 184);
             btnRefreshCatalog.Cursor = Cursors.Hand;
             btnRefreshCatalog.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
@@ -414,8 +428,10 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnRefreshCatalog.ForeColor = Color.White;
             btnRefreshCatalog.Location = new Point(157, 4);
             btnRefreshCatalog.Margin = new Padding(4);
+            btnRefreshCatalog.MaximumSize = new Size(0, 35);
+            btnRefreshCatalog.MinimumSize = new Size(0, 35);
             btnRefreshCatalog.Name = "btnRefreshCatalog";
-            btnRefreshCatalog.Size = new Size(142, 40);
+            btnRefreshCatalog.Padding = new Padding(12, 0, 12, 0);
             btnRefreshCatalog.TabIndex = 3;
             btnRefreshCatalog.Text = "🔄 تحديث الأصناف [F5]";
             btnRefreshCatalog.UseVisualStyleBackColor = false;
@@ -631,16 +647,20 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // 
             // btnPickCustomer
             // 
+            btnPickCustomer.AutoSize = true;
+            btnPickCustomer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPickCustomer.BackColor = Color.FromArgb(23, 162, 184);
             btnPickCustomer.Cursor = Cursors.Hand;
             btnPickCustomer.FlatAppearance.BorderSize = 0;
             btnPickCustomer.FlatStyle = FlatStyle.Flat;
-            btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPickCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPickCustomer.ForeColor = Color.White;
             btnPickCustomer.Location = new Point(2, 3);
             btnPickCustomer.Margin = new Padding(2, 3, 2, 3);
+            btnPickCustomer.MaximumSize = new Size(0, 35);
+            btnPickCustomer.MinimumSize = new Size(0, 35);
             btnPickCustomer.Name = "btnPickCustomer";
-            btnPickCustomer.Size = new Size(154, 32);
+            btnPickCustomer.Padding = new Padding(12, 0, 12, 0);
             btnPickCustomer.TabIndex = 2;
             btnPickCustomer.Text = "✅ اختيار عميل";
             toolTip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث");
@@ -947,6 +967,8 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             // 
             // btnRemoveLine
             // 
+            btnRemoveLine.AutoSize = true;
+            btnRemoveLine.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnRemoveLine.BackColor = Color.FromArgb(220, 53, 69);
             btnRemoveLine.Cursor = Cursors.Hand;
             btnRemoveLine.FlatAppearance.BorderSize = 0;
@@ -955,14 +977,18 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnRemoveLine.ForeColor = Color.White;
             btnRemoveLine.Location = new Point(4, 4);
             btnRemoveLine.Margin = new Padding(4);
+            btnRemoveLine.MaximumSize = new Size(0, 35);
+            btnRemoveLine.MinimumSize = new Size(0, 35);
             btnRemoveLine.Name = "btnRemoveLine";
-            btnRemoveLine.Size = new Size(221, 40);
+            btnRemoveLine.Padding = new Padding(12, 0, 12, 0);
             btnRemoveLine.TabIndex = 0;
             btnRemoveLine.Text = "🗑 حذف السطر [Del]";
             btnRemoveLine.UseVisualStyleBackColor = false;
             // 
             // btnToggleGridEdit
             // 
+            btnToggleGridEdit.AutoSize = true;
+            btnToggleGridEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnToggleGridEdit.BackColor = Color.FromArgb(23, 162, 184);
             btnToggleGridEdit.Cursor = Cursors.Hand;
             btnToggleGridEdit.FlatAppearance.BorderSize = 0;
@@ -971,8 +997,10 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             btnToggleGridEdit.ForeColor = Color.White;
             btnToggleGridEdit.Location = new Point(233, 4);
             btnToggleGridEdit.Margin = new Padding(4);
+            btnToggleGridEdit.MaximumSize = new Size(0, 35);
+            btnToggleGridEdit.MinimumSize = new Size(0, 35);
             btnToggleGridEdit.Name = "btnToggleGridEdit";
-            btnToggleGridEdit.Size = new Size(171, 40);
+            btnToggleGridEdit.Padding = new Padding(12, 0, 12, 0);
             btnToggleGridEdit.TabIndex = 1;
             btnToggleGridEdit.Text = "🔒 إيقاف التعديل داخل الشبكة";
             btnToggleGridEdit.UseVisualStyleBackColor = false;

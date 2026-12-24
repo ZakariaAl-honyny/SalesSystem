@@ -106,6 +106,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnSelect
             // 
+            btnSelect.AutoSize = true;
+            btnSelect.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnSelect.BackColor = Color.FromArgb(25, 135, 84);
             btnSelect.Cursor = Cursors.Hand;
             btnSelect.Enabled = false;
@@ -115,8 +117,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnSelect.ForeColor = Color.White;
             btnSelect.Location = new Point(1046, 10);
             btnSelect.Margin = new Padding(4, 0, 4, 0);
+            btnSelect.MaximumSize = new Size(0, 35);
+            btnSelect.MinimumSize = new Size(0, 35);
             btnSelect.Name = "btnSelect";
-            btnSelect.Size = new Size(118, 40);
+            btnSelect.Padding = new Padding(12, 0, 12, 0);
             btnSelect.TabIndex = 0;
             btnSelect.Text = "✅ اختيار";
             tooltip.SetToolTip(btnSelect, "اختيار الفاتورة المحددة والرجوع بها إلى شاشة المرتجع (Enter)");
@@ -125,6 +129,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnViewInvoice
             // 
+            btnViewInvoice.AutoSize = true;
+            btnViewInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnViewInvoice.BackColor = Color.FromArgb(23, 162, 184);
             btnViewInvoice.Cursor = Cursors.Hand;
             btnViewInvoice.Enabled = false;
@@ -135,8 +141,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnViewInvoice.ForeColor = Color.White;
             btnViewInvoice.Location = new Point(870, 10);
             btnViewInvoice.Margin = new Padding(4, 0, 4, 0);
+            btnViewInvoice.MaximumSize = new Size(0, 35);
+            btnViewInvoice.MinimumSize = new Size(0, 35);
             btnViewInvoice.Name = "btnViewInvoice";
-            btnViewInvoice.Size = new Size(168, 40);
+            btnViewInvoice.Padding = new Padding(12, 0, 12, 0);
             btnViewInvoice.TabIndex = 3;
             btnViewInvoice.Text = "👁️ عرض / تعديل الفاتورة";
             tooltip.SetToolTip(btnViewInvoice, "فتح شاشة الفاتورة المحددة — المُرحّلة تُفتح للعرض فقط والمسودة قابلة للتعديل");
@@ -145,6 +153,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnCancel
             // 
+            btnCancel.AutoSize = true;
+            btnCancel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnCancel.BackColor = Color.FromArgb(108, 117, 125);
             btnCancel.Cursor = Cursors.Hand;
             btnCancel.DialogResult = DialogResult.Cancel;
@@ -154,8 +164,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancel.ForeColor = Color.White;
             btnCancel.Location = new Point(744, 10);
             btnCancel.Margin = new Padding(4, 0, 4, 0);
+            btnCancel.MaximumSize = new Size(0, 35);
+            btnCancel.MinimumSize = new Size(0, 35);
             btnCancel.Name = "btnCancel";
-            btnCancel.Size = new Size(118, 40);
+            btnCancel.Padding = new Padding(12, 0, 12, 0);
             btnCancel.TabIndex = 1;
             btnCancel.Text = "✖ إلغاء";
             tooltip.SetToolTip(btnCancel, "إلغاء و إغلاق النافذة (Esc)");
@@ -164,6 +176,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnRefresh
             // 
+            btnRefresh.AutoSize = true;
+            btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
             btnRefresh.Cursor = Cursors.Hand;
             btnRefresh.FlatAppearance.BorderSize = 0;
@@ -172,8 +186,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnRefresh.ForeColor = Color.White;
             btnRefresh.Location = new Point(618, 10);
             btnRefresh.Margin = new Padding(4, 0, 4, 0);
+            btnRefresh.MaximumSize = new Size(0, 35);
+            btnRefresh.MinimumSize = new Size(0, 35);
             btnRefresh.Name = "btnRefresh";
-            btnRefresh.Size = new Size(118, 40);
+            btnRefresh.Padding = new Padding(12, 0, 12, 0);
             btnRefresh.TabIndex = 2;
             btnRefresh.Text = "🔄 تحديث";
             tooltip.SetToolTip(btnRefresh, "إعادة تحميل القائمة من أولها (F5)");
@@ -210,17 +226,21 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnClearFilters
             // 
+            btnClearFilters.AutoSize = true;
+            btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
             btnClearFilters.Cursor = Cursors.Hand;
             btnClearFilters.Enabled = false;
             btnClearFilters.FlatAppearance.BorderSize = 0;
             btnClearFilters.FlatStyle = FlatStyle.Flat;
-            btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClearFilters.ForeColor = Color.White;
             btnClearFilters.Location = new Point(145, 67);
             btnClearFilters.Margin = new Padding(0);
+            btnClearFilters.MaximumSize = new Size(0, 35);
+            btnClearFilters.MinimumSize = new Size(0, 35);
             btnClearFilters.Name = "btnClearFilters";
-            btnClearFilters.Size = new Size(190, 32);
+            btnClearFilters.Padding = new Padding(12, 0, 12, 0);
             btnClearFilters.TabIndex = 8;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
             tooltip.SetToolTip(btnClearFilters, "مسح التصفية فقط — لا يعيد تحميل بيانات الشاشة ولا يغيّر الفاتورة المحددة");
@@ -689,10 +709,11 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
             btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
             btnToggleFilters.FlatStyle = FlatStyle.Flat;
-            btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
             btnToggleFilters.Location = new Point(6, 4);
             btnToggleFilters.Name = "btnToggleFilters";
+            btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
             btnToggleFilters.Size = new Size(140, 102);
             btnToggleFilters.TabIndex = 1;
             btnToggleFilters.Text = "🔽 إخفاء التصفية";

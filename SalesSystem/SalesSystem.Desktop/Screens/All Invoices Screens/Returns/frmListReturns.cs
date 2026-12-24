@@ -136,8 +136,6 @@ public partial class frmListReturns : Form
         foreach (var btn in new[] { btnAdd, btnView, btnRefresh, btnClose })
         {
             btn.UseVisualStyleBackColor = false; // يُظهر لون الثيم بدل ألوان النظام
-            btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btn.MinimumSize = new Size(140, 40);
             btn.Margin = new Padding(4, 0, 4, 0);
         }
 
@@ -155,13 +153,7 @@ public partial class frmListReturns : Form
         foreach (var btn in new[] { btnRangeToday, btnRangeMonth, btnRange30, btnClearFilters })
         {
             btn.UseVisualStyleBackColor = false;
-            btn.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         }
-
-        btnRangeToday.MinimumSize = new Size(100, 30);
-        btnRangeMonth.MinimumSize = new Size(131, 30);
-        btnRange30.MinimumSize = new Size(128, 30);
-        btnClearFilters.MinimumSize = new Size(200, 32);
 
         toolTip.SetToolTip(btnRangeToday, "تصفية مرتجعات اليوم فقط");
         toolTip.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");

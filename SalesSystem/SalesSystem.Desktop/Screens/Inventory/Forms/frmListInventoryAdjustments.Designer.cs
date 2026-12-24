@@ -212,14 +212,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnAdd
             // 
             btnAdd.AutoSize = true;
+            btnAdd.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnAdd.BackColor = Color.FromArgb(13, 110, 253);
             btnAdd.FlatStyle = FlatStyle.Flat;
             btnAdd.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnAdd.ForeColor = Color.White;
             btnAdd.Location = new Point(1360, 0);
             btnAdd.Margin = new Padding(4, 0, 4, 0);
+            btnAdd.MaximumSize = new Size(0, 35);
+            btnAdd.MinimumSize = new Size(0, 35);
             btnAdd.Name = "btnAdd";
-            btnAdd.Size = new Size(176, 46);
+            btnAdd.Padding = new Padding(12, 0, 12, 0);
             btnAdd.TabIndex = 1;
             btnAdd.Text = "➕ تسوية جديدة";
             btnAdd.UseVisualStyleBackColor = false;
@@ -228,14 +231,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnView
             // 
             btnView.AutoSize = true;
+            btnView.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnView.BackColor = Color.FromArgb(248, 249, 250);
             btnView.FlatStyle = FlatStyle.Flat;
             btnView.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnView.ForeColor = Color.FromArgb(30, 41, 59);
             btnView.Location = new Point(1232, 0);
             btnView.Margin = new Padding(4, 0, 4, 0);
+            btnView.MaximumSize = new Size(0, 35);
+            btnView.MinimumSize = new Size(0, 35);
             btnView.Name = "btnView";
-            btnView.Size = new Size(120, 46);
+            btnView.Padding = new Padding(12, 0, 12, 0);
             btnView.TabIndex = 2;
             btnView.Text = "👁️ عرض";
             btnView.UseVisualStyleBackColor = false;
@@ -244,14 +250,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnPost
             // 
             btnPost.AutoSize = true;
+            btnPost.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPost.BackColor = Color.FromArgb(25, 135, 84);
             btnPost.FlatStyle = FlatStyle.Flat;
             btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPost.ForeColor = Color.White;
             btnPost.Location = new Point(1104, 0);
             btnPost.Margin = new Padding(4, 0, 4, 0);
+            btnPost.MaximumSize = new Size(0, 35);
+            btnPost.MinimumSize = new Size(0, 35);
             btnPost.Name = "btnPost";
-            btnPost.Size = new Size(120, 46);
+            btnPost.Padding = new Padding(12, 0, 12, 0);
             btnPost.TabIndex = 3;
             btnPost.Text = "📤 ترحيل";
             btnPost.UseVisualStyleBackColor = false;
@@ -260,14 +269,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnCancelAdjustment
             // 
             btnCancelAdjustment.AutoSize = true;
+            btnCancelAdjustment.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnCancelAdjustment.BackColor = Color.FromArgb(220, 53, 69);
             btnCancelAdjustment.FlatStyle = FlatStyle.Flat;
             btnCancelAdjustment.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancelAdjustment.ForeColor = Color.White;
             btnCancelAdjustment.Location = new Point(937, 0);
             btnCancelAdjustment.Margin = new Padding(4, 0, 4, 0);
+            btnCancelAdjustment.MaximumSize = new Size(0, 35);
+            btnCancelAdjustment.MinimumSize = new Size(0, 35);
             btnCancelAdjustment.Name = "btnCancelAdjustment";
-            btnCancelAdjustment.Size = new Size(159, 46);
+            btnCancelAdjustment.Padding = new Padding(12, 0, 12, 0);
             btnCancelAdjustment.TabIndex = 4;
             btnCancelAdjustment.Text = "↩️ إلغاء الترحيل";
             btnCancelAdjustment.UseVisualStyleBackColor = false;
@@ -276,14 +288,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnRefresh
             // 
             btnRefresh.AutoSize = true;
+            btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRefresh.ForeColor = Color.White;
             btnRefresh.Location = new Point(809, 0);
             btnRefresh.Margin = new Padding(4, 0, 4, 0);
+            btnRefresh.MaximumSize = new Size(0, 35);
+            btnRefresh.MinimumSize = new Size(0, 35);
             btnRefresh.Name = "btnRefresh";
-            btnRefresh.Size = new Size(120, 46);
+            btnRefresh.Padding = new Padding(12, 0, 12, 0);
             btnRefresh.TabIndex = 5;
             btnRefresh.Text = "🔄 تحديث";
             btnRefresh.UseVisualStyleBackColor = false;
@@ -292,6 +307,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnClose
             // 
             btnClose.AutoSize = true;
+            btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnClose.BackColor = Color.FromArgb(108, 117, 125);
             btnClose.DialogResult = DialogResult.Cancel;
             btnClose.FlatStyle = FlatStyle.Flat;
@@ -299,8 +315,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClose.ForeColor = Color.White;
             btnClose.Location = new Point(681, 0);
             btnClose.Margin = new Padding(4, 0, 4, 0);
+            btnClose.MaximumSize = new Size(0, 35);
+            btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
-            btnClose.Size = new Size(120, 46);
+            btnClose.Padding = new Padding(12, 0, 12, 0);
             btnClose.TabIndex = 0;
             btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
@@ -463,14 +481,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnRangeMonth
             // 
             btnRangeMonth.AutoSize = true;
+            btnRangeMonth.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnRangeMonth.BackColor = Color.FromArgb(248, 249, 250);
             btnRangeMonth.FlatStyle = FlatStyle.Flat;
-            btnRangeMonth.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRangeMonth.ForeColor = Color.FromArgb(30, 41, 59);
             btnRangeMonth.Location = new Point(833, 64);
             btnRangeMonth.Margin = new Padding(0);
+            btnRangeMonth.MaximumSize = new Size(0, 35);
+            btnRangeMonth.MinimumSize = new Size(0, 35);
             btnRangeMonth.Name = "btnRangeMonth";
-            btnRangeMonth.Size = new Size(135, 34);
+            btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
             btnRangeMonth.TabIndex = 9;
             btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
@@ -479,14 +500,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnRange30
             // 
             btnRange30.AutoSize = true;
+            btnRange30.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnRange30.BackColor = Color.FromArgb(248, 249, 250);
             btnRange30.FlatStyle = FlatStyle.Flat;
-            btnRange30.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRange30.ForeColor = Color.FromArgb(30, 41, 59);
             btnRange30.Location = new Point(982, 64);
             btnRange30.Margin = new Padding(0);
+            btnRange30.MaximumSize = new Size(0, 35);
+            btnRange30.MinimumSize = new Size(0, 35);
             btnRange30.Name = "btnRange30";
-            btnRange30.Size = new Size(143, 34);
+            btnRange30.Padding = new Padding(12, 0, 12, 0);
             btnRange30.TabIndex = 10;
             btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
@@ -495,14 +519,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnRangeToday
             // 
             btnRangeToday.AutoSize = true;
+            btnRangeToday.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnRangeToday.BackColor = Color.FromArgb(248, 249, 250);
             btnRangeToday.FlatStyle = FlatStyle.Flat;
-            btnRangeToday.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRangeToday.ForeColor = Color.FromArgb(30, 41, 59);
             btnRangeToday.Location = new Point(1137, 64);
             btnRangeToday.Margin = new Padding(0);
+            btnRangeToday.MaximumSize = new Size(0, 35);
+            btnRangeToday.MinimumSize = new Size(0, 35);
             btnRangeToday.Name = "btnRangeToday";
-            btnRangeToday.Size = new Size(90, 34);
+            btnRangeToday.Padding = new Padding(12, 0, 12, 0);
             btnRangeToday.TabIndex = 11;
             btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
@@ -535,17 +562,20 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // btnClearFilters
             // 
             btnClearFilters.AutoSize = true;
+            btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
             btnClearFilters.Cursor = Cursors.Hand;
             btnClearFilters.Enabled = false;
             btnClearFilters.FlatAppearance.BorderSize = 0;
             btnClearFilters.FlatStyle = FlatStyle.Flat;
-            btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClearFilters.ForeColor = Color.White;
             btnClearFilters.Location = new Point(206, 63);
             btnClearFilters.Margin = new Padding(0);
+            btnClearFilters.MaximumSize = new Size(0, 35);
+            btnClearFilters.MinimumSize = new Size(0, 35);
             btnClearFilters.Name = "btnClearFilters";
-            btnClearFilters.Size = new Size(220, 32);
+            btnClearFilters.Padding = new Padding(12, 0, 12, 0);
             btnClearFilters.TabIndex = 14;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
             toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -560,10 +590,11 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
             btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
             btnToggleFilters.FlatStyle = FlatStyle.Flat;
-            btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
             btnToggleFilters.Location = new Point(6, 4);
             btnToggleFilters.Name = "btnToggleFilters";
+            btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
             btnToggleFilters.Size = new Size(140, 104);
             btnToggleFilters.TabIndex = 20;
             btnToggleFilters.Text = "🔽 إخفاء التصفية";

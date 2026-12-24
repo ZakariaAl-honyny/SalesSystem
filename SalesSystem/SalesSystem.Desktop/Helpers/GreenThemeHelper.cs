@@ -361,36 +361,17 @@ public static class GreenThemeHelper
                     break;
             }
 
+            // RULE-N169…RULE-N172 · RULE-N192: مقاس كل زر من البيت الواحد
+            // ButtonAutoSizeHelper (AutoSize GrowAndShrink + ارتفاع ثابت 35 من
+            // ButtonLayoutOptions) — لا أرضية لعرض المصمّم ولا منطق مقاس هنا.
             if (child is Button walkButton)
-                ApplyButtonAutoSize(walkButton);
+                ButtonAutoSizeHelper.Fit(walkButton);
 
             if (child is Label lbl && IsHeaderLabel(lbl))
                 ApplyHeader(lbl);
 
             if (child.HasChildren)
                 Walk(child);
-        }
-    }
-
-    /// <summary>
-    /// ضبط AutoSize موحّد لكل زر: النص والأيقونة يظهران كاملين بلا قطع،
-    /// ومقاس المصمّم يبقى حداً أدنى فيكبر الزر عند الحاجة فقط.
-    /// </summary>
-    private static void ApplyButtonAutoSize(Button button)
-    {
-        try
-        {
-            if (button is null || button.IsDisposed) return;
-            if (button.Dock != DockStyle.None) return; // أزرار Dock (btnToggleFilters) يحدد عرضها الحاوي
-            int minWidth = Math.Max(button.Width, button.MinimumSize.Width);
-            int minHeight = Math.Max(button.Height, button.MinimumSize.Height);
-            button.AutoSizeMode = AutoSizeMode.GrowOnly;
-            button.MinimumSize = new Size(minWidth, minHeight);
-            button.AutoSize = true;
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.Error(ex, "تعذر ضبط AutoSize للزر: {Button}", button?.Name);
         }
     }
 

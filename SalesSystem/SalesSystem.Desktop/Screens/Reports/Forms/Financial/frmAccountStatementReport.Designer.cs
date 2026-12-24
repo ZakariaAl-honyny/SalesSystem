@@ -241,6 +241,8 @@ partial class frmAccountStatementReport
         // 
         // btnRefresh
         // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = Color.FromArgb(14, 165, 103);
         btnRefresh.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
         btnRefresh.FlatStyle = FlatStyle.Flat;
@@ -248,8 +250,10 @@ partial class frmAccountStatementReport
         btnRefresh.ForeColor = Color.White;
         btnRefresh.Location = new Point(1031, 12);
         btnRefresh.Margin = new Padding(4);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(133, 36);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 1;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -257,6 +261,8 @@ partial class frmAccountStatementReport
         // 
         // btnExport
         // 
+        btnExport.AutoSize = true;
+        btnExport.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnExport.BackColor = Color.FromArgb(23, 162, 184);
         btnExport.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
         btnExport.FlatStyle = FlatStyle.Flat;
@@ -264,8 +270,10 @@ partial class frmAccountStatementReport
         btnExport.ForeColor = Color.White;
         btnExport.Location = new Point(890, 12);
         btnExport.Margin = new Padding(4);
+        btnExport.MaximumSize = new Size(0, 35);
+        btnExport.MinimumSize = new Size(0, 35);
         btnExport.Name = "btnExport";
-        btnExport.Size = new Size(133, 36);
+        btnExport.Padding = new Padding(12, 0, 12, 0);
         btnExport.TabIndex = 2;
         btnExport.Text = "📤 تصدير Excel";
         btnExport.UseVisualStyleBackColor = false;
@@ -369,15 +377,19 @@ partial class frmAccountStatementReport
         // 
         // btnPickParty
         // 
+        btnPickParty.AutoSize = true;
+        btnPickParty.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnPickParty.BackColor = Color.FromArgb(23, 162, 184);
         btnPickParty.Cursor = Cursors.Hand;
         btnPickParty.FlatAppearance.BorderSize = 0;
         btnPickParty.FlatStyle = FlatStyle.Flat;
-        btnPickParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickParty.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickParty.ForeColor = Color.White;
         btnPickParty.Location = new Point(476, 7);
+        btnPickParty.MaximumSize = new Size(0, 35);
+        btnPickParty.MinimumSize = new Size(0, 35);
         btnPickParty.Name = "btnPickParty";
-        btnPickParty.Size = new Size(120, 32);
+        btnPickParty.Padding = new Padding(12, 0, 12, 0);
         btnPickParty.TabIndex = 11;
         btnPickParty.Text = "✅ اختيار طرف";
         btnPickParty.UseVisualStyleBackColor = false;
@@ -563,6 +575,8 @@ partial class frmAccountStatementReport
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
@@ -571,8 +585,10 @@ partial class frmAccountStatementReport
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(1040, 10);
         btnClose.Margin = new Padding(4);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(140, 36);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 0;
         btnClose.Text = "✖ إغلاق";
         btnClose.UseVisualStyleBackColor = false;
@@ -627,15 +643,19 @@ partial class frmAccountStatementReport
         // 
         // btnNavAllReports
         // 
+        btnNavAllReports.AutoSize = true;
+        btnNavAllReports.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnNavAllReports.BackColor = Color.FromArgb(248, 249, 250);
         btnNavAllReports.FlatStyle = FlatStyle.Flat;
-        btnNavAllReports.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnNavAllReports.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNavAllReports.ForeColor = Color.FromArgb(30, 41, 59);
         btnNavAllReports.Location = new Point(896, 4);
         btnNavAllReports.Margin = new Padding(4);
+        btnNavAllReports.MaximumSize = new Size(0, 35);
+        btnNavAllReports.MinimumSize = new Size(0, 35);
         btnNavAllReports.Name = "btnNavAllReports";
+        btnNavAllReports.Padding = new Padding(12, 0, 12, 0);
         btnNavAllReports.RightToLeft = RightToLeft.Yes;
-        btnNavAllReports.Size = new Size(150, 40);
         btnNavAllReports.TabIndex = 0;
         btnNavAllReports.Text = "كل التقارير ▾";
         btnNavAllReports.UseVisualStyleBackColor = false;

@@ -211,7 +211,7 @@ public partial class frmCRUDCProductMaster : Form
         GreenThemeHelper.ApplyHeader(lblMode);
         GreenThemeHelper.ApplyGrid(dgvProducts);
         lblSummary.ForeColor = GreenThemeHelper.TextStrong;   // RULE-N53
-        GreenThemeHelper.Apply(this); // ← الأخير دائماً
+        GreenThemeHelper.Apply(this); // ← الأخير دائماً (ويستدعي ButtonAutoSizeHelper.Fit مركزيًا)
     }
 
     private async Task _LoadCategoriesAsync()

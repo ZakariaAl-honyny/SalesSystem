@@ -157,6 +157,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnSaveDraft.Location = new Point(635, 0);
             btnSaveDraft.Margin = new Padding(0, 0, 8, 0);
             btnSaveDraft.Name = "btnSaveDraft";
+            btnSaveDraft.Padding = new Padding(12, 0, 12, 0);
             btnSaveDraft.Size = new Size(217, 37);
             btnSaveDraft.TabIndex = 0;
             btnSaveDraft.Text = "💾 حفظ مسودة (F3)";
@@ -175,6 +176,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPost.Location = new Point(487, 0);
             btnPost.Margin = new Padding(0, 0, 8, 0);
             btnPost.Name = "btnPost";
+            btnPost.Padding = new Padding(12, 0, 12, 0);
             btnPost.Size = new Size(140, 37);
             btnPost.TabIndex = 1;
             btnPost.Text = "📤 ترحيل";
@@ -193,6 +195,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancelInvoice.Location = new Point(312, 0);
             btnCancelInvoice.Margin = new Padding(0, 0, 8, 0);
             btnCancelInvoice.Name = "btnCancelInvoice";
+            btnCancelInvoice.Padding = new Padding(12, 0, 12, 0);
             btnCancelInvoice.Size = new Size(167, 37);
             btnCancelInvoice.TabIndex = 2;
             btnCancelInvoice.Text = "🚫 إلغاء الفاتورة";
@@ -211,6 +214,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPrintA4.Location = new Point(161, 0);
             btnPrintA4.Margin = new Padding(0, 0, 8, 0);
             btnPrintA4.Name = "btnPrintA4";
+            btnPrintA4.Padding = new Padding(12, 0, 12, 0);
             btnPrintA4.Size = new Size(143, 37);
             btnPrintA4.TabIndex = 3;
             btnPrintA4.Text = "🖨 طباعة A4";
@@ -229,6 +233,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClose.Location = new Point(-11, 0);
             btnClose.Margin = new Padding(0, 0, 8, 0);
             btnClose.Name = "btnClose";
+            btnClose.Padding = new Padding(12, 0, 12, 0);
             btnClose.Size = new Size(164, 37);
             btnClose.TabIndex = 4;
             btnClose.Text = "✖ إغلاق (Esc)";
@@ -281,6 +286,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPickInvoice.Location = new Point(1008, 0);
             btnPickInvoice.Margin = new Padding(0, 0, 8, 0);
             btnPickInvoice.Name = "btnPickInvoice";
+            btnPickInvoice.Padding = new Padding(12, 0, 12, 0);
             btnPickInvoice.Size = new Size(167, 37);
             btnPickInvoice.TabIndex = 13;
             btnPickInvoice.Text = "✅ اختيار فاتورة";
@@ -300,6 +306,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnNew.Location = new Point(860, 0);
             btnNew.Margin = new Padding(0, 0, 8, 0);
             btnNew.Name = "btnNew";
+            btnNew.Padding = new Padding(12, 0, 12, 0);
             btnNew.Size = new Size(140, 37);
             btnNew.TabIndex = 14;
             btnNew.Text = "🆕 جديد";
@@ -415,6 +422,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnAddLine
             // 
+            btnAddLine.AutoSize = true;
+            btnAddLine.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnAddLine.BackColor = Color.FromArgb(25, 135, 84);
             btnAddLine.Cursor = Cursors.Hand;
             btnAddLine.FlatAppearance.BorderSize = 0;
@@ -422,8 +431,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnAddLine.ForeColor = Color.White;
             btnAddLine.Location = new Point(1463, 9);
+            btnAddLine.MaximumSize = new Size(0, 35);
+            btnAddLine.MinimumSize = new Size(0, 35);
             btnAddLine.Name = "btnAddLine";
-            btnAddLine.Size = new Size(110, 36);
+            btnAddLine.Padding = new Padding(12, 0, 12, 0);
             btnAddLine.TabIndex = 0;
             btnAddLine.Text = "➕ إضافة";
             toolTip.SetToolTip(btnAddLine, "إضافة السطر المدخل إلى الجدول (Enter)");
@@ -432,6 +443,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnEditRow
             // 
+            btnEditRow.AutoSize = true;
+            btnEditRow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnEditRow.BackColor = Color.FromArgb(255, 193, 7);
             btnEditRow.Cursor = Cursors.Hand;
             btnEditRow.FlatAppearance.BorderSize = 0;
@@ -439,8 +452,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnEditRow.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnEditRow.ForeColor = Color.FromArgb(30, 41, 59);
             btnEditRow.Location = new Point(1347, 9);
+            btnEditRow.MaximumSize = new Size(0, 35);
+            btnEditRow.MinimumSize = new Size(0, 35);
             btnEditRow.Name = "btnEditRow";
-            btnEditRow.Size = new Size(110, 36);
+            btnEditRow.Padding = new Padding(12, 0, 12, 0);
             btnEditRow.TabIndex = 1;
             btnEditRow.Text = "✏ تعديل";
             toolTip.SetToolTip(btnEditRow, "تعديل السطر المحدد (تحميله في لوحة الإدخال)");
@@ -449,6 +464,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnDeleteRow
             // 
+            btnDeleteRow.AutoSize = true;
+            btnDeleteRow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnDeleteRow.BackColor = Color.FromArgb(220, 53, 69);
             btnDeleteRow.Cursor = Cursors.Hand;
             btnDeleteRow.FlatAppearance.BorderSize = 0;
@@ -456,8 +473,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnDeleteRow.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnDeleteRow.ForeColor = Color.White;
             btnDeleteRow.Location = new Point(1231, 9);
+            btnDeleteRow.MaximumSize = new Size(0, 35);
+            btnDeleteRow.MinimumSize = new Size(0, 35);
             btnDeleteRow.Name = "btnDeleteRow";
-            btnDeleteRow.Size = new Size(110, 36);
+            btnDeleteRow.Padding = new Padding(12, 0, 12, 0);
             btnDeleteRow.TabIndex = 2;
             btnDeleteRow.Text = "🗑 حذف";
             toolTip.SetToolTip(btnDeleteRow, "حذف السطر المحدد");
@@ -466,6 +485,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             // btnCancelLine
             // 
+            btnCancelLine.AutoSize = true;
+            btnCancelLine.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnCancelLine.BackColor = Color.FromArgb(255, 193, 7);
             btnCancelLine.Cursor = Cursors.Hand;
             btnCancelLine.Enabled = false;
@@ -474,8 +495,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancelLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancelLine.ForeColor = Color.FromArgb(30, 41, 59);
             btnCancelLine.Location = new Point(1028, 9);
+            btnCancelLine.MaximumSize = new Size(0, 35);
+            btnCancelLine.MinimumSize = new Size(0, 35);
             btnCancelLine.Name = "btnCancelLine";
-            btnCancelLine.Size = new Size(197, 36);
+            btnCancelLine.Padding = new Padding(12, 0, 12, 0);
             btnCancelLine.TabIndex = 3;
             btnCancelLine.Text = "✖ إلغاء التعديل";
             toolTip.SetToolTip(btnCancelLine, "إلغاء وضع التعديل والعودة للإضافة (Esc)");
@@ -519,11 +542,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPickSupplier.Dock = DockStyle.Fill;
             btnPickSupplier.FlatAppearance.BorderSize = 0;
             btnPickSupplier.FlatStyle = FlatStyle.Flat;
-            btnPickSupplier.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            btnPickSupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPickSupplier.ForeColor = Color.White;
             btnPickSupplier.Location = new Point(2, 2);
             btnPickSupplier.Margin = new Padding(2);
             btnPickSupplier.Name = "btnPickSupplier";
+            btnPickSupplier.Padding = new Padding(12, 0, 12, 0);
             btnPickSupplier.Size = new Size(121, 35);
             btnPickSupplier.TabIndex = 1;
             btnPickSupplier.Text = "✅ اختيار مورد";

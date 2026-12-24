@@ -45,7 +45,8 @@
 //      دون المساس بمقاساتها أو مواضعها أو خطوطها أو أحداثها (RULE-N50…N54، N112).
 //   7) اختيارياً لكل تقرير: ApplyReferenceLook(form) — ومعها وحدها — تنسخ مظهر
 //      شاشة المستند المرجعية frmAddUpdateSalesInvoice فوق الهيكل: أزرار Tahoma 10
-//      عريض وارتفاع 36 بألوان الثيم، عنوان Tahoma 16 عريض موسّط، شبكات بفواصل
+//      عريض على قد النص بارتفاع ثابت 35 عبر ButtonAutoSizeHelper (RULE-N192) بألوان
+//      الثيم، عنوان Tahoma 16 عريض موسّط، شبكات بفواصل
 //      أفقية فقط، وشريط ملخص وصندوق تصفية بخط Tahoma 10 عريض (خلفية الأسطح ملك
 //      GreenThemeHelper.Walk وحده — RULE-N171)، ثم تُغلِّف كتل
 //      الشاشة الثلاث في صناديق مجموعة معنونة (gbToolbar «أوامر التقرير» ·
@@ -302,25 +303,14 @@ public static class ReportUiStandardizer
     //  ApplyReferenceLook — مظهر شاشة المستند المرجعية (frmAddUpdateSalesInvoice)
     // ═════════════════════════════════════════════════════════════════
 
-    /// <summary>ارتفاع أزرار الإجراءات في المظهر المرجعي بالبكسل.</summary>
-    private const int ReferenceButtonHeight = 36;
-
-    /// <summary>
-    /// حشو داخلي أفقي لزر الإجراء بالبكسل — كافٍ للأيقونة والمسافة بعدها والحرف الأخير،
-    /// فتُقاس سعة الزر من نصه الفعلي بدل رقم ثابت (العناوين تختلف طولاً بين التقارير).
-    /// </summary>
-    private const int ReferenceButtonPaddingHorizontal = 24;
-
-    /// <summary>الحد الأدنى لعرض زر الإجراء بالبكسل — يُوسَّع الزر تحته، ولا يُصغَّر أبداً.</summary>
-    private const int ReferenceButtonMinWidth = 100;
-
     /// <summary>حجم خط شريط العنوان في المظهر المرجعي.</summary>
     private const float ReferenceHeaderFontSize = 16F;
 
     /// <summary>
     /// يطبّق مظهر شاشة المستند المرجعية <c>frmAddUpdateSalesInvoice</c> فوق هيكل التقرير
     /// الذي بناه <see cref="ApplyForm"/>: أزرار الإجراءات (تحديث/تصدير/إغلاق) بخط Tahoma 10
-    /// عريض وارتفاع 36 وألوان الثيم، وشريط العنوان بخط Tahoma 16 عريض موسّط، وشبكات بفواصل
+    /// عريض على قد نصّها بارتفاع ثابت 35 عبر <see cref="ButtonAutoSizeHelper"/> بألوان الثيم،
+    /// وشريط العنوان بخط Tahoma 16 عريض موسّط، وشبكات بفواصل
     /// أفقية بلا خطوط رأسية، وشريط الملخص وصندوق التصفية بألوان الثيم، ثم تجميع كتل الشاشة
     /// في صناديق مجموعة معنونة كما في الشاشة المرجعية (§2.34 — <c>RULE-N135</c>…<c>N137</c>).
     /// <para>ترتيب الاستدعاء إلزامي: **بعد** <see cref="ApplyForm"/> — لأن
@@ -328,8 +318,8 @@ public static class ReportUiStandardizer
     /// آخر خطوة تنسيق في مُنشئ النموذج.</para>
     /// <para>لا يُعيد تسمية أي عنصر ولا يُنشئ عنصراً جديداً (RULE-N113)، ولا يمسّ
     /// <c>Text</c> ولا <c>Location</c> ولا <c>TabIndex</c> ولا <c>DialogResult</c> ولا أي
-    /// معالج حدث — و<see cref="Control.Width"/> لا يُقلَّص أبداً، يُوسَّع فقط ليتّسع لنص
-    /// الزر المقيس — ولا سلوك الشبكة:
+    /// معالج حدث — ومقاس الأزرار من البيت الواحد <see cref="ButtonAutoSizeHelper.Fit"/> —
+    /// ولا سلوك الشبكة:
     /// <c>ReadOnly</c> / <c>SelectionMode</c> / <c>AllowUserToAddRows</c> / <c>DataSource</c>
     /// تبقى كما هي (RULE-N52). ولا تُطلق استثناءً أبداً.</para>
     /// </summary>
@@ -391,33 +381,16 @@ public static class ReportUiStandardizer
     }
 
     /// <summary>
-    /// يضبط شكل زر إجراء واحد كمظهر الشاشة المرجعية: العرض يبقى كما صمّمته الشاشة
-    /// ويُوسَّع فقط ليتّسع لنصه المقيس — فلا يُقطع عنوان مهما طال (مثل «📤 تصدير Excel»)
-    /// ولا ينزل زر قصير عن <see cref="ReferenceButtonMinWidth"/> — والارتفاع وحده
-    /// يصبح <see cref="ReferenceButtonHeight"/>.
+    /// يضبط شكل زر إجراء واحد كمظهر الشاشة المرجعية: الخط واللون والـFlatStyle والـMargin،
+    /// ثم المقاس من البيت الواحد <see cref="ButtonAutoSizeHelper.Fit"/> — على قد النص
+    /// بارتفاع ثابت 35 (RULE-N192) — فلا يُقطع عنوان مهما طال (مثل «📤 تصدير Excel»).
     /// </summary>
     private static void ApplyReferenceButtonLook(Button button, Color backColor, Color foreColor)
     {
         try
         {
             button.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            button.Padding = Padding.Empty;
             button.Margin = new Padding(4);
-
-            // العرض لا يُقلَّص إطلاقاً — يُوسَّع فقط ليتّسع لنصه المقيس (الأيقونة تزيد العرض).
-            // نص فارغ أو null ⇒ يبقى الحد الأدنى وحده (بلا استثناء ولا قياس).
-            int needed = ReferenceButtonMinWidth;
-            if (!string.IsNullOrEmpty(button.Text))
-            {
-                int measured = TextRenderer.MeasureText(button.Text, button.Font).Width
-                               + ReferenceButtonPaddingHorizontal;
-                if (measured > needed) needed = measured;
-            }
-
-            // AutoSize GrowOnly: مقاس المصمّم/المقيس حداً أدنى، والزر يكبر لنصه وأيقونته
-            button.AutoSizeMode = AutoSizeMode.GrowOnly;
-            button.MinimumSize = new Size(needed, ReferenceButtonHeight);
-            button.AutoSize = true;
 
             button.BackColor = backColor;
             button.ForeColor = foreColor;
@@ -428,6 +401,9 @@ public static class ReportUiStandardizer
             button.FlatAppearance.BorderSize = 1;
             button.FlatAppearance.BorderColor = GreenThemeHelper.HeaderBackground;
             button.FlatAppearance.MouseOverBackColor = ControlPaint.Light(backColor, 0.1f);
+
+            // المقاس الموحّد (الخط + الحشوة + AutoSize على قد النص بارتفاع 35) من البيت الواحد.
+            ButtonAutoSizeHelper.Fit(button);
         }
         catch (Exception ex)
         {

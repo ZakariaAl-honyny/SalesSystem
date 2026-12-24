@@ -114,6 +114,8 @@ partial class frmImportOpeningStockExcel
         // 
         // btnPost
         // 
+        btnPost.AutoSize = true;
+        btnPost.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnPost.BackColor = Color.FromArgb(25, 135, 84);
         btnPost.Enabled = false;
         btnPost.FlatAppearance.BorderSize = 0;
@@ -121,8 +123,10 @@ partial class frmImportOpeningStockExcel
         btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnPost.ForeColor = Color.White;
         btnPost.Location = new Point(843, 3);
+        btnPost.MaximumSize = new Size(0, 35);
+        btnPost.MinimumSize = new Size(0, 35);
         btnPost.Name = "btnPost";
-        btnPost.Size = new Size(210, 44);
+        btnPost.Padding = new Padding(12, 0, 12, 0);
         btnPost.TabIndex = 0;
         btnPost.Text = "✅ حفظ وترحيل (F4)";
         toolTip.SetToolTip(btnPost, "ترحيل الأرصدة الافتتاحية كمستند «بضاعة أول المدة» واحد (F4)");
@@ -131,6 +135,8 @@ partial class frmImportOpeningStockExcel
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderSize = 0;
@@ -138,8 +144,10 @@ partial class frmImportOpeningStockExcel
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(688, 3);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(149, 44);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -166,14 +174,18 @@ partial class frmImportOpeningStockExcel
         // 
         // btnSelectFile
         // 
+        btnSelectFile.AutoSize = true;
+        btnSelectFile.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSelectFile.BackColor = Color.FromArgb(23, 162, 184);
         btnSelectFile.FlatAppearance.BorderSize = 0;
         btnSelectFile.FlatStyle = FlatStyle.Flat;
         btnSelectFile.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnSelectFile.ForeColor = Color.White;
         btnSelectFile.Location = new Point(888, 32);
+        btnSelectFile.MaximumSize = new Size(0, 35);
+        btnSelectFile.MinimumSize = new Size(0, 35);
         btnSelectFile.Name = "btnSelectFile";
-        btnSelectFile.Size = new Size(160, 40);
+        btnSelectFile.Padding = new Padding(12, 0, 12, 0);
         btnSelectFile.TabIndex = 0;
         btnSelectFile.Text = "📥 استيراد من Excel";
         toolTip.SetToolTip(btnSelectFile, "اختيار ملف الأرصدة الافتتاحية (.xlsx) وبناء المعاينة");
@@ -182,14 +194,18 @@ partial class frmImportOpeningStockExcel
         // 
         // btnDownloadTemplate
         // 
+        btnDownloadTemplate.AutoSize = true;
+        btnDownloadTemplate.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnDownloadTemplate.BackColor = Color.FromArgb(248, 249, 250);
         btnDownloadTemplate.FlatAppearance.BorderSize = 0;
         btnDownloadTemplate.FlatStyle = FlatStyle.Flat;
         btnDownloadTemplate.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnDownloadTemplate.ForeColor = Color.FromArgb(30, 41, 59);
         btnDownloadTemplate.Location = new Point(680, 32);
+        btnDownloadTemplate.MaximumSize = new Size(0, 35);
+        btnDownloadTemplate.MinimumSize = new Size(0, 35);
         btnDownloadTemplate.Name = "btnDownloadTemplate";
-        btnDownloadTemplate.Size = new Size(200, 40);
+        btnDownloadTemplate.Padding = new Padding(12, 0, 12, 0);
         btnDownloadTemplate.TabIndex = 1;
         btnDownloadTemplate.Text = "📥 تنزيل ملف الأرصدة الافتتاحية";
         toolTip.SetToolTip(btnDownloadTemplate, "تنزيل ملف Excel مُعبّأ بالأصناف المطابقة ووحداتها (F5)");
@@ -396,16 +412,20 @@ partial class frmImportOpeningStockExcel
         // 
         // btnClearFilters
         // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
         btnClearFilters.Location = new Point(129, 30);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Size = new Size(183, 32);
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
         btnClearFilters.TabIndex = 8;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح أدوات التصفية فقط — لا يعيد تحميل البيانات");
@@ -431,10 +451,11 @@ partial class frmImportOpeningStockExcel
         btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
         btnToggleFilters.FlatStyle = FlatStyle.Popup;
-        btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnToggleFilters.ForeColor = Color.FromArgb(14, 82, 52);
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
+        btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
         btnToggleFilters.Size = new Size(140, 148);
         btnToggleFilters.TabIndex = 1;
         btnToggleFilters.Text = "🔽 إخفاء التصفية";

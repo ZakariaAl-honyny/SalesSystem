@@ -462,16 +462,20 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnClearFilters
         // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
         btnClearFilters.Location = new Point(230, 66);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Size = new Size(166, 32);
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
         btnClearFilters.TabIndex = 26;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -486,10 +490,11 @@ partial class frmCRUDCSupplierMaster
         btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
         btnToggleFilters.FlatStyle = FlatStyle.Flat;
-        btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
+        btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
         btnToggleFilters.Size = new Size(140, 104);
         btnToggleFilters.TabIndex = 25;
         btnToggleFilters.Text = "🔽 إخفاء التصفية";
@@ -530,13 +535,17 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnNew
         // 
+        btnNew.AutoSize = true;
+        btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnNew.BackColor = Color.FromArgb(13, 110, 253);
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
         btnNew.Location = new Point(1261, 13);
+        btnNew.MaximumSize = new Size(0, 35);
+        btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
-        btnNew.Size = new Size(142, 35);
+        btnNew.Padding = new Padding(12, 0, 12, 0);
         btnNew.TabIndex = 16;
         btnNew.Text = "🆕 جديد";
         btnNew.UseVisualStyleBackColor = false;
@@ -544,13 +553,17 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnSave
         // 
+        btnSave.AutoSize = true;
+        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
         btnSave.Location = new Point(1127, 13);
+        btnSave.MaximumSize = new Size(0, 35);
+        btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(128, 35);
+        btnSave.Padding = new Padding(12, 0, 12, 0);
         btnSave.TabIndex = 17;
         btnSave.Text = "💾 إضافة";
         btnSave.UseVisualStyleBackColor = false;
@@ -558,13 +571,17 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnEdit
         // 
+        btnEdit.AutoSize = true;
+        btnEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnEdit.BackColor = Color.FromArgb(255, 193, 7);
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
         btnEdit.Location = new Point(993, 13);
+        btnEdit.MaximumSize = new Size(0, 35);
+        btnEdit.MinimumSize = new Size(0, 35);
         btnEdit.Name = "btnEdit";
-        btnEdit.Size = new Size(128, 35);
+        btnEdit.Padding = new Padding(12, 0, 12, 0);
         btnEdit.TabIndex = 19;
         btnEdit.Text = "✏️ تعديل";
         btnEdit.UseVisualStyleBackColor = false;
@@ -572,13 +589,17 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnDelete
         // 
+        btnDelete.AutoSize = true;
+        btnDelete.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnDelete.BackColor = Color.FromArgb(220, 53, 69);
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDelete.ForeColor = Color.White;
         btnDelete.Location = new Point(849, 13);
+        btnDelete.MaximumSize = new Size(0, 35);
+        btnDelete.MinimumSize = new Size(0, 35);
         btnDelete.Name = "btnDelete";
-        btnDelete.Size = new Size(138, 35);
+        btnDelete.Padding = new Padding(12, 0, 12, 0);
         btnDelete.TabIndex = 18;
         btnDelete.Text = "🗑 حذف";
         btnDelete.UseVisualStyleBackColor = false;
@@ -586,14 +607,18 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnReactivate
         // 
+        btnReactivate.AutoSize = true;
+        btnReactivate.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnReactivate.BackColor = Color.FromArgb(23, 162, 184);
         btnReactivate.Enabled = false;
         btnReactivate.FlatStyle = FlatStyle.Flat;
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReactivate.ForeColor = Color.White;
         btnReactivate.Location = new Point(705, 13);
+        btnReactivate.MaximumSize = new Size(0, 35);
+        btnReactivate.MinimumSize = new Size(0, 35);
         btnReactivate.Name = "btnReactivate";
-        btnReactivate.Size = new Size(138, 35);
+        btnReactivate.Padding = new Padding(12, 0, 12, 0);
         btnReactivate.TabIndex = 20;
         btnReactivate.Text = "↺ إعادة تنشيط";
         toolTip.SetToolTip(btnReactivate, "إعادة تنشيط السجل المعطّل");
@@ -602,13 +627,17 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnRefresh
         // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
         btnRefresh.Location = new Point(569, 13);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(130, 35);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 21;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -616,13 +645,17 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(433, 13);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(130, 35);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 22;
         btnClose.TabStop = false;
         btnClose.Text = "🚪 خروج";
@@ -631,6 +664,8 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnShowCard
         // 
+        btnShowCard.AutoSize = true;
+        btnShowCard.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnShowCard.BackColor = Color.FromArgb(23, 162, 184);
         btnShowCard.Cursor = Cursors.Hand;
         btnShowCard.Enabled = false;
@@ -638,8 +673,10 @@ partial class frmCRUDCSupplierMaster
         btnShowCard.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnShowCard.ForeColor = Color.White;
         btnShowCard.Location = new Point(297, 13);
+        btnShowCard.MaximumSize = new Size(0, 35);
+        btnShowCard.MinimumSize = new Size(0, 35);
         btnShowCard.Name = "btnShowCard";
-        btnShowCard.Size = new Size(130, 35);
+        btnShowCard.Padding = new Padding(12, 0, 12, 0);
         btnShowCard.TabIndex = 23;
         btnShowCard.Text = "\U0001faaa بطاقة";
         liveTip.SetToolTip(btnShowCard, "عرض بطاقة المورد المحدد");
@@ -648,14 +685,18 @@ partial class frmCRUDCSupplierMaster
         // 
         // btnFindSupplier
         // 
+        btnFindSupplier.AutoSize = true;
+        btnFindSupplier.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnFindSupplier.BackColor = Color.FromArgb(23, 162, 184);
         btnFindSupplier.Cursor = Cursors.Hand;
         btnFindSupplier.FlatStyle = FlatStyle.Flat;
         btnFindSupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnFindSupplier.ForeColor = Color.White;
         btnFindSupplier.Location = new Point(161, 13);
+        btnFindSupplier.MaximumSize = new Size(0, 35);
+        btnFindSupplier.MinimumSize = new Size(0, 35);
         btnFindSupplier.Name = "btnFindSupplier";
-        btnFindSupplier.Size = new Size(130, 35);
+        btnFindSupplier.Padding = new Padding(12, 0, 12, 0);
         btnFindSupplier.TabIndex = 24;
         btnFindSupplier.Text = "🔍 بحث عن مورد";
         liveTip.SetToolTip(btnFindSupplier, "البحث عن مورد وتحديده في الشبكة");

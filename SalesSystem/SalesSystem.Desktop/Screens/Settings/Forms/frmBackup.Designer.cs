@@ -153,16 +153,20 @@ partial class frmBackup
         // btnCreateBackup
         // 
         btnCreateBackup.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnCreateBackup.AutoSize = true;
+        btnCreateBackup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnCreateBackup.BackColor = Color.FromArgb(25, 135, 84);
         btnCreateBackup.Cursor = Cursors.Hand;
         btnCreateBackup.FlatAppearance.BorderSize = 0;
         btnCreateBackup.FlatStyle = FlatStyle.Flat;
-        btnCreateBackup.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnCreateBackup.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnCreateBackup.ForeColor = Color.White;
         btnCreateBackup.Location = new Point(866, 2);
         btnCreateBackup.Margin = new Padding(0, 0, 8, 0);
+        btnCreateBackup.MaximumSize = new Size(0, 35);
+        btnCreateBackup.MinimumSize = new Size(0, 35);
         btnCreateBackup.Name = "btnCreateBackup";
-        btnCreateBackup.Size = new Size(210, 36);
+        btnCreateBackup.Padding = new Padding(12, 0, 12, 0);
         btnCreateBackup.TabIndex = 0;
         btnCreateBackup.Text = "🗄️ إنشاء نسخة احتياطية الآن";
         toolTip.SetToolTip(btnCreateBackup, "إنشاء نسخة كاملة الآن (F2)");
@@ -172,16 +176,20 @@ partial class frmBackup
         // btnRestoreBackup
         // 
         btnRestoreBackup.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnRestoreBackup.AutoSize = true;
+        btnRestoreBackup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRestoreBackup.BackColor = Color.FromArgb(220, 53, 69);
         btnRestoreBackup.Cursor = Cursors.Hand;
         btnRestoreBackup.FlatAppearance.BorderSize = 0;
         btnRestoreBackup.FlatStyle = FlatStyle.Flat;
-        btnRestoreBackup.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnRestoreBackup.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRestoreBackup.ForeColor = Color.White;
         btnRestoreBackup.Location = new Point(648, 2);
         btnRestoreBackup.Margin = new Padding(0, 0, 8, 0);
+        btnRestoreBackup.MaximumSize = new Size(0, 35);
+        btnRestoreBackup.MinimumSize = new Size(0, 35);
         btnRestoreBackup.Name = "btnRestoreBackup";
-        btnRestoreBackup.Size = new Size(210, 36);
+        btnRestoreBackup.Padding = new Padding(12, 0, 12, 0);
         btnRestoreBackup.TabIndex = 1;
         btnRestoreBackup.Text = "♻️ استعادة النسخة المحددة";
         toolTip.SetToolTip(btnRestoreBackup, "استعادة النسخة المحددة — تستبدل كل البيانات الحالية (F4)");
@@ -191,16 +199,20 @@ partial class frmBackup
         // btnRefresh
         // 
         btnRefresh.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = Color.FromArgb(108, 117, 125);
         btnRefresh.Cursor = Cursors.Hand;
         btnRefresh.FlatAppearance.BorderSize = 0;
         btnRefresh.FlatStyle = FlatStyle.Flat;
-        btnRefresh.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
         btnRefresh.Location = new Point(510, 2);
         btnRefresh.Margin = new Padding(0, 0, 8, 0);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(130, 36);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 2;
         btnRefresh.Text = "🔄 تحديث (F5)";
         toolTip.SetToolTip(btnRefresh, "إعادة تحميل كل بيانات الشاشة وإرجاع التصفية إلى الافتراضي (F5)");
@@ -210,17 +222,21 @@ partial class frmBackup
         // btnClose
         // 
         btnClose.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderSize = 0;
         btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(362, 0);
         btnClose.Margin = new Padding(0);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(140, 40);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 3;
         btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -353,15 +369,19 @@ partial class frmBackup
         // 
         // btnRangeToday
         // 
+        btnRangeToday.AutoSize = true;
+        btnRangeToday.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRangeToday.BackColor = Color.FromArgb(23, 162, 184);
         btnRangeToday.Cursor = Cursors.Hand;
         btnRangeToday.FlatAppearance.BorderSize = 0;
         btnRangeToday.FlatStyle = FlatStyle.Flat;
-        btnRangeToday.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeToday.ForeColor = Color.White;
         btnRangeToday.Location = new Point(808, 68);
+        btnRangeToday.MaximumSize = new Size(0, 35);
+        btnRangeToday.MinimumSize = new Size(0, 35);
         btnRangeToday.Name = "btnRangeToday";
-        btnRangeToday.Size = new Size(118, 30);
+        btnRangeToday.Padding = new Padding(12, 0, 12, 0);
         btnRangeToday.TabIndex = 7;
         btnRangeToday.Text = "📅 اليوم";
         toolTip.SetToolTip(btnRangeToday, "نسخ اليوم فقط");
@@ -370,15 +390,19 @@ partial class frmBackup
         // 
         // btnRangeMonth
         // 
+        btnRangeMonth.AutoSize = true;
+        btnRangeMonth.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRangeMonth.BackColor = Color.FromArgb(23, 162, 184);
         btnRangeMonth.Cursor = Cursors.Hand;
         btnRangeMonth.FlatAppearance.BorderSize = 0;
         btnRangeMonth.FlatStyle = FlatStyle.Flat;
-        btnRangeMonth.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeMonth.ForeColor = Color.White;
         btnRangeMonth.Location = new Point(669, 68);
+        btnRangeMonth.MaximumSize = new Size(0, 35);
+        btnRangeMonth.MinimumSize = new Size(0, 35);
         btnRangeMonth.Name = "btnRangeMonth";
-        btnRangeMonth.Size = new Size(131, 30);
+        btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
         btnRangeMonth.TabIndex = 8;
         btnRangeMonth.Text = "🗓️ هذا الشهر";
         toolTip.SetToolTip(btnRangeMonth, "نسخ الشهر الحالي حتى اليوم");
@@ -387,15 +411,19 @@ partial class frmBackup
         // 
         // btnRange30
         // 
+        btnRange30.AutoSize = true;
+        btnRange30.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRange30.BackColor = Color.FromArgb(23, 162, 184);
         btnRange30.Cursor = Cursors.Hand;
         btnRange30.FlatAppearance.BorderSize = 0;
         btnRange30.FlatStyle = FlatStyle.Flat;
-        btnRange30.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRange30.ForeColor = Color.White;
         btnRange30.Location = new Point(518, 68);
+        btnRange30.MaximumSize = new Size(0, 35);
+        btnRange30.MinimumSize = new Size(0, 35);
         btnRange30.Name = "btnRange30";
-        btnRange30.Size = new Size(145, 30);
+        btnRange30.Padding = new Padding(12, 0, 12, 0);
         btnRange30.TabIndex = 9;
         btnRange30.Text = "📆 آخر 30 يوماً";
         toolTip.SetToolTip(btnRange30, "نسخ آخر 30 يوماً");
@@ -404,15 +432,19 @@ partial class frmBackup
         // 
         // btnClearFilters
         // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
         btnClearFilters.Location = new Point(340, 68);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Size = new Size(170, 30);
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
         btnClearFilters.TabIndex = 10;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "يمسح أدوات التصفية فقط بلا إعادة تحميل");
@@ -427,10 +459,11 @@ partial class frmBackup
         btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
         btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
         btnToggleFilters.FlatStyle = FlatStyle.Flat;
-        btnToggleFilters.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
+        btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
         btnToggleFilters.Size = new Size(130, 112);
         btnToggleFilters.TabIndex = 1;
         btnToggleFilters.Text = "🔽 إخفاء التصفية";

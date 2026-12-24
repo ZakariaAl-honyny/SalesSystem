@@ -158,14 +158,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnAddLine
             // 
+            btnAddLine.AutoSize = true;
+            btnAddLine.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnAddLine.BackColor = Color.FromArgb(25, 135, 84);
             btnAddLine.FlatAppearance.BorderSize = 0;
             btnAddLine.FlatStyle = FlatStyle.Flat;
-            btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnAddLine.ForeColor = Color.White;
             btnAddLine.Location = new Point(1714, 9);
+            btnAddLine.MaximumSize = new Size(0, 35);
+            btnAddLine.MinimumSize = new Size(0, 35);
             btnAddLine.Name = "btnAddLine";
-            btnAddLine.Size = new Size(110, 36);
+            btnAddLine.Padding = new Padding(12, 0, 12, 0);
             btnAddLine.TabIndex = 0;
             btnAddLine.Text = "➕ إضافة";
             toolTip1.SetToolTip(btnAddLine, "إضافة الصنف المدخل إلى الجدول (Enter)");
@@ -174,15 +178,19 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnCancelLine
             // 
+            btnCancelLine.AutoSize = true;
+            btnCancelLine.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnCancelLine.BackColor = Color.FromArgb(255, 193, 7);
             btnCancelLine.Enabled = false;
             btnCancelLine.FlatAppearance.BorderSize = 0;
             btnCancelLine.FlatStyle = FlatStyle.Flat;
-            btnCancelLine.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnCancelLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancelLine.ForeColor = Color.FromArgb(30, 41, 59);
             btnCancelLine.Location = new Point(1098, 9);
+            btnCancelLine.MaximumSize = new Size(0, 35);
+            btnCancelLine.MinimumSize = new Size(0, 35);
             btnCancelLine.Name = "btnCancelLine";
-            btnCancelLine.Size = new Size(197, 36);
+            btnCancelLine.Padding = new Padding(12, 0, 12, 0);
             btnCancelLine.TabIndex = 3;
             btnCancelLine.Text = "✖ إلغاء التعديل";
             toolTip1.SetToolTip(btnCancelLine, "إلغاء وضع التعديل والعودة للإضافة (Esc)");
@@ -191,14 +199,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnSaveDraft
             // 
+            btnSaveDraft.AutoSize = true;
+            btnSaveDraft.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnSaveDraft.BackColor = Color.FromArgb(25, 135, 84);
             btnSaveDraft.FlatAppearance.BorderSize = 0;
             btnSaveDraft.FlatStyle = FlatStyle.Flat;
-            btnSaveDraft.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnSaveDraft.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnSaveDraft.ForeColor = Color.White;
             btnSaveDraft.Location = new Point(882, 3);
+            btnSaveDraft.MaximumSize = new Size(0, 35);
+            btnSaveDraft.MinimumSize = new Size(0, 35);
             btnSaveDraft.Name = "btnSaveDraft";
-            btnSaveDraft.Size = new Size(199, 36);
+            btnSaveDraft.Padding = new Padding(12, 0, 12, 0);
             btnSaveDraft.TabIndex = 1;
             btnSaveDraft.Text = "💾 حفظ كمسودة";
             toolTip1.SetToolTip(btnSaveDraft, "حفظ كمسودة: يحفظ الفاتورة دون ترحيلها.\nلا يخصم من المخزون ولا يُرحّل أي قيد محاسبي،\nويمكن تعديلها أو إلغاؤها لاحقاً.");
@@ -207,14 +219,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnPost
             // 
+            btnPost.AutoSize = true;
+            btnPost.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPost.BackColor = Color.FromArgb(25, 135, 84);
             btnPost.FlatAppearance.BorderSize = 0;
             btnPost.FlatStyle = FlatStyle.Flat;
-            btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPost.ForeColor = Color.White;
             btnPost.Location = new Point(693, 3);
+            btnPost.MaximumSize = new Size(0, 35);
+            btnPost.MinimumSize = new Size(0, 35);
             btnPost.Name = "btnPost";
-            btnPost.Size = new Size(183, 36);
+            btnPost.Padding = new Padding(12, 0, 12, 0);
             btnPost.TabIndex = 2;
             btnPost.Text = "✅ حفظ وترحيل (F4)";
             toolTip1.SetToolTip(btnPost, "حفظ وترحيل (F4): يحفظ الفاتورة ويُرحّلها فوراً.\nيخصم الكميات من المخزن ويُحدّث رصيد العميل، دون أي قيد محاسبي،\nوبعدها تُقفل الفاتورة نهائياً ولا يمكن تعديلها.");
@@ -223,14 +239,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnCancelInvoice
             // 
+            btnCancelInvoice.AutoSize = true;
+            btnCancelInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnCancelInvoice.BackColor = Color.FromArgb(220, 53, 69);
             btnCancelInvoice.FlatAppearance.BorderSize = 0;
             btnCancelInvoice.FlatStyle = FlatStyle.Flat;
-            btnCancelInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnCancelInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancelInvoice.ForeColor = Color.White;
             btnCancelInvoice.Location = new Point(122, 3);
+            btnCancelInvoice.MaximumSize = new Size(0, 35);
+            btnCancelInvoice.MinimumSize = new Size(0, 35);
             btnCancelInvoice.Name = "btnCancelInvoice";
-            btnCancelInvoice.Size = new Size(204, 36);
+            btnCancelInvoice.Padding = new Padding(12, 0, 12, 0);
             btnCancelInvoice.TabIndex = 6;
             btnCancelInvoice.Text = "🚫 إلغاء الفاتورة";
             toolTip1.SetToolTip(btnCancelInvoice, "إلغاء الفاتورة المرحّلة (تُعلَّم كملغاة ولا تُحذف)");
@@ -239,14 +259,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnPrintA4
             // 
+            btnPrintA4.AutoSize = true;
+            btnPrintA4.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPrintA4.BackColor = Color.FromArgb(23, 162, 184);
             btnPrintA4.FlatAppearance.BorderSize = 0;
             btnPrintA4.FlatStyle = FlatStyle.Flat;
-            btnPrintA4.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPrintA4.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPrintA4.ForeColor = Color.White;
             btnPrintA4.Location = new Point(607, 3);
+            btnPrintA4.MaximumSize = new Size(0, 35);
+            btnPrintA4.MinimumSize = new Size(0, 35);
             btnPrintA4.Name = "btnPrintA4";
-            btnPrintA4.Size = new Size(80, 36);
+            btnPrintA4.Padding = new Padding(12, 0, 12, 0);
             btnPrintA4.TabIndex = 3;
             btnPrintA4.Text = "🖨 A4";
             toolTip1.SetToolTip(btnPrintA4, "معاينة/طباعة الفاتورة A4");
@@ -255,14 +279,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnPrintReceipt
             // 
+            btnPrintReceipt.AutoSize = true;
+            btnPrintReceipt.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPrintReceipt.BackColor = Color.FromArgb(23, 162, 184);
             btnPrintReceipt.FlatAppearance.BorderSize = 0;
             btnPrintReceipt.FlatStyle = FlatStyle.Flat;
-            btnPrintReceipt.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPrintReceipt.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPrintReceipt.ForeColor = Color.White;
             btnPrintReceipt.Location = new Point(485, 3);
+            btnPrintReceipt.MaximumSize = new Size(0, 35);
+            btnPrintReceipt.MinimumSize = new Size(0, 35);
             btnPrintReceipt.Name = "btnPrintReceipt";
-            btnPrintReceipt.Size = new Size(116, 36);
+            btnPrintReceipt.Padding = new Padding(12, 0, 12, 0);
             btnPrintReceipt.TabIndex = 4;
             btnPrintReceipt.Text = "\U0001f9fe إيصال";
             toolTip1.SetToolTip(btnPrintReceipt, "طباعة إيصال حراري");
@@ -285,14 +313,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnClose
             // 
+            btnClose.AutoSize = true;
+            btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnClose.BackColor = Color.FromArgb(108, 117, 125);
             btnClose.FlatAppearance.BorderSize = 0;
             btnClose.FlatStyle = FlatStyle.Flat;
-            btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
             btnClose.Location = new Point(16, 3);
+            btnClose.MaximumSize = new Size(0, 35);
+            btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
-            btnClose.Size = new Size(100, 36);
+            btnClose.Padding = new Padding(12, 0, 12, 0);
             btnClose.TabIndex = 4;
             btnClose.Text = "✖ خروج";
             toolTip1.SetToolTip(btnClose, "إغلاق الشاشة بدون حفظ (Esc)");
@@ -301,14 +333,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnNew
             // 
+            btnNew.AutoSize = true;
+            btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnNew.BackColor = Color.FromArgb(13, 110, 253);
             btnNew.FlatAppearance.BorderSize = 0;
             btnNew.FlatStyle = FlatStyle.Flat;
-            btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnNew.ForeColor = Color.White;
             btnNew.Location = new Point(1263, 3);
+            btnNew.MaximumSize = new Size(0, 35);
+            btnNew.MinimumSize = new Size(0, 35);
             btnNew.Name = "btnNew";
-            btnNew.Size = new Size(184, 36);
+            btnNew.Padding = new Padding(12, 0, 12, 0);
             btnNew.TabIndex = 0;
             btnNew.Text = "➕ فاتورة جديدة";
             toolTip1.SetToolTip(btnNew, "فاتورة جديدة فارغة (F2)");
@@ -317,14 +353,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnPickInvoice
             // 
+            btnPickInvoice.AutoSize = true;
+            btnPickInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPickInvoice.BackColor = Color.FromArgb(23, 162, 184);
             btnPickInvoice.FlatAppearance.BorderSize = 0;
             btnPickInvoice.FlatStyle = FlatStyle.Flat;
-            btnPickInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPickInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPickInvoice.ForeColor = Color.White;
             btnPickInvoice.Location = new Point(1087, 3);
+            btnPickInvoice.MaximumSize = new Size(0, 35);
+            btnPickInvoice.MinimumSize = new Size(0, 35);
             btnPickInvoice.Name = "btnPickInvoice";
-            btnPickInvoice.Size = new Size(170, 36);
+            btnPickInvoice.Padding = new Padding(12, 0, 12, 0);
             btnPickInvoice.TabIndex = 23;
             btnPickInvoice.Text = "✅ اختيار فاتورة";
             toolTip1.SetToolTip(btnPickInvoice, "تعبئة المرتجع بسطور فاتورة بيع محفوظة");
@@ -368,14 +408,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnEditRow
             // 
+            btnEditRow.AutoSize = true;
+            btnEditRow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnEditRow.BackColor = Color.FromArgb(255, 193, 7);
             btnEditRow.FlatAppearance.BorderSize = 0;
             btnEditRow.FlatStyle = FlatStyle.Flat;
-            btnEditRow.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnEditRow.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnEditRow.ForeColor = Color.FromArgb(30, 41, 59);
             btnEditRow.Location = new Point(1598, 9);
+            btnEditRow.MaximumSize = new Size(0, 35);
+            btnEditRow.MinimumSize = new Size(0, 35);
             btnEditRow.Name = "btnEditRow";
-            btnEditRow.Size = new Size(110, 36);
+            btnEditRow.Padding = new Padding(12, 0, 12, 0);
             btnEditRow.TabIndex = 1;
             btnEditRow.Text = "✏ تعديل";
             toolTip1.SetToolTip(btnEditRow, "تعديل السطر المحدد في لوحة الإدخال");
@@ -384,14 +428,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnDeleteRow
             // 
+            btnDeleteRow.AutoSize = true;
+            btnDeleteRow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnDeleteRow.BackColor = Color.FromArgb(220, 53, 69);
             btnDeleteRow.FlatAppearance.BorderSize = 0;
             btnDeleteRow.FlatStyle = FlatStyle.Flat;
-            btnDeleteRow.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnDeleteRow.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnDeleteRow.ForeColor = Color.White;
             btnDeleteRow.Location = new Point(1482, 9);
+            btnDeleteRow.MaximumSize = new Size(0, 35);
+            btnDeleteRow.MinimumSize = new Size(0, 35);
             btnDeleteRow.Name = "btnDeleteRow";
-            btnDeleteRow.Size = new Size(110, 36);
+            btnDeleteRow.Padding = new Padding(12, 0, 12, 0);
             btnDeleteRow.TabIndex = 2;
             btnDeleteRow.Text = "🗑 حذف";
             toolTip1.SetToolTip(btnDeleteRow, "حذف السطر المحدد (Delete)");
@@ -400,14 +448,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnRefreshCatalog
             // 
+            btnRefreshCatalog.AutoSize = true;
+            btnRefreshCatalog.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnRefreshCatalog.BackColor = Color.FromArgb(23, 162, 184);
             btnRefreshCatalog.FlatAppearance.BorderSize = 0;
             btnRefreshCatalog.FlatStyle = FlatStyle.Flat;
-            btnRefreshCatalog.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnRefreshCatalog.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRefreshCatalog.ForeColor = Color.White;
             btnRefreshCatalog.Location = new Point(1301, 9);
+            btnRefreshCatalog.MaximumSize = new Size(0, 35);
+            btnRefreshCatalog.MinimumSize = new Size(0, 35);
             btnRefreshCatalog.Name = "btnRefreshCatalog";
-            btnRefreshCatalog.Size = new Size(175, 36);
+            btnRefreshCatalog.Padding = new Padding(12, 0, 12, 0);
             btnRefreshCatalog.TabIndex = 7;
             btnRefreshCatalog.Text = "🔄 تحديث بيانات الأصناف";
             toolTip1.SetToolTip(btnRefreshCatalog, "إعادة تحميل بيانات الأصناف والوحدات والأسعار والأرصدة (F5)");
@@ -416,14 +468,18 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // btnToggleGridEdit
             // 
+            btnToggleGridEdit.AutoSize = true;
+            btnToggleGridEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnToggleGridEdit.BackColor = Color.FromArgb(23, 162, 184);
             btnToggleGridEdit.FlatAppearance.BorderSize = 0;
             btnToggleGridEdit.FlatStyle = FlatStyle.Flat;
-            btnToggleGridEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnToggleGridEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnToggleGridEdit.ForeColor = Color.White;
             btnToggleGridEdit.Location = new Point(787, 9);
+            btnToggleGridEdit.MaximumSize = new Size(0, 35);
+            btnToggleGridEdit.MinimumSize = new Size(0, 35);
             btnToggleGridEdit.Name = "btnToggleGridEdit";
-            btnToggleGridEdit.Size = new Size(305, 36);
+            btnToggleGridEdit.Padding = new Padding(12, 0, 12, 0);
             btnToggleGridEdit.TabIndex = 9;
             btnToggleGridEdit.Text = "🔒 إيقاف التعديل داخل الشبكة";
             toolTip1.SetToolTip(btnToggleGridEdit, "منع/السماح بالتحرير المباشر لخلايا شبكة الأصناف");
@@ -687,16 +743,19 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // btnPickCustomer
             // 
             btnPickCustomer.AutoSize = true;
+            btnPickCustomer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             btnPickCustomer.BackColor = Color.FromArgb(23, 162, 184);
             btnPickCustomer.Cursor = Cursors.Hand;
             btnPickCustomer.FlatAppearance.BorderSize = 0;
             btnPickCustomer.FlatStyle = FlatStyle.Flat;
-            btnPickCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnPickCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPickCustomer.ForeColor = Color.White;
             btnPickCustomer.Location = new Point(0, 0);
             btnPickCustomer.Margin = new Padding(0);
+            btnPickCustomer.MaximumSize = new Size(0, 35);
+            btnPickCustomer.MinimumSize = new Size(0, 35);
             btnPickCustomer.Name = "btnPickCustomer";
-            btnPickCustomer.Size = new Size(147, 32);
+            btnPickCustomer.Padding = new Padding(12, 0, 12, 0);
             btnPickCustomer.TabIndex = 1;
             btnPickCustomer.Text = "✅ اختيار عميل";
             tooltip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث");

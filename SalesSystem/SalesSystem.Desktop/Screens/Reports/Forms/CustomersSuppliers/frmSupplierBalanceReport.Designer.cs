@@ -194,6 +194,8 @@ partial class frmSupplierBalanceReport
         // 
         // btnRefresh
         // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         btnRefresh.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         btnRefresh.FlatStyle = FlatStyle.Flat;
@@ -201,8 +203,10 @@ partial class frmSupplierBalanceReport
         btnRefresh.ForeColor = System.Drawing.Color.White;
         btnRefresh.Location = new Point(988, 12);
         btnRefresh.Margin = new Padding(4);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(176, 36);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 1;
         btnRefresh.Text = "🔄 تحديث التقرير";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -210,6 +214,8 @@ partial class frmSupplierBalanceReport
         // 
         // btnExport
         // 
+        btnExport.AutoSize = true;
+        btnExport.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnExport.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnExport.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         btnExport.FlatStyle = FlatStyle.Flat;
@@ -217,8 +223,10 @@ partial class frmSupplierBalanceReport
         btnExport.ForeColor = System.Drawing.Color.White;
         btnExport.Location = new Point(804, 12);
         btnExport.Margin = new Padding(4);
+        btnExport.MaximumSize = new Size(0, 35);
+        btnExport.MinimumSize = new Size(0, 35);
         btnExport.Name = "btnExport";
-        btnExport.Size = new Size(176, 36);
+        btnExport.Padding = new Padding(12, 0, 12, 0);
         btnExport.TabIndex = 2;
         btnExport.Text = "📊 تصدير Excel";
         btnExport.UseVisualStyleBackColor = false;
@@ -293,15 +301,19 @@ partial class frmSupplierBalanceReport
         // 
         // btnPickSupplier
         // 
+        btnPickSupplier.AutoSize = true;
+        btnPickSupplier.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnPickSupplier.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnPickSupplier.Cursor = Cursors.Hand;
         btnPickSupplier.FlatAppearance.BorderSize = 0;
         btnPickSupplier.FlatStyle = FlatStyle.Flat;
-        btnPickSupplier.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickSupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickSupplier.ForeColor = System.Drawing.Color.White;
         btnPickSupplier.Location = new Point(786, 2);
+        btnPickSupplier.MaximumSize = new Size(0, 35);
+        btnPickSupplier.MinimumSize = new Size(0, 35);
         btnPickSupplier.Name = "btnPickSupplier";
-        btnPickSupplier.Size = new Size(124, 28);
+        btnPickSupplier.Padding = new Padding(12, 0, 12, 0);
         btnPickSupplier.TabIndex = 4;
         btnPickSupplier.Text = "✅ اختيار مورد";
         btnPickSupplier.UseVisualStyleBackColor = false;
@@ -309,15 +321,19 @@ partial class frmSupplierBalanceReport
         // 
         // btnShowAllSuppliers
         // 
+        btnShowAllSuppliers.AutoSize = true;
+        btnShowAllSuppliers.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnShowAllSuppliers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
         btnShowAllSuppliers.Cursor = Cursors.Hand;
         btnShowAllSuppliers.FlatAppearance.BorderSize = 0;
         btnShowAllSuppliers.FlatStyle = FlatStyle.Flat;
-        btnShowAllSuppliers.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnShowAllSuppliers.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnShowAllSuppliers.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         btnShowAllSuppliers.Location = new Point(680, 2);
+        btnShowAllSuppliers.MaximumSize = new Size(0, 35);
+        btnShowAllSuppliers.MinimumSize = new Size(0, 35);
         btnShowAllSuppliers.Name = "btnShowAllSuppliers";
-        btnShowAllSuppliers.Size = new Size(100, 28);
+        btnShowAllSuppliers.Padding = new Padding(12, 0, 12, 0);
         btnShowAllSuppliers.TabIndex = 5;
         btnShowAllSuppliers.Text = "عرض الكل";
         btnShowAllSuppliers.UseVisualStyleBackColor = false;
@@ -473,6 +489,8 @@ partial class frmSupplierBalanceReport
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
@@ -481,8 +499,10 @@ partial class frmSupplierBalanceReport
         btnClose.ForeColor = System.Drawing.Color.White;
         btnClose.Location = new Point(1040, 10);
         btnClose.Margin = new Padding(4);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(140, 36);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 0;
         btnClose.Text = "✖ إغلاق";
         btnClose.UseVisualStyleBackColor = false;

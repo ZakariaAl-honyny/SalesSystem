@@ -102,8 +102,6 @@ public partial class frmListSales : Form
         foreach (var btn in new[] { btnAdd, btnView, btnPost, btnCancel, btnRefresh, btnClose })
         {
             btn.UseVisualStyleBackColor = false; // يُظهر لون الثيم بدل ألوان النظام
-            btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btn.MinimumSize = new Size(140, 40);
             btn.Margin = new Padding(4, 0, 4, 0);
         }
 
@@ -125,14 +123,8 @@ public partial class frmListSales : Form
         ThemeHelper.ApplyButtonStyle(btnRangeToday, ThemeHelper.ButtonType.Neutral);
 
         btnRange30.UseVisualStyleBackColor = false;
-        btnRange30.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnRange30.MinimumSize = new Size(128, 30);
         btnRangeMonth.UseVisualStyleBackColor = false;
-        btnRangeMonth.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnRangeMonth.MinimumSize = new Size(100, 30);
         btnRangeToday.UseVisualStyleBackColor = false;
-        btnRangeToday.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnRangeToday.MinimumSize = new Size(100, 30);
 
         toolTip1.SetToolTip(btnRangeToday, "تصفية فواتير اليوم فقط");
         toolTip1.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");

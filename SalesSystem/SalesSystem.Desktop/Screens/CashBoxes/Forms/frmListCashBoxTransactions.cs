@@ -128,14 +128,12 @@ public partial class frmCashBoxTransactions : Form
         ThemeHelper.ApplyButtonStyle(btnRefresh, ThemeHelper.ButtonType.Neutral);
         ThemeHelper.ApplyButtonStyle(btnClose, ThemeHelper.ButtonType.Danger);
 
-        // يُعاد ضبط ما فرضه ThemeHelper (AutoSize/خط Segoe UI) إلى قيم المصمّم.
+        // شكل المصمّم يبقى؛ الخط/الحشوة/المقاس من البيت المركزي (ButtonAutoSizeHelper عبر GreenThemeHelper.Apply — RULE-N169…N172).
         foreach (var btn in new[] { btnRefresh, btnClose })
         {
             btn.UseVisualStyleBackColor = false;
             btn.FlatStyle = FlatStyle.Flat;
             btn.FlatAppearance.BorderSize = 0;
-            btn.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btn.MinimumSize = new Size(140, 34);
         }
 
         // أزرار النطاقات السريعة داخل gbFilter — نمط ثانوي صغير (RULE-N57).
@@ -147,12 +145,7 @@ public partial class frmCashBoxTransactions : Form
         {
             btn.UseVisualStyleBackColor = false;
             btn.FlatStyle = FlatStyle.Popup;
-            btn.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         }
-
-        btnRangeToday.MinimumSize = new Size(96, 34);
-        btnRangeMonth.MinimumSize = new Size(122, 34);
-        btnRange30.MinimumSize = new Size(124, 34);
 
         GreenThemeHelper.ApplyHeader(lblMode);                  // RULE-N53
         GreenThemeHelper.ApplyGrid(dgvTransactions);            // RULE-N51/N52

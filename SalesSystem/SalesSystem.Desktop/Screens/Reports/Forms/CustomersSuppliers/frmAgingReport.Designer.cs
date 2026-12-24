@@ -221,6 +221,8 @@ partial class frmAgingReport
         // 
         // btnRefresh
         // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnRefresh.BackColor = Color.FromArgb(14, 165, 103);
         btnRefresh.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
         btnRefresh.FlatStyle = FlatStyle.Flat;
@@ -228,8 +230,10 @@ partial class frmAgingReport
         btnRefresh.ForeColor = Color.White;
         btnRefresh.Location = new Point(991, 12);
         btnRefresh.Margin = new Padding(4);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
-        btnRefresh.Size = new Size(173, 36);
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 5;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -237,6 +241,8 @@ partial class frmAgingReport
         // 
         // btnExport
         // 
+        btnExport.AutoSize = true;
+        btnExport.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnExport.BackColor = Color.FromArgb(23, 162, 184);
         btnExport.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
         btnExport.FlatStyle = FlatStyle.Flat;
@@ -244,8 +250,10 @@ partial class frmAgingReport
         btnExport.ForeColor = Color.White;
         btnExport.Location = new Point(810, 12);
         btnExport.Margin = new Padding(4);
+        btnExport.MaximumSize = new Size(0, 35);
+        btnExport.MinimumSize = new Size(0, 35);
         btnExport.Name = "btnExport";
-        btnExport.Size = new Size(173, 36);
+        btnExport.Padding = new Padding(12, 0, 12, 0);
         btnExport.TabIndex = 6;
         btnExport.Text = "📊 تصدير Excel";
         btnExport.UseVisualStyleBackColor = false;
@@ -253,6 +261,8 @@ partial class frmAgingReport
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.DialogResult = DialogResult.Cancel;
         btnClose.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
@@ -261,8 +271,10 @@ partial class frmAgingReport
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(621, 12);
         btnClose.Margin = new Padding(4);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(181, 36);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 0;
         btnClose.Text = "✖ إغلاق";
         btnClose.UseVisualStyleBackColor = false;
@@ -350,15 +362,19 @@ partial class frmAgingReport
         // 
         // btnPickParty
         // 
+        btnPickParty.AutoSize = true;
+        btnPickParty.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnPickParty.BackColor = Color.FromArgb(23, 162, 184);
         btnPickParty.Cursor = Cursors.Hand;
         btnPickParty.FlatAppearance.BorderSize = 0;
         btnPickParty.FlatStyle = FlatStyle.Flat;
-        btnPickParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnPickParty.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickParty.ForeColor = Color.White;
         btnPickParty.Location = new Point(564, 7);
+        btnPickParty.MaximumSize = new Size(0, 35);
+        btnPickParty.MinimumSize = new Size(0, 35);
         btnPickParty.Name = "btnPickParty";
-        btnPickParty.Size = new Size(124, 30);
+        btnPickParty.Padding = new Padding(12, 0, 12, 0);
         btnPickParty.TabIndex = 4;
         btnPickParty.Text = "✅ اختيار الطرف";
         btnPickParty.UseVisualStyleBackColor = false;
@@ -366,15 +382,19 @@ partial class frmAgingReport
         // 
         // btnShowAllParties
         // 
+        btnShowAllParties.AutoSize = true;
+        btnShowAllParties.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnShowAllParties.BackColor = Color.FromArgb(248, 249, 250);
         btnShowAllParties.Cursor = Cursors.Hand;
         btnShowAllParties.FlatAppearance.BorderSize = 0;
         btnShowAllParties.FlatStyle = FlatStyle.Flat;
-        btnShowAllParties.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnShowAllParties.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnShowAllParties.ForeColor = Color.FromArgb(33, 37, 41);
         btnShowAllParties.Location = new Point(458, 7);
+        btnShowAllParties.MaximumSize = new Size(0, 35);
+        btnShowAllParties.MinimumSize = new Size(0, 35);
         btnShowAllParties.Name = "btnShowAllParties";
-        btnShowAllParties.Size = new Size(100, 30);
+        btnShowAllParties.Padding = new Padding(12, 0, 12, 0);
         btnShowAllParties.TabIndex = 5;
         btnShowAllParties.Text = "عرض الكل";
         btnShowAllParties.UseVisualStyleBackColor = false;

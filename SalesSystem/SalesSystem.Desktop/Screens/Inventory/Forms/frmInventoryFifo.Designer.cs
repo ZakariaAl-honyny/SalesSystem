@@ -132,6 +132,8 @@ partial class frmInventoryFifo
         // 
         // btnClose
         // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.Cursor = Cursors.Hand;
         btnClose.DialogResult = DialogResult.Cancel;
@@ -141,8 +143,10 @@ partial class frmInventoryFifo
         btnClose.ForeColor = Color.White;
         btnClose.Location = new Point(936, 6);
         btnClose.Margin = new Padding(6, 6, 0, 0);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
-        btnClose.Size = new Size(219, 38);
+        btnClose.Padding = new Padding(12, 0, 12, 0);
         btnClose.TabIndex = 4;
         btnClose.Text = "✖ إغلاق";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
