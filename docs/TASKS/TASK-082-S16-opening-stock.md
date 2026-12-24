@@ -14,7 +14,7 @@
 | الحالة | `AWAITING_OWNER_APPROVAL` (المقابلة: `awaiting-owner`) — المالك وافق على الرفع الاستثنائي العاجل لكن الاختبار اليدوي لم يُنفَّذ بعد |
 | الحكم النهائي | **0 Blocker · 0 Major مفتوح** (Minors مؤجلة موثقة) + بناء `0 Error(s) / 110 Warning(s)` + `code-reviewer` PASS + `mock-qa` مؤهل للمراجعة |
 | اختبار المالك اليدوي | **لم يُنفَّذ بعد** — بانتظار المالك (الخطوات الـ7 في §9) |
-| commit | `—` (لم يُنشأ بعد؛ الرفع لاحق بعد موافقة المالك) |
+| commit | `8af1662` (commit إصلاحات S16 على `origin/master`) + `06389fe` (merge `fed1d80` into S16) + **commit التوثيق الحالي (هذا الـcommit الذي يحمل هذا السجل — هاشه يُقرأ من `git log -1 -- docs/TASKS/TASK-082-S16-opening-stock.md`؛ لا يمكن للـcommit أن يحتوي هاشه ذاتياً)**. ملاحظة: `1db40ef` نسخة worktree سابقة غير مرفوعة (تجاوزتها إعادة التطبيق على `8adb797` ثم الدمج `06389fe`). |
 | تاريخ التوثيق | 2026-12-24 |
 | كاتب السجل | `EMP-008` — منسق المهام |
 
@@ -118,10 +118,27 @@
 | 2026-12-24 | — (فحص) | EMP-008 | نتائج الفحص الأول: `code-reviewer` FAIL 1 Blocker / 5 Major / 6 Minor · `mock-qa` «مؤهل جزئياً — تكافؤ الرفض ناقص» |
 | 2026-12-24 | `AWAITING_OWNER_APPROVAL` (`awaiting-owner`) | EMP-008 | إصلاحات الـ8 ملفات (Blocker+Major بموافقة المالك) + بناء 0 Errors + مراجعة نهائية PASS/مؤهل + بانتظار اختبار المالك والرفع (`commit`: `—`) |
 | 2026-12-24 | `AWAITING_OWNER_APPROVAL` (`awaiting-owner`) | EMP-008 | تنويه: تقدّم `master` إلى `8adb797` (تغيير خصائص أزرار `frmImportOpeningStockExcel.Designer.cs`) فأُعيد تطبيق إصلاحات S16 الثمانية نظيفاً على `8adb797` مع الحفاظ على تغييرات `master` وإعادة تشغيل البناء (0 Error(s) / 110 Warning(s)) — بلا `--force`/`rebase`، الشجرة الرئيسية لم تُلمس (`commit`: `—`) |
+| 2026-12-24 | `AWAITING_OWNER_APPROVAL` (`awaiting-owner`) | EMP-008 | تحديث توثيقي فقط: إضافة **بطاقة التسليم البشري** (§12 — `RULE-N262`) وتحديث حقل `commit` (`8af1662` + `06389fe` + commit التوثيق الحالي؛ `1db40ef` نسخة سابقة غير مرفوعة) — رفع عادي بموافقة المالك («أوافق على رفع عادي الآن»)؛ الحالة تبقى `awaiting-owner` لأن اختبار المالك اليدوي لم يُنفَّذ بعد |
 
 ## 11. ملاحظات وروابط
 
 - السجل الرئيسي: `docs/TASKS/TASK-082-pre-release-audit.md` · مؤشر العمل النشط: `docs/TASKS/ACTIVE.md` · الفهرس: `docs/TASKS/INDEX.md` — **لم تُعدَّل عن قصد** وفق أمر المالك الحالي (شات الشريحة يكتب ملف شريحته فقط — `RULE-N261`).
 - المرجع القانوني: `AGENTS.md` §2.53 (`RULE-N256`…`RULE-N258`) · و`AGENTS.md` §2.45 / `docs/team/DIRECTION-PROTOCOL.md` §2.3 (فحص DI وتواريخ الـMock) — **أحالة لا نسخ**.
+
+## 12. بطاقة التسليم البشري (Handoff Card — RULE-N262)
+
+| الحقل | القيمة |
+|---|---|
+| الشريحة والحالة | `S16 — الرصيد الافتتاحي (frmOpeningStock + frmImportOpeningStockExcel)` · `AWAITING_OWNER_APPROVAL` (`awaiting-owner`) — بانتظار اختبار المالك اليدوي، لم تُغلق. |
+| مسار التشغيل المختار | شات AUDIT مستقل للشريحة S16 داخل Worktree مستقل؛ لا قراءة لأي شريحة أخرى (`RULE-N261`)؛ التوثيق المركزي خارج النطاق. |
+| ما أُنجز / ما بقي | **أُنجز:** فحص Blocker+Major وإصلاح 8 ملفات + بناء `0 Errors / 110 Warning(s)` + مراجعة `PASS` (0/0) + `mock-qa` «مؤهل للمراجعة» + commit `8af1662` + دمج `origin` (`fed1d80`/S07) `06389fe` + دفع `origin/master` + بطاقة التسليم والتوثيق. **بقي:** اختبار المالك اليدوي (7 خطوات — §9)؛ ثم شات التجميع يحدّث السجل الرئيسي/`ACTIVE`/`INDEX` ويُغلق بعد اعتماد المالك. |
+| الملفات والمالك (قائمة مغلقة) | 8 ملفات الإصلاح: `IInventoryAdjustmentService` · `InventoryAdjustmentService` · `DirectInventoryAdjustmentService` (المالك: `backend-architect`) · `frmImportOpeningStockExcel.Designer.cs` · `frmOpeningStock.cs` (المالك: `ui-agent`) · `MockInventoryAdjustmentDesktopService.cs` · `MockStockLedger.cs` · `MockWarehouseDesktopService.cs` (المالك: `ui-agent`) + سجل `docs/TASKS/TASK-082-S16-opening-stock.md` (المالك: `task-coordinator`) + مراجعون قراءة فقط (`code-reviewer` · `mock-qa`) + `agent-maintainer` لعمليات Git المصرح بها. لا ملفات أخرى. |
+| commit / الفرع / Worktree | `8af1662` (إصلاح S16 — أصل الإصلاح على `origin/master` عبر merge `06389fe`) · merge `06389fe` (parents: `8af1662` + `fed1d80`) · commit التوثيق الحالي (هذا السجل — الهاش يُقرأ من `git log -1 -- docs/TASKS/TASK-082-S16-opening-stock.md`) · `1db40ef` نسخة سابقة غير مرفوعة · الفرع البعيد `origin/master` · Worktree `C:\Users\ALlahabi\.local\share\opencode\worktree\284ce5\s16-opening-stock-final` · المسار الرسمي `C:\Users\ALlahabi\OneDrive\Desktop\Sales Management System` لم يُعدَّل. |
+| الفحوص والبناء | `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --no-incremental --nologo -v:minimal` ⇒ **0 Error(s) / 110 Warning(s)** بعد إعادة التطبيق على `8adb797` وبعد الدمج `06389fe` · `code-reviewer`: **PASS — 0 Blocker · 0 Major مفتوح** (Minor `S16-17`) · `mock-qa`: **«مؤهل للمراجعة»** · فحص DI: العقود/الخدمة/الشاشتان مسجّلة في `Program.cs` (التفصيل §6). لا اختبارات آلية. |
+| اختبار المالك اليدوي | **لم يُنفَّذ بعد** — الخطوات السبع في §9 بانتظار المالك. |
+| قرارات المالك الحرفية + التاريخ (2026-12-24) | «الحرجة والكبار (موصى به)» · «نعم — حارس موحّد (موصى به)» · «ارفع استثنائي عاجل الآن» · «وسّع صلاحية git merge مؤقتاً (موصى به)» (ثم أُعيدت الصلاحية كما كانت) · «أوافق على رفع عادي الآن» (لتوثيق بطاقة التسليم). |
+| الفجوات المؤجلة | `S16-09`…`S16-17` (Minor موثقة في §4) + تحفّظ `MockStockLedger.Apply` العالمي على `MockData.Products.CurrentStock` لبقية الوحدات (مسار S16 يعتمد دفعات كل مستودع). |
+| تحذيرات للمحادثة التالية | لا تُعد فتح ما مرّ `PASS` (`RULE-N250`) · لا `done`/`closed` قبل اختبار المالك اليدوي واعتماد التجميع (`RULE-N262`) · أي تحديث للسجل الرئيسي/`ACTIVE`/`INDEX`/`MOCK-COVERAGE` عبر شات التجميع لا شات الشريحة (`RULE-N261`) · `1db40ef` محلي سابق غير منشور ولا يُعتمد. |
+| الخطوة التالية المقترحة | نفّذ المالك الخطوات السبع (§9) في وضع Mock وسجّل النتيجة؛ ثم شات التجميع يحدّث صف S16/`ACTIVE`/`INDEX` ويقرر الإغلاق بعد الاعتماد. |
 
 > **لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31).**
