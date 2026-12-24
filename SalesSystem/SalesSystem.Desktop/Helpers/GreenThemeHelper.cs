@@ -37,6 +37,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Drawing;
+using System.Runtime.CompilerServices;
 
 namespace SalesSystem.Desktop.Helpers;
 
@@ -487,6 +488,21 @@ public static class GreenThemeHelper
     //  ApplyGrid — للشبكة
     // ═════════════════════════════════════════════════════════════════
 
+    // ── ارتفاع رؤوس الأعمدة تلقائياً (التفاف نص العنوان بلا قطع) ─────
+    // كل الشبكات في النظام تحصل على الالتفاف + الارتفاع المحسوب من هنا فقط؛
+    // لا شاشة تكتب ارتفاعاً حرفياً ولا WrapMode لنفسها (RULE-N169/RULE-N172).
+    private const int MinGridHeaderHeight = 45;
+    private const int MaxGridHeaderHeight = 110;
+    private const int GridHeaderHorizontalPadding = 18;
+    private const int GridHeaderVerticalPadding = 12;
+
+    private static readonly ConditionalWeakTable<DataGridView, GridHeaderState> GridHeaderStates = new();
+
+    private sealed class GridHeaderState
+    {
+        public bool IsUpdating;
+    }
+
     /// <summary>
     /// نمط الشبكة الأخضر (بديل <see cref="ThemeHelper.ApplyDataGridViewStyle"/>).
     /// لا تلمس <c>ReadOnly</c> ولا <c>AllowUserToAddRows</c> ولا <c>SelectionMode</c>
@@ -508,7 +524,7 @@ public static class GreenThemeHelper
             dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
             // ── الرؤوس ──
-            dgv.ColumnHeadersHeight = 45;
+            dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dgv.ColumnHeadersDefaultCellStyle.BackColor = ThemePalette.Get(ThemePalette.GridHeaderColor);
             dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = ThemePalette.Get(ThemePalette.GridHeaderColor);
@@ -516,6 +532,7 @@ public static class GreenThemeHelper
             dgv.ColumnHeadersDefaultCellStyle.SelectionForeColor = ThemePalette.Get(ThemePalette.GridHeaderTextColor);
             dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             dgv.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgv.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
 
             // ── الخلايا ──
             dgv.DefaultCellStyle.BackColor = ThemePalette.Get(ThemePalette.GridCellBackgroundColor);
@@ -526,10 +543,95 @@ public static class GreenThemeHelper
 
             // ── الأسطر المتبادلة ──
             dgv.AlternatingRowsDefaultCellStyle.BackColor = GridAlternate;
+
+            // ── رؤوس الأعمدة: التفاف النص + ارتفاع محسوب تلقائياً (RULE-N172 — بيت واحد) ──
+            AttachGridHeaderAutoHeight(dgv);
+            RecalculateGridHeaderHeight(dgv);
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر تطبيق ثيم الشبكة الأخضر");
+        }
+    }
+
+    /// <summary>
+    /// يُوصِّل أحداث تغيّر تخطيط الشبكة **مرة واحدة** لكل شبكة (سجل ضعيف بلا تسريب ذاكرة)،
+    /// فيُعاد حساب ارتفاع رؤوس الأعمدة بعد أي تغيير في العرض أو الأعمدة أو الربط.
+    /// </summary>
+    private static void AttachGridHeaderAutoHeight(DataGridView dgv)
+    {
+        if (dgv is null || dgv.IsDisposed) return;
+        if (GridHeaderStates.TryGetValue(dgv, out _)) return;
+
+        GridHeaderStates.Add(dgv, new GridHeaderState { IsUpdating = false });
+        dgv.ColumnWidthChanged += OnGridHeaderLayoutChanged;
+        dgv.ColumnAdded += OnGridHeaderLayoutChanged;
+        dgv.ColumnRemoved += OnGridHeaderLayoutChanged;
+        dgv.DataBindingComplete += OnGridHeaderLayoutChanged;
+        dgv.Resize += OnGridHeaderLayoutChanged;
+        dgv.Layout += OnGridHeaderLayoutChanged;
+    }
+
+    /// <summary>معالج موحّد لأحداث تخطيط الشبكة: يُعيد حساب ارتفاع رؤوس الأعمدة.</summary>
+    private static void OnGridHeaderLayoutChanged(object? sender, EventArgs e)
+    {
+        if (sender is DataGridView dgv)
+            RecalculateGridHeaderHeight(dgv);
+    }
+
+    /// <summary>
+    /// يحسب ارتفاع رؤوس الأعمدة من أطول نص عنوان بعد التفاف سطره على عرض عموده
+    /// (بحدّ أدنى <see cref="MinGridHeaderHeight"/> وحدّ أعلى <see cref="MaxGridHeaderHeight"/>).
+    /// يقيس بالنص الفعلي لكل عمود — فلا يُقطع عنوان عربي طويل بلا حاجة.
+    /// </summary>
+    private static void RecalculateGridHeaderHeight(DataGridView dgv)
+    {
+        if (dgv is null || dgv.IsDisposed || !dgv.ColumnHeadersVisible) return;
+        if (!GridHeaderStates.TryGetValue(dgv, out var state) || state.IsUpdating) return;
+
+        state.IsUpdating = true;
+        try
+        {
+            var defaultHeaderFont = dgv.ColumnHeadersDefaultCellStyle.Font ?? dgv.Font;
+            int needed = 0;
+
+            foreach (DataGridViewColumn column in dgv.Columns)
+            {
+                if (column is null || !column.Visible) continue;
+
+                var headerText = column.HeaderText;
+                if (string.IsNullOrWhiteSpace(headerText)) continue;
+
+                var headerFont = column.HeaderCell?.InheritedStyle?.Font ?? defaultHeaderFont;
+                int availableWidth = column.Width - GridHeaderHorizontalPadding;
+                if (availableWidth < 1) availableWidth = 1;
+
+                var measured = TextRenderer.MeasureText(
+                    headerText,
+                    headerFont,
+                    new Size(availableWidth, int.MaxValue),
+                    TextFormatFlags.WordBreak);
+
+                int columnHeight = measured.Height + GridHeaderVerticalPadding;
+                if (columnHeight > needed) needed = columnHeight;
+            }
+
+            int targetHeight = Math.Max(MinGridHeaderHeight, needed);
+            if (targetHeight > MaxGridHeaderHeight) targetHeight = MaxGridHeaderHeight;
+
+            if (dgv.ColumnHeadersHeightSizeMode != DataGridViewColumnHeadersHeightSizeMode.DisableResizing)
+                dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+
+            if (dgv.ColumnHeadersHeight != targetHeight)
+                dgv.ColumnHeadersHeight = targetHeight;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "تعذر ضبط ارتفاع رؤوس الشبكة تلقائياً: {Grid}", dgv?.Name);
+        }
+        finally
+        {
+            state.IsUpdating = false;
         }
     }
 
