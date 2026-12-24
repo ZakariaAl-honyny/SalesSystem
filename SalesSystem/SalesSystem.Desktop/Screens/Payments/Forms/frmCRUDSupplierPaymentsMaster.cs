@@ -72,7 +72,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
     /// <summary>تعليق التصفية الفورية أثناء التهيئة وإعادة الضبط البرمجية (RULE-N59).</summary>
     private bool _isInitializing = true;
 
-    /// <summary>حارس إعادة الدخول أثناء الحفظ.</summary>
+    /// <summary>حارس انشغال واحد (S01-03): يشمل الحفظ والإلغاء والتحديث وتحميل الصف — يمنع التداخل أثناء أي انتظار.</summary>
     private bool _isSaving;
 
     /// <summary>المدى الافتراضي وقت الإنشاء — يعيده «مسح التصفية» و«تحديث» (RULE-N148).</summary>
@@ -170,7 +170,6 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         GreenThemeHelper.ApplyHeader(lblMode);
         GreenThemeHelper.ApplyGrid(dgvMain);
         lblSummary.ForeColor = GreenThemeHelper.TextStrong;   // RULE-N53
-        GridFormatHelper.ApplyColumn(dgvMain, "colAmount", GridFormatKind.Money);   // RULE-001 — المال N2
 
         GreenThemeHelper.Apply(this);   // ← الأخير دائماً (RULE-N50)
     }
@@ -179,7 +178,10 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
 
     private async void frmCRUDSupplierPaymentsMaster_Load(object? sender, EventArgs e)
     {
+        if (_isSaving) return;
+
         Cursor = Cursors.WaitCursor;
+        _isSaving = true;
         try
         {
             await _LoadLookupsAsync();
@@ -195,6 +197,8 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         }
         finally
         {
+            _isSaving = false;
+            _ApplyModeState();   // S01-06 — فشل التحميل يترك الشاشة في وضع العرض وحقولها معطّلة
             Cursor = Cursors.Default;
         }
     }
@@ -202,7 +206,10 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
     /// <summary>«تحديث» (F5) — إعادة تحميل كل بيانات الشاشة وإرجاعها لافتراضياتها (RULE-N148).</summary>
     private async void btnRefresh_Click(object? sender, EventArgs e)
     {
+        if (_isSaving) return;
+
         Cursor = Cursors.WaitCursor;
+        _isSaving = true;
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي
@@ -217,6 +224,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         }
         finally
         {
+            _isSaving = false;
             Cursor = Cursors.Default;
         }
     }
@@ -555,11 +563,13 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
 
     private async void dgvMain_CellClick(object? sender, DataGridViewCellEventArgs e)
     {
+        if (_isSaving) return;
         if (e.RowIndex < 0) return;
         if (dgvMain.Rows[e.RowIndex].Tag is not int paymentId || paymentId <= 0) return;
         if (_allPayments.FirstOrDefault(p => p.Id == paymentId) is not { } payment) return;
 
         Cursor = Cursors.WaitCursor;
+        _isSaving = true;
         try
         {
             await _ApplyPaymentToEditorAsync(payment);
@@ -571,6 +581,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         }
         finally
         {
+            _isSaving = false;
             Cursor = Cursors.Default;
         }
     }
@@ -884,7 +895,6 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
                 return;
 
             _SetSelectedSupplier(supplier.Id, supplier.Name);
-            errorProvider.SetError(txtSelectedSupplier, string.Empty);
             _ApplyModeState();   // أهلية «اختيار فاتورة» تتغيّر باختيار المورد (RULE-N150)
 
             // انتقال مباشر إلى الخطوة التالية: اختيار الفاتورة (Enter/Space يفتح المنتقي).
@@ -972,10 +982,14 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
 
         if (!DocumentNumberHelper.TryGetNumber(txtPaymentNo, out int paymentNo, out string numberError))
         {
+            errorProvider.SetError(txtPaymentNo, numberError);
+            clsInputFeedback.ShowRejectTooltip(txtPaymentNo, numberError, liveTip);
             clsDialogs.Warning(numberError);
             txtPaymentNo.Focus();
             return;
         }
+
+        errorProvider.SetError(txtPaymentNo, string.Empty);
 
         int? invoiceId = _selectedInvoice?.Id;
         byte paymentMethod = _GetSelectedPaymentMethod();
@@ -1034,7 +1048,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
 
     /// <summary>
     /// تحقق المحرر: (1) الحقول المطلوبة من البيت الواحد، (2) قاعدة المال «المبلغ &gt; صفر»,
-    /// (3) رقم السند عبر البيت الواحد <see cref="DocumentNumberHelper.TryGetNumber"/>.
+    /// (3) صلاحية الفاتورة المرتبطة وسقف المبلغ. رقم السند يُفحص مرة واحدة في <c>btnSave_Click</c> (S01-04).
     /// </summary>
     private bool _ValidateEditor()
     {
@@ -1078,19 +1092,6 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
             }
         }
 
-        if (!DocumentNumberHelper.TryGetNumber(txtPaymentNo, out _, out string numberError))
-        {
-            errorProvider.SetError(txtPaymentNo, numberError);
-            clsInputFeedback.ShowRejectTooltip(txtPaymentNo, numberError, liveTip);
-
-            if (isValid) txtPaymentNo.Focus();
-            isValid = false;
-        }
-        else
-        {
-            errorProvider.SetError(txtPaymentNo, string.Empty);
-        }
-
         return isValid;
     }
 
@@ -1099,6 +1100,8 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
     /// <summary>إلغاء السند عبر العقد — بديل الحذف (العقد لا يحمل <c>DeleteAsync</c> — RULE-004).</summary>
     private async void btnCancelDocument_Click(object? sender, EventArgs e)
     {
+        if (_isSaving) return;
+
         if (_editId is not int id)
         {
             clsDialogs.Warning("يرجى اختيار سند من القائمة أولاً.");
@@ -1115,6 +1118,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
             return;
 
         Cursor = Cursors.WaitCursor;
+        _isSaving = true;
         btnCancelDocument.Enabled = false;
 
         try
@@ -1139,6 +1143,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         }
         finally
         {
+            _isSaving = false;
             _ApplyModeState();
             Cursor = Cursors.Default;
         }
@@ -1149,7 +1154,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
     {
         await _LoadPaymentsAsync();
 
-        if (_allPayments.FirstOrDefault(p => p.Id == paymentId) is not { } payment)
+        if (_filteredPayments.FirstOrDefault(p => p.Id == paymentId) is not { } payment)
         {
             // السند لم يعد ضمن النتائج (مثلاً أُخفي بفلتر التصفية) — لا تبقى حالة محرر/زر إلغاء قديمة.
             _ResetForm();

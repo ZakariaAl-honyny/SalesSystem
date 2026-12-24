@@ -1,3 +1,4 @@
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -176,12 +177,14 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
     private const string CancelledStatusName = "ملغي";
 
     /// <summary>
-    /// توافق الحالة بعد R-1: بذور <c>MockSupplierPaymentsData</c> تحمل <c>Status = 2 (Posted)</c>
-    /// و<c>StatusName = "مرحّل"</c> صراحةً؛ وأي سند بلا <c>StatusName</c> يُعامل «مرحّل».
+    /// توافق الحالة بعد R-1: بذور <c>MockSupplierPaymentsData</c> تحمل حالة صريحة
+    /// (<c>Status</c> + <c>StatusName</c>) — فلا تُغيَّر <c>Status</c> هنا إطلاقاً؛ ويُملأ
+    /// <c>StatusName</c> فقط من البيت الواحد <see cref="DocumentTextHelper.StatusText(byte)"/>
+    /// عند غيابه (S01-07 — لا قلب للسند إلى «مرحّل» عند غياب الاسم).
     /// </summary>
     private static SupplierPaymentDto Normalize(SupplierPaymentDto p)
         => p.StatusName is null
-            ? p with { Status = PostedStatus, StatusName = PostedStatusName }
+            ? p with { StatusName = DocumentTextHelper.StatusText(p.Status) }
             : p;
 
     // TASK-081 — حُذف سقف السداد غير المرتبط (_RemainingFor): الباك-إند لا يفرض سقفاً على سند

@@ -12,13 +12,4 @@ public record SupplierPaymentDto(
     string? Notes,
     int? CashBoxId = null,
     byte Status = 1,
-    string? StatusName = null)
-{
-    public string PaymentTypeDisplay => PaymentMethod switch
-    {
-        1 => "نقدي",
-        2 => "آجل",
-        3 => "مختلط",
-        _ => "غير معروف"
-    };
-}
+    string? StatusName = null);
