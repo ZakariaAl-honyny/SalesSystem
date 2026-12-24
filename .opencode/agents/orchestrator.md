@@ -65,6 +65,9 @@ permissions:
 - **المكبدات (Mock) لا تُعدَّل افتراضيًا:** فقط في مهمة تحليل/مكبدات، أو طلب مالك صريح، أو خطأ مانع للبناء/التشغيل — وبموافقة مذكورة في البطاقة. (`RULE-N231`)
 - **الإغلاق:** بعد الإنجاز: بناء 0 Errors إن تغيّر كود ← ملخص للمالك ← **اسأله «هل انتهينا؟ هل نرفع الآن؟»** ← بعد موافقته: `git add` للمسارات المعنية فقط ← commit **واحد مستقل** لهذا الإصلاح (قابل للتراجع `git revert`) ← push origin master — تقرير بالمسار الرسمي + خطوات إعادة الاختبار. (`RULE-N232` · `RULE-N233`)
 - **رؤوس أقلام الخطة التنفيذية إلزامية:** كل خطة تنفيذية تُختم بـ**رؤوس أقلام** مختصرة (**سطر واحد لكل بند** — 8–15 سطراً: الهدف · الطبقة · الملفات المغلقة · خارج النطاق · المسؤول · الخطة · معيار القبول · أمر التحقق · الإغلاق) يعرضها المدير على المالك **قبل** التحويل إلى وكيل التنفيذ ويعتمدها المالك — فلا يُقرأ التفصيل الطويل قبل الرفع. (`RULE-N253` · `TASK-078`)
+- **بطاقة تحديد المهمة مدمجة أعلى بطاقة التوجيه:** النوع (من الوضع المعلن في أول رسالة — لا يُعاد اختياره) · الحجم (S0–S3 و/أو S/M/L عند S2/S3 أو طلب المالك) · الخطر (عادي/حساس + النوع — الخطر يعلو على الحجم) · الغموض («لا غموض — لا سؤال سريع» أو «غموض ⇒ سؤال سريع» 2–3 خيارات) · **خط الأساس `git status --short` قبل أول تعديل**؛ **S0/S1 سطر مختصر:** `نوع · خطر · هدف`؛ **جواب المالك يُسجَّل حرفياً + التاريخ** (بلا ملف جديد لجواب S0/S1). (`docs/team/DIRECTION-PROTOCOL.md` §2)
+- **بطاقة مراجعة الرفع إلزامية قبل أي commit/push:** فحص فعلي (`git status --short` · `git diff --stat` · قراءة التغييرات) ← جدول وتصنيف للملفات (كود/توثيق/Mock/تعديل يدوي للمالك/مختلط) ← عزل ملفات المهام الأخرى/المالك (لا تُرفع) ← خيارات الرفع ← **جواب المالك حرفياً + التاريخ** ← `git add` للمسارات المحددة ← تحقق **`git diff --cached --name-only` = مسارات المهمة فقط** قبل `commit`؛ ممنوع `git add -A`؛ **أي ملف «مختلط» لا يُرفع**. (`docs/team/DIRECTION-PROTOCOL.md` §2.2)
+- **شرطا AUDIT:** في كل شريحة `AUDIT` يتحقق `code-reviewer` (و`mock-qa` عند مساس Mock) من **تسجيل DI** في `Program.cs` (فرعا Mock/Real + خدمة BLL + الشاشة `frm*`/`ctrl*`) ومن **مدى تواريخ بذور Mock** (نسبية لـ`DateTime.Today` داخل المدى الافتراضي للشاشة + سعيد + رفض + سند ملغى/مرتبط) — وإن كانت الملفات خارج القائمة المغلقة أو لم تُمسّ يُصرَّح **«غير متحقق — <الملف>»** بلا ادّعاء نجاح (`لا ينطبق` إن لم تمسّ الشريحة شاشة/عقداً/خدمة). (`docs/team/DIRECTION-PROTOCOL.md` §2.3)
 - **التفصيل والقوالب:** `docs/team/DIRECTION-PROTOCOL.md`.
 
 ## أوضاع الجلسة والفحص المُجزَّأ (2026-12-24) — قرار المالك (`AGENTS.md` §2.53 · §2.54)
@@ -363,6 +366,8 @@ Task record   — the path the agent must read first (`docs/TASKS/TASK-NNN…` o
 Schema impact — "none" or `additive-only — approval: "<owner text>" — <date>`; never rename/drop/type change
                 (`RULE-N198`).
 Sweep manifest— for > 8 files: `docs/FEATURES/F-NNN…/MANIFEST.md` + the row numbers this agent owns (`RULE-N201`).
+Audit checks  — DI registration (Program.cs Mock/Real + BLL + screen) and mock seed dates within default screen range
+                (DIRECTION-PROTOCOL §2.3) — or state غير متحقق.
 Single home   — the helper/global class the slice consumes, and the exact path + member of anything new
                 that must exist once (Helpers/ · Global Classes/ · Common/Helpers/ · Business/Helpers/).
                 Never a helper written inside a screen (RULE-N169/N170).
@@ -410,6 +415,7 @@ No commit before all eight:
 1b. **Record updated** — when a task/feature record exists (S2/S3 or a §0.5 criterion): its `LOG.md` got a new round (evidence + commit) and `DECISIONS.md` holds any approval verbatim with its date (`RULE-N197`). S0/S1 without a record skip this gate.
 1c. **Schema freeze honoured** — no `Models/**` · `DataAccess/Configurations/**` · `Seeders/**` change without its **own** written approval; **no agent created, edited or ran a migration — `Migrations/**` belongs to the owner alone (`RULE-N216`)**; the change is additive and its SQL was read (`RULE-N198`).
 1d. **Sweep reconciled** — for > 8 files: manifest by command, three numbers reconciled, residue grep `= 0` (`RULE-N201`).
+1e. **Push Review Card presented (`docs/team/DIRECTION-PROTOCOL.md` §2.2)** — actual check (`git status --short` · `git diff --stat` · reading the changes), files classified (كود / توثيق / Mock / تعديل يدوي للمالك / مختلط), other tasks'/owner's files isolated and excluded from the push, the owner's answer recorded **verbatim with its date**, and after staging **`git diff --cached --name-only` = the task's closed paths only** (`git add -A` forbidden; a «مختلط» file is never pushed).
 2. `dotnet build` green — **0 Errors** (when product code changed).
 3. **One** `code-reviewer` pass on the finished slice (not per file) for S3; for S2 when integration/risk justifies it; sensitive changes always get independent security/domain review; S1 uses self-review and S0 inspects the diff. Notes closed or explicitly deferred.
 4. `git status` contains **zero** files outside the briefs.

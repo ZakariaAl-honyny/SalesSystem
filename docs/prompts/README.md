@@ -7,17 +7,17 @@
 
 | ID | الملف | الدور | الوضع | صلاحية الكتابة |
 |---|---|---|---|---|
-| `S-01` | `.opencode/agents/orchestrator.md` | التصنيف التكيفي S0–S3 ثم التقسيم والتفويض والبوابات | فعّال | `AGENTS.md` · `docs/**` · سجل الوكلاء فقط |
+| `S-01` | `.opencode/agents/orchestrator.md` | التصنيف التكيفي S0–S3 ثم التقسيم والتفويض والبوابات + بطاقة تحديد المهمة وبطاقة مراجعة الرفع (§2.2) + شرطا AUDIT (§2.3) | فعّال | `AGENTS.md` · `docs/**` · سجل الوكلاء فقط |
 | `S-02` | `.opencode/agents/ui-agent.md` | شاشات WinForms + Mock | فعّال | `Screens/**` · `Services/Mock/**` |
 | `S-03` | `.opencode/agents/backend-architect.md` | BLL · DTO · `Direct*` | فعّال | `Business/**` · `DTO/**` · `Services/**` |
 | `S-04` | `.opencode/agents/database-engineer.md` | كيانات · تهيئة EF (بلا ترحيلات — المالك وحده) | فعّال | `Models/**` · `DataAccess/Configurations/**` · `Seeders/**` |
 | `S-05` | `.opencode/agents/implement-agent.md` | تنفيذ محلي / دفعة S | فعّال | الملفات المسمّاة |
 | `S-06` | — (محذوف) | إصلاح جراحي — **⛔ مُتقاعد (`TASK-047`)**: واجباته في `S-05` كمسار سريع · **الملف حُذف (`TASK-051`)** | **محذوف** | — (لا تُوجَّه إليه مهام) |
 | `S-07` | — (محذوف) | طباعة/PDF — **مدموج (`TASK-052`)**: مسار الطباعة داخل `S-05` · **الملف حُذف** | **محذوف** | — |
-| `S-08` | `.opencode/agents/code-reviewer.md` | مراجعة + **Security Pass** مشروط (`TASK-052`) | فعّال | لا شيء |
+| `S-08` | `.opencode/agents/code-reviewer.md` | مراجعة + **Security Pass** مشروط (`TASK-052`) + فحص تسجيل DI في `Program.cs` ضمن الشريحة (`DIRECTION-PROTOCOL` §2.3) | فعّال | لا شيء |
 | `S-09` | — (محذوف) | أمن — **مدموج (`TASK-052`)** في `S-08` كـ«Security Pass» مُشغَّل بالمخاطر · **الملف حُذف** | **محذوف** | — |
 | `S-10` | — (محذوف) | قائمة اختبار يدوي — **متقاعد (`TASK-051`)**: يكتبها المنفّذ في تقريره + `P-004` | **محذوف** | — |
-| `S-11` | `.opencode/agents/mock-qa.md` | شهادة تغطية Mock | فعّال | لا شيء |
+| `S-11` | `.opencode/agents/mock-qa.md` | شهادة تغطية Mock + فحص DI (`Program.cs`) ومدى تواريخ بذور Mock (`DIRECTION-PROTOCOL` §2.3) | فعّال | لا شيء |
 | `S-12` | `.opencode/agents/product-analyst.md` | محلل المنتج (EMP-002) | فعّال | `docs/product/**` |
 | `S-13` | `.opencode/agents/ui-ux-designer.md` | مصمم الواجهة (EMP-003) | فعّال | `docs/design/**` |
 | `S-14` | `.opencode/agents/archive-documentation-officer.md` | أمين الأرشيف (EMP-007) | فعّال | `docs/archive/**` · `docs/CHANGELOG.md` |
@@ -71,3 +71,4 @@
 | 2026-12-17 | v1.8 — نظام الشركة المصغّرة: تسجيل S-12…S-16 وربط EMP… (docs/team) مع تقييد المدير edit/shell؛ الحوكمة القائمة محفوظة. |
 | 2026-12-17 | v1.9 — إضافة S-17 (`agent-maintainer` / EMP-010): صلاحية تعديل الوكلاء والسجلات وسجل الأوامر + أوامر Git العادية فقط للمدير وEMP-010 بموافقة المالك؛ تحديث خريطة EMP-001…EMP-010. |
 | 2026-12-24 | v2.0 — TASK-082: قانون الفحص المُجزَّأ (§2.53) وأوضاع الجلسات الخمسة (§2.54) + P-006…P-008. |
+| 2026-12-24 | v2.1 — بروتوكول التوجيه: بطاقة تحديد المهمة المدمجة + بطاقة مراجعة الرفع + شرطا AUDIT (فحص DI ومدى تواريخ بذور Mock) — DIRECTION-PROTOCOL §2.1–§2.3 · تحديث S-01/S-08/S-11 وROLE-PROMPTS §3.1/§3.8/§3.11. |

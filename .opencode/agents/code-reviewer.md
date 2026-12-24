@@ -120,6 +120,11 @@ When triggered, check the diff for:
 - [ ] **Mock parity (`RULE-N167`)** — the mock enforces the real refusals with Arabic `Result.Failure`; a mock that always succeeds is a defect, not a shortcut.
 - [ ] **No broken mode (`RULE-N168`)** — `UseMockData = true` in Stage A; both DI branches present once Stage B lands.
 
+### DI registration check (`docs/team/DIRECTION-PROTOCOL.md` §2.3 (أ))
+- [ ] Within the slice's **closed file list**, verify `Program.cs` registration for what the slice touches: the contract `I*DesktopService` in the **mock branch** (`if (appSettings.UseMockData)` → `Mock*`) **and** the **real branch** (→ `Direct*`) · the **BLL service** registration · the **screen/component** registration (`frm*` / `ctrl*`).
+- [ ] If `Program.cs` (or the registration file) is outside the closed slice files or untouched ⇒ declare **`غير متحقق — <الملف>`**; never report success. If the slice touches no screen/contract/service ⇒ **`لا ينطبق`**.
+- [ ] Seed dates are **not** duplicated here — that condition belongs to `mock-qa` (`§2.3 (ب)`) unless the slice explicitly touches Mock seeds.
+
 ### Doctrine violations (cite §2.30)
 - [ ] Any `*ViewModel`, `ICommand`/`RelayCommand`, or binding framework.
 - [ ] Any MediatR / CQRS / Handler / AutoMapper profile / Specification / `Domain`,`Application`,`Infrastructure`,`UseCases` folder.
