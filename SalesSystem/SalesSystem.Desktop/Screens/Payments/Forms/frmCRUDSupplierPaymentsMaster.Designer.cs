@@ -16,10 +16,10 @@ partial class frmCRUDSupplierPaymentsMaster
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlGrid = new Panel();
@@ -175,32 +175,32 @@ partial class frmCRUDSupplierPaymentsMaster
         // 
         dgvMain.AllowUserToAddRows = false;
         dgvMain.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
-        dgvMain.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
+        dataGridViewCellStyle5.BackColor = Color.FromArgb(245, 252, 245);
+        dgvMain.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle5;
         dgvMain.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvMain.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvMain.BorderStyle = BorderStyle.None;
         dgvMain.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        dataGridViewCellStyle2.ForeColor = Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.SelectionForeColor = Color.White;
-        dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
-        dgvMain.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle6.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle6.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        dataGridViewCellStyle6.ForeColor = Color.White;
+        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle6.SelectionForeColor = Color.White;
+        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.True;
+        dgvMain.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle6;
         dgvMain.ColumnHeadersHeight = 45;
         dgvMain.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         dgvMain.Columns.AddRange(new DataGridViewColumn[] { colId, colPaymentNo, colDate, colSupplier, colCashBox, colAmount, colPaymentMethod, colStatus, colNotes });
         dgvMain.ContextMenuStrip = cmsRows;
-        dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle4.BackColor = Color.White;
-        dataGridViewCellStyle4.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle4.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle4.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle4.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle4.WrapMode = DataGridViewTriState.False;
-        dgvMain.DefaultCellStyle = dataGridViewCellStyle4;
+        dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle8.BackColor = Color.White;
+        dataGridViewCellStyle8.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle8.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle8.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle8.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle8.WrapMode = DataGridViewTriState.False;
+        dgvMain.DefaultCellStyle = dataGridViewCellStyle8;
         dgvMain.Dock = DockStyle.Fill;
         dgvMain.EnableHeadersVisualStyles = false;
         dgvMain.GridColor = Color.FromArgb(205, 225, 205);
@@ -220,8 +220,8 @@ partial class frmCRUDSupplierPaymentsMaster
         // 
         colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
         colId.DataPropertyName = "Id";
-        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        colId.DefaultCellStyle = dataGridViewCellStyle3;
+        dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        colId.DefaultCellStyle = dataGridViewCellStyle7;
         colId.FillWeight = 5F;
         colId.HeaderText = "الرقم";
         colId.MinimumWidth = 60;
@@ -494,7 +494,7 @@ partial class frmCRUDSupplierPaymentsMaster
         btnRangeToday.FlatStyle = FlatStyle.Flat;
         btnRangeToday.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         btnRangeToday.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRangeToday.Location = new Point(1140, 62);
+        btnRangeToday.Location = new Point(1152, 61);
         btnRangeToday.Name = "btnRangeToday";
         btnRangeToday.Size = new Size(100, 30);
         btnRangeToday.TabIndex = 9;
@@ -510,7 +510,7 @@ partial class frmCRUDSupplierPaymentsMaster
         btnRangeMonth.FlatStyle = FlatStyle.Flat;
         btnRangeMonth.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         btnRangeMonth.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRangeMonth.Location = new Point(1025, 62);
+        btnRangeMonth.Location = new Point(1037, 62);
         btnRangeMonth.Name = "btnRangeMonth";
         btnRangeMonth.Size = new Size(105, 30);
         btnRangeMonth.TabIndex = 10;
@@ -883,9 +883,9 @@ partial class frmCRUDSupplierPaymentsMaster
         // 
         lblInvoiceDetails.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
         lblInvoiceDetails.ForeColor = Color.FromArgb(14, 82, 52);
-        lblInvoiceDetails.Location = new Point(53, 81);
+        lblInvoiceDetails.Location = new Point(54, 81);
         lblInvoiceDetails.Name = "lblInvoiceDetails";
-        lblInvoiceDetails.Size = new Size(1247, 18);
+        lblInvoiceDetails.Size = new Size(832, 18);
         lblInvoiceDetails.TabIndex = 11;
         lblInvoiceDetails.Text = "—";
         lblInvoiceDetails.TextAlign = ContentAlignment.MiddleCenter;
