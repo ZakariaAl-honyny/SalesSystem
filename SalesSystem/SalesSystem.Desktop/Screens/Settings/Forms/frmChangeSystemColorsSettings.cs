@@ -120,7 +120,6 @@ public partial class frmChangeSystemColorsSettings : Form
         ThemeHelper.ApplyButtonStyle(btnSave, ThemeHelper.ButtonType.Success);
         ThemeHelper.ApplyButtonStyle(btnReset, ThemeHelper.ButtonType.Neutral);
         ThemeHelper.ApplyButtonStyle(btnClose, ThemeHelper.ButtonType.Neutral);
-        ThemeHelper.ApplyButtonStyle(btnFooterClose, ThemeHelper.ButtonType.Neutral);
         ThemeHelper.ApplyButtonStyle(btnPickColor, ThemeHelper.ButtonType.Primary);
         ThemeHelper.ApplyButtonStyle(btnBestSuggestion, ThemeHelper.ButtonType.Success);
         ThemeHelper.ApplyButtonStyle(btnRefresh, ThemeHelper.ButtonType.Secondary);
@@ -1028,7 +1027,6 @@ public partial class frmChangeSystemColorsSettings : Form
         btnReset.Enabled = !_isBusy && hasDefinitions;
         btnRefresh.Enabled = !_isBusy;
         btnClose.Enabled = true;
-        btnFooterClose.Enabled = true;
         btnPickColor.Enabled = !_isBusy && hasSelection;
         btnBestSuggestion.Enabled = !_isBusy && hasSelection && _HasBestSuggestion();
 

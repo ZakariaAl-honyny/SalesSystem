@@ -232,7 +232,7 @@ public partial class frmBackup : Form
         lblSubtitle.BackColor = GreenThemeHelper.HeaderBackground;
         lblSubtitle.ForeColor = GreenThemeHelper.HeaderForeground;
 
-        gbActions.ForeColor = GreenThemeHelper.TextStrong;
+        gbToolbar.ForeColor = GreenThemeHelper.TextStrong;
         gbFilter.ForeColor = GreenThemeHelper.TextStrong;
         gbBackups.ForeColor = GreenThemeHelper.TextStrong;
         gbSummary.ForeColor = GreenThemeHelper.TextStrong;

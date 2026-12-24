@@ -25,9 +25,8 @@ partial class frmBackup
         pnlHeader = new Panel();
         lblSubtitle = new Label();
         lblMode = new Label();
-        pnlToolbar = new Panel();
-        gbActions = new GroupBox();
-        flpActions = new FlowLayoutPanel();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         btnCreateBackup = new Button();
         btnRestoreBackup = new Button();
         btnRefresh = new Button();
@@ -61,15 +60,13 @@ partial class frmBackup
         lblSummary = new Label();
         pnlFooter = new Panel();
         lblStatus = new Label();
-        flpFooter = new FlowLayoutPanel();
         btnClose = new Button();
         toolTip = new ToolTip(components);
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlHeader.SuspendLayout();
-        pnlToolbar.SuspendLayout();
-        gbActions.SuspendLayout();
-        flpActions.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlFilters.SuspendLayout();
         gbFilter.SuspendLayout();
         pnlGrid.SuspendLayout();
@@ -79,7 +76,6 @@ partial class frmBackup
         pnlSummary.SuspendLayout();
         gbSummary.SuspendLayout();
         pnlFooter.SuspendLayout();
-        flpFooter.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
@@ -124,47 +120,37 @@ partial class frmBackup
         lblMode.Text = "النسخ الاحتياطي";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
-        // pnlToolbar
+        // gbToolbar
         // 
-        pnlToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlToolbar.Controls.Add(gbActions);
-        pnlToolbar.Dock = DockStyle.Top;
-        pnlToolbar.Location = new Point(0, 76);
-        pnlToolbar.Margin = new Padding(0);
-        pnlToolbar.Name = "pnlToolbar";
-        pnlToolbar.Padding = new Padding(8);
-        pnlToolbar.Size = new Size(1100, 100);
-        pnlToolbar.TabIndex = 1;
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 76);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1100, 83);
+        gbToolbar.TabIndex = 1;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
         // 
-        // gbActions
+        // flpToolbar
         // 
-        gbActions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        gbActions.Controls.Add(flpActions);
-        gbActions.Dock = DockStyle.Fill;
-        gbActions.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbActions.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        gbActions.Location = new Point(8, 8);
-        gbActions.Name = "gbActions";
-        gbActions.Padding = new Padding(8);
-        gbActions.Size = new Size(1084, 84);
-        gbActions.TabIndex = 0;
-        gbActions.TabStop = false;
-        gbActions.Text = "أوامر النسخ الاحتياطي";
-        // 
-        // flpActions
-        // 
-        flpActions.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        flpActions.Controls.Add(btnCreateBackup);
-        flpActions.Controls.Add(btnRestoreBackup);
-        flpActions.Controls.Add(btnRefresh);
-        flpActions.Dock = DockStyle.Fill;
-        flpActions.FlowDirection = FlowDirection.LeftToRight;
-        flpActions.Location = new Point(8, 33);
-        flpActions.Name = "flpActions";
-        flpActions.Padding = new Padding(6, 2, 6, 2);
-        flpActions.Size = new Size(1068, 43);
-        flpActions.TabIndex = 0;
-        flpActions.WrapContents = false;
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnCreateBackup);
+        flpToolbar.Controls.Add(btnRestoreBackup);
+        flpToolbar.Controls.Add(btnRefresh);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.FlowDirection = FlowDirection.LeftToRight;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1088, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
         // 
         // btnCreateBackup
         // 
@@ -174,7 +160,7 @@ partial class frmBackup
         btnCreateBackup.FlatStyle = FlatStyle.Flat;
         btnCreateBackup.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnCreateBackup.ForeColor = System.Drawing.Color.White;
-        btnCreateBackup.Location = new Point(6, 2);
+        btnCreateBackup.Location = new Point(872, 0);
         btnCreateBackup.Margin = new Padding(0, 0, 8, 0);
         btnCreateBackup.Name = "btnCreateBackup";
         btnCreateBackup.Size = new Size(210, 36);
@@ -192,7 +178,7 @@ partial class frmBackup
         btnRestoreBackup.FlatStyle = FlatStyle.Flat;
         btnRestoreBackup.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnRestoreBackup.ForeColor = System.Drawing.Color.White;
-        btnRestoreBackup.Location = new Point(226, 2);
+        btnRestoreBackup.Location = new Point(654, 0);
         btnRestoreBackup.Margin = new Padding(0, 0, 8, 0);
         btnRestoreBackup.Name = "btnRestoreBackup";
         btnRestoreBackup.Size = new Size(210, 36);
@@ -210,7 +196,7 @@ partial class frmBackup
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnRefresh.ForeColor = System.Drawing.Color.White;
-        btnRefresh.Location = new Point(446, 2);
+        btnRefresh.Location = new Point(516, 0);
         btnRefresh.Margin = new Padding(0, 0, 8, 0);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(130, 36);
@@ -226,7 +212,7 @@ partial class frmBackup
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 176);
+        pnlFilters.Location = new Point(0, 159);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -437,11 +423,11 @@ partial class frmBackup
         pnlGrid.Controls.Add(lblEmpty);
         pnlGrid.Controls.Add(gbBackups);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 296);
+        pnlGrid.Location = new Point(0, 279);
         pnlGrid.Margin = new Padding(0);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(10);
-        pnlGrid.Size = new Size(1100, 358);
+        pnlGrid.Size = new Size(1100, 375);
         pnlGrid.TabIndex = 3;
         // 
         // lblEmpty
@@ -452,7 +438,7 @@ partial class frmBackup
         lblEmpty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblEmpty.Location = new Point(10, 10);
         lblEmpty.Name = "lblEmpty";
-        lblEmpty.Size = new Size(1080, 338);
+        lblEmpty.Size = new Size(1080, 355);
         lblEmpty.TabIndex = 0;
         lblEmpty.Text = "لا توجد نسخ احتياطية بعد — اضغط «إنشاء نسخة احتياطية الآن» لإنشاء أول نسخة.";
         lblEmpty.TextAlign = ContentAlignment.MiddleCenter;
@@ -468,7 +454,7 @@ partial class frmBackup
         gbBackups.Location = new Point(10, 10);
         gbBackups.Name = "gbBackups";
         gbBackups.Padding = new Padding(10);
-        gbBackups.Size = new Size(1080, 338);
+        gbBackups.Size = new Size(1080, 355);
         gbBackups.TabIndex = 1;
         gbBackups.TabStop = false;
         gbBackups.Text = "النسخ الاحتياطية المتاحة";
@@ -513,7 +499,7 @@ partial class frmBackup
         dgvBackups.RowHeadersVisible = false;
         dgvBackups.RowTemplate.Height = 32;
         dgvBackups.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvBackups.Size = new Size(1060, 295);
+        dgvBackups.Size = new Size(1060, 312);
         dgvBackups.TabIndex = 0;
         dgvBackups.CellDoubleClick += dgvBackups_CellDoubleClick;
         dgvBackups.CellFormatting += dgvBackups_CellFormatting;
@@ -620,7 +606,6 @@ partial class frmBackup
         // pnlFooter
         // 
         pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlFooter.Controls.Add(flpFooter);
         pnlFooter.Controls.Add(lblStatus);
         pnlFooter.Dock = DockStyle.Bottom;
         pnlFooter.Location = new Point(0, 716);
@@ -639,23 +624,10 @@ partial class frmBackup
         lblStatus.Location = new Point(8, 8);
         lblStatus.Name = "lblStatus";
         lblStatus.Padding = new Padding(6, 0, 6, 0);
-        lblStatus.Size = new Size(904, 44);
+        lblStatus.Size = new Size(1084, 44);
         lblStatus.TabIndex = 0;
         lblStatus.Text = "";
         lblStatus.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // flpFooter
-        // 
-        flpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        flpFooter.Controls.Add(btnClose);
-        flpFooter.Dock = DockStyle.Right;
-        flpFooter.FlowDirection = FlowDirection.LeftToRight;
-        flpFooter.Location = new Point(912, 8);
-        flpFooter.Name = "flpFooter";
-        flpFooter.Padding = new Padding(8, 2, 8, 2);
-        flpFooter.Size = new Size(180, 44);
-        flpFooter.TabIndex = 1;
-        flpFooter.WrapContents = false;
         // 
         // btnClose
         // 
@@ -666,11 +638,11 @@ partial class frmBackup
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(8, 2);
+        btnClose.Location = new Point(368, 0);
         btnClose.Margin = new Padding(0);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(140, 40);
-        btnClose.TabIndex = 0;
+        btnClose.TabIndex = 3;
         btnClose.Text = "إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         btnClose.UseVisualStyleBackColor = false;
@@ -701,7 +673,7 @@ partial class frmBackup
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFooter);
         pnlContent.Controls.Add(pnlFilters);
-        pnlContent.Controls.Add(pnlToolbar);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlHeader);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
@@ -731,9 +703,8 @@ partial class frmBackup
         Text = "النسخ الاحتياطي";
         Load += frmBackup_Load;
         pnlHeader.ResumeLayout(false);
-        pnlToolbar.ResumeLayout(false);
-        gbActions.ResumeLayout(false);
-        flpActions.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
@@ -744,7 +715,6 @@ partial class frmBackup
         pnlSummary.ResumeLayout(false);
         gbSummary.ResumeLayout(false);
         pnlFooter.ResumeLayout(false);
-        flpFooter.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
         pnlContent.PerformLayout();
@@ -756,9 +726,8 @@ partial class frmBackup
     private System.Windows.Forms.Panel pnlHeader;
     private System.Windows.Forms.Label lblMode;
     private System.Windows.Forms.Label lblSubtitle;
-    private System.Windows.Forms.Panel pnlToolbar;
-    private System.Windows.Forms.GroupBox gbActions;
-    private System.Windows.Forms.FlowLayoutPanel flpActions;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnCreateBackup;
     private System.Windows.Forms.Button btnRestoreBackup;
     private System.Windows.Forms.Button btnRefresh;
@@ -792,7 +761,6 @@ partial class frmBackup
     private System.Windows.Forms.Label lblSummary;
     private System.Windows.Forms.Panel pnlFooter;
     private System.Windows.Forms.Label lblStatus;
-    private System.Windows.Forms.FlowLayoutPanel flpFooter;
     private System.Windows.Forms.Button btnClose;
     private System.Windows.Forms.ToolTip toolTip;
     private System.Windows.Forms.TableLayoutPanel tlpRoot;

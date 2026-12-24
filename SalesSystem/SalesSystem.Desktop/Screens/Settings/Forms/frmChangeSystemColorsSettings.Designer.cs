@@ -84,8 +84,6 @@ partial class frmChangeSystemColorsSettings
         flpLadder = new FlowLayoutPanel();
         pnlFooter = new Panel();
         lblFooterHint = new Label();
-        flpFooter = new FlowLayoutPanel();
-        btnFooterClose = new Button();
         toolTip = new ToolTip(components);
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
@@ -106,7 +104,6 @@ partial class frmChangeSystemColorsSettings
         flpSuggestions.SuspendLayout();
         flpLadder.SuspendLayout();
         pnlFooter.SuspendLayout();
-        flpFooter.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
@@ -142,8 +139,8 @@ partial class frmChangeSystemColorsSettings
         gbToolbar.Font = new Font("Tahoma", 10F);
         gbToolbar.Location = new Point(0, 56);
         gbToolbar.Name = "gbToolbar";
-        gbToolbar.Padding = new Padding(8);
-        gbToolbar.Size = new Size(1200, 76);
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1200, 83);
         gbToolbar.TabIndex = 1;
         gbToolbar.TabStop = false;
         gbToolbar.Text = "أوامر الشاشة";
@@ -159,9 +156,10 @@ partial class frmChangeSystemColorsSettings
         flpToolbar.Controls.Add(btnClose);
         flpToolbar.Dock = DockStyle.Fill;
         flpToolbar.FlowDirection = FlowDirection.LeftToRight;
-        flpToolbar.Location = new Point(8, 22);
+        flpToolbar.Location = new Point(6, 22);
         flpToolbar.Name = "flpToolbar";
-        flpToolbar.Size = new Size(1184, 46);
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1188, 57);
         flpToolbar.TabIndex = 0;
         flpToolbar.WrapContents = false;
         // 
@@ -280,7 +278,7 @@ partial class frmChangeSystemColorsSettings
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 132);
+        pnlFilters.Location = new Point(0, 139);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -415,7 +413,7 @@ partial class frmChangeSystemColorsSettings
         pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Top;
-        pnlSummary.Location = new Point(0, 252);
+        pnlSummary.Location = new Point(0, 259);
         pnlSummary.Margin = new Padding(0);
         pnlSummary.Name = "pnlSummary";
         pnlSummary.Size = new Size(1200, 40);
@@ -440,10 +438,10 @@ partial class frmChangeSystemColorsSettings
         gbColors.Controls.Add(lblNoData);
         gbColors.Dock = DockStyle.Fill;
         gbColors.Font = new Font("Tahoma", 10F);
-        gbColors.Location = new Point(0, 292);
+        gbColors.Location = new Point(0, 299);
         gbColors.Name = "gbColors";
         gbColors.Padding = new Padding(8);
-        gbColors.Size = new Size(800, 472);
+        gbColors.Size = new Size(800, 465);
         gbColors.TabIndex = 4;
         gbColors.TabStop = false;
         gbColors.Text = "الألوان";
@@ -489,7 +487,7 @@ partial class frmChangeSystemColorsSettings
         dgvColors.RowHeadersWidth = 51;
         dgvColors.RowTemplate.Height = 28;
         dgvColors.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvColors.Size = new Size(804, 434);
+        dgvColors.Size = new Size(804, 427);
         dgvColors.TabIndex = 0;
         dgvColors.CellDoubleClick += dgvColors_CellDoubleClick;
         dgvColors.CellFormatting += dgvColors_CellFormatting;
@@ -561,7 +559,7 @@ partial class frmChangeSystemColorsSettings
         lblNoData.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblNoData.Location = new Point(8, 30);
         lblNoData.Name = "lblNoData";
-        lblNoData.Size = new Size(804, 434);
+        lblNoData.Size = new Size(804, 427);
         lblNoData.TabIndex = 1;
         lblNoData.Text = "لا توجد بيانات";
         lblNoData.TextAlign = ContentAlignment.MiddleCenter;
@@ -619,10 +617,10 @@ partial class frmChangeSystemColorsSettings
         gbPreview.Controls.Add(pnlPreviewScroll);
         gbPreview.Dock = DockStyle.Right;
         gbPreview.Font = new Font("Tahoma", 10F);
-        gbPreview.Location = new Point(800, 292);
+        gbPreview.Location = new Point(800, 299);
         gbPreview.Name = "gbPreview";
         gbPreview.Padding = new Padding(8);
-        gbPreview.Size = new Size(400, 472);
+        gbPreview.Size = new Size(400, 465);
         gbPreview.TabIndex = 5;
         gbPreview.TabStop = false;
         gbPreview.Text = "معاينة فورية";
@@ -941,9 +939,8 @@ partial class frmChangeSystemColorsSettings
         // 
         pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFooter.Controls.Add(lblFooterHint);
-        pnlFooter.Controls.Add(flpFooter);
         pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 764);
+        pnlFooter.Location = new Point(0, 771);
         pnlFooter.Name = "pnlFooter";
         pnlFooter.Size = new Size(1200, 56);
         pnlFooter.TabIndex = 6;
@@ -955,40 +952,10 @@ partial class frmChangeSystemColorsSettings
         lblFooterHint.Location = new Point(0, 0);
         lblFooterHint.Name = "lblFooterHint";
         lblFooterHint.Padding = new Padding(16, 0, 0, 0);
-        lblFooterHint.Size = new Size(980, 56);
+        lblFooterHint.Size = new Size(1200, 56);
         lblFooterHint.TabIndex = 0;
         lblFooterHint.Text = "اختر لوناً من الشبكة ثم اضغط «اختيار اللون»، وستظهر النتيجة في المعاينة فوراً قبل الحفظ.";
         lblFooterHint.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // flpFooter
-        // 
-        flpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        flpFooter.Controls.Add(btnFooterClose);
-        flpFooter.Dock = DockStyle.Right;
-        flpFooter.FlowDirection = FlowDirection.LeftToRight;
-        flpFooter.Location = new Point(980, 0);
-        flpFooter.Name = "flpFooter";
-        flpFooter.Padding = new Padding(8, 10, 8, 10);
-        flpFooter.Size = new Size(220, 56);
-        flpFooter.TabIndex = 1;
-        flpFooter.WrapContents = false;
-        // 
-        // btnFooterClose
-        // 
-        btnFooterClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
-        btnFooterClose.Cursor = Cursors.Hand;
-        btnFooterClose.FlatAppearance.BorderSize = 0;
-        btnFooterClose.FlatStyle = FlatStyle.Flat;
-        btnFooterClose.ForeColor = System.Drawing.Color.White;
-        btnFooterClose.Location = new Point(8, 10);
-        btnFooterClose.Margin = new Padding(0);
-        btnFooterClose.Name = "btnFooterClose";
-        btnFooterClose.Size = new Size(140, 36);
-        btnFooterClose.TabIndex = 0;
-        btnFooterClose.Text = "إغلاق";
-        toolTip.SetToolTip(btnFooterClose, "إغلاق الشاشة (Esc)");
-        btnFooterClose.UseVisualStyleBackColor = false;
-        btnFooterClose.Click += btnClose_Click;
         // 
         // tlpRoot
         // 
@@ -1066,7 +1033,6 @@ partial class frmChangeSystemColorsSettings
         pnlPreviewScroll.ResumeLayout(false);
         pnlPreviewScroll.PerformLayout();
         pnlFooter.ResumeLayout(false);
-        flpFooter.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
         pnlContent.PerformLayout();
@@ -1135,8 +1101,6 @@ partial class frmChangeSystemColorsSettings
     private System.Windows.Forms.FlowLayoutPanel flpLadder;
     private System.Windows.Forms.Panel pnlFooter;
     private System.Windows.Forms.Label lblFooterHint;
-    private System.Windows.Forms.FlowLayoutPanel flpFooter;
-    private System.Windows.Forms.Button btnFooterClose;
     private System.Windows.Forms.ToolTip toolTip;
     private System.Windows.Forms.TableLayoutPanel tlpRoot;
     private System.Windows.Forms.Panel pnlContent;

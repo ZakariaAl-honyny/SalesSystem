@@ -18,6 +18,8 @@ partial class frmFormatingSetting
         components = new System.ComponentModel.Container();
         pnlHeader = new Panel();
         lblMode = new Label();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         gbNumbers = new GroupBox();
         lblMoneyDecimals = new Label();
         cmbMoneyDecimals = new ComboBox();
@@ -67,7 +69,6 @@ partial class frmFormatingSetting
         lblSummary = new Label();
         pnlFooter = new Panel();
         lblFooterHint = new Label();
-        flpFooter = new FlowLayoutPanel();
         btnReset = new Button();
         btnClose = new Button();
         toolTip = new ToolTip(components);
@@ -75,6 +76,8 @@ partial class frmFormatingSetting
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlHeader.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         gbNumbers.SuspendLayout();
         pnlThousandsOptions.SuspendLayout();
         pnlArabicDigitsOptions.SuspendLayout();
@@ -83,7 +86,6 @@ partial class frmFormatingSetting
         pnlPreviewScroll.SuspendLayout();
         pnlSummary.SuspendLayout();
         pnlFooter.SuspendLayout();
-        flpFooter.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
@@ -112,6 +114,36 @@ partial class frmFormatingSetting
         lblMode.Text = "إعدادات التنسيق محفوظة";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
+        // gbToolbar
+        // 
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 56);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1180, 83);
+        gbToolbar.TabIndex = 1;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnReset);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1168, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
+        // 
         // gbNumbers
         // 
         gbNumbers.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
@@ -132,11 +164,11 @@ partial class frmFormatingSetting
         gbNumbers.Dock = DockStyle.Top;
         gbNumbers.Font = new Font("Tahoma", 10F);
         gbNumbers.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        gbNumbers.Location = new Point(0, 56);
+        gbNumbers.Location = new Point(0, 139);
         gbNumbers.Name = "gbNumbers";
         gbNumbers.Padding = new Padding(8);
         gbNumbers.Size = new Size(1180, 200);
-        gbNumbers.TabIndex = 1;
+        gbNumbers.TabIndex = 2;
         gbNumbers.TabStop = false;
         gbNumbers.Text = "المبالغ والأرقام";
         // 
@@ -350,11 +382,11 @@ partial class frmFormatingSetting
         gbDates.Dock = DockStyle.Top;
         gbDates.Font = new Font("Tahoma", 10F);
         gbDates.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        gbDates.Location = new Point(0, 256);
+        gbDates.Location = new Point(0, 339);
         gbDates.Name = "gbDates";
         gbDates.Padding = new Padding(8);
         gbDates.Size = new Size(1180, 132);
-        gbDates.TabIndex = 2;
+        gbDates.TabIndex = 3;
         gbDates.TabStop = false;
         gbDates.Text = "التواريخ";
         // 
@@ -438,11 +470,11 @@ partial class frmFormatingSetting
         gbPreview.Dock = DockStyle.Fill;
         gbPreview.Font = new Font("Tahoma", 10F);
         gbPreview.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        gbPreview.Location = new Point(0, 388);
+        gbPreview.Location = new Point(0, 471);
         gbPreview.Name = "gbPreview";
         gbPreview.Padding = new Padding(8);
         gbPreview.Size = new Size(1180, 364);
-        gbPreview.TabIndex = 3;
+        gbPreview.TabIndex = 4;
         gbPreview.TabStop = false;
         gbPreview.Text = "معاينة فورية";
         // 
@@ -652,11 +684,11 @@ partial class frmFormatingSetting
         pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
-        pnlSummary.Location = new Point(0, 752);
+        pnlSummary.Location = new Point(0, 835);
         pnlSummary.Margin = new Padding(0);
         pnlSummary.Name = "pnlSummary";
         pnlSummary.Size = new Size(1180, 42);
-        pnlSummary.TabIndex = 4;
+        pnlSummary.TabIndex = 5;
         // 
         // lblSummary
         // 
@@ -674,13 +706,12 @@ partial class frmFormatingSetting
         // 
         pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFooter.Controls.Add(lblFooterHint);
-        pnlFooter.Controls.Add(flpFooter);
         pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 794);
+        pnlFooter.Location = new Point(0, 877);
         pnlFooter.Margin = new Padding(0);
         pnlFooter.Name = "pnlFooter";
         pnlFooter.Size = new Size(1180, 60);
-        pnlFooter.TabIndex = 5;
+        pnlFooter.TabIndex = 6;
         // 
         // lblFooterHint
         // 
@@ -690,24 +721,10 @@ partial class frmFormatingSetting
         lblFooterHint.Location = new Point(0, 0);
         lblFooterHint.Name = "lblFooterHint";
         lblFooterHint.Padding = new Padding(16, 0, 0, 0);
-        lblFooterHint.Size = new Size(660, 60);
+        lblFooterHint.Size = new Size(1180, 60);
         lblFooterHint.TabIndex = 0;
         lblFooterHint.Text = "اضبط القيم ثم راقب المعاينة الفورية — لا يُطبَّق شيء على الشاشات قبل «حفظ وتطبيق».";
         lblFooterHint.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // flpFooter
-        // 
-        flpFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        flpFooter.Controls.Add(btnSave);
-        flpFooter.Controls.Add(btnReset);
-        flpFooter.Controls.Add(btnClose);
-        flpFooter.Dock = DockStyle.Right;
-        flpFooter.Location = new Point(660, 0);
-        flpFooter.Name = "flpFooter";
-        flpFooter.Padding = new Padding(8, 11, 8, 11);
-        flpFooter.Size = new Size(520, 60);
-        flpFooter.TabIndex = 1;
-        flpFooter.WrapContents = false;
         // 
         // btnReset
         // 
@@ -778,7 +795,7 @@ partial class frmFormatingSetting
         tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1180, 854);
+        tlpRoot.Size = new Size(1180, 937);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -789,13 +806,14 @@ partial class frmFormatingSetting
         pnlContent.Controls.Add(pnlFooter);
         pnlContent.Controls.Add(gbDates);
         pnlContent.Controls.Add(gbNumbers);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlHeader);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
         pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(1180, 854);
+        pnlContent.Size = new Size(1180, 937);
         pnlContent.TabIndex = 0;
         // 
         // frmFormatingSetting
@@ -803,13 +821,13 @@ partial class frmFormatingSetting
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        ClientSize = new Size(1180, 854);
+        ClientSize = new Size(1180, 937);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = true;
         MinimizeBox = true;
-        MinimumSize = new Size(1120, 780);
+        MinimumSize = new Size(1120, 863);
         Name = "frmFormatingSetting";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -818,6 +836,8 @@ partial class frmFormatingSetting
         Load += frmFormatingSetting_Load;
         FormClosing += frmFormatingSetting_FormClosing;
         pnlHeader.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         gbNumbers.ResumeLayout(false);
         gbNumbers.PerformLayout();
         pnlThousandsOptions.ResumeLayout(false);
@@ -831,7 +851,6 @@ partial class frmFormatingSetting
         pnlPreviewScroll.PerformLayout();
         pnlSummary.ResumeLayout(false);
         pnlFooter.ResumeLayout(false);
-        flpFooter.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
         pnlContent.PerformLayout();
@@ -840,6 +859,8 @@ partial class frmFormatingSetting
 
     private System.Windows.Forms.Panel pnlHeader;
     private System.Windows.Forms.Label lblMode;
+    private System.Windows.Forms.GroupBox gbToolbar;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.GroupBox gbNumbers;
     private System.Windows.Forms.Label lblMoneyDecimals;
     private System.Windows.Forms.ComboBox cmbMoneyDecimals;
@@ -889,7 +910,6 @@ partial class frmFormatingSetting
     private System.Windows.Forms.Label lblSummary;
     private System.Windows.Forms.Panel pnlFooter;
     private System.Windows.Forms.Label lblFooterHint;
-    private System.Windows.Forms.FlowLayoutPanel flpFooter;
     private System.Windows.Forms.Button btnReset;
     private System.Windows.Forms.Button btnClose;
     private System.Windows.Forms.ToolTip toolTip;
