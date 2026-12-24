@@ -25,8 +25,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvAdjustments = new DataGridView();
             pnlHeader = new Panel();
             lblMode = new Label();
-            gbCommands = new GroupBox();
-            pnlToolbar = new Panel();
+            gbToolbar = new GroupBox();
+            flpToolbar = new FlowLayoutPanel();
             btnRefresh = new Button();
             btnCancelAdjustment = new Button();
             btnPost = new Button();
@@ -62,8 +62,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             contextMenuStrip.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvAdjustments).BeginInit();
             pnlHeader.SuspendLayout();
-            gbCommands.SuspendLayout();
-            pnlToolbar.SuspendLayout();
+            gbToolbar.SuspendLayout();
+            flpToolbar.SuspendLayout();
             pnlFilters.SuspendLayout();
             gbFilter.SuspendLayout();
             pnlGrid.SuspendLayout();
@@ -142,7 +142,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvAdjustments.RowHeadersWidth = 62;
             dgvAdjustments.RowTemplate.Height = 32;
             dgvAdjustments.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvAdjustments.Size = new Size(1552, 436);
+            dgvAdjustments.Size = new Size(1552, 435);
             dgvAdjustments.TabIndex = 0;
             dgvAdjustments.TabStop = false;
             dgvAdjustments.CellDoubleClick += dgvAdjustments_CellDoubleClick;
@@ -175,45 +175,48 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblMode.Text = "تسويات المخزون";
             lblMode.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // gbCommands
+            // gbToolbar
             // 
-            gbCommands.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            gbCommands.Controls.Add(pnlToolbar);
-            gbCommands.Dock = DockStyle.Top;
-            gbCommands.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            gbCommands.Location = new Point(0, 56);
-            gbCommands.Margin = new Padding(0);
-            gbCommands.Name = "gbCommands";
-            gbCommands.Size = new Size(1564, 82);
-            gbCommands.TabIndex = 1;
-            gbCommands.TabStop = false;
-            gbCommands.Text = "أوامر الشاشة";
+            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            gbToolbar.Controls.Add(flpToolbar);
+            gbToolbar.Dock = DockStyle.Top;
+            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbToolbar.Location = new Point(0, 56);
+            gbToolbar.Margin = new Padding(0);
+            gbToolbar.Name = "gbToolbar";
+            gbToolbar.Padding = new Padding(6, 4, 6, 4);
+            gbToolbar.Size = new Size(1564, 83);
+            gbToolbar.TabIndex = 1;
+            gbToolbar.TabStop = false;
+            gbToolbar.Text = "أوامر الشاشة";
             // 
-            // pnlToolbar
+            // flpToolbar
             // 
-            pnlToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlToolbar.Controls.Add(btnRefresh);
-            pnlToolbar.Controls.Add(btnCancelAdjustment);
-            pnlToolbar.Controls.Add(btnPost);
-            pnlToolbar.Controls.Add(btnView);
-            pnlToolbar.Controls.Add(btnAdd);
-            pnlToolbar.Controls.Add(btnClose);
-            pnlToolbar.Dock = DockStyle.Fill;
-            pnlToolbar.Location = new Point(3, 28);
-            pnlToolbar.Margin = new Padding(0);
-            pnlToolbar.Name = "pnlToolbar";
-            pnlToolbar.Size = new Size(1558, 51);
-            pnlToolbar.TabIndex = 0;
+            flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            flpToolbar.Controls.Add(btnAdd);
+            flpToolbar.Controls.Add(btnView);
+            flpToolbar.Controls.Add(btnPost);
+            flpToolbar.Controls.Add(btnCancelAdjustment);
+            flpToolbar.Controls.Add(btnRefresh);
+            flpToolbar.Controls.Add(btnClose);
+            flpToolbar.Dock = DockStyle.Fill;
+            flpToolbar.Location = new Point(6, 29);
+            flpToolbar.Margin = new Padding(0);
+            flpToolbar.Name = "flpToolbar";
+            flpToolbar.Padding = new Padding(6, 0, 6, 0);
+            flpToolbar.Size = new Size(1552, 50);
+            flpToolbar.TabIndex = 0;
+            flpToolbar.WrapContents = false;
             // 
             // btnRefresh
             // 
-            btnRefresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRefresh.ForeColor = System.Drawing.Color.White;
             btnRefresh.Location = new Point(813, 5);
-            btnRefresh.Margin = new Padding(0);
+            btnRefresh.Margin = new Padding(4, 0, 4, 0);
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Size = new Size(120, 46);
             btnRefresh.TabIndex = 5;
@@ -223,13 +226,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnCancelAdjustment
             // 
-            btnCancelAdjustment.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnCancelAdjustment.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
             btnCancelAdjustment.FlatStyle = FlatStyle.Flat;
             btnCancelAdjustment.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancelAdjustment.ForeColor = System.Drawing.Color.White;
             btnCancelAdjustment.Location = new Point(948, 5);
-            btnCancelAdjustment.Margin = new Padding(0);
+            btnCancelAdjustment.Margin = new Padding(4, 0, 4, 0);
             btnCancelAdjustment.Name = "btnCancelAdjustment";
             btnCancelAdjustment.Size = new Size(156, 46);
             btnCancelAdjustment.TabIndex = 4;
@@ -239,13 +241,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnPost
             // 
-            btnPost.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnPost.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
             btnPost.FlatStyle = FlatStyle.Flat;
             btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPost.ForeColor = System.Drawing.Color.White;
             btnPost.Location = new Point(1114, 5);
-            btnPost.Margin = new Padding(0);
+            btnPost.Margin = new Padding(4, 0, 4, 0);
             btnPost.Name = "btnPost";
             btnPost.Size = new Size(120, 46);
             btnPost.TabIndex = 3;
@@ -255,13 +256,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnView
             // 
-            btnView.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnView.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
             btnView.FlatStyle = FlatStyle.Flat;
             btnView.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnView.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
             btnView.Location = new Point(1244, 5);
-            btnView.Margin = new Padding(0);
+            btnView.Margin = new Padding(4, 0, 4, 0);
             btnView.Name = "btnView";
             btnView.Size = new Size(120, 46);
             btnView.TabIndex = 2;
@@ -271,13 +271,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnAdd
             // 
-            btnAdd.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnAdd.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
             btnAdd.FlatStyle = FlatStyle.Flat;
             btnAdd.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnAdd.ForeColor = System.Drawing.Color.White;
             btnAdd.Location = new Point(1376, 5);
-            btnAdd.Margin = new Padding(0);
+            btnAdd.Margin = new Padding(4, 0, 4, 0);
             btnAdd.Name = "btnAdd";
             btnAdd.Size = new Size(176, 46);
             btnAdd.TabIndex = 1;
@@ -287,14 +286,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // btnClose
             // 
-            btnClose.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
             btnClose.DialogResult = DialogResult.Cancel;
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = System.Drawing.Color.White;
             btnClose.Location = new Point(676, 5);
-            btnClose.Margin = new Padding(0);
+            btnClose.Margin = new Padding(4, 0, 4, 0);
             btnClose.Name = "btnClose";
             btnClose.Size = new Size(120, 46);
             btnClose.TabIndex = 0;
@@ -308,7 +306,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlFilters.Controls.Add(gbFilter);
             pnlFilters.Controls.Add(btnToggleFilters);
             pnlFilters.Dock = DockStyle.Top;
-            pnlFilters.Location = new Point(0, 138);
+            pnlFilters.Location = new Point(0, 139);
             pnlFilters.Name = "pnlFilters";
             pnlFilters.Padding = new Padding(6, 4, 6, 4);
             pnlFilters.Size = new Size(1564, 112);
@@ -527,11 +525,11 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlGrid.Controls.Add(dgvAdjustments);
             pnlGrid.Dock = DockStyle.Fill;
             pnlGrid.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            pnlGrid.Location = new Point(0, 250);
+            pnlGrid.Location = new Point(0, 251);
             pnlGrid.Margin = new Padding(0);
             pnlGrid.Name = "pnlGrid";
             pnlGrid.Padding = new Padding(6);
-            pnlGrid.Size = new Size(1564, 473);
+            pnlGrid.Size = new Size(1564, 472);
             pnlGrid.TabIndex = 3;
             pnlGrid.TabStop = false;
             pnlGrid.Text = "البيانات";
@@ -545,7 +543,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblEmpty.Location = new Point(6, 31);
             lblEmpty.Margin = new Padding(0);
             lblEmpty.Name = "lblEmpty";
-            lblEmpty.Size = new Size(1552, 436);
+            lblEmpty.Size = new Size(1552, 435);
             lblEmpty.TabIndex = 1;
             lblEmpty.Text = "لا توجد بيانات للعرض";
             lblEmpty.TextAlign = ContentAlignment.MiddleCenter;
@@ -663,7 +661,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlContent.Controls.Add(pnlGrid);
             pnlContent.Controls.Add(pnlSummary);
             pnlContent.Controls.Add(pnlFilters);
-            pnlContent.Controls.Add(gbCommands);
+            pnlContent.Controls.Add(gbToolbar);
             pnlContent.Controls.Add(pnlHeader);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(0, 0);
@@ -693,8 +691,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             contextMenuStrip.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dgvAdjustments).EndInit();
             pnlHeader.ResumeLayout(false);
-            gbCommands.ResumeLayout(false);
-            pnlToolbar.ResumeLayout(false);
+            gbToolbar.ResumeLayout(false);
+            flpToolbar.ResumeLayout(false);
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
             gbFilter.PerformLayout();
@@ -717,8 +715,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private DataGridView dgvAdjustments;
         private Panel pnlHeader;
         private Label lblMode;
-        private GroupBox gbCommands;
-        private Panel pnlToolbar;
+        private GroupBox gbToolbar;
+        private FlowLayoutPanel flpToolbar;
         private Button btnRefresh;
         private Button btnCancelAdjustment;
         private Button btnPost;

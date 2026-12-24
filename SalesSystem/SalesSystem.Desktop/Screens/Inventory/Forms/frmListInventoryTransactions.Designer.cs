@@ -20,8 +20,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvTransactions = new DataGridView();
             lblMode = new Label();
             pnlHeader = new Panel();
-            gbCommands = new GroupBox();
-            pnlToolbar = new Panel();
+            gbToolbar = new GroupBox();
+            flpToolbar = new FlowLayoutPanel();
             btnRefresh = new Button();
             btnClose = new Button();
             pnlFilters = new Panel();
@@ -53,8 +53,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             contextMenuStrip.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvTransactions).BeginInit();
             pnlHeader.SuspendLayout();
-            gbCommands.SuspendLayout();
-            pnlToolbar.SuspendLayout();
+            gbToolbar.SuspendLayout();
+            flpToolbar.SuspendLayout();
             pnlFilters.SuspendLayout();
             gbFilter.SuspendLayout();
             pnlGrid.SuspendLayout();
@@ -150,31 +150,33 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlHeader.Size = new Size(1564, 56);
             pnlHeader.TabIndex = 0;
             // 
-            // gbCommands
+            // gbToolbar
             // 
-            gbCommands.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            gbCommands.Controls.Add(pnlToolbar);
-            gbCommands.Dock = DockStyle.Top;
-            gbCommands.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            gbCommands.Location = new Point(0, 56);
-            gbCommands.Margin = new Padding(0);
-            gbCommands.Name = "gbCommands";
-            gbCommands.Size = new Size(1564, 82);
-            gbCommands.TabIndex = 1;
-            gbCommands.TabStop = false;
-            gbCommands.Text = "أوامر الشاشة";
+            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            gbToolbar.Controls.Add(flpToolbar);
+            gbToolbar.Dock = DockStyle.Top;
+            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            gbToolbar.Location = new Point(0, 56);
+            gbToolbar.Margin = new Padding(0);
+            gbToolbar.Name = "gbToolbar";
+            gbToolbar.Size = new Size(1564, 82);
+            gbToolbar.TabIndex = 1;
+            gbToolbar.TabStop = false;
+            gbToolbar.Text = "أوامر الشاشة";
             // 
-            // pnlToolbar
+            // flpToolbar
             // 
-            pnlToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlToolbar.Controls.Add(btnRefresh);
-            pnlToolbar.Controls.Add(btnClose);
-            pnlToolbar.Dock = DockStyle.Fill;
-            pnlToolbar.Location = new Point(3, 28);
-            pnlToolbar.Margin = new Padding(0);
-            pnlToolbar.Name = "pnlToolbar";
-            pnlToolbar.Size = new Size(1558, 51);
-            pnlToolbar.TabIndex = 0;
+            flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            flpToolbar.Controls.Add(btnRefresh);
+            flpToolbar.Controls.Add(btnClose);
+            flpToolbar.Dock = DockStyle.Fill;
+            flpToolbar.Location = new Point(3, 28);
+            flpToolbar.Margin = new Padding(0);
+            flpToolbar.Name = "flpToolbar";
+            flpToolbar.Padding = new Padding(6, 0, 6, 0);
+            flpToolbar.Size = new Size(1558, 51);
+            flpToolbar.TabIndex = 0;
+            flpToolbar.WrapContents = false;
             // 
             // btnRefresh
             // 
@@ -572,7 +574,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlContent.Controls.Add(pnlGrid);
             pnlContent.Controls.Add(pnlSummary);
             pnlContent.Controls.Add(pnlFilters);
-            pnlContent.Controls.Add(gbCommands);
+            pnlContent.Controls.Add(gbToolbar);
             pnlContent.Controls.Add(pnlHeader);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(0, 0);
@@ -601,8 +603,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             contextMenuStrip.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dgvTransactions).EndInit();
             pnlHeader.ResumeLayout(false);
-            gbCommands.ResumeLayout(false);
-            pnlToolbar.ResumeLayout(false);
+            gbToolbar.ResumeLayout(false);
+            flpToolbar.ResumeLayout(false);
+            flpToolbar.PerformLayout();
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
             gbFilter.PerformLayout();
@@ -617,8 +620,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         #region Fields
         private Label lblMode;
         private Panel pnlHeader;
-        private GroupBox gbCommands;
-        private Panel pnlToolbar;
+        private GroupBox gbToolbar;
+        private FlowLayoutPanel flpToolbar;
         private Button btnRefresh;
         private Button btnClose;
         private Panel pnlFilters;

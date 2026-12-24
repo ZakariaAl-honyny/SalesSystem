@@ -20,7 +20,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             pnlHeader = new Panel();
             lblMode = new Label();
-            pnlToolbar = new Panel();
+            gbToolbar = new GroupBox();
             flpToolbar = new FlowLayoutPanel();
             btnAddNew = new Button();
             btnRefresh = new Button();
@@ -58,7 +58,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             tlpRoot = new TableLayoutPanel();
             pnlContent = new Panel();
             pnlHeader.SuspendLayout();
-            pnlToolbar.SuspendLayout();
+            gbToolbar.SuspendLayout();
             flpToolbar.SuspendLayout();
             pnlFilters.SuspendLayout();
             gbFilter.SuspendLayout();
@@ -97,17 +97,21 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             lblMode.Text = "المدفوعات للموردين";
             lblMode.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // pnlToolbar
+            // gbToolbar
             // 
-            pnlToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlToolbar.Controls.Add(flpToolbar);
-            pnlToolbar.Dock = DockStyle.Top;
-            pnlToolbar.Location = new Point(0, 56);
-            pnlToolbar.Margin = new Padding(0);
-            pnlToolbar.Name = "pnlToolbar";
-            pnlToolbar.Padding = new Padding(8, 6, 8, 6);
-            pnlToolbar.Size = new Size(1200, 56);
-            pnlToolbar.TabIndex = 1;
+            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            gbToolbar.Controls.Add(flpToolbar);
+            gbToolbar.Dock = DockStyle.Top;
+            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            gbToolbar.Location = new Point(0, 56);
+            gbToolbar.Margin = new Padding(0);
+            gbToolbar.Name = "gbToolbar";
+            gbToolbar.Padding = new Padding(6, 4, 6, 4);
+            gbToolbar.Size = new Size(1200, 83);
+            gbToolbar.TabIndex = 1;
+            gbToolbar.TabStop = false;
+            gbToolbar.Text = "أوامر الشاشة";
             // 
             // flpToolbar
             // 
@@ -116,10 +120,11 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             flpToolbar.Controls.Add(btnRefresh);
             flpToolbar.Controls.Add(btnClose);
             flpToolbar.Dock = DockStyle.Fill;
-            flpToolbar.Location = new Point(8, 6);
+            flpToolbar.Location = new Point(6, 29);
             flpToolbar.Margin = new Padding(0);
             flpToolbar.Name = "flpToolbar";
-            flpToolbar.Size = new Size(1184, 44);
+            flpToolbar.Padding = new Padding(6, 0, 6, 0);
+            flpToolbar.Size = new Size(1188, 50);
             flpToolbar.TabIndex = 0;
             flpToolbar.WrapContents = false;
             // 
@@ -159,7 +164,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             pnlFilters.Controls.Add(gbFilter);
             pnlFilters.Controls.Add(btnToggleFilters);
             pnlFilters.Dock = DockStyle.Top;
-            pnlFilters.Location = new Point(0, 112);
+            pnlFilters.Location = new Point(0, 139);
             pnlFilters.Margin = new Padding(0);
             pnlFilters.Name = "pnlFilters";
             pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -395,7 +400,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             pnlGrid.Controls.Add(lblEmptyState);
             pnlGrid.Controls.Add(dgvSupplierPayments);
             pnlGrid.Dock = DockStyle.Fill;
-            pnlGrid.Location = new Point(0, 224);
+            pnlGrid.Location = new Point(0, 251);
             pnlGrid.Margin = new Padding(0);
             pnlGrid.Name = "pnlGrid";
             pnlGrid.Padding = new Padding(6, 4, 6, 4);
@@ -501,7 +506,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlSummary.Controls.Add(flpSummary);
             pnlSummary.Dock = DockStyle.Bottom;
-            pnlSummary.Location = new Point(0, 671);
+            pnlSummary.Location = new Point(0, 698);
             pnlSummary.Margin = new Padding(0);
             pnlSummary.Name = "pnlSummary";
             pnlSummary.Size = new Size(1200, 32);
@@ -588,7 +593,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpRoot.Size = new Size(1200, 703);
+            tlpRoot.Size = new Size(1200, 730);
             tlpRoot.TabIndex = 0;
             // 
             // pnlContent
@@ -597,21 +602,21 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             pnlContent.Controls.Add(pnlGrid);
             pnlContent.Controls.Add(pnlSummary);
             pnlContent.Controls.Add(pnlFilters);
-            pnlContent.Controls.Add(pnlToolbar);
+            pnlContent.Controls.Add(gbToolbar);
             pnlContent.Controls.Add(pnlHeader);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
             pnlContent.Padding = new Padding(0);
-            pnlContent.Size = new Size(1200, 703);
+            pnlContent.Size = new Size(1200, 730);
             pnlContent.TabIndex = 0;
             // 
             // frmListSupplierPayments
             // 
             AutoScaleMode = AutoScaleMode.None;
             BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            ClientSize = new Size(1200, 703);
+            ClientSize = new Size(1200, 730);
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -625,7 +630,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
             Text = "المدفوعات للموردين";
             Load += frmListSupplierPayments_Load;
             pnlHeader.ResumeLayout(false);
-            pnlToolbar.ResumeLayout(false);
+            gbToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
@@ -646,7 +651,7 @@ namespace SalesSystem.Desktop.Screens.Payments.Forms
 
         private Panel pnlHeader;
         private Label lblMode;
-        private Panel pnlToolbar;
+        private GroupBox gbToolbar;
         private FlowLayoutPanel flpToolbar;
         private Button btnAddNew;
         private Button btnRefresh;

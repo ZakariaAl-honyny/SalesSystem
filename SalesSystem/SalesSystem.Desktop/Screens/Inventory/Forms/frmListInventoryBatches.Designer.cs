@@ -22,8 +22,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             tsmiRefresh = new ToolStripMenuItem();
             pnlHeader = new Panel();
             lblMode = new Label();
-            gbCommands = new GroupBox();
-            pnlToolbar = new Panel();
+            gbToolbar = new GroupBox();
             flpToolbar = new FlowLayoutPanel();
             btnRefresh = new Button();
             btnClose = new Button();
@@ -60,8 +59,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlContent = new Panel();
             contextMenuStrip.SuspendLayout();
             pnlHeader.SuspendLayout();
-            gbCommands.SuspendLayout();
-            pnlToolbar.SuspendLayout();
+            gbToolbar.SuspendLayout();
             flpToolbar.SuspendLayout();
             pnlFilters.SuspendLayout();
             gbFilter.SuspendLayout();
@@ -127,30 +125,20 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblMode.Text = "دفعات المخزون — أولوية الصرف (FEFO/FIFO)";
             lblMode.TextAlign = ContentAlignment.MiddleCenter;
             // 
-            // gbCommands
+            // gbToolbar
             // 
-            gbCommands.BackColor = Color.FromArgb(170, 220, 170);
-            gbCommands.Controls.Add(pnlToolbar);
-            gbCommands.Dock = DockStyle.Top;
-            gbCommands.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            gbCommands.Location = new Point(0, 56);
-            gbCommands.Margin = new Padding(0);
-            gbCommands.Name = "gbCommands";
-            gbCommands.Size = new Size(1564, 82);
-            gbCommands.TabIndex = 1;
-            gbCommands.TabStop = false;
-            gbCommands.Text = "أوامر الشاشة";
-            // 
-            // pnlToolbar
-            // 
-            pnlToolbar.BackColor = Color.FromArgb(170, 220, 170);
-            pnlToolbar.Controls.Add(flpToolbar);
-            pnlToolbar.Dock = DockStyle.Fill;
-            pnlToolbar.Location = new Point(3, 28);
-            pnlToolbar.Margin = new Padding(0);
-            pnlToolbar.Name = "pnlToolbar";
-            pnlToolbar.Size = new Size(1558, 51);
-            pnlToolbar.TabIndex = 0;
+            gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            gbToolbar.Controls.Add(flpToolbar);
+            gbToolbar.Dock = DockStyle.Top;
+            gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+            gbToolbar.Location = new Point(0, 56);
+            gbToolbar.Name = "gbToolbar";
+            gbToolbar.Padding = new Padding(6, 4, 6, 4);
+            gbToolbar.Size = new Size(1564, 83);
+            gbToolbar.TabIndex = 1;
+            gbToolbar.TabStop = false;
+            gbToolbar.Text = "أوامر الشاشة";
             // 
             // flpToolbar
             // 
@@ -158,11 +146,11 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             flpToolbar.Controls.Add(btnRefresh);
             flpToolbar.Controls.Add(btnClose);
             flpToolbar.Dock = DockStyle.Fill;
-            flpToolbar.Location = new Point(0, 0);
+            flpToolbar.Location = new Point(6, 29);
             flpToolbar.Margin = new Padding(0);
             flpToolbar.Name = "flpToolbar";
-            flpToolbar.Padding = new Padding(10);
-            flpToolbar.Size = new Size(1558, 51);
+            flpToolbar.Padding = new Padding(6, 0, 6, 0);
+            flpToolbar.Size = new Size(1552, 50);
             flpToolbar.TabIndex = 0;
             flpToolbar.WrapContents = false;
             // 
@@ -201,7 +189,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlFilters.Controls.Add(gbFilter);
             pnlFilters.Controls.Add(btnToggleFilters);
             pnlFilters.Dock = DockStyle.Top;
-            pnlFilters.Location = new Point(0, 138);
+            pnlFilters.Location = new Point(0, 139);
             pnlFilters.Margin = new Padding(0);
             pnlFilters.Name = "pnlFilters";
             pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -540,11 +528,11 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlGrid.Controls.Add(lblEmpty);
             pnlGrid.Dock = DockStyle.Fill;
             pnlGrid.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            pnlGrid.Location = new Point(0, 250);
+            pnlGrid.Location = new Point(0, 251);
             pnlGrid.Margin = new Padding(0);
             pnlGrid.Name = "pnlGrid";
             pnlGrid.Padding = new Padding(6);
-            pnlGrid.Size = new Size(1564, 538);
+            pnlGrid.Size = new Size(1564, 537);
             pnlGrid.TabIndex = 3;
             pnlGrid.TabStop = false;
             pnlGrid.Text = "البيانات";
@@ -662,7 +650,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlContent.Controls.Add(pnlGrid);
             pnlContent.Controls.Add(pnlSummary);
             pnlContent.Controls.Add(pnlFilters);
-            pnlContent.Controls.Add(gbCommands);
+            pnlContent.Controls.Add(gbToolbar);
             pnlContent.Controls.Add(pnlHeader);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(0, 0);
@@ -681,7 +669,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
+            MaximizeBox = true;
             MinimumSize = new Size(1200, 700);
+            MinimizeBox = true;
             Name = "frmListInventoryBatches";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -690,8 +680,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             Load += frmListInventoryBatches_Load;
             contextMenuStrip.ResumeLayout(false);
             pnlHeader.ResumeLayout(false);
-            gbCommands.ResumeLayout(false);
-            pnlToolbar.ResumeLayout(false);
+            gbToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
@@ -711,8 +700,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private System.Windows.Forms.ToolStripMenuItem tsmiRefresh;
         private System.Windows.Forms.Panel pnlHeader;
         private System.Windows.Forms.Label lblMode;
-        private System.Windows.Forms.GroupBox gbCommands;
-        private System.Windows.Forms.Panel pnlToolbar;
+        private System.Windows.Forms.GroupBox gbToolbar;
         private System.Windows.Forms.FlowLayoutPanel flpToolbar;
         private System.Windows.Forms.Button btnRefresh;
         private System.Windows.Forms.Button btnClose;
