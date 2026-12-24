@@ -26,6 +26,8 @@ partial class frmCustomerStatement
         DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
         pnlHeader = new Panel();
         lblMode = new Label();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
         pnlFilter = new Panel();
         flowFilter = new FlowLayoutPanel();
         lblCustomerCaption = new Label();
@@ -36,6 +38,7 @@ partial class frmCustomerStatement
         lblTo = new Label();
         dtpTo = new DateTimePicker();
         btnRefresh = new Button();
+        btnClose = new Button();
         pnlStats = new Panel();
         flowCards = new FlowLayoutPanel();
         cardOpening = new Panel();
@@ -57,7 +60,6 @@ partial class frmCustomerStatement
         lblAgingTitle = new Label();
         dgvAging = new DataGridView();
         pnlFooter = new Panel();
-        btnClose = new Button();
         lblRecordsLabel = new Label();
         lblRecordsCount = new Label();
         lblFooterLine = new Label();
@@ -71,6 +73,8 @@ partial class frmCustomerStatement
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlHeader.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlFilter.SuspendLayout();
         flowFilter.SuspendLayout();
         pnlStats.SuspendLayout();
@@ -114,15 +118,43 @@ partial class frmCustomerStatement
         lblMode.Text = "كشف حساب عميل";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
+        // gbToolbar
+        // 
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.Location = new Point(0, 56);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(880, 83);
+        gbToolbar.TabIndex = 1;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.Controls.Add(btnRefresh);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(868, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
+        // 
         // pnlFilter
         // 
         pnlFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFilter.Controls.Add(flowFilter);
         pnlFilter.Dock = DockStyle.Top;
-        pnlFilter.Location = new Point(0, 56);
+        pnlFilter.Location = new Point(0, 139);
         pnlFilter.Name = "pnlFilter";
         pnlFilter.Size = new Size(880, 54);
-        pnlFilter.TabIndex = 1;
+        pnlFilter.TabIndex = 2;
         // 
         // flowFilter
         // 
@@ -134,7 +166,6 @@ partial class frmCustomerStatement
         flowFilter.Controls.Add(dtpFrom);
         flowFilter.Controls.Add(lblTo);
         flowFilter.Controls.Add(dtpTo);
-        flowFilter.Controls.Add(btnRefresh);
         flowFilter.Dock = DockStyle.Fill;
         flowFilter.Location = new Point(0, 0);
         flowFilter.Name = "flowFilter";
@@ -234,25 +265,43 @@ partial class frmCustomerStatement
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnRefresh.ForeColor = System.Drawing.Color.White;
-        btnRefresh.Location = new Point(83, 10);
+        btnRefresh.Location = new Point(758, 12);
         btnRefresh.Margin = new Padding(2, 8, 2, 8);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Size = new Size(102, 34);
-        btnRefresh.TabIndex = 7;
+        btnRefresh.TabIndex = 0;
         btnRefresh.Text = "تحديث";
         tooltip.SetToolTip(btnRefresh, "تحديث كشف الحساب (F5)");
         btnRefresh.UseVisualStyleBackColor = false;
         btnRefresh.Click += btnRefresh_Click;
+        // 
+        // btnClose
+        // 
+        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClose.DialogResult = DialogResult.Cancel;
+        btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        btnClose.FlatStyle = FlatStyle.Flat;
+        btnClose.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnClose.ForeColor = System.Drawing.Color.White;
+        btnClose.Location = new Point(644, 10);
+        btnClose.Margin = new Padding(2, 8, 2, 8);
+        btnClose.Name = "btnClose";
+        btnClose.Size = new Size(110, 38);
+        btnClose.TabIndex = 1;
+        btnClose.Text = "إغلاق";
+        tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
+        btnClose.UseVisualStyleBackColor = false;
+        btnClose.Click += btnClose_Click;
         // 
         // pnlStats
         // 
         pnlStats.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlStats.Controls.Add(flowCards);
         pnlStats.Dock = DockStyle.Top;
-        pnlStats.Location = new Point(0, 110);
+        pnlStats.Location = new Point(0, 193);
         pnlStats.Name = "pnlStats";
         pnlStats.Size = new Size(880, 100);
-        pnlStats.TabIndex = 2;
+        pnlStats.TabIndex = 3;
         // 
         // flowCards
         // 
@@ -507,33 +556,14 @@ partial class frmCustomerStatement
         // pnlFooter
         // 
         pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-        pnlFooter.Controls.Add(btnClose);
         pnlFooter.Controls.Add(lblRecordsLabel);
         pnlFooter.Controls.Add(lblRecordsCount);
         pnlFooter.Controls.Add(lblFooterLine);
         pnlFooter.Dock = DockStyle.Bottom;
-        pnlFooter.Location = new Point(0, 586);
+        pnlFooter.Location = new Point(0, 669);
         pnlFooter.Name = "pnlFooter";
         pnlFooter.Size = new Size(880, 54);
-        pnlFooter.TabIndex = 4;
-        // 
-        // btnClose
-        // 
-        btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
-        btnClose.DialogResult = DialogResult.Cancel;
-        btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-        btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 11F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(12, 8);
-        btnClose.Name = "btnClose";
-        btnClose.Size = new Size(110, 38);
-        btnClose.TabIndex = 0;
-        btnClose.Text = "إغلاق";
-        tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
-        btnClose.UseVisualStyleBackColor = false;
-        btnClose.Click += btnClose_Click;
+        pnlFooter.TabIndex = 5;
         // 
         // lblRecordsLabel
         // 
@@ -644,7 +674,7 @@ partial class frmCustomerStatement
         // splitMain
         // 
         splitMain.Dock = DockStyle.Fill;
-        splitMain.Location = new Point(0, 210);
+        splitMain.Location = new Point(0, 293);
         splitMain.Name = "splitMain";
         splitMain.Orientation = Orientation.Horizontal;
         // 
@@ -662,7 +692,7 @@ partial class frmCustomerStatement
         splitMain.Panel2MinSize = 120;
         splitMain.Size = new Size(880, 376);
         splitMain.SplitterDistance = 252;
-        splitMain.TabIndex = 3;
+        splitMain.TabIndex = 4;
         // 
         // lblNoData
         // 
@@ -693,7 +723,7 @@ partial class frmCustomerStatement
         tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(880, 640);
+        tlpRoot.Size = new Size(880, 723);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -703,13 +733,14 @@ partial class frmCustomerStatement
         pnlContent.Controls.Add(pnlFooter);
         pnlContent.Controls.Add(pnlStats);
         pnlContent.Controls.Add(pnlFilter);
+        pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(pnlHeader);
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
         pnlContent.Padding = new Padding(0);
-        pnlContent.Size = new Size(880, 640);
+        pnlContent.Size = new Size(880, 723);
         pnlContent.TabIndex = 0;
         // 
         // frmCustomerStatement
@@ -717,7 +748,7 @@ partial class frmCustomerStatement
         AutoScaleMode = AutoScaleMode.None;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         CancelButton = btnClose;
-        ClientSize = new Size(880, 640);
+        ClientSize = new Size(880, 723);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -730,6 +761,8 @@ partial class frmCustomerStatement
         Text = "كشف حساب عميل";
         Load += frmCustomerStatement_Load;
         pnlHeader.ResumeLayout(false);
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
         pnlFilter.ResumeLayout(false);
         flowFilter.ResumeLayout(false);
         flowFilter.PerformLayout();
@@ -762,6 +795,8 @@ partial class frmCustomerStatement
 
     private Panel pnlHeader;
     private Label lblMode;
+    private GroupBox gbToolbar;
+    private FlowLayoutPanel flpToolbar;
     private Panel pnlFilter;
     private FlowLayoutPanel flowFilter;
     private Label lblCustomerCaption;
