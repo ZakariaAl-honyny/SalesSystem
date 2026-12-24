@@ -57,7 +57,7 @@ dotnet build .\SalesSystem.slnx
 
 | # | العقد | الوحدة | التنفيذ الوهمي | بيانات أولية (seeds) | التسجيل | الحكم | ما ينقص |
 |---|---|---|---|---|---|---|---|
-| 2 | `IAuthDesktopService` | Login / Users | `MockAuthDesktopService` (16) | `MockSecurityData` (5 حسابات + كلمة المرور التجريبية `123456`) | فرع Mock | `مؤهل للمراجعة` | — |
+| 2 | `IAuthDesktopService` | Login / Users | `MockAuthDesktopService` (16) | `MockSecurityData` (**6** حسابات + كلمة المرور التجريبية `123456`) | فرع Mock | `مؤهل للمراجعة` | تحديث 2026-12-24: رسائل رفض الدخول صريحة لكل حالة + رمز تقني (NOT_FOUND · UNAUTHORIZED · ACCOUNT_LOCKED · FORBIDDEN · VALIDATION_ERROR) راجع §8؛ وAuthService الحقيقي ما زال مقفلاً برسائله الأقدم — بند متابعة عند فتحه بموافقة مكتوبة |
 | 3 | `IBackupDesktopService` | Users (`frmBackup`) | `MockBackupDesktopService` (6) | `MockBackupData` (6 نسخ بالاصطلاح + اسم قديم) | فرع Mock | `مؤهل للمراجعة` | 3 رفض دفاعية لا تصلها الواجهة (لا خطوة رفض في `frmBackup`) |
 | 4 | `IBranchDesktopService` | Users | `MockBranchDesktopService` (0 — قراءة) | قائمة داخل الملف | فرع Mock | `مؤهل للمراجعة` | — |
 | 5 | `ICashBoxDesktopService` | CashBoxes | `MockCashBoxDesktopService` (4) | `MockData` | فرع Mock | `مؤهل جزئياً — تكافؤ الرفض ناقص` | رفض تكرار اسم الصندوق |
@@ -210,6 +210,8 @@ dotnet build .\SalesSystem.slnx
 ---
 
 ## 8) بروتوكول التحديث
+
+**تحديث 2026-12-24 (رسائل رفض الدخول — Mock/UI فقط):** `MockAuthDesktopService.LoginAsync` يُعيد رسائل عربية صريحة ورمزاً لكل حالة: اسم مستخدم فارغ ⇒ «اسم المستخدم مطلوب.»/`VALIDATION_ERROR` · غير موجود ⇒ «اسم المستخدم غير موجود.»/`NOT_FOUND` · مقفل ⇒ «الحساب مقفل بسبب تكرار محاولات الدخول الخاطئة — راجع مسؤول النظام.»/`ACCOUNT_LOCKED` · معطّل ⇒ «الحساب معطّل — لا يمكن تسجيل الدخول.»/`FORBIDDEN` · كلمة مرور خاطئة ⇒ «كلمة المرور غير صحيحة.»/`UNAUTHORIZED` (والمحاولة التي تبلغ الحد الأقصى تُقفل وتُبلَّغ برسالة القفل و`ACCOUNT_LOCKED`). و`frmLogin` يعرض الرسالة في `lblError` والرمز في `lblErrorCode` الجديد («رمز الخطأ: <CODE>»، مخفي لأخطاء الإدخال المحلية) ويوجّه الأيقونة/الومضة/التركيز إلى `cmbUsers` لحالات الحساب وإلى `txtPassword` لخطأ كلمة المرور، ويُغلق زر «🚪 خروج (Esc)» بمسار `Close()` نفسه. **صفر تغيير باك-إند/عقد/هيكل** — `SalesSystem.Business/Services/AuthService.cs` يبقى مقفلاً ورسائله أقدم (فرق Mock↔Real معروف — بند متابعة عند موافقة مكتوبة). الحكم في §3 لم يتغير (`مؤهل للمراجعة`).
 
 **تحديث 2026-11-15 (Stage B — وحدة الإعدادات فقط):** `IThemeColorDesktopService` و`IFormatSettingsDesktopService` خرجا من «Mock-only by design» إلى **فرعين مسجَّلين**: `Mock*` داخل `if (appSettings.UseMockData)` و`Direct*` في `else` (`DirectThemeColorService` · `DirectFormatSettingsService`) — بموافقة المالك المكتوبة في §7 (2026-11-15). الحفظ الحقيقي في جدول `SystemSettings` القائم عبر `IStoreSettingsService` **بلا كيان جديد ولا ترحيل**، والتحقق/التطبيق في بيتهما الواحد (`ThemePalette.ValidateAll`/`TryApplyAll` · `clsFormat.ValidateAll`/`TryApplyAll`). أحكام §3 لم تتغيّر (`مؤهل للمراجعة`)، و**بقية الوحدات ما زالت مقفلة الباك-إند** — الموافقة لا تُعمَّم (`RULE-N177`/`RULE-N178`).
 

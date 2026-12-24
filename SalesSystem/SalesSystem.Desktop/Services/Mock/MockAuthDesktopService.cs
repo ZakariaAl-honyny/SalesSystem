@@ -6,14 +6,16 @@
 // في MockSecurityData (المفتاح UserId — لا هاش في الذاكرة): «123456» لكل حساب أولي، وكلمة
 // المرور التي كتبها المالك في frmUserMaster لحساب أنشأه هو، فلا يفرق ما يُكتب عمّا يُقبل.
 //
-// تكافؤ المحاكاة (RULE-N167) — يرفض ما ترفضه الخدمة الحقيقية/طبقة الأعمال:
+// تكافؤ المحاكاة (RULE-N167) — يرفض ما ترفضه الخدمة الحقيقية/طبقة الأعمال، ولكل رفض رسالة عربية
+// صريحة + رمز تقني مختصر في Result.ErrorCode:
 // الدخول (بالترتيب — AGENTS.md §2.16، صف «Login»):
-//   1) اسم مستخدم فارغ                 ⇒ «اسم المستخدم مطلوب»
-//   2) اسم مستخدم غير مزروع            ⇒ «اسم المستخدم أو كلمة المرور غير صحيحة»
-//   3) حساب مقفل مسبقاً (IsLocked)     ⇒ «الحساب مقفل بسبب محاولات دخول خاطئة — راجع المدير»
-//   4) حساب معطّل (IsActive=false)      ⇒ «الحساب معطّل — لا يمكن تسجيل الدخول»
-//   5) كلمة مرور لا تساوي كلمة المستخدم في المخزن ⇒ «كلمة المرور غير صحيحة» (تُزيد المحاولات في
-//      المخزن، وعند المحاولة الخامسة يُقفل الحساب فيصير الرفض 3 في المحاولة التالية — RULE-N37)
+//   1) اسم مستخدم فارغ                 ⇒ «اسم المستخدم مطلوب.» (VALIDATION_ERROR)
+//   2) اسم مستخدم غير مزروع            ⇒ «اسم المستخدم غير موجود.» (NOT_FOUND)
+//   3) حساب مقفل مسبقاً (IsLocked)     ⇒ «الحساب مقفل بسبب تكرار محاولات الدخول الخاطئة — راجع مسؤول النظام.» (ACCOUNT_LOCKED)
+//   4) حساب معطّل (IsActive=false)      ⇒ «الحساب معطّل — لا يمكن تسجيل الدخول.» (FORBIDDEN)
+//   5) كلمة مرور لا تساوي كلمة المستخدم في المخزن ⇒ «كلمة المرور غير صحيحة.» (UNAUTHORIZED)، وتُزيد المحاولات في
+//      المخزن؛ والمحاولة التي ترفع المحاولات إلى الحد الأقصى تُقفل الحساب فتُبلَّغ برسالة القفل ورمز ACCOUNT_LOCKED
+//      (RULE-N37)
 //   6) النجاح                          ⇒ تصفير المحاولات + LastLoginAt = الآن + جلسة السجل المزروع نفسه
 //   وكلمة المرور الفارغة رفضها محلي في frmLogin، وهي هنا لا تساوي كلمة المستخدم ⇒ الرفض 5.
 //   ومن لا سطر له في المخزن (لا يحدث بعد الزرع) يُقبل بكلمة المرور الافتراضية «123456».
@@ -46,23 +48,25 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </summary>
 public sealed class MockAuthDesktopService : IAuthDesktopService
 {
-    /// <summary>رسالة رفض الدخول بلا اسم مستخدم — مطابقة لقاعدة طبقة الأعمال.</summary>
-    private const string MissingUserNameMessage = "اسم المستخدم مطلوب";
+    /// <summary>رسالة رفض الدخول بلا اسم مستخدم — ورمزها <see cref="ErrorCodes.ValidationError"/>.</summary>
+    private const string MissingUserNameMessage = "اسم المستخدم مطلوب.";
 
     /// <summary>
-    /// رسالة رفض اسم مستخدم غير مزروع — عامة ومطابقة لقاعدة طبقة الأعمال،
-    /// فلا تكشف للمستخدم أي الأسماء مسجَّلة.
+    /// رسالة رفض اسم مستخدم غير مزروع — صريحة كما اختار المالك، ورمزها <see cref="ErrorCodes.NotFound"/>.
     /// </summary>
-    private const string UnknownUserMessage = "اسم المستخدم أو كلمة المرور غير صحيحة";
+    private const string UnknownUserMessage = "اسم المستخدم غير موجود.";
 
-    /// <summary>رسالة رفض الحساب المقفل بعد المحاولات الفاشلة.</summary>
-    private const string LockedUserMessage = "الحساب مقفل بسبب محاولات دخول خاطئة — راجع المدير";
+    /// <summary>رسالة رفض الحساب المقفل بعد المحاولات الفاشلة — ورمزها <see cref="ErrorCodes.AccountLocked"/>.</summary>
+    private const string LockedUserMessage = "الحساب مقفل بسبب تكرار محاولات الدخول الخاطئة — راجع مسؤول النظام.";
 
-    /// <summary>رسالة رفض الحساب المعطّل.</summary>
-    private const string InactiveUserMessage = "الحساب معطّل — لا يمكن تسجيل الدخول";
+    /// <summary>رسالة رفض الحساب المعطّل — ورمزها <see cref="ErrorCodes.Forbidden"/>.</summary>
+    private const string InactiveUserMessage = "الحساب معطّل — لا يمكن تسجيل الدخول.";
 
-    /// <summary>رسالة رفض كلمة المرور التي لا تساوي كلمة المستخدم في المخزن التجريبي.</summary>
-    private const string WrongPasswordMessage = "كلمة المرور غير صحيحة";
+    /// <summary>
+    /// رسالة رفض كلمة المرور التي لا تساوي كلمة المستخدم في المخزن التجريبي — ورمزها
+    /// <see cref="ErrorCodes.Unauthorized"/> (إلا المحاولة التي تُقفل الحساب فتُبلَّغ برسالة القفل ورمزه).
+    /// </summary>
+    private const string WrongPasswordMessage = "كلمة المرور غير صحيحة.";
 
     /// <summary>رسالة رفض كلمة المرور الحالية الفارغة عند التغيير.</summary>
     private const string MissingCurrentPasswordMessage = "كلمة المرور الحالية مطلوبة.";
@@ -118,16 +122,16 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
         {
             // 1) اسم المستخدم مطلوب.
             if (request is null || string.IsNullOrWhiteSpace(request.UserName))
-                return Task.FromResult(Result<LoginResponse>.Failure(MissingUserNameMessage));
+                return Task.FromResult(Result<LoginResponse>.Failure(MissingUserNameMessage, ErrorCodes.ValidationError));
 
             var userName = request.UserName.Trim();
 
-            // 2) المستخدم غير المزروع — رسالة عامة واحدة (لا كشف لأسماء المستخدمين المسجَّلة).
+            // 2) المستخدم غير المزروع — رفض صريح برمز NotFound.
             var user = MockSecurityData.Users
                 .FirstOrDefault(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
 
             if (user is null)
-                return Task.FromResult(Result<LoginResponse>.Failure(UnknownUserMessage, ErrorCodes.Unauthorized));
+                return Task.FromResult(Result<LoginResponse>.Failure(UnknownUserMessage, ErrorCodes.NotFound));
 
             // 3) حساب مقفل مسبقاً.
             if (user.IsLocked)
@@ -135,7 +139,7 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
 
             // 4) حساب معطّل.
             if (!user.IsActive)
-                return Task.FromResult(Result<LoginResponse>.Failure(InactiveUserMessage, ErrorCodes.Unauthorized));
+                return Task.FromResult(Result<LoginResponse>.Failure(InactiveUserMessage, ErrorCodes.Forbidden));
 
             // 5) كلمة المرور: كلمة المستخدم من المخزن الواحد (أولياً «123456»، أو ما كتبه المالك
             //    عند إنشاء/تعديل الحساب) — ومن لا سطر له في المخزن يُقبل بالافتراضية «123456».
@@ -242,20 +246,24 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
     }
 
     /// <summary>
-    /// يرفض كلمة مرور لا تساوي كلمة المستخدم في المخزن بالرسالة الثابتة «كلمة المرور غير صحيحة»،
-    /// ويُزيد <c>LoginAttempts</c> ويقفل الحساب عند بلوغ <see cref="MaxFailedAttempts"/> — فيصير
-    /// الرفض بعدها رفض «حساب مقفل» (الخطوة 3) — سلوك <c>RULE-N37</c> نفسه.
+    /// يرفض كلمة مرور لا تساوي كلمة المستخدم في المخزن بالرسالة «كلمة المرور غير صحيحة.» ورمز
+    /// <see cref="ErrorCodes.Unauthorized"/>، ويُزيد <c>LoginAttempts</c>؛ والمحاولة التي تبلغ
+    /// <see cref="MaxFailedAttempts"/> تُقفل الحساب فتُبلَّغ برسالة القفل ورمز <see cref="ErrorCodes.AccountLocked"/>
+    /// (فيصير الرفض بعدها رفض «حساب مقفل» — الخطوة 3) — سلوك <c>RULE-N37</c> نفسه.
     /// </summary>
     private static Task<Result<LoginResponse>> RejectWrongPassword(UserDto user)
     {
         var attempts = (short)Math.Min(user.LoginAttempts + 1, MaxFailedAttempts);
+        bool lockNow = attempts >= MaxFailedAttempts;
 
         MockSecurityData.ReplaceUser(user, user with
         {
             LoginAttempts = attempts,
-            IsLocked = user.IsLocked || attempts >= MaxFailedAttempts
+            IsLocked = user.IsLocked || lockNow
         });
 
-        return Task.FromResult(Result<LoginResponse>.Failure(WrongPasswordMessage, ErrorCodes.Unauthorized));
+        return lockNow
+            ? Task.FromResult(Result<LoginResponse>.Failure(LockedUserMessage, ErrorCodes.AccountLocked))
+            : Task.FromResult(Result<LoginResponse>.Failure(WrongPasswordMessage, ErrorCodes.Unauthorized));
     }
 }

@@ -4,6 +4,7 @@ using SalesSystem.Desktop.Configuration;
 using SalesSystem.Desktop.Models;
 using SalesSystem.Desktop.Screens.Users.Forms;
 using SalesSystem.DTO;
+using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
 using Microsoft.Extensions.DependencyInjection;
@@ -161,7 +162,8 @@ public partial class frmLogin : Form
                 else
                     Log.Warning("تعذر تحميل قائمة المستخدمين — رمز الخطأ: {ErrorCode}", result.ErrorCode);
 
-                ShowError(string.IsNullOrWhiteSpace(result.Error) ? LoadUsersFailedMessage : result.Error!);
+                ShowError(string.IsNullOrWhiteSpace(result.Error) ? LoadUsersFailedMessage : result.Error!,
+                    result.ErrorCode);
                 return;
             }
 
@@ -227,18 +229,16 @@ public partial class frmLogin : Form
 
     // ── أحداث الإدخال ───────────────────────────────────────────────────────
 
-    /// <summary>اختيار مستخدم آخر يمسح رسالة الخطأ السابقة (تغذية راجعة فورية).</summary>
+    /// <summary>اختيار مستخدم آخر يمسح كل رسالة خطأ وأيقوناتها السابقة (تغذية راجعة فورية).</summary>
     private void cmbUsers_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        errorProvider1.SetError(cmbUsers, string.Empty);
-        HideError();
+        ClearErrors();
     }
 
-    /// <summary>الكتابة في كلمة المرور تمسح رسالة الخطأ السابقة.</summary>
+    /// <summary>الكتابة في كلمة المرور تمسح كل رسالة خطأ وأيقوناتها السابقة.</summary>
     private void txtPassword_TextChanged(object? sender, EventArgs e)
     {
-        errorProvider1.SetError(txtPassword, string.Empty);
-        HideError();
+        ClearErrors();
     }
 
     private void txtPassword_KeyPress(object? sender, KeyPressEventArgs e)
@@ -289,8 +289,9 @@ public partial class frmLogin : Form
 
     /// <summary>
     /// التحقق المحلي أولاً (اختيار المستخدم + كلمة المرور إلزامية) ثم المصادقة عبر
-    /// <see cref="IAuthDesktopService.LoginAsync"/>. الفشل يظهر في <c>lblError</c> + أيقونة على
-    /// كلمة المرور مع تفريغها ونقل المؤشر إليها، ويُسجَّل في Serilog **باسم المستخدم فقط**
+    /// <see cref="IAuthDesktopService.LoginAsync"/>. الفشل يظهر في <c>lblError</c> + رمزه التقني في
+    /// <c>lblErrorCode</c> + أيقونة على الحقل المسؤول (قائمة المستخدمين لحالة الحساب، وإلا كلمة المرور
+    /// مع تفريغها) ونقل المؤشر إليه، ويُسجَّل في Serilog **باسم المستخدم فقط**
     /// (لا كلمة المرور ولا نص الاستثناء للمستخدم).
     /// </summary>
     private async Task PerformLoginAsync()
@@ -314,8 +315,16 @@ public partial class frmLogin : Form
 
             var result = await _authService.LoginAsync(new LoginRequest(userName, password));
 
+            // قد تكون الشاشة أُغلقت أثناء الانتظار — لا تلمس عناصر مُحرَّرة.
+            if (IsDisposed) return;
+
             if (!result.IsSuccess || result.Value is null)
             {
+                // عناصر الإدخال ما زالت معطّلة من SetLoading(true) قبل الانتظار: نُعيد حالتها أولاً
+                // حتى يُركَّز الحقل المسؤول فعلاً وتلتقط ومضة الرفض لون المصمّم (أبيض) لا لون التعطيل.
+                SetLoading(false);
+                Cursor = Cursors.Default;
+
                 string message = string.IsNullOrWhiteSpace(result.Error)
                     ? "تعذر تسجيل الدخول."
                     : result.Error!;
@@ -328,11 +337,15 @@ public partial class frmLogin : Form
                 // ثم تُعرض الرسالة وتوضع الأيقونة ويُنقل المؤشر — فلا تمحو نفسها.
                 txtPassword.Clear();
 
-                errorProvider1.SetError(txtPassword, message);
-                clsInputFeedback.ShowRejectTooltip(txtPassword, message);   // GAP-08b — تلميح مرئي بجانب الحقل
-                ShowError(message);
+                // الحقل المسؤول: خطأ حالة الحساب نفسه (مقفل/معطّل/غير موجود) ⇒ قائمة المستخدمين،
+                // وما عداه (كلمة مرور خاطئة…) ⇒ حقل كلمة المرور.
+                Control target = IsAccountStateError(result.ErrorCode) ? cmbUsers : txtPassword;
 
-                txtPassword.Focus();
+                errorProvider1.SetError(target, message);
+                clsInputFeedback.ShowRejectTooltip(target, message);   // GAP-08b — تلميح مرئي بجانب الحقل
+                ShowError(message, result.ErrorCode);
+
+                target.Focus();
                 return;
             }
 
@@ -347,10 +360,21 @@ public partial class frmLogin : Form
         }
         finally
         {
-            SetLoading(false);
-            Cursor = Cursors.Default;
+            // الشاشة قد تكون أُغلقت أثناء الانتظار (زر الخروج/الإغلاق) فلا تُلمس عناصر مُحرَّرة.
+            if (!IsDisposed)
+            {
+                SetLoading(false);
+                Cursor = Cursors.Default;
+            }
         }
     }
+
+    /// <summary>
+    /// هل رمز الخطأ يعبّر عن حالة الحساب نفسه (مقفل · معطّل · غير موجود) — فيُوجَّه الخطأ إلى
+    /// قائمة المستخدمين بدل حقل كلمة المرور.
+    /// </summary>
+    private static bool IsAccountStateError(string? errorCode) =>
+        errorCode is ErrorCodes.AccountLocked or ErrorCodes.Forbidden or ErrorCodes.NotFound;
 
     /// <summary>
     /// يفحص الحقلين بالترتيب البصري (المستخدم ثم كلمة المرور) — نمط <c>frmProductMaster</c>:
@@ -382,16 +406,30 @@ public partial class frmLogin : Form
 
     // ── رسائل الخطأ داخل الشاشة ─────────────────────────────────────────────
 
-    private void ShowError(string message)
+    private void ShowError(string message, string? errorCode = null)
     {
         lblError.Text = message;
         lblError.Visible = true;
+
+        // رمز تقني مختصر للبرمجي — لا يُعرض إلا حين تُعيد الخدمة رمزاً فعلياً (لا لأخطاء الإدخال المحلية).
+        if (!string.IsNullOrWhiteSpace(errorCode))
+        {
+            lblErrorCode.Text = $"رمز الخطأ: {errorCode}";
+            lblErrorCode.Visible = true;
+        }
+        else
+        {
+            lblErrorCode.Text = string.Empty;
+            lblErrorCode.Visible = false;
+        }
     }
 
     private void HideError()
     {
         lblError.Text = string.Empty;
         lblError.Visible = false;
+        lblErrorCode.Text = string.Empty;
+        lblErrorCode.Visible = false;
     }
 
     private void ClearErrors()
@@ -511,5 +549,10 @@ public partial class frmLogin : Form
         public UserDto User { get; }
 
         public override string ToString() => User.IsLocked ? User.UserName + LockedSuffix : User.UserName;
+    }
+
+    private void btnClose_Click(object sender, EventArgs e)
+    {
+        Close();
     }
 }

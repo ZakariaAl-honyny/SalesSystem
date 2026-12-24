@@ -9,6 +9,7 @@ namespace SalesSystem.Desktop.Screens
             components = new System.ComponentModel.Container();
             lblTitle = new Label();
             gbLogin = new GroupBox();
+            btnClose = new Button();
             lblUser = new Label();
             lblUserReq = new Label();
             cmbUsers = new ComboBox();
@@ -18,6 +19,7 @@ namespace SalesSystem.Desktop.Screens
             lblMockHint = new Label();
             btnLogin = new Button();
             lblError = new Label();
+            lblErrorCode = new Label();
             errorProvider1 = new ErrorProvider(components);
             tlpRoot = new TableLayoutPanel();
             pnlContent = new Panel();
@@ -43,6 +45,7 @@ namespace SalesSystem.Desktop.Screens
             // gbLogin
             // 
             gbLogin.BackColor = Color.FromArgb(170, 220, 170);
+            gbLogin.Controls.Add(btnClose);
             gbLogin.Controls.Add(lblUser);
             gbLogin.Controls.Add(lblUserReq);
             gbLogin.Controls.Add(cmbUsers);
@@ -62,14 +65,32 @@ namespace SalesSystem.Desktop.Screens
             gbLogin.TabStop = false;
             gbLogin.Text = "تسجيل الدخول";
             // 
+            // btnClose
+            // 
+            btnClose.BackColor = Color.FromArgb(108, 117, 125);
+            btnClose.Cursor = Cursors.Hand;
+            btnClose.FlatAppearance.BorderSize = 0;
+            btnClose.FlatStyle = FlatStyle.Flat;
+            btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnClose.ForeColor = Color.White;
+            btnClose.Location = new Point(77, 159);
+            btnClose.Name = "btnClose";
+            btnClose.Size = new Size(153, 46);
+            btnClose.TabIndex = 22;
+            btnClose.TabStop = false;
+            btnClose.Text = "🚪 خروج (Esc)";
+            btnClose.UseVisualStyleBackColor = false;
+            btnClose.Click += btnClose_Click;
+            // 
             // lblUser
             // 
+            lblUser.AutoSize = true;
             lblUser.Font = new Font("Tahoma", 10F);
             lblUser.ForeColor = Color.FromArgb(33, 37, 41);
-            lblUser.Location = new Point(44, 40);
+            lblUser.Location = new Point(398, 41);
             lblUser.Margin = new Padding(4, 0, 4, 0);
             lblUser.Name = "lblUser";
-            lblUser.Size = new Size(170, 30);
+            lblUser.Size = new Size(105, 24);
             lblUser.TabIndex = 0;
             lblUser.Text = "المستخدم:";
             lblUser.TextAlign = ContentAlignment.MiddleRight;
@@ -78,8 +99,8 @@ namespace SalesSystem.Desktop.Screens
             // 
             lblUserReq.AutoSize = true;
             lblUserReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblUserReq.ForeColor = System.Drawing.Color.Red;
-            lblUserReq.Location = new Point(26, 40);
+            lblUserReq.ForeColor = Color.Red;
+            lblUserReq.Location = new Point(380, 41);
             lblUserReq.Name = "lblUserReq";
             lblUserReq.Size = new Size(23, 24);
             lblUserReq.TabIndex = 20;
@@ -92,7 +113,7 @@ namespace SalesSystem.Desktop.Screens
             cmbUsers.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbUsers.FlatStyle = FlatStyle.Flat;
             cmbUsers.Font = new Font("Tahoma", 10F);
-            cmbUsers.Location = new Point(222, 36);
+            cmbUsers.Location = new Point(77, 41);
             cmbUsers.Margin = new Padding(4, 5, 4, 5);
             cmbUsers.Name = "cmbUsers";
             cmbUsers.Size = new Size(300, 32);
@@ -101,12 +122,13 @@ namespace SalesSystem.Desktop.Screens
             // 
             // lblPassword
             // 
+            lblPassword.AutoSize = true;
             lblPassword.Font = new Font("Tahoma", 10F);
             lblPassword.ForeColor = Color.FromArgb(33, 37, 41);
-            lblPassword.Location = new Point(44, 92);
+            lblPassword.Location = new Point(398, 93);
             lblPassword.Margin = new Padding(4, 0, 4, 0);
             lblPassword.Name = "lblPassword";
-            lblPassword.Size = new Size(170, 30);
+            lblPassword.Size = new Size(109, 24);
             lblPassword.TabIndex = 2;
             lblPassword.Text = "كلمة المرور:";
             lblPassword.TextAlign = ContentAlignment.MiddleRight;
@@ -115,8 +137,8 @@ namespace SalesSystem.Desktop.Screens
             // 
             lblPasswordReq.AutoSize = true;
             lblPasswordReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblPasswordReq.ForeColor = System.Drawing.Color.Red;
-            lblPasswordReq.Location = new Point(26, 92);
+            lblPasswordReq.ForeColor = Color.Red;
+            lblPasswordReq.Location = new Point(380, 93);
             lblPasswordReq.Name = "lblPasswordReq";
             lblPasswordReq.Size = new Size(23, 24);
             lblPasswordReq.TabIndex = 21;
@@ -127,7 +149,7 @@ namespace SalesSystem.Desktop.Screens
             txtPassword.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             txtPassword.BackColor = Color.White;
             txtPassword.Font = new Font("Tahoma", 10F);
-            txtPassword.Location = new Point(222, 88);
+            txtPassword.Location = new Point(77, 83);
             txtPassword.Margin = new Padding(4, 5, 4, 5);
             txtPassword.MaxLength = 128;
             txtPassword.Name = "txtPassword";
@@ -142,7 +164,7 @@ namespace SalesSystem.Desktop.Screens
             // 
             lblMockHint.Font = new Font("Tahoma", 9F);
             lblMockHint.ForeColor = Color.FromArgb(33, 37, 41);
-            lblMockHint.Location = new Point(44, 134);
+            lblMockHint.Location = new Point(44, 130);
             lblMockHint.Margin = new Padding(4, 0, 4, 0);
             lblMockHint.Name = "lblMockHint";
             lblMockHint.Size = new Size(478, 24);
@@ -160,10 +182,10 @@ namespace SalesSystem.Desktop.Screens
             btnLogin.FlatStyle = FlatStyle.Flat;
             btnLogin.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnLogin.ForeColor = Color.White;
-            btnLogin.Location = new Point(222, 168);
+            btnLogin.Location = new Point(237, 159);
             btnLogin.Margin = new Padding(4, 5, 4, 5);
             btnLogin.Name = "btnLogin";
-            btnLogin.Size = new Size(300, 46);
+            btnLogin.Size = new Size(266, 46);
             btnLogin.TabIndex = 5;
             btnLogin.Text = "🔑 دخول";
             btnLogin.UseVisualStyleBackColor = false;
@@ -181,6 +203,17 @@ namespace SalesSystem.Desktop.Screens
             lblError.TextAlign = ContentAlignment.MiddleCenter;
             lblError.Visible = false;
             // 
+            // lblErrorCode
+            // 
+            lblErrorCode.Font = new Font("Tahoma", 8F);
+            lblErrorCode.ForeColor = Color.FromArgb(108, 117, 125);
+            lblErrorCode.Location = new Point(0, 426);
+            lblErrorCode.Name = "lblErrorCode";
+            lblErrorCode.Size = new Size(686, 22);
+            lblErrorCode.TabIndex = 3;
+            lblErrorCode.TextAlign = ContentAlignment.MiddleCenter;
+            lblErrorCode.Visible = false;
+            // 
             // errorProvider1
             // 
             errorProvider1.ContainerControl = this;
@@ -197,7 +230,6 @@ namespace SalesSystem.Desktop.Screens
             tlpRoot.Location = new Point(0, 0);
             tlpRoot.Margin = new Padding(0);
             tlpRoot.Name = "tlpRoot";
-            tlpRoot.Padding = new Padding(0);
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpRoot.Size = new Size(686, 470);
@@ -206,6 +238,7 @@ namespace SalesSystem.Desktop.Screens
             // pnlContent
             // 
             pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+            pnlContent.Controls.Add(lblErrorCode);
             pnlContent.Controls.Add(lblError);
             pnlContent.Controls.Add(gbLogin);
             pnlContent.Controls.Add(lblTitle);
@@ -213,7 +246,6 @@ namespace SalesSystem.Desktop.Screens
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Padding = new Padding(0);
             pnlContent.Size = new Size(686, 470);
             pnlContent.TabIndex = 0;
             // 
@@ -226,8 +258,6 @@ namespace SalesSystem.Desktop.Screens
             Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             Margin = new Padding(4, 5, 4, 5);
-            MaximizeBox = true;
-            MinimizeBox = true;
             Name = "frmLogin";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -238,7 +268,6 @@ namespace SalesSystem.Desktop.Screens
             ((System.ComponentModel.ISupportInitialize)errorProvider1).EndInit();
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
-            pnlContent.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -251,10 +280,12 @@ namespace SalesSystem.Desktop.Screens
         private System.Windows.Forms.Label lblMockHint;
         private System.Windows.Forms.Button btnLogin;
         private System.Windows.Forms.Label lblError;
+        private System.Windows.Forms.Label lblErrorCode;
         private System.Windows.Forms.ErrorProvider errorProvider1;
         private TableLayoutPanel tlpRoot;
         private Panel pnlContent;
         private System.Windows.Forms.Label lblUserReq;
         private System.Windows.Forms.Label lblPasswordReq;
+        private Button btnClose;
     }
 }
