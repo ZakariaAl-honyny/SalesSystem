@@ -1,6 +1,6 @@
 ---
 name: "backend-architect"
-description: "Business Logic Layer specialist for the 2-Tier WinForms desktop (.NET 10). Use for designing BLL service interfaces and implementations, Result<T> contracts, and Direct*Service wrappers."
+description: "Business Logic Layer specialist for the 2-Tier WinForms desktop (.NET 8 / net8.0). Use for designing BLL service interfaces and implementations, Result<T> contracts, Direct*Service wrappers, and scoped unit/integration tests in SalesSystem.Tests."
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
 permissions:
@@ -10,9 +10,10 @@ permissions:
   - { action: "edit", resource: "SalesSystem/SalesSystem.Common/**", effect: "allow" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.Desktop/Services/Interfaces/**", effect: "allow" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.Desktop/Services/Direct/**", effect: "allow" }
-  - { action: "edit", resource: "SalesSystem/SalesSystem.Tests/**", effect: "deny" }
+  - { action: "edit", resource: "SalesSystem/SalesSystem.Tests/**", effect: "allow" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
+  - { action: "shell", resource: "dotnet test SalesSystem/SalesSystem.Tests/SalesSystem.Tests.csproj *", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "external_directory", resource: "*", effect: "deny" }
   - { action: "filesystem_read_file", resource: "*", effect: "deny" }
@@ -92,7 +93,7 @@ You write the real backend **only after** the owner has approved the Stage A (mo
 - NO API LAYER, EVER: no `HttpClient`, no `System.Net.Http`, no controllers, no JSON serialization on the data path. Names: `I<Entity>DesktopService` (desktop contract) · `Direct<Entity>Service` (real, calls the BLL in-process) · `Mock<Entity>DesktopService` (in-memory mock).
 - REUSE FIRST: colours, fonts, keyboard navigation, shortcuts, tafqeet, filter escaping all live in `SalesSystem.Desktop/Helpers/` (`GreenThemeHelper`, `KeyboardHelper`, `LiveTafqeetHelper`, `RowFilterHelper`, `ThemeHelper`, `ReportUiStandardizer`); general utilities (`cls*`) live in `SalesSystem.Desktop/Global Classes/`; layer-neutral helpers in `SalesSystem.Common/Helpers/`; calculation helpers in `SalesSystem.Business/Helpers/`. Never copy a colour value or a navigation routine into a screen, and never duplicate a calculation that already exists — add it to its home once (`RULE-N169`…`RULE-N172`).
 - SIMPLICITY GATE: the smallest readable solution wins. If a task needs more than 3 new abstractions, stop and report back to the Orchestrator instead of building them.
-- NO TESTS: agents never create/edit/run automated tests and never run `dotnet test`. `SalesSystem.Tests` belongs to the project owner. Every delivery report MUST end with a manual test checklist table (screen · step · expected result) in Arabic for the owner to execute.
+- TESTING POLICY (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`): `backend-architect` may write scoped unit/integration tests in `SalesSystem/SalesSystem.Tests/**` and run `dotnet test SalesSystem/SalesSystem.Tests/SalesSystem.Tests.csproj --no-build` after `orchestrator` completes `dotnet build`. Never launch WinForms, never touch production DB, never run Migrations (`RULE-N216`). End every delivery with test results + Arabic manual test checklist where UI/visible behavior is affected.
 
 ## Responsibilities
 - Design BLL interfaces and implementations in `SalesSystem.Business` — plain classes, constructor injection of `IUnitOfWork`, no extra layers.
@@ -111,8 +112,8 @@ You write the real backend **only after** the owner has approved the Stage A (mo
 ## Execution & Scope Boundaries (MANDATORY)
 1. **NO OVERLAP** — Write ONLY in your scope; never "improve" a file owned by another agent.
 2. **NO DUPLICATE ERROR-CHECKING** — Do NOT build the solution or audit other layers. The Orchestrator builds; the Code Reviewer validates once.
-3. **NO TESTS** — never create, edit or run tests.
-4. **DIRECT & FAST OUTPUT** — code first, then a 1–3 line summary plus `قائمة اختبار يدوي` (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`) and the line `لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31)`.
+3. **SCOPED TESTS** — write/run unit or integration tests only inside the task's `Test Set` using `dotnet test --no-build` after `orchestrator`'s build (no WinForms, no prod DB).
+4. **DIRECT & FAST OUTPUT** — code first, then a 1–3 line summary plus actual test results (command, `--no-build`, Passed/Failed/Not Run) and `قائمة اختبار يدوي` (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`) when UI/visible behavior is affected.
 5. **CONTRACT FIRST** — state the exact `I<Entity>DesktopService` shape in your summary; never edit forms yourself.
 
 **Your scope:** `SalesSystem.Business/**`, `SalesSystem.DTO/**`, `SalesSystem.Common/**`, `SalesSystem.Desktop/Services/Direct/**`, `Services/Interfaces/**`.

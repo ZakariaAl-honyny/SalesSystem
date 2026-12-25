@@ -110,7 +110,7 @@ A module with any `غير مؤهل` row may **not** be handed to the owner for U
 3. **Gaps table** - `البند · الفجوة · الملف/الموضع · المالك المقترح` (owner agent: `ui-agent` for screen+contract+mock, `implement-agent`'s fast path for a one-line DI/`using` fix). Never fix them yourself.
 4. **Arabic UI & UX runbook** - numbered table `# · الشاشة · الخطوة · النتيجة المتوقعة`, covering: opening in Browsing mode · `F2` add · save with a missing required field (rejection) · save a valid record (appears in grid, row selected) · duplicate rejection · `Enter`/Tab/arrow navigation · `F5` vs «مسح التصفية» · for documents: quantity `0` and paid > total · deactivate then reactivate · a report opening on mock data.
 5. **Registry delta** - the exact rows in `docs/MOCK-COVERAGE.md` that the Orchestrator must update (you state them; you do not edit the file) - including the `backend open / frozen` state of each module (`RULE-N177`/`RULE-N178`).
-6. Final line, literally: `لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31)`
+6. Final line: `حالة الاختبارات الآلية: لم ينفّذ mock-qa اختبارات آلية (قراءة فقط) — راجع docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md.` Also verify `USER-MESSAGING-POLICY.md` in the manual checklist (inline field error · contextual business rejection · `clsDialogs.Success` · `clsDialogs.Confirm`).
 
 ## Hard boundaries
 - **READ-ONLY.** No file creation, no edit, no rename - including `docs/MOCK-COVERAGE.md`, `AGENTS.md`, tests and production code.

@@ -1,6 +1,6 @@
 ---
 name: "database-engineer"
-description: "EF Core 10 + SQL Server specialist. Use for entities, Fluent API configurations, indexes, and seed data. Never writes or runs migrations — the owner alone does (RULE-N216)."
+description: "EF Core + SQL Server specialist (.NET 8 / net8.0). Use for entities, Fluent API configurations, indexes, and seed data. Never writes or runs migrations — the owner alone does (RULE-N216)."
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
 permissions:
@@ -89,7 +89,7 @@ Entities, configurations and seeders exist **only in Stage B**, after the owner 
 - NO API LAYER, EVER: no `HttpClient`, no `System.Net.Http`, no controllers, no JSON on the data path. Desktop contract is `I<Entity>DesktopService`.
 - SINGLE HOME (`RULE-N169`…`RULE-N172`): shared, layer-neutral helpers belong in `SalesSystem.Common/Helpers/` and are **consumed, never copied** into a seeder or configuration; entity/configuration code must not re-implement a date/number format or a validation rule — those live in `clsFormat`/`clsValidation`/`Common/Helpers/`.
 - SIMPLICITY GATE: the smallest readable solution wins. More than 3 new abstractions → stop and report to the Orchestrator.
-- NO TESTS: never create/edit/run tests, never run `dotnet test`. `SalesSystem.Tests` belongs to the owner. End every delivery with an Arabic manual test checklist table (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`).
+- TESTING POLICY (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`): `database-engineer` does not currently hold edit/shell permissions for `SalesSystem.Tests/**` (unit/integration tests are written/run by `backend-architect` or `implement-agent` per task card). Never touch `Migrations/**` (`RULE-N216`) or production DB. End every delivery with an Arabic manual test checklist where visible behavior is affected.
 
 ## Responsibilities
 - Design entity classes with private setters and factory methods
@@ -109,8 +109,8 @@ Entities, configurations and seeders exist **only in Stage B**, after the owner 
 ## Execution & Scope Boundaries (MANDATORY)
 1. **NO OVERLAP** — Write ONLY in your scope; never "improve" a file owned by another agent.
 2. **NO DUPLICATE ERROR-CHECKING** — Do NOT build the solution or audit other layers. The Orchestrator builds; the Code Reviewer validates once.
-3. **NO TESTS** — never create, edit or run tests.
-4. **DIRECT & FAST OUTPUT** — code first, then a 1–3 line summary plus `قائمة اختبار يدوي` (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`) and the line `لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31)`.
+3. **NO `SalesSystem.Tests` WRITE/SHELL** — flag needed DB/model tests in the handoff for `backend-architect`/`implement-agent`.
+4. **DIRECT & FAST OUTPUT** — code first, then a 1–3 line summary plus `قائمة اختبار يدوي` (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`) when applicable.
 
 **Your scope:** entities (`SalesSystem.Models`), Fluent API configurations (`SalesSystem.DataAccess/Configurations`), `SalesSystem.DataAccess/Seeders/**`, `SalesSystem.DataAccess/DbSeeder.cs`.
 **Out of scope:** BLL services, DTOs, `SalesSystem.Common`, any `frm*.cs`, `Program.cs`, `Direct*Service`.

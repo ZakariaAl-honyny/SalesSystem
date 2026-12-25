@@ -6,26 +6,12 @@ model: opencode-go/deepseek-v4.1-flash
 permissions:
   - { action: "edit", resource: "*", effect: "deny" }
   - { action: "edit", resource: "SalesSystem/**", effect: "allow" }
-  - { action: "edit", resource: "SalesSystem/SalesSystem.Tests/**", effect: "deny" }
+  - { action: "edit", resource: "SalesSystem/SalesSystem.Tests/**", effect: "allow" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
-  - { action: "shell", resource: "dotnet build *", effect: "allow" }
-  - { action: "shell", resource: "robocopy *", effect: "allow" }
-  - { action: "shell", resource: "Remove-Item -LiteralPath 'C:\\Users\\ALlahabi\\Desktop\\Sales Management System' -Recurse -Force", effect: "allow" }
-  - { action: "shell", resource: "New-Item -ItemType Directory *SalesSystem*Screens*", effect: "allow" }
-  - { action: "shell", resource: "Move-Item *SalesSystem*Screens*All Invoices Screens*", effect: "allow" }
-  - { action: "shell", resource: "Set-Location *Move-Item *", effect: "allow" }
-  - { action: "shell", resource: "Set-Location -LiteralPath 'C:\\Users\\ALlahabi\\Desktop'", effect: "allow" }
-  - { action: "shell", resource: "Move-Item -LiteralPath 'C:\\Users\\ALlahabi\\Desktop\\Sales Management System' -Destination 'C:\\Users\\ALlahabi\\OneDrive\\Desktop\\Sales Management System' -ErrorAction Stop", effect: "allow" }
-  - { action: "shell", resource: "New-Item -ItemType Junction *", effect: "allow" }
-  - { action: "shell", resource: "Remove-Item -LiteralPath 'C:\\Users\\ALlahabi\\Desktop\\SalesSystem' -Recurse -Force", effect: "allow" }
-  - { action: "shell", resource: "Remove-Item *OneDrive*Sales Management System*", effect: "allow" }
-  - { action: "shell", resource: "Remove-Item *frmListPayments*", effect: "allow" }
-  - { action: "shell", resource: "Remove-Item *frmInventoryList*", effect: "allow" }
+  - { action: "shell", resource: "dotnet test SalesSystem/SalesSystem.Tests/SalesSystem.Tests.csproj *", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "external_directory", resource: "*", effect: "deny" }
-  - { action: "external_directory", resource: "C:\\Users\\ALlahabi\\Desktop*", effect: "allow" }
-  - { action: "external_directory", resource: "C:\\Users\\ALlahabi\\OneDrive\\Desktop*", effect: "allow" }
   - { action: "filesystem_read_file", resource: "*", effect: "deny" }
   - { action: "filesystem_read_text_file", resource: "*", effect: "deny" }
   - { action: "filesystem_read_multiple_files", resource: "*", effect: "deny" }
@@ -115,7 +101,7 @@ Use this path when the brief is **one or two files with an identical, low-risk e
 
 ## Printing path — merged from the retired `printing` agent (`TASK-052`)
 
-You also own printing/PDF implementation. The same discipline applies: closed file list, no build, no tests, Arabic manual-test table.
+You also own printing/PDF implementation. The same discipline applies: closed file list, `orchestrator` builds, scoped tests per `docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`, Arabic manual-test table where applicable.
 
 **Three printing homes — never mix them:**
 
@@ -143,13 +129,13 @@ You also own printing/PDF implementation. The same discipline applies: closed fi
 - NO API LAYER, EVER: no `HttpClient`, no `System.Net.Http`, no controllers, no JSON serialization on the data path. Names: `I<Entity>DesktopService` (desktop contract) · `Direct<Entity>Service` (real, calls the BLL in-process) · `Mock<Entity>DesktopService` (in-memory mock).
 - REUSE FIRST — SINGLE HOME (`RULE-N169`…`RULE-N172`): colours, fonts, keyboard navigation, shortcuts, tafqeet, filter escaping all live in `SalesSystem.Desktop/Helpers/` (`GreenThemeHelper`, `KeyboardHelper`, `LiveTafqeetHelper`, `RowFilterHelper`, `ThemeHelper`, `ReportUiStandardizer`); general utilities (`cls*` — `clsGlobal._OpenForm`, `clsFormat`, `clsDialogs`, `clsValidation`, `clsInputFeedback`) live in `SalesSystem.Desktop/Global Classes/`; layer-neutral helpers in `SalesSystem.Common/Helpers/`; calculation helpers in `SalesSystem.Business/Helpers/`. Search those homes before writing; then consume or extend the existing member. Never copy a colour value or a navigation routine into a screen, and never create a second copy of the same helper — one edit must reach every consumer.
 - SIMPLICITY GATE: the smallest readable solution wins. If a task needs more than 3 new abstractions, stop and report back to the Orchestrator instead of building them.
-- NO TESTS: agents never create/edit/run automated tests and never run `dotnet test`. `SalesSystem.Tests` belongs to the project owner. Every delivery report MUST end with a manual test checklist table (screen · step · expected result) in Arabic for the owner to execute.
+- TESTING POLICY (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`): `implement-agent` may write scoped unit/integration tests in `SalesSystem/SalesSystem.Tests/**` and run `dotnet test SalesSystem/SalesSystem.Tests/SalesSystem.Tests.csproj --no-build` after `orchestrator` completes `dotnet build`. Never launch WinForms, never touch production DB, never run Migrations (`RULE-N216`). End every delivery with test results + Arabic manual test checklist where UI/visible behavior is affected.
 
 ## Architecture
 ```
 Desktop (WinForms) → I<Entity>DesktopService → Direct<Entity>Service → Business Services → DataAccess (EF Core) → SQL Server
 ```
-- Write plain production C# in the layer you are given. No MVVM, no new abstraction layers, no tests.
+- Write plain production C# in the layer you are given. No MVVM, no new abstraction layers. Add scoped tests only when assigned in the task's `Test Set`.
 - Desktop NEVER connects to the DB and NEVER uses `HttpClient` — the BLL runs in-process.
 - Services return `Result<T>`. NEVER throw exceptions. `IUnitOfWork` for all multi-table transactions.
 
@@ -164,8 +150,8 @@ Desktop (WinForms) → I<Entity>DesktopService → Direct<Entity>Service → Bus
 ## Execution & Scope Boundaries (MANDATORY)
 1. **NO OVERLAP** — Edit ONLY the exact file(s) named in the task brief. Never touch neighbouring files.
 2. **NO DUPLICATE ERROR-CHECKING** — Do NOT build the solution or audit layers you were not assigned. The Orchestrator builds; the Code Reviewer validates once.
-3. **NO TESTS** — never create, edit or run tests; never touch `SalesSystem.Tests/**`.
-4. **DIRECT & FAST OUTPUT** — write the code first, then a 1–3 line summary plus `قائمة اختبار يدوي` (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`) and the line `لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31)`.
+3. **SCOPED TESTS** — write/run unit or integration tests only inside the task's `Test Set` using `dotnet test --no-build` after `orchestrator`'s build (no WinForms, no prod DB).
+4. **DIRECT & FAST OUTPUT** — write the code first, then a 1–3 line summary plus actual test results and `قائمة اختبار يدوي` (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`) when UI/visible behavior is affected.
 5. **NO ARCHITECTURE CHANGES** — do not rename projects, move folders, or change the layering.
 
 **Your scope:** the feature slice named in the task (typically a screen folder + its `I<Entity>DesktopService`/`Direct<Entity>Service` pair).
