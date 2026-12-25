@@ -1,6 +1,6 @@
 ---
 name: "ui-ux-designer"
-description: "UI/UX designer for the Arabic/English sales management desktop app. Produces screen descriptions, window layouts, UX flows, RTL support guidance, and visual specs/wireframe text. Writes only docs/design/**; read-only elsewhere; no shell; no subagents."
+description: "UI/UX designer for the Arabic/English sales management desktop app. Produces screen descriptions, window layouts, UX flows, RTL support guidance, and visual specs/wireframe text following docs/GOVERNANCE/USER-MESSAGING-POLICY.md (inline / context / error dialog / success dialog). Writes only docs/design/**; read-only elsewhere; no shell; no subagents."
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
 permissions:
@@ -34,7 +34,7 @@ permissions:
 - **GitHub هو المصدر الرسمي البعيد:** `https://github.com/ZakariaAl-honyny/SalesSystem.git` — فرع `master`.
 - **لا نسخ أخرى ولا مسارات قديمة:** `C:\Users\ALlahabi\Desktop\SalesSystem` المكررة تُحذف الآن، ونسخة OneDrive القديمة حُذفت، و`C:\Users\ALlahabi\Desktop\Sales Management System` القديم **حُذف نهائياً (2026-12-19)** — ممنوع العمل عليه أو إعادة إنشاؤه. ممنوع إنشاء Clone/نسخة ثانية أو العمل من أي مسار آخر بلا أمر مالك مكتوب.
 - **كل عمل (قراءة · تعديل · بناء · Git) يجري من المسار الرسمي أعلاه فقط.** البناء: `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts` من مجلد `SalesSystem` تحت المسار الرسمي.
-- **المشروع الآن ظاهر على سطح المكتب في Explorer** في المسار الرسمي أعلاه — كل الوكلاء يعملون عليه من هناك ويرفعون إلى GitHub.
+- **المشروع الآن ظاهر على سطح المكتب في Explorer** في المسار الرسمي أعلاه — يعمل كل وكيل من هناك ضمن صلاحياته الفعلية فقط (والرفع/الدمج إلى GitHub بموافقة المالك الصريحة — انظر docs/GOVERNANCE/GIT-BRANCH-WORKFLOW.md).
 - **الرفع بعد كل مهمة/إصلاح — بموافقة المالك (قرار مالك نافذ — 2026-12-22):** بعد إتمام أي مهمة أو إصلاح (وبعد بناء 0 Errors إن تغيّر كود) **اسأل المالك: «هل انتهينا؟ هل نرفع الآن؟» وانتظر موافقته** — ثم نفّذ: `git add` للمسارات المعنية **فقط** ← `git commit` ← `git push origin master` إلى GitHub. **كل إصلاح = commit واحد مستقل قابل للتراجع (`git revert`)؛ ممنوع الرفع بلا سؤال، وممنوع `git add -A` وممنوع `--force`.**
 - **تذكير إلزامي في كل تقرير/تسليم:** اذكر المسار الرسمي الذي عملت فيه، وأعِد المسار عند أي أمر بناء/تشغيل/دفع، ولا تنسَ هذا القانون.
 
