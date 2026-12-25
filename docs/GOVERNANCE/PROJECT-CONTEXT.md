@@ -6,7 +6,7 @@
 
 Local Arabic RTL desktop sales-management system for a small retail shop.
 
-- **Platform:** .NET 10 · classic WinForms · simple N-Layer 2-Tier · SQL Server · EF Core 10.
+- **Platform:** .NET 8 (`net8.0` / `net8.0-windows`) · classic WinForms · simple N-Layer 2-Tier · SQL Server · EF Core.
 - **Data path:** `Desktop (WinForms) → Business (BLL) → DataAccess (EF Core) → SQL Server` — **no API/HTTP layer ever**.
 - **Users:** single admin account with full access; roles/permissions deferred to V2 (`AGENTS.md` §2.13/§2.29).
 - **Modes:** `AppSettings.UseMockData` — mock in-memory mode for UI & UX QA, real mode for SQL Server.
@@ -47,7 +47,7 @@ Seven projects in `SalesSystem/SalesSystem.slnx`:
 
 - **`RULE-N216`:** no agent creates/edits/deletes `Migrations/**` or runs `dotnet ef`; the owner alone generates and runs migrations. Every structural delivery states the feature does not work until the owner applies it.
 - **`RULE-N198` / §2.42:** database schema freeze — additive-only with its own written owner approval; no drop/rename/type narrowing/cascade.
-- **Manual testing only (`RULE-N115`…`RULE-N119`):** agents never create/edit/run automated tests and never run `dotnet test` or the app; every delivery includes an Arabic manual-test checklist (or short manual check for S0/S1 when relevant).
+- **Testing policy (`RULE-N115`…`RULE-N119` · `docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`):** `backend-architect` and `implement-agent` may write/run scoped unit/integration tests via `dotnet test --no-build` after `orchestrator`'s `dotnet build`. Never launch WinForms, never touch production DB, never run Migrations (`RULE-N216`); every delivery affecting visible behavior includes an Arabic manual-test checklist.
 - **Owner gates:** explicit written approval for Stage B, sensitive decisions, production release, and `git add`/commit/push; destructive Git commands are forbidden for agents.
 - **MVP V1 has no accounting module and no tax surface** — accounting is deferred to V2; `NetTotal = SubTotal − DiscountAmount + OtherCharges`.
 - **Single-writer rule:** one owner per file per wave (`RULE-N158`); `AGENTS.md`/`docs/**` are written by the Orchestrator only; agents return document deltas.

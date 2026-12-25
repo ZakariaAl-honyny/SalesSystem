@@ -1,0 +1,19 @@
+# G6 — المبيعات ونقطة البيع (POS)
+
+- **الترتيب:** 6 من 9 · **الاعتمادية:** G2, G3, G4 · **الحالة:** `Planned`
+- **الشاشات الفعلية (4 + 3 تقارير):** `frmAddUpdateSalesInvoice`, `frmListSales`, `frmSalesInvoiceSelection`, `frmPOS`
+- **التقارير الأساسية:** `frmSalesReport`, `frmDailySalesReport`, `frmProductProfitabilityReport`
+
+## حالات الاختبار المرتبطة (`TC-G6-*`)
+| Test ID | الوصف | النوع | الحالة |
+|---|---|---|---|
+| `TC-G6-001` | إنشاء/تعديل مسودة بيع وإدخال أصناف/باركود ومجاميع (`LineTotal`/`NetTotal`) | Unit + Manual | Not Run |
+| `TC-G6-002` | ترحيل بيع: خصم FIFO/FEFO (`RULE-N210`) ورفض كمية أكبر من الرصيد | Integration + Manual | Not Run |
+| `TC-G6-003` | احتساب تكلفة السطر والربح من الدفعات (`RULE-N211`) وتطابق تقرير الربحية | Integration + Manual | Not Run |
+| `TC-G6-004` | إلغاء فاتورة بيع واستعادة الدفعات بـ`Id` ومنع التكرار | Integration + Manual | Not Run |
+
+## العيوب المرتبطة (`ISS-*`)
+*(مرجع `docs/QUALITY/ISSUES-REGISTER.md`)*
+
+## بوابة الإغلاق
+- [ ] `dotnet build` ناجح · [ ] اختبارات آلية ناجحة · [ ] `code-reviewer` `PASS` · [ ] اختبار المالك اليدوي

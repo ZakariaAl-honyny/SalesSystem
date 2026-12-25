@@ -7,10 +7,13 @@
 
 | المسار | الغرض |
 |---|---|
+| `OVERVIEW/QUALITY-STATUS.md` | لوحة الحالة الحية للمجموعات `G1`–`G9` والإصدار الحالي |
 | `ISSUES-REGISTER.md` | سجل العيوب الدائم التراكمي (لا يُحذف العيب المغلق) |
 | `TEST-CASES-REGISTER.md` | سجل حالات الاختبار الدائم وربطها بكود `SalesSystem.Tests/` |
+| `MODULES/G1-*` … `G9-*` | كل مجموعة تضم: `SLICE-CARD.md` + `ISSUES.md` + `TESTS.md` + `MANUAL-CHECKLIST.md` |
+| `INTEGRATION/` | `REGRESSION-MATRIX.md` + `INTEGRATION-TESTS.md` + `CROSS-MODULE-ISSUES.md` |
 | `TEMPLATES/` | قوالب جاهزة لبطاقة العيب، حالة الاختبار، قائمة الاختبار اليدوي للمالك، وجاهزية الإصدار |
-| `RELEASES/` | يُنشأ فيه ملف مستقل لكل إصدار (`REL-001-MVP.md`) عند بدء التحقق من الإصدار |
+| `RELEASES/` | `REL-001-MVP.md` + `RELEASE-APPROVAL.md` |
 
 ## قواعد تشغيلية ثابتة
 

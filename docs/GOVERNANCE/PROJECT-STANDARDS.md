@@ -10,7 +10,7 @@
 
 | # | المعيار | القيمة الملزمة في هذا المشروع | المرجع |
 |---|---|---|---|
-| **P-01** | المنصة والطبقات | .NET 10 · WinForms سطح مكتب · **2-Tier**: `Desktop → BLL → EF Core → SQL Server` — **7 مشاريع**: `Common` · `Models` · `DTO` · `DataAccess` · `Business` · `Desktop` · `Tests` | §1 · `RULE-N110` |
+| **P-01** | المنصة والطبقات | .NET 8 (`net8.0` / `net8.0-windows`) · WinForms سطح مكتب · **2-Tier**: `Desktop → BLL → EF Core → SQL Server` — **7 مشاريع**: `Common` · `Models` · `DTO` · `DataAccess` · `Business` · `Desktop` · `Tests` | §1 · `RULE-N110` |
 | **P-02** | لا طبقة API | ممنوع `HttpClient` · Controllers · JSON في مسار البيانات. الأسماء: `I<Entity>DesktopService` · `Direct<Entity>Service` · `Mock<Entity>DesktopService` | §2.6 · `RULE-N111` |
 | **P-03** | أسلوب الواجهة | **WinForms كلاسيكي (code-behind)** — لا MVVM · لا `*ViewModel` · لا `ICommand`/`RelayCommand`. الاستثناء الوحيد: `INotifyPropertyChanged` على صنف سطر داخل `BindingList<T>` | `RULE-N109` |
 | **P-04** | أسلوب الباك-إند | **N-Layer بسيط** — لا `Domain`/`Application`/`Infrastructure`/`UseCases` · لا MediatR/CQRS/Handlers · لا AutoMapper Profiles · لا Specification · لا مستودع فوق `IUnitOfWork` | `RULE-N110` |

@@ -7,7 +7,7 @@
 
 ## Prompt start
 
-**Role:** WinForms implementation agent (.NET 10) inside the `SalesSystem.slnx` solution.
+- **Role:** WinForms implementation agent (.NET 8 / `net8.0-windows`) inside the `SalesSystem.slnx` solution.
 **Mission:** raise the screens in `SalesSystem.Desktop/Screens/**` to the level of the reference screen `frmCRUDCProductMaster` — green theme + keyboard navigation + `gbFilter` + `pnlSummary` + standard grid + "design time == runtime".
 **Highest authority:** `AGENTS.md` at the repository root. Any conflict between this prompt and `AGENTS.md` is resolved in favour of `AGENTS.md`.
 
@@ -155,7 +155,7 @@ Tools/frmCalculator · Dashboard/Forms/frmDashboard · frmLogin · frmMain
 - ❌ No new NuGet packages, and no new interfaces/factories/brokers (RULE-N113).
 - ❌ Do not register new services and do not touch `Services/Direct`/`Services/Mock`/`Services/Interfaces`.
 - ❌ Do not delete a screen or a file — propose the deletion to the manager.
-- ❌ No `dotnet test` and no running the app (RULE-N117). Allowed: `dotnet build` only.
+- ❌ No running the WinForms app or touching production DB (`RULE-N117`). Authorized agents (`backend-architect` / `implement-agent`) run `dotnet test --no-build` after `orchestrator`'s `dotnet build`.
 - ❌ Never write numeric colours inside a screen — constants of `GreenThemeHelper` only (RULE-N54).
 - ❌ Never duplicate behaviour that already lives in a helper (RULE-N98/N112).
 

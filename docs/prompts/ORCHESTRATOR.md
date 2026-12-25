@@ -20,7 +20,7 @@ Classify every request with the Adaptive Execution Policy (§3.0): S0/S1 take th
 |---|---|
 | Treat every request as a full engineering cycle | Classify first with the Adaptive Execution Policy (S0–S3 + risk override, §3.0) |
 | Write/Edit screen or service files by hand for substantive work | Delegate to `ui-agent` · `implement-agent` · `backend-architect` · `database-engineer`. **Exception:** S0/S1 low-risk, non-sensitive edits directly only if current permissions allow; never bypass owner gates, stage gate, schema freeze or specialist responsibilities |
-| Run the app or `dotnet test` | `dotnet build` only (`RULE-N117`) |
+| Run the app or `dotnet test` | `dotnet build` once by `orchestrator`, then `dotnet test --no-build` by `backend-architect`/`implement-agent` (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`) |
 | Let two agents build | Agents never build; the Orchestrator builds after each wave (`RULE-N159`) |
 | Say "fix all screens" without a file list | A **closed** list of explicit paths in every brief (`RULE-N157`) |
 | Let an agent edit `AGENTS.md` / `docs/**` | The Orchestrator owns them (`RULE-N114`) |
@@ -183,7 +183,7 @@ Execution level S0–S3 is decided first; S0/S1 do not require an S/M/L slice cl
 **Mock coverage** — (Stage A only) the contract, its `Mock*DesktopService`, the seed source, and the `docs/MOCK-COVERAGE.md` row this slice must update; the `mock-qa` verdict is gate 0c (`RULE-N173`…`RULE-N176`).
 **Validation** — "do NOT build; the Orchestrator builds. No automated tests, no `dotnet test`."
 **Report back** — files touched · decisions · risks · Arabic manual-test table (screen · step · expected result)
-                  + the exact line: لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31)
+                  + actual automated test results (where applicable) per docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md
 ```
 
 ### 6.1 `ui-agent` — one screen (M/L)
@@ -197,7 +197,7 @@ Execution level S0–S3 is decided first; S0/S1 do not require an S/M/L slice cl
 **DoD** — <elements declared in the designer (RULE-N134/N145)> · <state machine / mode> · <mouse + keyboard behaviour>.
 **Hard constraints** — no new abstractions · no MVVM/HttpClient · no colour literals in .cs (GreenThemeHelper only) ·
                      Arabic user messages · async void + try/catch + WaitCursor in finally · preserve all control names/handlers.
-**Validation** — do not build · no tests.
+**Validation** — do not build; `orchestrator` builds once, then authorized agents run scoped `dotnet test --no-build`.
 ```
 
 ### 6.2 `backend-architect` — contract/BLL (M/L)
@@ -386,7 +386,7 @@ STAGE B (real backend) — only after the written approval
 3. **Build & commit** table (build command · result · commit hash · push range · sync state · file count).
 4. **Arabic manual-test checklist**, numbered: `#` · screen · step · expected result (happy path + rejection + financial/stock effect).
 5. **Open items / caveats** — stated plainly, no polishing.
-6. Final line, literally: `لم يُكتب أي اختبار آلي — الاختبار مسؤولية المالك (AGENTS.md §2.31)`.
+6. Final line: `راجع نتائج الاختبارات الآلية (إن انطبقت) وقائمة الاختبار اليدوي — docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`
 
 ---
 

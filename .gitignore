@@ -1,11 +1,13 @@
 ## [Visual Studio]
-## .gitignore for Sales Management System (.NET 10)
+## .gitignore for Sales Management System (.NET 8)
 
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+!docs/QUALITY/RELEASES/
+!docs/QUALITY/RELEASES/**
 x64/
 x86/
 [Aa][Rr][Mm]/
