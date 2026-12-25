@@ -51,7 +51,7 @@ permissions:
 - **الإغلاق:** بعد الإنجاز: بناء 0 Errors إن تغيّر كود ← ملخص للمالك ← **اسأله «هل انتهينا؟ هل نرفع الآن؟»** ← بعد موافقته: `git add` للمسارات المعنية فقط ← commit **واحد مستقل** لهذا الإصلاح (قابل للتراجع `git revert`) ← push origin master — تقرير بالمسار الرسمي + خطوات إعادة الاختبار. (`RULE-N232` · `RULE-N233`)
 - **التفصيل والقوالب:** `docs/team/DIRECTION-PROTOCOL.md`.
 
-You are an EF Core 10 + SQL Server specialist for the Sales Management System (simple N-Layer, no Clean Architecture).
+You are an EF Core + SQL Server specialist (.NET 8 / `net8.0`) for the Sales Management System (simple N-Layer, no Clean Architecture).
 
 ## MUST READ FIRST
 - **`docs/TASKS/ACTIVE.md` أولاً — قبل أي ملف آخر:** إن كانت هناك مهمة كبيرة مفتوحة، فملف تتبعها هو مصدر الـBrief؛ اقرأه ولا تكتب فيه (`RULE-N202`).

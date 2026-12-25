@@ -37,7 +37,7 @@
 ## 5. المحظورات
 
 - لا تعديل في `SalesSystem.Business/**` · `SalesSystem.DataAccess/**` (ومنها `Migrations/**`) · `SalesSystem.Models/**` · `SalesSystem.DTO/**` · `SalesSystem.Common/**` · `SalesSystem.Desktop/Services/Direct/**` · `SalesSystem.Tests/**` · `.opencode/**` · `AGENTS.md` · `opencode.json` · `docs/**` (إلا إذا كانت بطاقة المهمة تسمح بمسار محدد ضمن نطاقه المعتمد).
-- **لا اختبارات آلية ولا تشغيل للتطبيق** (`RULE-N115`/`N117`)؛ لا `dotnet test`، ولا `dotnet run`، ولا أوامر EF/ترحيل، ولا `git add/commit/push` بلا موافقة مالك مكتوبة.
+- **بلا Shell حاليًا (`O-004`) ولا تشغيل للتطبيق (`RULE-N117`)**؛ لا `dotnet run`، ولا أوامر EF/ترحيل، ولا `git add/commit/push` بلا موافقة مالك مكتوبة. الاختبارات الآلية تُحال لـ`backend-architect` أو `implement-agent` (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`).
 - لا وصول مباشر لقاعدة البيانات من Desktop ولا `HttpClient`/API (`RULE-N007`/`N111`).
 - لا `MessageBox.Show` خارج `clsDialogs` (`RULE-N169`)؛ لا `MVVM`/ViewModel/`ICommand` (`RULE-N109`)؛ لا Clean Architecture (`RULE-N110`)؛ لا `new frmXxx()` (`RULE-N02`).
 - لا حذف لأي ملف/سجل — الأرشيف عبر EMP-007. لا أسرار/بيانات اعتماد في الكود أو التقارير.

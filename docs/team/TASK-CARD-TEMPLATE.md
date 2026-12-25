@@ -52,7 +52,7 @@
 
 ## 5. خارج النطاق صراحةً (ممنوع)
 - <ملف/طبقة/سلوك ممنوع لمسه — اذكره بالاسم>
-- <مثال: لا تعديل على `SalesSystem.DataAccess/Migrations/**`؛ لا اختبارات آلية؛ لا `git add/commit/push`>
+- <مثال: لا تعديل على `SalesSystem.DataAccess/Migrations/**`؛ لا تشغيل WinForms؛ لا قاعدة إنتاج؛ لا `git add/commit/push`>
 - <أي عمل غير مذكور في §3>
 
 ## 6. معايير القبول القابلة للتحقق

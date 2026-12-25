@@ -127,7 +127,7 @@
 ### 3.4 ممنوعات ثابتة (كل المراحل)
 
 - لا `git add -A` / `git add .` · لا `--force` · لا `reset --hard`/`clean`/`restore`/`rebase`.
-- لا اختبارات آلية من الوكلاء · لا `dotnet test` / `dotnet run` / تشغيل التطبيق (`RULE-N115`/`RULE-N117`).
+- الاختبارات الآلية محصورة بـ`backend-architect` و`implement-agent` (`dotnet test --no-build` بعد بناء `orchestrator`) · ممنوع `dotnet run` / تشغيل WinForms / قاعدة الإنتاج (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`).
 - لا ترحيلات ولا `dotnet ef` ولا مسّ `Migrations/**` (`RULE-N216`).
 - لا حذف نهائي — البديل أرشفة (`docs/archive/` · `docs/TASKS/ARCHIVE/`).
 - لا توسيع نطاق صامت — أي حاجة خارج القائمة المغلقة ⇒ **توقّف وسؤال سريع** (`RULE-N229`).

@@ -513,7 +513,7 @@ Put these in every brief — they are measured, not theoretical:
 
 ## 12. System knowledge
 
-- **Architecture:** 2-Tier WinForms desktop (.NET 10) → BLL in-process → EF Core → SQL Server. No HTTP/API layer.
+- **Architecture:** 2-Tier WinForms desktop (.NET 8 / `net8.0-windows`) → BLL in-process → EF Core → SQL Server. No HTTP/API layer.
 - **Users:** single admin account, full access — no Roles & Permissions module (§2.29).
 - **Mock mode:** `AppSettings.UseMockData` in `SalesSystem.Desktop/appsettings.json`; mock implementations live in `Services/Mock/`. Mock login accepts any credentials — it exists so the owner can QA the UI & UX of Stage A (`RULE-N165`).
 - **Stages:** every new screen/service is mock-first, and its backend is written only against a screen the owner already approved (`RULE-N166`).

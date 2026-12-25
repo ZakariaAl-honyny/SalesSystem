@@ -74,7 +74,7 @@
 | `docs/team/**` | **EMP-009** | السجلات والبروفايلات وسجل التحسين؛ بعد إنشائها في موجة 2026-12-17 |
 | `docs/archive/**` | **EMP-007** | أرشيف بلا حذف؛ `docs/archive/acounts.md` مرجع تاريخي محفوظ لا يُعدَّل |
 | `docs/CHANGELOG.md` | **EMP-007** | قيد إلزامي لكل أرشفة/تغيير موثق |
-| `docs/qa/**` | **حفظ الملف:** المالك أو كاتب مفوَّض كتابةً · **المصدر:** EMP-006 | EMP-006 **قراءة فقط** ولا يكتب الملف؛ يسلّم تقريره/حكمه في جلسة التسليم ويحفظه المالك/المفوَّض كما ورد. لا اختبارات آلية (المالك وحده) |
+| `docs/qa/**` | **حفظ الملف:** المالك أو كاتب مفوَّض كتابةً · **المصدر:** EMP-006 | EMP-006 **قراءة فقط** ولا يكتب الملف؛ يسلّم تقريره/حكمه في جلسة التسليم ويحفظه المالك/المفوَّض كما ورد (يراجع الاختبارات دون تشغيلها) |
 | `SalesSystem.Desktop/Screens/**` | **EMP-004** | يشمل المصمّمات و`.resx` داخل المجلد |
 | `SalesSystem.Desktop/Controls/**` | **EMP-004** | عناصر تحكم مخصّصة |
 | `SalesSystem.Desktop/Helpers/**` | **EMP-004** | لا تكرار سلوك في شاشة (`RULE-N169`…`N172`) |
@@ -90,5 +90,5 @@
 | `SalesSystem.DataAccess/Seeders/**` | **EMP-005** | بذور البيانات ضمن القواعد القائمة |
 | `SalesSystem.DataAccess/DbSeeder.cs` | **EMP-005** | ملف البذور الفعلي (بذور البيانات ضمن القواعد القائمة) |
 | `SalesSystem.DataAccess/Migrations/**` | **المالك وحده** | **ممنوع على كل الموظفين** — لا إنشاء/تعديل/حذف/تشغيل ولا `dotnet ef` (`RULE-N216`) |
-| `SalesSystem.Tests/**` | **المالك وحده** | **ممنوع على كل الموظفين** — الاختبار الآلي ملك المالك (`RULE-N115`/`N117`) |
+| `SalesSystem.Tests/**` | **`backend-architect` و`implement-agent` فقط** (ضمن `Test Set`) | `docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md` — `dotnet test --no-build` بعد بناء `orchestrator`؛ ممنوع WinForms وقاعدة الإنتاج |
 | `docs/GOVERNANCE/**` · `docs/MOCK-COVERAGE.md` · `docs/prompts/**` (عدا الملفين المملوكين لـEMP-010) · `docs/TASKS/ARCHIVE/**` وغيرها من الوثائق القائمة | **مالكها الحالي وفق `AGENTS.md`** | لا تعديل إلا بتفويض مالك صريح ومحدد؛ الأرشفة عبر EMP-007 ولا حذف |
