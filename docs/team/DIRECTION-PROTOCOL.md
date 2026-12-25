@@ -374,7 +374,7 @@
 - كل وكيل يعمل **داخل الطبقة المحددة في البطاقة فقط**.
 - **ممنوع قراءة/تعديل ملفات طبقة أخرى** إلا بضرورة **معلنة في البطاقة** وبموافقة المالك.
 - أي حاجة لتوسيع النطاق وسط العمل ⇒ **توقّف وسؤال سريع** (`RULE-N229`) — لا توسيع صامت.
-- البناء `dotnet build` (عند تغيّر كود) يُشغَّل وفق `docs/team/BUILD-POLICY.md` · الاختبار الآلي ممنوع على الوكلاء (`RULE-N115`/`N117`).
+- البناء `dotnet build` (عند تغيّر كود) يُشغَّل وفق `docs/team/BUILD-POLICY.md` · الاختبارات الآلية للمخوّلَين فقط (`backend-architect` / `implement-agent` — `docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`).
 
 ---
 
@@ -460,7 +460,7 @@
 
 هذا البروتوكول **لا يلغي** أي قاعدة قائمة، والبوابات التالية سارية كما هي:
 
-- **الاختبارات الآلية للمخوّلَين فقط (docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md) ولا `dotnet test`/`dotnet run`/تشغيل التطبيق من الوكلاء** (`RULE-N115`/`RULE-N117` — الاختبار مسؤولية المالك).
+- **الاختبارات الآلية للمخوّلَين فقط (`backend-architect` / `implement-agent` عبر `dotnet test --no-build` بعد بناء `orchestrator`) — ممنوع تشغيل WinForms أو قاعدة الإنتاج** (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`).
 - **الترحيلات ملك المالك وحده** — لا `dotnet ef` ولا مسّ `Migrations/**` (`RULE-N216`).
 - **تجميد هيكل قاعدة البيانات** (`RULE-N198` · `docs/GOVERNANCE/SCHEMA-FREEZE.md`).
 - **بوابات Stage A/B وتغطية Mock وقفل الباك-إند** (`RULE-N165`…`RULE-N178` · `docs/MOCK-COVERAGE.md`).
