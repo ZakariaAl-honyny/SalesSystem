@@ -303,7 +303,16 @@ public partial class frmCRUDUserMaster : Form
 
     private void txtSearch_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
+    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (chkShowInactive.Checked && cbStatus is not null && cbStatus.SelectedIndex != 0)
+        {
+            cbStatus.SelectedIndex = 0; // «الكل» تلقائياً ليظهر غير النشط فوراً (L-15)
+            return;
+        }
+
+        _ApplyFilter();
+    }
 
     private void chkOnlyLocked_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
 
@@ -500,7 +509,7 @@ public partial class frmCRUDUserMaster : Form
         errorProvider.Clear();
         RequiredFieldHelper.Clear(this);   // RULE-N183: العلامات تُرفع مع مسح مزوّد الأخطاء — لا نسخة محلية للحكم
 
-        txtCode.Text = userId.ToString();
+        txtId.Text = userId.ToString();
 
         // UpdateUserRequest لا يحتوي على اسم المستخدم → الاسم للقراءة فقط في وضع التعديل.
         txtUserName.Text = u.UserName;
@@ -603,7 +612,7 @@ public partial class frmCRUDUserMaster : Form
         txtUserName, txtPassword, chkIsLocked, chkIsActive
     };
 
-    /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtCode يبقى للقراءة دائماً).</summary>
+    /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtId يبقى للقراءة دائماً).</summary>
     private void _SetEditorEnabled(bool enabled)
     {
         foreach (var input in _EditorInputs())
@@ -635,7 +644,7 @@ public partial class frmCRUDUserMaster : Form
         errorProvider.Clear();
         RequiredFieldHelper.Clear(this);   // RULE-N183: مسار إعادة الضبط يرفع علامات الحقول المطلوبة
 
-        txtCode.Clear();
+        txtId.Clear();
         txtUserName.Clear();
         txtUserName.ReadOnly = false;
         txtPassword.Clear();

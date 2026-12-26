@@ -32,8 +32,6 @@ partial class frmCRUDCProductUnitMaster
         lblSummary = new Label();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
-        label2 = new Label();
-        cbFilterBy = new ComboBox();
         lblSearch = new Label();
         txtFilterValue = new TextBox();
         chkOnlyBaseUnit = new CheckBox();
@@ -244,8 +242,6 @@ partial class frmCRUDCProductUnitMaster
         // gbFilter
         // 
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-        gbFilter.Controls.Add(label2);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(lblSearch);
         gbFilter.Controls.Add(txtFilterValue);
         gbFilter.Controls.Add(chkOnlyBaseUnit);
@@ -260,29 +256,6 @@ partial class frmCRUDCProductUnitMaster
         gbFilter.TabIndex = 0;
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
-        // 
-        // label2
-        // 
-        label2.AutoSize = true;
-        label2.Location = new Point(856, 36);
-        label2.Name = "label2";
-        label2.Size = new Size(86, 22);
-        label2.TabIndex = 0;
-        label2.Text = "تصفية بـ:";
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 9F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الكل", "اسم الوحدة", "الباركود", "رقم الوحدة" });
-        cbFilterBy.Location = new Point(666, 32);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(180, 30);
-        cbFilterBy.TabIndex = 1;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
         // 
         // lblSearch
         // 
@@ -813,8 +786,6 @@ partial class frmCRUDCProductUnitMaster
     private System.Windows.Forms.Panel pnlFilters;
     private System.Windows.Forms.GroupBox gbFilter;
     private System.Windows.Forms.Button btnToggleFilters;
-    private System.Windows.Forms.Label label2;
-    private System.Windows.Forms.ComboBox cbFilterBy;
     private System.Windows.Forms.Label lblSearch;
     private System.Windows.Forms.TextBox txtFilterValue;
     private System.Windows.Forms.CheckBox chkOnlyBaseUnit;

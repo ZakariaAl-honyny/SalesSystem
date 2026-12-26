@@ -310,7 +310,12 @@ public partial class frmImportProductsExcel : Form
     /// <summary>يعرض عمود «الصنف ينتهي؟» نصاً عربياً («نعم»/«لا») بدل القيمة المنطقية الإنجليزية.</summary>
     private void dgvPreview_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
-        if (e.RowIndex < 0 || e.ColumnIndex != colTrackExpiry.Index) return;
+        if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.ColumnIndex >= dgvPreview.Columns.Count) return;
+
+        var col = dgvPreview.Columns[e.ColumnIndex];
+        if (!string.Equals(col.DataPropertyName, "TrackExpiry", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(col.Name, "colTrackExpiry", StringComparison.OrdinalIgnoreCase))
+            return;
 
         if (e.Value is bool trackExpiry)
         {
@@ -872,7 +877,6 @@ public partial class frmImportProductsExcel : Form
     {
         if (_isBusy) return;
 
-        cbFilterBy.SelectedIndex = 0;
         cbStatus.SelectedIndex = 0;
         txtFilterValue.Clear();
 
@@ -882,7 +886,6 @@ public partial class frmImportProductsExcel : Form
     /// <summary>هل توجد تصفية نشطة الآن؟ (يفعّل زر «مسح التصفية» — RULE-N148).</summary>
     private bool _IsPreviewFilterActive()
         => !string.IsNullOrWhiteSpace(txtFilterValue.Text)
-           || cbFilterBy.SelectedIndex > 0
            || cbStatus.SelectedIndex > 0;
 
     /// <summary>
@@ -898,16 +901,12 @@ public partial class frmImportProductsExcel : Form
             string? textCondition = null;
             if (text.Length > 0)
             {
-                string column = cbFilterBy.SelectedIndex switch
-                {
-                    1 => "Barcode",
-                    2 => "Category",
-                    3 => "Unit",
-                    4 => "Description",
-                    _ => "Name"
-                };
-
-                textCondition = RowFilterHelper.Like(column, text);
+                // البحث النصي المباشر: الاسم أو الباركود أو التصنيف أو الوحدة أو الوصف (L-07)
+                textCondition = "(" + RowFilterHelper.Like("Name", text)
+                                + " OR " + RowFilterHelper.Like("Barcode", text)
+                                + " OR " + RowFilterHelper.Like("Category", text)
+                                + " OR " + RowFilterHelper.Like("Unit", text)
+                                + " OR " + RowFilterHelper.Like("Description", text) + ")";
             }
 
             string? statusCondition = cbStatus.SelectedIndex switch

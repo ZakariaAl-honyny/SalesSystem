@@ -98,6 +98,7 @@ public partial class frmCRUDCProductMaster : Form
 
         // أزرار الوضع (إضافة/تعديل/حذف/إعادة تنشيط) تتغير حالة تفعيلها حسب السجل المحدد،
         // لذا نحتاج مظهراً رمادياً واضحاً عند التعطيل.
+        cmbTrackExpiry.SelectedIndexChanged += (_, _) => _UpdateExpiryAlertState();
         KeyboardHelper.WireButtonDisabledVisual(btnSave, btnEdit, btnDelete, btnManageUnits, btnReactivate, btnClearFilters); // RULE-N43
 
         // الاختصارات الموحّدة (RULE-N47): F2 جديد · F5 تحديث · Delete تعطيل · Esc مسح التصفية/إلغاء.
@@ -549,7 +550,7 @@ public partial class frmCRUDCProductMaster : Form
         _editId = p.Id;
         _mode = EntryMode.Editing;   // RULE-N44: اختيار سجل من الشبكة = وضع التعديل
 
-        txtCode.Text = p.Id.ToString();
+        txtId.Text = p.Id.ToString();
         txtName.Text = p.Name;
         txtForeignName.Text = p.ForeignName ?? "";
         txtLocationInStore.Text = p.LocationInStore ?? "";
@@ -880,11 +881,29 @@ public partial class frmCRUDCProductMaster : Form
         txtMainUnitBarcode, numMainUnitMaxDiscount
     };
 
-    /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtCode يبقى للقراءة دائماً).</summary>
+    /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtId يبقى للقراءة دائماً).</summary>
     private void _SetEditorEnabled(bool enabled)
     {
         foreach (var input in _EditorInputs())
             input.Enabled = enabled;
+
+        _UpdateExpiryAlertState(enabled);
+    }
+
+    /// <summary>
+    /// تفاعل بصري (L-16): حقل «نقطة التنبيه بالانتهاء» يُفعَّل فقط عندما يكون المحرر مفعّلاً
+    /// و«الصنف ينتهي؟» = «نعم»، ويُعطَّل بلون رمادي واضح عند «لا».
+    /// </summary>
+    private void _UpdateExpiryAlertState(bool? editorEnabled = null)
+    {
+        bool isEditorEnabled = editorEnabled ?? (_mode != EntryMode.Browsing);
+        bool canEditAlert = isEditorEnabled && IsTrackExpirySelected;
+
+        numExpiryAlertDays.Enabled = canEditAlert;
+        numExpiryAlertDays.BackColor = canEditAlert ? Color.White : SystemColors.Control;
+
+        if (!IsTrackExpirySelected && numExpiryAlertDays.Value != 0)
+            numExpiryAlertDays.Value = 0;
     }
 
     /// <summary>
@@ -935,7 +954,7 @@ public partial class frmCRUDCProductMaster : Form
         errorProvider.Clear();
         RequiredFieldHelper.Clear(this);
 
-        txtCode.Clear();
+        txtId.Clear();
         txtName.Clear();
         txtForeignName.Clear();
         txtLocationInStore.Clear();
@@ -1129,6 +1148,16 @@ public partial class frmCRUDCProductMaster : Form
                 await _FillFormAsync(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();                       // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
+            }
+            else if (result.ErrorCode == ErrorCodes.DuplicateBarcode)
+            {
+                clsInputFeedback.ShowRejectTooltip(txtMainUnitBarcode, result.Error ?? "الباركود مستخدم مسبقاً.");
+                txtMainUnitBarcode.Focus();
+            }
+            else if (result.ErrorCode is ErrorCodes.ValidationError or ErrorCodes.DuplicateEntry)
+            {
+                clsInputFeedback.ShowRejectTooltip(txtName, result.Error ?? "يرجى مراجعة بيانات الصنف.");
+                txtName.Focus();
             }
             else
             {

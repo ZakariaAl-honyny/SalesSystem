@@ -90,7 +90,7 @@ public static class WindowLayoutHelper
         float outerPercent = WindowLayoutOptions.OuterColumnPercent;
 
         // يُقرأ العرض المحفوظ **قبل** أي تعديل حتى لا تفقد إعادة النداء العرض الأصلي.
-        float contentWidth = ResolveContentWidth(form, root);
+        float contentWidth = ResolveContentWidth(form, root, content);
 
         root.SuspendLayout();
         content.SuspendLayout();
@@ -154,10 +154,12 @@ public static class WindowLayoutHelper
 
     /// <summary>
     /// العرض المحفوظ لعمود المحتوى (العمود الأوسط <c>Absolute</c>) — يُقرأ من
-    /// <c>ColumnStyles[1].Width</c> قبل التعديل؛ وإن كان غير صالح (غير مطلق أو ≤ 0)
-    /// يُستخدم <c>form.ClientSize.Width</c> كبديل، ثم عرض الجذر، ثم 1.
+    /// <c>ColumnStyles[1].Width</c> قبل التعديل؛ وإن كان غير صالح (غير مطلق أو ≤ 0):
+    /// عند فتح الشاشة مكبّرة (<c>Maximized</c> بسبب توريث MDI من شاشة سابقة)، يُستخدم
+    /// <c>RestoreBounds.Width</c> مطروحاً منه عرض الإطار (أو <c>MinimumSize.Width</c>)
+    /// حتى لا يتمدد المحتوى بعرض الشاشة الكاملة (<c>L-19</c>)؛ وإلا <c>form.ClientSize.Width</c> ثم عرض الجذر ثم 1.
     /// </summary>
-    private static float ResolveContentWidth(Form form, TableLayoutPanel root)
+    private static float ResolveContentWidth(Form form, TableLayoutPanel root, Panel content)
     {
         if (root.ColumnStyles.Count >= 2
             && root.ColumnStyles[1] is { } middle
@@ -165,6 +167,20 @@ public static class WindowLayoutHelper
             && middle.Width > 0F)
         {
             return middle.Width;
+        }
+
+        if (form.WindowState == FormWindowState.Maximized)
+        {
+            int frameWidth = Math.Max(0, form.Width - form.ClientSize.Width);
+
+            if (form.RestoreBounds.Width > frameWidth)
+                return form.RestoreBounds.Width - frameWidth;
+
+            if (form.MinimumSize.Width > frameWidth)
+                return form.MinimumSize.Width - frameWidth;
+
+            if (content.MaximumSize.Width > 0)
+                return content.MaximumSize.Width;
         }
 
         if (form.ClientSize.Width > 0) return form.ClientSize.Width;

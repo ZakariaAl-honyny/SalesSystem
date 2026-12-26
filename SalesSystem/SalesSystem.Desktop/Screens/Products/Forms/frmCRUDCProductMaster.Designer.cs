@@ -1,20 +1,37 @@
-namespace SalesSystem.Desktop.Screens.Products.Forms;
-
-partial class frmCRUDCProductMaster
-{
-    private System.ComponentModel.IContainer components = null;
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing && (components != null))
-        {
-            components.Dispose();
-        }
-        base.Dispose(disposing);
-    }
-
-    private void InitializeComponent()
-    {        components = new System.ComponentModel.Container();
+namespace SalesSystem.Desktop.Screens.Products.Forms;
+
+
+
+partial class frmCRUDCProductMaster
+
+{
+
+    private System.ComponentModel.IContainer components = null;
+
+
+
+    protected override void Dispose(bool disposing)
+
+    {
+
+        if (disposing && (components != null))
+
+        {
+
+            components.Dispose();
+
+        }
+
+        base.Dispose(disposing);
+
+    }
+
+
+
+    private void InitializeComponent()
+
+    {
+        components = new System.ComponentModel.Container();
         DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
@@ -27,7 +44,7 @@ partial class frmCRUDCProductMaster
         lblMode = new Label();
         pnlFields = new Panel();
         lblCode = new Label();
-        txtCode = new TextBox();
+        txtId = new TextBox();
         lblName = new Label();
         lblNameReq = new Label();
         txtName = new TextBox();
@@ -166,7 +183,7 @@ partial class frmCRUDCProductMaster
         // pnlFields
         // 
         pnlFields.Controls.Add(lblCode);
-        pnlFields.Controls.Add(txtCode);
+        pnlFields.Controls.Add(txtId);
         pnlFields.Controls.Add(lblName);
         pnlFields.Controls.Add(lblNameReq);
         pnlFields.Controls.Add(txtName);
@@ -202,15 +219,15 @@ partial class frmCRUDCProductMaster
         lblCode.TabIndex = 16;
         lblCode.Text = "رقم الصنف";
         // 
-        // txtCode
+        // txtId
         // 
-        txtCode.BackColor = Color.White;
-        txtCode.Location = new Point(1267, 98);
-        txtCode.Name = "txtCode";
-        txtCode.ReadOnly = true;
-        txtCode.Size = new Size(110, 32);
-        txtCode.TabIndex = 0;
-        txtCode.TabStop = false;
+        txtId.BackColor = SystemColors.Control;
+        txtId.Location = new Point(1267, 98);
+        txtId.Name = "txtId";
+        txtId.ReadOnly = true;
+        txtId.Size = new Size(110, 32);
+        txtId.TabIndex = 0;
+        txtId.TabStop = false;
         // 
         // lblName
         // 
@@ -1012,76 +1029,140 @@ partial class frmCRUDCProductMaster
         pnlContent.ResumeLayout(false);
         ResumeLayout(false);
 
-    }
-
-    private System.Windows.Forms.Label lblMode;
-    private System.Windows.Forms.Panel pnlFields;
-    private System.Windows.Forms.Label lblCode;
-    private System.Windows.Forms.TextBox txtCode;
-    private System.Windows.Forms.Label lblName;
-    private System.Windows.Forms.Label lblNameReq;
-    private System.Windows.Forms.TextBox txtName;
-    private System.Windows.Forms.Label lblForeignName;
-    private System.Windows.Forms.TextBox txtForeignName;
-    private System.Windows.Forms.Label lblCategory;
-    private System.Windows.Forms.Label lblCategoryReq;
-    private System.Windows.Forms.ComboBox cmbCategory;
-    private System.Windows.Forms.Button btnAddCategory;
-    private System.Windows.Forms.Label lblReorderLevel;
-    private System.Windows.Forms.NumericUpDown numReorderLevel;
+    }
+
+
+
+    private System.Windows.Forms.Label lblMode;
+
+    private System.Windows.Forms.Panel pnlFields;
+
+    private System.Windows.Forms.Label lblCode;
+
+    private System.Windows.Forms.TextBox txtId;
+
+    private System.Windows.Forms.Label lblName;
+
+    private System.Windows.Forms.Label lblNameReq;
+
+    private System.Windows.Forms.TextBox txtName;
+
+    private System.Windows.Forms.Label lblForeignName;
+
+    private System.Windows.Forms.TextBox txtForeignName;
+
+    private System.Windows.Forms.Label lblCategory;
+
+    private System.Windows.Forms.Label lblCategoryReq;
+
+    private System.Windows.Forms.ComboBox cmbCategory;
+
+    private System.Windows.Forms.Button btnAddCategory;
+
+    private System.Windows.Forms.Label lblReorderLevel;
+
+    private System.Windows.Forms.NumericUpDown numReorderLevel;
+
     private System.Windows.Forms.Label lblTrackExpiry;
-    private System.Windows.Forms.ComboBox cmbTrackExpiry;
-    private System.Windows.Forms.Label lblExpiryDays;
-    private System.Windows.Forms.NumericUpDown numExpiryAlertDays;
-    private System.Windows.Forms.Label lblLocation;
-    private System.Windows.Forms.TextBox txtLocationInStore;
-    private System.Windows.Forms.Label lblNotes;
-    private System.Windows.Forms.TextBox txtNotes;
-    
-    // Main Unit Group
-    private System.Windows.Forms.GroupBox grpMainUnit;
-    private System.Windows.Forms.Label lblMainUnit;
-    private System.Windows.Forms.Label lblMainUnitReq;
-    private System.Windows.Forms.ComboBox cmbMainUnit;
-    private System.Windows.Forms.Label lblMainUnitCostPrice;
-    private System.Windows.Forms.NumericUpDown numMainUnitCostPrice;
+    private System.Windows.Forms.ComboBox cmbTrackExpiry;
+
+    private System.Windows.Forms.Label lblExpiryDays;
+
+    private System.Windows.Forms.NumericUpDown numExpiryAlertDays;
+
+    private System.Windows.Forms.Label lblLocation;
+
+    private System.Windows.Forms.TextBox txtLocationInStore;
+
+    private System.Windows.Forms.Label lblNotes;
+
+    private System.Windows.Forms.TextBox txtNotes;
+
+    
+
+    // Main Unit Group
+
+    private System.Windows.Forms.GroupBox grpMainUnit;
+
+    private System.Windows.Forms.Label lblMainUnit;
+
+    private System.Windows.Forms.Label lblMainUnitReq;
+
+    private System.Windows.Forms.ComboBox cmbMainUnit;
+
+    private System.Windows.Forms.Label lblMainUnitCostPrice;
+
+    private System.Windows.Forms.NumericUpDown numMainUnitCostPrice;
+
     private System.Windows.Forms.Label lblMainUnitSalePrice;
     private System.Windows.Forms.NumericUpDown numMainUnitSalePrice;
     private System.Windows.Forms.Label lblMainUnitWholesalePrice;
     private System.Windows.Forms.NumericUpDown numMainUnitWholesalePrice;
-    private System.Windows.Forms.Label lblMainUnitBarcode;
-    private System.Windows.Forms.TextBox txtMainUnitBarcode;
-    private System.Windows.Forms.Label lblMainUnitMaxDiscount;
-    private System.Windows.Forms.NumericUpDown numMainUnitMaxDiscount;
-
+    private System.Windows.Forms.Label lblMainUnitBarcode;
+
+    private System.Windows.Forms.TextBox txtMainUnitBarcode;
+
+    private System.Windows.Forms.Label lblMainUnitMaxDiscount;
+
+    private System.Windows.Forms.NumericUpDown numMainUnitMaxDiscount;
+
+
+
     private System.Windows.Forms.GroupBox gbToolbar;
-    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
-    private System.Windows.Forms.Button btnNew;
-    private System.Windows.Forms.Button btnSave;
-    private System.Windows.Forms.Button btnEdit;
-    private System.Windows.Forms.Button btnDelete;
-    private System.Windows.Forms.Button btnReactivate;
-    private System.Windows.Forms.Button btnManageUnits;
-    private System.Windows.Forms.Button btnClose;
-    private System.Windows.Forms.Panel pnlGrid;
-    private System.Windows.Forms.DataGridView dgvProducts;
-    private System.Windows.Forms.ContextMenuStrip cmsRows;
-    private System.Windows.Forms.ToolStripMenuItem cmsEdit;
-    private System.Windows.Forms.ToolStripMenuItem cmsDelete;
-    private System.Windows.Forms.ToolStripMenuItem cmsReactivate;
-    private System.Windows.Forms.ToolStripSeparator cmsSeparator;
-    private System.Windows.Forms.ToolStripMenuItem cmsRefresh;
-    private System.Windows.Forms.Panel pnlFilters;
-    private System.Windows.Forms.TextBox txtSearch;
-    private System.Windows.Forms.Button btnRefresh;
-    private System.Windows.Forms.Label lblSearch;
-    private System.Windows.Forms.CheckBox chkShowInactive;
-    private System.Windows.Forms.CheckBox chkOnlyOutOfStock;
-    private System.Windows.Forms.CheckBox chkOnlyLowStock;
-    private System.Windows.Forms.Panel pnlSummary;
-    private System.Windows.Forms.Label lblSummary;
-    private System.Windows.Forms.ErrorProvider errorProvider;
-    private System.Windows.Forms.ToolTip toolTip;
+    private System.Windows.Forms.FlowLayoutPanel flpToolbar;
+
+    private System.Windows.Forms.Button btnNew;
+
+    private System.Windows.Forms.Button btnSave;
+
+    private System.Windows.Forms.Button btnEdit;
+
+    private System.Windows.Forms.Button btnDelete;
+
+    private System.Windows.Forms.Button btnReactivate;
+
+    private System.Windows.Forms.Button btnManageUnits;
+
+    private System.Windows.Forms.Button btnClose;
+
+    private System.Windows.Forms.Panel pnlGrid;
+
+    private System.Windows.Forms.DataGridView dgvProducts;
+
+    private System.Windows.Forms.ContextMenuStrip cmsRows;
+
+    private System.Windows.Forms.ToolStripMenuItem cmsEdit;
+
+    private System.Windows.Forms.ToolStripMenuItem cmsDelete;
+
+    private System.Windows.Forms.ToolStripMenuItem cmsReactivate;
+
+    private System.Windows.Forms.ToolStripSeparator cmsSeparator;
+
+    private System.Windows.Forms.ToolStripMenuItem cmsRefresh;
+
+    private System.Windows.Forms.Panel pnlFilters;
+
+    private System.Windows.Forms.TextBox txtSearch;
+
+    private System.Windows.Forms.Button btnRefresh;
+
+    private System.Windows.Forms.Label lblSearch;
+
+    private System.Windows.Forms.CheckBox chkShowInactive;
+
+    private System.Windows.Forms.CheckBox chkOnlyOutOfStock;
+
+    private System.Windows.Forms.CheckBox chkOnlyLowStock;
+
+    private System.Windows.Forms.Panel pnlSummary;
+
+    private System.Windows.Forms.Label lblSummary;
+
+    private System.Windows.Forms.ErrorProvider errorProvider;
+
+    private System.Windows.Forms.ToolTip toolTip;
+
     private GroupBox gbFilter;
     private Button btnToggleFilters;
     private Button btnClearFilters;
@@ -1089,4 +1170,5 @@ partial class frmCRUDCProductMaster
     // حاوية توسيط المحتوى
     private TableLayoutPanel tlpRoot;
     private Panel pnlContent;
-}
+}
+

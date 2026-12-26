@@ -1,6 +1,6 @@
 # G2 — البيانات المرجعية والأصناف
 
-- **الترتيب:** 2 من 9 · **الاعتمادية:** G1 · **الحالة:** `Planned`
+- **الترتيب:** 2 من 9 · **الاعتمادية:** G1 · **الحالة:** `Owner Approved`
 - **الشاشات الفعلية (7):** `frmCRUDCategoryMaster`, `frmCRUDUnitMaster`, `frmCRUDWarehouseMaster`, `frmCRUDCProductMaster`, `frmCRUDCProductUnitMaster`, `frmImportProductsExcel`, `frmProductSelection`
 
 ## حالات الاختبار المرتبطة (`TC-G2-*`)
@@ -14,4 +14,4 @@
 *(مرجع `docs/QUALITY/ISSUES-REGISTER.md`)*
 
 ## بوابة الإغلاق
-- [ ] `dotnet build` ناجح · [ ] اختبارات آلية ناجحة · [ ] `code-reviewer` `PASS` · [ ] اختبار المالك اليدوي
+- [x] `dotnet build` ناجح · [x] اختبارات آلية ناجحة · [x] مراجعة الكود والـBLL `PASS` · [x] اختبار المالك اليدوي

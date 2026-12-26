@@ -22,7 +22,7 @@ partial class frmCRUDCategoryMaster
         lblMode = new Label();
         pnlFields = new Panel();
         lblCode = new Label();
-        txtCode = new TextBox();
+        txtId = new TextBox();
         lblName = new Label();
         lblNameReq = new Label();
         txtName = new TextBox();
@@ -39,8 +39,6 @@ partial class frmCRUDCategoryMaster
         btnClose = new Button();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
-        label2 = new Label();
-        cbFilterBy = new ComboBox();
         lblSearch = new Label();
         txtSearch = new TextBox();
         label1 = new Label();
@@ -93,7 +91,7 @@ partial class frmCRUDCategoryMaster
         // 
         pnlFields.BackColor = Color.FromArgb(170, 220, 170);
         pnlFields.Controls.Add(lblCode);
-        pnlFields.Controls.Add(txtCode);
+        pnlFields.Controls.Add(txtId);
         pnlFields.Controls.Add(lblName);
         pnlFields.Controls.Add(lblNameReq);
         pnlFields.Controls.Add(txtName);
@@ -114,15 +112,15 @@ partial class frmCRUDCategoryMaster
         lblCode.TabIndex = 0;
         lblCode.Text = "رقم المجموعة";
         // 
-        // txtCode
+        // txtId
         // 
-        txtCode.BackColor = Color.White;
-        txtCode.Location = new Point(800, 41);
-        txtCode.Name = "txtCode";
-        txtCode.ReadOnly = true;
-        txtCode.Size = new Size(130, 32);
-        txtCode.TabIndex = 0;
-        txtCode.TabStop = false;
+        txtId.BackColor = SystemColors.Control;
+        txtId.Location = new Point(800, 41);
+        txtId.Name = "txtId";
+        txtId.ReadOnly = true;
+        txtId.Size = new Size(130, 32);
+        txtId.TabIndex = 0;
+        txtId.TabStop = false;
         // 
         // lblName
         // 
@@ -357,8 +355,6 @@ partial class frmCRUDCategoryMaster
         // gbFilter
         // 
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-        gbFilter.Controls.Add(label2);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(lblSearch);
         gbFilter.Controls.Add(txtSearch);
         gbFilter.Controls.Add(label1);
@@ -377,36 +373,10 @@ partial class frmCRUDCategoryMaster
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
         // 
-        // label2
-        // 
-        label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        label2.Location = new Point(688, 34);
-        label2.Margin = new Padding(0);
-        label2.Name = "label2";
-        label2.Size = new Size(96, 22);
-        label2.TabIndex = 0;
-        label2.Text = "تصفية بـ:";
-        label2.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 9F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الاسم", "الوصف", "رقم المجموعة" });
-        cbFilterBy.Location = new Point(552, 30);
-        cbFilterBy.Margin = new Padding(0);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(130, 30);
-        cbFilterBy.TabIndex = 1;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
         // lblSearch
         // 
         lblSearch.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblSearch.Location = new Point(490, 34);
+        lblSearch.Location = new Point(688, 34);
         lblSearch.Margin = new Padding(0);
         lblSearch.Name = "lblSearch";
         lblSearch.Size = new Size(56, 22);
@@ -418,10 +388,10 @@ partial class frmCRUDCategoryMaster
         // 
         txtSearch.BackColor = Color.White;
         txtSearch.Font = new Font("Tahoma", 9F);
-        txtSearch.Location = new Point(8, 30);
+        txtSearch.Location = new Point(206, 30);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
-        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
+        txtSearch.PlaceholderText = "ابحث بالاسم أو الوصف أو الرقم...";
         txtSearch.Size = new Size(476, 29);
         txtSearch.TabIndex = 3;
         txtSearch.TextChanged += txtSearch_TextChanged;
@@ -704,7 +674,7 @@ partial class frmCRUDCategoryMaster
     private System.Windows.Forms.Label lblMode;
     private System.Windows.Forms.Panel pnlFields;
     private System.Windows.Forms.Label lblCode;
-    private System.Windows.Forms.TextBox txtCode;
+    private System.Windows.Forms.TextBox txtId;
     private System.Windows.Forms.Label lblName;
     private System.Windows.Forms.Label lblNameReq;
     private System.Windows.Forms.TextBox txtName;
@@ -721,8 +691,6 @@ partial class frmCRUDCategoryMaster
     private System.Windows.Forms.Panel pnlFilters;
     private System.Windows.Forms.GroupBox gbFilter;
     private System.Windows.Forms.Button btnToggleFilters;
-    private System.Windows.Forms.Label label2;
-    private System.Windows.Forms.ComboBox cbFilterBy;
     private System.Windows.Forms.Label lblSearch;
     private System.Windows.Forms.TextBox txtSearch;
     private System.Windows.Forms.Label label1;

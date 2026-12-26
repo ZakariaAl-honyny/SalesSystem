@@ -22,7 +22,7 @@ partial class frmCRUDUnitMaster
         lblMode = new Label();
         pnlFields = new Panel();
         lblCode = new Label();
-        txtCode = new TextBox();
+        txtId = new TextBox();
         lblName = new Label();
         lblNameReq = new Label();
         txtName = new TextBox();
@@ -41,8 +41,6 @@ partial class frmCRUDUnitMaster
         gbFilter = new GroupBox();
         label1 = new Label();
         cbStatus = new ComboBox();
-        label2 = new Label();
-        cbFilterBy = new ComboBox();
         txtSearch = new TextBox();
         chkShowInactive = new CheckBox();
         btnClearFilters = new Button();
@@ -92,7 +90,7 @@ partial class frmCRUDUnitMaster
         // 
         pnlFields.BackColor = Color.FromArgb(170, 220, 170);
         pnlFields.Controls.Add(lblCode);
-        pnlFields.Controls.Add(txtCode);
+        pnlFields.Controls.Add(txtId);
         pnlFields.Controls.Add(lblName);
         pnlFields.Controls.Add(lblNameReq);
         pnlFields.Controls.Add(txtName);
@@ -113,15 +111,15 @@ partial class frmCRUDUnitMaster
         lblCode.TabIndex = 0;
         lblCode.Text = "رقم الوحدة";
         // 
-        // txtCode
+        // txtId
         // 
-        txtCode.BackColor = Color.White;
-        txtCode.Location = new Point(753, 41);
-        txtCode.Name = "txtCode";
-        txtCode.ReadOnly = true;
-        txtCode.Size = new Size(130, 32);
-        txtCode.TabIndex = 0;
-        txtCode.TabStop = false;
+        txtId.BackColor = SystemColors.Control;
+        txtId.Location = new Point(753, 41);
+        txtId.Name = "txtId";
+        txtId.ReadOnly = true;
+        txtId.Size = new Size(130, 32);
+        txtId.TabIndex = 0;
+        txtId.TabStop = false;
         // 
         // lblName
         // 
@@ -358,8 +356,6 @@ partial class frmCRUDUnitMaster
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
         gbFilter.Controls.Add(label1);
         gbFilter.Controls.Add(cbStatus);
-        gbFilter.Controls.Add(label2);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtSearch);
         gbFilter.Controls.Add(chkShowInactive);
         gbFilter.Controls.Add(btnClearFilters);
@@ -400,31 +396,6 @@ partial class frmCRUDUnitMaster
         cbStatus.TabIndex = 1;
         cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
         // 
-        // label2
-        // 
-        label2.Location = new Point(733, 29);
-        label2.Margin = new Padding(0);
-        label2.Name = "label2";
-        label2.Size = new Size(110, 26);
-        label2.TabIndex = 2;
-        label2.Text = "تصفية بـ:";
-        label2.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 10F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الاسم", "الاختصار/الرمز", "رقم الوحدة" });
-        cbFilterBy.Location = new Point(579, 25);
-        cbFilterBy.Margin = new Padding(0);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(146, 32);
-        cbFilterBy.TabIndex = 3;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
         // txtSearch
         // 
         txtSearch.BackColor = Color.White;
@@ -432,7 +403,7 @@ partial class frmCRUDUnitMaster
         txtSearch.Location = new Point(271, 25);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
-        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
+        txtSearch.PlaceholderText = "ابحث بالاسم أو الرمز أو الرقم...";
         txtSearch.Size = new Size(300, 32);
         txtSearch.TabIndex = 4;
         txtSearch.TextChanged += txtSearch_TextChanged;
@@ -690,7 +661,7 @@ partial class frmCRUDUnitMaster
     private System.Windows.Forms.Label lblMode;
     private System.Windows.Forms.Panel pnlFields;
     private System.Windows.Forms.Label lblCode;
-    private System.Windows.Forms.TextBox txtCode;
+    private System.Windows.Forms.TextBox txtId;
     private System.Windows.Forms.Label lblName;
     private System.Windows.Forms.Label lblNameReq;
     private System.Windows.Forms.TextBox txtName;
@@ -710,8 +681,6 @@ partial class frmCRUDUnitMaster
     private System.Windows.Forms.Button btnToggleFilters;
     private System.Windows.Forms.Label label1;
     private System.Windows.Forms.ComboBox cbStatus;
-    private System.Windows.Forms.Label label2;
-    private System.Windows.Forms.ComboBox cbFilterBy;
     private System.Windows.Forms.TextBox txtSearch;
     private System.Windows.Forms.CheckBox chkShowInactive;
     private System.Windows.Forms.Button btnClearFilters;

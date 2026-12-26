@@ -119,7 +119,7 @@ public partial class frmCRUDCProductUnitMaster : Form
         _isBinding = true;
         try
         {
-            cbFilterBy.SelectedIndex = 0;
+            // البحث المباشر يشمل اسم الوحدة والباركود ورقم الوحدة معاً (L-07)
         }
         finally
         {
@@ -370,7 +370,6 @@ public partial class frmCRUDCProductUnitMaster : Form
 
     private void txtSearch_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
     private void chkOnlyBaseUnit_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
 
@@ -406,8 +405,8 @@ public partial class frmCRUDCProductUnitMaster : Form
     }
 
     /// <summary>
-    /// تصفية فورية (بلا زر بحث): يُبنى الفلتر من أسماء أعمدة معروفة حسب اختيار
-    /// <c>cbFilterBy</c>، وتُهرَّب القيم المدخلة (RULE-N60).
+    /// تصفية فورية (بلا زر بحث): بحث مباشر في اسم الوحدة والباركود ورقم الوحدة
+    /// مع تهريب القيم المدخلة (RULE-N60 / L-07).
     /// </summary>
     private void _ApplyFilter()
     {
@@ -419,26 +418,10 @@ public partial class frmCRUDCProductUnitMaster : Form
 
         if (!string.IsNullOrEmpty(text))
         {
-            switch (cbFilterBy.SelectedIndex)
-            {
-                case 1: // اسم الوحدة
-                    conditions.Add(RowFilterHelper.Like("UnitName", text));
-                    break;
-
-                case 2: // الباركود
-                    conditions.Add(RowFilterHelper.Like("Barcode", text));
-                    break;
-
-                case 3: // رقم الوحدة — بحث بادئي على الرقم (نفس السلوك السابق، بقيمة مُهرَّبة)
-                    conditions.Add($"CONVERT(Id, 'System.String') LIKE '{RowFilterHelper.Escape(text)}%'");
-                    break;
-
-                default: // الكل — نفس سلوك البحث السابق
-                    conditions.Add("(" + RowFilterHelper.Like("UnitName", text)
-                                   + " OR " + RowFilterHelper.Like("Barcode", text)
-                                   + " OR CONVERT(Id, 'System.String') LIKE '" + RowFilterHelper.Escape(text) + "%')");
-                    break;
-            }
+            // البحث النصي المباشر: اسم الوحدة أو الباركود أو رقم الوحدة (L-07)
+            conditions.Add("(" + RowFilterHelper.Like("UnitName", text)
+                           + " OR " + RowFilterHelper.Like("Barcode", text)
+                           + " OR CONVERT(Id, 'System.String') LIKE '%" + RowFilterHelper.Escape(text) + "%')");
         }
 
         if (chkOnlyBaseUnit.Checked)
@@ -477,7 +460,6 @@ public partial class frmCRUDCProductUnitMaster : Form
         txtFilterValue.Clear();
         chkOnlyBaseUnit.Checked = false;
         chkOnlyWithBarcode.Checked = false;
-        cbFilterBy.SelectedIndex = 0;
     }
 
     /// <summary>يمسح كل أدوات التصفية ويعيد الشبكة كاملة (Esc — RULE-N59/RULE-N148).</summary>
@@ -494,8 +476,7 @@ public partial class frmCRUDCProductUnitMaster : Form
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtFilterValue.Text)
             || chkOnlyBaseUnit.Checked
-            || chkOnlyWithBarcode.Checked
-            || cbFilterBy.SelectedIndex > 0;
+            || chkOnlyWithBarcode.Checked;
     }
 
     /// <summary>
@@ -742,9 +723,12 @@ public partial class frmCRUDCProductUnitMaster : Form
     /// </summary>
     private void _StartNewEntry()
     {
-        // قائمة الإضافة نشطة فقط — حتى لو كانت قائمة التعديل قد حمّلت وحدات معطّلة.
+        // استبعاد الوحدات المضافة مسبقاً لهذا الصنف في وضع الإضافة لمنع التكرار من المصدر.
         if (_activeUnits.Count > 0)
-            _BindUnitLookup(_activeUnits);
+        {
+            var usedUnitIds = _unitsById.Values.Select(u => u.UnitId).ToHashSet();
+            _BindUnitLookup(_activeUnits.Where(u => !usedUnitIds.Contains(u.Id)));
+        }
 
         _ResetForm();
 
@@ -965,6 +949,16 @@ public partial class frmCRUDCProductUnitMaster : Form
                 await _FillFormAsync(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();                       // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
+            }
+            else if (result.ErrorCode == ErrorCodes.DuplicateBarcode)
+            {
+                clsInputFeedback.ShowRejectTooltip(txtBarcode, result.Error ?? "الباركود مستخدم مسبقاً.");
+                txtBarcode.Focus();
+            }
+            else if (result.ErrorCode is ErrorCodes.ValidationError or ErrorCodes.DuplicateEntry)
+            {
+                clsInputFeedback.ShowRejectTooltip(cmbUnit, result.Error ?? "يرجى مراجعة بيانات وحدة الصنف.");
+                cmbUnit.Focus();
             }
             else
             {

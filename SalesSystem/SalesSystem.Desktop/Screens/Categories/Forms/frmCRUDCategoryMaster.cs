@@ -88,7 +88,7 @@ public partial class frmCRUDCategoryMaster : Form
         KeyboardHelper.WireButtonDisabledVisual(btnSave, btnEdit, btnDelete, btnReactivate, btnClearFilters);
 
         // القيم الافتراضية لأدوات التصفية (RULE-N57/N60) — الاختيار بالمؤشر لا بالنص العربي.
-        cbFilterBy.SelectedIndex = 0; // الاسم
+        // البحث المباشر يشمل الاسم والوصف ورقم المجموعة معاً (L-07)
         cbStatus.SelectedIndex = 0;   // الكل
 
         // RULE-N47 — اختصارات موحّدة: F2 جديد · F5 تحديث · Delete تعطيل · Esc مسح التصفية/إلغاء.
@@ -264,9 +264,17 @@ public partial class frmCRUDCategoryMaster : Form
 
     private void txtSearch_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
+    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (chkShowInactive.Checked && cbStatus is not null && cbStatus.SelectedIndex != 0)
+        {
+            cbStatus.SelectedIndex = 0; // «الكل» تلقائياً ليظهر غير النشط فوراً (L-15)
+            return;
+        }
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
+        _ApplyFilter();
+    }
+
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
@@ -303,7 +311,6 @@ public partial class frmCRUDCategoryMaster : Form
         if (txtSearch is null) return;
 
         txtSearch.Clear();
-        if (cbFilterBy is not null) cbFilterBy.SelectedIndex = 0;
         if (cbStatus is not null) cbStatus.SelectedIndex = 0;
         if (chkShowInactive is not null) chkShowInactive.Checked = false;
     }
@@ -340,23 +347,13 @@ public partial class frmCRUDCategoryMaster : Form
     }
 
     /// <summary>
-    /// عمود البحث المقابل لاختيار «تصفية بـ» — أسماء أعمدة ثابتة داخل الكود لا تُبنى من إدخال المستخدم (RULE-N60).
-    /// </summary>
-    private string _FilterColumn() => cbFilterBy.SelectedIndex switch
-    {
-        1 => "Description",
-        2 => "CONVERT(Id, 'System.String')",
-        _ => "Name"
-    };
-
-    /// <summary>
     /// التصفية الفورية (RULE-N59/N60): كل الشروط من أسماء أعمدة معروفة،
     /// والاختيار يُقرأ بالمؤشر لا بالنص العربي، والقيمة تُهرَّب قبل بنائها في RowFilter.
     /// </summary>
     private void _ApplyFilter()
     {
         if (_categoriesView?.Table is null) return;
-        if (txtSearch is null || cbFilterBy is null || cbStatus is null || chkShowInactive is null) return;
+        if (txtSearch is null || cbStatus is null || chkShowInactive is null) return;
 
         string text = txtSearch.Text.Trim();
 
@@ -379,9 +376,11 @@ public partial class frmCRUDCategoryMaster : Form
                 break;
         }
 
-        // ── البحث النصي: عمود واحد فقط يحدده cbFilterBy ──
+        // ── البحث النصي المباشر: الاسم أو الوصف أو رقم المجموعة (L-07) ──
         if (text.Length > 0)
-            conditions.Add(RowFilterHelper.Like(_FilterColumn(), text));
+            conditions.Add("(" + RowFilterHelper.Like("Name", text)
+                           + " OR " + RowFilterHelper.Like("Description", text)
+                           + " OR CONVERT(Id, 'System.String') LIKE '%" + RowFilterHelper.Escape(text) + "%')");
 
         // RULE-N60: القيمة مُهرَّبة، وإن فشل بناء الصيغة تُترك التصفية السابقة كما هي (لا سقوط إلى «بلا تصفية»).
         try
@@ -452,7 +451,7 @@ public partial class frmCRUDCategoryMaster : Form
         _editId = c.Id;
         _mode = EntryMode.Editing;   // RULE-N44: اختيار مجموعة من الشبكة = وضع التعديل
 
-        txtCode.Text = c.Id.ToString();
+        txtId.Text = c.Id.ToString();
         txtName.Text = c.Name;
         txtDescription.Text = c.Description ?? "";
 
@@ -507,7 +506,7 @@ public partial class frmCRUDCategoryMaster : Form
     /// <summary>حقول المحرر التي تُعطَّل في وضع العرض وتُفعَّل عند «جديد» أو عند تحديد سجل.</summary>
     private Control[] _EditorInputs() => new Control[] { txtName, txtDescription };
 
-    /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtCode يبقى للقراءة دائماً).</summary>
+    /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtId يبقى للقراءة دائماً).</summary>
     private void _SetEditorEnabled(bool enabled)
     {
         foreach (var input in _EditorInputs())
@@ -559,7 +558,7 @@ public partial class frmCRUDCategoryMaster : Form
         errorProvider.Clear();
         RequiredFieldHelper.Clear(this);
 
-        txtCode.Clear();
+        txtId.Clear();
         txtName.Clear();
         txtDescription.Clear();
 
@@ -687,6 +686,11 @@ public partial class frmCRUDCategoryMaster : Form
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
+            }
+            else if (result.ErrorCode is ErrorCodes.ValidationError or ErrorCodes.DuplicateEntry)
+            {
+                clsInputFeedback.ShowRejectTooltip(txtName, result.Error ?? "يرجى مراجعة اسم المجموعة.");
+                txtName.Focus();
             }
             else
             {
@@ -937,4 +941,5 @@ public partial class frmCRUDCategoryMaster : Form
             Cursor = Cursors.Default;
         }
     }
+
 }

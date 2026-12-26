@@ -46,6 +46,7 @@ namespace SalesSystem.Desktop.Products.Forms
             colConversion = new DataGridViewTextBoxColumn();
             colAvailable = new DataGridViewTextBoxColumn();
             colSalePrice = new DataGridViewTextBoxColumn();
+            colWholesalePrice = new DataGridViewTextBoxColumn();
             pnlHeader = new Panel();
             lblMode = new Label();
             gbToolbar = new GroupBox();
@@ -248,12 +249,13 @@ namespace SalesSystem.Desktop.Products.Forms
             colStockValue.Name = "colStockValue";
             colStockValue.ReadOnly = true;
             colStockValue.SortMode = DataGridViewColumnSortMode.NotSortable;
+            colStockValue.Visible = false;
             // 
             // colStock
             // 
             colStock.DataPropertyName = "Available";
             colStock.FillWeight = 140F;
-            colStock.HeaderText = "المتاح (تفكيك)";
+            colStock.HeaderText = "المتاح";
             colStock.MinimumWidth = 8;
             colStock.Name = "colStock";
             colStock.ReadOnly = true;
@@ -308,7 +310,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvUnits.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             dgvUnits.ColumnHeadersHeight = 45;
             dgvUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvUnits.Columns.AddRange(new DataGridViewColumn[] { colUnitId, colUnitName, colConversion, colAvailable, colSalePrice });
+            dgvUnits.Columns.AddRange(new DataGridViewColumn[] { colUnitId, colUnitName, colConversion, colAvailable, colSalePrice, colWholesalePrice });
             dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle8.BackColor = Color.White;
             dataGridViewCellStyle8.Font = new Font("Tahoma", 10F);
@@ -382,10 +384,20 @@ namespace SalesSystem.Desktop.Products.Forms
             dataGridViewCellStyle7.Format = "N2";
             colSalePrice.DefaultCellStyle = dataGridViewCellStyle7;
             colSalePrice.FillWeight = 45F;
-            colSalePrice.HeaderText = "سعر البيع";
+            colSalePrice.HeaderText = "سعر التجزئة";
             colSalePrice.MinimumWidth = 8;
             colSalePrice.Name = "colSalePrice";
             colSalePrice.ReadOnly = true;
+            // 
+            // colWholesalePrice
+            // 
+            colWholesalePrice.DataPropertyName = "WholesalePrice";
+            colWholesalePrice.DefaultCellStyle = dataGridViewCellStyle7;
+            colWholesalePrice.FillWeight = 45F;
+            colWholesalePrice.HeaderText = "سعر الجملة";
+            colWholesalePrice.MinimumWidth = 8;
+            colWholesalePrice.Name = "colWholesalePrice";
+            colWholesalePrice.ReadOnly = true;
             // 
             // pnlHeader
             // 
@@ -710,6 +722,7 @@ namespace SalesSystem.Desktop.Products.Forms
         private DataGridViewTextBoxColumn colConversion;
         private DataGridViewTextBoxColumn colAvailable;
         private DataGridViewTextBoxColumn colSalePrice;
+        private DataGridViewTextBoxColumn colWholesalePrice;
         private Label lblSelectedProduct;
         private Label lblNoUnits;
         private Label lblSearch;

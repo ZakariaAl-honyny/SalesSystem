@@ -33,8 +33,9 @@ public class DirectCategoryService : ICategoryDesktopService
                 ? Result<IReadOnlyList<CategoryDto>>.Success(r.Value!.Select(MapToDto).ToList())
                 : Result<IReadOnlyList<CategoryDto>>.Failure(r.Error ?? "تعذر تحميل قائمة التصنيفات", r.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCategoryService.GetAllAsync failed");
             return Result<IReadOnlyList<CategoryDto>>.Failure("تعذر تحميل قائمة التصنيفات", ErrorCodes.InvalidOperation);
         }
     }
@@ -49,8 +50,9 @@ public class DirectCategoryService : ICategoryDesktopService
                 ? Result<CategoryDto>.Success(MapToDto(result.Value!))
                 : Result<CategoryDto>.Failure(result.Error ?? "تعذر إضافة التصنيف", result.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCategoryService.CreateAsync failed");
             return Result<CategoryDto>.Failure("تعذر إضافة التصنيف", ErrorCodes.InvalidOperation);
         }
     }
@@ -84,8 +86,9 @@ public class DirectCategoryService : ICategoryDesktopService
 
             return Result<CategoryDto>.Success(MapToDto(result.Value!));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCategoryService.UpdateAsync failed for Id={Id}", id);
             return Result<CategoryDto>.Failure("تعذر تحديث التصنيف", ErrorCodes.InvalidOperation);
         }
     }
@@ -96,8 +99,9 @@ public class DirectCategoryService : ICategoryDesktopService
         {
             return await _bll.DeactivateAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCategoryService.DeleteAsync failed for Id={Id}", id);
             return Result.Failure("تعذر حذف التصنيف", ErrorCodes.InvalidOperation);
         }
     }
@@ -108,8 +112,9 @@ public class DirectCategoryService : ICategoryDesktopService
         {
             return await _bll.ReactivateAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCategoryService.ReactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تنشيط التصنيف", ErrorCodes.InvalidOperation);
         }
     }

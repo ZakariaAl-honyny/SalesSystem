@@ -32,8 +32,9 @@ public class DirectWarehouseService : IWarehouseDesktopService
                 ? Result<IReadOnlyList<WarehouseDto>>.Success(r.Value!.Items.ToList())
                 : Result<IReadOnlyList<WarehouseDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المستودعات", r.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectWarehouseService.GetAllAsync failed");
             return Result<IReadOnlyList<WarehouseDto>>.Failure("تعذر تحميل قائمة المستودعات", ErrorCodes.InvalidOperation);
         }
     }
@@ -44,8 +45,9 @@ public class DirectWarehouseService : IWarehouseDesktopService
         {
             return await _warehouses.GetByIdAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectWarehouseService.GetByIdAsync failed for Id={Id}", id);
             return Result<WarehouseDto>.Failure("تعذر تحميل بيانات المستودع", ErrorCodes.InvalidOperation);
         }
     }
@@ -60,8 +62,9 @@ public class DirectWarehouseService : IWarehouseDesktopService
                 ? Result<IReadOnlyList<WarehouseStockDto>>.Success(r.Value!.ToList())
                 : Result<IReadOnlyList<WarehouseStockDto>>.Failure(r.Error ?? "تعذر تحميل أرصدة المستودع", r.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectWarehouseService.GetStockAsync failed for WarehouseId={WarehouseId}", warehouseId);
             return Result<IReadOnlyList<WarehouseStockDto>>.Failure("تعذر تحميل أرصدة المستودع", ErrorCodes.InvalidOperation);
         }
     }
@@ -72,8 +75,9 @@ public class DirectWarehouseService : IWarehouseDesktopService
         {
             return await _warehouses.CreateAsync(r, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectWarehouseService.CreateAsync failed");
             return Result<WarehouseDto>.Failure("تعذر إضافة المستودع", ErrorCodes.InvalidOperation);
         }
     }
@@ -84,8 +88,9 @@ public class DirectWarehouseService : IWarehouseDesktopService
         {
             return await _warehouses.UpdateAsync(id, r, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectWarehouseService.UpdateAsync failed for Id={Id}", id);
             return Result<WarehouseDto>.Failure("تعذر تحديث بيانات المستودع", ErrorCodes.InvalidOperation);
         }
     }
@@ -96,8 +101,9 @@ public class DirectWarehouseService : IWarehouseDesktopService
         {
             return await _warehouses.SetDefaultAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectWarehouseService.SetDefaultAsync failed for Id={Id}", id);
             return Result.Failure("تعذر تعيين المستودع الافتراضي", ErrorCodes.InvalidOperation);
         }
     }
@@ -108,8 +114,9 @@ public class DirectWarehouseService : IWarehouseDesktopService
         {
             return await _warehouses.ReactivateAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectWarehouseService.ReactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تنشيط المستودع", ErrorCodes.InvalidOperation);
         }
     }

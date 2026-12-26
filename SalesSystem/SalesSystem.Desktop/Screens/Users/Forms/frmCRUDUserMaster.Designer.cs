@@ -22,7 +22,7 @@ partial class frmCRUDUserMaster
         lblMode = new Label();
         pnlFields = new Panel();
         lblCode = new Label();
-        txtCode = new TextBox();
+        txtId = new TextBox();
         lblUserName = new Label();
         lblUserNameReq = new Label();
         txtUserName = new TextBox();
@@ -97,7 +97,7 @@ partial class frmCRUDUserMaster
         // 
         pnlFields.BackColor = Color.FromArgb(170, 220, 170);
         pnlFields.Controls.Add(lblCode);
-        pnlFields.Controls.Add(txtCode);
+        pnlFields.Controls.Add(txtId);
         pnlFields.Controls.Add(lblUserName);
         pnlFields.Controls.Add(lblUserNameReq);
         pnlFields.Controls.Add(txtUserName);
@@ -121,15 +121,15 @@ partial class frmCRUDUserMaster
         lblCode.TabIndex = 0;
         lblCode.Text = "رقم المستخدم";
         // 
-        // txtCode
+        // txtId
         // 
-        txtCode.BackColor = SystemColors.Control;
-        txtCode.Location = new Point(803, 42);
-        txtCode.Name = "txtCode";
-        txtCode.ReadOnly = true;
-        txtCode.Size = new Size(110, 32);
-        txtCode.TabIndex = 0;
-        txtCode.TabStop = false;
+        txtId.BackColor = SystemColors.Control;
+        txtId.Location = new Point(803, 42);
+        txtId.Name = "txtId";
+        txtId.ReadOnly = true;
+        txtId.Size = new Size(110, 32);
+        txtId.TabIndex = 0;
+        txtId.TabStop = false;
         // 
         // lblUserName
         // 
@@ -762,7 +762,7 @@ partial class frmCRUDUserMaster
     private System.Windows.Forms.Label lblMode;
     private System.Windows.Forms.Panel pnlFields;
     private System.Windows.Forms.Label lblCode;
-    private System.Windows.Forms.TextBox txtCode;
+    private System.Windows.Forms.TextBox txtId;
     private System.Windows.Forms.Label lblUserName;
     private System.Windows.Forms.Label lblUserNameReq;
     private System.Windows.Forms.TextBox txtUserName;

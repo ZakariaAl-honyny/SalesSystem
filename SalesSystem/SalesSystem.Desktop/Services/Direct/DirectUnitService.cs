@@ -28,8 +28,9 @@ public class DirectUnitService : IUnitDesktopService
                 ? Result<IReadOnlyList<UnitDto>>.Success(r.Value!.Items.ToList())
                 : Result<IReadOnlyList<UnitDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الوحدات", r.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUnitService.GetAllAsync failed");
             return Result<IReadOnlyList<UnitDto>>.Failure("تعذر تحميل قائمة الوحدات", ErrorCodes.InvalidOperation);
         }
     }
@@ -40,8 +41,9 @@ public class DirectUnitService : IUnitDesktopService
         {
             return await _bll.GetByIdAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUnitService.GetByIdAsync failed for Id={Id}", id);
             return Result<UnitDto>.Failure("تعذر تحميل بيانات الوحدة", ErrorCodes.InvalidOperation);
         }
     }
@@ -52,8 +54,9 @@ public class DirectUnitService : IUnitDesktopService
         {
             return await _bll.CreateAsync(r, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUnitService.CreateAsync failed");
             return Result<UnitDto>.Failure("تعذر إضافة الوحدة", ErrorCodes.InvalidOperation);
         }
     }
@@ -64,8 +67,9 @@ public class DirectUnitService : IUnitDesktopService
         {
             return await _bll.UpdateAsync(id, r, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUnitService.UpdateAsync failed for Id={Id}", id);
             return Result<UnitDto>.Failure("تعذر تحديث بيانات الوحدة", ErrorCodes.InvalidOperation);
         }
     }
@@ -76,8 +80,9 @@ public class DirectUnitService : IUnitDesktopService
         {
             return await _bll.DeleteAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUnitService.DeleteAsync failed for Id={Id}", id);
             return Result.Failure("تعذر حذف الوحدة", ErrorCodes.InvalidOperation);
         }
     }
@@ -88,8 +93,9 @@ public class DirectUnitService : IUnitDesktopService
         {
             return await _bll.ReactivateAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUnitService.ReactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تنشيط الوحدة", ErrorCodes.InvalidOperation);
         }
     }

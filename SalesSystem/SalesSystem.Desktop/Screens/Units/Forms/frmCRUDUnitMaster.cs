@@ -95,7 +95,7 @@ public partial class frmCRUDUnitMaster : Form
 
         // RULE-N60: أدوات التصفية تُقرأ بالمؤشر — «الحالة: الكل» و«تصفية بـ: الاسم» افتراضياً.
         cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
+        // البحث المباشر يشمل الاسم والاختصار/الرمز ورقم الوحدة معاً (L-07)
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
@@ -269,9 +269,17 @@ public partial class frmCRUDUnitMaster : Form
 
     private void txtSearch_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
+    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (chkShowInactive.Checked && cbStatus is not null && cbStatus.SelectedIndex != 0)
+        {
+            cbStatus.SelectedIndex = 0; // «الكل» تلقائياً ليظهر غير النشط فوراً (L-15)
+            return;
+        }
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
+        _ApplyFilter();
+    }
+
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
@@ -320,7 +328,7 @@ public partial class frmCRUDUnitMaster : Form
         txtSearch.Clear();
         chkShowInactive.Checked = false;
         cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
+        // البحث المباشر يشمل الاسم والاختصار/الرمز ورقم الوحدة معاً (L-07)
     }
 
     /// <summary>يمسح كل أدوات التصفية ويعيد الشبكة إلى حالتها الافتراضية (RULE-N59).</summary>
@@ -338,8 +346,7 @@ public partial class frmCRUDUnitMaster : Form
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtSearch.Text)
             || chkShowInactive.Checked
-            || cbStatus.SelectedIndex > 0
-            || cbFilterBy.SelectedIndex > 0;
+            || cbStatus.SelectedIndex > 0;
     }
 
     /// <summary>
@@ -349,7 +356,7 @@ public partial class frmCRUDUnitMaster : Form
     private void _ApplyFilter()
     {
         if (_unitsView is null || _unitsView.Table is null) return;
-        if (txtSearch is null || cbFilterBy is null || cbStatus is null || chkShowInactive is null)
+        if (txtSearch is null || cbStatus is null || chkShowInactive is null)
             return;
 
         string text = txtSearch.Text.Trim();
@@ -373,9 +380,11 @@ public partial class frmCRUDUnitMaster : Form
                 break;
         }
 
-        // ── البحث النصي: عمود واحد فقط يحدده cbFilterBy ──
+        // ── البحث النصي المباشر: الاسم أو الاختصار/الرمز أو رقم الوحدة (L-07) ──
         if (text.Length > 0)
-            conditions.Add(_FilterExpression(text));
+            conditions.Add("(" + RowFilterHelper.Like("Name", text)
+                           + " OR " + RowFilterHelper.Like("Symbol", text)
+                           + " OR CONVERT(Id, 'System.String') LIKE '%" + RowFilterHelper.Escape(text) + "%')");
 
         // RULE-N60: القيمة مُهرَّبة، وإن فشل بناء الصيغة تُترك التصفية السابقة كما هي (لا سقوط إلى «بلا تصفية»).
         try
@@ -391,14 +400,6 @@ public partial class frmCRUDUnitMaster : Form
         _UpdateSummary();
         _UpdateClearFiltersState();
     }
-
-    /// <summary>تعبير البحث المقابل لاختيار «تصفية بـ» — أسماء أعمدة ثابتة داخل الكود (RULE-N60).</summary>
-    private string _FilterExpression(string text) => cbFilterBy.SelectedIndex switch
-    {
-        1 => RowFilterHelper.Like("Symbol", text),
-        2 => $"CONVERT(Id, 'System.String') LIKE '%{RowFilterHelper.Escape(text)}%'",
-        _ => RowFilterHelper.Like("Name", text)
-    };
 
     /// <summary>
     /// شريط الملخص (RULE-N61): المعروض من الإجمالي + النشط/المعطّل،
@@ -454,7 +455,7 @@ public partial class frmCRUDUnitMaster : Form
         _editId = u.Id;
         _mode = EntryMode.Editing;   // RULE-N151: اختيار سجل من الشبكة = وضع التعديل
 
-        txtCode.Text = u.Id.ToString();
+        txtId.Text = u.Id.ToString();
         txtName.Text = u.Name;
         txtSymbol.Text = u.Symbol ?? "";
 
@@ -525,7 +526,7 @@ public partial class frmCRUDUnitMaster : Form
            && _unitsById.TryGetValue(id, out var unit)
            && unit.IsActive;
 
-    /// <summary>حقول المحرر التي تُعطَّل في وضع العرض وتُفعَّل عند «جديد» أو عند تحديد سجل (txtCode للقراءة دائماً).</summary>
+    /// <summary>حقول المحرر التي تُعطَّل في وضع العرض وتُفعَّل عند «جديد» أو عند تحديد سجل (txtId للقراءة دائماً).</summary>
     private Control[] _EditorInputs() => new Control[] { txtName, txtSymbol };
 
     /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (RULE-N149).</summary>
@@ -562,7 +563,7 @@ public partial class frmCRUDUnitMaster : Form
         errorProvider.Clear();
         RequiredFieldHelper.Clear(this);   // RULE-N183: تُمسح علامات «مطلوب» مع كل errorProvider.Clear
 
-        txtCode.Clear();
+        txtId.Clear();
         txtName.Clear();
         txtSymbol.Clear();
 
@@ -698,6 +699,11 @@ public partial class frmCRUDUnitMaster : Form
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
+            }
+            else if (result.ErrorCode is ErrorCodes.ValidationError or ErrorCodes.DuplicateEntry)
+            {
+                clsInputFeedback.ShowRejectTooltip(txtName, result.Error ?? "يرجى مراجعة اسم الوحدة.");
+                txtName.Focus();
             }
             else
             {

@@ -101,7 +101,7 @@ public partial class frmCRUDWarehouseMaster : Form
 
         // RULE-N60: أدوات التصفية تُقرأ بالمؤشر — «الحالة: الكل» و«تصفية بـ: الكل» افتراضياً.
         cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
+        // البحث المباشر يشمل الاسم والعنوان والهاتف معاً (L-07)
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
@@ -272,9 +272,17 @@ public partial class frmCRUDWarehouseMaster : Form
 
     private void txtFilterValue_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
+    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (chkShowInactive.Checked && cbStatus is not null && cbStatus.SelectedIndex != 0)
+        {
+            cbStatus.SelectedIndex = 0; // «الكل» تلقائياً ليظهر غير النشط فوراً (L-15)
+            return;
+        }
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
+        _ApplyFilter();
+    }
+
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
@@ -322,7 +330,7 @@ public partial class frmCRUDWarehouseMaster : Form
     {
         txtFilterValue.Clear();
         chkShowInactive.Checked = false;
-        cbFilterBy.SelectedIndex = 0;   // «الكل» = بلا تصفية
+        // البحث المباشر يشمل الاسم والعنوان والهاتف معاً (L-07)
         cbStatus.SelectedIndex = 0;     // «الكل» = بلا تصفية
     }
 
@@ -342,7 +350,6 @@ public partial class frmCRUDWarehouseMaster : Form
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtFilterValue.Text)
             || chkShowInactive.Checked
-            || cbFilterBy.SelectedIndex > 0
             || cbStatus.SelectedIndex > 0;
     }
 
@@ -353,7 +360,7 @@ public partial class frmCRUDWarehouseMaster : Form
     private void _ApplyFilter()
     {
         if (_warehousesView is null || _warehousesView.Table is null) return;
-        if (txtFilterValue is null || cbFilterBy is null || cbStatus is null || chkShowInactive is null)
+        if (txtFilterValue is null || cbStatus is null || chkShowInactive is null)
             return;
 
         string text = txtFilterValue.Text.Trim();
@@ -377,16 +384,11 @@ public partial class frmCRUDWarehouseMaster : Form
                 break;
         }
 
-        // ── البحث النصي: عمود معروف واحد، أو مجموعة أعمدة ثابتة عند اختيار «الكل» ──
+        // ── البحث النصي المباشر: الاسم أو العنوان أو الهاتف (L-07) ──
         if (text.Length > 0)
-        {
-            string? column = _FilterColumn();
-            conditions.Add(column is null
-                ? "(" + RowFilterHelper.Like("Name", text)
-                    + " OR " + RowFilterHelper.Like("Address", text)
-                    + " OR " + RowFilterHelper.Like("Phone", text) + ")"
-                : RowFilterHelper.Like(column, text));
-        }
+            conditions.Add("(" + RowFilterHelper.Like("Name", text)
+                + " OR " + RowFilterHelper.Like("Address", text)
+                + " OR " + RowFilterHelper.Like("Phone", text) + ")");
 
         // RULE-N60: القيمة مُهرَّبة، وإن فشل بناء الصيغة تُترك التصفية السابقة كما هي (لا سقوط إلى «بلا تصفية»).
         try
@@ -402,15 +404,6 @@ public partial class frmCRUDWarehouseMaster : Form
         _UpdateSummary();
         _UpdateClearFiltersState();   // RULE-N148: حالة زر «مسح التصفية» تتبع وجود تصفية نشطة
     }
-
-    /// <summary>عمود البحث المقابل لاختيار «تصفية بـ» — أسماء أعمدة ثابتة داخل الكود (RULE-N60).</summary>
-    private string? _FilterColumn() => cbFilterBy.SelectedIndex switch
-    {
-        1 => "Name",
-        2 => "Address",
-        3 => "Phone",
-        _ => null   // «الكل» — بحث في الاسم والعنوان والهاتف
-    };
 
     /// <summary>
     /// شريط الملخص (RULE-N61): المعروض من الإجمالي + عدد النشط والمعطّل،
@@ -467,7 +460,7 @@ public partial class frmCRUDWarehouseMaster : Form
 
         errorProvider.Clear();
 
-        txtCode.Text = warehouseId.ToString();
+        txtId.Text = warehouseId.ToString();
         txtName.Text = w.Name;
         txtPhone.Text = w.Phone ?? "";
         txtAddress.Text = w.Address ?? "";
@@ -541,7 +534,7 @@ public partial class frmCRUDWarehouseMaster : Form
         txtName, txtPhone, txtAddress, txtNotes
     };
 
-    /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtCode يبقى للقراءة دائماً).</summary>
+    /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtId يبقى للقراءة دائماً).</summary>
     private void _SetEditorEnabled(bool enabled)
     {
         foreach (var input in _EditorInputs())
@@ -573,7 +566,7 @@ public partial class frmCRUDWarehouseMaster : Form
         errorProvider.Clear();
         RequiredFieldHelper.Clear(this);   // وضع العرض: لا علامات مطلوبة على حقول معطّلة (RULE-N180…N183)
 
-        txtCode.Clear();
+        txtId.Clear();
         txtName.Clear();
         txtPhone.Clear();
         txtAddress.Clear();
@@ -681,6 +674,11 @@ public partial class frmCRUDWarehouseMaster : Form
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
+            }
+            else if (result.ErrorCode is ErrorCodes.ValidationError or ErrorCodes.DuplicateEntry)
+            {
+                clsInputFeedback.ShowRejectTooltip(txtName, result.Error ?? "يرجى مراجعة اسم المخزن.");
+                txtName.Focus();
             }
             else
             {

@@ -35,8 +35,9 @@ public class DirectProductService : IProductDesktopService
                 ? Result<IReadOnlyList<ProductDto>>.Success(r.Value!.Items.ToList())
                 : Result<IReadOnlyList<ProductDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المنتجات", r.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.GetAllAsync failed");
             return Result<IReadOnlyList<ProductDto>>.Failure("تعذر تحميل قائمة المنتجات", ErrorCodes.InvalidOperation);
         }
     }
@@ -47,8 +48,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _products.GetByIdAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.GetByIdAsync failed for Id={Id}", id);
             return Result<ProductDto>.Failure("تعذر تحميل بيانات المنتج", ErrorCodes.InvalidOperation);
         }
     }
@@ -59,8 +61,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _products.GetByBarcodeAsync(barcode, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.GetByBarcodeAsync failed for Barcode={Barcode}", barcode);
             return Result<ProductDto>.Failure("تعذر تحميل المنتج بالباركود", ErrorCodes.InvalidOperation);
         }
     }
@@ -71,8 +74,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _productUnits.ResolveBarcodeAsync(barcode, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.ResolveBarcodeAsync failed for Barcode={Barcode}", barcode);
             return Result<BarcodeResolutionDto>.Failure("تعذر البحث بالباركود", ErrorCodes.InvalidOperation);
         }
     }
@@ -83,8 +87,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _products.CreateAsync(r, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.CreateAsync failed");
             return Result<ProductDto>.Failure("تعذر إضافة المنتج", ErrorCodes.InvalidOperation);
         }
     }
@@ -95,8 +100,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _products.UpdateAsync(id, r, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.UpdateAsync failed for Id={Id}", id);
             return Result<ProductDto>.Failure("تعذر تحديث بيانات المنتج", ErrorCodes.InvalidOperation);
         }
     }
@@ -107,8 +113,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _products.DeleteAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.DeactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر تعطيل المنتج", ErrorCodes.InvalidOperation);
         }
     }
@@ -119,8 +126,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _products.ReactivateAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.ReactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تفعيل المنتج", ErrorCodes.InvalidOperation);
         }
     }
@@ -136,8 +144,9 @@ public class DirectProductService : IProductDesktopService
                 ? Result<IReadOnlyList<ProductUnitDto>>.Success(r.Value!.ToList())
                 : Result<IReadOnlyList<ProductUnitDto>>.Failure(r.Error ?? "تعذر تحميل وحدات المنتج", r.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.GetProductUnitsAsync failed for ProductId={ProductId}", productId);
             return Result<IReadOnlyList<ProductUnitDto>>.Failure("تعذر تحميل وحدات المنتج", ErrorCodes.InvalidOperation);
         }
     }
@@ -148,8 +157,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _productUnits.AddUnitAsync(productId, r, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.AddProductUnitAsync failed for ProductId={ProductId}", productId);
             return Result<ProductUnitDto>.Failure("تعذر إضافة وحدة المنتج", ErrorCodes.InvalidOperation);
         }
     }
@@ -160,8 +170,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _productUnits.UpdateUnitAsync(productId, productUnitId, r, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.UpdateProductUnitAsync failed for ProductId={ProductId}, ProductUnitId={ProductUnitId}", productId, productUnitId);
             return Result<ProductUnitDto>.Failure("تعذر تحديث وحدة المنتج", ErrorCodes.InvalidOperation);
         }
     }
@@ -172,8 +183,9 @@ public class DirectProductService : IProductDesktopService
         {
             return await _productUnits.DeleteUnitAsync(productId, productUnitId, strategy, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectProductService.DeleteProductUnitAsync failed for ProductId={ProductId}, ProductUnitId={ProductUnitId}", productId, productUnitId);
             return Result.Failure("تعذر حذف وحدة المنتج", ErrorCodes.InvalidOperation);
         }
     }

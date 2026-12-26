@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
@@ -174,8 +174,8 @@ public partial class frmProductSelection : Form
         GreenThemeHelper.ApplyGrid(dgvUnits);
         lblRecordsCount.ForeColor = GreenThemeHelper.TextStrong;   // RULE-N53
         GridFormatHelper.ApplyColumn(dgvUnits, "colSalePrice", GridFormatKind.Money);   // RULE-N179 — تنسيق العمود يتبع إعدادات التنسيق الحيّة
+        GridFormatHelper.ApplyColumn(dgvUnits, "colWholesalePrice", GridFormatKind.Money);   // الخيار أ — سعر الجملة بجانب التجزئة
         GridFormatHelper.ApplyColumn(dgvUnits, "colAvailable", GridFormatKind.Quantity);   // RULE-N179 — اسم العمود لا اسم حقل البيانات
-        GridFormatHelper.ApplyColumn(dgvProducts, "colStockValue", GridFormatKind.Quantity);   // RULE-N179 — اسم العمود لا اسم حقل البيانات
 
         // RULE-N22/RULE-N52: سلوك الشبكتين تعلنه الشاشة نفسها — ApplyGrid لا يلمسه.
         dgvProducts.ReadOnly = true;
@@ -415,7 +415,8 @@ public partial class frmProductSelection : Form
                         QuantityBreakdownHelper.UnitDisplayName(unit),
                         factor,
                         available,
-                        unit.SalePrice);
+                        unit.SalePrice,
+                        unit.WholesalePrice);
                 }
 
                 dgvUnits.DataSource = unitsTable;
@@ -423,7 +424,10 @@ public partial class frmProductSelection : Form
                 lblNoUnits.Visible = _units.Count == 0;
 
                 if (dgvUnits.Rows.Count > 0)
-                    dgvUnits.CurrentCell = dgvUnits.Rows[0].Cells[colUnitName.Index];
+                {
+                    int targetCol = dgvUnits.Columns.Contains("colUnitName") ? dgvUnits.Columns["colUnitName"]!.Index : 0;
+                    dgvUnits.CurrentCell = dgvUnits.Rows[0].Cells[targetCol];
+                }
             }
             else
             {
@@ -455,6 +459,7 @@ public partial class frmProductSelection : Form
         table.Columns.Add("ConversionFactor", typeof(decimal));
         table.Columns.Add("Available", typeof(decimal));
         table.Columns.Add("SalePrice", typeof(decimal));
+        table.Columns.Add("WholesalePrice", typeof(decimal));
         return table;
     }
 
@@ -668,7 +673,10 @@ public partial class frmProductSelection : Form
         if (_units.Count > 0 && dgvUnits.Rows.Count > 0)
         {
             if (dgvUnits.CurrentCell == null)
-                dgvUnits.CurrentCell = dgvUnits.Rows[0].Cells[colUnitName.Index];
+            {
+                int targetCol = dgvUnits.Columns.Contains("colUnitName") ? dgvUnits.Columns["colUnitName"]!.Index : 0;
+                dgvUnits.CurrentCell = dgvUnits.Rows[0].Cells[targetCol];
+            }
 
             dgvUnits.Focus();
             return;

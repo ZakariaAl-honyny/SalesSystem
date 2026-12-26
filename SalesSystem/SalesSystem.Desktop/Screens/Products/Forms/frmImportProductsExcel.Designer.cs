@@ -36,8 +36,6 @@ partial class frmImportProductsExcel
         btnGenerateBarcodes = new Button();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
-        lblFilterBy = new Label();
-        cbFilterBy = new ComboBox();
         txtFilterValue = new TextBox();
         lblStatus = new Label();
         cbStatus = new ComboBox();
@@ -306,8 +304,6 @@ partial class frmImportProductsExcel
         // gbFilter
         // 
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-        gbFilter.Controls.Add(lblFilterBy);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtFilterValue);
         gbFilter.Controls.Add(lblStatus);
         gbFilter.Controls.Add(cbStatus);
@@ -325,31 +321,6 @@ partial class frmImportProductsExcel
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
         // 
-        // lblFilterBy
-        // 
-        lblFilterBy.AutoSize = true;
-        lblFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblFilterBy.Location = new Point(753, 42);
-        lblFilterBy.Name = "lblFilterBy";
-        lblFilterBy.Size = new Size(95, 24);
-        lblFilterBy.TabIndex = 0;
-        lblFilterBy.Text = "تصفية بـ:";
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        cbFilterBy.ForeColor = Color.FromArgb(33, 37, 41);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الاسم", "الباركود", "التصنيف", "الوحدة", "ملاحظات" });
-        cbFilterBy.Location = new Point(593, 38);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.RightToLeft = RightToLeft.Yes;
-        cbFilterBy.Size = new Size(154, 32);
-        cbFilterBy.TabIndex = 1;
-        cbFilterBy.SelectedIndexChanged += Filter_Changed;
-        // 
         // txtFilterValue
         // 
         txtFilterValue.BackColor = Color.White;
@@ -358,7 +329,7 @@ partial class frmImportProductsExcel
         txtFilterValue.ForeColor = Color.FromArgb(33, 37, 41);
         txtFilterValue.Location = new Point(279, 38);
         txtFilterValue.Name = "txtFilterValue";
-        txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
+        txtFilterValue.PlaceholderText = "ابحث بالاسم أو الباركود أو التصنيف أو الوحدة...";
         txtFilterValue.RightToLeft = RightToLeft.Yes;
         txtFilterValue.Size = new Size(304, 32);
         txtFilterValue.TabIndex = 2;
@@ -648,8 +619,6 @@ partial class frmImportProductsExcel
     private Button btnGenerateBarcodes;
     private Panel pnlFilters;
     private GroupBox gbFilter;
-    private Label lblFilterBy;
-    private ComboBox cbFilterBy;
     private TextBox txtFilterValue;
     private Label lblStatus;
     private ComboBox cbStatus;
