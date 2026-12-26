@@ -4471,5 +4471,10 @@ public partial class frmAddUpdateSalesInvoice : Form
             e.Handled = true;
         }
     }
+
+    private void txtSelectedCustomer_TextChanged(object sender, EventArgs e)
+    {
+
+    }
 }
 

@@ -211,11 +211,12 @@ partial class frmCRUDCategoryMaster
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(855, 3);
+        btnNew.Location = new Point(875, 3);
         btnNew.MaximumSize = new Size(0, 35);
         btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
         btnNew.Padding = new Padding(12, 0, 12, 0);
+        btnNew.Size = new Size(122, 35);
         btnNew.TabIndex = 0;
         btnNew.Text = "🆕 جديد";
         btnNew.UseVisualStyleBackColor = false;
@@ -229,11 +230,12 @@ partial class frmCRUDCategoryMaster
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(721, 3);
+        btnSave.Location = new Point(738, 3);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(131, 35);
         btnSave.TabIndex = 1;
         btnSave.Text = "💾 إضافة";
         btnSave.UseVisualStyleBackColor = false;
@@ -247,11 +249,12 @@ partial class frmCRUDCategoryMaster
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
-        btnEdit.Location = new Point(587, 3);
+        btnEdit.Location = new Point(602, 3);
         btnEdit.MaximumSize = new Size(0, 35);
         btnEdit.MinimumSize = new Size(0, 35);
         btnEdit.Name = "btnEdit";
         btnEdit.Padding = new Padding(12, 0, 12, 0);
+        btnEdit.Size = new Size(130, 35);
         btnEdit.TabIndex = 3;
         btnEdit.Text = "✏️ تعديل";
         btnEdit.UseVisualStyleBackColor = false;
@@ -265,11 +268,12 @@ partial class frmCRUDCategoryMaster
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDelete.ForeColor = Color.White;
-        btnDelete.Location = new Point(443, 3);
+        btnDelete.Location = new Point(473, 3);
         btnDelete.MaximumSize = new Size(0, 35);
         btnDelete.MinimumSize = new Size(0, 35);
         btnDelete.Name = "btnDelete";
         btnDelete.Padding = new Padding(12, 0, 12, 0);
+        btnDelete.Size = new Size(123, 35);
         btnDelete.TabIndex = 2;
         btnDelete.Text = "🗑 حذف";
         btnDelete.UseVisualStyleBackColor = false;
@@ -286,11 +290,12 @@ partial class frmCRUDCategoryMaster
         btnReactivate.FlatStyle = FlatStyle.Flat;
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReactivate.ForeColor = Color.White;
-        btnReactivate.Location = new Point(277, 3);
+        btnReactivate.Location = new Point(284, 3);
         btnReactivate.MaximumSize = new Size(0, 35);
         btnReactivate.MinimumSize = new Size(0, 35);
         btnReactivate.Name = "btnReactivate";
         btnReactivate.Padding = new Padding(12, 0, 12, 0);
+        btnReactivate.Size = new Size(183, 35);
         btnReactivate.TabIndex = 5;
         btnReactivate.Text = "↺ إعادة تنشيط";
         toolTip.SetToolTip(btnReactivate, "إعادة تنشيط السجل المعطّل");
@@ -305,11 +310,12 @@ partial class frmCRUDCategoryMaster
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(141, 3);
+        btnRefresh.Location = new Point(140, 3);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 7;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -323,11 +329,12 @@ partial class frmCRUDCategoryMaster
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(5, 3);
+        btnClose.Location = new Point(12, 3);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(122, 35);
         btnClose.TabIndex = 4;
         btnClose.TabStop = false;
         btnClose.Text = "🚪 خروج";
@@ -411,11 +418,11 @@ partial class frmCRUDCategoryMaster
         // 
         txtSearch.BackColor = Color.White;
         txtSearch.Font = new Font("Tahoma", 9F);
-        txtSearch.Location = new Point(254, 30);
+        txtSearch.Location = new Point(8, 30);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
         txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
-        txtSearch.Size = new Size(230, 29);
+        txtSearch.Size = new Size(476, 29);
         txtSearch.TabIndex = 3;
         txtSearch.TextChanged += txtSearch_TextChanged;
         txtSearch.KeyDown += txtSearch_KeyDown;
@@ -424,7 +431,7 @@ partial class frmCRUDCategoryMaster
         // label1
         // 
         label1.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        label1.Location = new Point(168, 34);
+        label1.Location = new Point(688, 74);
         label1.Margin = new Padding(0);
         label1.Name = "label1";
         label1.Size = new Size(80, 22);
@@ -440,10 +447,10 @@ partial class frmCRUDCategoryMaster
         cbStatus.Font = new Font("Tahoma", 9F);
         cbStatus.FormattingEnabled = true;
         cbStatus.Items.AddRange(new object[] { "الكل", "نشط", "معطّل" });
-        cbStatus.Location = new Point(52, 30);
+        cbStatus.Location = new Point(552, 70);
         cbStatus.Margin = new Padding(0);
         cbStatus.Name = "cbStatus";
-        cbStatus.Size = new Size(110, 30);
+        cbStatus.Size = new Size(130, 30);
         cbStatus.TabIndex = 5;
         cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
         // 
@@ -452,7 +459,7 @@ partial class frmCRUDCategoryMaster
         chkShowInactive.AutoSize = true;
         chkShowInactive.FlatStyle = FlatStyle.Flat;
         chkShowInactive.Font = new Font("Tahoma", 9F);
-        chkShowInactive.Location = new Point(527, 70);
+        chkShowInactive.Location = new Point(382, 72);
         chkShowInactive.Margin = new Padding(0);
         chkShowInactive.Name = "chkShowInactive";
         chkShowInactive.Size = new Size(155, 26);
@@ -471,12 +478,13 @@ partial class frmCRUDCategoryMaster
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(315, 67);
+        btnClearFilters.Location = new Point(8, 65);
         btnClearFilters.Margin = new Padding(0);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 26;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -679,6 +687,7 @@ partial class frmCRUDCategoryMaster
         pnlFields.PerformLayout();
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();

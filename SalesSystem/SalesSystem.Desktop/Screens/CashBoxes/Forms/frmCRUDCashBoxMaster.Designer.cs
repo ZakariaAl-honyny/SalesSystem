@@ -79,18 +79,19 @@ partial class frmCRUDCashBoxMaster
         // 
         btnReactivate.AutoSize = true;
         btnReactivate.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnReactivate.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnReactivate.BackColor = Color.FromArgb(23, 162, 184);
         btnReactivate.Cursor = Cursors.Hand;
         btnReactivate.Enabled = false;
         btnReactivate.FlatAppearance.BorderSize = 0;
         btnReactivate.FlatStyle = FlatStyle.Flat;
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnReactivate.ForeColor = System.Drawing.Color.White;
-        btnReactivate.Location = new Point(689, 13);
+        btnReactivate.ForeColor = Color.White;
+        btnReactivate.Location = new Point(692, 3);
         btnReactivate.MaximumSize = new Size(0, 35);
         btnReactivate.MinimumSize = new Size(0, 35);
         btnReactivate.Name = "btnReactivate";
         btnReactivate.Padding = new Padding(12, 0, 12, 0);
+        btnReactivate.Size = new Size(183, 35);
         btnReactivate.TabIndex = 16;
         btnReactivate.Text = "↺ إعادة تنشيط";
         toolTip.SetToolTip(btnReactivate, "إعادة تنشيط السجل المعطّل");
@@ -101,18 +102,19 @@ partial class frmCRUDCashBoxMaster
         // 
         btnClearFilters.AutoSize = true;
         btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClearFilters.ForeColor = System.Drawing.Color.White;
-        btnClearFilters.Location = new Point(129, 17);
+        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.Location = new Point(150, 20);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 7;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -121,10 +123,10 @@ partial class frmCRUDCashBoxMaster
         // 
         // lblMode
         // 
-        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
         lblMode.Dock = DockStyle.Top;
         lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-        lblMode.ForeColor = System.Drawing.Color.White;
+        lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(1432, 50);
@@ -134,7 +136,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // pnlFields
         // 
-        pnlFields.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFields.BackColor = Color.FromArgb(170, 220, 170);
         pnlFields.Controls.Add(lblCode);
         pnlFields.Controls.Add(txtCode);
         pnlFields.Controls.Add(lblName);
@@ -159,7 +161,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // txtCode
         // 
-        txtCode.BackColor = System.Drawing.Color.White;
+        txtCode.BackColor = Color.White;
         txtCode.Location = new Point(855, 36);
         txtCode.Name = "txtCode";
         txtCode.ReadOnly = true;
@@ -180,7 +182,7 @@ partial class frmCRUDCashBoxMaster
         // 
         lblNameReq.AutoSize = true;
         lblNameReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblNameReq.ForeColor = System.Drawing.Color.Red;
+        lblNameReq.ForeColor = Color.Red;
         lblNameReq.Location = new Point(573, 9);
         lblNameReq.Name = "lblNameReq";
         lblNameReq.Size = new Size(23, 24);
@@ -189,7 +191,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // txtName
         // 
-        txtName.BackColor = System.Drawing.Color.White;
+        txtName.BackColor = Color.White;
         txtName.Location = new Point(473, 36);
         txtName.Name = "txtName";
         txtName.Size = new Size(356, 32);
@@ -206,7 +208,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // txtDescription
         // 
-        txtDescription.BackColor = System.Drawing.Color.White;
+        txtDescription.BackColor = Color.White;
         txtDescription.Location = new Point(473, 74);
         txtDescription.Multiline = true;
         txtDescription.Name = "txtDescription";
@@ -215,11 +217,11 @@ partial class frmCRUDCashBoxMaster
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
         gbToolbar.Controls.Add(flpToolbar);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
         gbToolbar.Location = new Point(0, 200);
         gbToolbar.Margin = new Padding(0);
         gbToolbar.Name = "gbToolbar";
@@ -231,7 +233,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // flpToolbar
         // 
-        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
         flpToolbar.Controls.Add(btnNew);
         flpToolbar.Controls.Add(btnSave);
         flpToolbar.Controls.Add(btnEdit);
@@ -252,15 +254,16 @@ partial class frmCRUDCashBoxMaster
         // 
         btnNew.AutoSize = true;
         btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+        btnNew.BackColor = Color.FromArgb(13, 110, 253);
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnNew.ForeColor = System.Drawing.Color.White;
-        btnNew.Location = new Point(1267, 13);
+        btnNew.ForeColor = Color.White;
+        btnNew.Location = new Point(1283, 3);
         btnNew.MaximumSize = new Size(0, 35);
         btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
         btnNew.Padding = new Padding(12, 0, 12, 0);
+        btnNew.Size = new Size(122, 35);
         btnNew.TabIndex = 10;
         btnNew.Text = "🆕 جديد";
         btnNew.UseVisualStyleBackColor = false;
@@ -270,15 +273,16 @@ partial class frmCRUDCashBoxMaster
         // 
         btnSave.AutoSize = true;
         btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnSave.BackColor = Color.FromArgb(25, 135, 84);
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnSave.ForeColor = System.Drawing.Color.White;
-        btnSave.Location = new Point(1133, 13);
+        btnSave.ForeColor = Color.White;
+        btnSave.Location = new Point(1146, 3);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(131, 35);
         btnSave.TabIndex = 11;
         btnSave.Text = "💾 إضافة";
         btnSave.UseVisualStyleBackColor = false;
@@ -288,15 +292,16 @@ partial class frmCRUDCashBoxMaster
         // 
         btnEdit.AutoSize = true;
         btnEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnEdit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(193), Convert.ToInt32(7));
+        btnEdit.BackColor = Color.FromArgb(255, 193, 7);
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnEdit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
-        btnEdit.Location = new Point(999, 13);
+        btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
+        btnEdit.Location = new Point(1010, 3);
         btnEdit.MaximumSize = new Size(0, 35);
         btnEdit.MinimumSize = new Size(0, 35);
         btnEdit.Name = "btnEdit";
         btnEdit.Padding = new Padding(12, 0, 12, 0);
+        btnEdit.Size = new Size(130, 35);
         btnEdit.TabIndex = 12;
         btnEdit.Text = "✏️ تعديل";
         btnEdit.UseVisualStyleBackColor = false;
@@ -306,15 +311,16 @@ partial class frmCRUDCashBoxMaster
         // 
         btnDelete.AutoSize = true;
         btnDelete.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnDelete.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
+        btnDelete.BackColor = Color.FromArgb(220, 53, 69);
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnDelete.ForeColor = System.Drawing.Color.White;
-        btnDelete.Location = new Point(855, 13);
+        btnDelete.ForeColor = Color.White;
+        btnDelete.Location = new Point(881, 3);
         btnDelete.MaximumSize = new Size(0, 35);
         btnDelete.MinimumSize = new Size(0, 35);
         btnDelete.Name = "btnDelete";
         btnDelete.Padding = new Padding(12, 0, 12, 0);
+        btnDelete.Size = new Size(123, 35);
         btnDelete.TabIndex = 13;
         btnDelete.Text = "🗑 حذف";
         btnDelete.UseVisualStyleBackColor = false;
@@ -324,15 +330,16 @@ partial class frmCRUDCashBoxMaster
         // 
         btnRefresh.AutoSize = true;
         btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRefresh.ForeColor = System.Drawing.Color.White;
-        btnRefresh.Location = new Point(553, 13);
+        btnRefresh.ForeColor = Color.White;
+        btnRefresh.Location = new Point(548, 3);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 14;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -342,15 +349,16 @@ partial class frmCRUDCashBoxMaster
         // 
         btnClose.AutoSize = true;
         btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClose.ForeColor = System.Drawing.Color.White;
-        btnClose.Location = new Point(417, 13);
+        btnClose.ForeColor = Color.White;
+        btnClose.Location = new Point(420, 3);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(122, 35);
         btnClose.TabIndex = 15;
         btnClose.TabStop = false;
         btnClose.Text = "🚪 خروج";
@@ -359,7 +367,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // pnlFilters
         // 
-        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
@@ -372,7 +380,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // gbFilter
         // 
-        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbFilter.BackColor = Color.FromArgb(170, 220, 170);
         gbFilter.Controls.Add(label2);
         gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtSearch);
@@ -395,7 +403,7 @@ partial class frmCRUDCashBoxMaster
         // label2
         // 
         label2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        label2.Location = new Point(871, 20);
+        label2.Location = new Point(937, 26);
         label2.Margin = new Padding(0);
         label2.Name = "label2";
         label2.Size = new Size(110, 26);
@@ -405,13 +413,13 @@ partial class frmCRUDCashBoxMaster
         // 
         // cbFilterBy
         // 
-        cbFilterBy.BackColor = System.Drawing.Color.White;
+        cbFilterBy.BackColor = Color.White;
         cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
         cbFilterBy.FlatStyle = FlatStyle.Flat;
         cbFilterBy.Font = new Font("Tahoma", 10F);
         cbFilterBy.FormattingEnabled = true;
         cbFilterBy.Items.AddRange(new object[] { "الاسم", "الرقم" });
-        cbFilterBy.Location = new Point(720, 17);
+        cbFilterBy.Location = new Point(786, 23);
         cbFilterBy.Margin = new Padding(0);
         cbFilterBy.Name = "cbFilterBy";
         cbFilterBy.Size = new Size(146, 32);
@@ -420,9 +428,9 @@ partial class frmCRUDCashBoxMaster
         // 
         // txtSearch
         // 
-        txtSearch.BackColor = System.Drawing.Color.White;
+        txtSearch.BackColor = Color.White;
         txtSearch.Font = new Font("Tahoma", 10F);
-        txtSearch.Location = new Point(303, 17);
+        txtSearch.Location = new Point(369, 23);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
         txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
@@ -435,7 +443,7 @@ partial class frmCRUDCashBoxMaster
         // label1
         // 
         label1.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        label1.Location = new Point(879, 67);
+        label1.Location = new Point(945, 66);
         label1.Margin = new Padding(0);
         label1.Name = "label1";
         label1.Size = new Size(90, 26);
@@ -445,16 +453,16 @@ partial class frmCRUDCashBoxMaster
         // 
         // cbStatus
         // 
-        cbStatus.BackColor = System.Drawing.Color.White;
+        cbStatus.BackColor = Color.White;
         cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
         cbStatus.FlatStyle = FlatStyle.Flat;
         cbStatus.Font = new Font("Tahoma", 10F);
         cbStatus.FormattingEnabled = true;
         cbStatus.Items.AddRange(new object[] { "الكل", "نشط", "معطّل" });
-        cbStatus.Location = new Point(730, 64);
+        cbStatus.Location = new Point(786, 63);
         cbStatus.Margin = new Padding(0);
         cbStatus.Name = "cbStatus";
-        cbStatus.Size = new Size(130, 32);
+        cbStatus.Size = new Size(144, 32);
         cbStatus.TabIndex = 1;
         cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
         // 
@@ -462,7 +470,7 @@ partial class frmCRUDCashBoxMaster
         // 
         chkShowInactive.AutoSize = true;
         chkShowInactive.FlatStyle = FlatStyle.Flat;
-        chkShowInactive.Location = new Point(523, 66);
+        chkShowInactive.Location = new Point(589, 65);
         chkShowInactive.Margin = new Padding(0);
         chkShowInactive.Name = "chkShowInactive";
         chkShowInactive.Size = new Size(188, 28);
@@ -472,14 +480,14 @@ partial class frmCRUDCashBoxMaster
         // 
         // btnToggleFilters
         // 
-        btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
         btnToggleFilters.Cursor = Cursors.Hand;
         btnToggleFilters.Dock = DockStyle.Left;
-        btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
-        btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
+        btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
         btnToggleFilters.FlatStyle = FlatStyle.Flat;
         btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
+        btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
@@ -490,7 +498,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Dock = DockStyle.Bottom;
         pnlSummary.Location = new Point(0, 811);
@@ -503,7 +511,7 @@ partial class frmCRUDCashBoxMaster
         // 
         lblSummary.Dock = DockStyle.Fill;
         lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
         lblSummary.Location = new Point(0, 0);
         lblSummary.Name = "lblSummary";
         lblSummary.Size = new Size(1432, 32);
@@ -513,7 +521,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // pnlGrid
         // 
-        pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
         pnlGrid.Controls.Add(dgvCashBoxes);
         pnlGrid.Dock = DockStyle.Fill;
         pnlGrid.Location = new Point(0, 395);
@@ -526,32 +534,32 @@ partial class frmCRUDCashBoxMaster
         // 
         dgvCashBoxes.AllowUserToAddRows = false;
         dgvCashBoxes.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
         dgvCashBoxes.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvCashBoxes.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvCashBoxes.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvCashBoxes.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvCashBoxes.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
         dataGridViewCellStyle2.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
         dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
         dgvCashBoxes.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvCashBoxes.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         dgvCashBoxes.ContextMenuStrip = cmsGrid;
         dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
+        dataGridViewCellStyle3.BackColor = Color.White;
         dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
-        dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
         dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
         dgvCashBoxes.DefaultCellStyle = dataGridViewCellStyle3;
         dgvCashBoxes.Dock = DockStyle.Fill;
         dgvCashBoxes.EnableHeadersVisualStyles = false;
-        dgvCashBoxes.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        dgvCashBoxes.GridColor = Color.FromArgb(205, 225, 205);
         dgvCashBoxes.Location = new Point(10, 10);
         dgvCashBoxes.MultiSelect = false;
         dgvCashBoxes.Name = "dgvCashBoxes";
@@ -567,7 +575,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // cmsGrid
         // 
-        cmsGrid.BackColor = System.Drawing.Color.White;
+        cmsGrid.BackColor = Color.White;
         cmsGrid.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         cmsGrid.ImageScalingSize = new Size(24, 24);
         cmsGrid.Items.AddRange(new ToolStripItem[] { mnuEdit, mnuDeactivate, mnuRefresh, mnuSeparator, mnuExport });
@@ -616,7 +624,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // tlpRoot
         // 
-        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
         tlpRoot.ColumnCount = 3;
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -626,7 +634,6 @@ partial class frmCRUDCashBoxMaster
         tlpRoot.Location = new Point(0, 0);
         tlpRoot.Margin = new Padding(0);
         tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpRoot.Size = new Size(1432, 843);
@@ -634,7 +641,7 @@ partial class frmCRUDCashBoxMaster
         // 
         // pnlContent
         // 
-        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
         pnlContent.Controls.Add(pnlGrid);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFilters);
@@ -645,7 +652,6 @@ partial class frmCRUDCashBoxMaster
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
         pnlContent.Size = new Size(1432, 843);
         pnlContent.TabIndex = 0;
         // 
@@ -653,14 +659,12 @@ partial class frmCRUDCashBoxMaster
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         ClientSize = new Size(1432, 843);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         KeyPreview = true;
-        MaximizeBox = true;
-        MinimizeBox = true;
         MinimumSize = new Size(1200, 723);
         Name = "frmCRUDCashBoxMaster";
         RightToLeft = RightToLeft.Yes;
@@ -672,6 +676,7 @@ partial class frmCRUDCashBoxMaster
         pnlFields.PerformLayout();
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
@@ -682,7 +687,6 @@ partial class frmCRUDCashBoxMaster
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 

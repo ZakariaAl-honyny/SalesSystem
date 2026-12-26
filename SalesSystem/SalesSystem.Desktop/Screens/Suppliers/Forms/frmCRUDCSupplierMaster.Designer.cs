@@ -16,9 +16,9 @@ partial class frmCRUDCSupplierMaster
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlGrid = new Panel();
@@ -39,14 +39,6 @@ partial class frmCRUDCSupplierMaster
         lblSummary = new Label();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
-        label2 = new Label();
-        cbFilterBy = new ComboBox();
-        txtSearch = new TextBox();
-        label1 = new Label();
-        cbStatus = new ComboBox();
-        chkShowInactive = new CheckBox();
-        chkOnlyWithBalance = new CheckBox();
-        chkOnlyOverLimit = new CheckBox();
         btnClearFilters = new Button();
         btnToggleFilters = new Button();
         gbToolbar = new GroupBox();
@@ -81,6 +73,14 @@ partial class frmCRUDCSupplierMaster
         errorProvider = new ErrorProvider(components);
         liveTip = new ToolTip(components);
         toolTip = new ToolTip(components);
+        chkOnlyOverLimit = new CheckBox();
+        chkOnlyWithBalance = new CheckBox();
+        chkShowInactive = new CheckBox();
+        cbStatus = new ComboBox();
+        label1 = new Label();
+        txtSearch = new TextBox();
+        cbFilterBy = new ComboBox();
+        label2 = new Label();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         pnlGrid.SuspendLayout();
@@ -175,31 +175,30 @@ partial class frmCRUDCSupplierMaster
         // 
         dgvSuppliers.AllowUserToAddRows = false;
         dgvSuppliers.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
-        dgvSuppliers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dgvSuppliers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvSuppliers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvSuppliers.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvSuppliers.BorderStyle = BorderStyle.None;
         dgvSuppliers.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        dataGridViewCellStyle5.ForeColor = Color.White;
-        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle5.SelectionForeColor = Color.White;
-        dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
-        dgvSuppliers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
+        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+        dgvSuppliers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvSuppliers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         dgvSuppliers.ContextMenuStrip = cmsGrid;
-        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle6.BackColor = Color.White;
-        dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
-        dgvSuppliers.DefaultCellStyle = dataGridViewCellStyle6;
-        dgvSuppliers.Dock = DockStyle.Fill;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle3.BackColor = Color.White;
+        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+        dgvSuppliers.DefaultCellStyle = dataGridViewCellStyle3;
         dgvSuppliers.EnableHeadersVisualStyles = false;
         dgvSuppliers.GridColor = Color.FromArgb(205, 225, 205);
         dgvSuppliers.Location = new Point(3, 28);
@@ -210,9 +209,10 @@ partial class frmCRUDCSupplierMaster
         dgvSuppliers.RowHeadersWidth = 62;
         dgvSuppliers.RowTemplate.Height = 32;
         dgvSuppliers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvSuppliers.Size = new Size(1426, 315);
+        dgvSuppliers.Size = new Size(1426, 305);
         dgvSuppliers.TabIndex = 0;
         dgvSuppliers.CellClick += dgvSuppliers_CellClick;
+        dgvSuppliers.CellContentClick += dgvSuppliers_CellContentClick;
         dgvSuppliers.CellMouseDown += dgvSuppliers_CellMouseDown;
         dgvSuppliers.DoubleClick += dgvSuppliers_DoubleClick;
         // 
@@ -355,111 +355,6 @@ partial class frmCRUDCSupplierMaster
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
         // 
-        // label2
-        // 
-        label2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        label2.Location = new Point(744, 30);
-        label2.Margin = new Padding(0);
-        label2.Name = "label2";
-        label2.Size = new Size(110, 26);
-        label2.TabIndex = 2;
-        label2.Text = "تصفية بـ:";
-        label2.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 10F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الاسم", "الهاتف", "البريد" });
-        cbFilterBy.Location = new Point(596, 26);
-        cbFilterBy.Margin = new Padding(0);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(146, 32);
-        cbFilterBy.TabIndex = 3;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
-        // txtSearch
-        // 
-        txtSearch.BackColor = Color.White;
-        txtSearch.Font = new Font("Tahoma", 10F);
-        txtSearch.Location = new Point(172, 26);
-        txtSearch.Margin = new Padding(0);
-        txtSearch.Name = "txtSearch";
-        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
-        txtSearch.Size = new Size(412, 32);
-        txtSearch.TabIndex = 4;
-        txtSearch.TextChanged += txtSearch_TextChanged;
-        txtSearch.KeyDown += txtSearch_KeyDown;
-        txtSearch.KeyPress += txtSearch_KeyPress;
-        // 
-        // label1
-        // 
-        label1.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        label1.Location = new Point(1002, 30);
-        label1.Margin = new Padding(0);
-        label1.Name = "label1";
-        label1.Size = new Size(90, 26);
-        label1.TabIndex = 0;
-        label1.Text = "الحالة:";
-        label1.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // cbStatus
-        // 
-        cbStatus.BackColor = Color.White;
-        cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbStatus.FlatStyle = FlatStyle.Flat;
-        cbStatus.Font = new Font("Tahoma", 10F);
-        cbStatus.FormattingEnabled = true;
-        cbStatus.Items.AddRange(new object[] { "الكل", "نشط", "معطّل" });
-        cbStatus.Location = new Point(864, 26);
-        cbStatus.Margin = new Padding(0);
-        cbStatus.Name = "cbStatus";
-        cbStatus.Size = new Size(130, 32);
-        cbStatus.TabIndex = 1;
-        cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
-        // 
-        // chkShowInactive
-        // 
-        chkShowInactive.AutoSize = true;
-        chkShowInactive.FlatStyle = FlatStyle.Flat;
-        chkShowInactive.Location = new Point(864, 68);
-        chkShowInactive.Margin = new Padding(0);
-        chkShowInactive.Name = "chkShowInactive";
-        chkShowInactive.Size = new Size(188, 28);
-        chkShowInactive.TabIndex = 5;
-        chkShowInactive.Text = "عرض غير النشط";
-        chkShowInactive.UseVisualStyleBackColor = false;
-        chkShowInactive.CheckedChanged += chkShowInactive_CheckedChanged;
-        // 
-        // chkOnlyWithBalance
-        // 
-        chkOnlyWithBalance.AutoSize = true;
-        chkOnlyWithBalance.FlatStyle = FlatStyle.Flat;
-        chkOnlyWithBalance.Location = new Point(619, 68);
-        chkOnlyWithBalance.Margin = new Padding(0);
-        chkOnlyWithBalance.Name = "chkOnlyWithBalance";
-        chkOnlyWithBalance.Size = new Size(235, 28);
-        chkOnlyWithBalance.TabIndex = 6;
-        chkOnlyWithBalance.Text = "له رصيد مستحق فقط";
-        chkOnlyWithBalance.UseVisualStyleBackColor = false;
-        chkOnlyWithBalance.CheckedChanged += chkOnlyWithBalance_CheckedChanged;
-        // 
-        // chkOnlyOverLimit
-        // 
-        chkOnlyOverLimit.AutoSize = true;
-        chkOnlyOverLimit.FlatStyle = FlatStyle.Flat;
-        chkOnlyOverLimit.Location = new Point(404, 68);
-        chkOnlyOverLimit.Margin = new Padding(0);
-        chkOnlyOverLimit.Name = "chkOnlyOverLimit";
-        chkOnlyOverLimit.Size = new Size(190, 28);
-        chkOnlyOverLimit.TabIndex = 7;
-        chkOnlyOverLimit.Text = "تجاوز حد الائتمان";
-        chkOnlyOverLimit.UseVisualStyleBackColor = false;
-        chkOnlyOverLimit.CheckedChanged += chkOnlyOverLimit_CheckedChanged;
-        // 
         // btnClearFilters
         // 
         btnClearFilters.AutoSize = true;
@@ -471,11 +366,12 @@ partial class frmCRUDCSupplierMaster
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(230, 66);
+        btnClearFilters.Location = new Point(11, 36);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 26;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -541,11 +437,12 @@ partial class frmCRUDCSupplierMaster
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(1261, 13);
+        btnNew.Location = new Point(1281, 13);
         btnNew.MaximumSize = new Size(0, 35);
         btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
         btnNew.Padding = new Padding(12, 0, 12, 0);
+        btnNew.Size = new Size(122, 35);
         btnNew.TabIndex = 16;
         btnNew.Text = "🆕 جديد";
         btnNew.UseVisualStyleBackColor = false;
@@ -559,11 +456,12 @@ partial class frmCRUDCSupplierMaster
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(1127, 13);
+        btnSave.Location = new Point(1144, 13);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(131, 35);
         btnSave.TabIndex = 17;
         btnSave.Text = "💾 إضافة";
         btnSave.UseVisualStyleBackColor = false;
@@ -577,11 +475,12 @@ partial class frmCRUDCSupplierMaster
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
-        btnEdit.Location = new Point(993, 13);
+        btnEdit.Location = new Point(1008, 13);
         btnEdit.MaximumSize = new Size(0, 35);
         btnEdit.MinimumSize = new Size(0, 35);
         btnEdit.Name = "btnEdit";
         btnEdit.Padding = new Padding(12, 0, 12, 0);
+        btnEdit.Size = new Size(130, 35);
         btnEdit.TabIndex = 19;
         btnEdit.Text = "✏️ تعديل";
         btnEdit.UseVisualStyleBackColor = false;
@@ -595,11 +494,12 @@ partial class frmCRUDCSupplierMaster
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDelete.ForeColor = Color.White;
-        btnDelete.Location = new Point(849, 13);
+        btnDelete.Location = new Point(879, 13);
         btnDelete.MaximumSize = new Size(0, 35);
         btnDelete.MinimumSize = new Size(0, 35);
         btnDelete.Name = "btnDelete";
         btnDelete.Padding = new Padding(12, 0, 12, 0);
+        btnDelete.Size = new Size(123, 35);
         btnDelete.TabIndex = 18;
         btnDelete.Text = "🗑 حذف";
         btnDelete.UseVisualStyleBackColor = false;
@@ -614,11 +514,12 @@ partial class frmCRUDCSupplierMaster
         btnReactivate.FlatStyle = FlatStyle.Flat;
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReactivate.ForeColor = Color.White;
-        btnReactivate.Location = new Point(705, 13);
+        btnReactivate.Location = new Point(688, 13);
         btnReactivate.MaximumSize = new Size(0, 35);
         btnReactivate.MinimumSize = new Size(0, 35);
         btnReactivate.Name = "btnReactivate";
         btnReactivate.Padding = new Padding(12, 0, 12, 0);
+        btnReactivate.Size = new Size(185, 35);
         btnReactivate.TabIndex = 20;
         btnReactivate.Text = "↺ إعادة تنشيط";
         toolTip.SetToolTip(btnReactivate, "إعادة تنشيط السجل المعطّل");
@@ -633,11 +534,12 @@ partial class frmCRUDCSupplierMaster
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(569, 13);
+        btnRefresh.Location = new Point(544, 13);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 21;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -651,11 +553,12 @@ partial class frmCRUDCSupplierMaster
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(433, 13);
+        btnClose.Location = new Point(416, 13);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(122, 35);
         btnClose.TabIndex = 22;
         btnClose.TabStop = false;
         btnClose.Text = "🚪 خروج";
@@ -672,11 +575,12 @@ partial class frmCRUDCSupplierMaster
         btnShowCard.FlatStyle = FlatStyle.Flat;
         btnShowCard.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnShowCard.ForeColor = Color.White;
-        btnShowCard.Location = new Point(297, 13);
+        btnShowCard.Location = new Point(291, 13);
         btnShowCard.MaximumSize = new Size(0, 35);
         btnShowCard.MinimumSize = new Size(0, 35);
         btnShowCard.Name = "btnShowCard";
         btnShowCard.Padding = new Padding(12, 0, 12, 0);
+        btnShowCard.Size = new Size(119, 35);
         btnShowCard.TabIndex = 23;
         btnShowCard.Text = "\U0001faaa بطاقة";
         liveTip.SetToolTip(btnShowCard, "عرض بطاقة المورد المحدد");
@@ -692,11 +596,12 @@ partial class frmCRUDCSupplierMaster
         btnFindSupplier.FlatStyle = FlatStyle.Flat;
         btnFindSupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnFindSupplier.ForeColor = Color.White;
-        btnFindSupplier.Location = new Point(161, 13);
+        btnFindSupplier.Location = new Point(80, 13);
         btnFindSupplier.MaximumSize = new Size(0, 35);
         btnFindSupplier.MinimumSize = new Size(0, 35);
         btnFindSupplier.Name = "btnFindSupplier";
         btnFindSupplier.Padding = new Padding(12, 0, 12, 0);
+        btnFindSupplier.Size = new Size(205, 35);
         btnFindSupplier.TabIndex = 24;
         btnFindSupplier.Text = "🔍 بحث عن مورد";
         liveTip.SetToolTip(btnFindSupplier, "البحث عن مورد وتحديده في الشبكة");
@@ -744,7 +649,7 @@ partial class frmCRUDCSupplierMaster
         // lblId
         // 
         lblId.AutoSize = true;
-        lblId.Location = new Point(1042, 30);
+        lblId.Location = new Point(1055, 30);
         lblId.Name = "lblId";
         lblId.Size = new Size(108, 24);
         lblId.TabIndex = 0;
@@ -754,7 +659,7 @@ partial class frmCRUDCSupplierMaster
         // 
         txtId.BackColor = Color.White;
         txtId.Font = new Font("Tahoma", 10F);
-        txtId.Location = new Point(971, 56);
+        txtId.Location = new Point(984, 56);
         txtId.Name = "txtId";
         txtId.ReadOnly = true;
         txtId.Size = new Size(250, 32);
@@ -764,7 +669,7 @@ partial class frmCRUDCSupplierMaster
         // lblName
         // 
         lblName.AutoSize = true;
-        lblName.Location = new Point(758, 30);
+        lblName.Location = new Point(771, 30);
         lblName.Name = "lblName";
         lblName.Size = new Size(116, 24);
         lblName.TabIndex = 2;
@@ -775,7 +680,7 @@ partial class frmCRUDCSupplierMaster
         lblNameReq.AutoSize = true;
         lblNameReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblNameReq.ForeColor = Color.Red;
-        lblNameReq.Location = new Point(739, 30);
+        lblNameReq.Location = new Point(752, 30);
         lblNameReq.Name = "lblNameReq";
         lblNameReq.Size = new Size(23, 24);
         lblNameReq.TabIndex = 3;
@@ -785,7 +690,7 @@ partial class frmCRUDCSupplierMaster
         // 
         txtName.BackColor = Color.White;
         txtName.Font = new Font("Tahoma", 10F);
-        txtName.Location = new Point(691, 56);
+        txtName.Location = new Point(704, 56);
         txtName.Name = "txtName";
         txtName.Size = new Size(250, 32);
         txtName.TabIndex = 1;
@@ -793,7 +698,7 @@ partial class frmCRUDCSupplierMaster
         // lblPhone
         // 
         lblPhone.AutoSize = true;
-        lblPhone.Location = new Point(501, 30);
+        lblPhone.Location = new Point(514, 30);
         lblPhone.Name = "lblPhone";
         lblPhone.Size = new Size(70, 24);
         lblPhone.TabIndex = 4;
@@ -803,7 +708,7 @@ partial class frmCRUDCSupplierMaster
         // 
         txtPhone.BackColor = Color.White;
         txtPhone.Font = new Font("Tahoma", 10F);
-        txtPhone.Location = new Point(411, 56);
+        txtPhone.Location = new Point(424, 56);
         txtPhone.Name = "txtPhone";
         txtPhone.Size = new Size(250, 32);
         txtPhone.TabIndex = 2;
@@ -811,7 +716,7 @@ partial class frmCRUDCSupplierMaster
         // lblEmail
         // 
         lblEmail.AutoSize = true;
-        lblEmail.Location = new Point(1066, 100);
+        lblEmail.Location = new Point(1079, 100);
         lblEmail.Name = "lblEmail";
         lblEmail.Size = new Size(60, 24);
         lblEmail.TabIndex = 8;
@@ -821,7 +726,7 @@ partial class frmCRUDCSupplierMaster
         // 
         txtEmail.BackColor = Color.White;
         txtEmail.Font = new Font("Tahoma", 10F);
-        txtEmail.Location = new Point(971, 126);
+        txtEmail.Location = new Point(984, 126);
         txtEmail.Name = "txtEmail";
         txtEmail.Size = new Size(250, 32);
         txtEmail.TabIndex = 4;
@@ -829,7 +734,7 @@ partial class frmCRUDCSupplierMaster
         // lblCreditLimit
         // 
         lblCreditLimit.AutoSize = true;
-        lblCreditLimit.Location = new Point(759, 100);
+        lblCreditLimit.Location = new Point(772, 100);
         lblCreditLimit.Name = "lblCreditLimit";
         lblCreditLimit.Size = new Size(114, 24);
         lblCreditLimit.TabIndex = 10;
@@ -840,7 +745,7 @@ partial class frmCRUDCSupplierMaster
         numCreditLimit.BackColor = Color.White;
         numCreditLimit.DecimalPlaces = 2;
         numCreditLimit.Font = new Font("Tahoma", 10F);
-        numCreditLimit.Location = new Point(691, 126);
+        numCreditLimit.Location = new Point(704, 126);
         numCreditLimit.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
         numCreditLimit.Name = "numCreditLimit";
         numCreditLimit.Size = new Size(250, 32);
@@ -850,7 +755,7 @@ partial class frmCRUDCSupplierMaster
         // lblAddress
         // 
         lblAddress.AutoSize = true;
-        lblAddress.Location = new Point(358, 100);
+        lblAddress.Location = new Point(371, 100);
         lblAddress.Name = "lblAddress";
         lblAddress.Size = new Size(76, 24);
         lblAddress.TabIndex = 12;
@@ -860,7 +765,7 @@ partial class frmCRUDCSupplierMaster
         // 
         txtAddress.BackColor = Color.White;
         txtAddress.Font = new Font("Tahoma", 10F);
-        txtAddress.Location = new Point(131, 126);
+        txtAddress.Location = new Point(144, 126);
         txtAddress.Name = "txtAddress";
         txtAddress.Size = new Size(530, 32);
         txtAddress.TabIndex = 6;
@@ -868,7 +773,7 @@ partial class frmCRUDCSupplierMaster
         // lblNotes
         // 
         lblNotes.AutoSize = true;
-        lblNotes.Location = new Point(629, 170);
+        lblNotes.Location = new Point(642, 170);
         lblNotes.Name = "lblNotes";
         lblNotes.Size = new Size(95, 24);
         lblNotes.TabIndex = 14;
@@ -878,7 +783,7 @@ partial class frmCRUDCSupplierMaster
         // 
         txtNotes.BackColor = Color.White;
         txtNotes.Font = new Font("Tahoma", 10F);
-        txtNotes.Location = new Point(131, 196);
+        txtNotes.Location = new Point(144, 196);
         txtNotes.Multiline = true;
         txtNotes.Name = "txtNotes";
         txtNotes.ScrollBars = ScrollBars.Vertical;
@@ -911,6 +816,111 @@ partial class frmCRUDCSupplierMaster
         liveTip.ReshowDelay = 50;
         liveTip.ShowAlways = true;
         // 
+        // chkOnlyOverLimit
+        // 
+        chkOnlyOverLimit.AutoSize = true;
+        chkOnlyOverLimit.FlatStyle = FlatStyle.Flat;
+        chkOnlyOverLimit.Location = new Point(247, 71);
+        chkOnlyOverLimit.Margin = new Padding(0);
+        chkOnlyOverLimit.Name = "chkOnlyOverLimit";
+        chkOnlyOverLimit.Size = new Size(190, 28);
+        chkOnlyOverLimit.TabIndex = 7;
+        chkOnlyOverLimit.Text = "تجاوز حد الائتمان";
+        chkOnlyOverLimit.UseVisualStyleBackColor = false;
+        chkOnlyOverLimit.CheckedChanged += chkOnlyOverLimit_CheckedChanged;
+        // 
+        // chkOnlyWithBalance
+        // 
+        chkOnlyWithBalance.AutoSize = true;
+        chkOnlyWithBalance.FlatStyle = FlatStyle.Flat;
+        chkOnlyWithBalance.Location = new Point(449, 71);
+        chkOnlyWithBalance.Margin = new Padding(0);
+        chkOnlyWithBalance.Name = "chkOnlyWithBalance";
+        chkOnlyWithBalance.Size = new Size(235, 28);
+        chkOnlyWithBalance.TabIndex = 6;
+        chkOnlyWithBalance.Text = "له رصيد مستحق فقط";
+        chkOnlyWithBalance.UseVisualStyleBackColor = false;
+        chkOnlyWithBalance.CheckedChanged += chkOnlyWithBalance_CheckedChanged;
+        // 
+        // chkShowInactive
+        // 
+        chkShowInactive.AutoSize = true;
+        chkShowInactive.FlatStyle = FlatStyle.Flat;
+        chkShowInactive.Location = new Point(694, 71);
+        chkShowInactive.Margin = new Padding(0);
+        chkShowInactive.Name = "chkShowInactive";
+        chkShowInactive.Size = new Size(188, 28);
+        chkShowInactive.TabIndex = 5;
+        chkShowInactive.Text = "عرض غير النشط";
+        chkShowInactive.UseVisualStyleBackColor = false;
+        chkShowInactive.CheckedChanged += chkShowInactive_CheckedChanged;
+        // 
+        // cbStatus
+        // 
+        cbStatus.BackColor = Color.White;
+        cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
+        cbStatus.FlatStyle = FlatStyle.Flat;
+        cbStatus.Font = new Font("Tahoma", 10F);
+        cbStatus.FormattingEnabled = true;
+        cbStatus.Items.AddRange(new object[] { "الكل", "نشط", "معطّل" });
+        cbStatus.Location = new Point(894, 67);
+        cbStatus.Margin = new Padding(0);
+        cbStatus.Name = "cbStatus";
+        cbStatus.Size = new Size(146, 32);
+        cbStatus.TabIndex = 1;
+        cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
+        // 
+        // label1
+        // 
+        label1.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        label1.Location = new Point(1042, 69);
+        label1.Margin = new Padding(0);
+        label1.Name = "label1";
+        label1.Size = new Size(90, 26);
+        label1.TabIndex = 0;
+        label1.Text = "الحالة:";
+        label1.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // txtSearch
+        // 
+        txtSearch.BackColor = Color.White;
+        txtSearch.Font = new Font("Tahoma", 10F);
+        txtSearch.Location = new Point(470, 27);
+        txtSearch.Margin = new Padding(0);
+        txtSearch.Name = "txtSearch";
+        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
+        txtSearch.Size = new Size(412, 32);
+        txtSearch.TabIndex = 4;
+        txtSearch.TextChanged += txtSearch_TextChanged;
+        txtSearch.KeyDown += txtSearch_KeyDown;
+        txtSearch.KeyPress += txtSearch_KeyPress;
+        // 
+        // cbFilterBy
+        // 
+        cbFilterBy.BackColor = Color.White;
+        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
+        cbFilterBy.FlatStyle = FlatStyle.Flat;
+        cbFilterBy.Font = new Font("Tahoma", 10F);
+        cbFilterBy.FormattingEnabled = true;
+        cbFilterBy.Items.AddRange(new object[] { "الاسم", "الهاتف", "البريد" });
+        cbFilterBy.Location = new Point(894, 27);
+        cbFilterBy.Margin = new Padding(0);
+        cbFilterBy.Name = "cbFilterBy";
+        cbFilterBy.Size = new Size(146, 32);
+        cbFilterBy.TabIndex = 3;
+        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
+        // 
+        // label2
+        // 
+        label2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        label2.Location = new Point(1042, 31);
+        label2.Margin = new Padding(0);
+        label2.Name = "label2";
+        label2.Size = new Size(110, 26);
+        label2.TabIndex = 2;
+        label2.Text = "تصفية بـ:";
+        label2.TextAlign = ContentAlignment.MiddleRight;
+        // 
         // frmCRUDCSupplierMaster
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
@@ -941,6 +951,7 @@ partial class frmCRUDCSupplierMaster
         gbFilter.PerformLayout();
         gbToolbar.ResumeLayout(false);
         pnlButtons.ResumeLayout(false);
+        pnlButtons.PerformLayout();
         pnlFields.ResumeLayout(false);
         gbEditor.ResumeLayout(false);
         gbEditor.PerformLayout();
@@ -980,14 +991,6 @@ partial class frmCRUDCSupplierMaster
     private System.Windows.Forms.Button btnFindSupplier;
     private System.Windows.Forms.Panel pnlFilters;
     private System.Windows.Forms.GroupBox gbFilter;
-    private System.Windows.Forms.Label label2;
-    private System.Windows.Forms.ComboBox cbFilterBy;
-    private System.Windows.Forms.TextBox txtSearch;
-    private System.Windows.Forms.Label label1;
-    private System.Windows.Forms.ComboBox cbStatus;
-    private System.Windows.Forms.CheckBox chkShowInactive;
-    private System.Windows.Forms.CheckBox chkOnlyWithBalance;
-    private System.Windows.Forms.CheckBox chkOnlyOverLimit;
     private System.Windows.Forms.Button btnClearFilters;
     private System.Windows.Forms.Button btnToggleFilters;
     private System.Windows.Forms.Panel pnlSummary;
@@ -1011,4 +1014,12 @@ partial class frmCRUDCSupplierMaster
     private System.Windows.Forms.ToolTip toolTip;
     private System.Windows.Forms.TableLayoutPanel tlpRoot;
     private System.Windows.Forms.Panel pnlContent;
+    private Label label2;
+    private ComboBox cbFilterBy;
+    private TextBox txtSearch;
+    private Label label1;
+    private ComboBox cbStatus;
+    private CheckBox chkShowInactive;
+    private CheckBox chkOnlyWithBalance;
+    private CheckBox chkOnlyOverLimit;
 }

@@ -20,8 +20,8 @@ partial class frmCRUDCExpensesMaster
         components = new System.ComponentModel.Container();
         DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle11 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
         cmsRows = new ContextMenuStrip(components);
         cmsView = new ToolStripMenuItem();
         cmsPost = new ToolStripMenuItem();
@@ -72,9 +72,6 @@ partial class frmCRUDCExpensesMaster
         dtpFrom = new DateTimePicker();
         lblTo = new Label();
         dtpTo = new DateTimePicker();
-        btnRangeToday = new Button();
-        btnRangeMonth = new Button();
-        btnRange30 = new Button();
         btnClearFilters = new Button();
         btnToggleFilters = new Button();
         pnlGrid = new Panel();
@@ -94,6 +91,9 @@ partial class frmCRUDCExpensesMaster
         errorProvider = new ErrorProvider(components);
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
+        btnRange30 = new Button();
+        btnRangeMonth = new Button();
+        btnRangeToday = new Button();
         cmsRows.SuspendLayout();
         pnlFields.SuspendLayout();
         gbDocument.SuspendLayout();
@@ -217,7 +217,7 @@ partial class frmCRUDCExpensesMaster
         // lblExpenseNo
         // 
         lblExpenseNo.AutoSize = true;
-        lblExpenseNo.Location = new Point(1118, 29);
+        lblExpenseNo.Location = new Point(1118, 48);
         lblExpenseNo.Name = "lblExpenseNo";
         lblExpenseNo.Size = new Size(138, 24);
         lblExpenseNo.TabIndex = 0;
@@ -226,7 +226,7 @@ partial class frmCRUDCExpensesMaster
         // txtExpenseNo
         // 
         txtExpenseNo.BackColor = Color.White;
-        txtExpenseNo.Location = new Point(1125, 55);
+        txtExpenseNo.Location = new Point(1125, 74);
         txtExpenseNo.Name = "txtExpenseNo";
         txtExpenseNo.ReadOnly = true;
         txtExpenseNo.Size = new Size(124, 32);
@@ -236,7 +236,7 @@ partial class frmCRUDCExpensesMaster
         // lblDate
         // 
         lblDate.AutoSize = true;
-        lblDate.Location = new Point(1008, 29);
+        lblDate.Location = new Point(1008, 48);
         lblDate.Name = "lblDate";
         lblDate.Size = new Size(70, 24);
         lblDate.TabIndex = 0;
@@ -247,7 +247,7 @@ partial class frmCRUDCExpensesMaster
         dtpDate.BackColor = Color.White;
         dtpDate.Font = new Font("Tahoma", 10F);
         dtpDate.Format = DateTimePickerFormat.Short;
-        dtpDate.Location = new Point(965, 55);
+        dtpDate.Location = new Point(965, 74);
         dtpDate.Name = "dtpDate";
         dtpDate.RightToLeft = RightToLeft.Yes;
         dtpDate.Size = new Size(156, 32);
@@ -256,7 +256,7 @@ partial class frmCRUDCExpensesMaster
         // lblCashBox
         // 
         lblCashBox.AutoSize = true;
-        lblCashBox.Location = new Point(793, 28);
+        lblCashBox.Location = new Point(793, 47);
         lblCashBox.Name = "lblCashBox";
         lblCashBox.Size = new Size(94, 24);
         lblCashBox.TabIndex = 0;
@@ -267,7 +267,7 @@ partial class frmCRUDCExpensesMaster
         lblCashBoxReq.AutoSize = true;
         lblCashBoxReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblCashBoxReq.ForeColor = Color.Red;
-        lblCashBoxReq.Location = new Point(773, 30);
+        lblCashBoxReq.Location = new Point(773, 49);
         lblCashBoxReq.Name = "lblCashBoxReq";
         lblCashBoxReq.Size = new Size(23, 24);
         lblCashBoxReq.TabIndex = 0;
@@ -279,7 +279,7 @@ partial class frmCRUDCExpensesMaster
         cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbCashBox.FlatStyle = FlatStyle.Flat;
         cmbCashBox.Font = new Font("Tahoma", 10F);
-        cmbCashBox.Location = new Point(723, 56);
+        cmbCashBox.Location = new Point(723, 75);
         cmbCashBox.Name = "cmbCashBox";
         cmbCashBox.Size = new Size(235, 32);
         cmbCashBox.TabIndex = 1;
@@ -291,7 +291,7 @@ partial class frmCRUDCExpensesMaster
         chkDefaultCashBox.Cursor = Cursors.Hand;
         chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
-        chkDefaultCashBox.Location = new Point(790, 172);
+        chkDefaultCashBox.Location = new Point(773, 22);
         chkDefaultCashBox.Name = "chkDefaultCashBox";
         chkDefaultCashBox.Size = new Size(112, 26);
         chkDefaultCashBox.TabIndex = 4;
@@ -302,7 +302,7 @@ partial class frmCRUDCExpensesMaster
         // lblAmount
         // 
         lblAmount.AutoSize = true;
-        lblAmount.Location = new Point(599, 29);
+        lblAmount.Location = new Point(599, 48);
         lblAmount.Name = "lblAmount";
         lblAmount.Size = new Size(66, 24);
         lblAmount.TabIndex = 0;
@@ -313,7 +313,7 @@ partial class frmCRUDCExpensesMaster
         lblAmountReq.AutoSize = true;
         lblAmountReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblAmountReq.ForeColor = Color.Red;
-        lblAmountReq.Location = new Point(581, 29);
+        lblAmountReq.Location = new Point(581, 48);
         lblAmountReq.Name = "lblAmountReq";
         lblAmountReq.Size = new Size(23, 24);
         lblAmountReq.TabIndex = 0;
@@ -324,7 +324,7 @@ partial class frmCRUDCExpensesMaster
         numAmount.BackColor = Color.White;
         numAmount.DecimalPlaces = 2;
         numAmount.Font = new Font("Tahoma", 10F);
-        numAmount.Location = new Point(547, 55);
+        numAmount.Location = new Point(547, 74);
         numAmount.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
         numAmount.Name = "numAmount";
         numAmount.RightToLeft = RightToLeft.Yes;
@@ -337,7 +337,7 @@ partial class frmCRUDCExpensesMaster
         // lblNetTotal
         // 
         lblNetTotal.AutoSize = true;
-        lblNetTotal.Location = new Point(385, 29);
+        lblNetTotal.Location = new Point(385, 48);
         lblNetTotal.Name = "lblNetTotal";
         lblNetTotal.Size = new Size(132, 24);
         lblNetTotal.TabIndex = 0;
@@ -349,7 +349,7 @@ partial class frmCRUDCExpensesMaster
         lblNetTotalValue.BorderStyle = BorderStyle.FixedSingle;
         lblNetTotalValue.Font = new Font("Tahoma", 11F, FontStyle.Bold);
         lblNetTotalValue.ForeColor = Color.FromArgb(14, 82, 52);
-        lblNetTotalValue.Location = new Point(361, 55);
+        lblNetTotalValue.Location = new Point(361, 74);
         lblNetTotalValue.Name = "lblNetTotalValue";
         lblNetTotalValue.Size = new Size(180, 32);
         lblNetTotalValue.TabIndex = 0;
@@ -359,7 +359,7 @@ partial class frmCRUDCExpensesMaster
         // lblStatus
         // 
         lblStatus.AutoSize = true;
-        lblStatus.Location = new Point(238, 30);
+        lblStatus.Location = new Point(238, 49);
         lblStatus.Name = "lblStatus";
         lblStatus.Size = new Size(65, 24);
         lblStatus.TabIndex = 0;
@@ -371,7 +371,7 @@ partial class frmCRUDCExpensesMaster
         lblStatusValue.BorderStyle = BorderStyle.FixedSingle;
         lblStatusValue.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblStatusValue.ForeColor = Color.FromArgb(14, 82, 52);
-        lblStatusValue.Location = new Point(185, 56);
+        lblStatusValue.Location = new Point(185, 75);
         lblStatusValue.Name = "lblStatusValue";
         lblStatusValue.Size = new Size(170, 32);
         lblStatusValue.TabIndex = 0;
@@ -380,7 +380,7 @@ partial class frmCRUDCExpensesMaster
         // 
         // lblNotes
         // 
-        lblNotes.Location = new Point(1119, 106);
+        lblNotes.Location = new Point(1119, 125);
         lblNotes.Name = "lblNotes";
         lblNotes.Size = new Size(177, 26);
         lblNotes.TabIndex = 0;
@@ -392,7 +392,7 @@ partial class frmCRUDCExpensesMaster
         lblNotesReq.AutoSize = true;
         lblNotesReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblNotesReq.ForeColor = Color.Red;
-        lblNotesReq.Location = new Point(1101, 106);
+        lblNotesReq.Location = new Point(1101, 125);
         lblNotesReq.Name = "lblNotesReq";
         lblNotesReq.Size = new Size(23, 24);
         lblNotesReq.TabIndex = 0;
@@ -402,7 +402,7 @@ partial class frmCRUDCExpensesMaster
         // 
         txtNotes.BackColor = Color.White;
         txtNotes.Font = new Font("Tahoma", 10F);
-        txtNotes.Location = new Point(185, 104);
+        txtNotes.Location = new Point(185, 123);
         txtNotes.Multiline = true;
         txtNotes.Name = "txtNotes";
         txtNotes.RightToLeft = RightToLeft.Yes;
@@ -454,11 +454,12 @@ partial class frmCRUDCExpensesMaster
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(1263, 3);
+        btnNew.Location = new Point(1283, 3);
         btnNew.MaximumSize = new Size(0, 35);
         btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
         btnNew.Padding = new Padding(12, 0, 12, 0);
+        btnNew.Size = new Size(122, 35);
         btnNew.TabIndex = 0;
         btnNew.Text = "🆕 جديد";
         btnNew.UseVisualStyleBackColor = false;
@@ -472,11 +473,12 @@ partial class frmCRUDCExpensesMaster
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(1129, 3);
+        btnSave.Location = new Point(1159, 3);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(118, 35);
         btnSave.TabIndex = 1;
         btnSave.Text = "💾 حفظ";
         btnSave.UseVisualStyleBackColor = false;
@@ -490,11 +492,12 @@ partial class frmCRUDCExpensesMaster
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
-        btnEdit.Location = new Point(995, 3);
+        btnEdit.Location = new Point(1023, 3);
         btnEdit.MaximumSize = new Size(0, 35);
         btnEdit.MinimumSize = new Size(0, 35);
         btnEdit.Name = "btnEdit";
         btnEdit.Padding = new Padding(12, 0, 12, 0);
+        btnEdit.Size = new Size(130, 35);
         btnEdit.TabIndex = 2;
         btnEdit.Text = "✏️ تعديل";
         btnEdit.UseVisualStyleBackColor = false;
@@ -508,11 +511,12 @@ partial class frmCRUDCExpensesMaster
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDelete.ForeColor = Color.White;
-        btnDelete.Location = new Point(851, 3);
+        btnDelete.Location = new Point(894, 3);
         btnDelete.MaximumSize = new Size(0, 35);
         btnDelete.MinimumSize = new Size(0, 35);
         btnDelete.Name = "btnDelete";
         btnDelete.Padding = new Padding(12, 0, 12, 0);
+        btnDelete.Size = new Size(123, 35);
         btnDelete.TabIndex = 3;
         btnDelete.Text = "🗑 حذف";
         btnDelete.UseVisualStyleBackColor = false;
@@ -526,11 +530,12 @@ partial class frmCRUDCExpensesMaster
         btnPost.FlatStyle = FlatStyle.Flat;
         btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPost.ForeColor = Color.White;
-        btnPost.Location = new Point(703, 3);
+        btnPost.Location = new Point(756, 3);
         btnPost.MaximumSize = new Size(0, 35);
         btnPost.MinimumSize = new Size(0, 35);
         btnPost.Name = "btnPost";
         btnPost.Padding = new Padding(12, 0, 12, 0);
+        btnPost.Size = new Size(132, 35);
         btnPost.TabIndex = 4;
         btnPost.Text = "📤 ترحيل";
         btnPost.UseVisualStyleBackColor = false;
@@ -544,11 +549,12 @@ partial class frmCRUDCExpensesMaster
         btnCancelDocument.FlatStyle = FlatStyle.Flat;
         btnCancelDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnCancelDocument.ForeColor = Color.White;
-        btnCancelDocument.Location = new Point(523, 3);
+        btnCancelDocument.Location = new Point(551, 3);
         btnCancelDocument.MaximumSize = new Size(0, 35);
         btnCancelDocument.MinimumSize = new Size(0, 35);
         btnCancelDocument.Name = "btnCancelDocument";
         btnCancelDocument.Padding = new Padding(12, 0, 12, 0);
+        btnCancelDocument.Size = new Size(199, 35);
         btnCancelDocument.TabIndex = 5;
         btnCancelDocument.Text = "🚫 إلغاء المستند";
         btnCancelDocument.UseVisualStyleBackColor = false;
@@ -562,11 +568,12 @@ partial class frmCRUDCExpensesMaster
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(387, 3);
+        btnRefresh.Location = new Point(407, 3);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 6;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -580,11 +587,12 @@ partial class frmCRUDCExpensesMaster
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.FromArgb(30, 41, 59);
-        btnClose.Location = new Point(251, 3);
+        btnClose.Location = new Point(279, 3);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(122, 35);
         btnClose.TabIndex = 7;
         btnClose.TabStop = false;
         btnClose.Text = "🚪 خروج";
@@ -659,11 +667,11 @@ partial class frmCRUDCExpensesMaster
         // 
         txtFilterValue.BackColor = Color.White;
         txtFilterValue.Font = new Font("Tahoma", 9F);
-        txtFilterValue.Location = new Point(800, 28);
+        txtFilterValue.Location = new Point(707, 28);
         txtFilterValue.Name = "txtFilterValue";
         txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
         txtFilterValue.RightToLeft = RightToLeft.Yes;
-        txtFilterValue.Size = new Size(230, 29);
+        txtFilterValue.Size = new Size(323, 29);
         txtFilterValue.TabIndex = 2;
         txtFilterValue.TextChanged += txtFilterValue_TextChanged;
         txtFilterValue.KeyDown += txtFilterValue_KeyDown;
@@ -673,7 +681,7 @@ partial class frmCRUDCExpensesMaster
         lblStatusFilter.AutoSize = true;
         lblStatusFilter.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblStatusFilter.ForeColor = Color.FromArgb(33, 37, 41);
-        lblStatusFilter.Location = new Point(706, 30);
+        lblStatusFilter.Location = new Point(1198, 64);
         lblStatusFilter.Name = "lblStatusFilter";
         lblStatusFilter.Size = new Size(67, 22);
         lblStatusFilter.TabIndex = 0;
@@ -685,9 +693,9 @@ partial class frmCRUDCExpensesMaster
         cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
         cbStatus.FlatStyle = FlatStyle.Flat;
         cbStatus.Font = new Font("Tahoma", 9F);
-        cbStatus.Location = new Point(560, 28);
+        cbStatus.Location = new Point(1040, 62);
         cbStatus.Name = "cbStatus";
-        cbStatus.Size = new Size(140, 30);
+        cbStatus.Size = new Size(150, 30);
         cbStatus.TabIndex = 3;
         cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
         // 
@@ -697,7 +705,7 @@ partial class frmCRUDCExpensesMaster
         chkOnlyCancelled.FlatStyle = FlatStyle.Flat;
         chkOnlyCancelled.Font = new Font("Tahoma", 9F);
         chkOnlyCancelled.ForeColor = Color.FromArgb(33, 37, 41);
-        chkOnlyCancelled.Location = new Point(380, 30);
+        chkOnlyCancelled.Location = new Point(916, 67);
         chkOnlyCancelled.Name = "chkOnlyCancelled";
         chkOnlyCancelled.Size = new Size(114, 26);
         chkOnlyCancelled.TabIndex = 4;
@@ -708,7 +716,7 @@ partial class frmCRUDCExpensesMaster
         // 
         lblFrom.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblFrom.ForeColor = Color.FromArgb(33, 37, 41);
-        lblFrom.Location = new Point(1230, 68);
+        lblFrom.Location = new Point(602, 30);
         lblFrom.Name = "lblFrom";
         lblFrom.Size = new Size(48, 26);
         lblFrom.TabIndex = 0;
@@ -720,7 +728,7 @@ partial class frmCRUDCExpensesMaster
         dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 9F);
         dtpFrom.Format = DateTimePickerFormat.Short;
-        dtpFrom.Location = new Point(1096, 66);
+        dtpFrom.Location = new Point(471, 29);
         dtpFrom.Name = "dtpFrom";
         dtpFrom.Size = new Size(128, 29);
         dtpFrom.TabIndex = 5;
@@ -730,7 +738,7 @@ partial class frmCRUDCExpensesMaster
         // 
         lblTo.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblTo.ForeColor = Color.FromArgb(33, 37, 41);
-        lblTo.Location = new Point(1048, 68);
+        lblTo.Location = new Point(420, 30);
         lblTo.Name = "lblTo";
         lblTo.Size = new Size(48, 26);
         lblTo.TabIndex = 0;
@@ -742,68 +750,11 @@ partial class frmCRUDCExpensesMaster
         dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 9F);
         dtpTo.Format = DateTimePickerFormat.Short;
-        dtpTo.Location = new Point(916, 66);
+        dtpTo.Location = new Point(289, 29);
         dtpTo.Name = "dtpTo";
         dtpTo.Size = new Size(128, 29);
         dtpTo.TabIndex = 6;
         dtpTo.ValueChanged += dtpTo_ValueChanged;
-        // 
-        // btnRangeToday
-        // 
-        btnRangeToday.AutoSize = true;
-        btnRangeToday.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRangeToday.BackColor = Color.FromArgb(248, 249, 250);
-        btnRangeToday.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
-        btnRangeToday.FlatStyle = FlatStyle.Flat;
-        btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRangeToday.ForeColor = Color.FromArgb(30, 41, 59);
-        btnRangeToday.Location = new Point(806, 66);
-        btnRangeToday.MaximumSize = new Size(0, 35);
-        btnRangeToday.MinimumSize = new Size(0, 35);
-        btnRangeToday.Name = "btnRangeToday";
-        btnRangeToday.Padding = new Padding(12, 0, 12, 0);
-        btnRangeToday.TabIndex = 7;
-        btnRangeToday.Text = "📅 اليوم";
-        btnRangeToday.UseVisualStyleBackColor = false;
-        btnRangeToday.Click += btnRangeToday_Click;
-        // 
-        // btnRangeMonth
-        // 
-        btnRangeMonth.AutoSize = true;
-        btnRangeMonth.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRangeMonth.BackColor = Color.FromArgb(248, 249, 250);
-        btnRangeMonth.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
-        btnRangeMonth.FlatStyle = FlatStyle.Flat;
-        btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRangeMonth.ForeColor = Color.FromArgb(30, 41, 59);
-        btnRangeMonth.Location = new Point(686, 66);
-        btnRangeMonth.MaximumSize = new Size(0, 35);
-        btnRangeMonth.MinimumSize = new Size(0, 35);
-        btnRangeMonth.Name = "btnRangeMonth";
-        btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
-        btnRangeMonth.TabIndex = 8;
-        btnRangeMonth.Text = "🗓️ هذا الشهر";
-        btnRangeMonth.UseVisualStyleBackColor = false;
-        btnRangeMonth.Click += btnRangeMonth_Click;
-        // 
-        // btnRange30
-        // 
-        btnRange30.AutoSize = true;
-        btnRange30.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRange30.BackColor = Color.FromArgb(248, 249, 250);
-        btnRange30.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
-        btnRange30.FlatStyle = FlatStyle.Flat;
-        btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRange30.ForeColor = Color.FromArgb(30, 41, 59);
-        btnRange30.Location = new Point(551, 66);
-        btnRange30.MaximumSize = new Size(0, 35);
-        btnRange30.MinimumSize = new Size(0, 35);
-        btnRange30.Name = "btnRange30";
-        btnRange30.Padding = new Padding(12, 0, 12, 0);
-        btnRange30.TabIndex = 9;
-        btnRange30.Text = "📆 آخر 30 يوماً";
-        btnRange30.UseVisualStyleBackColor = false;
-        btnRange30.Click += btnRange30_Click;
         // 
         // btnClearFilters
         // 
@@ -816,11 +767,12 @@ partial class frmCRUDCExpensesMaster
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(340, 66);
+        btnClearFilters.Location = new Point(11, 33);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 10;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         btnClearFilters.UseVisualStyleBackColor = false;
@@ -876,14 +828,14 @@ partial class frmCRUDCExpensesMaster
         dgvMain.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         dgvMain.Columns.AddRange(new DataGridViewColumn[] { colId, colExpenseNo, colExpenseDate, colCashBoxName, colAmount, colNotes, colStatusName });
         dgvMain.ContextMenuStrip = cmsRows;
-        dataGridViewCellStyle11.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle11.BackColor = Color.White;
-        dataGridViewCellStyle11.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle11.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle11.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle11.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle11.WrapMode = DataGridViewTriState.False;
-        dgvMain.DefaultCellStyle = dataGridViewCellStyle11;
+        dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle9.BackColor = Color.White;
+        dataGridViewCellStyle9.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle9.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle9.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle9.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle9.WrapMode = DataGridViewTriState.False;
+        dgvMain.DefaultCellStyle = dataGridViewCellStyle9;
         dgvMain.Dock = DockStyle.Fill;
         dgvMain.EnableHeadersVisualStyles = false;
         dgvMain.GridColor = Color.FromArgb(205, 225, 205);
@@ -904,8 +856,8 @@ partial class frmCRUDCExpensesMaster
         // 
         colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
         colId.DataPropertyName = "Id";
-        dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        colId.DefaultCellStyle = dataGridViewCellStyle9;
+        dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        colId.DefaultCellStyle = dataGridViewCellStyle4;
         colId.FillWeight = 5F;
         colId.HeaderText = "الرقم";
         colId.MinimumWidth = 60;
@@ -1048,6 +1000,66 @@ partial class frmCRUDCExpensesMaster
         pnlContent.Size = new Size(1432, 803);
         pnlContent.TabIndex = 0;
         // 
+        // btnRange30
+        // 
+        btnRange30.AutoSize = true;
+        btnRange30.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnRange30.BackColor = Color.FromArgb(248, 249, 250);
+        btnRange30.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnRange30.FlatStyle = FlatStyle.Flat;
+        btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnRange30.ForeColor = Color.FromArgb(30, 41, 59);
+        btnRange30.Location = new Point(234, 64);
+        btnRange30.MaximumSize = new Size(0, 35);
+        btnRange30.MinimumSize = new Size(0, 35);
+        btnRange30.Name = "btnRange30";
+        btnRange30.Padding = new Padding(12, 0, 12, 0);
+        btnRange30.Size = new Size(181, 35);
+        btnRange30.TabIndex = 9;
+        btnRange30.Text = "📆 آخر 30 يوماً";
+        btnRange30.UseVisualStyleBackColor = false;
+        btnRange30.Click += btnRange30_Click;
+        // 
+        // btnRangeMonth
+        // 
+        btnRangeMonth.AutoSize = true;
+        btnRangeMonth.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnRangeMonth.BackColor = Color.FromArgb(248, 249, 250);
+        btnRangeMonth.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnRangeMonth.FlatStyle = FlatStyle.Flat;
+        btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnRangeMonth.ForeColor = Color.FromArgb(30, 41, 59);
+        btnRangeMonth.Location = new Point(415, 64);
+        btnRangeMonth.MaximumSize = new Size(0, 35);
+        btnRangeMonth.MinimumSize = new Size(0, 35);
+        btnRangeMonth.Name = "btnRangeMonth";
+        btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
+        btnRangeMonth.Size = new Size(172, 35);
+        btnRangeMonth.TabIndex = 8;
+        btnRangeMonth.Text = "🗓️ هذا الشهر";
+        btnRangeMonth.UseVisualStyleBackColor = false;
+        btnRangeMonth.Click += btnRangeMonth_Click;
+        // 
+        // btnRangeToday
+        // 
+        btnRangeToday.AutoSize = true;
+        btnRangeToday.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnRangeToday.BackColor = Color.FromArgb(248, 249, 250);
+        btnRangeToday.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnRangeToday.FlatStyle = FlatStyle.Flat;
+        btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnRangeToday.ForeColor = Color.FromArgb(30, 41, 59);
+        btnRangeToday.Location = new Point(587, 64);
+        btnRangeToday.MaximumSize = new Size(0, 35);
+        btnRangeToday.MinimumSize = new Size(0, 35);
+        btnRangeToday.Name = "btnRangeToday";
+        btnRangeToday.Padding = new Padding(12, 0, 12, 0);
+        btnRangeToday.Size = new Size(121, 35);
+        btnRangeToday.TabIndex = 7;
+        btnRangeToday.Text = "📅 اليوم";
+        btnRangeToday.UseVisualStyleBackColor = false;
+        btnRangeToday.Click += btnRangeToday_Click;
+        // 
         // frmCRUDCExpensesMaster
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
@@ -1071,6 +1083,7 @@ partial class frmCRUDCExpensesMaster
         ((System.ComponentModel.ISupportInitialize)numAmount).EndInit();
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
@@ -1128,9 +1141,6 @@ partial class frmCRUDCExpensesMaster
     private System.Windows.Forms.DateTimePicker dtpFrom;
     private System.Windows.Forms.Label lblTo;
     private System.Windows.Forms.DateTimePicker dtpTo;
-    private System.Windows.Forms.Button btnRangeToday;
-    private System.Windows.Forms.Button btnRangeMonth;
-    private System.Windows.Forms.Button btnRange30;
     private System.Windows.Forms.Button btnClearFilters;
     private System.Windows.Forms.Button btnToggleFilters;
     private System.Windows.Forms.Panel pnlGrid;
@@ -1157,4 +1167,7 @@ partial class frmCRUDCExpensesMaster
     private System.Windows.Forms.ErrorProvider errorProvider;
     private System.Windows.Forms.TableLayoutPanel tlpRoot;
     private System.Windows.Forms.Panel pnlContent;
+    private Button btnRangeToday;
+    private Button btnRangeMonth;
+    private Button btnRange30;
 }

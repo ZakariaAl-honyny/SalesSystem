@@ -12,9 +12,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
             contextMenuStrip = new ContextMenuStrip(components);
             tsmiView = new ToolStripMenuItem();
             dgvTransactions = new DataGridView();
@@ -83,29 +83,29 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvTransactions.AllowUserToAddRows = false;
             dgvTransactions.AllowUserToDeleteRows = false;
             dgvTransactions.AllowUserToOrderColumns = true;
-            dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
-            dgvTransactions.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+            dgvTransactions.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
             dgvTransactions.BackgroundColor = Color.FromArgb(220, 240, 220);
             dgvTransactions.BorderStyle = BorderStyle.None;
             dgvTransactions.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
-            dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            dataGridViewCellStyle5.ForeColor = Color.White;
-            dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
-            dataGridViewCellStyle5.SelectionForeColor = Color.White;
-            dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
-            dgvTransactions.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            dataGridViewCellStyle2.ForeColor = Color.White;
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle2.SelectionForeColor = Color.White;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+            dgvTransactions.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvTransactions.ColumnHeadersHeight = 45;
             dgvTransactions.ContextMenuStrip = contextMenuStrip;
-            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle6.BackColor = Color.White;
-            dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
-            dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
-            dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
-            dgvTransactions.DefaultCellStyle = dataGridViewCellStyle6;
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = Color.White;
+            dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
+            dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+            dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+            dgvTransactions.DefaultCellStyle = dataGridViewCellStyle3;
             dgvTransactions.Dock = DockStyle.Fill;
             dgvTransactions.EnableHeadersVisualStyles = false;
             dgvTransactions.GridColor = Color.FromArgb(205, 225, 205);
@@ -188,12 +188,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRefresh.ForeColor = Color.White;
-            btnRefresh.Location = new Point(1412, 4);
+            btnRefresh.Location = new Point(1402, 4);
             btnRefresh.Margin = new Padding(4);
             btnRefresh.MaximumSize = new Size(0, 35);
             btnRefresh.MinimumSize = new Size(0, 35);
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Padding = new Padding(12, 0, 12, 0);
+            btnRefresh.Size = new Size(140, 35);
             btnRefresh.TabIndex = 0;
             btnRefresh.Text = "🔄 تحديث";
             btnRefresh.UseVisualStyleBackColor = false;
@@ -210,12 +211,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(1274, 4);
+            btnClose.Location = new Point(1261, 4);
             btnClose.Margin = new Padding(4);
             btnClose.MaximumSize = new Size(0, 35);
             btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
             btnClose.Padding = new Padding(12, 0, 12, 0);
+            btnClose.Size = new Size(133, 35);
             btnClose.TabIndex = 1;
             btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
@@ -266,11 +268,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // label2
             // 
+            label2.AutoSize = true;
             label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             label2.Location = new Point(1295, 26);
             label2.Margin = new Padding(0);
             label2.Name = "label2";
-            label2.Size = new Size(85, 26);
+            label2.Size = new Size(86, 22);
             label2.TabIndex = 0;
             label2.Text = "تصفية بـ:";
             label2.TextAlign = ContentAlignment.MiddleRight;
@@ -294,22 +297,23 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             txtFilterValue.BackColor = Color.White;
             txtFilterValue.Font = new Font("Tahoma", 9F);
-            txtFilterValue.Location = new Point(891, 26);
+            txtFilterValue.Location = new Point(796, 26);
             txtFilterValue.Margin = new Padding(0);
             txtFilterValue.Name = "txtFilterValue";
             txtFilterValue.RightToLeft = RightToLeft.Yes;
-            txtFilterValue.Size = new Size(224, 29);
+            txtFilterValue.Size = new Size(319, 29);
             txtFilterValue.TabIndex = 2;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
             txtFilterValue.KeyPress += txtFilterValue_KeyPress;
             // 
             // label1
             // 
+            label1.AutoSize = true;
             label1.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            label1.Location = new Point(793, 26);
+            label1.Location = new Point(1296, 61);
             label1.Margin = new Padding(0);
             label1.Name = "label1";
-            label1.Size = new Size(94, 26);
+            label1.Size = new Size(108, 22);
             label1.TabIndex = 3;
             label1.Text = "نوع الحركة:";
             label1.TextAlign = ContentAlignment.MiddleRight;
@@ -322,17 +326,17 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cbMovementType.Font = new Font("Tahoma", 9F);
             cbMovementType.FormattingEnabled = true;
             cbMovementType.Items.AddRange(new object[] { "الكل", "مشتريات", "مرتجع مشتريات", "مبيعات", "مرتجع مبيعات", "تحويل خارج", "تحويل داخل", "جرد", "تسوية", "تلف", "رصيد افتتاحي", "صرف داخلي", "استلام داخلي" });
-            cbMovementType.Location = new Point(639, 26);
+            cbMovementType.Location = new Point(1119, 61);
             cbMovementType.Margin = new Padding(0);
             cbMovementType.Name = "cbMovementType";
-            cbMovementType.Size = new Size(150, 30);
+            cbMovementType.Size = new Size(173, 30);
             cbMovementType.TabIndex = 4;
             cbMovementType.SelectedIndexChanged += cbMovementType_SelectedIndexChanged;
             // 
             // label3
             // 
             label3.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            label3.Location = new Point(587, 26);
+            label3.Location = new Point(671, 27);
             label3.Margin = new Padding(0);
             label3.Name = "label3";
             label3.Size = new Size(48, 26);
@@ -345,7 +349,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dtpFrom.BackColor = Color.White;
             dtpFrom.Font = new Font("Tahoma", 9F);
             dtpFrom.Format = DateTimePickerFormat.Short;
-            dtpFrom.Location = new Point(453, 26);
+            dtpFrom.Location = new Point(537, 27);
             dtpFrom.Margin = new Padding(0);
             dtpFrom.Name = "dtpFrom";
             dtpFrom.Size = new Size(130, 29);
@@ -355,7 +359,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // label4
             // 
             label4.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            label4.Location = new Point(401, 26);
+            label4.Location = new Point(485, 27);
             label4.Margin = new Padding(0);
             label4.Name = "label4";
             label4.Size = new Size(48, 26);
@@ -368,7 +372,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dtpTo.BackColor = Color.White;
             dtpTo.Font = new Font("Tahoma", 9F);
             dtpTo.Format = DateTimePickerFormat.Short;
-            dtpTo.Location = new Point(267, 26);
+            dtpTo.Location = new Point(351, 27);
             dtpTo.Margin = new Padding(0);
             dtpTo.Name = "dtpTo";
             dtpTo.Size = new Size(130, 29);
@@ -383,12 +387,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRangeToday.FlatStyle = FlatStyle.Flat;
             btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRangeToday.ForeColor = Color.FromArgb(30, 41, 59);
-            btnRangeToday.Location = new Point(1280, 62);
+            btnRangeToday.Location = new Point(646, 58);
             btnRangeToday.Margin = new Padding(0);
             btnRangeToday.MaximumSize = new Size(0, 35);
             btnRangeToday.MinimumSize = new Size(0, 35);
             btnRangeToday.Name = "btnRangeToday";
             btnRangeToday.Padding = new Padding(12, 0, 12, 0);
+            btnRangeToday.Size = new Size(121, 35);
             btnRangeToday.TabIndex = 9;
             btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
@@ -402,12 +407,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRangeMonth.FlatStyle = FlatStyle.Flat;
             btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRangeMonth.ForeColor = Color.FromArgb(30, 41, 59);
-            btnRangeMonth.Location = new Point(1134, 62);
+            btnRangeMonth.Location = new Point(474, 58);
             btnRangeMonth.Margin = new Padding(0);
             btnRangeMonth.MaximumSize = new Size(0, 35);
             btnRangeMonth.MinimumSize = new Size(0, 35);
             btnRangeMonth.Name = "btnRangeMonth";
             btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
+            btnRangeMonth.Size = new Size(172, 35);
             btnRangeMonth.TabIndex = 10;
             btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
@@ -421,12 +427,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRange30.FlatStyle = FlatStyle.Flat;
             btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRange30.ForeColor = Color.FromArgb(30, 41, 59);
-            btnRange30.Location = new Point(975, 62);
+            btnRange30.Location = new Point(293, 58);
             btnRange30.Margin = new Padding(0);
             btnRange30.MaximumSize = new Size(0, 35);
             btnRange30.MinimumSize = new Size(0, 35);
             btnRange30.Name = "btnRange30";
             btnRange30.Padding = new Padding(12, 0, 12, 0);
+            btnRange30.Size = new Size(181, 35);
             btnRange30.TabIndex = 11;
             btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
@@ -434,11 +441,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // chkOnlyIn
             // 
+            chkOnlyIn.AutoSize = true;
             chkOnlyIn.Font = new Font("Tahoma", 9F);
-            chkOnlyIn.Location = new Point(837, 64);
+            chkOnlyIn.Location = new Point(1008, 67);
             chkOnlyIn.Margin = new Padding(0);
             chkOnlyIn.Name = "chkOnlyIn";
-            chkOnlyIn.Size = new Size(134, 26);
+            chkOnlyIn.Size = new Size(107, 26);
             chkOnlyIn.TabIndex = 12;
             chkOnlyIn.Text = "الوارد فقط";
             chkOnlyIn.UseVisualStyleBackColor = false;
@@ -446,11 +454,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // chkOnlyOut
             // 
+            chkOnlyOut.AutoSize = true;
             chkOnlyOut.Font = new Font("Tahoma", 9F);
-            chkOnlyOut.Location = new Point(699, 64);
+            chkOnlyOut.Location = new Point(894, 67);
             chkOnlyOut.Margin = new Padding(0);
             chkOnlyOut.Name = "chkOnlyOut";
-            chkOnlyOut.Size = new Size(134, 26);
+            chkOnlyOut.Size = new Size(114, 26);
             chkOnlyOut.TabIndex = 13;
             chkOnlyOut.Text = "الصادر فقط";
             chkOnlyOut.UseVisualStyleBackColor = false;
@@ -467,12 +476,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClearFilters.FlatStyle = FlatStyle.Flat;
             btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClearFilters.ForeColor = Color.White;
-            btnClearFilters.Location = new Point(534, 61);
+            btnClearFilters.Location = new Point(25, 35);
             btnClearFilters.Margin = new Padding(0);
             btnClearFilters.MaximumSize = new Size(0, 35);
             btnClearFilters.MinimumSize = new Size(0, 35);
             btnClearFilters.Name = "btnClearFilters";
             btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+            btnClearFilters.Size = new Size(204, 35);
             btnClearFilters.TabIndex = 21;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
             toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");

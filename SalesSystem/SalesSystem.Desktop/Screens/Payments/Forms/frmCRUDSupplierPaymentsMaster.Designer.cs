@@ -18,8 +18,8 @@ partial class frmCRUDSupplierPaymentsMaster
         components = new System.ComponentModel.Container();
         DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle10 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlGrid = new Panel();
@@ -165,7 +165,7 @@ partial class frmCRUDSupplierPaymentsMaster
         lblEmptyState.ForeColor = Color.FromArgb(33, 37, 41);
         lblEmptyState.Location = new Point(0, 10);
         lblEmptyState.Name = "lblEmptyState";
-        lblEmptyState.Size = new Size(1495, 245);
+        lblEmptyState.Size = new Size(1495, 237);
         lblEmptyState.TabIndex = 1;
         lblEmptyState.Text = "لا توجد سندات صرف مطابقة للمعايير الحالية";
         lblEmptyState.TextAlign = ContentAlignment.MiddleCenter;
@@ -193,14 +193,14 @@ partial class frmCRUDSupplierPaymentsMaster
         dgvMain.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         dgvMain.Columns.AddRange(new DataGridViewColumn[] { colId, colPaymentNo, colDate, colSupplier, colCashBox, colAmount, colPaymentMethod, colStatus, colNotes });
         dgvMain.ContextMenuStrip = cmsRows;
-        dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle8.BackColor = Color.White;
-        dataGridViewCellStyle8.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle8.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle8.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle8.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle8.WrapMode = DataGridViewTriState.False;
-        dgvMain.DefaultCellStyle = dataGridViewCellStyle8;
+        dataGridViewCellStyle10.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle10.BackColor = Color.White;
+        dataGridViewCellStyle10.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle10.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle10.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle10.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle10.WrapMode = DataGridViewTriState.False;
+        dgvMain.DefaultCellStyle = dataGridViewCellStyle10;
         dgvMain.Dock = DockStyle.Fill;
         dgvMain.EnableHeadersVisualStyles = false;
         dgvMain.GridColor = Color.FromArgb(205, 225, 205);
@@ -212,7 +212,7 @@ partial class frmCRUDSupplierPaymentsMaster
         dgvMain.RowHeadersWidth = 62;
         dgvMain.RowTemplate.Height = 32;
         dgvMain.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvMain.Size = new Size(1495, 245);
+        dgvMain.Size = new Size(1495, 237);
         dgvMain.TabIndex = 0;
         dgvMain.CellClick += dgvMain_CellClick;
         // 
@@ -220,8 +220,8 @@ partial class frmCRUDSupplierPaymentsMaster
         // 
         colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
         colId.DataPropertyName = "Id";
-        dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        colId.DefaultCellStyle = dataGridViewCellStyle7;
+        dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        colId.DefaultCellStyle = dataGridViewCellStyle8;
         colId.FillWeight = 5F;
         colId.HeaderText = "الرقم";
         colId.MinimumWidth = 60;
@@ -369,6 +369,7 @@ partial class frmCRUDSupplierPaymentsMaster
         gbFilter.Controls.Add(txtFilterValue);
         gbFilter.Controls.Add(lblStatus);
         gbFilter.Controls.Add(cbStatus);
+        gbFilter.Controls.Add(btnClearFilters);
         gbFilter.Controls.Add(lblFrom);
         gbFilter.Controls.Add(dtpFrom);
         gbFilter.Controls.Add(lblTo);
@@ -377,7 +378,6 @@ partial class frmCRUDSupplierPaymentsMaster
         gbFilter.Controls.Add(btnRangeMonth);
         gbFilter.Controls.Add(btnRange30);
         gbFilter.Controls.Add(chkOnlyCancelled);
-        gbFilter.Controls.Add(btnClearFilters);
         gbFilter.Dock = DockStyle.Fill;
         gbFilter.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         gbFilter.Location = new Point(146, 4);
@@ -393,7 +393,7 @@ partial class frmCRUDSupplierPaymentsMaster
         // lblFilterBy
         // 
         lblFilterBy.AutoSize = true;
-        lblFilterBy.Location = new Point(1130, 25);
+        lblFilterBy.Location = new Point(1158, 29);
         lblFilterBy.Name = "lblFilterBy";
         lblFilterBy.Size = new Size(86, 22);
         lblFilterBy.TabIndex = 0;
@@ -406,7 +406,7 @@ partial class frmCRUDSupplierPaymentsMaster
         cbFilterBy.FlatStyle = FlatStyle.Flat;
         cbFilterBy.Font = new Font("Tahoma", 9F);
         cbFilterBy.Items.AddRange(new object[] { "المورد", "رقم السند", "البيان", "المبلغ" });
-        cbFilterBy.Location = new Point(975, 22);
+        cbFilterBy.Location = new Point(1003, 26);
         cbFilterBy.Name = "cbFilterBy";
         cbFilterBy.Size = new Size(145, 30);
         cbFilterBy.TabIndex = 1;
@@ -416,18 +416,18 @@ partial class frmCRUDSupplierPaymentsMaster
         // 
         txtFilterValue.BackColor = Color.White;
         txtFilterValue.Font = new Font("Tahoma", 9F);
-        txtFilterValue.Location = new Point(740, 22);
+        txtFilterValue.Location = new Point(734, 26);
         txtFilterValue.Name = "txtFilterValue";
         txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
         txtFilterValue.RightToLeft = RightToLeft.Yes;
-        txtFilterValue.Size = new Size(225, 29);
+        txtFilterValue.Size = new Size(259, 29);
         txtFilterValue.TabIndex = 2;
         txtFilterValue.TextChanged += txtFilterValue_TextChanged;
         // 
         // lblStatus
         // 
         lblStatus.AutoSize = true;
-        lblStatus.Location = new Point(660, 25);
+        lblStatus.Location = new Point(1158, 63);
         lblStatus.Name = "lblStatus";
         lblStatus.Size = new Size(67, 22);
         lblStatus.TabIndex = 3;
@@ -439,16 +439,16 @@ partial class frmCRUDSupplierPaymentsMaster
         cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
         cbStatus.FlatStyle = FlatStyle.Flat;
         cbStatus.Font = new Font("Tahoma", 9F);
-        cbStatus.Location = new Point(540, 22);
+        cbStatus.Location = new Point(1003, 60);
         cbStatus.Name = "cbStatus";
-        cbStatus.Size = new Size(110, 30);
+        cbStatus.Size = new Size(145, 30);
         cbStatus.TabIndex = 4;
         cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
         // 
         // lblFrom
         // 
         lblFrom.AutoSize = true;
-        lblFrom.Location = new Point(470, 25);
+        lblFrom.Location = new Point(671, 28);
         lblFrom.Name = "lblFrom";
         lblFrom.Size = new Size(43, 22);
         lblFrom.TabIndex = 5;
@@ -459,7 +459,7 @@ partial class frmCRUDSupplierPaymentsMaster
         dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 9F);
         dtpFrom.Format = DateTimePickerFormat.Short;
-        dtpFrom.Location = new Point(330, 22);
+        dtpFrom.Location = new Point(524, 25);
         dtpFrom.Name = "dtpFrom";
         dtpFrom.RightToLeft = RightToLeft.Yes;
         dtpFrom.Size = new Size(130, 29);
@@ -469,7 +469,7 @@ partial class frmCRUDSupplierPaymentsMaster
         // lblTo
         // 
         lblTo.AutoSize = true;
-        lblTo.Location = new Point(250, 25);
+        lblTo.Location = new Point(458, 28);
         lblTo.Name = "lblTo";
         lblTo.Size = new Size(49, 22);
         lblTo.TabIndex = 7;
@@ -480,7 +480,7 @@ partial class frmCRUDSupplierPaymentsMaster
         dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 9F);
         dtpTo.Format = DateTimePickerFormat.Short;
-        dtpTo.Location = new Point(110, 22);
+        dtpTo.Location = new Point(311, 25);
         dtpTo.Name = "dtpTo";
         dtpTo.RightToLeft = RightToLeft.Yes;
         dtpTo.Size = new Size(130, 29);
@@ -496,11 +496,12 @@ partial class frmCRUDSupplierPaymentsMaster
         btnRangeToday.FlatStyle = FlatStyle.Flat;
         btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeToday.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRangeToday.Location = new Point(1152, 61);
+        btnRangeToday.Location = new Point(599, 59);
         btnRangeToday.MaximumSize = new Size(0, 35);
         btnRangeToday.MinimumSize = new Size(0, 35);
         btnRangeToday.Name = "btnRangeToday";
         btnRangeToday.Padding = new Padding(12, 0, 12, 0);
+        btnRangeToday.Size = new Size(121, 35);
         btnRangeToday.TabIndex = 9;
         btnRangeToday.Text = "📅 اليوم";
         toolTip.SetToolTip(btnRangeToday, "سندات اليوم فقط");
@@ -516,11 +517,12 @@ partial class frmCRUDSupplierPaymentsMaster
         btnRangeMonth.FlatStyle = FlatStyle.Flat;
         btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeMonth.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRangeMonth.Location = new Point(1037, 62);
+        btnRangeMonth.Location = new Point(427, 60);
         btnRangeMonth.MaximumSize = new Size(0, 35);
         btnRangeMonth.MinimumSize = new Size(0, 35);
         btnRangeMonth.Name = "btnRangeMonth";
         btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
+        btnRangeMonth.Size = new Size(172, 35);
         btnRangeMonth.TabIndex = 10;
         btnRangeMonth.Text = "🗓️ هذا الشهر";
         toolTip.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");
@@ -536,11 +538,12 @@ partial class frmCRUDSupplierPaymentsMaster
         btnRange30.FlatStyle = FlatStyle.Flat;
         btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRange30.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRange30.Location = new Point(910, 62);
+        btnRange30.Location = new Point(246, 60);
         btnRange30.MaximumSize = new Size(0, 35);
         btnRange30.MinimumSize = new Size(0, 35);
         btnRange30.Name = "btnRange30";
         btnRange30.Padding = new Padding(12, 0, 12, 0);
+        btnRange30.Size = new Size(181, 35);
         btnRange30.TabIndex = 11;
         btnRange30.Text = "📆 آخر 30 يوماً";
         toolTip.SetToolTip(btnRange30, "آخر 30 يوماً");
@@ -552,7 +555,7 @@ partial class frmCRUDSupplierPaymentsMaster
         chkOnlyCancelled.AutoSize = true;
         chkOnlyCancelled.FlatStyle = FlatStyle.Flat;
         chkOnlyCancelled.Font = new Font("Tahoma", 9F);
-        chkOnlyCancelled.Location = new Point(680, 65);
+        chkOnlyCancelled.Location = new Point(883, 61);
         chkOnlyCancelled.Name = "chkOnlyCancelled";
         chkOnlyCancelled.Size = new Size(114, 26);
         chkOnlyCancelled.TabIndex = 12;
@@ -572,11 +575,12 @@ partial class frmCRUDSupplierPaymentsMaster
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(480, 61);
+        btnClearFilters.Location = new Point(6, 22);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 13;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -641,12 +645,13 @@ partial class frmCRUDSupplierPaymentsMaster
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(1323, 7);
+        btnNew.Location = new Point(1343, 7);
         btnNew.Margin = new Padding(6, 7, 6, 0);
         btnNew.MaximumSize = new Size(0, 35);
         btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
         btnNew.Padding = new Padding(12, 0, 12, 0);
+        btnNew.Size = new Size(122, 35);
         btnNew.TabIndex = 0;
         btnNew.Text = "🆕 جديد";
         toolTip.SetToolTip(btnNew, "سند صرف جديد (F2)");
@@ -662,12 +667,13 @@ partial class frmCRUDSupplierPaymentsMaster
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(1183, 7);
+        btnSave.Location = new Point(1213, 7);
         btnSave.Margin = new Padding(6, 7, 6, 0);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(118, 35);
         btnSave.TabIndex = 1;
         btnSave.Text = "💾 حفظ";
         toolTip.SetToolTip(btnSave, "حفظ سند الصرف (وضع الإضافة)");
@@ -683,12 +689,13 @@ partial class frmCRUDSupplierPaymentsMaster
         btnCancelDocument.FlatStyle = FlatStyle.Flat;
         btnCancelDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnCancelDocument.ForeColor = Color.White;
-        btnCancelDocument.Location = new Point(1006, 7);
+        btnCancelDocument.Location = new Point(1032, 7);
         btnCancelDocument.Margin = new Padding(6, 7, 6, 0);
         btnCancelDocument.MaximumSize = new Size(0, 35);
         btnCancelDocument.MinimumSize = new Size(0, 35);
         btnCancelDocument.Name = "btnCancelDocument";
         btnCancelDocument.Padding = new Padding(12, 0, 12, 0);
+        btnCancelDocument.Size = new Size(169, 35);
         btnCancelDocument.TabIndex = 2;
         btnCancelDocument.Text = "↺ إلغاء السند";
         toolTip.SetToolTip(btnCancelDocument, "إلغاء السند (بديل الحذف — لا حذف على سند الصرف)");
@@ -703,12 +710,13 @@ partial class frmCRUDSupplierPaymentsMaster
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(864, 7);
+        btnRefresh.Location = new Point(882, 7);
         btnRefresh.Margin = new Padding(6, 7, 6, 0);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 3;
         btnRefresh.Text = "🔄 تحديث";
         toolTip.SetToolTip(btnRefresh, "تحديث كل بيانات الشاشة (F5)");
@@ -723,12 +731,13 @@ partial class frmCRUDSupplierPaymentsMaster
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(722, 7);
+        btnClose.Location = new Point(739, 7);
         btnClose.Margin = new Padding(6, 7, 6, 0);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(131, 35);
         btnClose.TabIndex = 4;
         btnClose.TabStop = false;
         btnClose.Text = "✖ إغلاق";
@@ -807,7 +816,7 @@ partial class frmCRUDSupplierPaymentsMaster
         // 
         tlpSupplierPicker.ColumnCount = 2;
         tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125F));
+        tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 144F));
         tlpSupplierPicker.Controls.Add(txtSelectedSupplier, 0, 0);
         tlpSupplierPicker.Controls.Add(btnPickSupplier, 1, 0);
         tlpSupplierPicker.Location = new Point(760, 50);
@@ -826,15 +835,15 @@ partial class frmCRUDSupplierPaymentsMaster
         txtSelectedSupplier.Dock = DockStyle.Fill;
         txtSelectedSupplier.Font = new Font("Tahoma", 10F);
         txtSelectedSupplier.ForeColor = Color.FromArgb(33, 37, 41);
-        txtSelectedSupplier.Location = new Point(125, 0);
+        txtSelectedSupplier.Location = new Point(144, 0);
         txtSelectedSupplier.Margin = new Padding(0);
         txtSelectedSupplier.Name = "txtSelectedSupplier";
         txtSelectedSupplier.PlaceholderText = "— اختر مورداً —";
         txtSelectedSupplier.ReadOnly = true;
-        txtSelectedSupplier.Size = new Size(557, 32);
+        txtSelectedSupplier.Size = new Size(538, 32);
         txtSelectedSupplier.TabIndex = 1;
         txtSelectedSupplier.TabStop = false;
-        txtSelectedSupplier.TextAlign = HorizontalAlignment.Right;
+        txtSelectedSupplier.TextAlign = HorizontalAlignment.Center;
         toolTip.SetToolTip(txtSelectedSupplier, "المورد المختار لسند الصرف");
         // 
         // btnPickSupplier
@@ -849,7 +858,7 @@ partial class frmCRUDSupplierPaymentsMaster
         btnPickSupplier.Location = new Point(0, 0);
         btnPickSupplier.Margin = new Padding(0);
         btnPickSupplier.Name = "btnPickSupplier";
-        btnPickSupplier.Size = new Size(125, 32);
+        btnPickSupplier.Size = new Size(144, 32);
         btnPickSupplier.TabIndex = 0;
         btnPickSupplier.Text = "✅ اختيار مورد";
         toolTip.SetToolTip(btnPickSupplier, "اختيار المورد من قائمة الموردين بالبحث");
@@ -891,11 +900,12 @@ partial class frmCRUDSupplierPaymentsMaster
         btnPickInvoice.FlatStyle = FlatStyle.Flat;
         btnPickInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickInvoice.ForeColor = Color.White;
-        btnPickInvoice.Location = new Point(222, 50);
+        btnPickInvoice.Location = new Point(204, 50);
         btnPickInvoice.MaximumSize = new Size(0, 35);
         btnPickInvoice.MinimumSize = new Size(0, 35);
         btnPickInvoice.Name = "btnPickInvoice";
         btnPickInvoice.Padding = new Padding(12, 0, 12, 0);
+        btnPickInvoice.Size = new Size(186, 35);
         btnPickInvoice.TabIndex = 1;
         btnPickInvoice.Text = "📄 اختيار فاتورة";
         toolTip.SetToolTip(btnPickInvoice, "اختيار فاتورة شراء مُرحّلة غير مسددة للمورد المحدد (إلزامي وجود مورد أولاً)");
@@ -913,11 +923,12 @@ partial class frmCRUDSupplierPaymentsMaster
         btnClearInvoice.FlatStyle = FlatStyle.Flat;
         btnClearInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearInvoice.ForeColor = Color.White;
-        btnClearInvoice.Location = new Point(54, 50);
+        btnClearInvoice.Location = new Point(36, 50);
         btnClearInvoice.MaximumSize = new Size(0, 35);
         btnClearInvoice.MinimumSize = new Size(0, 35);
         btnClearInvoice.Name = "btnClearInvoice";
         btnClearInvoice.Padding = new Padding(12, 0, 12, 0);
+        btnClearInvoice.Size = new Size(176, 35);
         btnClearInvoice.TabIndex = 2;
         btnClearInvoice.Text = "✖ تفريغ الربط";
         toolTip.SetToolTip(btnClearInvoice, "إلغاء ربط الفاتورة بالسداد مع بقاء المبلغ كما هو");
@@ -1019,7 +1030,7 @@ partial class frmCRUDSupplierPaymentsMaster
         chkDefaultCashBox.Cursor = Cursors.Hand;
         chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
-        chkDefaultCashBox.Location = new Point(54, 137);
+        chkDefaultCashBox.Location = new Point(68, 137);
         chkDefaultCashBox.Name = "chkDefaultCashBox";
         chkDefaultCashBox.Size = new Size(112, 26);
         chkDefaultCashBox.TabIndex = 5;
@@ -1153,6 +1164,7 @@ partial class frmCRUDSupplierPaymentsMaster
         gbFilter.PerformLayout();
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFields.ResumeLayout(false);
         gbDocument.ResumeLayout(false);
         gbDocument.PerformLayout();

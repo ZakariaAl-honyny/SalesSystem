@@ -1551,4 +1551,8 @@ public partial class frmOpeningStock : Form
         }
     }
 
+    private void dgvLines_CellContentClick(object sender, DataGridViewCellEventArgs e)
+    {
+
+    }
 }

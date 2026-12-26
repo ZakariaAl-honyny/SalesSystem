@@ -1138,4 +1138,9 @@ public partial class frmChangeSystemColorsSettings : Form
 
         return null;
     }
+
+    private void lblSummary_Click(object sender, EventArgs e)
+    {
+
+    }
 }

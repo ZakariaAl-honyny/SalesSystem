@@ -16,9 +16,9 @@ partial class frmCRUDUnitMaster
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
         lblMode = new Label();
         pnlFields = new Panel();
         lblCode = new Label();
@@ -210,11 +210,12 @@ partial class frmCRUDUnitMaster
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(871, 3);
+        btnNew.Location = new Point(891, 3);
         btnNew.MaximumSize = new Size(0, 35);
         btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
         btnNew.Padding = new Padding(12, 0, 12, 0);
+        btnNew.Size = new Size(122, 35);
         btnNew.TabIndex = 0;
         btnNew.Text = "🆕 جديد";
         btnNew.UseVisualStyleBackColor = false;
@@ -228,11 +229,12 @@ partial class frmCRUDUnitMaster
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(737, 3);
+        btnSave.Location = new Point(754, 3);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(131, 35);
         btnSave.TabIndex = 1;
         btnSave.Text = "💾 إضافة";
         btnSave.UseVisualStyleBackColor = false;
@@ -246,11 +248,12 @@ partial class frmCRUDUnitMaster
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
-        btnEdit.Location = new Point(603, 3);
+        btnEdit.Location = new Point(618, 3);
         btnEdit.MaximumSize = new Size(0, 35);
         btnEdit.MinimumSize = new Size(0, 35);
         btnEdit.Name = "btnEdit";
         btnEdit.Padding = new Padding(12, 0, 12, 0);
+        btnEdit.Size = new Size(130, 35);
         btnEdit.TabIndex = 2;
         btnEdit.Text = "✏️ تعديل";
         btnEdit.UseVisualStyleBackColor = false;
@@ -264,11 +267,12 @@ partial class frmCRUDUnitMaster
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnDelete.ForeColor = Color.White;
-        btnDelete.Location = new Point(459, 3);
+        btnDelete.Location = new Point(489, 3);
         btnDelete.MaximumSize = new Size(0, 35);
         btnDelete.MinimumSize = new Size(0, 35);
         btnDelete.Name = "btnDelete";
         btnDelete.Padding = new Padding(12, 0, 12, 0);
+        btnDelete.Size = new Size(123, 35);
         btnDelete.TabIndex = 3;
         btnDelete.Text = "🗑 حذف";
         btnDelete.UseVisualStyleBackColor = false;
@@ -285,11 +289,12 @@ partial class frmCRUDUnitMaster
         btnReactivate.FlatStyle = FlatStyle.Flat;
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReactivate.ForeColor = Color.White;
-        btnReactivate.Location = new Point(293, 3);
+        btnReactivate.Location = new Point(300, 3);
         btnReactivate.MaximumSize = new Size(0, 35);
         btnReactivate.MinimumSize = new Size(0, 35);
         btnReactivate.Name = "btnReactivate";
         btnReactivate.Padding = new Padding(12, 0, 12, 0);
+        btnReactivate.Size = new Size(183, 35);
         btnReactivate.TabIndex = 6;
         btnReactivate.Text = "↺ إعادة تنشيط";
         toolTip.SetToolTip(btnReactivate, "إعادة تنشيط السجل المعطّل");
@@ -304,11 +309,12 @@ partial class frmCRUDUnitMaster
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(157, 3);
+        btnRefresh.Location = new Point(156, 3);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 4;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -322,11 +328,12 @@ partial class frmCRUDUnitMaster
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(21, 3);
+        btnClose.Location = new Point(28, 3);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(122, 35);
         btnClose.TabIndex = 5;
         btnClose.TabStop = false;
         btnClose.Text = "🚪 خروج";
@@ -370,7 +377,7 @@ partial class frmCRUDUnitMaster
         // 
         // label1
         // 
-        label1.Location = new Point(790, 30);
+        label1.Location = new Point(735, 62);
         label1.Margin = new Padding(0);
         label1.Name = "label1";
         label1.Size = new Size(90, 26);
@@ -386,16 +393,16 @@ partial class frmCRUDUnitMaster
         cbStatus.Font = new Font("Tahoma", 10F);
         cbStatus.FormattingEnabled = true;
         cbStatus.Items.AddRange(new object[] { "الكل", "نشط", "معطّل" });
-        cbStatus.Location = new Point(652, 26);
+        cbStatus.Location = new Point(579, 62);
         cbStatus.Margin = new Padding(0);
         cbStatus.Name = "cbStatus";
-        cbStatus.Size = new Size(130, 32);
+        cbStatus.Size = new Size(146, 32);
         cbStatus.TabIndex = 1;
         cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
         // 
         // label2
         // 
-        label2.Location = new Point(522, 30);
+        label2.Location = new Point(733, 29);
         label2.Margin = new Padding(0);
         label2.Name = "label2";
         label2.Size = new Size(110, 26);
@@ -411,7 +418,7 @@ partial class frmCRUDUnitMaster
         cbFilterBy.Font = new Font("Tahoma", 10F);
         cbFilterBy.FormattingEnabled = true;
         cbFilterBy.Items.AddRange(new object[] { "الاسم", "الاختصار/الرمز", "رقم الوحدة" });
-        cbFilterBy.Location = new Point(368, 26);
+        cbFilterBy.Location = new Point(579, 25);
         cbFilterBy.Margin = new Padding(0);
         cbFilterBy.Name = "cbFilterBy";
         cbFilterBy.Size = new Size(146, 32);
@@ -422,7 +429,7 @@ partial class frmCRUDUnitMaster
         // 
         txtSearch.BackColor = Color.White;
         txtSearch.Font = new Font("Tahoma", 10F);
-        txtSearch.Location = new Point(60, 26);
+        txtSearch.Location = new Point(271, 25);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
         txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
@@ -437,7 +444,7 @@ partial class frmCRUDUnitMaster
         chkShowInactive.AutoSize = true;
         chkShowInactive.FlatStyle = FlatStyle.Flat;
         chkShowInactive.Font = new Font("Tahoma", 10F);
-        chkShowInactive.Location = new Point(616, 64);
+        chkShowInactive.Location = new Point(405, 65);
         chkShowInactive.Margin = new Padding(0);
         chkShowInactive.Name = "chkShowInactive";
         chkShowInactive.Size = new Size(166, 28);
@@ -456,11 +463,12 @@ partial class frmCRUDUnitMaster
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(428, 64);
+        btnClearFilters.Location = new Point(11, 35);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 26;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -523,29 +531,29 @@ partial class frmCRUDUnitMaster
         // 
         dgvUnits.AllowUserToAddRows = false;
         dgvUnits.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
-        dgvUnits.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
+        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
+        dgvUnits.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
         dgvUnits.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvUnits.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvUnits.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle2.ForeColor = Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.SelectionForeColor = Color.White;
-        dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
-        dgvUnits.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+        dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle5.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle5.ForeColor = Color.White;
+        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle5.SelectionForeColor = Color.White;
+        dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
+        dgvUnits.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
         dgvUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         dgvUnits.ContextMenuStrip = cmsGrid;
-        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = Color.White;
-        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
-        dgvUnits.DefaultCellStyle = dataGridViewCellStyle3;
+        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle6.BackColor = Color.White;
+        dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
+        dgvUnits.DefaultCellStyle = dataGridViewCellStyle6;
         dgvUnits.Dock = DockStyle.Fill;
         dgvUnits.EnableHeadersVisualStyles = false;
         dgvUnits.GridColor = Color.FromArgb(205, 225, 205);
@@ -665,6 +673,7 @@ partial class frmCRUDUnitMaster
         pnlFields.PerformLayout();
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();

@@ -18,10 +18,9 @@ partial class frmBackup
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
         pnlHeader = new Panel();
         lblSubtitle = new Label();
         lblMode = new Label();
@@ -49,8 +48,6 @@ partial class frmBackup
         lblEmpty = new Label();
         gbBackups = new GroupBox();
         dgvBackups = new DataGridView();
-        colFileName = new DataGridViewTextBoxColumn();
-        colCreatedAt = new DataGridViewTextBoxColumn();
         cmsBackups = new ContextMenuStrip(components);
         createBackupToolStripMenuItem = new ToolStripMenuItem();
         restoreToolStripMenuItem = new ToolStripMenuItem();
@@ -161,12 +158,13 @@ partial class frmBackup
         btnCreateBackup.FlatStyle = FlatStyle.Flat;
         btnCreateBackup.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnCreateBackup.ForeColor = Color.White;
-        btnCreateBackup.Location = new Point(866, 2);
+        btnCreateBackup.Location = new Point(764, 0);
         btnCreateBackup.Margin = new Padding(0, 0, 8, 0);
         btnCreateBackup.MaximumSize = new Size(0, 35);
         btnCreateBackup.MinimumSize = new Size(0, 35);
         btnCreateBackup.Name = "btnCreateBackup";
         btnCreateBackup.Padding = new Padding(12, 0, 12, 0);
+        btnCreateBackup.Size = new Size(312, 35);
         btnCreateBackup.TabIndex = 0;
         btnCreateBackup.Text = "🗄️ إنشاء نسخة احتياطية الآن";
         toolTip.SetToolTip(btnCreateBackup, "إنشاء نسخة كاملة الآن (F2)");
@@ -184,12 +182,13 @@ partial class frmBackup
         btnRestoreBackup.FlatStyle = FlatStyle.Flat;
         btnRestoreBackup.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRestoreBackup.ForeColor = Color.White;
-        btnRestoreBackup.Location = new Point(648, 2);
+        btnRestoreBackup.Location = new Point(447, 0);
         btnRestoreBackup.Margin = new Padding(0, 0, 8, 0);
         btnRestoreBackup.MaximumSize = new Size(0, 35);
         btnRestoreBackup.MinimumSize = new Size(0, 35);
         btnRestoreBackup.Name = "btnRestoreBackup";
         btnRestoreBackup.Padding = new Padding(12, 0, 12, 0);
+        btnRestoreBackup.Size = new Size(309, 35);
         btnRestoreBackup.TabIndex = 1;
         btnRestoreBackup.Text = "♻️ استعادة النسخة المحددة";
         toolTip.SetToolTip(btnRestoreBackup, "استعادة النسخة المحددة — تستبدل كل البيانات الحالية (F4)");
@@ -207,12 +206,13 @@ partial class frmBackup
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(510, 2);
+        btnRefresh.Location = new Point(254, 0);
         btnRefresh.Margin = new Padding(0, 0, 8, 0);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(185, 35);
         btnRefresh.TabIndex = 2;
         btnRefresh.Text = "🔄 تحديث (F5)";
         toolTip.SetToolTip(btnRefresh, "إعادة تحميل كل بيانات الشاشة وإرجاع التصفية إلى الافتراضي (F5)");
@@ -231,12 +231,13 @@ partial class frmBackup
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(362, 0);
+        btnClose.Location = new Point(60, 0);
         btnClose.Margin = new Padding(0);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(186, 35);
         btnClose.TabIndex = 3;
         btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -326,7 +327,7 @@ partial class frmBackup
         label1.AutoSize = true;
         label1.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
         label1.ForeColor = Color.FromArgb(33, 37, 41);
-        label1.Location = new Point(356, 30);
+        label1.Location = new Point(347, 37);
         label1.Name = "label1";
         label1.Size = new Size(43, 22);
         label1.TabIndex = 3;
@@ -337,7 +338,7 @@ partial class frmBackup
         dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpFrom.Format = DateTimePickerFormat.Short;
-        dtpFrom.Location = new Point(216, 26);
+        dtpFrom.Location = new Point(210, 33);
         dtpFrom.Name = "dtpFrom";
         dtpFrom.Size = new Size(132, 29);
         dtpFrom.TabIndex = 4;
@@ -349,7 +350,7 @@ partial class frmBackup
         label3.AutoSize = true;
         label3.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
         label3.ForeColor = Color.FromArgb(33, 37, 41);
-        label3.Location = new Point(168, 30);
+        label3.Location = new Point(156, 37);
         label3.Name = "label3";
         label3.Size = new Size(49, 22);
         label3.TabIndex = 5;
@@ -360,7 +361,7 @@ partial class frmBackup
         dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpTo.Format = DateTimePickerFormat.Short;
-        dtpTo.Location = new Point(30, 26);
+        dtpTo.Location = new Point(21, 33);
         dtpTo.Name = "dtpTo";
         dtpTo.Size = new Size(130, 29);
         dtpTo.TabIndex = 6;
@@ -377,11 +378,12 @@ partial class frmBackup
         btnRangeToday.FlatStyle = FlatStyle.Flat;
         btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeToday.ForeColor = Color.White;
-        btnRangeToday.Location = new Point(808, 68);
+        btnRangeToday.Location = new Point(356, 66);
         btnRangeToday.MaximumSize = new Size(0, 35);
         btnRangeToday.MinimumSize = new Size(0, 35);
         btnRangeToday.Name = "btnRangeToday";
         btnRangeToday.Padding = new Padding(12, 0, 12, 0);
+        btnRangeToday.Size = new Size(119, 35);
         btnRangeToday.TabIndex = 7;
         btnRangeToday.Text = "📅 اليوم";
         toolTip.SetToolTip(btnRangeToday, "نسخ اليوم فقط");
@@ -398,11 +400,12 @@ partial class frmBackup
         btnRangeMonth.FlatStyle = FlatStyle.Flat;
         btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeMonth.ForeColor = Color.White;
-        btnRangeMonth.Location = new Point(669, 68);
+        btnRangeMonth.Location = new Point(186, 66);
         btnRangeMonth.MaximumSize = new Size(0, 35);
         btnRangeMonth.MinimumSize = new Size(0, 35);
         btnRangeMonth.Name = "btnRangeMonth";
         btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
+        btnRangeMonth.Size = new Size(170, 35);
         btnRangeMonth.TabIndex = 8;
         btnRangeMonth.Text = "🗓️ هذا الشهر";
         toolTip.SetToolTip(btnRangeMonth, "نسخ الشهر الحالي حتى اليوم");
@@ -419,11 +422,12 @@ partial class frmBackup
         btnRange30.FlatStyle = FlatStyle.Flat;
         btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRange30.ForeColor = Color.White;
-        btnRange30.Location = new Point(518, 68);
+        btnRange30.Location = new Point(7, 66);
         btnRange30.MaximumSize = new Size(0, 35);
         btnRange30.MinimumSize = new Size(0, 35);
         btnRange30.Name = "btnRange30";
         btnRange30.Padding = new Padding(12, 0, 12, 0);
+        btnRange30.Size = new Size(179, 35);
         btnRange30.TabIndex = 9;
         btnRange30.Text = "📆 آخر 30 يوماً";
         toolTip.SetToolTip(btnRange30, "نسخ آخر 30 يوماً");
@@ -440,11 +444,12 @@ partial class frmBackup
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(340, 68);
+        btnClearFilters.Location = new Point(573, 66);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 10;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "يمسح أدوات التصفية فقط بلا إعادة تحميل");
@@ -517,31 +522,29 @@ partial class frmBackup
         dgvBackups.AllowUserToAddRows = false;
         dgvBackups.AllowUserToDeleteRows = false;
         dgvBackups.AllowUserToResizeRows = false;
-        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
-        dgvBackups.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
-        dgvBackups.AutoGenerateColumns = false;
+        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
+        dgvBackups.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
         dgvBackups.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvBackups.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvBackups.BorderStyle = BorderStyle.None;
         dgvBackups.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle2.ForeColor = Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.SelectionForeColor = Color.White;
-        dgvBackups.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+        dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        dataGridViewCellStyle5.ForeColor = Color.White;
+        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle5.SelectionForeColor = Color.White;
+        dgvBackups.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
         dgvBackups.ColumnHeadersHeight = 45;
-        dgvBackups.Columns.AddRange(new DataGridViewColumn[] { colFileName, colCreatedAt });
         dgvBackups.ContextMenuStrip = cmsBackups;
-        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = Color.White;
-        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle3.ForeColor = Color.FromArgb(14, 82, 52);
-        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
-        dgvBackups.DefaultCellStyle = dataGridViewCellStyle3;
+        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle6.BackColor = Color.White;
+        dataGridViewCellStyle6.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        dataGridViewCellStyle6.ForeColor = Color.FromArgb(14, 82, 52);
+        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
+        dgvBackups.DefaultCellStyle = dataGridViewCellStyle6;
         dgvBackups.Dock = DockStyle.Fill;
         dgvBackups.EnableHeadersVisualStyles = false;
         dgvBackups.GridColor = Color.FromArgb(205, 225, 205);
@@ -560,28 +563,6 @@ partial class frmBackup
         dgvBackups.CellDoubleClick += dgvBackups_CellDoubleClick;
         dgvBackups.CellFormatting += dgvBackups_CellFormatting;
         dgvBackups.SelectionChanged += dgvBackups_SelectionChanged;
-        // 
-        // colFileName
-        // 
-        colFileName.DataPropertyName = "FileName";
-        colFileName.FillWeight = 60F;
-        colFileName.HeaderText = "اسم الملف";
-        colFileName.MinimumWidth = 300;
-        colFileName.Name = "colFileName";
-        colFileName.ReadOnly = true;
-        colFileName.SortMode = DataGridViewColumnSortMode.Automatic;
-        // 
-        // colCreatedAt
-        // 
-        colCreatedAt.DataPropertyName = "CreatedAt";
-        dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        colCreatedAt.DefaultCellStyle = dataGridViewCellStyle4;
-        colCreatedAt.FillWeight = 40F;
-        colCreatedAt.HeaderText = "تاريخ النسخة";
-        colCreatedAt.MinimumWidth = 220;
-        colCreatedAt.Name = "colCreatedAt";
-        colCreatedAt.ReadOnly = true;
-        colCreatedAt.SortMode = DataGridViewColumnSortMode.Automatic;
         // 
         // cmsBackups
         // 
@@ -737,6 +718,7 @@ partial class frmBackup
         pnlHeader.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();

@@ -43,8 +43,8 @@ partial class frmCashBoxTransactions
         btnRange30 = new Button();
         chkOnlyCancelled = new CheckBox();
         chkShowInactive = new CheckBox();
-        btnClearFilters = new Button();
         btnToggleFilters = new Button();
+        btnClearFilters = new Button();
         pnlSummary = new Panel();
         lblSummary = new Label();
         lblRecordsCount = new Label();
@@ -139,12 +139,13 @@ partial class frmCashBoxTransactions
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(1121, 4);
+        btnRefresh.Location = new Point(1103, 4);
         btnRefresh.Margin = new Padding(4);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(185, 35);
         btnRefresh.TabIndex = 0;
         btnRefresh.Text = "🔄 تحديث (F5)";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -159,12 +160,13 @@ partial class frmCashBoxTransactions
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(925, 4);
+        btnClose.Location = new Point(909, 4);
         btnClose.Margin = new Padding(4);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(186, 35);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق (Esc)";
         btnClose.UseVisualStyleBackColor = false;
@@ -203,7 +205,6 @@ partial class frmCashBoxTransactions
         gbFilter.Controls.Add(btnRange30);
         gbFilter.Controls.Add(chkOnlyCancelled);
         gbFilter.Controls.Add(chkShowInactive);
-        gbFilter.Controls.Add(btnClearFilters);
         gbFilter.Dock = DockStyle.Fill;
         gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbFilter.ForeColor = Color.FromArgb(33, 37, 41);
@@ -221,7 +222,7 @@ partial class frmCashBoxTransactions
         lblCashBox.AutoSize = true;
         lblCashBox.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblCashBox.ForeColor = Color.FromArgb(33, 37, 41);
-        lblCashBox.Location = new Point(1055, 32);
+        lblCashBox.Location = new Point(1055, 31);
         lblCashBox.Margin = new Padding(0);
         lblCashBox.Name = "lblCashBox";
         lblCashBox.Size = new Size(101, 24);
@@ -236,7 +237,7 @@ partial class frmCashBoxTransactions
         cmbCashBox.FlatStyle = FlatStyle.Flat;
         cmbCashBox.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         cmbCashBox.FormattingEnabled = true;
-        cmbCashBox.Location = new Point(855, 28);
+        cmbCashBox.Location = new Point(855, 27);
         cmbCashBox.Margin = new Padding(0);
         cmbCashBox.Name = "cmbCashBox";
         cmbCashBox.Size = new Size(185, 32);
@@ -250,7 +251,7 @@ partial class frmCashBoxTransactions
         chkDefaultCashBox.Cursor = Cursors.Hand;
         chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
-        chkDefaultCashBox.Location = new Point(1050, 111);
+        chkDefaultCashBox.Location = new Point(1054, 59);
         chkDefaultCashBox.Name = "chkDefaultCashBox";
         chkDefaultCashBox.Size = new Size(112, 26);
         chkDefaultCashBox.TabIndex = 17;
@@ -264,7 +265,7 @@ partial class frmCashBoxTransactions
         lblFilterBy.AutoSize = true;
         lblFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblFilterBy.ForeColor = Color.FromArgb(33, 37, 41);
-        lblFilterBy.Location = new Point(750, 32);
+        lblFilterBy.Location = new Point(750, 31);
         lblFilterBy.Margin = new Padding(0);
         lblFilterBy.Name = "lblFilterBy";
         lblFilterBy.Size = new Size(95, 24);
@@ -280,7 +281,7 @@ partial class frmCashBoxTransactions
         cbFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         cbFilterBy.FormattingEnabled = true;
         cbFilterBy.Items.AddRange(new object[] { "كل الحقول", "رقم المستند", "البيان", "النوع" });
-        cbFilterBy.Location = new Point(600, 28);
+        cbFilterBy.Location = new Point(600, 27);
         cbFilterBy.Margin = new Padding(0);
         cbFilterBy.Name = "cbFilterBy";
         cbFilterBy.Size = new Size(150, 32);
@@ -291,11 +292,11 @@ partial class frmCashBoxTransactions
         // 
         txtFilterValue.BackColor = Color.White;
         txtFilterValue.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtFilterValue.Location = new Point(385, 28);
+        txtFilterValue.Location = new Point(105, 27);
         txtFilterValue.Margin = new Padding(0);
         txtFilterValue.Name = "txtFilterValue";
         txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
-        txtFilterValue.Size = new Size(205, 32);
+        txtFilterValue.Size = new Size(485, 32);
         txtFilterValue.TabIndex = 4;
         txtFilterValue.TextChanged += txtFilterValue_TextChanged;
         // 
@@ -304,7 +305,7 @@ partial class frmCashBoxTransactions
         lblStatus.AutoSize = true;
         lblStatus.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblStatus.ForeColor = Color.FromArgb(33, 37, 41);
-        lblStatus.Location = new Point(292, 32);
+        lblStatus.Location = new Point(996, 99);
         lblStatus.Margin = new Padding(0);
         lblStatus.Name = "lblStatus";
         lblStatus.Size = new Size(72, 24);
@@ -319,7 +320,7 @@ partial class frmCashBoxTransactions
         cbStatus.FlatStyle = FlatStyle.Flat;
         cbStatus.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         cbStatus.FormattingEnabled = true;
-        cbStatus.Location = new Point(165, 28);
+        cbStatus.Location = new Point(869, 95);
         cbStatus.Margin = new Padding(0);
         cbStatus.Name = "cbStatus";
         cbStatus.Size = new Size(120, 32);
@@ -331,7 +332,7 @@ partial class frmCashBoxTransactions
         lblFrom.AutoSize = true;
         lblFrom.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblFrom.ForeColor = Color.FromArgb(33, 37, 41);
-        lblFrom.Location = new Point(1068, 68);
+        lblFrom.Location = new Point(515, 66);
         lblFrom.Margin = new Padding(0);
         lblFrom.Name = "lblFrom";
         lblFrom.Size = new Size(46, 24);
@@ -344,7 +345,7 @@ partial class frmCashBoxTransactions
         dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpFrom.Format = DateTimePickerFormat.Short;
-        dtpFrom.Location = new Point(905, 65);
+        dtpFrom.Location = new Point(352, 63);
         dtpFrom.Margin = new Padding(0);
         dtpFrom.Name = "dtpFrom";
         dtpFrom.Size = new Size(155, 32);
@@ -355,7 +356,7 @@ partial class frmCashBoxTransactions
         // 
         lblTo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblTo.ForeColor = Color.FromArgb(33, 37, 41);
-        lblTo.Location = new Point(845, 68);
+        lblTo.Location = new Point(292, 66);
         lblTo.Margin = new Padding(0);
         lblTo.Name = "lblTo";
         lblTo.Size = new Size(52, 26);
@@ -368,7 +369,7 @@ partial class frmCashBoxTransactions
         dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpTo.Format = DateTimePickerFormat.Short;
-        dtpTo.Location = new Point(682, 65);
+        dtpTo.Location = new Point(129, 63);
         dtpTo.Margin = new Padding(0);
         dtpTo.Name = "dtpTo";
         dtpTo.Size = new Size(155, 32);
@@ -385,12 +386,13 @@ partial class frmCashBoxTransactions
         btnRangeToday.FlatStyle = FlatStyle.Flat;
         btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeToday.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRangeToday.Location = new Point(578, 64);
+        btnRangeToday.Location = new Point(458, 97);
         btnRangeToday.Margin = new Padding(0);
         btnRangeToday.MaximumSize = new Size(0, 35);
         btnRangeToday.MinimumSize = new Size(0, 35);
         btnRangeToday.Name = "btnRangeToday";
         btnRangeToday.Padding = new Padding(12, 0, 12, 0);
+        btnRangeToday.Size = new Size(121, 35);
         btnRangeToday.TabIndex = 11;
         btnRangeToday.Text = "📅 اليوم";
         btnRangeToday.UseVisualStyleBackColor = false;
@@ -406,12 +408,13 @@ partial class frmCashBoxTransactions
         btnRangeMonth.FlatStyle = FlatStyle.Flat;
         btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRangeMonth.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRangeMonth.Location = new Point(440, 64);
+        btnRangeMonth.Location = new Point(286, 97);
         btnRangeMonth.Margin = new Padding(0);
         btnRangeMonth.MaximumSize = new Size(0, 35);
         btnRangeMonth.MinimumSize = new Size(0, 35);
         btnRangeMonth.Name = "btnRangeMonth";
         btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
+        btnRangeMonth.Size = new Size(172, 35);
         btnRangeMonth.TabIndex = 12;
         btnRangeMonth.Text = "🗓️ هذا الشهر";
         btnRangeMonth.UseVisualStyleBackColor = false;
@@ -427,12 +430,13 @@ partial class frmCashBoxTransactions
         btnRange30.FlatStyle = FlatStyle.Flat;
         btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRange30.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRange30.Location = new Point(292, 64);
+        btnRange30.Location = new Point(105, 97);
         btnRange30.Margin = new Padding(0);
         btnRange30.MaximumSize = new Size(0, 35);
         btnRange30.MinimumSize = new Size(0, 35);
         btnRange30.Name = "btnRange30";
         btnRange30.Padding = new Padding(12, 0, 12, 0);
+        btnRange30.Size = new Size(181, 35);
         btnRange30.TabIndex = 13;
         btnRange30.Text = "📆 آخر 30 يوماً";
         btnRange30.UseVisualStyleBackColor = false;
@@ -442,7 +446,7 @@ partial class frmCashBoxTransactions
         // 
         chkOnlyCancelled.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         chkOnlyCancelled.ForeColor = Color.FromArgb(33, 37, 41);
-        chkOnlyCancelled.Location = new Point(135, 67);
+        chkOnlyCancelled.Location = new Point(703, 72);
         chkOnlyCancelled.Margin = new Padding(0);
         chkOnlyCancelled.Name = "chkOnlyCancelled";
         chkOnlyCancelled.Size = new Size(150, 28);
@@ -455,7 +459,7 @@ partial class frmCashBoxTransactions
         // 
         chkShowInactive.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         chkShowInactive.ForeColor = Color.FromArgb(33, 37, 41);
-        chkShowInactive.Location = new Point(94, 98);
+        chkShowInactive.Location = new Point(662, 103);
         chkShowInactive.Margin = new Padding(0);
         chkShowInactive.Name = "chkShowInactive";
         chkShowInactive.Size = new Size(191, 28);
@@ -463,29 +467,6 @@ partial class frmCashBoxTransactions
         chkShowInactive.Text = "عرض غير النشط";
         chkShowInactive.UseVisualStyleBackColor = false;
         chkShowInactive.CheckedChanged += chkShowInactive_CheckedChanged;
-        // 
-        // btnClearFilters
-        // 
-        btnClearFilters.AutoSize = true;
-        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
-        btnClearFilters.Cursor = Cursors.Hand;
-        btnClearFilters.Enabled = false;
-        btnClearFilters.FlatAppearance.BorderSize = 0;
-        btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(12, 28);
-        btnClearFilters.Margin = new Padding(0);
-        btnClearFilters.MaximumSize = new Size(0, 35);
-        btnClearFilters.MinimumSize = new Size(0, 35);
-        btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
-        btnClearFilters.TabIndex = 16;
-        btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
-        toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
-        btnClearFilters.UseVisualStyleBackColor = false;
-        btnClearFilters.Click += btnClearFilters_Click;
         // 
         // btnToggleFilters
         // 
@@ -506,11 +487,36 @@ partial class frmCashBoxTransactions
         btnToggleFilters.Text = "🔽 إخفاء التصفية";
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
+        // btnClearFilters
+        // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
+        btnClearFilters.Cursor = Cursors.Hand;
+        btnClearFilters.Enabled = false;
+        btnClearFilters.FlatAppearance.BorderSize = 0;
+        btnClearFilters.FlatStyle = FlatStyle.Flat;
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.Location = new Point(896, -4);
+        btnClearFilters.Margin = new Padding(0);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
+        btnClearFilters.Name = "btnClearFilters";
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
+        btnClearFilters.TabIndex = 16;
+        btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
+        toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
+        btnClearFilters.UseVisualStyleBackColor = false;
+        btnClearFilters.Click += btnClearFilters_Click;
+        // 
         // pnlSummary
         // 
         pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Controls.Add(lblRecordsCount);
+        pnlSummary.Controls.Add(btnClearFilters);
         pnlSummary.Dock = DockStyle.Top;
         pnlSummary.Location = new Point(0, 270);
         pnlSummary.Margin = new Padding(0);
@@ -739,10 +745,12 @@ partial class frmCashBoxTransactions
         pnlHeader.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
         pnlSummary.ResumeLayout(false);
+        pnlSummary.PerformLayout();
         pnlGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvTransactions).EndInit();
         cmsTransactions.ResumeLayout(false);

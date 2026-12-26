@@ -18,9 +18,9 @@ partial class frmImportOpeningStockExcel
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         lblMode = new Label();
         gbToolbar = new GroupBox();
         flpToolbar = new FlowLayoutPanel();
@@ -79,7 +79,7 @@ partial class frmImportOpeningStockExcel
         lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
-        lblMode.Size = new Size(1080, 48);
+        lblMode.Size = new Size(1219, 48);
         lblMode.TabIndex = 0;
         lblMode.Text = "استيراد أرصدة افتتاحية من Excel — اختر المخزن والفلتر";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
@@ -94,7 +94,7 @@ partial class frmImportOpeningStockExcel
         gbToolbar.Location = new Point(0, 48);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(6, 4, 6, 4);
-        gbToolbar.Size = new Size(1080, 83);
+        gbToolbar.Size = new Size(1219, 83);
         gbToolbar.TabIndex = 1;
         gbToolbar.TabStop = false;
         gbToolbar.Text = "أوامر الشاشة";
@@ -108,7 +108,7 @@ partial class frmImportOpeningStockExcel
         flpToolbar.Location = new Point(6, 29);
         flpToolbar.Name = "flpToolbar";
         flpToolbar.Padding = new Padding(6, 0, 6, 0);
-        flpToolbar.Size = new Size(1068, 50);
+        flpToolbar.Size = new Size(1207, 50);
         flpToolbar.TabIndex = 0;
         flpToolbar.WrapContents = false;
         // 
@@ -122,11 +122,12 @@ partial class frmImportOpeningStockExcel
         btnPost.FlatStyle = FlatStyle.Flat;
         btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnPost.ForeColor = Color.White;
-        btnPost.Location = new Point(843, 3);
+        btnPost.Location = new Point(953, 3);
         btnPost.MaximumSize = new Size(0, 35);
         btnPost.MinimumSize = new Size(0, 35);
         btnPost.Name = "btnPost";
         btnPost.Padding = new Padding(12, 0, 12, 0);
+        btnPost.Size = new Size(239, 35);
         btnPost.TabIndex = 0;
         btnPost.Text = "✅ حفظ وترحيل (F4)";
         toolTip.SetToolTip(btnPost, "ترحيل الأرصدة الافتتاحية كمستند «بضاعة أول المدة» واحد (F4)");
@@ -143,11 +144,12 @@ partial class frmImportOpeningStockExcel
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(688, 3);
+        btnClose.Location = new Point(761, 3);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(186, 35);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -167,7 +169,7 @@ partial class frmImportOpeningStockExcel
         gbFile.Location = new Point(0, 131);
         gbFile.Name = "gbFile";
         gbFile.Padding = new Padding(8);
-        gbFile.Size = new Size(1080, 86);
+        gbFile.Size = new Size(1219, 114);
         gbFile.TabIndex = 2;
         gbFile.TabStop = false;
         gbFile.Text = "ملف الاستيراد";
@@ -181,11 +183,12 @@ partial class frmImportOpeningStockExcel
         btnSelectFile.FlatStyle = FlatStyle.Flat;
         btnSelectFile.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnSelectFile.ForeColor = Color.White;
-        btnSelectFile.Location = new Point(888, 32);
+        btnSelectFile.Location = new Point(743, 68);
         btnSelectFile.MaximumSize = new Size(0, 35);
         btnSelectFile.MinimumSize = new Size(0, 35);
         btnSelectFile.Name = "btnSelectFile";
         btnSelectFile.Padding = new Padding(12, 0, 12, 0);
+        btnSelectFile.Size = new Size(239, 35);
         btnSelectFile.TabIndex = 0;
         btnSelectFile.Text = "📥 استيراد من Excel";
         toolTip.SetToolTip(btnSelectFile, "اختيار ملف الأرصدة الافتتاحية (.xlsx) وبناء المعاينة");
@@ -201,11 +204,12 @@ partial class frmImportOpeningStockExcel
         btnDownloadTemplate.FlatStyle = FlatStyle.Flat;
         btnDownloadTemplate.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnDownloadTemplate.ForeColor = Color.FromArgb(30, 41, 59);
-        btnDownloadTemplate.Location = new Point(680, 32);
+        btnDownloadTemplate.Location = new Point(691, 27);
         btnDownloadTemplate.MaximumSize = new Size(0, 35);
         btnDownloadTemplate.MinimumSize = new Size(0, 35);
         btnDownloadTemplate.Name = "btnDownloadTemplate";
         btnDownloadTemplate.Padding = new Padding(12, 0, 12, 0);
+        btnDownloadTemplate.Size = new Size(342, 35);
         btnDownloadTemplate.TabIndex = 1;
         btnDownloadTemplate.Text = "📥 تنزيل ملف الأرصدة الافتتاحية";
         toolTip.SetToolTip(btnDownloadTemplate, "تنزيل ملف Excel مُعبّأ بالأصناف المطابقة ووحداتها (F5)");
@@ -216,7 +220,7 @@ partial class frmImportOpeningStockExcel
         // 
         lblFileCaption.AutoSize = true;
         lblFileCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblFileCaption.Location = new Point(613, 42);
+        lblFileCaption.Location = new Point(613, 32);
         lblFileCaption.Name = "lblFileCaption";
         lblFileCaption.Size = new Size(72, 24);
         lblFileCaption.TabIndex = 2;
@@ -228,7 +232,7 @@ partial class frmImportOpeningStockExcel
         txtFilePath.BorderStyle = BorderStyle.FixedSingle;
         txtFilePath.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         txtFilePath.ForeColor = Color.FromArgb(33, 37, 41);
-        txtFilePath.Location = new Point(24, 36);
+        txtFilePath.Location = new Point(24, 28);
         txtFilePath.Name = "txtFilePath";
         txtFilePath.PlaceholderText = "لم يتم اختيار ملف بعد";
         txtFilePath.ReadOnly = true;
@@ -236,7 +240,7 @@ partial class frmImportOpeningStockExcel
         txtFilePath.Size = new Size(580, 32);
         txtFilePath.TabIndex = 3;
         txtFilePath.TabStop = false;
-        txtFilePath.TextAlign = HorizontalAlignment.Right;
+        txtFilePath.TextAlign = HorizontalAlignment.Center;
         // 
         // pnlFilters
         // 
@@ -244,11 +248,11 @@ partial class frmImportOpeningStockExcel
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 217);
+        pnlFilters.Location = new Point(0, 245);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
-        pnlFilters.Size = new Size(1080, 156);
+        pnlFilters.Size = new Size(1219, 156);
         pnlFilters.TabIndex = 3;
         // 
         // gbFilter
@@ -274,17 +278,18 @@ partial class frmImportOpeningStockExcel
         gbFilter.Name = "gbFilter";
         gbFilter.Padding = new Padding(8);
         gbFilter.RightToLeft = RightToLeft.Yes;
-        gbFilter.Size = new Size(928, 148);
+        gbFilter.Size = new Size(1067, 148);
         gbFilter.TabIndex = 0;
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
+        gbFilter.Enter += gbFilter_Enter;
         // 
         // lblWarehouseReq
         // 
         lblWarehouseReq.AutoSize = true;
         lblWarehouseReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblWarehouseReq.ForeColor = Color.Red;
-        lblWarehouseReq.Location = new Point(820, 34);
+        lblWarehouseReq.Location = new Point(835, 31);
         lblWarehouseReq.Name = "lblWarehouseReq";
         lblWarehouseReq.Size = new Size(23, 24);
         lblWarehouseReq.TabIndex = 20;
@@ -294,7 +299,7 @@ partial class frmImportOpeningStockExcel
         // 
         lblWarehouse.AutoSize = true;
         lblWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblWarehouse.Location = new Point(838, 34);
+        lblWarehouse.Location = new Point(853, 31);
         lblWarehouse.Name = "lblWarehouse";
         lblWarehouse.Size = new Size(84, 24);
         lblWarehouse.TabIndex = 0;
@@ -307,7 +312,7 @@ partial class frmImportOpeningStockExcel
         cmbWarehouse.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         cmbWarehouse.ForeColor = Color.FromArgb(33, 37, 41);
         cmbWarehouse.FormattingEnabled = true;
-        cmbWarehouse.Location = new Point(594, 30);
+        cmbWarehouse.Location = new Point(609, 27);
         cmbWarehouse.Name = "cmbWarehouse";
         cmbWarehouse.RightToLeft = RightToLeft.Yes;
         cmbWarehouse.Size = new Size(220, 32);
@@ -322,7 +327,7 @@ partial class frmImportOpeningStockExcel
         chkDefaultWarehouse.Cursor = Cursors.Hand;
         chkDefaultWarehouse.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         chkDefaultWarehouse.ForeColor = Color.FromArgb(14, 82, 52);
-        chkDefaultWarehouse.Location = new Point(646, 119);
+        chkDefaultWarehouse.Location = new Point(943, 31);
         chkDefaultWarehouse.Name = "chkDefaultWarehouse";
         chkDefaultWarehouse.Size = new Size(112, 26);
         chkDefaultWarehouse.TabIndex = 10;
@@ -334,7 +339,7 @@ partial class frmImportOpeningStockExcel
         // 
         lblCategory.AutoSize = true;
         lblCategory.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblCategory.Location = new Point(494, 34);
+        lblCategory.Location = new Point(509, 31);
         lblCategory.Name = "lblCategory";
         lblCategory.Size = new Size(95, 24);
         lblCategory.TabIndex = 2;
@@ -347,7 +352,7 @@ partial class frmImportOpeningStockExcel
         cmbCategory.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         cmbCategory.ForeColor = Color.FromArgb(33, 37, 41);
         cmbCategory.FormattingEnabled = true;
-        cmbCategory.Location = new Point(318, 30);
+        cmbCategory.Location = new Point(333, 27);
         cmbCategory.Name = "cmbCategory";
         cmbCategory.RightToLeft = RightToLeft.Yes;
         cmbCategory.Size = new Size(170, 32);
@@ -362,7 +367,7 @@ partial class frmImportOpeningStockExcel
         chkExcludeStocked.CheckState = CheckState.Checked;
         chkExcludeStocked.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         chkExcludeStocked.ForeColor = Color.FromArgb(33, 37, 41);
-        chkExcludeStocked.Location = new Point(24, 112);
+        chkExcludeStocked.Location = new Point(409, 111);
         chkExcludeStocked.Name = "chkExcludeStocked";
         chkExcludeStocked.Size = new Size(436, 28);
         chkExcludeStocked.TabIndex = 4;
@@ -375,7 +380,7 @@ partial class frmImportOpeningStockExcel
         // 
         lblFilterBy.AutoSize = true;
         lblFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblFilterBy.Location = new Point(838, 82);
+        lblFilterBy.Location = new Point(853, 79);
         lblFilterBy.Name = "lblFilterBy";
         lblFilterBy.Size = new Size(95, 24);
         lblFilterBy.TabIndex = 5;
@@ -389,7 +394,7 @@ partial class frmImportOpeningStockExcel
         cbFilterBy.ForeColor = Color.FromArgb(33, 37, 41);
         cbFilterBy.FormattingEnabled = true;
         cbFilterBy.Items.AddRange(new object[] { "اسم الصنف", "الباركود" });
-        cbFilterBy.Location = new Point(690, 76);
+        cbFilterBy.Location = new Point(705, 73);
         cbFilterBy.Name = "cbFilterBy";
         cbFilterBy.RightToLeft = RightToLeft.Yes;
         cbFilterBy.Size = new Size(140, 32);
@@ -402,7 +407,7 @@ partial class frmImportOpeningStockExcel
         txtFilterValue.BorderStyle = BorderStyle.FixedSingle;
         txtFilterValue.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         txtFilterValue.ForeColor = Color.FromArgb(33, 37, 41);
-        txtFilterValue.Location = new Point(420, 76);
+        txtFilterValue.Location = new Point(435, 73);
         txtFilterValue.Name = "txtFilterValue";
         txtFilterValue.PlaceholderText = "اكتب قيمة البحث...";
         txtFilterValue.RightToLeft = RightToLeft.Yes;
@@ -421,11 +426,12 @@ partial class frmImportOpeningStockExcel
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(129, 30);
+        btnClearFilters.Location = new Point(11, 36);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 8;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح أدوات التصفية فقط — لا يعيد تحميل البيانات");
@@ -437,7 +443,7 @@ partial class frmImportOpeningStockExcel
         lblMatchCount.AutoSize = true;
         lblMatchCount.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblMatchCount.ForeColor = Color.FromArgb(14, 82, 52);
-        lblMatchCount.Location = new Point(217, 78);
+        lblMatchCount.Location = new Point(232, 75);
         lblMatchCount.Name = "lblMatchCount";
         lblMatchCount.Size = new Size(197, 24);
         lblMatchCount.TabIndex = 9;
@@ -470,10 +476,10 @@ partial class frmImportOpeningStockExcel
         gbPreview.Dock = DockStyle.Fill;
         gbPreview.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbPreview.ForeColor = Color.FromArgb(33, 37, 41);
-        gbPreview.Location = new Point(0, 373);
+        gbPreview.Location = new Point(0, 401);
         gbPreview.Name = "gbPreview";
         gbPreview.Padding = new Padding(10);
-        gbPreview.Size = new Size(1080, 319);
+        gbPreview.Size = new Size(1219, 291);
         gbPreview.TabIndex = 4;
         gbPreview.TabStop = false;
         gbPreview.Text = "معاينة الصفوف";
@@ -482,28 +488,28 @@ partial class frmImportOpeningStockExcel
         // 
         dgvPreview.AllowUserToAddRows = false;
         dgvPreview.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
-        dgvPreview.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dgvPreview.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvPreview.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvPreview.BorderStyle = BorderStyle.None;
         dgvPreview.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle5.ForeColor = Color.White;
-        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle5.SelectionForeColor = Color.White;
-        dgvPreview.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
+        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dgvPreview.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvPreview.ColumnHeadersHeight = 45;
         dgvPreview.ContextMenuStrip = cmsRows;
-        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle6.BackColor = Color.White;
-        dataGridViewCellStyle6.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
-        dgvPreview.DefaultCellStyle = dataGridViewCellStyle6;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle3.BackColor = Color.White;
+        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+        dgvPreview.DefaultCellStyle = dataGridViewCellStyle3;
         dgvPreview.Dock = DockStyle.Fill;
         dgvPreview.EnableHeadersVisualStyles = false;
         dgvPreview.GridColor = Color.FromArgb(205, 225, 205);
@@ -517,7 +523,7 @@ partial class frmImportOpeningStockExcel
         dgvPreview.RowHeadersWidth = 62;
         dgvPreview.RowTemplate.Height = 32;
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvPreview.Size = new Size(1060, 240);
+        dgvPreview.Size = new Size(1199, 212);
         dgvPreview.TabIndex = 0;
         // 
         // cmsRows
@@ -545,7 +551,7 @@ partial class frmImportOpeningStockExcel
         lblNoData.ForeColor = Color.FromArgb(33, 37, 41);
         lblNoData.Location = new Point(10, 35);
         lblNoData.Name = "lblNoData";
-        lblNoData.Size = new Size(1060, 34);
+        lblNoData.Size = new Size(1199, 34);
         lblNoData.TabIndex = 1;
         lblNoData.Text = "لا توجد بيانات — اختر المخزن ونزّل الملف أو استورد ملف Excel لبدء المعاينة";
         lblNoData.TextAlign = ContentAlignment.MiddleCenter;
@@ -557,19 +563,20 @@ partial class frmImportOpeningStockExcel
         pnlSummary.Dock = DockStyle.Bottom;
         pnlSummary.Location = new Point(0, 692);
         pnlSummary.Name = "pnlSummary";
-        pnlSummary.Size = new Size(1080, 48);
+        pnlSummary.Size = new Size(1219, 48);
         pnlSummary.TabIndex = 5;
         // 
         // lblSummary
         // 
-        lblSummary.AutoSize = true;
+        lblSummary.Dock = DockStyle.Fill;
         lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
-        lblSummary.Location = new Point(24, 12);
+        lblSummary.Location = new Point(0, 0);
         lblSummary.Name = "lblSummary";
-        lblSummary.Size = new Size(713, 24);
+        lblSummary.Size = new Size(1219, 48);
         lblSummary.TabIndex = 0;
         lblSummary.Text = "المقبولة: 0 · المرفوضة: 0 · إجمالي الكمية الأساسية: 0 · إجمالي التكلفة: 0";
+        lblSummary.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // errorProvider
         // 
@@ -591,7 +598,7 @@ partial class frmImportOpeningStockExcel
         tlpRoot.Name = "tlpRoot";
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1080, 740);
+        tlpRoot.Size = new Size(1219, 740);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -607,7 +614,7 @@ partial class frmImportOpeningStockExcel
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Size = new Size(1080, 740);
+        pnlContent.Size = new Size(1219, 740);
         pnlContent.TabIndex = 0;
         // 
         // frmImportOpeningStockExcel
@@ -615,7 +622,7 @@ partial class frmImportOpeningStockExcel
         AutoScaleMode = AutoScaleMode.None;
         BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
-        ClientSize = new Size(1080, 740);
+        ClientSize = new Size(1219, 740);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -627,6 +634,7 @@ partial class frmImportOpeningStockExcel
         Load += frmImportOpeningStockExcel_Load;
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         gbFile.ResumeLayout(false);
         gbFile.PerformLayout();
         pnlFilters.ResumeLayout(false);
@@ -636,7 +644,6 @@ partial class frmImportOpeningStockExcel
         ((System.ComponentModel.ISupportInitialize)dgvPreview).EndInit();
         cmsRows.ResumeLayout(false);
         pnlSummary.ResumeLayout(false);
-        pnlSummary.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);

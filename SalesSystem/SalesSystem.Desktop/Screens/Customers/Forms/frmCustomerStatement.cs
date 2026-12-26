@@ -725,17 +725,17 @@ public partial class frmCustomerStatement : Form
         if (_selectedCustomer is null)
         {
             lblSelectedCustomer.Text = "— اختر عميلاً —";
-            lblCustomerInfo.Text = string.Empty;
+            //lblCustomerInfo.Text = string.Empty;
             tooltip.SetToolTip(lblSelectedCustomer, "العميل المختار لعرض كشف حسابه");
-            tooltip.SetToolTip(lblCustomerInfo, "الرصيد الحالي والحد الائتماني للعميل المختار");
+            //tooltip.SetToolTip(lblCustomerInfo, "الرصيد الحالي والحد الائتماني للعميل المختار");
             return;
         }
 
         var customer = _selectedCustomer;
         lblSelectedCustomer.Text = customer.Name ?? string.Empty;
-        lblCustomerInfo.Text = $"الرصيد الحالي: {clsFormat.Money(customer.CurrentBalance)} | الحد الائتماني: {clsFormat.Money(customer.CreditLimit)}";
+        //lblCustomerInfo.Text = $"الرصيد الحالي: {clsFormat.Money(customer.CurrentBalance)} | الحد الائتماني: {clsFormat.Money(customer.CreditLimit)}";
         tooltip.SetToolTip(lblSelectedCustomer, $"{customer.Id} - {customer.Name}");
-        tooltip.SetToolTip(lblCustomerInfo, lblCustomerInfo.Text);
+        //tooltip.SetToolTip(lblCustomerInfo, lblCustomerInfo.Text);
     }
 
     /// <summary>

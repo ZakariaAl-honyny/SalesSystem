@@ -77,26 +77,26 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             contextMenuStrip.Items.AddRange(new ToolStripItem[] { tsmiView, tsmiExport, tsmiRefresh });
             contextMenuStrip.Name = "contextMenuStrip";
             contextMenuStrip.RightToLeft = RightToLeft.Yes;
-            contextMenuStrip.Size = new Size(216, 94);
+            contextMenuStrip.Size = new Size(244, 94);
             // 
             // tsmiView
             // 
             tsmiView.Name = "tsmiView";
-            tsmiView.Size = new Size(215, 30);
+            tsmiView.Size = new Size(243, 30);
             tsmiView.Text = "👁️ عرض التفاصيل";
             tsmiView.Click += tsmiView_Click;
             // 
             // tsmiExport
             // 
             tsmiExport.Name = "tsmiExport";
-            tsmiExport.Size = new Size(215, 30);
+            tsmiExport.Size = new Size(243, 30);
             tsmiExport.Text = "📊 تصدير إلى Excel";
             tsmiExport.Click += tsmiExport_Click;
             // 
             // tsmiRefresh
             // 
             tsmiRefresh.Name = "tsmiRefresh";
-            tsmiRefresh.Size = new Size(215, 30);
+            tsmiRefresh.Size = new Size(243, 30);
             tsmiRefresh.Text = "🔄 تحديث";
             tsmiRefresh.Click += tsmiRefresh_Click;
             // 
@@ -162,11 +162,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRefresh.ForeColor = Color.White;
-            btnRefresh.Location = new Point(1411, 13);
+            btnRefresh.Location = new Point(1399, 3);
             btnRefresh.MaximumSize = new Size(0, 35);
             btnRefresh.MinimumSize = new Size(0, 35);
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Padding = new Padding(12, 0, 12, 0);
+            btnRefresh.Size = new Size(138, 35);
             btnRefresh.TabIndex = 0;
             btnRefresh.Text = "🔄 تحديث";
             btnRefresh.UseVisualStyleBackColor = false;
@@ -181,11 +182,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.FromArgb(14, 82, 52);
-            btnClose.Location = new Point(1281, 13);
+            btnClose.Location = new Point(1262, 3);
             btnClose.MaximumSize = new Size(0, 35);
             btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
             btnClose.Padding = new Padding(12, 0, 12, 0);
+            btnClose.Size = new Size(131, 35);
             btnClose.TabIndex = 1;
             btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
@@ -209,8 +211,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.BackColor = Color.FromArgb(170, 220, 170);
             gbFilter.Controls.Add(label2);
             gbFilter.Controls.Add(cbFilterBy);
+            gbFilter.Controls.Add(btnClearFilters);
+            gbFilter.Controls.Add(lblProduct);
             gbFilter.Controls.Add(txtFilterValue);
             gbFilter.Controls.Add(label1);
+            gbFilter.Controls.Add(chkOnlyExpiringSoon);
+            gbFilter.Controls.Add(chkOnlyExpired);
             gbFilter.Controls.Add(cbStatus);
             gbFilter.Controls.Add(label3);
             gbFilter.Controls.Add(dtpFrom);
@@ -219,10 +225,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.Controls.Add(btnRangeToday);
             gbFilter.Controls.Add(btnRange30);
             gbFilter.Controls.Add(btnRangeMonth);
-            gbFilter.Controls.Add(btnClearFilters);
-            gbFilter.Controls.Add(chkOnlyExpiringSoon);
-            gbFilter.Controls.Add(chkOnlyExpired);
-            gbFilter.Controls.Add(lblProduct);
             gbFilter.Controls.Add(lblSelectedProduct);
             gbFilter.Controls.Add(btnPickProduct);
             gbFilter.Controls.Add(lblExpiryPresence);
@@ -242,10 +244,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             label2.ForeColor = Color.FromArgb(33, 37, 41);
-            label2.Location = new Point(1311, 26);
+            label2.Location = new Point(1316, 26);
             label2.Margin = new Padding(0);
             label2.Name = "label2";
-            label2.Size = new Size(85, 26);
+            label2.Size = new Size(93, 26);
             label2.TabIndex = 0;
             label2.Text = "تصفية بـ:";
             label2.TextAlign = ContentAlignment.MiddleRight;
@@ -258,7 +260,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cbFilterBy.Font = new Font("Tahoma", 9F);
             cbFilterBy.FormattingEnabled = true;
             cbFilterBy.Items.AddRange(new object[] { "الكل", "الصنف", "المستودع" });
-            cbFilterBy.Location = new Point(1155, 23);
+            cbFilterBy.Location = new Point(1160, 23);
             cbFilterBy.Margin = new Padding(0);
             cbFilterBy.Name = "cbFilterBy";
             cbFilterBy.Size = new Size(150, 30);
@@ -269,7 +271,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             txtFilterValue.BackColor = Color.White;
             txtFilterValue.Font = new Font("Tahoma", 9F);
-            txtFilterValue.Location = new Point(969, 23);
+            txtFilterValue.Location = new Point(974, 23);
             txtFilterValue.Margin = new Padding(0);
             txtFilterValue.Name = "txtFilterValue";
             txtFilterValue.Size = new Size(180, 29);
@@ -281,7 +283,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             label1.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             label1.ForeColor = Color.FromArgb(33, 37, 41);
-            label1.Location = new Point(893, 26);
+            label1.Location = new Point(1316, 65);
             label1.Margin = new Padding(0);
             label1.Name = "label1";
             label1.Size = new Size(70, 26);
@@ -297,10 +299,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cbStatus.Font = new Font("Tahoma", 9F);
             cbStatus.FormattingEnabled = true;
             cbStatus.Items.AddRange(new object[] { "الكل", "سارية", "قاربت الانتهاء", "منتهية" });
-            cbStatus.Location = new Point(757, 23);
+            cbStatus.Location = new Point(1160, 62);
             cbStatus.Margin = new Padding(0);
             cbStatus.Name = "cbStatus";
-            cbStatus.Size = new Size(130, 30);
+            cbStatus.Size = new Size(150, 30);
             cbStatus.TabIndex = 4;
             cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
             // 
@@ -308,7 +310,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             label3.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             label3.ForeColor = Color.FromArgb(33, 37, 41);
-            label3.Location = new Point(707, 26);
+            label3.Location = new Point(431, 33);
             label3.Margin = new Padding(0);
             label3.Name = "label3";
             label3.Size = new Size(44, 26);
@@ -321,7 +323,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dtpFrom.BackColor = Color.White;
             dtpFrom.Font = new Font("Tahoma", 9F);
             dtpFrom.Format = DateTimePickerFormat.Short;
-            dtpFrom.Location = new Point(576, 23);
+            dtpFrom.Location = new Point(300, 30);
             dtpFrom.Margin = new Padding(0);
             dtpFrom.Name = "dtpFrom";
             dtpFrom.Size = new Size(125, 29);
@@ -332,7 +334,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             label4.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             label4.ForeColor = Color.FromArgb(33, 37, 41);
-            label4.Location = new Point(526, 26);
+            label4.Location = new Point(250, 33);
             label4.Margin = new Padding(0);
             label4.Name = "label4";
             label4.Size = new Size(44, 26);
@@ -345,7 +347,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dtpTo.BackColor = Color.White;
             dtpTo.Font = new Font("Tahoma", 9F);
             dtpTo.Format = DateTimePickerFormat.Short;
-            dtpTo.Location = new Point(395, 23);
+            dtpTo.Location = new Point(119, 30);
             dtpTo.Margin = new Padding(0);
             dtpTo.Name = "dtpTo";
             dtpTo.Size = new Size(125, 29);
@@ -360,11 +362,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRangeToday.FlatStyle = FlatStyle.Flat;
             btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRangeToday.ForeColor = Color.White;
-            btnRangeToday.Location = new Point(1296, 62);
+            btnRangeToday.Location = new Point(415, 62);
             btnRangeToday.MaximumSize = new Size(0, 35);
             btnRangeToday.MinimumSize = new Size(0, 35);
             btnRangeToday.Name = "btnRangeToday";
             btnRangeToday.Padding = new Padding(12, 0, 12, 0);
+            btnRangeToday.Size = new Size(121, 35);
             btnRangeToday.TabIndex = 9;
             btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
@@ -378,11 +381,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRange30.FlatStyle = FlatStyle.Flat;
             btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRange30.ForeColor = Color.White;
-            btnRange30.Location = new Point(1162, 62);
+            btnRange30.Location = new Point(234, 62);
             btnRange30.MaximumSize = new Size(0, 35);
             btnRange30.MinimumSize = new Size(0, 35);
             btnRange30.Name = "btnRange30";
             btnRange30.Padding = new Padding(12, 0, 12, 0);
+            btnRange30.Size = new Size(181, 35);
             btnRange30.TabIndex = 10;
             btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
@@ -396,11 +400,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRangeMonth.FlatStyle = FlatStyle.Flat;
             btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRangeMonth.ForeColor = Color.White;
-            btnRangeMonth.Location = new Point(1056, 62);
+            btnRangeMonth.Location = new Point(62, 62);
             btnRangeMonth.MaximumSize = new Size(0, 35);
             btnRangeMonth.MinimumSize = new Size(0, 35);
             btnRangeMonth.Name = "btnRangeMonth";
             btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
+            btnRangeMonth.Size = new Size(172, 35);
             btnRangeMonth.TabIndex = 11;
             btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
@@ -417,12 +422,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClearFilters.FlatStyle = FlatStyle.Flat;
             btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClearFilters.ForeColor = Color.White;
-            btnClearFilters.Location = new Point(457, 62);
+            btnClearFilters.Location = new Point(0, 20);
             btnClearFilters.Margin = new Padding(0);
             btnClearFilters.MaximumSize = new Size(0, 35);
             btnClearFilters.MinimumSize = new Size(0, 35);
             btnClearFilters.Name = "btnClearFilters";
             btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+            btnClearFilters.Size = new Size(204, 35);
             btnClearFilters.TabIndex = 16;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
             toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -431,12 +437,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // chkOnlyExpiringSoon
             // 
+            chkOnlyExpiringSoon.AutoSize = true;
             chkOnlyExpiringSoon.Font = new Font("Tahoma", 9F);
             chkOnlyExpiringSoon.ForeColor = Color.FromArgb(33, 37, 41);
-            chkOnlyExpiringSoon.Location = new Point(800, 64);
+            chkOnlyExpiringSoon.Location = new Point(988, 52);
             chkOnlyExpiringSoon.Margin = new Padding(0);
             chkOnlyExpiringSoon.Name = "chkOnlyExpiringSoon";
-            chkOnlyExpiringSoon.Size = new Size(210, 26);
+            chkOnlyExpiringSoon.Size = new Size(166, 26);
             chkOnlyExpiringSoon.TabIndex = 12;
             chkOnlyExpiringSoon.Text = "قاربت الانتهاء فقط";
             chkOnlyExpiringSoon.UseVisualStyleBackColor = false;
@@ -444,12 +451,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // chkOnlyExpired
             // 
+            chkOnlyExpired.AutoSize = true;
             chkOnlyExpired.Font = new Font("Tahoma", 9F);
             chkOnlyExpired.ForeColor = Color.FromArgb(33, 37, 41);
-            chkOnlyExpired.Location = new Point(610, 64);
+            chkOnlyExpired.Location = new Point(1025, 78);
             chkOnlyExpired.Margin = new Padding(0);
             chkOnlyExpired.Name = "chkOnlyExpired";
-            chkOnlyExpired.Size = new Size(180, 26);
+            chkOnlyExpired.Size = new Size(129, 26);
             chkOnlyExpired.TabIndex = 13;
             chkOnlyExpired.Text = "المنتهية فقط";
             chkOnlyExpired.UseVisualStyleBackColor = false;
@@ -459,7 +467,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             lblProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblProduct.ForeColor = Color.FromArgb(33, 37, 41);
-            lblProduct.Location = new Point(319, 26);
+            lblProduct.Location = new Point(472, 27);
             lblProduct.Margin = new Padding(0);
             lblProduct.Name = "lblProduct";
             lblProduct.Size = new Size(70, 26);
@@ -474,10 +482,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblSelectedProduct.BorderStyle = BorderStyle.FixedSingle;
             lblSelectedProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblSelectedProduct.ForeColor = Color.FromArgb(33, 37, 41);
-            lblSelectedProduct.Location = new Point(8, 23);
+            lblSelectedProduct.Location = new Point(542, 23);
             lblSelectedProduct.Margin = new Padding(0);
             lblSelectedProduct.Name = "lblSelectedProduct";
-            lblSelectedProduct.Size = new Size(206, 30);
+            lblSelectedProduct.Size = new Size(231, 30);
             lblSelectedProduct.TabIndex = 19;
             lblSelectedProduct.Text = "كل الأصناف";
             lblSelectedProduct.TextAlign = ContentAlignment.MiddleCenter;
@@ -493,12 +501,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPickProduct.FlatStyle = FlatStyle.Flat;
             btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPickProduct.ForeColor = Color.White;
-            btnPickProduct.Location = new Point(219, 23);
+            btnPickProduct.Location = new Point(773, 21);
             btnPickProduct.Margin = new Padding(0);
             btnPickProduct.MaximumSize = new Size(0, 35);
             btnPickProduct.MinimumSize = new Size(0, 35);
             btnPickProduct.Name = "btnPickProduct";
             btnPickProduct.Padding = new Padding(12, 0, 12, 0);
+            btnPickProduct.Size = new Size(181, 35);
             btnPickProduct.TabIndex = 15;
             btnPickProduct.Text = "✅ اختيار صنف";
             toolTip1.SetToolTip(btnPickProduct, "اختيار صنف من قائمة الأصناف بالبحث (F4)");
@@ -507,12 +516,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // lblExpiryPresence
             // 
+            lblExpiryPresence.AutoSize = true;
             lblExpiryPresence.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblExpiryPresence.ForeColor = Color.FromArgb(33, 37, 41);
-            lblExpiryPresence.Location = new Point(268, 64);
+            lblExpiryPresence.Location = new Point(824, 65);
             lblExpiryPresence.Margin = new Padding(0);
             lblExpiryPresence.Name = "lblExpiryPresence";
-            lblExpiryPresence.Size = new Size(110, 26);
+            lblExpiryPresence.Size = new Size(117, 22);
             lblExpiryPresence.TabIndex = 18;
             lblExpiryPresence.Text = "تاريخ الانتهاء:";
             lblExpiryPresence.TextAlign = ContentAlignment.MiddleRight;
@@ -525,10 +535,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cbExpiryPresence.Font = new Font("Tahoma", 9F);
             cbExpiryPresence.FormattingEnabled = true;
             cbExpiryPresence.Items.AddRange(new object[] { "الكل", "لها تاريخ انتهاء", "بلا تاريخ انتهاء" });
-            cbExpiryPresence.Location = new Point(8, 62);
+            cbExpiryPresence.Location = new Point(543, 60);
             cbExpiryPresence.Margin = new Padding(0);
             cbExpiryPresence.Name = "cbExpiryPresence";
-            cbExpiryPresence.Size = new Size(256, 30);
+            cbExpiryPresence.Size = new Size(281, 30);
             cbExpiryPresence.TabIndex = 17;
             cbExpiryPresence.SelectedIndexChanged += cbExpiryPresence_SelectedIndexChanged;
             // 
@@ -607,7 +617,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvBatches.RowHeadersWidth = 51;
             dgvBatches.RowTemplate.Height = 32;
             dgvBatches.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvBatches.Size = new Size(1552, 501);
+            dgvBatches.Size = new Size(1552, 500);
             dgvBatches.TabIndex = 0;
             dgvBatches.TabStop = false;
             dgvBatches.CellDoubleClick += dgvBatches_CellDoubleClick;
@@ -623,7 +633,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblEmpty.Location = new Point(6, 31);
             lblEmpty.Margin = new Padding(0);
             lblEmpty.Name = "lblEmpty";
-            lblEmpty.Size = new Size(1552, 501);
+            lblEmpty.Size = new Size(1552, 500);
             lblEmpty.TabIndex = 1;
             lblEmpty.Text = "لا توجد بيانات للعرض";
             lblEmpty.TextAlign = ContentAlignment.MiddleCenter;
@@ -698,9 +708,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
-            MaximizeBox = true;
             MinimumSize = new Size(1200, 700);
-            MinimizeBox = true;
             Name = "frmListInventoryBatches";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -711,6 +719,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlHeader.ResumeLayout(false);
             gbToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
+            flpToolbar.PerformLayout();
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
             gbFilter.PerformLayout();

@@ -77,11 +77,12 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(1100, 12);
+            btnClose.Location = new Point(1119, 3);
             btnClose.MaximumSize = new Size(0, 35);
             btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
             btnClose.Padding = new Padding(12, 0, 12, 0);
+            btnClose.Size = new Size(129, 35);
             btnClose.TabIndex = 2;
             btnClose.Text = "✖ إغلاق";
             toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -92,9 +93,9 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             // 
             pnlHost.BackColor = Color.FromArgb(240, 242, 245);
             pnlHost.Dock = DockStyle.Fill;
-            pnlHost.Location = new Point(0, 127);
+            pnlHost.Location = new Point(0, 0);
             pnlHost.Name = "pnlHost";
-            pnlHost.Size = new Size(1275, 528);
+            pnlHost.Size = new Size(1275, 655);
             pnlHost.TabIndex = 1;
             // 
             // tlpRoot
@@ -117,9 +118,9 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             // pnlContent
             // 
             pnlContent.BackColor = Color.FromArgb(170, 220, 170);
-            pnlContent.Controls.Add(pnlHost);
             pnlContent.Controls.Add(gbToolbar);
             pnlContent.Controls.Add(lblMode);
+            pnlContent.Controls.Add(pnlHost);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
@@ -145,6 +146,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             Text = "لوحة المعلومات";
             gbToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
+            flpToolbar.PerformLayout();
             tlpRoot.ResumeLayout(false);
             pnlContent.ResumeLayout(false);
             ResumeLayout(false);

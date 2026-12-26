@@ -154,11 +154,11 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnSaveDraft.FlatStyle = FlatStyle.Flat;
             btnSaveDraft.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnSaveDraft.ForeColor = Color.White;
-            btnSaveDraft.Location = new Point(635, 0);
+            btnSaveDraft.Location = new Point(587, 0);
             btnSaveDraft.Margin = new Padding(0, 0, 8, 0);
             btnSaveDraft.Name = "btnSaveDraft";
             btnSaveDraft.Padding = new Padding(12, 0, 12, 0);
-            btnSaveDraft.Size = new Size(217, 37);
+            btnSaveDraft.Size = new Size(241, 37);
             btnSaveDraft.TabIndex = 0;
             btnSaveDraft.Text = "💾 حفظ مسودة (F3)";
             toolTip.SetToolTip(btnSaveDraft, "حفظ الفاتورة كمسودة — F3");
@@ -173,7 +173,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPost.FlatStyle = FlatStyle.Flat;
             btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPost.ForeColor = Color.White;
-            btnPost.Location = new Point(487, 0);
+            btnPost.Location = new Point(439, 0);
             btnPost.Margin = new Padding(0, 0, 8, 0);
             btnPost.Name = "btnPost";
             btnPost.Padding = new Padding(12, 0, 12, 0);
@@ -192,11 +192,11 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancelInvoice.FlatStyle = FlatStyle.Flat;
             btnCancelInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancelInvoice.ForeColor = Color.White;
-            btnCancelInvoice.Location = new Point(312, 0);
+            btnCancelInvoice.Location = new Point(240, 0);
             btnCancelInvoice.Margin = new Padding(0, 0, 8, 0);
             btnCancelInvoice.Name = "btnCancelInvoice";
             btnCancelInvoice.Padding = new Padding(12, 0, 12, 0);
-            btnCancelInvoice.Size = new Size(167, 37);
+            btnCancelInvoice.Size = new Size(191, 37);
             btnCancelInvoice.TabIndex = 2;
             btnCancelInvoice.Text = "🚫 إلغاء الفاتورة";
             toolTip.SetToolTip(btnCancelInvoice, "إلغاء الفاتورة المرحّلة وعكس أثر المخزون");
@@ -211,11 +211,11 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPrintA4.FlatStyle = FlatStyle.Flat;
             btnPrintA4.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPrintA4.ForeColor = Color.White;
-            btnPrintA4.Location = new Point(161, 0);
+            btnPrintA4.Location = new Point(65, 0);
             btnPrintA4.Margin = new Padding(0, 0, 8, 0);
             btnPrintA4.Name = "btnPrintA4";
             btnPrintA4.Padding = new Padding(12, 0, 12, 0);
-            btnPrintA4.Size = new Size(143, 37);
+            btnPrintA4.Size = new Size(167, 37);
             btnPrintA4.TabIndex = 3;
             btnPrintA4.Text = "🖨 طباعة A4";
             toolTip.SetToolTip(btnPrintA4, "معاينة وطباعة الفاتورة A4");
@@ -230,11 +230,11 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(-11, 0);
+            btnClose.Location = new Point(-131, 0);
             btnClose.Margin = new Padding(0, 0, 8, 0);
             btnClose.Name = "btnClose";
             btnClose.Padding = new Padding(12, 0, 12, 0);
-            btnClose.Size = new Size(164, 37);
+            btnClose.Size = new Size(188, 37);
             btnClose.TabIndex = 4;
             btnClose.Text = "✖ إغلاق (Esc)";
             toolTip.SetToolTip(btnClose, "إغلاق الشاشة — Esc");
@@ -283,11 +283,11 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnPickInvoice.FlatStyle = FlatStyle.Flat;
             btnPickInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPickInvoice.ForeColor = Color.White;
-            btnPickInvoice.Location = new Point(1008, 0);
+            btnPickInvoice.Location = new Point(984, 0);
             btnPickInvoice.Margin = new Padding(0, 0, 8, 0);
             btnPickInvoice.Name = "btnPickInvoice";
             btnPickInvoice.Padding = new Padding(12, 0, 12, 0);
-            btnPickInvoice.Size = new Size(167, 37);
+            btnPickInvoice.Size = new Size(191, 37);
             btnPickInvoice.TabIndex = 13;
             btnPickInvoice.Text = "✅ اختيار فاتورة";
             toolTip.SetToolTip(btnPickInvoice, "تعبئة المرتجع من فاتورة شراء موجودة (وضع المرتجع)");
@@ -303,7 +303,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnNew.FlatStyle = FlatStyle.Flat;
             btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnNew.ForeColor = Color.White;
-            btnNew.Location = new Point(860, 0);
+            btnNew.Location = new Point(836, 0);
             btnNew.Margin = new Padding(0, 0, 8, 0);
             btnNew.Name = "btnNew";
             btnNew.Padding = new Padding(12, 0, 12, 0);
@@ -430,11 +430,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnAddLine.FlatStyle = FlatStyle.Flat;
             btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnAddLine.ForeColor = Color.White;
-            btnAddLine.Location = new Point(1463, 9);
+            btnAddLine.Location = new Point(1531, 9);
             btnAddLine.MaximumSize = new Size(0, 35);
             btnAddLine.MinimumSize = new Size(0, 35);
             btnAddLine.Name = "btnAddLine";
             btnAddLine.Padding = new Padding(12, 0, 12, 0);
+            btnAddLine.Size = new Size(130, 35);
             btnAddLine.TabIndex = 0;
             btnAddLine.Text = "➕ إضافة";
             toolTip.SetToolTip(btnAddLine, "إضافة السطر المدخل إلى الجدول (Enter)");
@@ -451,11 +452,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnEditRow.FlatStyle = FlatStyle.Flat;
             btnEditRow.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnEditRow.ForeColor = Color.FromArgb(30, 41, 59);
-            btnEditRow.Location = new Point(1347, 9);
+            btnEditRow.Location = new Point(1397, 9);
             btnEditRow.MaximumSize = new Size(0, 35);
             btnEditRow.MinimumSize = new Size(0, 35);
             btnEditRow.Name = "btnEditRow";
             btnEditRow.Padding = new Padding(12, 0, 12, 0);
+            btnEditRow.Size = new Size(128, 35);
             btnEditRow.TabIndex = 1;
             btnEditRow.Text = "✏ تعديل";
             toolTip.SetToolTip(btnEditRow, "تعديل السطر المحدد (تحميله في لوحة الإدخال)");
@@ -472,11 +474,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnDeleteRow.FlatStyle = FlatStyle.Flat;
             btnDeleteRow.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnDeleteRow.ForeColor = Color.White;
-            btnDeleteRow.Location = new Point(1231, 9);
+            btnDeleteRow.Location = new Point(1270, 9);
             btnDeleteRow.MaximumSize = new Size(0, 35);
             btnDeleteRow.MinimumSize = new Size(0, 35);
             btnDeleteRow.Name = "btnDeleteRow";
             btnDeleteRow.Padding = new Padding(12, 0, 12, 0);
+            btnDeleteRow.Size = new Size(121, 35);
             btnDeleteRow.TabIndex = 2;
             btnDeleteRow.Text = "🗑 حذف";
             toolTip.SetToolTip(btnDeleteRow, "حذف السطر المحدد");
@@ -494,11 +497,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancelLine.FlatStyle = FlatStyle.Flat;
             btnCancelLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnCancelLine.ForeColor = Color.FromArgb(30, 41, 59);
-            btnCancelLine.Location = new Point(1028, 9);
+            btnCancelLine.Location = new Point(1076, 9);
             btnCancelLine.MaximumSize = new Size(0, 35);
             btnCancelLine.MinimumSize = new Size(0, 35);
             btnCancelLine.Name = "btnCancelLine";
             btnCancelLine.Padding = new Padding(12, 0, 12, 0);
+            btnCancelLine.Size = new Size(188, 35);
             btnCancelLine.TabIndex = 3;
             btnCancelLine.Text = "✖ إلغاء التعديل";
             toolTip.SetToolTip(btnCancelLine, "إلغاء وضع التعديل والعودة للإضافة (Esc)");
@@ -578,7 +582,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblMode.ForeColor = Color.White;
             lblMode.Location = new Point(0, 0);
             lblMode.Name = "lblMode";
-            lblMode.Size = new Size(1600, 46);
+            lblMode.Size = new Size(1688, 46);
             lblMode.TabIndex = 0;
             lblMode.Text = "(( فاتورة مشتريات جديدة ))";
             lblMode.TextAlign = ContentAlignment.MiddleCenter;
@@ -592,7 +596,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbToolbar.Location = new Point(0, 46);
             gbToolbar.Name = "gbToolbar";
             gbToolbar.Padding = new Padding(8, 6, 8, 6);
-            gbToolbar.Size = new Size(1600, 85);
+            gbToolbar.Size = new Size(1688, 85);
             gbToolbar.TabIndex = 1;
             gbToolbar.TabStop = false;
             gbToolbar.Text = "أوامر الفاتورة";
@@ -625,7 +629,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbInvoiceInfo.Location = new Point(0, 131);
             gbInvoiceInfo.Name = "gbInvoiceInfo";
             gbInvoiceInfo.Padding = new Padding(8, 4, 8, 6);
-            gbInvoiceInfo.Size = new Size(1600, 168);
+            gbInvoiceInfo.Size = new Size(1688, 168);
             gbInvoiceInfo.TabIndex = 0;
             gbInvoiceInfo.TabStop = false;
             gbInvoiceInfo.Text = "بيانات الفاتورة";
@@ -634,11 +638,11 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             tableLayoutPanel1.BackColor = Color.FromArgb(170, 220, 170);
             tableLayoutPanel1.ColumnCount = 6;
-            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
+            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 133F));
             tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
-            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 151F));
+            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 149F));
             tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
-            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 132F));
+            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 133F));
             tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
             tableLayoutPanel1.Controls.Add(lblInvoiceNoLabel, 0, 0);
             tableLayoutPanel1.Controls.Add(txtInvoiceNo, 1, 0);
@@ -662,16 +666,16 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 39F));
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 39F));
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
-            tableLayoutPanel1.Size = new Size(1584, 133);
+            tableLayoutPanel1.Size = new Size(1672, 133);
             tableLayoutPanel1.TabIndex = 0;
             // 
             // lblInvoiceNoLabel
             // 
             lblInvoiceNoLabel.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             lblInvoiceNoLabel.AutoSize = true;
-            lblInvoiceNoLabel.Location = new Point(1477, 0);
+            lblInvoiceNoLabel.Location = new Point(1542, 7);
             lblInvoiceNoLabel.Name = "lblInvoiceNoLabel";
-            lblInvoiceNoLabel.Size = new Size(104, 39);
+            lblInvoiceNoLabel.Size = new Size(127, 24);
             lblInvoiceNoLabel.TabIndex = 0;
             lblInvoiceNoLabel.Text = "رقم الفاتورة:";
             lblInvoiceNoLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -683,10 +687,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtInvoiceNo.BorderStyle = BorderStyle.FixedSingle;
             txtInvoiceNo.Font = new Font("Tahoma", 10F);
             txtInvoiceNo.ForeColor = Color.FromArgb(33, 37, 41);
-            txtInvoiceNo.Location = new Point(1084, 3);
+            txtInvoiceNo.Location = new Point(1128, 3);
             txtInvoiceNo.MaxLength = 10;
             txtInvoiceNo.Name = "txtInvoiceNo";
-            txtInvoiceNo.Size = new Size(387, 32);
+            txtInvoiceNo.Size = new Size(408, 32);
             txtInvoiceNo.TabIndex = 1;
             // 
             // dtpDate
@@ -695,9 +699,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dtpDate.BackColor = Color.White;
             dtpDate.Font = new Font("Tahoma", 10F);
             dtpDate.Format = DateTimePickerFormat.Short;
-            dtpDate.Location = new Point(540, 3);
+            dtpDate.Location = new Point(565, 3);
             dtpDate.Name = "dtpDate";
-            dtpDate.Size = new Size(387, 32);
+            dtpDate.Size = new Size(408, 32);
             dtpDate.TabIndex = 3;
             // 
             // lblStatus
@@ -708,7 +712,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblStatus.ForeColor = Color.White;
             lblStatus.Location = new Point(3, 0);
             lblStatus.Name = "lblStatus";
-            lblStatus.Size = new Size(399, 39);
+            lblStatus.Size = new Size(423, 39);
             lblStatus.TabIndex = 4;
             lblStatus.Text = "جديد";
             lblStatus.TextAlign = ContentAlignment.MiddleCenter;
@@ -717,9 +721,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             lblSupplier.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             lblSupplier.AutoSize = true;
-            lblSupplier.Location = new Point(1477, 46);
+            lblSupplier.Location = new Point(1542, 46);
             lblSupplier.Name = "lblSupplier";
-            lblSupplier.Size = new Size(104, 24);
+            lblSupplier.Size = new Size(127, 24);
             lblSupplier.TabIndex = 5;
             lblSupplier.Text = "المورد:";
             lblSupplier.TextAlign = ContentAlignment.MiddleLeft;
@@ -733,12 +737,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tlpSupplierPicker.Controls.Add(txtSelectedSupplier, 0, 0);
             tlpSupplierPicker.Controls.Add(btnPickSupplier, 1, 0);
             tlpSupplierPicker.Dock = DockStyle.Fill;
-            tlpSupplierPicker.Location = new Point(1081, 39);
+            tlpSupplierPicker.Location = new Point(1125, 39);
             tlpSupplierPicker.Margin = new Padding(0);
             tlpSupplierPicker.Name = "tlpSupplierPicker";
             tlpSupplierPicker.RowCount = 1;
             tlpSupplierPicker.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpSupplierPicker.Size = new Size(393, 39);
+            tlpSupplierPicker.Size = new Size(414, 39);
             tlpSupplierPicker.TabIndex = 6;
             // 
             // txtSelectedSupplier
@@ -752,7 +756,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtSelectedSupplier.Margin = new Padding(2, 3, 2, 3);
             txtSelectedSupplier.Name = "txtSelectedSupplier";
             txtSelectedSupplier.ReadOnly = true;
-            txtSelectedSupplier.Size = new Size(264, 32);
+            txtSelectedSupplier.Size = new Size(285, 32);
             txtSelectedSupplier.TabIndex = 0;
             txtSelectedSupplier.TabStop = false;
             txtSelectedSupplier.TextAlign = HorizontalAlignment.Right;
@@ -761,9 +765,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             lblWarehouse.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             lblWarehouse.AutoSize = true;
-            lblWarehouse.Location = new Point(933, 46);
+            lblWarehouse.Location = new Point(979, 46);
             lblWarehouse.Name = "lblWarehouse";
-            lblWarehouse.Size = new Size(145, 24);
+            lblWarehouse.Size = new Size(143, 24);
             lblWarehouse.TabIndex = 7;
             lblWarehouse.Text = "المستودع: *";
             lblWarehouse.TextAlign = ContentAlignment.MiddleLeft;
@@ -774,9 +778,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlWarehouseDefault.BackColor = Color.FromArgb(170, 220, 170);
             pnlWarehouseDefault.Controls.Add(cmbWarehouse);
             pnlWarehouseDefault.Controls.Add(chkDefaultWarehouse);
-            pnlWarehouseDefault.Location = new Point(540, 42);
+            pnlWarehouseDefault.Location = new Point(565, 42);
             pnlWarehouseDefault.Name = "pnlWarehouseDefault";
-            pnlWarehouseDefault.Size = new Size(387, 33);
+            pnlWarehouseDefault.Size = new Size(408, 33);
             pnlWarehouseDefault.TabIndex = 8;
             // 
             // cmbWarehouse
@@ -788,7 +792,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmbWarehouse.Font = new Font("Tahoma", 10F);
             cmbWarehouse.Location = new Point(104, 0);
             cmbWarehouse.Name = "cmbWarehouse";
-            cmbWarehouse.Size = new Size(283, 32);
+            cmbWarehouse.Size = new Size(304, 32);
             cmbWarehouse.TabIndex = 0;
             // 
             // flpPaymentType
@@ -802,7 +806,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             flpPaymentType.Name = "flpPaymentType";
             flpPaymentType.Padding = new Padding(6, 4, 6, 0);
             flpPaymentType.RightToLeft = RightToLeft.Yes;
-            flpPaymentType.Size = new Size(399, 33);
+            flpPaymentType.Size = new Size(423, 33);
             flpPaymentType.TabIndex = 10;
             flpPaymentType.WrapContents = false;
             flpPaymentType.Paint += flpPaymentType_Paint;
@@ -814,7 +818,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             rbtnPaymentTypeCash.Checked = true;
             rbtnPaymentTypeCash.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             rbtnPaymentTypeCash.ForeColor = Color.FromArgb(33, 37, 41);
-            rbtnPaymentTypeCash.Location = new Point(316, 4);
+            rbtnPaymentTypeCash.Location = new Point(340, 4);
             rbtnPaymentTypeCash.Margin = new Padding(6, 0, 6, 0);
             rbtnPaymentTypeCash.Name = "rbtnPaymentTypeCash";
             rbtnPaymentTypeCash.Size = new Size(65, 28);
@@ -829,7 +833,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             rbtnPaymentTypeCredit.BackColor = Color.FromArgb(170, 220, 170);
             rbtnPaymentTypeCredit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             rbtnPaymentTypeCredit.ForeColor = Color.FromArgb(33, 37, 41);
-            rbtnPaymentTypeCredit.Location = new Point(232, 4);
+            rbtnPaymentTypeCredit.Location = new Point(256, 4);
             rbtnPaymentTypeCredit.Margin = new Padding(6, 0, 6, 0);
             rbtnPaymentTypeCredit.Name = "rbtnPaymentTypeCredit";
             rbtnPaymentTypeCredit.Size = new Size(72, 28);
@@ -843,7 +847,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             rbtnPaymentTypeMixed.BackColor = Color.FromArgb(170, 220, 170);
             rbtnPaymentTypeMixed.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             rbtnPaymentTypeMixed.ForeColor = Color.FromArgb(33, 37, 41);
-            rbtnPaymentTypeMixed.Location = new Point(125, 4);
+            rbtnPaymentTypeMixed.Location = new Point(149, 4);
             rbtnPaymentTypeMixed.Margin = new Padding(6, 0, 6, 0);
             rbtnPaymentTypeMixed.Name = "rbtnPaymentTypeMixed";
             rbtnPaymentTypeMixed.Size = new Size(95, 28);
@@ -855,9 +859,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             lblCashBox.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             lblCashBox.AutoSize = true;
-            lblCashBox.Location = new Point(1477, 93);
+            lblCashBox.Location = new Point(1542, 93);
             lblCashBox.Name = "lblCashBox";
-            lblCashBox.Size = new Size(104, 24);
+            lblCashBox.Size = new Size(127, 24);
             lblCashBox.TabIndex = 11;
             lblCashBox.Text = "الصندوق:";
             lblCashBox.TextAlign = ContentAlignment.MiddleLeft;
@@ -868,9 +872,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlCashBoxDefault.BackColor = Color.FromArgb(170, 220, 170);
             pnlCashBoxDefault.Controls.Add(cmbCashBox);
             pnlCashBoxDefault.Controls.Add(chkDefaultCashBox);
-            pnlCashBoxDefault.Location = new Point(1084, 89);
+            pnlCashBoxDefault.Location = new Point(1128, 89);
             pnlCashBoxDefault.Name = "pnlCashBoxDefault";
-            pnlCashBoxDefault.Size = new Size(387, 33);
+            pnlCashBoxDefault.Size = new Size(408, 33);
             pnlCashBoxDefault.TabIndex = 12;
             // 
             // cmbCashBox
@@ -882,16 +886,16 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmbCashBox.Font = new Font("Tahoma", 10F);
             cmbCashBox.Location = new Point(104, 0);
             cmbCashBox.Name = "cmbCashBox";
-            cmbCashBox.Size = new Size(283, 32);
+            cmbCashBox.Size = new Size(304, 32);
             cmbCashBox.TabIndex = 0;
             // 
             // lblSupplierInvoiceNo
             // 
             lblSupplierInvoiceNo.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             lblSupplierInvoiceNo.AutoSize = true;
-            lblSupplierInvoiceNo.Location = new Point(933, 93);
+            lblSupplierInvoiceNo.Location = new Point(979, 93);
             lblSupplierInvoiceNo.Name = "lblSupplierInvoiceNo";
-            lblSupplierInvoiceNo.Size = new Size(145, 24);
+            lblSupplierInvoiceNo.Size = new Size(143, 24);
             lblSupplierInvoiceNo.TabIndex = 13;
             lblSupplierInvoiceNo.Text = "فاتورة المورد:";
             lblSupplierInvoiceNo.TextAlign = ContentAlignment.MiddleLeft;
@@ -903,19 +907,19 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtSupplierInvoiceNo.BorderStyle = BorderStyle.FixedSingle;
             txtSupplierInvoiceNo.Font = new Font("Tahoma", 10F);
             txtSupplierInvoiceNo.ForeColor = Color.FromArgb(33, 37, 41);
-            txtSupplierInvoiceNo.Location = new Point(540, 89);
+            txtSupplierInvoiceNo.Location = new Point(565, 89);
             txtSupplierInvoiceNo.MaxLength = 50;
             txtSupplierInvoiceNo.Name = "txtSupplierInvoiceNo";
-            txtSupplierInvoiceNo.Size = new Size(387, 32);
+            txtSupplierInvoiceNo.Size = new Size(408, 32);
             txtSupplierInvoiceNo.TabIndex = 14;
             // 
             // lblPaymentType
             // 
             lblPaymentType.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             lblPaymentType.AutoSize = true;
-            lblPaymentType.Location = new Point(408, 46);
+            lblPaymentType.Location = new Point(432, 46);
             lblPaymentType.Name = "lblPaymentType";
-            lblPaymentType.Size = new Size(126, 24);
+            lblPaymentType.Size = new Size(127, 24);
             lblPaymentType.TabIndex = 9;
             lblPaymentType.Text = "نوع الدفع:";
             lblPaymentType.TextAlign = ContentAlignment.MiddleLeft;
@@ -924,9 +928,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             lblDate.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             lblDate.AutoSize = true;
-            lblDate.Location = new Point(933, 7);
+            lblDate.Location = new Point(979, 7);
             lblDate.Name = "lblDate";
-            lblDate.Size = new Size(145, 24);
+            lblDate.Size = new Size(143, 24);
             lblDate.TabIndex = 2;
             lblDate.Text = "التاريخ:";
             lblDate.TextAlign = ContentAlignment.MiddleLeft;
@@ -942,7 +946,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbEntry.Name = "gbEntry";
             gbEntry.Padding = new Padding(3, 4, 3, 4);
             gbEntry.RightToLeft = RightToLeft.Yes;
-            gbEntry.Size = new Size(1600, 104);
+            gbEntry.Size = new Size(1688, 104);
             gbEntry.TabIndex = 3;
             gbEntry.TabStop = false;
             gbEntry.Text = "إضافة صنف";
@@ -974,7 +978,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlEntry.Location = new Point(3, 29);
             pnlEntry.Name = "pnlEntry";
             pnlEntry.RightToLeft = RightToLeft.Yes;
-            pnlEntry.Size = new Size(1594, 71);
+            pnlEntry.Size = new Size(1682, 71);
             pnlEntry.TabIndex = 0;
             // 
             // lblBarcodeCaption
@@ -1110,7 +1114,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbItems.Location = new Point(0, 403);
             gbItems.Name = "gbItems";
             gbItems.Padding = new Padding(6, 4, 6, 6);
-            gbItems.Size = new Size(1600, 273);
+            gbItems.Size = new Size(1688, 273);
             gbItems.TabIndex = 4;
             gbItems.TabStop = false;
             gbItems.Text = "الأصناف";
@@ -1153,7 +1157,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvItems.RowHeadersWidth = 62;
             dgvItems.RowTemplate.Height = 32;
             dgvItems.SelectionMode = DataGridViewSelectionMode.CellSelect;
-            dgvItems.Size = new Size(1588, 186);
+            dgvItems.Size = new Size(1676, 186);
             dgvItems.TabIndex = 0;
             // 
             // cmsGridContext
@@ -1192,7 +1196,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlItemActions.Dock = DockStyle.Top;
             pnlItemActions.Location = new Point(6, 29);
             pnlItemActions.Name = "pnlItemActions";
-            pnlItemActions.Size = new Size(1588, 52);
+            pnlItemActions.Size = new Size(1676, 52);
             pnlItemActions.TabIndex = 0;
             // 
             // flpItemActions
@@ -1206,7 +1210,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             flpItemActions.Location = new Point(0, 0);
             flpItemActions.Name = "flpItemActions";
             flpItemActions.Padding = new Padding(6);
-            flpItemActions.Size = new Size(1588, 52);
+            flpItemActions.Size = new Size(1676, 52);
             flpItemActions.TabIndex = 0;
             flpItemActions.WrapContents = false;
             // 
@@ -1220,7 +1224,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbTotals.Location = new Point(0, 676);
             gbTotals.Name = "gbTotals";
             gbTotals.Padding = new Padding(8, 4, 8, 6);
-            gbTotals.Size = new Size(1600, 212);
+            gbTotals.Size = new Size(1688, 212);
             gbTotals.TabIndex = 0;
             gbTotals.TabStop = false;
             gbTotals.Text = "الإجماليات";
@@ -1235,7 +1239,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtNotes.Name = "txtNotes";
             txtNotes.PlaceholderText = "ملاحظات اختيارية...";
             txtNotes.ScrollBars = ScrollBars.Vertical;
-            txtNotes.Size = new Size(1117, 177);
+            txtNotes.Size = new Size(1205, 177);
             txtNotes.TabIndex = 1;
             // 
             // tableLayoutPanel2
@@ -1255,7 +1259,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tableLayoutPanel2.Controls.Add(lblDue, 0, 5);
             tableLayoutPanel2.Controls.Add(lblDueVal, 1, 5);
             tableLayoutPanel2.Dock = DockStyle.Right;
-            tableLayoutPanel2.Location = new Point(1125, 29);
+            tableLayoutPanel2.Location = new Point(1213, 29);
             tableLayoutPanel2.Name = "tableLayoutPanel2";
             tableLayoutPanel2.RowCount = 6;
             tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));
@@ -1398,7 +1402,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblQuickInfo.Location = new Point(0, 888);
             lblQuickInfo.Name = "lblQuickInfo";
             lblQuickInfo.Padding = new Padding(8, 6, 8, 6);
-            lblQuickInfo.Size = new Size(1600, 41);
+            lblQuickInfo.Size = new Size(1688, 41);
             lblQuickInfo.TabIndex = 12;
             lblQuickInfo.Text = "عدد الأصناف: 0 | إجمالي الكمية: 0 | الإجمالي: 0.00 | المدفوع: 0.00 | المتبقي: 0.00";
             lblQuickInfo.TextAlign = ContentAlignment.MiddleCenter;
@@ -1417,7 +1421,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tlpRoot.Name = "tlpRoot";
             tlpRoot.RowCount = 1;
             tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpRoot.Size = new Size(1600, 929);
+            tlpRoot.Size = new Size(1688, 929);
             tlpRoot.TabIndex = 0;
             // 
             // pnlContent
@@ -1434,14 +1438,14 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             pnlContent.Location = new Point(0, 0);
             pnlContent.Margin = new Padding(0);
             pnlContent.Name = "pnlContent";
-            pnlContent.Size = new Size(1600, 929);
+            pnlContent.Size = new Size(1688, 929);
             pnlContent.TabIndex = 0;
             // 
             // frmAddUpdatePurchaseInvoice
             // 
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Color.FromArgb(170, 220, 170);
-            ClientSize = new Size(1600, 929);
+            ClientSize = new Size(1688, 929);
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -1473,6 +1477,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmsGridContext.ResumeLayout(false);
             pnlItemActions.ResumeLayout(false);
             flpItemActions.ResumeLayout(false);
+            flpItemActions.PerformLayout();
             gbTotals.ResumeLayout(false);
             gbTotals.PerformLayout();
             tableLayoutPanel2.ResumeLayout(false);

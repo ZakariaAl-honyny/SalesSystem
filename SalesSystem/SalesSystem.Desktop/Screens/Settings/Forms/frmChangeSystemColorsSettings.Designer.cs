@@ -171,12 +171,13 @@ partial class frmChangeSystemColorsSettings
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(1013, 0);
+        btnSave.Location = new Point(982, 0);
         btnSave.Margin = new Padding(0, 0, 8, 0);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(194, 35);
         btnSave.TabIndex = 0;
         btnSave.Text = "💾 حفظ وتطبيق";
         toolTip.SetToolTip(btnSave, "حفظ الألوان وتطبيقها على النظام كله (Enter)");
@@ -194,12 +195,13 @@ partial class frmChangeSystemColorsSettings
         btnReset.FlatStyle = FlatStyle.Flat;
         btnReset.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnReset.ForeColor = Color.White;
-        btnReset.Location = new Point(797, 0);
+        btnReset.Location = new Point(729, 0);
         btnReset.Margin = new Padding(0, 0, 8, 0);
         btnReset.MaximumSize = new Size(0, 35);
         btnReset.MinimumSize = new Size(0, 35);
         btnReset.Name = "btnReset";
         btnReset.Padding = new Padding(12, 0, 12, 0);
+        btnReset.Size = new Size(245, 35);
         btnReset.TabIndex = 1;
         btnReset.Text = "↺ استعادة الافتراضي";
         toolTip.SetToolTip(btnReset, "استعادة كل الألوان إلى قيمها الافتراضية بعد تأكيد");
@@ -217,12 +219,13 @@ partial class frmChangeSystemColorsSettings
         btnPickColor.FlatStyle = FlatStyle.Flat;
         btnPickColor.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickColor.ForeColor = Color.White;
-        btnPickColor.Location = new Point(630, 0);
+        btnPickColor.Location = new Point(540, 0);
         btnPickColor.Margin = new Padding(0, 0, 8, 0);
         btnPickColor.MaximumSize = new Size(0, 35);
         btnPickColor.MinimumSize = new Size(0, 35);
         btnPickColor.Name = "btnPickColor";
         btnPickColor.Padding = new Padding(12, 0, 12, 0);
+        btnPickColor.Size = new Size(181, 35);
         btnPickColor.TabIndex = 2;
         btnPickColor.Text = "🎨 اختيار اللون";
         toolTip.SetToolTip(btnPickColor, "اختيار لون للسطر المحدد من لوحة الألوان (F2)");
@@ -240,12 +243,13 @@ partial class frmChangeSystemColorsSettings
         btnBestSuggestion.FlatStyle = FlatStyle.Flat;
         btnBestSuggestion.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnBestSuggestion.ForeColor = Color.White;
-        btnBestSuggestion.Location = new Point(463, 0);
+        btnBestSuggestion.Location = new Point(344, 0);
         btnBestSuggestion.Margin = new Padding(0, 0, 8, 0);
         btnBestSuggestion.MaximumSize = new Size(0, 35);
         btnBestSuggestion.MinimumSize = new Size(0, 35);
         btnBestSuggestion.Name = "btnBestSuggestion";
         btnBestSuggestion.Padding = new Padding(12, 0, 12, 0);
+        btnBestSuggestion.Size = new Size(188, 35);
         btnBestSuggestion.TabIndex = 3;
         btnBestSuggestion.Text = "✨ أفضل اقتراح";
         toolTip.SetToolTip(btnBestSuggestion, "تطبيق أفضل لون مقترح ومجرّب التباين على السطر المحدد (Ctrl+B)");
@@ -263,12 +267,13 @@ partial class frmChangeSystemColorsSettings
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.FromArgb(14, 82, 52);
-        btnRefresh.Location = new Point(315, 0);
+        btnRefresh.Location = new Point(198, 0);
         btnRefresh.Margin = new Padding(0, 0, 8, 0);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 4;
         btnRefresh.Text = "🔄 تحديث";
         toolTip.SetToolTip(btnRefresh, "إعادة تحميل الألوان من المخزن ومسح التصفية (F5)");
@@ -286,12 +291,13 @@ partial class frmChangeSystemColorsSettings
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(167, 0);
+        btnClose.Location = new Point(61, 0);
         btnClose.Margin = new Padding(0, 0, 8, 0);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(129, 35);
         btnClose.TabIndex = 5;
         btnClose.Text = "✖ إغلاق";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -336,7 +342,7 @@ partial class frmChangeSystemColorsSettings
         // label2
         // 
         label2.AutoSize = true;
-        label2.Location = new Point(884, 34);
+        label2.Location = new Point(904, 33);
         label2.Name = "label2";
         label2.Size = new Size(83, 24);
         label2.TabIndex = 0;
@@ -350,7 +356,7 @@ partial class frmChangeSystemColorsSettings
         cbFilterBy.Items.AddRange(new object[] { "الكل", "اللون", "المفتاح", "المجموعة" });
         cbFilterBy.Location = new Point(718, 28);
         cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(160, 32);
+        cbFilterBy.Size = new Size(180, 32);
         cbFilterBy.TabIndex = 1;
         cbFilterBy.SelectedIndexChanged += Filter_Changed;
         // 
@@ -367,7 +373,7 @@ partial class frmChangeSystemColorsSettings
         // label1
         // 
         label1.AutoSize = true;
-        label1.Location = new Point(286, 34);
+        label1.Location = new Point(904, 68);
         label1.Name = "label1";
         label1.Size = new Size(98, 24);
         label1.TabIndex = 3;
@@ -379,7 +385,7 @@ partial class frmChangeSystemColorsSettings
         cbGroup.DropDownStyle = ComboBoxStyle.DropDownList;
         cbGroup.FlatStyle = FlatStyle.Flat;
         cbGroup.Items.AddRange(new object[] { "كل المجموعات" });
-        cbGroup.Location = new Point(98, 28);
+        cbGroup.Location = new Point(718, 66);
         cbGroup.Name = "cbGroup";
         cbGroup.Size = new Size(180, 32);
         cbGroup.TabIndex = 4;
@@ -387,10 +393,11 @@ partial class frmChangeSystemColorsSettings
         // 
         // chkOnlyChanged
         // 
+        chkOnlyChanged.AutoSize = true;
         chkOnlyChanged.FlatStyle = FlatStyle.Flat;
-        chkOnlyChanged.Location = new Point(718, 66);
+        chkOnlyChanged.Location = new Point(584, 66);
         chkOnlyChanged.Name = "chkOnlyChanged";
-        chkOnlyChanged.Size = new Size(160, 28);
+        chkOnlyChanged.Size = new Size(126, 28);
         chkOnlyChanged.TabIndex = 5;
         chkOnlyChanged.Text = "المعدّل فقط";
         chkOnlyChanged.CheckedChanged += Filter_Changed;
@@ -406,11 +413,12 @@ partial class frmChangeSystemColorsSettings
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(530, 64);
+        btnClearFilters.Location = new Point(40, 39);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 6;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية — لا يعيد تحميل البيانات");
@@ -458,6 +466,7 @@ partial class frmChangeSystemColorsSettings
         lblSummary.TabIndex = 0;
         lblSummary.Text = "عدد الألوان: 0 · المعدّل: 0";
         lblSummary.TextAlign = ContentAlignment.MiddleCenter;
+        lblSummary.Click += lblSummary_Click;
         // 
         // gbColors
         // 
@@ -793,12 +802,13 @@ partial class frmChangeSystemColorsSettings
         btnPreviewAdd.FlatStyle = FlatStyle.Flat;
         btnPreviewAdd.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPreviewAdd.ForeColor = Color.White;
-        btnPreviewAdd.Location = new Point(276, 0);
+        btnPreviewAdd.Location = new Point(218, 0);
         btnPreviewAdd.Margin = new Padding(0, 0, 4, 0);
         btnPreviewAdd.MaximumSize = new Size(0, 35);
         btnPreviewAdd.MinimumSize = new Size(0, 35);
         btnPreviewAdd.Name = "btnPreviewAdd";
         btnPreviewAdd.Padding = new Padding(12, 0, 12, 0);
+        btnPreviewAdd.Size = new Size(120, 35);
         btnPreviewAdd.TabIndex = 0;
         btnPreviewAdd.TabStop = false;
         btnPreviewAdd.Text = "🆕 جديد";
@@ -814,12 +824,13 @@ partial class frmChangeSystemColorsSettings
         btnPreviewSave.FlatStyle = FlatStyle.Flat;
         btnPreviewSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPreviewSave.ForeColor = Color.White;
-        btnPreviewSave.Location = new Point(210, 0);
+        btnPreviewSave.Location = new Point(98, 0);
         btnPreviewSave.Margin = new Padding(0, 0, 4, 0);
         btnPreviewSave.MaximumSize = new Size(0, 35);
         btnPreviewSave.MinimumSize = new Size(0, 35);
         btnPreviewSave.Name = "btnPreviewSave";
         btnPreviewSave.Padding = new Padding(12, 0, 12, 0);
+        btnPreviewSave.Size = new Size(116, 35);
         btnPreviewSave.TabIndex = 1;
         btnPreviewSave.TabStop = false;
         btnPreviewSave.Text = "💾 حفظ";
@@ -835,12 +846,13 @@ partial class frmChangeSystemColorsSettings
         btnPreviewDelete.FlatStyle = FlatStyle.Flat;
         btnPreviewDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPreviewDelete.ForeColor = Color.White;
-        btnPreviewDelete.Location = new Point(144, 0);
+        btnPreviewDelete.Location = new Point(-27, 0);
         btnPreviewDelete.Margin = new Padding(0, 0, 4, 0);
         btnPreviewDelete.MaximumSize = new Size(0, 35);
         btnPreviewDelete.MinimumSize = new Size(0, 35);
         btnPreviewDelete.Name = "btnPreviewDelete";
         btnPreviewDelete.Padding = new Padding(12, 0, 12, 0);
+        btnPreviewDelete.Size = new Size(121, 35);
         btnPreviewDelete.TabIndex = 2;
         btnPreviewDelete.TabStop = false;
         btnPreviewDelete.Text = "🗑 حذف";
@@ -856,12 +868,13 @@ partial class frmChangeSystemColorsSettings
         btnPreviewCancel.FlatStyle = FlatStyle.Flat;
         btnPreviewCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPreviewCancel.ForeColor = Color.White;
-        btnPreviewCancel.Location = new Point(78, 0);
+        btnPreviewCancel.Location = new Point(-160, 0);
         btnPreviewCancel.Margin = new Padding(0, 0, 4, 0);
         btnPreviewCancel.MaximumSize = new Size(0, 35);
         btnPreviewCancel.MinimumSize = new Size(0, 35);
         btnPreviewCancel.Name = "btnPreviewCancel";
         btnPreviewCancel.Padding = new Padding(12, 0, 12, 0);
+        btnPreviewCancel.Size = new Size(129, 35);
         btnPreviewCancel.TabIndex = 3;
         btnPreviewCancel.TabStop = false;
         btnPreviewCancel.Text = "✖ إغلاق";
@@ -877,12 +890,13 @@ partial class frmChangeSystemColorsSettings
         btnPreviewInfo.FlatStyle = FlatStyle.Flat;
         btnPreviewInfo.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPreviewInfo.ForeColor = Color.White;
-        btnPreviewInfo.Location = new Point(12, 0);
+        btnPreviewInfo.Location = new Point(-293, 0);
         btnPreviewInfo.Margin = new Padding(0, 0, 4, 0);
         btnPreviewInfo.MaximumSize = new Size(0, 35);
         btnPreviewInfo.MinimumSize = new Size(0, 35);
         btnPreviewInfo.Name = "btnPreviewInfo";
         btnPreviewInfo.Padding = new Padding(12, 0, 12, 0);
+        btnPreviewInfo.Size = new Size(129, 35);
         btnPreviewInfo.TabIndex = 4;
         btnPreviewInfo.TabStop = false;
         btnPreviewInfo.Text = "📊 تصدير";
@@ -998,7 +1012,7 @@ partial class frmChangeSystemColorsSettings
         lblFooterHint.Size = new Size(1200, 56);
         lblFooterHint.TabIndex = 0;
         lblFooterHint.Text = "اختر لوناً من الشبكة ثم اضغط «اختيار اللون»، وستظهر النتيجة في المعاينة فوراً قبل الحفظ.";
-        lblFooterHint.TextAlign = ContentAlignment.MiddleRight;
+        lblFooterHint.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // tlpRoot
         // 
@@ -1054,6 +1068,7 @@ partial class frmChangeSystemColorsSettings
         pnlHeader.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
@@ -1068,6 +1083,7 @@ partial class frmChangeSystemColorsSettings
         pnlPreviewShell.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)dgvPreview).EndInit();
         flpPreviewButtons.ResumeLayout(false);
+        flpPreviewButtons.PerformLayout();
         pnlFooter.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);

@@ -35,7 +35,6 @@ partial class frmCustomerStatement
         lblCustomerCaption = new Label();
         lblSelectedCustomer = new Label();
         btnPickCustomer = new Button();
-        lblCustomerInfo = new Label();
         lblFrom = new Label();
         dtpFrom = new DateTimePicker();
         lblTo = new Label();
@@ -161,6 +160,7 @@ partial class frmCustomerStatement
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 0;
         btnRefresh.Text = "🔄 تحديث";
         tooltip.SetToolTip(btnRefresh, "تحديث كشف الحساب (F5)");
@@ -177,12 +177,13 @@ partial class frmCustomerStatement
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(572, 8);
+        btnClose.Location = new Point(581, 8);
         btnClose.Margin = new Padding(2, 8, 2, 8);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(131, 35);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -205,7 +206,6 @@ partial class frmCustomerStatement
         flowFilter.Controls.Add(lblCustomerCaption);
         flowFilter.Controls.Add(lblSelectedCustomer);
         flowFilter.Controls.Add(btnPickCustomer);
-        flowFilter.Controls.Add(lblCustomerInfo);
         flowFilter.Controls.Add(lblFrom);
         flowFilter.Controls.Add(dtpFrom);
         flowFilter.Controls.Add(lblTo);
@@ -238,10 +238,10 @@ partial class frmCustomerStatement
         lblSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
         lblSelectedCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblSelectedCustomer.ForeColor = Color.FromArgb(33, 37, 41);
-        lblSelectedCustomer.Location = new Point(641, 14);
+        lblSelectedCustomer.Location = new Point(554, 14);
         lblSelectedCustomer.Margin = new Padding(2, 12, 2, 12);
         lblSelectedCustomer.Name = "lblSelectedCustomer";
-        lblSelectedCustomer.Size = new Size(136, 32);
+        lblSelectedCustomer.Size = new Size(223, 32);
         lblSelectedCustomer.TabIndex = 1;
         lblSelectedCustomer.Text = "— اختر عميلاً —";
         lblSelectedCustomer.TextAlign = ContentAlignment.MiddleCenter;
@@ -257,36 +257,25 @@ partial class frmCustomerStatement
         btnPickCustomer.FlatStyle = FlatStyle.Flat;
         btnPickCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickCustomer.ForeColor = Color.White;
-        btnPickCustomer.Location = new Point(513, 14);
+        btnPickCustomer.Location = new Point(366, 14);
         btnPickCustomer.Margin = new Padding(2, 12, 2, 12);
         btnPickCustomer.MaximumSize = new Size(0, 35);
         btnPickCustomer.MinimumSize = new Size(0, 35);
         btnPickCustomer.Name = "btnPickCustomer";
         btnPickCustomer.Padding = new Padding(12, 0, 12, 0);
+        btnPickCustomer.Size = new Size(184, 35);
         btnPickCustomer.TabIndex = 7;
         btnPickCustomer.Text = "✅ اختيار عميل";
         tooltip.SetToolTip(btnPickCustomer, "اختيار العميل من قائمة العملاء بالبحث (F4)");
         btnPickCustomer.UseVisualStyleBackColor = false;
         btnPickCustomer.Click += btnPickCustomer_Click;
         // 
-        // lblCustomerInfo
-        // 
-        lblCustomerInfo.AutoEllipsis = true;
-        lblCustomerInfo.Font = new Font("Tahoma", 8.5F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        lblCustomerInfo.ForeColor = Color.FromArgb(108, 117, 125);
-        lblCustomerInfo.Location = new Point(369, 16);
-        lblCustomerInfo.Margin = new Padding(2, 14, 8, 14);
-        lblCustomerInfo.Name = "lblCustomerInfo";
-        lblCustomerInfo.Size = new Size(140, 24);
-        lblCustomerInfo.TabIndex = 2;
-        lblCustomerInfo.TextAlign = ContentAlignment.MiddleRight;
-        // 
         // lblFrom
         // 
         lblFrom.AutoSize = true;
         lblFrom.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblFrom.ForeColor = Color.FromArgb(33, 37, 41);
-        lblFrom.Location = new Point(311, 14);
+        lblFrom.Location = new Point(314, 14);
         lblFrom.Margin = new Padding(4, 12, 2, 12);
         lblFrom.Name = "lblFrom";
         lblFrom.Size = new Size(46, 24);
@@ -298,7 +287,7 @@ partial class frmCustomerStatement
         dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpFrom.Format = DateTimePickerFormat.Short;
-        dtpFrom.Location = new Point(187, 14);
+        dtpFrom.Location = new Point(190, 14);
         dtpFrom.Margin = new Padding(2, 12, 2, 12);
         dtpFrom.Name = "dtpFrom";
         dtpFrom.Size = new Size(120, 32);
@@ -310,7 +299,7 @@ partial class frmCustomerStatement
         lblTo.AutoSize = true;
         lblTo.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblTo.ForeColor = Color.FromArgb(33, 37, 41);
-        lblTo.Location = new Point(129, 14);
+        lblTo.Location = new Point(132, 14);
         lblTo.Margin = new Padding(4, 12, 2, 12);
         lblTo.Name = "lblTo";
         lblTo.Size = new Size(52, 24);
@@ -322,7 +311,7 @@ partial class frmCustomerStatement
         dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpTo.Format = DateTimePickerFormat.Short;
-        dtpTo.Location = new Point(5, 14);
+        dtpTo.Location = new Point(8, 14);
         dtpTo.Margin = new Padding(2, 12, 2, 12);
         dtpTo.Name = "dtpTo";
         dtpTo.Size = new Size(120, 32);
@@ -794,6 +783,7 @@ partial class frmCustomerStatement
         pnlHeader.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilter.ResumeLayout(false);
         flowFilter.ResumeLayout(false);
         flowFilter.PerformLayout();
@@ -832,7 +822,6 @@ partial class frmCustomerStatement
     private Label lblCustomerCaption;
     private Label lblSelectedCustomer;
     private Button btnPickCustomer;
-    private Label lblCustomerInfo;
     private Label lblFrom;
     private DateTimePicker dtpFrom;
     private Label lblTo;

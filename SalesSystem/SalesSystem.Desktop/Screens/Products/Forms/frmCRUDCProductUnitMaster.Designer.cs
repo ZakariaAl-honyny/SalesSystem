@@ -21,12 +21,33 @@ partial class frmCRUDCProductUnitMaster
         DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
+        pnlGrid = new Panel();
+        dgvUnits = new DataGridView();
         cmsRows = new ContextMenuStrip(components);
         cmsEdit = new ToolStripMenuItem();
         cmsDelete = new ToolStripMenuItem();
         cmsSeparator = new ToolStripSeparator();
         cmsRefresh = new ToolStripMenuItem();
-        lblMode = new Label();
+        pnlSummary = new Panel();
+        lblSummary = new Label();
+        pnlFilters = new Panel();
+        gbFilter = new GroupBox();
+        label2 = new Label();
+        cbFilterBy = new ComboBox();
+        lblSearch = new Label();
+        txtFilterValue = new TextBox();
+        chkOnlyBaseUnit = new CheckBox();
+        chkOnlyWithBarcode = new CheckBox();
+        btnClearFilters = new Button();
+        btnToggleFilters = new Button();
+        gbToolbar = new GroupBox();
+        flpToolbar = new FlowLayoutPanel();
+        btnNew = new Button();
+        btnSave = new Button();
+        btnEdit = new Button();
+        btnDelete = new Button();
+        btnRefresh = new Button();
+        btnClose = new Button();
         pnlFields = new Panel();
         lblProduct = new Label();
         lblUnit = new Label();
@@ -44,48 +65,114 @@ partial class frmCRUDCProductUnitMaster
         numCostPrice = new NumericUpDown();
         lblMaxDiscount = new Label();
         numMaxDiscount = new NumericUpDown();
-        gbToolbar = new GroupBox();
-        flpToolbar = new FlowLayoutPanel();
-        btnNew = new Button();
-        btnSave = new Button();
-        btnEdit = new Button();
-        btnDelete = new Button();
-        btnRefresh = new Button();
-        btnClose = new Button();
-        pnlGrid = new Panel();
-        dgvUnits = new DataGridView();
-        pnlFilters = new Panel();
-        gbFilter = new GroupBox();
-        label2 = new Label();
-        cbFilterBy = new ComboBox();
-        lblSearch = new Label();
-        txtFilterValue = new TextBox();
-        chkOnlyBaseUnit = new CheckBox();
-        chkOnlyWithBarcode = new CheckBox();
-        btnClearFilters = new Button();
-        btnToggleFilters = new Button();
-        pnlSummary = new Panel();
-        lblSummary = new Label();
+        lblMode = new Label();
         errorProvider = new ErrorProvider(components);
         toolTip = new ToolTip(components);
+        tlpRoot.SuspendLayout();
+        pnlContent.SuspendLayout();
+        pnlGrid.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)dgvUnits).BeginInit();
         cmsRows.SuspendLayout();
+        pnlSummary.SuspendLayout();
+        pnlFilters.SuspendLayout();
+        gbFilter.SuspendLayout();
+        gbToolbar.SuspendLayout();
+        flpToolbar.SuspendLayout();
         pnlFields.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numFactor).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numSalePrice).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numWholesalePrice).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numCostPrice).BeginInit();
         ((System.ComponentModel.ISupportInitialize)numMaxDiscount).BeginInit();
-        gbToolbar.SuspendLayout();
-        flpToolbar.SuspendLayout();
-        pnlGrid.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)dgvUnits).BeginInit();
-        pnlFilters.SuspendLayout();
-        gbFilter.SuspendLayout();
-        pnlSummary.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
-        tlpRoot.SuspendLayout();
-        pnlContent.SuspendLayout();
         SuspendLayout();
+        // 
+        // tlpRoot
+        // 
+        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+        tlpRoot.ColumnCount = 3;
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
+        tlpRoot.Controls.Add(pnlContent, 1, 0);
+        tlpRoot.Dock = DockStyle.Fill;
+        tlpRoot.Location = new Point(0, 0);
+        tlpRoot.Margin = new Padding(0);
+        tlpRoot.Name = "tlpRoot";
+        tlpRoot.RowCount = 1;
+        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tlpRoot.Size = new Size(1200, 803);
+        tlpRoot.TabIndex = 0;
+        // 
+        // pnlContent
+        // 
+        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+        pnlContent.Controls.Add(pnlGrid);
+        pnlContent.Controls.Add(pnlSummary);
+        pnlContent.Controls.Add(pnlFilters);
+        pnlContent.Controls.Add(gbToolbar);
+        pnlContent.Controls.Add(pnlFields);
+        pnlContent.Controls.Add(lblMode);
+        pnlContent.Dock = DockStyle.Fill;
+        pnlContent.Location = new Point(0, 0);
+        pnlContent.Margin = new Padding(0);
+        pnlContent.Name = "pnlContent";
+        pnlContent.Size = new Size(1200, 803);
+        pnlContent.TabIndex = 0;
+        // 
+        // pnlGrid
+        // 
+        pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
+        pnlGrid.Controls.Add(dgvUnits);
+        pnlGrid.Dock = DockStyle.Fill;
+        pnlGrid.Location = new Point(0, 425);
+        pnlGrid.Name = "pnlGrid";
+        pnlGrid.Padding = new Padding(0, 10, 0, 0);
+        pnlGrid.Size = new Size(1200, 346);
+        pnlGrid.TabIndex = 4;
+        // 
+        // dgvUnits
+        // 
+        dgvUnits.AllowUserToAddRows = false;
+        dgvUnits.AllowUserToDeleteRows = false;
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dgvUnits.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
+        dgvUnits.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        dgvUnits.BackgroundColor = Color.FromArgb(220, 240, 220);
+        dgvUnits.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+        dgvUnits.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+        dgvUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+        dgvUnits.ContextMenuStrip = cmsRows;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle3.BackColor = Color.White;
+        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+        dgvUnits.DefaultCellStyle = dataGridViewCellStyle3;
+        dgvUnits.Dock = DockStyle.Fill;
+        dgvUnits.EnableHeadersVisualStyles = false;
+        dgvUnits.Font = new Font("Tahoma", 10F);
+        dgvUnits.GridColor = Color.FromArgb(205, 225, 205);
+        dgvUnits.Location = new Point(0, 10);
+        dgvUnits.MultiSelect = false;
+        dgvUnits.Name = "dgvUnits";
+        dgvUnits.ReadOnly = true;
+        dgvUnits.RowHeadersVisible = false;
+        dgvUnits.RowHeadersWidth = 62;
+        dgvUnits.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        dgvUnits.Size = new Size(1200, 336);
+        dgvUnits.TabIndex = 0;
+        dgvUnits.CellClick += dgvUnits_CellClick;
+        dgvUnits.SelectionChanged += dgvUnits_SelectionChanged;
         // 
         // cmsRows
         // 
@@ -121,18 +208,317 @@ partial class frmCRUDCProductUnitMaster
         cmsRefresh.Text = "🔄 تحديث (F5)";
         cmsRefresh.Click += cmsRefresh_Click;
         // 
-        // lblMode
+        // pnlSummary
         // 
-        lblMode.BackColor = Color.FromArgb(14, 165, 103);
-        lblMode.Dock = DockStyle.Top;
-        lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-        lblMode.ForeColor = Color.White;
-        lblMode.Location = new Point(0, 0);
-        lblMode.Name = "lblMode";
-        lblMode.Size = new Size(1200, 50);
-        lblMode.TabIndex = 0;
-        lblMode.Text = "(( وحدات الصنف ))";
-        lblMode.TextAlign = ContentAlignment.MiddleCenter;
+        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
+        pnlSummary.Controls.Add(lblSummary);
+        pnlSummary.Dock = DockStyle.Bottom;
+        pnlSummary.Location = new Point(0, 771);
+        pnlSummary.Name = "pnlSummary";
+        pnlSummary.Padding = new Padding(10, 0, 10, 0);
+        pnlSummary.Size = new Size(1200, 32);
+        pnlSummary.TabIndex = 5;
+        // 
+        // lblSummary
+        // 
+        lblSummary.Dock = DockStyle.Fill;
+        lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblSummary.Location = new Point(10, 0);
+        lblSummary.Name = "lblSummary";
+        lblSummary.Size = new Size(1180, 32);
+        lblSummary.TabIndex = 0;
+        lblSummary.Text = "المعروض: 0 من 0 — أساسية: 0 · فرعية: 0";
+        lblSummary.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // pnlFilters
+        // 
+        pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
+        pnlFilters.Controls.Add(gbFilter);
+        pnlFilters.Controls.Add(btnToggleFilters);
+        pnlFilters.Dock = DockStyle.Top;
+        pnlFilters.Location = new Point(0, 313);
+        pnlFilters.Name = "pnlFilters";
+        pnlFilters.Size = new Size(1200, 112);
+        pnlFilters.TabIndex = 3;
+        // 
+        // gbFilter
+        // 
+        gbFilter.BackColor = Color.FromArgb(170, 220, 170);
+        gbFilter.Controls.Add(label2);
+        gbFilter.Controls.Add(cbFilterBy);
+        gbFilter.Controls.Add(lblSearch);
+        gbFilter.Controls.Add(txtFilterValue);
+        gbFilter.Controls.Add(chkOnlyBaseUnit);
+        gbFilter.Controls.Add(chkOnlyWithBarcode);
+        gbFilter.Controls.Add(btnClearFilters);
+        gbFilter.Dock = DockStyle.Fill;
+        gbFilter.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        gbFilter.Location = new Point(140, 0);
+        gbFilter.Name = "gbFilter";
+        gbFilter.Padding = new Padding(8);
+        gbFilter.Size = new Size(1060, 112);
+        gbFilter.TabIndex = 0;
+        gbFilter.TabStop = false;
+        gbFilter.Text = "بحث وتصفية";
+        // 
+        // label2
+        // 
+        label2.AutoSize = true;
+        label2.Location = new Point(856, 36);
+        label2.Name = "label2";
+        label2.Size = new Size(86, 22);
+        label2.TabIndex = 0;
+        label2.Text = "تصفية بـ:";
+        // 
+        // cbFilterBy
+        // 
+        cbFilterBy.BackColor = Color.White;
+        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
+        cbFilterBy.FlatStyle = FlatStyle.Flat;
+        cbFilterBy.Font = new Font("Tahoma", 9F);
+        cbFilterBy.FormattingEnabled = true;
+        cbFilterBy.Items.AddRange(new object[] { "الكل", "اسم الوحدة", "الباركود", "رقم الوحدة" });
+        cbFilterBy.Location = new Point(666, 32);
+        cbFilterBy.Name = "cbFilterBy";
+        cbFilterBy.Size = new Size(180, 30);
+        cbFilterBy.TabIndex = 1;
+        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
+        // 
+        // lblSearch
+        // 
+        lblSearch.AutoSize = true;
+        lblSearch.Location = new Point(586, 36);
+        lblSearch.Name = "lblSearch";
+        lblSearch.Size = new Size(56, 22);
+        lblSearch.TabIndex = 2;
+        lblSearch.Text = "بحث:";
+        // 
+        // txtFilterValue
+        // 
+        txtFilterValue.BackColor = Color.White;
+        txtFilterValue.Font = new Font("Tahoma", 9F);
+        txtFilterValue.Location = new Point(316, 32);
+        txtFilterValue.Name = "txtFilterValue";
+        txtFilterValue.Size = new Size(260, 29);
+        txtFilterValue.TabIndex = 3;
+        txtFilterValue.TextChanged += txtSearch_TextChanged;
+        txtFilterValue.KeyDown += txtFilterValue_KeyDown;
+        txtFilterValue.KeyPress += txtSearch_KeyPress;
+        // 
+        // chkOnlyBaseUnit
+        // 
+        chkOnlyBaseUnit.AutoSize = true;
+        chkOnlyBaseUnit.Location = new Point(614, 68);
+        chkOnlyBaseUnit.Name = "chkOnlyBaseUnit";
+        chkOnlyBaseUnit.Size = new Size(221, 26);
+        chkOnlyBaseUnit.TabIndex = 4;
+        chkOnlyBaseUnit.Text = "الوحدة الأساسية فقط";
+        chkOnlyBaseUnit.CheckedChanged += chkOnlyBaseUnit_CheckedChanged;
+        // 
+        // chkOnlyWithBarcode
+        // 
+        chkOnlyWithBarcode.AutoSize = true;
+        chkOnlyWithBarcode.Location = new Point(430, 68);
+        chkOnlyWithBarcode.Name = "chkOnlyWithBarcode";
+        chkOnlyWithBarcode.Size = new Size(154, 26);
+        chkOnlyWithBarcode.TabIndex = 5;
+        chkOnlyWithBarcode.Text = "لها باركود فقط";
+        chkOnlyWithBarcode.CheckedChanged += chkOnlyWithBarcode_CheckedChanged;
+        // 
+        // btnClearFilters
+        // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
+        btnClearFilters.Cursor = Cursors.Hand;
+        btnClearFilters.Enabled = false;
+        btnClearFilters.FlatAppearance.BorderSize = 0;
+        btnClearFilters.FlatStyle = FlatStyle.Flat;
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.Location = new Point(6, 23);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
+        btnClearFilters.Name = "btnClearFilters";
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
+        btnClearFilters.TabIndex = 6;
+        btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
+        toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
+        btnClearFilters.UseVisualStyleBackColor = false;
+        btnClearFilters.Click += btnClearFilters_Click;
+        // 
+        // btnToggleFilters
+        // 
+        btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
+        btnToggleFilters.Cursor = Cursors.Hand;
+        btnToggleFilters.Dock = DockStyle.Left;
+        btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
+        btnToggleFilters.FlatStyle = FlatStyle.Flat;
+        btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
+        btnToggleFilters.Location = new Point(0, 0);
+        btnToggleFilters.Name = "btnToggleFilters";
+        btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
+        btnToggleFilters.Size = new Size(140, 112);
+        btnToggleFilters.TabIndex = 25;
+        btnToggleFilters.Text = "🔽 إخفاء التصفية";
+        btnToggleFilters.UseVisualStyleBackColor = false;
+        // 
+        // gbToolbar
+        // 
+        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Dock = DockStyle.Top;
+        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+        gbToolbar.Location = new Point(0, 230);
+        gbToolbar.Name = "gbToolbar";
+        gbToolbar.Padding = new Padding(6, 4, 6, 4);
+        gbToolbar.Size = new Size(1200, 83);
+        gbToolbar.TabIndex = 2;
+        gbToolbar.TabStop = false;
+        gbToolbar.Text = "أوامر الشاشة";
+        // 
+        // flpToolbar
+        // 
+        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        flpToolbar.Controls.Add(btnNew);
+        flpToolbar.Controls.Add(btnSave);
+        flpToolbar.Controls.Add(btnEdit);
+        flpToolbar.Controls.Add(btnDelete);
+        flpToolbar.Controls.Add(btnRefresh);
+        flpToolbar.Controls.Add(btnClose);
+        flpToolbar.Dock = DockStyle.Fill;
+        flpToolbar.Location = new Point(6, 29);
+        flpToolbar.Margin = new Padding(0);
+        flpToolbar.Name = "flpToolbar";
+        flpToolbar.Padding = new Padding(6, 0, 6, 0);
+        flpToolbar.Size = new Size(1188, 50);
+        flpToolbar.TabIndex = 0;
+        flpToolbar.WrapContents = false;
+        // 
+        // btnNew
+        // 
+        btnNew.AutoSize = true;
+        btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnNew.BackColor = Color.FromArgb(13, 110, 253);
+        btnNew.FlatStyle = FlatStyle.Flat;
+        btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnNew.ForeColor = Color.White;
+        btnNew.Location = new Point(1051, 3);
+        btnNew.Margin = new Padding(3, 3, 8, 3);
+        btnNew.MaximumSize = new Size(0, 35);
+        btnNew.MinimumSize = new Size(0, 35);
+        btnNew.Name = "btnNew";
+        btnNew.Padding = new Padding(12, 0, 12, 0);
+        btnNew.Size = new Size(122, 35);
+        btnNew.TabIndex = 0;
+        btnNew.Text = "🆕 جديد";
+        btnNew.UseVisualStyleBackColor = false;
+        btnNew.Click += btnNew_Click;
+        // 
+        // btnSave
+        // 
+        btnSave.AutoSize = true;
+        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnSave.BackColor = Color.FromArgb(25, 135, 84);
+        btnSave.FlatStyle = FlatStyle.Flat;
+        btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnSave.ForeColor = Color.White;
+        btnSave.Location = new Point(909, 3);
+        btnSave.Margin = new Padding(3, 3, 8, 3);
+        btnSave.MaximumSize = new Size(0, 35);
+        btnSave.MinimumSize = new Size(0, 35);
+        btnSave.Name = "btnSave";
+        btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(131, 35);
+        btnSave.TabIndex = 1;
+        btnSave.Text = "💾 إضافة";
+        btnSave.UseVisualStyleBackColor = false;
+        btnSave.Click += btnSave_Click;
+        // 
+        // btnEdit
+        // 
+        btnEdit.AutoSize = true;
+        btnEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnEdit.BackColor = Color.FromArgb(255, 193, 7);
+        btnEdit.FlatStyle = FlatStyle.Flat;
+        btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
+        btnEdit.Location = new Point(768, 3);
+        btnEdit.Margin = new Padding(3, 3, 8, 3);
+        btnEdit.MaximumSize = new Size(0, 35);
+        btnEdit.MinimumSize = new Size(0, 35);
+        btnEdit.Name = "btnEdit";
+        btnEdit.Padding = new Padding(12, 0, 12, 0);
+        btnEdit.Size = new Size(130, 35);
+        btnEdit.TabIndex = 2;
+        btnEdit.Text = "✏️ تعديل";
+        btnEdit.UseVisualStyleBackColor = false;
+        btnEdit.Click += btnEdit_Click;
+        // 
+        // btnDelete
+        // 
+        btnDelete.AutoSize = true;
+        btnDelete.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnDelete.BackColor = Color.FromArgb(220, 53, 69);
+        btnDelete.FlatStyle = FlatStyle.Flat;
+        btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnDelete.ForeColor = Color.White;
+        btnDelete.Location = new Point(634, 3);
+        btnDelete.Margin = new Padding(3, 3, 8, 3);
+        btnDelete.MaximumSize = new Size(0, 35);
+        btnDelete.MinimumSize = new Size(0, 35);
+        btnDelete.Name = "btnDelete";
+        btnDelete.Padding = new Padding(12, 0, 12, 0);
+        btnDelete.Size = new Size(123, 35);
+        btnDelete.TabIndex = 3;
+        btnDelete.Text = "🗑 حذف";
+        btnDelete.UseVisualStyleBackColor = false;
+        btnDelete.Click += btnDelete_Click;
+        // 
+        // btnRefresh
+        // 
+        btnRefresh.AutoSize = true;
+        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
+        btnRefresh.FlatStyle = FlatStyle.Flat;
+        btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnRefresh.ForeColor = Color.White;
+        btnRefresh.Location = new Point(485, 3);
+        btnRefresh.Margin = new Padding(3, 3, 8, 3);
+        btnRefresh.MaximumSize = new Size(0, 35);
+        btnRefresh.MinimumSize = new Size(0, 35);
+        btnRefresh.Name = "btnRefresh";
+        btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
+        btnRefresh.TabIndex = 4;
+        btnRefresh.Text = "🔄 تحديث";
+        btnRefresh.UseVisualStyleBackColor = false;
+        btnRefresh.Click += btnRefresh_Click;
+        // 
+        // btnClose
+        // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
+        btnClose.FlatStyle = FlatStyle.Flat;
+        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnClose.ForeColor = Color.White;
+        btnClose.Location = new Point(352, 3);
+        btnClose.Margin = new Padding(3, 3, 8, 3);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
+        btnClose.Name = "btnClose";
+        btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(122, 35);
+        btnClose.TabIndex = 5;
+        btnClose.TabStop = false;
+        btnClose.Text = "🚪 خروج";
+        btnClose.UseVisualStyleBackColor = false;
+        btnClose.Click += btnClose_Click;
         // 
         // pnlFields
         // 
@@ -332,403 +718,24 @@ partial class frmCRUDCProductUnitMaster
         numMaxDiscount.TabIndex = 6;
         numMaxDiscount.ThousandsSeparator = true;
         // 
-        // gbToolbar
+        // lblMode
         // 
-        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
-        gbToolbar.Controls.Add(flpToolbar);
-        gbToolbar.Dock = DockStyle.Top;
-        gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
-        gbToolbar.Location = new Point(0, 230);
-        gbToolbar.Name = "gbToolbar";
-        gbToolbar.Padding = new Padding(6, 4, 6, 4);
-        gbToolbar.Size = new Size(1200, 83);
-        gbToolbar.TabIndex = 2;
-        gbToolbar.TabStop = false;
-        gbToolbar.Text = "أوامر الشاشة";
-        // 
-        // flpToolbar
-        // 
-        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
-        flpToolbar.Controls.Add(btnNew);
-        flpToolbar.Controls.Add(btnSave);
-        flpToolbar.Controls.Add(btnEdit);
-        flpToolbar.Controls.Add(btnDelete);
-        flpToolbar.Controls.Add(btnRefresh);
-        flpToolbar.Controls.Add(btnClose);
-        flpToolbar.Dock = DockStyle.Fill;
-        flpToolbar.Location = new Point(6, 29);
-        flpToolbar.Margin = new Padding(0);
-        flpToolbar.Name = "flpToolbar";
-        flpToolbar.Padding = new Padding(6, 0, 6, 0);
-        flpToolbar.Size = new Size(1188, 50);
-        flpToolbar.TabIndex = 0;
-        flpToolbar.WrapContents = false;
-        // 
-        // btnNew
-        // 
-        btnNew.AutoSize = true;
-        btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnNew.BackColor = Color.FromArgb(13, 110, 253);
-        btnNew.FlatStyle = FlatStyle.Flat;
-        btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(1057, 13);
-        btnNew.Margin = new Padding(3, 3, 8, 3);
-        btnNew.MaximumSize = new Size(0, 35);
-        btnNew.MinimumSize = new Size(0, 35);
-        btnNew.Name = "btnNew";
-        btnNew.Padding = new Padding(12, 0, 12, 0);
-        btnNew.TabIndex = 0;
-        btnNew.Text = "🆕 جديد";
-        btnNew.UseVisualStyleBackColor = false;
-        btnNew.Click += btnNew_Click;
-        // 
-        // btnSave
-        // 
-        btnSave.AutoSize = true;
-        btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnSave.BackColor = Color.FromArgb(25, 135, 84);
-        btnSave.FlatStyle = FlatStyle.Flat;
-        btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(918, 13);
-        btnSave.Margin = new Padding(3, 3, 8, 3);
-        btnSave.MaximumSize = new Size(0, 35);
-        btnSave.MinimumSize = new Size(0, 35);
-        btnSave.Name = "btnSave";
-        btnSave.Padding = new Padding(12, 0, 12, 0);
-        btnSave.TabIndex = 1;
-        btnSave.Text = "💾 إضافة";
-        btnSave.UseVisualStyleBackColor = false;
-        btnSave.Click += btnSave_Click;
-        // 
-        // btnEdit
-        // 
-        btnEdit.AutoSize = true;
-        btnEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnEdit.BackColor = Color.FromArgb(255, 193, 7);
-        btnEdit.FlatStyle = FlatStyle.Flat;
-        btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
-        btnEdit.Location = new Point(787, 13);
-        btnEdit.Margin = new Padding(3, 3, 8, 3);
-        btnEdit.MaximumSize = new Size(0, 35);
-        btnEdit.MinimumSize = new Size(0, 35);
-        btnEdit.Name = "btnEdit";
-        btnEdit.Padding = new Padding(12, 0, 12, 0);
-        btnEdit.TabIndex = 2;
-        btnEdit.Text = "✏️ تعديل";
-        btnEdit.UseVisualStyleBackColor = false;
-        btnEdit.Click += btnEdit_Click;
-        // 
-        // btnDelete
-        // 
-        btnDelete.AutoSize = true;
-        btnDelete.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnDelete.BackColor = Color.FromArgb(220, 53, 69);
-        btnDelete.FlatStyle = FlatStyle.Flat;
-        btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnDelete.ForeColor = Color.White;
-        btnDelete.Location = new Point(656, 13);
-        btnDelete.Margin = new Padding(3, 3, 8, 3);
-        btnDelete.MaximumSize = new Size(0, 35);
-        btnDelete.MinimumSize = new Size(0, 35);
-        btnDelete.Name = "btnDelete";
-        btnDelete.Padding = new Padding(12, 0, 12, 0);
-        btnDelete.TabIndex = 3;
-        btnDelete.Text = "🗑 حذف";
-        btnDelete.UseVisualStyleBackColor = false;
-        btnDelete.Click += btnDelete_Click;
-        // 
-        // btnRefresh
-        // 
-        btnRefresh.AutoSize = true;
-        btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
-        btnRefresh.FlatStyle = FlatStyle.Flat;
-        btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(515, 13);
-        btnRefresh.Margin = new Padding(3, 3, 8, 3);
-        btnRefresh.MaximumSize = new Size(0, 35);
-        btnRefresh.MinimumSize = new Size(0, 35);
-        btnRefresh.Name = "btnRefresh";
-        btnRefresh.Padding = new Padding(12, 0, 12, 0);
-        btnRefresh.TabIndex = 4;
-        btnRefresh.Text = "🔄 تحديث";
-        btnRefresh.UseVisualStyleBackColor = false;
-        btnRefresh.Click += btnRefresh_Click;
-        // 
-        // btnClose
-        // 
-        btnClose.AutoSize = true;
-        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClose.BackColor = Color.FromArgb(108, 117, 125);
-        btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(384, 13);
-        btnClose.Margin = new Padding(3, 3, 8, 3);
-        btnClose.MaximumSize = new Size(0, 35);
-        btnClose.MinimumSize = new Size(0, 35);
-        btnClose.Name = "btnClose";
-        btnClose.Padding = new Padding(12, 0, 12, 0);
-        btnClose.TabIndex = 5;
-        btnClose.TabStop = false;
-        btnClose.Text = "🚪 خروج";
-        btnClose.UseVisualStyleBackColor = false;
-        btnClose.Click += btnClose_Click;
-        // 
-        // pnlGrid
-        // 
-        pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
-        pnlGrid.Controls.Add(dgvUnits);
-        pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 425);
-        pnlGrid.Name = "pnlGrid";
-        pnlGrid.Padding = new Padding(0, 10, 0, 0);
-        pnlGrid.Size = new Size(1200, 346);
-        pnlGrid.TabIndex = 4;
-        // 
-        // dgvUnits
-        // 
-        dgvUnits.AllowUserToAddRows = false;
-        dgvUnits.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
-        dgvUnits.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
-        dgvUnits.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvUnits.BackgroundColor = Color.FromArgb(220, 240, 220);
-        dgvUnits.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle2.ForeColor = Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.SelectionForeColor = Color.White;
-        dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
-        dgvUnits.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
-        dgvUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-        dgvUnits.ContextMenuStrip = cmsRows;
-        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = Color.White;
-        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
-        dgvUnits.DefaultCellStyle = dataGridViewCellStyle3;
-        dgvUnits.Dock = DockStyle.Fill;
-        dgvUnits.EnableHeadersVisualStyles = false;
-        dgvUnits.Font = new Font("Tahoma", 10F);
-        dgvUnits.GridColor = Color.FromArgb(205, 225, 205);
-        dgvUnits.Location = new Point(0, 10);
-        dgvUnits.MultiSelect = false;
-        dgvUnits.Name = "dgvUnits";
-        dgvUnits.ReadOnly = true;
-        dgvUnits.RowHeadersVisible = false;
-        dgvUnits.RowHeadersWidth = 62;
-        dgvUnits.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvUnits.Size = new Size(1200, 336);
-        dgvUnits.TabIndex = 0;
-        dgvUnits.CellClick += dgvUnits_CellClick;
-        dgvUnits.SelectionChanged += dgvUnits_SelectionChanged;
-        // 
-        // pnlFilters
-        // 
-        pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
-        pnlFilters.Controls.Add(gbFilter);
-        pnlFilters.Controls.Add(btnToggleFilters);
-        pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 313);
-        pnlFilters.Name = "pnlFilters";
-        pnlFilters.Size = new Size(1200, 112);
-        pnlFilters.TabIndex = 3;
-        // 
-        // gbFilter
-        // 
-        gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-        gbFilter.Controls.Add(label2);
-        gbFilter.Controls.Add(cbFilterBy);
-        gbFilter.Controls.Add(lblSearch);
-        gbFilter.Controls.Add(txtFilterValue);
-        gbFilter.Controls.Add(chkOnlyBaseUnit);
-        gbFilter.Controls.Add(chkOnlyWithBarcode);
-        gbFilter.Controls.Add(btnClearFilters);
-        gbFilter.Dock = DockStyle.Fill;
-        gbFilter.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        gbFilter.Location = new Point(140, 0);
-        gbFilter.Name = "gbFilter";
-        gbFilter.Padding = new Padding(8);
-        gbFilter.Size = new Size(1060, 112);
-        gbFilter.TabIndex = 0;
-        gbFilter.TabStop = false;
-        gbFilter.Text = "بحث وتصفية";
-        // 
-        // label2
-        // 
-        label2.AutoSize = true;
-        label2.Location = new Point(856, 36);
-        label2.Name = "label2";
-        label2.Size = new Size(86, 22);
-        label2.TabIndex = 0;
-        label2.Text = "تصفية بـ:";
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 9F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الكل", "اسم الوحدة", "الباركود", "رقم الوحدة" });
-        cbFilterBy.Location = new Point(666, 32);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(180, 30);
-        cbFilterBy.TabIndex = 1;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
-        // lblSearch
-        // 
-        lblSearch.AutoSize = true;
-        lblSearch.Location = new Point(586, 36);
-        lblSearch.Name = "lblSearch";
-        lblSearch.Size = new Size(56, 22);
-        lblSearch.TabIndex = 2;
-        lblSearch.Text = "بحث:";
-        // 
-        // txtFilterValue
-        // 
-        txtFilterValue.BackColor = Color.White;
-        txtFilterValue.Font = new Font("Tahoma", 9F);
-        txtFilterValue.Location = new Point(316, 32);
-        txtFilterValue.Name = "txtFilterValue";
-        txtFilterValue.Size = new Size(260, 29);
-        txtFilterValue.TabIndex = 3;
-        txtFilterValue.TextChanged += txtSearch_TextChanged;
-        txtFilterValue.KeyDown += txtFilterValue_KeyDown;
-        txtFilterValue.KeyPress += txtSearch_KeyPress;
-        // 
-        // chkOnlyBaseUnit
-        // 
-        chkOnlyBaseUnit.AutoSize = true;
-        chkOnlyBaseUnit.Location = new Point(750, 72);
-        chkOnlyBaseUnit.Name = "chkOnlyBaseUnit";
-        chkOnlyBaseUnit.Size = new Size(221, 26);
-        chkOnlyBaseUnit.TabIndex = 4;
-        chkOnlyBaseUnit.Text = "الوحدة الأساسية فقط";
-        chkOnlyBaseUnit.CheckedChanged += chkOnlyBaseUnit_CheckedChanged;
-        // 
-        // chkOnlyWithBarcode
-        // 
-        chkOnlyWithBarcode.AutoSize = true;
-        chkOnlyWithBarcode.Location = new Point(566, 72);
-        chkOnlyWithBarcode.Name = "chkOnlyWithBarcode";
-        chkOnlyWithBarcode.Size = new Size(154, 26);
-        chkOnlyWithBarcode.TabIndex = 5;
-        chkOnlyWithBarcode.Text = "لها باركود فقط";
-        chkOnlyWithBarcode.CheckedChanged += chkOnlyWithBarcode_CheckedChanged;
-        // 
-        // btnClearFilters
-        // 
-        btnClearFilters.AutoSize = true;
-        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
-        btnClearFilters.Cursor = Cursors.Hand;
-        btnClearFilters.Enabled = false;
-        btnClearFilters.FlatAppearance.BorderSize = 0;
-        btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(413, 68);
-        btnClearFilters.MaximumSize = new Size(0, 35);
-        btnClearFilters.MinimumSize = new Size(0, 35);
-        btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
-        btnClearFilters.TabIndex = 6;
-        btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
-        toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
-        btnClearFilters.UseVisualStyleBackColor = false;
-        btnClearFilters.Click += btnClearFilters_Click;
-        // 
-        // btnToggleFilters
-        // 
-        btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
-        btnToggleFilters.Cursor = Cursors.Hand;
-        btnToggleFilters.Dock = DockStyle.Left;
-        btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
-        btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
-        btnToggleFilters.FlatStyle = FlatStyle.Flat;
-        btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
-        btnToggleFilters.Location = new Point(0, 0);
-        btnToggleFilters.Name = "btnToggleFilters";
-        btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
-        btnToggleFilters.Size = new Size(140, 112);
-        btnToggleFilters.TabIndex = 25;
-        btnToggleFilters.Text = "🔽 إخفاء التصفية";
-        btnToggleFilters.UseVisualStyleBackColor = false;
-        // 
-        // pnlSummary
-        // 
-        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
-        pnlSummary.Controls.Add(lblSummary);
-        pnlSummary.Dock = DockStyle.Bottom;
-        pnlSummary.Location = new Point(0, 771);
-        pnlSummary.Name = "pnlSummary";
-        pnlSummary.Padding = new Padding(10, 0, 10, 0);
-        pnlSummary.Size = new Size(1200, 32);
-        pnlSummary.TabIndex = 5;
-        // 
-        // lblSummary
-        // 
-        lblSummary.Dock = DockStyle.Fill;
-        lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblSummary.Location = new Point(10, 0);
-        lblSummary.Name = "lblSummary";
-        lblSummary.Size = new Size(1180, 32);
-        lblSummary.TabIndex = 0;
-        lblSummary.Text = "المعروض: 0 من 0 — أساسية: 0 · فرعية: 0";
-        lblSummary.TextAlign = ContentAlignment.MiddleCenter;
+        lblMode.BackColor = Color.FromArgb(14, 165, 103);
+        lblMode.Dock = DockStyle.Top;
+        lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
+        lblMode.ForeColor = Color.White;
+        lblMode.Location = new Point(0, 0);
+        lblMode.Name = "lblMode";
+        lblMode.Size = new Size(1200, 50);
+        lblMode.TabIndex = 0;
+        lblMode.Text = "(( وحدات الصنف ))";
+        lblMode.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // errorProvider
         // 
         errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
         errorProvider.ContainerControl = this;
         errorProvider.RightToLeft = true;
-        // 
-        // tlpRoot
-        // 
-        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
-        tlpRoot.ColumnCount = 3;
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
-        tlpRoot.Controls.Add(pnlContent, 1, 0);
-        tlpRoot.Dock = DockStyle.Fill;
-        tlpRoot.Location = new Point(0, 0);
-        tlpRoot.Margin = new Padding(0);
-        tlpRoot.Name = "tlpRoot";
-        tlpRoot.Padding = new Padding(0);
-        tlpRoot.RowCount = 1;
-        tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.TabIndex = 0;
-        // 
-        // pnlContent
-        // 
-        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
-        pnlContent.Controls.Add(pnlGrid);
-        pnlContent.Controls.Add(pnlSummary);
-        pnlContent.Controls.Add(pnlFilters);
-        pnlContent.Controls.Add(gbToolbar);
-        pnlContent.Controls.Add(pnlFields);
-        pnlContent.Controls.Add(lblMode);
-        pnlContent.Dock = DockStyle.Fill;
-        pnlContent.Location = new Point(0, 0);
-        pnlContent.Margin = new Padding(0);
-        pnlContent.Name = "pnlContent";
-        pnlContent.Padding = new Padding(0);
-        pnlContent.TabIndex = 0;
         // 
         // frmCRUDCProductUnitMaster
         // 
@@ -739,8 +746,6 @@ partial class frmCRUDCProductUnitMaster
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = true;
-        MinimizeBox = true;
         MinimumSize = new Size(1200, 803);
         Name = "frmCRUDCProductUnitMaster";
         RightToLeft = RightToLeft.Yes;
@@ -749,7 +754,18 @@ partial class frmCRUDCProductUnitMaster
         StartPosition = FormStartPosition.CenterParent;
         Text = "وحدات الصنف";
         Load += frmProductUnitMaster_Load;
+        tlpRoot.ResumeLayout(false);
+        pnlContent.ResumeLayout(false);
+        pnlGrid.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)dgvUnits).EndInit();
         cmsRows.ResumeLayout(false);
+        pnlSummary.ResumeLayout(false);
+        pnlFilters.ResumeLayout(false);
+        gbFilter.ResumeLayout(false);
+        gbFilter.PerformLayout();
+        gbToolbar.ResumeLayout(false);
+        flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFields.ResumeLayout(false);
         pnlFields.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)numFactor).EndInit();
@@ -757,18 +773,7 @@ partial class frmCRUDCProductUnitMaster
         ((System.ComponentModel.ISupportInitialize)numWholesalePrice).EndInit();
         ((System.ComponentModel.ISupportInitialize)numCostPrice).EndInit();
         ((System.ComponentModel.ISupportInitialize)numMaxDiscount).EndInit();
-        gbToolbar.ResumeLayout(false);
-        flpToolbar.ResumeLayout(false);
-        pnlGrid.ResumeLayout(false);
-        ((System.ComponentModel.ISupportInitialize)dgvUnits).EndInit();
-        pnlFilters.ResumeLayout(false);
-        gbFilter.ResumeLayout(false);
-        gbFilter.PerformLayout();
-        pnlSummary.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
-        tlpRoot.ResumeLayout(false);
-        pnlContent.ResumeLayout(false);
-        pnlContent.PerformLayout();
         ResumeLayout(false);
     }
 

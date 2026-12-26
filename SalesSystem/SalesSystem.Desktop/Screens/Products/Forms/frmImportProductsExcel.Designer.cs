@@ -79,7 +79,7 @@ partial class frmImportProductsExcel
         lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
-        lblMode.Size = new Size(1000, 48);
+        lblMode.Size = new Size(1127, 48);
         lblMode.TabIndex = 0;
         lblMode.Text = "استيراد الأصناف من ملف Excel — اختر الملف";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
@@ -94,7 +94,7 @@ partial class frmImportProductsExcel
         gbToolbar.Location = new Point(0, 48);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(6, 4, 6, 4);
-        gbToolbar.Size = new Size(1000, 83);
+        gbToolbar.Size = new Size(1127, 83);
         gbToolbar.TabIndex = 1;
         gbToolbar.TabStop = false;
         gbToolbar.Text = "أوامر الشاشة";
@@ -108,7 +108,7 @@ partial class frmImportProductsExcel
         flpToolbar.Location = new Point(6, 29);
         flpToolbar.Name = "flpToolbar";
         flpToolbar.Padding = new Padding(6, 0, 6, 0);
-        flpToolbar.Size = new Size(988, 50);
+        flpToolbar.Size = new Size(1115, 50);
         flpToolbar.TabIndex = 0;
         flpToolbar.WrapContents = false;
         // 
@@ -122,11 +122,12 @@ partial class frmImportProductsExcel
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(653, 3);
+        btnSave.Location = new Point(778, 3);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(322, 35);
         btnSave.TabIndex = 0;
         btnSave.Text = "✅ اعتماد وحفظ الأصناف (F2)";
         toolTip.SetToolTip(btnSave, "اعتماد وحفظ الأصناف الصالحة (F2)");
@@ -143,11 +144,12 @@ partial class frmImportProductsExcel
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(483, 3);
+        btnClose.Location = new Point(586, 3);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(186, 35);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق (Esc)";
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -168,7 +170,7 @@ partial class frmImportProductsExcel
         gbFile.Location = new Point(0, 131);
         gbFile.Name = "gbFile";
         gbFile.Padding = new Padding(8);
-        gbFile.Size = new Size(1000, 86);
+        gbFile.Size = new Size(1127, 86);
         gbFile.TabIndex = 2;
         gbFile.TabStop = false;
         gbFile.Text = "ملف الاستيراد";
@@ -187,6 +189,7 @@ partial class frmImportProductsExcel
         btnSelectFile.MinimumSize = new Size(0, 35);
         btnSelectFile.Name = "btnSelectFile";
         btnSelectFile.Padding = new Padding(12, 0, 12, 0);
+        btnSelectFile.Size = new Size(222, 35);
         btnSelectFile.TabIndex = 0;
         btnSelectFile.Text = "📂 اختر ملف إكسل";
         toolTip.SetToolTip(btnSelectFile, "اختيار ملف Excel (F5)");
@@ -207,6 +210,7 @@ partial class frmImportProductsExcel
         btnDownloadTemplate.MinimumSize = new Size(0, 35);
         btnDownloadTemplate.Name = "btnDownloadTemplate";
         btnDownloadTemplate.Padding = new Padding(12, 0, 12, 0);
+        btnDownloadTemplate.Size = new Size(195, 35);
         btnDownloadTemplate.TabIndex = 1;
         btnDownloadTemplate.Text = "📥 تحميل نموذج";
         toolTip.SetToolTip(btnDownloadTemplate, "تنزيل قالب Excel: صف شرح + صف مثال جاهز للنسخ + رأس الأعمدة الأخضر + ورقة تعليمات");
@@ -260,7 +264,7 @@ partial class frmImportProductsExcel
         gbOptions.Location = new Point(0, 217);
         gbOptions.Name = "gbOptions";
         gbOptions.Padding = new Padding(8);
-        gbOptions.Size = new Size(1000, 78);
+        gbOptions.Size = new Size(1127, 78);
         gbOptions.TabIndex = 3;
         gbOptions.TabStop = false;
         gbOptions.Text = "خيارات الاستيراد";
@@ -279,6 +283,7 @@ partial class frmImportProductsExcel
         btnGenerateBarcodes.MinimumSize = new Size(0, 35);
         btnGenerateBarcodes.Name = "btnGenerateBarcodes";
         btnGenerateBarcodes.Padding = new Padding(12, 0, 12, 0);
+        btnGenerateBarcodes.Size = new Size(349, 35);
         btnGenerateBarcodes.TabIndex = 0;
         btnGenerateBarcodes.Text = "🏷️ توليد باركود للوحدة الأساسية";
         toolTip.SetToolTip(btnGenerateBarcodes, "توليد باركود للوحدات الأساسية التي لا تحمل باركوداً");
@@ -295,7 +300,7 @@ partial class frmImportProductsExcel
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
-        pnlFilters.Size = new Size(1000, 128);
+        pnlFilters.Size = new Size(1127, 128);
         pnlFilters.TabIndex = 4;
         // 
         // gbFilter
@@ -315,7 +320,7 @@ partial class frmImportProductsExcel
         gbFilter.Name = "gbFilter";
         gbFilter.Padding = new Padding(8);
         gbFilter.RightToLeft = RightToLeft.Yes;
-        gbFilter.Size = new Size(848, 120);
+        gbFilter.Size = new Size(975, 120);
         gbFilter.TabIndex = 0;
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
@@ -324,7 +329,7 @@ partial class frmImportProductsExcel
         // 
         lblFilterBy.AutoSize = true;
         lblFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblFilterBy.Location = new Point(721, 34);
+        lblFilterBy.Location = new Point(753, 42);
         lblFilterBy.Name = "lblFilterBy";
         lblFilterBy.Size = new Size(95, 24);
         lblFilterBy.TabIndex = 0;
@@ -338,10 +343,10 @@ partial class frmImportProductsExcel
         cbFilterBy.ForeColor = Color.FromArgb(33, 37, 41);
         cbFilterBy.FormattingEnabled = true;
         cbFilterBy.Items.AddRange(new object[] { "الاسم", "الباركود", "التصنيف", "الوحدة", "ملاحظات" });
-        cbFilterBy.Location = new Point(561, 30);
+        cbFilterBy.Location = new Point(593, 38);
         cbFilterBy.Name = "cbFilterBy";
         cbFilterBy.RightToLeft = RightToLeft.Yes;
-        cbFilterBy.Size = new Size(150, 32);
+        cbFilterBy.Size = new Size(154, 32);
         cbFilterBy.TabIndex = 1;
         cbFilterBy.SelectedIndexChanged += Filter_Changed;
         // 
@@ -351,11 +356,11 @@ partial class frmImportProductsExcel
         txtFilterValue.BorderStyle = BorderStyle.FixedSingle;
         txtFilterValue.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         txtFilterValue.ForeColor = Color.FromArgb(33, 37, 41);
-        txtFilterValue.Location = new Point(311, 30);
+        txtFilterValue.Location = new Point(279, 38);
         txtFilterValue.Name = "txtFilterValue";
         txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
         txtFilterValue.RightToLeft = RightToLeft.Yes;
-        txtFilterValue.Size = new Size(240, 32);
+        txtFilterValue.Size = new Size(304, 32);
         txtFilterValue.TabIndex = 2;
         txtFilterValue.TextChanged += txtFilterValue_TextChanged;
         // 
@@ -363,7 +368,7 @@ partial class frmImportProductsExcel
         // 
         lblStatus.AutoSize = true;
         lblStatus.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblStatus.Location = new Point(721, 80);
+        lblStatus.Location = new Point(753, 76);
         lblStatus.Name = "lblStatus";
         lblStatus.Size = new Size(72, 24);
         lblStatus.TabIndex = 3;
@@ -377,10 +382,10 @@ partial class frmImportProductsExcel
         cbStatus.ForeColor = Color.FromArgb(33, 37, 41);
         cbStatus.FormattingEnabled = true;
         cbStatus.Items.AddRange(new object[] { "كل الحالات", "مقبول", "خطأ" });
-        cbStatus.Location = new Point(561, 76);
+        cbStatus.Location = new Point(593, 76);
         cbStatus.Name = "cbStatus";
         cbStatus.RightToLeft = RightToLeft.Yes;
-        cbStatus.Size = new Size(150, 32);
+        cbStatus.Size = new Size(154, 32);
         cbStatus.TabIndex = 4;
         cbStatus.SelectedIndexChanged += Filter_Changed;
         // 
@@ -395,11 +400,12 @@ partial class frmImportProductsExcel
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(401, 74);
+        btnClearFilters.Location = new Point(6, 23);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
         btnClearFilters.Name = "btnClearFilters";
         btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
         btnClearFilters.TabIndex = 5;
         btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
         toolTip.SetToolTip(btnClearFilters, "مسح أدوات التصفية فقط — لا يعيد تحميل الملف");
@@ -436,7 +442,7 @@ partial class frmImportProductsExcel
         gbPreview.Location = new Point(0, 423);
         gbPreview.Name = "gbPreview";
         gbPreview.Padding = new Padding(10);
-        gbPreview.Size = new Size(1000, 251);
+        gbPreview.Size = new Size(1127, 251);
         gbPreview.TabIndex = 5;
         gbPreview.TabStop = false;
         gbPreview.Text = "معاينة الصفوف";
@@ -480,7 +486,7 @@ partial class frmImportProductsExcel
         dgvPreview.RowHeadersWidth = 62;
         dgvPreview.RowTemplate.Height = 32;
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvPreview.Size = new Size(980, 172);
+        dgvPreview.Size = new Size(1107, 172);
         dgvPreview.TabIndex = 0;
         // 
         // cmsRows
@@ -515,7 +521,7 @@ partial class frmImportProductsExcel
         lblNoData.ForeColor = Color.FromArgb(33, 37, 41);
         lblNoData.Location = new Point(10, 35);
         lblNoData.Name = "lblNoData";
-        lblNoData.Size = new Size(980, 34);
+        lblNoData.Size = new Size(1107, 34);
         lblNoData.TabIndex = 1;
         lblNoData.Text = "لا توجد بيانات — اختر ملف Excel لبدء المعاينة";
         lblNoData.TextAlign = ContentAlignment.MiddleCenter;
@@ -528,7 +534,7 @@ partial class frmImportProductsExcel
         pnlSummary.Dock = DockStyle.Bottom;
         pnlSummary.Location = new Point(0, 674);
         pnlSummary.Name = "pnlSummary";
-        pnlSummary.Size = new Size(1000, 46);
+        pnlSummary.Size = new Size(1127, 46);
         pnlSummary.TabIndex = 6;
         // 
         // lblCount
@@ -572,7 +578,7 @@ partial class frmImportProductsExcel
         tlpRoot.Name = "tlpRoot";
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1000, 720);
+        tlpRoot.Size = new Size(1127, 720);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -589,7 +595,7 @@ partial class frmImportProductsExcel
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Size = new Size(1000, 720);
+        pnlContent.Size = new Size(1127, 720);
         pnlContent.TabIndex = 0;
         // 
         // frmImportProductsExcel
@@ -597,7 +603,7 @@ partial class frmImportProductsExcel
         AutoScaleMode = AutoScaleMode.None;
         BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
-        ClientSize = new Size(1000, 720);
+        ClientSize = new Size(1127, 720);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -608,9 +614,11 @@ partial class frmImportProductsExcel
         Text = "استيراد الأصناف من Excel";
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         gbFile.ResumeLayout(false);
         gbFile.PerformLayout();
         gbOptions.ResumeLayout(false);
+        gbOptions.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();

@@ -188,12 +188,13 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnAdd.FlatStyle = FlatStyle.Flat;
             btnAdd.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnAdd.ForeColor = Color.White;
-            btnAdd.Location = new Point(1388, 10);
+            btnAdd.Location = new Point(1344, 10);
             btnAdd.Margin = new Padding(4, 0, 4, 0);
             btnAdd.MaximumSize = new Size(0, 35);
             btnAdd.MinimumSize = new Size(0, 35);
             btnAdd.Name = "btnAdd";
             btnAdd.Padding = new Padding(12, 0, 12, 0);
+            btnAdd.Size = new Size(184, 35);
             btnAdd.TabIndex = 0;
             btnAdd.Text = "➕ مرتجع جديد";
             btnAdd.UseVisualStyleBackColor = false;
@@ -210,12 +211,13 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnView.FlatStyle = FlatStyle.Flat;
             btnView.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnView.ForeColor = Color.FromArgb(30, 41, 59);
-            btnView.Location = new Point(1240, 10);
+            btnView.Location = new Point(1130, 10);
             btnView.Margin = new Padding(4, 0, 4, 0);
             btnView.MaximumSize = new Size(0, 35);
             btnView.MinimumSize = new Size(0, 35);
             btnView.Name = "btnView";
             btnView.Padding = new Padding(12, 0, 12, 0);
+            btnView.Size = new Size(206, 35);
             btnView.TabIndex = 1;
             btnView.Text = "👁️ عرض / تعديل";
             btnView.UseVisualStyleBackColor = false;
@@ -231,12 +233,13 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnRefresh.FlatStyle = FlatStyle.Flat;
             btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRefresh.ForeColor = Color.White;
-            btnRefresh.Location = new Point(1092, 10);
+            btnRefresh.Location = new Point(986, 10);
             btnRefresh.Margin = new Padding(4, 0, 4, 0);
             btnRefresh.MaximumSize = new Size(0, 35);
             btnRefresh.MinimumSize = new Size(0, 35);
             btnRefresh.Name = "btnRefresh";
             btnRefresh.Padding = new Padding(12, 0, 12, 0);
+            btnRefresh.Size = new Size(136, 35);
             btnRefresh.TabIndex = 2;
             btnRefresh.Text = "🔄 تحديث";
             btnRefresh.UseVisualStyleBackColor = false;
@@ -252,12 +255,13 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnClose.FlatStyle = FlatStyle.Flat;
             btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClose.ForeColor = Color.White;
-            btnClose.Location = new Point(944, 10);
+            btnClose.Location = new Point(849, 10);
             btnClose.Margin = new Padding(4, 0, 4, 0);
             btnClose.MaximumSize = new Size(0, 35);
             btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
             btnClose.Padding = new Padding(12, 0, 12, 0);
+            btnClose.Size = new Size(129, 35);
             btnClose.TabIndex = 3;
             btnClose.Text = "✖ إغلاق";
             btnClose.UseVisualStyleBackColor = false;
@@ -309,7 +313,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             label1.AutoSize = true;
             label1.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label1.ForeColor = Color.FromArgb(33, 37, 41);
-            label1.Location = new Point(1157, 67);
+            label1.Location = new Point(1157, 60);
             label1.Margin = new Padding(0);
             label1.Name = "label1";
             label1.Size = new Size(72, 24);
@@ -324,10 +328,10 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             cbStatus.FlatStyle = FlatStyle.Flat;
             cbStatus.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             cbStatus.FormattingEnabled = true;
-            cbStatus.Location = new Point(967, 65);
+            cbStatus.Location = new Point(967, 58);
             cbStatus.Margin = new Padding(0);
             cbStatus.Name = "cbStatus";
-            cbStatus.Size = new Size(190, 32);
+            cbStatus.Size = new Size(184, 32);
             cbStatus.TabIndex = 1;
             cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
             // 
@@ -336,7 +340,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             label3.AutoSize = true;
             label3.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label3.ForeColor = Color.FromArgb(33, 37, 41);
-            label3.Location = new Point(699, 34);
+            label3.Location = new Point(699, 27);
             label3.Margin = new Padding(0);
             label3.Name = "label3";
             label3.Size = new Size(46, 24);
@@ -349,7 +353,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dtpFrom.BackColor = Color.White;
             dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             dtpFrom.Format = DateTimePickerFormat.Short;
-            dtpFrom.Location = new Point(539, 30);
+            dtpFrom.Location = new Point(539, 23);
             dtpFrom.Margin = new Padding(0);
             dtpFrom.Name = "dtpFrom";
             dtpFrom.Size = new Size(154, 32);
@@ -361,7 +365,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             label4.AutoSize = true;
             label4.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label4.ForeColor = Color.FromArgb(33, 37, 41);
-            label4.Location = new Point(479, 34);
+            label4.Location = new Point(479, 27);
             label4.Margin = new Padding(0);
             label4.Name = "label4";
             label4.Size = new Size(52, 24);
@@ -374,7 +378,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dtpTo.BackColor = Color.White;
             dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             dtpTo.Format = DateTimePickerFormat.Short;
-            dtpTo.Location = new Point(319, 30);
+            dtpTo.Location = new Point(319, 23);
             dtpTo.Margin = new Padding(0);
             dtpTo.Name = "dtpTo";
             dtpTo.Size = new Size(154, 32);
@@ -386,7 +390,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             label2.AutoSize = true;
             label2.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label2.ForeColor = Color.FromArgb(33, 37, 41);
-            label2.Location = new Point(1157, 34);
+            label2.Location = new Point(1157, 27);
             label2.Margin = new Padding(0);
             label2.Name = "label2";
             label2.Size = new Size(95, 24);
@@ -402,7 +406,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             cbFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             cbFilterBy.FormattingEnabled = true;
             cbFilterBy.Items.AddRange(new object[] { "العميل/المورد", "رقم المرتجع", "البيان", "المبلغ" });
-            cbFilterBy.Location = new Point(967, 30);
+            cbFilterBy.Location = new Point(967, 23);
             cbFilterBy.Margin = new Padding(0);
             cbFilterBy.Name = "cbFilterBy";
             cbFilterBy.Size = new Size(184, 32);
@@ -413,7 +417,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             // 
             txtFilterValue.BackColor = Color.White;
             txtFilterValue.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            txtFilterValue.Location = new Point(763, 30);
+            txtFilterValue.Location = new Point(763, 23);
             txtFilterValue.Margin = new Padding(0);
             txtFilterValue.Name = "txtFilterValue";
             txtFilterValue.Size = new Size(200, 32);
@@ -425,7 +429,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             // 
             chkOnlyCancelled.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             chkOnlyCancelled.ForeColor = Color.FromArgb(33, 37, 41);
-            chkOnlyCancelled.Location = new Point(803, 69);
+            chkOnlyCancelled.Location = new Point(803, 62);
             chkOnlyCancelled.Margin = new Padding(0);
             chkOnlyCancelled.Name = "chkOnlyCancelled";
             chkOnlyCancelled.Size = new Size(160, 28);
@@ -444,12 +448,13 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnRangeToday.FlatStyle = FlatStyle.Flat;
             btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRangeToday.ForeColor = Color.FromArgb(30, 41, 59);
-            btnRangeToday.Location = new Point(644, 65);
+            btnRangeToday.Location = new Point(641, 58);
             btnRangeToday.Margin = new Padding(4, 0, 4, 0);
             btnRangeToday.MaximumSize = new Size(0, 35);
             btnRangeToday.MinimumSize = new Size(0, 35);
             btnRangeToday.Name = "btnRangeToday";
             btnRangeToday.Padding = new Padding(12, 0, 12, 0);
+            btnRangeToday.Size = new Size(119, 35);
             btnRangeToday.TabIndex = 10;
             btnRangeToday.Text = "📅 اليوم";
             btnRangeToday.UseVisualStyleBackColor = false;
@@ -465,12 +470,13 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnRangeMonth.FlatStyle = FlatStyle.Flat;
             btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRangeMonth.ForeColor = Color.FromArgb(30, 41, 59);
-            btnRangeMonth.Location = new Point(288, 65);
+            btnRangeMonth.Location = new Point(276, 58);
             btnRangeMonth.Margin = new Padding(4, 0, 4, 0);
             btnRangeMonth.MaximumSize = new Size(0, 35);
             btnRangeMonth.MinimumSize = new Size(0, 35);
             btnRangeMonth.Name = "btnRangeMonth";
             btnRangeMonth.Padding = new Padding(12, 0, 12, 0);
+            btnRangeMonth.Size = new Size(170, 35);
             btnRangeMonth.TabIndex = 11;
             btnRangeMonth.Text = "🗓️ هذا الشهر";
             btnRangeMonth.UseVisualStyleBackColor = false;
@@ -486,12 +492,13 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnRange30.FlatStyle = FlatStyle.Flat;
             btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnRange30.ForeColor = Color.FromArgb(30, 41, 59);
-            btnRange30.Location = new Point(455, 65);
+            btnRange30.Location = new Point(454, 58);
             btnRange30.Margin = new Padding(4, 0, 4, 0);
             btnRange30.MaximumSize = new Size(0, 35);
             btnRange30.MinimumSize = new Size(0, 35);
             btnRange30.Name = "btnRange30";
             btnRange30.Padding = new Padding(12, 0, 12, 0);
+            btnRange30.Size = new Size(179, 35);
             btnRange30.TabIndex = 12;
             btnRange30.Text = "📆 آخر 30 يوماً";
             btnRange30.UseVisualStyleBackColor = false;
@@ -508,12 +515,13 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             btnClearFilters.FlatStyle = FlatStyle.Flat;
             btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnClearFilters.ForeColor = Color.White;
-            btnClearFilters.Location = new Point(116, 30);
+            btnClearFilters.Location = new Point(10, 35);
             btnClearFilters.Margin = new Padding(0);
             btnClearFilters.MaximumSize = new Size(0, 35);
             btnClearFilters.MinimumSize = new Size(0, 35);
             btnClearFilters.Name = "btnClearFilters";
             btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+            btnClearFilters.Size = new Size(204, 35);
             btnClearFilters.TabIndex = 13;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
             toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -1085,6 +1093,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             gbToolbar.ResumeLayout(false);
             pnlToolbar.ResumeLayout(false);
             flpToolbar.ResumeLayout(false);
+            flpToolbar.PerformLayout();
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
             gbFilter.PerformLayout();

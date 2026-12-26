@@ -36,33 +36,34 @@ partial class ctrlCustomerCardWithFilter
         // 
         btnReload.AutoSize = true;
         btnReload.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnReload.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnReload.BackColor = Color.FromArgb(23, 162, 184);
         btnReload.Cursor = Cursors.Hand;
         btnReload.FlatAppearance.BorderSize = 0;
         btnReload.FlatStyle = FlatStyle.Flat;
         btnReload.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnReload.ForeColor = System.Drawing.Color.White;
-        btnReload.Location = new Point(634, 35);
+        btnReload.ForeColor = Color.White;
+        btnReload.Location = new Point(622, 32);
         btnReload.MaximumSize = new Size(0, 35);
         btnReload.MinimumSize = new Size(0, 35);
         btnReload.Name = "btnReload";
         btnReload.Padding = new Padding(12, 0, 12, 0);
+        btnReload.Size = new Size(136, 35);
         btnReload.TabIndex = 2;
-        btnReload.Text = "🔄 تحديث القائمة";
+        btnReload.Text = "🔄 تحديث";
         toolTip1.SetToolTip(btnReload, "إعادة تحميل قائمة العملاء");
         btnReload.UseVisualStyleBackColor = false;
         btnReload.Click += btnReload_Click;
         // 
         // gbFilters
         // 
-        gbFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(245), Convert.ToInt32(235));
+        gbFilters.BackColor = Color.FromArgb(235, 245, 235);
         gbFilters.Controls.Add(label1);
         gbFilters.Controls.Add(cbCustomer);
         gbFilters.Controls.Add(btnReload);
         gbFilters.Controls.Add(btnAddNew);
         gbFilters.Dock = DockStyle.Top;
         gbFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbFilters.ForeColor = Color.FromArgb(14, 82, 52);
         gbFilters.Location = new Point(0, 0);
         gbFilters.Name = "gbFilters";
         gbFilters.Padding = new Padding(8);
@@ -73,11 +74,12 @@ partial class ctrlCustomerCardWithFilter
         // 
         // label1
         // 
+        label1.AutoSize = true;
         label1.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        label1.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        label1.Location = new Point(483, 38);
+        label1.ForeColor = Color.FromArgb(14, 82, 52);
+        label1.Location = new Point(446, 37);
         label1.Name = "label1";
-        label1.Size = new Size(120, 26);
+        label1.Size = new Size(160, 24);
         label1.TabIndex = 0;
         label1.Text = "ابحث عن عميل:";
         label1.TextAlign = ContentAlignment.MiddleLeft;
@@ -86,12 +88,12 @@ partial class ctrlCustomerCardWithFilter
         // 
         cbCustomer.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
         cbCustomer.AutoCompleteSource = AutoCompleteSource.ListItems;
-        cbCustomer.BackColor = System.Drawing.Color.White;
+        cbCustomer.BackColor = Color.White;
         cbCustomer.FlatStyle = FlatStyle.Flat;
         cbCustomer.Font = new Font("Tahoma", 10F);
-        cbCustomer.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        cbCustomer.ForeColor = Color.FromArgb(33, 37, 41);
         cbCustomer.FormattingEnabled = true;
-        cbCustomer.Location = new Point(157, 35);
+        cbCustomer.Location = new Point(120, 32);
         cbCustomer.MaxDropDownItems = 20;
         cbCustomer.Name = "cbCustomer";
         cbCustomer.RightToLeft = RightToLeft.Yes;
@@ -104,17 +106,18 @@ partial class ctrlCustomerCardWithFilter
         // 
         btnAddNew.AutoSize = true;
         btnAddNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnAddNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
+        btnAddNew.BackColor = Color.FromArgb(13, 110, 253);
         btnAddNew.Cursor = Cursors.Hand;
         btnAddNew.FlatAppearance.BorderSize = 0;
         btnAddNew.FlatStyle = FlatStyle.Flat;
         btnAddNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnAddNew.ForeColor = System.Drawing.Color.White;
-        btnAddNew.Location = new Point(764, 35);
+        btnAddNew.ForeColor = Color.White;
+        btnAddNew.Location = new Point(764, 32);
         btnAddNew.MaximumSize = new Size(0, 35);
         btnAddNew.MinimumSize = new Size(0, 35);
         btnAddNew.Name = "btnAddNew";
         btnAddNew.Padding = new Padding(12, 0, 12, 0);
+        btnAddNew.Size = new Size(120, 35);
         btnAddNew.TabIndex = 3;
         btnAddNew.Text = "🆕 جديد";
         btnAddNew.UseVisualStyleBackColor = false;
@@ -122,7 +125,7 @@ partial class ctrlCustomerCardWithFilter
         // 
         // ctrlCustomerCard1
         // 
-        ctrlCustomerCard1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        ctrlCustomerCard1.BackColor = Color.FromArgb(170, 220, 170);
         ctrlCustomerCard1.Dock = DockStyle.Fill;
         ctrlCustomerCard1.Font = new Font("Tahoma", 10F);
         ctrlCustomerCard1.Location = new Point(0, 78);
@@ -134,7 +137,7 @@ partial class ctrlCustomerCardWithFilter
         // ctrlCustomerCardWithFilter
         // 
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         Controls.Add(ctrlCustomerCard1);
         Controls.Add(gbFilters);
         Font = new Font("Tahoma", 10F);
@@ -142,6 +145,7 @@ partial class ctrlCustomerCardWithFilter
         RightToLeft = RightToLeft.Yes;
         Size = new Size(900, 560);
         gbFilters.ResumeLayout(false);
+        gbFilters.PerformLayout();
         ResumeLayout(false);
     }
 

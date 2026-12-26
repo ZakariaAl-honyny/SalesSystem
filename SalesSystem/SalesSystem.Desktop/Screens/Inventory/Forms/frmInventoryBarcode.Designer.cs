@@ -72,11 +72,12 @@ partial class frmInventoryBarcode
         btnPrint.FlatStyle = FlatStyle.Flat;
         btnPrint.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPrint.ForeColor = Color.White;
-        btnPrint.Location = new Point(491, 26);
+        btnPrint.Location = new Point(688, 27);
         btnPrint.MaximumSize = new Size(0, 35);
         btnPrint.MinimumSize = new Size(0, 35);
         btnPrint.Name = "btnPrint";
         btnPrint.Padding = new Padding(12, 0, 12, 0);
+        btnPrint.Size = new Size(229, 35);
         btnPrint.TabIndex = 0;
         btnPrint.Text = "🖨 طباعة الملصقات";
         tooltip.SetToolTip(btnPrint, "طباعة الملصقات (نسخة تجريبية)");
@@ -94,11 +95,12 @@ partial class frmInventoryBarcode
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(346, 26);
+        btnClose.Location = new Point(553, 27);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(129, 35);
         btnClose.TabIndex = 1;
         btnClose.Text = "✖ إغلاق";
         tooltip.SetToolTip(btnClose, "إغلاق النافذة (Esc)");
@@ -112,14 +114,14 @@ partial class frmInventoryBarcode
         txtSelectedProduct.Dock = DockStyle.Fill;
         txtSelectedProduct.Font = new Font("Tahoma", 10F);
         txtSelectedProduct.ForeColor = Color.FromArgb(33, 37, 41);
-        txtSelectedProduct.Location = new Point(125, 0);
+        txtSelectedProduct.Location = new Point(180, 0);
         txtSelectedProduct.Margin = new Padding(0);
         txtSelectedProduct.Name = "txtSelectedProduct";
         txtSelectedProduct.PlaceholderText = "— اختر صنفاً —";
         txtSelectedProduct.ReadOnly = true;
-        txtSelectedProduct.Size = new Size(305, 32);
+        txtSelectedProduct.Size = new Size(304, 32);
         txtSelectedProduct.TabIndex = 0;
-        txtSelectedProduct.TextAlign = HorizontalAlignment.Right;
+        txtSelectedProduct.TextAlign = HorizontalAlignment.Center;
         tooltip.SetToolTip(txtSelectedProduct, "الصنف المختار لطباعة باركود الملصق");
         // 
         // btnPickProduct
@@ -135,7 +137,7 @@ partial class frmInventoryBarcode
         btnPickProduct.Margin = new Padding(0);
         btnPickProduct.Name = "btnPickProduct";
         btnPickProduct.Padding = new Padding(12, 0, 12, 0);
-        btnPickProduct.Size = new Size(125, 32);
+        btnPickProduct.Size = new Size(180, 32);
         btnPickProduct.TabIndex = 1;
         btnPickProduct.Text = "✅ اختيار صنف";
         tooltip.SetToolTip(btnPickProduct, "اختيار الصنف من قائمة الأصناف بالبحث");
@@ -147,9 +149,9 @@ partial class frmInventoryBarcode
         txtBarcode.BackColor = Color.White;
         txtBarcode.Font = new Font("Tahoma", 10F);
         txtBarcode.ForeColor = Color.FromArgb(33, 37, 41);
-        txtBarcode.Location = new Point(56, 81);
+        txtBarcode.Location = new Point(86, 85);
         txtBarcode.Name = "txtBarcode";
-        txtBarcode.Size = new Size(230, 32);
+        txtBarcode.Size = new Size(482, 32);
         txtBarcode.TabIndex = 3;
         txtBarcode.TextAlign = HorizontalAlignment.Center;
         tooltip.SetToolTip(txtBarcode, "امسح الباركود ثم Enter — يُحدَّد الصنف فوراً ويبقى الحقل جاهزاً للمسح التالي");
@@ -161,9 +163,9 @@ partial class frmInventoryBarcode
         lblBarcodeValue.BorderStyle = BorderStyle.FixedSingle;
         lblBarcodeValue.Font = new Font("Consolas", 10F, FontStyle.Bold);
         lblBarcodeValue.ForeColor = Color.FromArgb(33, 37, 41);
-        lblBarcodeValue.Location = new Point(94, 120);
+        lblBarcodeValue.Location = new Point(86, 120);
         lblBarcodeValue.Name = "lblBarcodeValue";
-        lblBarcodeValue.Size = new Size(418, 28);
+        lblBarcodeValue.Size = new Size(480, 28);
         lblBarcodeValue.TabIndex = 5;
         lblBarcodeValue.Text = "----------";
         lblBarcodeValue.TextAlign = ContentAlignment.MiddleCenter;
@@ -174,11 +176,11 @@ partial class frmInventoryBarcode
         nudLabelsCount.BackColor = Color.White;
         nudLabelsCount.Font = new Font("Tahoma", 10F);
         nudLabelsCount.ForeColor = Color.FromArgb(33, 37, 41);
-        nudLabelsCount.Location = new Point(41, 157);
+        nudLabelsCount.Location = new Point(84, 151);
         nudLabelsCount.Maximum = new decimal(new int[] { 1000, 0, 0, 0 });
         nudLabelsCount.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
         nudLabelsCount.Name = "nudLabelsCount";
-        nudLabelsCount.Size = new Size(150, 32);
+        nudLabelsCount.Size = new Size(158, 32);
         nudLabelsCount.TabIndex = 7;
         nudLabelsCount.TextAlign = HorizontalAlignment.Center;
         tooltip.SetToolTip(nudLabelsCount, "عدد ملصقات الباركود المطلوب طباعتها (1 - 1000)");
@@ -193,9 +195,9 @@ partial class frmInventoryBarcode
         cmbLabelSize.ForeColor = Color.FromArgb(33, 37, 41);
         cmbLabelSize.FormattingEnabled = true;
         cmbLabelSize.Items.AddRange(new object[] { "صغير", "متوسط", "كبير" });
-        cmbLabelSize.Location = new Point(354, 157);
+        cmbLabelSize.Location = new Point(402, 151);
         cmbLabelSize.Name = "cmbLabelSize";
-        cmbLabelSize.Size = new Size(110, 32);
+        cmbLabelSize.Size = new Size(164, 32);
         cmbLabelSize.TabIndex = 9;
         tooltip.SetToolTip(cmbLabelSize, "اختر حجم ملصق الباركود");
         // 
@@ -206,7 +208,7 @@ partial class frmInventoryBarcode
         pnlBarcodePreview.Dock = DockStyle.Fill;
         pnlBarcodePreview.Location = new Point(8, 33);
         pnlBarcodePreview.Name = "pnlBarcodePreview";
-        pnlBarcodePreview.Size = new Size(633, 349);
+        pnlBarcodePreview.Size = new Size(924, 349);
         pnlBarcodePreview.TabIndex = 0;
         tooltip.SetToolTip(pnlBarcodePreview, "معاينة الباركود قبل الطباعة");
         pnlBarcodePreview.Paint += pnlBarcodePreview_Paint;
@@ -215,16 +217,16 @@ partial class frmInventoryBarcode
         // 
         tlpProductPicker.ColumnCount = 2;
         tlpProductPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        tlpProductPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125F));
+        tlpProductPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180F));
         tlpProductPicker.Controls.Add(txtSelectedProduct, 0, 0);
         tlpProductPicker.Controls.Add(btnPickProduct, 1, 0);
-        tlpProductPicker.Location = new Point(83, 36);
+        tlpProductPicker.Location = new Point(84, 50);
         tlpProductPicker.Margin = new Padding(0);
         tlpProductPicker.Name = "tlpProductPicker";
         tlpProductPicker.RightToLeft = RightToLeft.Yes;
         tlpProductPicker.RowCount = 1;
         tlpProductPicker.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpProductPicker.Size = new Size(430, 32);
+        tlpProductPicker.Size = new Size(484, 32);
         tlpProductPicker.TabIndex = 1;
         // 
         // lblMode
@@ -236,7 +238,7 @@ partial class frmInventoryBarcode
         lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
-        lblMode.Size = new Size(649, 42);
+        lblMode.Size = new Size(940, 42);
         lblMode.TabIndex = 0;
         lblMode.Text = "طباعة باركود الأصناف";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
@@ -252,7 +254,7 @@ partial class frmInventoryBarcode
         gbToolbar.Location = new Point(0, 42);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(8);
-        gbToolbar.Size = new Size(649, 68);
+        gbToolbar.Size = new Size(940, 68);
         gbToolbar.TabIndex = 1;
         gbToolbar.TabStop = false;
         gbToolbar.Text = "أوامر الملصق";
@@ -279,7 +281,7 @@ partial class frmInventoryBarcode
         gbInfo.Name = "gbInfo";
         gbInfo.Padding = new Padding(8);
         gbInfo.RightToLeft = RightToLeft.Yes;
-        gbInfo.Size = new Size(649, 200);
+        gbInfo.Size = new Size(940, 200);
         gbInfo.TabIndex = 2;
         gbInfo.TabStop = false;
         gbInfo.Text = "بيانات الملصق";
@@ -289,7 +291,7 @@ partial class frmInventoryBarcode
         lblLabelsCount.AutoSize = true;
         lblLabelsCount.Font = new Font("Tahoma", 10F);
         lblLabelsCount.ForeColor = Color.FromArgb(33, 37, 41);
-        lblLabelsCount.Location = new Point(197, 161);
+        lblLabelsCount.Location = new Point(248, 155);
         lblLabelsCount.Name = "lblLabelsCount";
         lblLabelsCount.Size = new Size(132, 24);
         lblLabelsCount.TabIndex = 6;
@@ -301,7 +303,7 @@ partial class frmInventoryBarcode
         lblLabelSize.AutoSize = true;
         lblLabelSize.Font = new Font("Tahoma", 10F);
         lblLabelSize.ForeColor = Color.FromArgb(33, 37, 41);
-        lblLabelSize.Location = new Point(470, 161);
+        lblLabelSize.Location = new Point(572, 155);
         lblLabelSize.Name = "lblLabelSize";
         lblLabelSize.Size = new Size(127, 24);
         lblLabelSize.TabIndex = 8;
@@ -312,7 +314,7 @@ partial class frmInventoryBarcode
         lblBarcodeReq.AutoSize = true;
         lblBarcodeReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblBarcodeReq.ForeColor = Color.Red;
-        lblBarcodeReq.Location = new Point(518, 124);
+        lblBarcodeReq.Location = new Point(572, 124);
         lblBarcodeReq.Name = "lblBarcodeReq";
         lblBarcodeReq.Size = new Size(23, 24);
         lblBarcodeReq.TabIndex = 21;
@@ -323,7 +325,7 @@ partial class frmInventoryBarcode
         lblBarcode.AutoSize = true;
         lblBarcode.Font = new Font("Tahoma", 10F);
         lblBarcode.ForeColor = Color.FromArgb(33, 37, 41);
-        lblBarcode.Location = new Point(536, 124);
+        lblBarcode.Location = new Point(598, 124);
         lblBarcode.Name = "lblBarcode";
         lblBarcode.Size = new Size(76, 24);
         lblBarcode.TabIndex = 4;
@@ -334,7 +336,7 @@ partial class frmInventoryBarcode
         lblScanBarcode.AutoSize = true;
         lblScanBarcode.Font = new Font("Tahoma", 10F);
         lblScanBarcode.ForeColor = Color.FromArgb(33, 37, 41);
-        lblScanBarcode.Location = new Point(292, 84);
+        lblScanBarcode.Location = new Point(572, 81);
         lblScanBarcode.Name = "lblScanBarcode";
         lblScanBarcode.Size = new Size(345, 24);
         lblScanBarcode.TabIndex = 2;
@@ -345,7 +347,7 @@ partial class frmInventoryBarcode
         lblProductReq.AutoSize = true;
         lblProductReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         lblProductReq.ForeColor = Color.Red;
-        lblProductReq.Location = new Point(518, 40);
+        lblProductReq.Location = new Point(572, 54);
         lblProductReq.Name = "lblProductReq";
         lblProductReq.Size = new Size(23, 24);
         lblProductReq.TabIndex = 20;
@@ -356,7 +358,7 @@ partial class frmInventoryBarcode
         lblProduct.AutoSize = true;
         lblProduct.Font = new Font("Tahoma", 10F);
         lblProduct.ForeColor = Color.FromArgb(33, 37, 41);
-        lblProduct.Location = new Point(544, 40);
+        lblProduct.Location = new Point(598, 54);
         lblProduct.Name = "lblProduct";
         lblProduct.Size = new Size(68, 24);
         lblProduct.TabIndex = 0;
@@ -374,7 +376,7 @@ partial class frmInventoryBarcode
         gbPreview.Name = "gbPreview";
         gbPreview.Padding = new Padding(8);
         gbPreview.RightToLeft = RightToLeft.Yes;
-        gbPreview.Size = new Size(649, 390);
+        gbPreview.Size = new Size(940, 390);
         gbPreview.TabIndex = 3;
         gbPreview.TabStop = false;
         gbPreview.Text = "معاينة الملصق";
@@ -393,7 +395,7 @@ partial class frmInventoryBarcode
         tlpRoot.Name = "tlpRoot";
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(649, 700);
+        tlpRoot.Size = new Size(940, 700);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -407,7 +409,7 @@ partial class frmInventoryBarcode
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Size = new Size(649, 700);
+        pnlContent.Size = new Size(940, 700);
         pnlContent.TabIndex = 0;
         // 
         // frmInventoryBarcode
@@ -417,7 +419,7 @@ partial class frmInventoryBarcode
         AutoValidate = AutoValidate.EnableAllowFocusChange;
         BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
-        ClientSize = new Size(649, 700);
+        ClientSize = new Size(940, 700);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -432,6 +434,7 @@ partial class frmInventoryBarcode
         tlpProductPicker.ResumeLayout(false);
         tlpProductPicker.PerformLayout();
         gbToolbar.ResumeLayout(false);
+        gbToolbar.PerformLayout();
         gbInfo.ResumeLayout(false);
         gbInfo.PerformLayout();
         gbPreview.ResumeLayout(false);

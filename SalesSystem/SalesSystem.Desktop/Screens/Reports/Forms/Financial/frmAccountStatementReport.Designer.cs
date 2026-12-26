@@ -73,6 +73,7 @@ partial class frmAccountStatementReport
         flpToolbar = new FlowLayoutPanel();
         btnRefresh = new Button();
         btnExport = new Button();
+        btnClose = new Button();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
         flpFilterControls = new FlowLayoutPanel();
@@ -93,7 +94,6 @@ partial class frmAccountStatementReport
         flpSummary = new FlowLayoutPanel();
         lblRecordsCount = new Label();
         lblSummary = new Label();
-        btnClose = new Button();
         loadingPanel = new Panel();
         ll = new Label();
         pnlReportNav = new Panel();
@@ -135,7 +135,7 @@ partial class frmAccountStatementReport
         tlpRoot.Name = "tlpRoot";
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1200, 738);
+        tlpRoot.Size = new Size(1267, 738);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -148,7 +148,7 @@ partial class frmAccountStatementReport
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Size = new Size(1200, 738);
+        pnlContent.Size = new Size(1267, 738);
         pnlContent.TabIndex = 0;
         // 
         // pnlReportRoot
@@ -171,7 +171,7 @@ partial class frmAccountStatementReport
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 120F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         pnlReportRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
-        pnlReportRoot.Size = new Size(1200, 680);
+        pnlReportRoot.Size = new Size(1267, 680);
         pnlReportRoot.TabIndex = 0;
         // 
         // pnlHeader
@@ -182,7 +182,7 @@ partial class frmAccountStatementReport
         pnlHeader.Location = new Point(0, 0);
         pnlHeader.Margin = new Padding(0);
         pnlHeader.Name = "pnlHeader";
-        pnlHeader.Size = new Size(1200, 46);
+        pnlHeader.Size = new Size(1267, 46);
         pnlHeader.TabIndex = 0;
         // 
         // lblMode
@@ -193,7 +193,7 @@ partial class frmAccountStatementReport
         lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
-        lblMode.Size = new Size(1200, 46);
+        lblMode.Size = new Size(1267, 46);
         lblMode.TabIndex = 30;
         lblMode.Text = "كشف حساب الطرف";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
@@ -206,7 +206,7 @@ partial class frmAccountStatementReport
         pnlToolbar.Location = new Point(0, 46);
         pnlToolbar.Margin = new Padding(0);
         pnlToolbar.Name = "pnlToolbar";
-        pnlToolbar.Size = new Size(1200, 82);
+        pnlToolbar.Size = new Size(1267, 82);
         pnlToolbar.TabIndex = 1;
         // 
         // gbToolbar
@@ -219,7 +219,7 @@ partial class frmAccountStatementReport
         gbToolbar.Location = new Point(0, 0);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(8, 2, 8, 4);
-        gbToolbar.Size = new Size(1200, 82);
+        gbToolbar.Size = new Size(1267, 82);
         gbToolbar.TabIndex = 0;
         gbToolbar.TabStop = false;
         gbToolbar.Text = "أوامر التقرير";
@@ -235,7 +235,7 @@ partial class frmAccountStatementReport
         flpToolbar.Location = new Point(8, 27);
         flpToolbar.Name = "flpToolbar";
         flpToolbar.Padding = new Padding(8, 8, 8, 4);
-        flpToolbar.Size = new Size(1184, 51);
+        flpToolbar.Size = new Size(1251, 51);
         flpToolbar.TabIndex = 0;
         flpToolbar.WrapContents = false;
         // 
@@ -248,12 +248,13 @@ partial class frmAccountStatementReport
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(1031, 12);
+        btnRefresh.Location = new Point(1093, 12);
         btnRefresh.Margin = new Padding(4);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
+        btnRefresh.Size = new Size(138, 35);
         btnRefresh.TabIndex = 1;
         btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
@@ -268,16 +269,39 @@ partial class frmAccountStatementReport
         btnExport.FlatStyle = FlatStyle.Flat;
         btnExport.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         btnExport.ForeColor = Color.White;
-        btnExport.Location = new Point(890, 12);
+        btnExport.Location = new Point(894, 12);
         btnExport.Margin = new Padding(4);
         btnExport.MaximumSize = new Size(0, 35);
         btnExport.MinimumSize = new Size(0, 35);
         btnExport.Name = "btnExport";
         btnExport.Padding = new Padding(12, 0, 12, 0);
+        btnExport.Size = new Size(191, 35);
         btnExport.TabIndex = 2;
         btnExport.Text = "📤 تصدير Excel";
         btnExport.UseVisualStyleBackColor = false;
         btnExport.Click += btnExport_Click;
+        // 
+        // btnClose
+        // 
+        btnClose.AutoSize = true;
+        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnClose.BackColor = Color.FromArgb(108, 117, 125);
+        btnClose.DialogResult = DialogResult.Cancel;
+        btnClose.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
+        btnClose.FlatStyle = FlatStyle.Flat;
+        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        btnClose.ForeColor = Color.White;
+        btnClose.Location = new Point(755, 12);
+        btnClose.Margin = new Padding(4);
+        btnClose.MaximumSize = new Size(0, 35);
+        btnClose.MinimumSize = new Size(0, 35);
+        btnClose.Name = "btnClose";
+        btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(131, 35);
+        btnClose.TabIndex = 0;
+        btnClose.Text = "✖ إغلاق";
+        btnClose.UseVisualStyleBackColor = false;
+        btnClose.Click += btnClose_Click;
         // 
         // pnlFilters
         // 
@@ -287,7 +311,7 @@ partial class frmAccountStatementReport
         pnlFilters.Location = new Point(0, 128);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
-        pnlFilters.Size = new Size(1200, 120);
+        pnlFilters.Size = new Size(1267, 120);
         pnlFilters.TabIndex = 2;
         // 
         // gbFilter
@@ -300,7 +324,7 @@ partial class frmAccountStatementReport
         gbFilter.Location = new Point(0, 0);
         gbFilter.Name = "gbFilter";
         gbFilter.Padding = new Padding(8);
-        gbFilter.Size = new Size(1200, 120);
+        gbFilter.Size = new Size(1267, 120);
         gbFilter.TabIndex = 0;
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
@@ -321,7 +345,7 @@ partial class frmAccountStatementReport
         flpFilterControls.Location = new Point(8, 33);
         flpFilterControls.Name = "flpFilterControls";
         flpFilterControls.Padding = new Padding(0, 4, 0, 0);
-        flpFilterControls.Size = new Size(1184, 79);
+        flpFilterControls.Size = new Size(1251, 79);
         flpFilterControls.TabIndex = 0;
         // 
         // label5
@@ -329,7 +353,7 @@ partial class frmAccountStatementReport
         label5.AutoSize = true;
         label5.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         label5.ForeColor = Color.FromArgb(33, 37, 41);
-        label5.Location = new Point(1118, 4);
+        label5.Location = new Point(1185, 4);
         label5.Name = "label5";
         label5.Size = new Size(63, 24);
         label5.TabIndex = 3;
@@ -343,7 +367,7 @@ partial class frmAccountStatementReport
         cmbPartyType.FlatStyle = FlatStyle.Flat;
         cmbPartyType.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         cmbPartyType.Items.AddRange(new object[] { "عميل", "مورد" });
-        cmbPartyType.Location = new Point(991, 7);
+        cmbPartyType.Location = new Point(1058, 7);
         cmbPartyType.Name = "cmbPartyType";
         cmbPartyType.Size = new Size(121, 32);
         cmbPartyType.TabIndex = 4;
@@ -354,7 +378,7 @@ partial class frmAccountStatementReport
         label6.AutoSize = true;
         label6.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         label6.ForeColor = Color.FromArgb(33, 37, 41);
-        label6.Location = new Point(908, 4);
+        label6.Location = new Point(975, 4);
         label6.Name = "label6";
         label6.Size = new Size(77, 24);
         label6.TabIndex = 5;
@@ -368,7 +392,7 @@ partial class frmAccountStatementReport
         lblSelectedParty.BorderStyle = BorderStyle.FixedSingle;
         lblSelectedParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblSelectedParty.ForeColor = Color.FromArgb(33, 37, 41);
-        lblSelectedParty.Location = new Point(602, 4);
+        lblSelectedParty.Location = new Point(669, 4);
         lblSelectedParty.Name = "lblSelectedParty";
         lblSelectedParty.Size = new Size(300, 32);
         lblSelectedParty.TabIndex = 6;
@@ -385,11 +409,12 @@ partial class frmAccountStatementReport
         btnPickParty.FlatStyle = FlatStyle.Flat;
         btnPickParty.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickParty.ForeColor = Color.White;
-        btnPickParty.Location = new Point(476, 7);
+        btnPickParty.Location = new Point(484, 7);
         btnPickParty.MaximumSize = new Size(0, 35);
         btnPickParty.MinimumSize = new Size(0, 35);
         btnPickParty.Name = "btnPickParty";
         btnPickParty.Padding = new Padding(12, 0, 12, 0);
+        btnPickParty.Size = new Size(179, 35);
         btnPickParty.TabIndex = 11;
         btnPickParty.Text = "✅ اختيار طرف";
         btnPickParty.UseVisualStyleBackColor = false;
@@ -400,7 +425,7 @@ partial class frmAccountStatementReport
         label3.AutoSize = true;
         label3.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         label3.ForeColor = Color.FromArgb(33, 37, 41);
-        label3.Location = new Point(424, 4);
+        label3.Location = new Point(432, 4);
         label3.Name = "label3";
         label3.Size = new Size(46, 24);
         label3.TabIndex = 7;
@@ -412,7 +437,7 @@ partial class frmAccountStatementReport
         dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpFrom.Format = DateTimePickerFormat.Short;
-        dtpFrom.Location = new Point(243, 7);
+        dtpFrom.Location = new Point(251, 7);
         dtpFrom.Name = "dtpFrom";
         dtpFrom.Size = new Size(175, 32);
         dtpFrom.TabIndex = 8;
@@ -422,7 +447,7 @@ partial class frmAccountStatementReport
         label4.AutoSize = true;
         label4.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         label4.ForeColor = Color.FromArgb(33, 37, 41);
-        label4.Location = new Point(185, 4);
+        label4.Location = new Point(193, 4);
         label4.Name = "label4";
         label4.Size = new Size(52, 24);
         label4.TabIndex = 9;
@@ -434,7 +459,7 @@ partial class frmAccountStatementReport
         dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpTo.Format = DateTimePickerFormat.Short;
-        dtpTo.Location = new Point(4, 7);
+        dtpTo.Location = new Point(12, 7);
         dtpTo.Name = "dtpTo";
         dtpTo.Size = new Size(175, 32);
         dtpTo.TabIndex = 10;
@@ -448,7 +473,7 @@ partial class frmAccountStatementReport
         pnlGrid.Margin = new Padding(0);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(8);
-        pnlGrid.Size = new Size(1200, 308);
+        pnlGrid.Size = new Size(1267, 364);
         pnlGrid.TabIndex = 3;
         // 
         // gbGrid
@@ -461,7 +486,7 @@ partial class frmAccountStatementReport
         gbGrid.Location = new Point(8, 8);
         gbGrid.Name = "gbGrid";
         gbGrid.Padding = new Padding(8, 2, 8, 4);
-        gbGrid.Size = new Size(1184, 292);
+        gbGrid.Size = new Size(1251, 348);
         gbGrid.TabIndex = 0;
         gbGrid.TabStop = false;
         gbGrid.Text = "بيانات التقرير";
@@ -506,7 +531,7 @@ partial class frmAccountStatementReport
         dgvReport.RowHeadersVisible = false;
         dgvReport.RowHeadersWidth = 62;
         dgvReport.RowTemplate.Height = 32;
-        dgvReport.Size = new Size(1168, 261);
+        dgvReport.Size = new Size(1235, 317);
         dgvReport.TabIndex = 11;
         dgvReport.TabStop = false;
         // 
@@ -515,10 +540,10 @@ partial class frmAccountStatementReport
         pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(gbSummary);
         pnlSummary.Dock = DockStyle.Fill;
-        pnlSummary.Location = new Point(0, 556);
+        pnlSummary.Location = new Point(0, 612);
         pnlSummary.Margin = new Padding(0);
         pnlSummary.Name = "pnlSummary";
-        pnlSummary.Size = new Size(1200, 68);
+        pnlSummary.Size = new Size(1267, 68);
         pnlSummary.TabIndex = 4;
         // 
         // gbSummary
@@ -531,7 +556,7 @@ partial class frmAccountStatementReport
         gbSummary.Location = new Point(0, 0);
         gbSummary.Name = "gbSummary";
         gbSummary.Padding = new Padding(8, 2, 8, 4);
-        gbSummary.Size = new Size(1200, 68);
+        gbSummary.Size = new Size(1267, 68);
         gbSummary.TabIndex = 0;
         gbSummary.TabStop = false;
         gbSummary.Text = "الإجماليات";
@@ -545,7 +570,7 @@ partial class frmAccountStatementReport
         flpSummary.Location = new Point(8, 27);
         flpSummary.Name = "flpSummary";
         flpSummary.Padding = new Padding(8, 4, 8, 4);
-        flpSummary.Size = new Size(1184, 37);
+        flpSummary.Size = new Size(1251, 37);
         flpSummary.TabIndex = 0;
         flpSummary.WrapContents = false;
         // 
@@ -554,7 +579,7 @@ partial class frmAccountStatementReport
         lblRecordsCount.AutoSize = true;
         lblRecordsCount.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblRecordsCount.ForeColor = Color.FromArgb(14, 82, 52);
-        lblRecordsCount.Location = new Point(1135, 10);
+        lblRecordsCount.Location = new Point(1202, 10);
         lblRecordsCount.Margin = new Padding(10, 6, 0, 0);
         lblRecordsCount.Name = "lblRecordsCount";
         lblRecordsCount.Size = new Size(23, 24);
@@ -566,33 +591,12 @@ partial class frmAccountStatementReport
         lblSummary.AutoSize = true;
         lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
-        lblSummary.Location = new Point(1067, 10);
+        lblSummary.Location = new Point(1134, 10);
         lblSummary.Margin = new Padding(10, 6, 0, 0);
         lblSummary.Name = "lblSummary";
         lblSummary.Size = new Size(58, 24);
         lblSummary.TabIndex = 12;
         lblSummary.Text = "جاهز";
-        // 
-        // btnClose
-        // 
-        btnClose.AutoSize = true;
-        btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClose.BackColor = Color.FromArgb(108, 117, 125);
-        btnClose.DialogResult = DialogResult.Cancel;
-        btnClose.FlatAppearance.BorderColor = Color.FromArgb(14, 165, 103);
-        btnClose.FlatStyle = FlatStyle.Flat;
-        btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(1040, 10);
-        btnClose.Margin = new Padding(4);
-        btnClose.MaximumSize = new Size(0, 35);
-        btnClose.MinimumSize = new Size(0, 35);
-        btnClose.Name = "btnClose";
-        btnClose.Padding = new Padding(12, 0, 12, 0);
-        btnClose.TabIndex = 0;
-        btnClose.Text = "✖ إغلاق";
-        btnClose.UseVisualStyleBackColor = false;
-        btnClose.Click += btnClose_Click;
         // 
         // loadingPanel
         // 
@@ -601,7 +605,7 @@ partial class frmAccountStatementReport
         loadingPanel.Dock = DockStyle.Fill;
         loadingPanel.Location = new Point(0, 0);
         loadingPanel.Name = "loadingPanel";
-        loadingPanel.Size = new Size(1200, 680);
+        loadingPanel.Size = new Size(1267, 680);
         loadingPanel.TabIndex = 31;
         loadingPanel.Visible = false;
         // 
@@ -625,7 +629,7 @@ partial class frmAccountStatementReport
         pnlReportNav.Location = new Point(0, 680);
         pnlReportNav.Name = "pnlReportNav";
         pnlReportNav.RightToLeft = RightToLeft.Yes;
-        pnlReportNav.Size = new Size(1200, 58);
+        pnlReportNav.Size = new Size(1267, 58);
         pnlReportNav.TabIndex = 32;
         // 
         // flpReportNav
@@ -637,7 +641,7 @@ partial class frmAccountStatementReport
         flpReportNav.Location = new Point(0, 0);
         flpReportNav.Margin = new Padding(0);
         flpReportNav.Name = "flpReportNav";
-        flpReportNav.Size = new Size(1050, 58);
+        flpReportNav.Size = new Size(1117, 58);
         flpReportNav.TabIndex = 0;
         flpReportNav.WrapContents = false;
         // 
@@ -649,13 +653,14 @@ partial class frmAccountStatementReport
         btnNavAllReports.FlatStyle = FlatStyle.Flat;
         btnNavAllReports.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNavAllReports.ForeColor = Color.FromArgb(30, 41, 59);
-        btnNavAllReports.Location = new Point(896, 4);
+        btnNavAllReports.Location = new Point(948, 4);
         btnNavAllReports.Margin = new Padding(4);
         btnNavAllReports.MaximumSize = new Size(0, 35);
         btnNavAllReports.MinimumSize = new Size(0, 35);
         btnNavAllReports.Name = "btnNavAllReports";
         btnNavAllReports.Padding = new Padding(12, 0, 12, 0);
         btnNavAllReports.RightToLeft = RightToLeft.Yes;
+        btnNavAllReports.Size = new Size(165, 35);
         btnNavAllReports.TabIndex = 0;
         btnNavAllReports.Text = "كل التقارير ▾";
         btnNavAllReports.UseVisualStyleBackColor = false;
@@ -666,7 +671,7 @@ partial class frmAccountStatementReport
         lblNavCaption.Dock = DockStyle.Right;
         lblNavCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblNavCaption.ForeColor = Color.FromArgb(14, 82, 52);
-        lblNavCaption.Location = new Point(1050, 0);
+        lblNavCaption.Location = new Point(1117, 0);
         lblNavCaption.Name = "lblNavCaption";
         lblNavCaption.Size = new Size(150, 58);
         lblNavCaption.TabIndex = 1;
@@ -678,7 +683,7 @@ partial class frmAccountStatementReport
         AutoScaleMode = AutoScaleMode.None;
         BackColor = Color.FromArgb(170, 220, 170);
         CancelButton = btnClose;
-        ClientSize = new Size(1200, 738);
+        ClientSize = new Size(1267, 738);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -694,6 +699,7 @@ partial class frmAccountStatementReport
         pnlToolbar.ResumeLayout(false);
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
+        flpToolbar.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         flpFilterControls.ResumeLayout(false);
@@ -709,6 +715,7 @@ partial class frmAccountStatementReport
         loadingPanel.PerformLayout();
         pnlReportNav.ResumeLayout(false);
         flpReportNav.ResumeLayout(false);
+        flpReportNav.PerformLayout();
         ResumeLayout(false);
     }
 

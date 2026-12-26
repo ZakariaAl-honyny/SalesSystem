@@ -110,12 +110,13 @@ partial class frmOpeningStock
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnNew.ForeColor = Color.White;
-        btnNew.Location = new Point(1426, 8);
+        btnNew.Location = new Point(1522, 8);
         btnNew.Margin = new Padding(6, 4, 6, 4);
         btnNew.MaximumSize = new Size(0, 35);
         btnNew.MinimumSize = new Size(0, 35);
         btnNew.Name = "btnNew";
         btnNew.Padding = new Padding(12, 0, 12, 0);
+        btnNew.Size = new Size(169, 35);
         btnNew.TabIndex = 0;
         btnNew.Text = "🆕 جديد (F2)";
         tooltip.SetToolTip(btnNew, "بدء مستند بضاعة أول المدة جديد (F2)");
@@ -132,12 +133,13 @@ partial class frmOpeningStock
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnSave.ForeColor = Color.White;
-        btnSave.Location = new Point(1199, 8);
+        btnSave.Location = new Point(1271, 8);
         btnSave.Margin = new Padding(6, 4, 6, 4);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
         btnSave.Name = "btnSave";
         btnSave.Padding = new Padding(12, 0, 12, 0);
+        btnSave.Size = new Size(239, 35);
         btnSave.TabIndex = 1;
         btnSave.Text = "✅ حفظ وترحيل (F4)";
         tooltip.SetToolTip(btnSave, "حفظ وترحيل الأرصدة الافتتاحية ثم بدء مستند جديد (F4)");
@@ -154,12 +156,13 @@ partial class frmOpeningStock
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(1025, 8);
+        btnClose.Location = new Point(1073, 8);
         btnClose.Margin = new Padding(6, 4, 6, 4);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
         btnClose.Padding = new Padding(12, 0, 12, 0);
+        btnClose.Size = new Size(186, 35);
         btnClose.TabIndex = 2;
         btnClose.Text = "✖ إغلاق (Esc)";
         tooltip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
@@ -213,7 +216,7 @@ partial class frmOpeningStock
         txtBarcode.BackColor = Color.White;
         txtBarcode.Font = new Font("Tahoma", 11F, FontStyle.Bold);
         txtBarcode.ForeColor = Color.FromArgb(33, 37, 41);
-        txtBarcode.Location = new Point(1316, 28);
+        txtBarcode.Location = new Point(1368, 29);
         txtBarcode.Name = "txtBarcode";
         txtBarcode.Size = new Size(270, 34);
         txtBarcode.TabIndex = 6;
@@ -235,6 +238,7 @@ partial class frmOpeningStock
         btnPickProduct.MinimumSize = new Size(0, 35);
         btnPickProduct.Name = "btnPickProduct";
         btnPickProduct.Padding = new Padding(12, 0, 12, 0);
+        btnPickProduct.Size = new Size(226, 35);
         btnPickProduct.TabIndex = 7;
         btnPickProduct.Text = "✅ اختيار منتج (F4)";
         tooltip.SetToolTip(btnPickProduct, "فتح قائمة الأصناف واختيار صنف (F4)");
@@ -332,11 +336,12 @@ partial class frmOpeningStock
         btnAddLine.FlatStyle = FlatStyle.Flat;
         btnAddLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnAddLine.ForeColor = Color.White;
-        btnAddLine.Location = new Point(240, 28);
+        btnAddLine.Location = new Point(205, 30);
         btnAddLine.MaximumSize = new Size(0, 35);
         btnAddLine.MinimumSize = new Size(0, 35);
         btnAddLine.Name = "btnAddLine";
         btnAddLine.Padding = new Padding(12, 0, 12, 0);
+        btnAddLine.Size = new Size(199, 35);
         btnAddLine.TabIndex = 13;
         btnAddLine.Text = "➕ إضافة السطر";
         tooltip.SetToolTip(btnAddLine, "إضافة السطر إلى المستند (Enter في آخر حقل يفعل نفس الشيء)");
@@ -354,11 +359,12 @@ partial class frmOpeningStock
         btnCancelLine.FlatStyle = FlatStyle.Flat;
         btnCancelLine.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnCancelLine.ForeColor = Color.White;
-        btnCancelLine.Location = new Point(70, 28);
+        btnCancelLine.Location = new Point(16, 30);
         btnCancelLine.MaximumSize = new Size(0, 35);
         btnCancelLine.MinimumSize = new Size(0, 35);
         btnCancelLine.Name = "btnCancelLine";
         btnCancelLine.Padding = new Padding(12, 0, 12, 0);
+        btnCancelLine.Size = new Size(183, 35);
         btnCancelLine.TabIndex = 14;
         btnCancelLine.Text = "✖ إلغاء السطر";
         tooltip.SetToolTip(btnCancelLine, "إلغاء تعديل السطر وإفراغ لوحة الإدخال (Esc)");
@@ -407,7 +413,7 @@ partial class frmOpeningStock
         dgvLines.RowHeadersWidth = 62;
         dgvLines.RowTemplate.Height = 32;
         dgvLines.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvLines.Size = new Size(1594, 275);
+        dgvLines.Size = new Size(1709, 275);
         dgvLines.TabIndex = 1;
         tooltip.SetToolTip(dgvLines, "أسطر المستند — نقرة مزدوجة على سطر تحمّله في لوحة الإدخال للتعديل");
         dgvLines.CellDoubleClick += dgvLines_CellDoubleClick;
@@ -525,7 +531,7 @@ partial class frmOpeningStock
         lblMode.ForeColor = Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
-        lblMode.Size = new Size(1600, 42);
+        lblMode.Size = new Size(1715, 42);
         lblMode.TabIndex = 0;
         lblMode.Text = "بضاعة أول المدة";
         lblMode.TextAlign = ContentAlignment.MiddleCenter;
@@ -539,7 +545,7 @@ partial class frmOpeningStock
         gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
         gbToolbar.Location = new Point(0, 42);
         gbToolbar.Name = "gbToolbar";
-        gbToolbar.Size = new Size(1600, 83);
+        gbToolbar.Size = new Size(1715, 83);
         gbToolbar.TabIndex = 1;
         gbToolbar.TabStop = false;
         gbToolbar.Text = "أوامر المستند";
@@ -554,7 +560,7 @@ partial class frmOpeningStock
         flpToolbar.Location = new Point(3, 28);
         flpToolbar.Name = "flpToolbar";
         flpToolbar.Padding = new Padding(6, 4, 6, 4);
-        flpToolbar.Size = new Size(1594, 52);
+        flpToolbar.Size = new Size(1709, 52);
         flpToolbar.TabIndex = 0;
         flpToolbar.WrapContents = false;
         // 
@@ -572,7 +578,7 @@ partial class frmOpeningStock
         gbInfo.ForeColor = Color.FromArgb(33, 37, 41);
         gbInfo.Location = new Point(0, 125);
         gbInfo.Name = "gbInfo";
-        gbInfo.Size = new Size(1600, 86);
+        gbInfo.Size = new Size(1715, 86);
         gbInfo.TabIndex = 2;
         gbInfo.TabStop = false;
         gbInfo.Text = "بيانات المستند";
@@ -601,11 +607,12 @@ partial class frmOpeningStock
         // 
         // lblDate
         // 
+        lblDate.AutoSize = true;
         lblDate.Font = new Font("Tahoma", 10F);
         lblDate.ForeColor = Color.FromArgb(33, 37, 41);
         lblDate.Location = new Point(1080, 30);
         lblDate.Name = "lblDate";
-        lblDate.Size = new Size(100, 24);
+        lblDate.Size = new Size(68, 24);
         lblDate.TabIndex = 3;
         lblDate.Text = "التاريخ:";
         lblDate.TextAlign = ContentAlignment.MiddleLeft;
@@ -619,7 +626,7 @@ partial class frmOpeningStock
         gbEntry.ForeColor = Color.FromArgb(33, 37, 41);
         gbEntry.Location = new Point(0, 211);
         gbEntry.Name = "gbEntry";
-        gbEntry.Size = new Size(1600, 161);
+        gbEntry.Size = new Size(1715, 161);
         gbEntry.TabIndex = 3;
         gbEntry.TabStop = false;
         gbEntry.Text = "إدخال صنف";
@@ -650,14 +657,14 @@ partial class frmOpeningStock
         pnlEntry.Dock = DockStyle.Fill;
         pnlEntry.Location = new Point(3, 28);
         pnlEntry.Name = "pnlEntry";
-        pnlEntry.Size = new Size(1594, 130);
+        pnlEntry.Size = new Size(1709, 130);
         pnlEntry.TabIndex = 0;
         // 
         // lblBarcodeLabel
         // 
         lblBarcodeLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblBarcodeLabel.ForeColor = Color.FromArgb(108, 117, 125);
-        lblBarcodeLabel.Location = new Point(1316, 3);
+        lblBarcodeLabel.Location = new Point(1368, 4);
         lblBarcodeLabel.Name = "lblBarcodeLabel";
         lblBarcodeLabel.Size = new Size(270, 22);
         lblBarcodeLabel.TabIndex = 0;
@@ -666,11 +673,12 @@ partial class frmOpeningStock
         // 
         // lblProductLabel
         // 
+        lblProductLabel.BorderStyle = BorderStyle.FixedSingle;
         lblProductLabel.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblProductLabel.ForeColor = Color.FromArgb(108, 117, 125);
         lblProductLabel.Location = new Point(890, 6);
         lblProductLabel.Name = "lblProductLabel";
-        lblProductLabel.Size = new Size(240, 22);
+        lblProductLabel.Size = new Size(472, 22);
         lblProductLabel.TabIndex = 1;
         lblProductLabel.Text = "الصنف";
         lblProductLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -729,7 +737,7 @@ partial class frmOpeningStock
         gbItems.ForeColor = Color.FromArgb(33, 37, 41);
         gbItems.Location = new Point(0, 372);
         gbItems.Name = "gbItems";
-        gbItems.Size = new Size(1600, 332);
+        gbItems.Size = new Size(1715, 332);
         gbItems.TabIndex = 4;
         gbItems.TabStop = false;
         gbItems.Text = "الأصناف";
@@ -741,7 +749,7 @@ partial class frmOpeningStock
         lblProductsHeader.ForeColor = Color.FromArgb(33, 37, 41);
         lblProductsHeader.Location = new Point(3, 28);
         lblProductsHeader.Name = "lblProductsHeader";
-        lblProductsHeader.Size = new Size(1594, 26);
+        lblProductsHeader.Size = new Size(1709, 26);
         lblProductsHeader.TabIndex = 0;
         lblProductsHeader.Text = "امسح الباركود أو اختر صنفاً (F4) ثم الكمية وتكلفة الوحدة — Enter في آخر حقل يضيف السطر ويعيدك إلى الباركود";
         lblProductsHeader.TextAlign = ContentAlignment.MiddleCenter;
@@ -762,7 +770,7 @@ partial class frmOpeningStock
         gbTotals.ForeColor = Color.FromArgb(33, 37, 41);
         gbTotals.Location = new Point(0, 704);
         gbTotals.Name = "gbTotals";
-        gbTotals.Size = new Size(1600, 96);
+        gbTotals.Size = new Size(1715, 96);
         gbTotals.TabIndex = 5;
         gbTotals.TabStop = false;
         gbTotals.Text = "الإجماليات";
@@ -847,7 +855,7 @@ partial class frmOpeningStock
         tlpRoot.Name = "tlpRoot";
         tlpRoot.RowCount = 1;
         tlpRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        tlpRoot.Size = new Size(1600, 800);
+        tlpRoot.Size = new Size(1715, 800);
         tlpRoot.TabIndex = 0;
         // 
         // pnlContent
@@ -863,7 +871,7 @@ partial class frmOpeningStock
         pnlContent.Location = new Point(0, 0);
         pnlContent.Margin = new Padding(0);
         pnlContent.Name = "pnlContent";
-        pnlContent.Size = new Size(1600, 800);
+        pnlContent.Size = new Size(1715, 800);
         pnlContent.TabIndex = 0;
         // 
         // frmOpeningStock
@@ -872,7 +880,7 @@ partial class frmOpeningStock
         AutoScaleMode = AutoScaleMode.None;
         AutoValidate = AutoValidate.EnableAllowFocusChange;
         BackColor = Color.FromArgb(170, 220, 170);
-        ClientSize = new Size(1600, 800);
+        ClientSize = new Size(1715, 800);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;

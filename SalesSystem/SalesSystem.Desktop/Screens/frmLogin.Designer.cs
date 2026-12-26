@@ -80,6 +80,7 @@ namespace SalesSystem.Desktop.Screens
             btnClose.MinimumSize = new Size(0, 35);
             btnClose.Name = "btnClose";
             btnClose.Padding = new Padding(12, 0, 12, 0);
+            btnClose.Size = new Size(177, 35);
             btnClose.TabIndex = 22;
             btnClose.TabStop = false;
             btnClose.Text = "🚪 خروج (Esc)";
@@ -188,14 +189,15 @@ namespace SalesSystem.Desktop.Screens
             btnLogin.FlatStyle = FlatStyle.Flat;
             btnLogin.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnLogin.ForeColor = Color.White;
-            btnLogin.Location = new Point(237, 159);
+            btnLogin.Location = new Point(261, 159);
             btnLogin.Margin = new Padding(4, 5, 4, 5);
             btnLogin.MaximumSize = new Size(0, 35);
             btnLogin.MinimumSize = new Size(0, 35);
             btnLogin.Name = "btnLogin";
             btnLogin.Padding = new Padding(12, 0, 12, 0);
+            btnLogin.Size = new Size(213, 35);
             btnLogin.TabIndex = 5;
-            btnLogin.Text = "🔑 دخول";
+            btnLogin.Text = "🔑 تسجيل دخول  ";
             btnLogin.UseVisualStyleBackColor = false;
             btnLogin.Click += btnLogin_Click;
             // 

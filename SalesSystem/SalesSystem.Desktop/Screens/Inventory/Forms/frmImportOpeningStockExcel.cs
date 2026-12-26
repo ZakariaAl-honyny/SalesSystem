@@ -173,9 +173,12 @@ public partial class frmImportOpeningStockExcel : Form
         KeyboardHelper.WireButtonDisabledVisual(                                    // RULE-N43
             btnDownloadTemplate, btnSelectFile, btnPost, btnClose, btnClearFilters);
         KeyboardHelper.WireGlobalShortcuts(this,                                    // RULE-N47
-            (Keys.F5, () => { if (btnDownloadTemplate.Enabled) btnDownloadTemplate.PerformClick(); }),
-            (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }),
-            (Keys.Escape, () => { if (btnClose.Enabled) btnClose.PerformClick(); }));
+            (Keys.F5, () => { if (btnDownloadTemplate.Enabled) btnDownloadTemplate.PerformClick(); }
+        ),
+            (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }
+        ),
+            (Keys.Escape, () => { if (btnClose.Enabled) btnClose.PerformClick(); }
+        ));
 
         // RULE-N147 — Enter = الزر الأساسي للوضع الحالي (يُقرأ عند كل ضغطة لا مرة واحدة)
         KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
@@ -1496,5 +1499,10 @@ public partial class frmImportOpeningStockExcel : Form
             expiryColumn.DefaultCellStyle.NullValue = "—";
 
         GreenThemeHelper.Apply(this); // ← الأخير دائماً (RULE-N50)
+    }
+
+    private void gbFilter_Enter(object sender, EventArgs e)
+    {
+
     }
 }

@@ -1179,4 +1179,9 @@ public partial class frmCRUDCSupplierMaster : Form
             Cursor = Cursors.Default;
         }
     }
+
+    private void dgvSuppliers_CellContentClick(object sender, DataGridViewCellEventArgs e)
+    {
+
+    }
 }

@@ -60,7 +60,8 @@ public partial class frmListInventoryAdjustments : Form
             {
                 if (dgvAdjustments.ContainsFocus)
                     _CancelAdjustment();
-            }),
+            }
+        ),
             (Keys.Escape, _ClearAllFilters));
 
         // RULE-N147: Enter = الزر الأساسي للشاشة («تسوية جديدة») خارج حقول الإدخال.
@@ -822,5 +823,10 @@ public partial class frmListInventoryAdjustments : Form
     private void tsmiCancel_Click(object sender, EventArgs e)
     {
         _CancelAdjustment();
+    }
+
+    private void gbFilter_Enter(object sender, EventArgs e)
+    {
+
     }
 }
