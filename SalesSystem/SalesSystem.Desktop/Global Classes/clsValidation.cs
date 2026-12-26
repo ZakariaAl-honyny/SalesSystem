@@ -11,11 +11,11 @@ namespace SalesSystem.Desktop.GlobalClasses
     public static class clsValidation
     {
         /// <summary>
-        /// الحد الأدنى لطول كلمة المرور في النظام (سياسة موحّدة — <c>RULE-N36</c>).
+        /// الحد الأدنى لطول كلمة المرور في النظام (قرار المالك 2026-12-26: نظام مكتبي محلي — خانة واحدة فأكثر).
         /// البيت الواحد للرقم: تستهلكه خدمة المصادقة الوهمية وشاشة تغيير كلمة المرور معاً،
         /// فلا يُكتب الرقم حرفياً في أي منهما (<c>RULE-N172</c>).
         /// </summary>
-        public const int PasswordMinLength = 6;
+        public const int PasswordMinLength = 1;
 
         /// <summary>نمط البريد الإلكتروني المعتمد في النظام.</summary>
         private static readonly Regex EmailRegex = new(

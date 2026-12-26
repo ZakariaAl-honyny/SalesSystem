@@ -1,4 +1,4 @@
-﻿using Serilog;
+using Serilog;
 using SalesSystem.Common.Enums;
 using SalesSystem.Desktop.Configuration;
 using SalesSystem.Desktop.Models;
@@ -40,6 +40,15 @@ public partial class frmLogin : Form
     private readonly IServiceProvider _serviceProvider;
     private readonly ISessionService _sessionService;
 
+    // ── قفل زمني متصاعد بعد كل 5 محاولات خاطئة (حتى لمدير النظام): 30ث → 1د → 5د → 10د → إقفال دائم ──
+    private const int AttemptsBeforeLockout = 5;
+    private static readonly int[] LockoutSecondsSchedule = { 30, 60, 300, 600 };
+    private readonly Dictionary<string, int> _failedAttemptsByUser = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _lockoutStageByUser = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTime> _lockoutUntilUtcByUser = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _permanentlyLockedUsers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Windows.Forms.Timer _lockoutTimer = new() { Interval = 1000 };
+
     public frmLogin(
         IAuthDesktopService authService,
         IServiceProvider serviceProvider,
@@ -60,6 +69,8 @@ public partial class frmLogin : Form
 
         // Enter داخل حقل كلمة المرور = تسجيل الدخول (RULE-N42) — يُوصَّل **قبل** WireEnterAsTab.
         txtPassword.KeyDown += txtPassword_KeyDown;
+        _lockoutTimer.Tick += (_, _) => _UpdateLockoutCountdown();
+        FormClosed += (_, _) => _lockoutTimer.Dispose();
 
         // RULE-N40…N46 — تنقل وتحديد القيمة وتظليل الحقل النشط
         KeyboardHelper.WireEnterAsTab(this);
@@ -229,10 +240,11 @@ public partial class frmLogin : Form
 
     // ── أحداث الإدخال ───────────────────────────────────────────────────────
 
-    /// <summary>اختيار مستخدم آخر يمسح كل رسالة خطأ وأيقوناتها السابقة (تغذية راجعة فورية).</summary>
+    /// <summary>اختيار مستخدم آخر يمسح كل رسالة خطأ وأيقوناتها السابقة (ويعرض عدّاد الانتظار إن كان مقفلًا مؤقتًا).</summary>
     private void cmbUsers_SelectedIndexChanged(object? sender, EventArgs e)
     {
         ClearErrors();
+        _UpdateLockoutCountdown();
     }
 
     /// <summary>الكتابة في كلمة المرور تمسح كل رسالة خطأ وأيقوناتها السابقة.</summary>
@@ -304,6 +316,12 @@ public partial class frmLogin : Form
         var user = SelectedUser;
         if (user is null) return;   // دفاع مزدوج — لا يُبلغ عنه الأسلوب أعلاه
 
+        if (_permanentlyLockedUsers.Contains(user.UserName) || _TryGetRemainingLockoutSeconds(user.UserName, out _))
+        {
+            _UpdateLockoutCountdown();
+            return;
+        }
+
         // كلمة المرور تُقرأ كما هي (بلا Trim ولا تطبيع) حتى لا تتغيّر قيمتها.
         string password = txtPassword.Text;
         string userName = user.UserName;
@@ -333,9 +351,17 @@ public partial class frmLogin : Form
                 Log.Warning("فشلت مصادقة المستخدم {UserName} — رمز الخطأ: {ErrorCode}",
                     userName, result.ErrorCode);
 
+                bool isTimedLockout = _RegisterFailedAttempt(userName, result.ErrorCode);
+
                 // التفريغ أولاً لأن TextChanged يمسح رسالة الخطأ (تغذية راجعة فورية عند الكتابة)،
                 // ثم تُعرض الرسالة وتوضع الأيقونة ويُنقل المؤشر — فلا تمحو نفسها.
                 txtPassword.Clear();
+
+                if (isTimedLockout)
+                {
+                    _UpdateLockoutCountdown();
+                    return;
+                }
 
                 // الحقل المسؤول: خطأ حالة الحساب نفسه (مقفل/معطّل/غير موجود) ⇒ قائمة المستخدمين،
                 // وما عداه (كلمة مرور خاطئة…) ⇒ حقل كلمة المرور.
@@ -349,6 +375,7 @@ public partial class frmLogin : Form
                 return;
             }
 
+            _ClearFailedAttempts(userName);
             Log.Information("نجحت مصادقة المستخدم {UserId}", result.Value.UserId);
 
             CompleteSignIn(result.Value);
@@ -364,8 +391,97 @@ public partial class frmLogin : Form
             if (!IsDisposed)
             {
                 SetLoading(false);
+                _UpdateLockoutCountdown();
                 Cursor = Cursors.Default;
             }
+        }
+    }
+
+    private bool _RegisterFailedAttempt(string userName, string? errorCode)
+    {
+        if (errorCode is not (ErrorCodes.Unauthorized or ErrorCodes.AccountLocked))
+            return false;
+
+        int attempts = _failedAttemptsByUser.GetValueOrDefault(userName) + 1;
+        if (attempts < AttemptsBeforeLockout)
+        {
+            _failedAttemptsByUser[userName] = attempts;
+            return false;
+        }
+
+        _failedAttemptsByUser[userName] = 0;
+        int stage = _lockoutStageByUser.GetValueOrDefault(userName);
+
+        // بعد انتهاء مرحلة الـ10 دقائق (المراحل 0..3) ⇒ إقفال دائم حتى يراجعه مدير النظام.
+        if (stage >= LockoutSecondsSchedule.Length)
+        {
+            _permanentlyLockedUsers.Add(userName);
+            _lockoutUntilUtcByUser.Remove(userName);
+            if (_lockoutUntilUtcByUser.Count == 0) _lockoutTimer.Stop();
+            return true;
+        }
+
+        int seconds = LockoutSecondsSchedule[stage];
+        _lockoutStageByUser[userName] = stage + 1;
+        _lockoutUntilUtcByUser[userName] = DateTime.UtcNow.AddSeconds(seconds);
+        _lockoutTimer.Start();
+        return true;
+    }
+
+    private void _ClearFailedAttempts(string userName)
+    {
+        _failedAttemptsByUser.Remove(userName);
+        _lockoutStageByUser.Remove(userName);
+        _lockoutUntilUtcByUser.Remove(userName);
+        _permanentlyLockedUsers.Remove(userName);
+        if (_lockoutUntilUtcByUser.Count == 0) _lockoutTimer.Stop();
+    }
+
+    private bool _TryGetRemainingLockoutSeconds(string userName, out int remainingSeconds)
+    {
+        remainingSeconds = 0;
+        if (!_lockoutUntilUtcByUser.TryGetValue(userName, out var untilUtc))
+            return false;
+
+        var remaining = untilUtc - DateTime.UtcNow;
+        if (remaining <= TimeSpan.Zero)
+        {
+            _lockoutUntilUtcByUser.Remove(userName);
+            if (_lockoutUntilUtcByUser.Count == 0) _lockoutTimer.Stop();
+            return false;
+        }
+
+        remainingSeconds = (int)Math.Ceiling(remaining.TotalSeconds);
+        return true;
+    }
+
+    private void _UpdateLockoutCountdown()
+    {
+        if (IsDisposed) return;
+
+        var user = SelectedUser;
+        if (user is not null && _permanentlyLockedUsers.Contains(user.UserName))
+        {
+            txtPassword.Enabled = false;
+            btnLogin.Enabled = false;
+            ShowError("تم إقفال الحساب بشكل دائم بسبب تكرار المحاولات الخاطئة — يرجى مراجعة مدير النظام.", ErrorCodes.AccountLocked);
+            return;
+        }
+
+        if (user is not null && _TryGetRemainingLockoutSeconds(user.UserName, out int seconds))
+        {
+            var span = TimeSpan.FromSeconds(seconds);
+            txtPassword.Enabled = false;
+            btnLogin.Enabled = false;
+            ShowError($"تم تجاوز عدد المحاولات المسموحة. يرجى الانتظار {span:mm\\:ss} قبل المحاولة مرة أخرى.", ErrorCodes.AccountLocked);
+            return;
+        }
+
+        if (!txtPassword.Enabled && cmbUsers.Enabled)
+        {
+            txtPassword.Enabled = true;
+            btnLogin.Enabled = true;
+            HideError();
         }
     }
 
@@ -533,7 +649,7 @@ public partial class frmLogin : Form
         cmbUsers.Enabled = !isLoading;
         txtPassword.Enabled = !isLoading;
         btnLogin.Enabled = !isLoading;
-        btnLogin.Text = isLoading ? "⏳ جاري الدخول..." : "🔑 دخول";
+        btnLogin.Text = isLoading ? "⏳ جاري الدخول..." : "🔑 تسجيل دخول";
     }
 
     // ── عنصر قائمة اختيار المستخدم ──────────────────────────────────────────

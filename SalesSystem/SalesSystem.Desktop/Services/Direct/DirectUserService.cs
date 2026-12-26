@@ -25,8 +25,9 @@ public class DirectUserService : IUserDesktopService
         {
             return await _users.GetAllAsync(includeInactive: true, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUserService.GetAllAsync failed");
             return Result<IReadOnlyList<UserDto>>.Failure("حدث خطأ أثناء جلب قائمة المستخدمين");
         }
     }
@@ -37,8 +38,9 @@ public class DirectUserService : IUserDesktopService
         {
             return await _users.GetByIdAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUserService.GetByIdAsync failed for id {Id}", id);
             return Result<UserDto>.Failure("حدث خطأ أثناء جلب بيانات المستخدم");
         }
     }
@@ -49,8 +51,9 @@ public class DirectUserService : IUserDesktopService
         {
             return await _users.CreateAsync(request, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUserService.CreateAsync failed");
             return Result<UserDto>.Failure("حدث خطأ أثناء إنشاء المستخدم");
         }
     }
@@ -61,8 +64,9 @@ public class DirectUserService : IUserDesktopService
         {
             return await _users.UpdateAsync(id, request, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUserService.UpdateAsync failed for id {Id}", id);
             return Result<UserDto>.Failure("حدث خطأ أثناء تحديث بيانات المستخدم");
         }
     }
@@ -73,8 +77,9 @@ public class DirectUserService : IUserDesktopService
         {
             return await _users.DeleteAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUserService.DeleteAsync failed for id {Id}", id);
             return Result.Failure("حدث خطأ أثناء حذف المستخدم");
         }
     }
@@ -85,8 +90,9 @@ public class DirectUserService : IUserDesktopService
         {
             return await _users.ResetPasswordAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUserService.ResetPasswordAsync failed for id {Id}", id);
             return Result<ResetPasswordResponse>.Failure("حدث خطأ أثناء إعادة تعيين كلمة المرور");
         }
     }
@@ -97,8 +103,9 @@ public class DirectUserService : IUserDesktopService
         {
             return await _users.ReactivateAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectUserService.ReactivateAsync failed for id {Id}", id);
             return Result.Failure("حدث خطأ أثناء إعادة تنشيط المستخدم");
         }
     }

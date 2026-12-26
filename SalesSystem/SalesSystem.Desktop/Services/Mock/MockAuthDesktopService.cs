@@ -89,8 +89,8 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
     /// <summary>رسالة رفض تأكيد كلمة المرور غير المطابق.</summary>
     private const string PasswordMismatchMessage = "كلمة المرور غير متطابقة.";
 
-    /// <summary>حد المحاولات الفاشلة قبل القفل (RULE-N37).</summary>
-    private const int MaxFailedAttempts = 5;
+    /// <summary>حد المحاولات الفاشلة قبل الإقفال الدائم (5 مراحل × 5 محاولات = 25 — بعد 30ث/1د/5د/10د).</summary>
+    private const int MaxFailedAttempts = 25;
 
     /// <summary>مدة الجلسة الوهمية بالساعات.</summary>
     private const int SessionHours = 8;

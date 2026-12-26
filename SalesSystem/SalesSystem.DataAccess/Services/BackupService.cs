@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces.Services;
@@ -84,8 +84,20 @@ public sealed class BackupService : IBackupService
     {
         try
         {
-            if (!File.Exists(filePath))
+            if (string.IsNullOrWhiteSpace(filePath))
                 return Result.Failure("ملف النسخة الاحتياطية غير موجود");
+
+            var fullBackupFolder = Path.GetFullPath(_defaultBackupFolder);
+            if (!fullBackupFolder.EndsWith(Path.DirectorySeparatorChar))
+                fullBackupFolder += Path.DirectorySeparatorChar;
+            var fullFilePath = Path.GetFullPath(filePath);
+            if (!fullFilePath.StartsWith(fullBackupFolder, StringComparison.OrdinalIgnoreCase)
+                || !fullFilePath.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+                return Result.Failure("مسار النسخة الاحتياطية غير مسموح به.");
+
+            if (!File.Exists(fullFilePath))
+                return Result.Failure("ملف النسخة الاحتياطية غير موجود");
+            filePath = fullFilePath;
 
             var connectionString = ConnectionString;
             var builder = new SqlConnectionStringBuilder(connectionString)

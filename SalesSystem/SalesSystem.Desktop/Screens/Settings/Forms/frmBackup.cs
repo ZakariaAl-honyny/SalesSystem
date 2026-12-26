@@ -1,4 +1,4 @@
-﻿// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 // frmBackup — شاشة النسخ الاحتياطي (عرض · إنشاء · استعادة)
 //
 // الشكل: شاشة قائمة بمعيار §2.21 (RULE-N79) وترتيب §2.34 (RULE-N135):
@@ -378,9 +378,13 @@ public partial class frmBackup : Form
     /// </summary>
     private void dgvBackups_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
-        if (e.RowIndex < 0 || e.ColumnIndex != colCreatedAt.Index) return;
+        if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.ColumnIndex >= dgvBackups.Columns.Count) return;
 
-        var fileName = dgvBackups.Rows[e.RowIndex].Cells[colFileName.Index].Value as string;
+        var column = dgvBackups.Columns[e.ColumnIndex];
+        if (!string.Equals(column.DataPropertyName, ColumnCreatedAt, StringComparison.Ordinal)) return;
+
+        if (!dgvBackups.Columns.Contains(ColumnFileName)) return;
+        var fileName = dgvBackups.Rows[e.RowIndex].Cells[ColumnFileName].Value as string;
 
         e.Value = BackupFileNameHelper.GetDisplayDate(fileName);
         e.FormattingApplied = true;
@@ -634,20 +638,20 @@ public partial class frmBackup : Form
 
     private string? _GetSelectedFileName()
     {
-        if (dgvBackups is null || colFileName is null) return null;
+        if (dgvBackups is null || !dgvBackups.Columns.Contains(ColumnFileName)) return null;
         if (dgvBackups.SelectedRows.Count == 0) return null;
 
         var row = dgvBackups.CurrentRow ?? dgvBackups.SelectedRows[0];
 
-        return row.Cells[colFileName.Index].Value as string;
+        return row.Cells[ColumnFileName].Value as string;
     }
 
     /// <summary>تحديد الصف الأول (الأحدث) بعد الإنشاء.</summary>
     private void _SelectFirstRow()
     {
-        if (dgvBackups.Rows.Count == 0) return;
+        if (dgvBackups.Rows.Count == 0 || !dgvBackups.Columns.Contains(ColumnFileName)) return;
 
-        dgvBackups.CurrentCell = dgvBackups.Rows[0].Cells[colFileName.Index];
+        dgvBackups.CurrentCell = dgvBackups.Rows[0].Cells[ColumnFileName];
         dgvBackups.Rows[0].Selected = true;
 
         _ApplyState();

@@ -8,8 +8,8 @@
 
 | المجموعة | البطاقة | الحالة | العيوب المفتوحة |
 |---|---|---|---|
-| **G1** | [SLICE-CARD](../MODULES/G1-CORE-AND-SETTINGS/SLICE-CARD.md) | `Planned` | `0` |
-| **G2** | [SLICE-CARD](../MODULES/G2-PRODUCTS-AND-MASTER/SLICE-CARD.md) | `Planned` | `0` |
+| **G1** | [SLICE-CARD](../MODULES/G1-CORE-AND-SETTINGS/SLICE-CARD.md) | `Owner Approved` | `0` (`5` مغلق) |
+| **G2** | [SLICE-CARD](../MODULES/G2-PRODUCTS-AND-MASTER/SLICE-CARD.md) | `In Progress` | `0` |
 | **G3** | [SLICE-CARD](../MODULES/G3-CUSTOMERS-AND-SUPPLIERS/SLICE-CARD.md) | `Planned` | `0` |
 | **G4** | [SLICE-CARD](../MODULES/G4-INVENTORY-AND-OPENING/SLICE-CARD.md) | `Planned` | `0` |
 | **G5** | [SLICE-CARD](../MODULES/G5-PURCHASES/SLICE-CARD.md) | `Planned` | `0` |

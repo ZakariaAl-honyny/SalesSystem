@@ -502,8 +502,8 @@ partial class frmImportOpeningStockExcel
         dgvPreview.AllowUserToAddRows = false;
         dgvPreview.AllowUserToDeleteRows = false;
         dgvPreview.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
-        dgvPreview.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dgvPreview.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvPreview.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvPreview.BorderStyle = BorderStyle.None;
         dgvPreview.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;

@@ -16,9 +16,9 @@ partial class frmCRUDUserMaster
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         lblMode = new Label();
         pnlFields = new Panel();
         lblCode = new Label();
@@ -38,14 +38,13 @@ partial class frmCRUDUserMaster
         btnEdit = new Button();
         btnDelete = new Button();
         btnReactivate = new Button();
+        btnResetPassword = new Button();
         btnRefresh = new Button();
         btnClose = new Button();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
         label1 = new Label();
         cbStatus = new ComboBox();
-        label2 = new Label();
-        cbFilterBy = new ComboBox();
         lblSearch = new Label();
         txtSearch = new TextBox();
         chkShowInactive = new CheckBox();
@@ -124,7 +123,7 @@ partial class frmCRUDUserMaster
         // 
         // txtCode
         // 
-        txtCode.BackColor = Color.White;
+        txtCode.BackColor = SystemColors.Control;
         txtCode.Location = new Point(803, 42);
         txtCode.Name = "txtCode";
         txtCode.ReadOnly = true;
@@ -182,7 +181,7 @@ partial class frmCRUDUserMaster
         // 
         chkMustChangePassword.AutoSize = true;
         chkMustChangePassword.Enabled = false;
-        chkMustChangePassword.Location = new Point(695, 160);
+        chkMustChangePassword.Location = new Point(773, 112);
         chkMustChangePassword.Name = "chkMustChangePassword";
         chkMustChangePassword.Size = new Size(292, 28);
         chkMustChangePassword.TabIndex = 7;
@@ -191,20 +190,20 @@ partial class frmCRUDUserMaster
         // chkIsLocked
         // 
         chkIsLocked.AutoSize = true;
-        chkIsLocked.Location = new Point(595, 160);
+        chkIsLocked.Location = new Point(785, 160);
         chkIsLocked.Name = "chkIsLocked";
-        chkIsLocked.Size = new Size(80, 28);
+        chkIsLocked.Size = new Size(329, 28);
         chkIsLocked.TabIndex = 5;
-        chkIsLocked.Text = "مقفل";
+        chkIsLocked.Text = "مقفل مؤقتاً (بسبب محاولات خاطئة)";
         // 
         // chkIsActive
         // 
         chkIsActive.AutoSize = true;
         chkIsActive.Location = new Point(496, 160);
         chkIsActive.Name = "chkIsActive";
-        chkIsActive.Size = new Size(77, 28);
+        chkIsActive.Size = new Size(254, 28);
         chkIsActive.TabIndex = 6;
-        chkIsActive.Text = "نشط";
+        chkIsActive.Text = "حساب نشط (غير محذوف)";
         // 
         // gbToolbar
         // 
@@ -229,6 +228,7 @@ partial class frmCRUDUserMaster
         flpToolbar.Controls.Add(btnEdit);
         flpToolbar.Controls.Add(btnDelete);
         flpToolbar.Controls.Add(btnReactivate);
+        flpToolbar.Controls.Add(btnResetPassword);
         flpToolbar.Controls.Add(btnRefresh);
         flpToolbar.Controls.Add(btnClose);
         flpToolbar.Dock = DockStyle.Fill;
@@ -339,6 +339,29 @@ partial class frmCRUDUserMaster
         btnReactivate.UseVisualStyleBackColor = false;
         btnReactivate.Click += btnReactivate_Click;
         // 
+        // btnResetPassword
+        // 
+        btnResetPassword.AutoSize = true;
+        btnResetPassword.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnResetPassword.BackColor = Color.FromArgb(255, 193, 7);
+        btnResetPassword.Cursor = Cursors.Hand;
+        btnResetPassword.Enabled = false;
+        btnResetPassword.FlatAppearance.BorderSize = 0;
+        btnResetPassword.FlatStyle = FlatStyle.Flat;
+        btnResetPassword.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnResetPassword.ForeColor = Color.FromArgb(33, 37, 41);
+        btnResetPassword.Location = new Point(392, 3);
+        btnResetPassword.MaximumSize = new Size(0, 35);
+        btnResetPassword.MinimumSize = new Size(0, 35);
+        btnResetPassword.Name = "btnResetPassword";
+        btnResetPassword.Padding = new Padding(12, 0, 12, 0);
+        btnResetPassword.Size = new Size(294, 35);
+        btnResetPassword.TabIndex = 5;
+        btnResetPassword.Text = "🔑 إعادة تعيين كلمة المرور";
+        toolTip.SetToolTip(btnResetPassword, "إعادة تعيين كلمة المرور إلى الافتراضية (1) مع إلزام تغييرها عند الدخول");
+        btnResetPassword.UseVisualStyleBackColor = false;
+        btnResetPassword.Click += btnResetPassword_Click;
+        // 
         // btnRefresh
         // 
         btnRefresh.AutoSize = true;
@@ -347,7 +370,7 @@ partial class frmCRUDUserMaster
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnRefresh.ForeColor = Color.White;
-        btnRefresh.Location = new Point(548, 3);
+        btnRefresh.Location = new Point(248, 3);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
         btnRefresh.Name = "btnRefresh";
@@ -366,7 +389,7 @@ partial class frmCRUDUserMaster
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(420, 3);
+        btnClose.Location = new Point(120, 3);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
         btnClose.Name = "btnClose";
@@ -396,8 +419,6 @@ partial class frmCRUDUserMaster
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
         gbFilter.Controls.Add(label1);
         gbFilter.Controls.Add(cbStatus);
-        gbFilter.Controls.Add(label2);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(lblSearch);
         gbFilter.Controls.Add(txtSearch);
         gbFilter.Controls.Add(chkShowInactive);
@@ -419,7 +440,7 @@ partial class frmCRUDUserMaster
         // label1
         // 
         label1.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        label1.Location = new Point(1006, 60);
+        label1.Location = new Point(1093, 62);
         label1.Margin = new Padding(0);
         label1.Name = "label1";
         label1.Size = new Size(90, 24);
@@ -435,47 +456,21 @@ partial class frmCRUDUserMaster
         cbStatus.Font = new Font("Tahoma", 9F);
         cbStatus.FormattingEnabled = true;
         cbStatus.Items.AddRange(new object[] { "الكل", "نشط", "معطّل" });
-        cbStatus.Location = new Point(852, 57);
+        cbStatus.Location = new Point(939, 59);
         cbStatus.Margin = new Padding(0);
         cbStatus.Name = "cbStatus";
         cbStatus.Size = new Size(146, 30);
         cbStatus.TabIndex = 1;
         cbStatus.SelectedIndexChanged += cbStatus_SelectedIndexChanged;
         // 
-        // label2
-        // 
-        label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        label2.Location = new Point(1000, 19);
-        label2.Margin = new Padding(0);
-        label2.Name = "label2";
-        label2.Size = new Size(110, 24);
-        label2.TabIndex = 2;
-        label2.Text = "تصفية بـ:";
-        label2.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 9F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "اسم المستخدم", "رقم المستخدم" });
-        cbFilterBy.Location = new Point(852, 17);
-        cbFilterBy.Margin = new Padding(0);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(146, 30);
-        cbFilterBy.TabIndex = 3;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
         // lblSearch
         // 
         lblSearch.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblSearch.Location = new Point(768, 19);
+        lblSearch.Location = new Point(1087, 21);
         lblSearch.Margin = new Padding(0);
         lblSearch.Name = "lblSearch";
         lblSearch.Size = new Size(76, 24);
-        lblSearch.TabIndex = 4;
+        lblSearch.TabIndex = 2;
         lblSearch.Text = "بحث:";
         lblSearch.TextAlign = ContentAlignment.MiddleRight;
         // 
@@ -483,12 +478,12 @@ partial class frmCRUDUserMaster
         // 
         txtSearch.BackColor = Color.White;
         txtSearch.Font = new Font("Tahoma", 9F);
-        txtSearch.Location = new Point(428, 17);
+        txtSearch.Location = new Point(515, 19);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
-        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
-        txtSearch.Size = new Size(330, 29);
-        txtSearch.TabIndex = 5;
+        txtSearch.PlaceholderText = "ابحث باسم المستخدم أو رقمه...";
+        txtSearch.Size = new Size(566, 29);
+        txtSearch.TabIndex = 3;
         txtSearch.TextChanged += txtSearch_TextChanged;
         txtSearch.KeyDown += txtSearch_KeyDown;
         txtSearch.KeyPress += txtSearch_KeyPress;
@@ -497,7 +492,7 @@ partial class frmCRUDUserMaster
         // 
         chkShowInactive.AutoSize = true;
         chkShowInactive.FlatStyle = FlatStyle.Flat;
-        chkShowInactive.Location = new Point(657, 59);
+        chkShowInactive.Location = new Point(741, 58);
         chkShowInactive.Margin = new Padding(0);
         chkShowInactive.Name = "chkShowInactive";
         chkShowInactive.Size = new Size(172, 26);
@@ -509,24 +504,24 @@ partial class frmCRUDUserMaster
         // 
         chkOnlyLocked.AutoSize = true;
         chkOnlyLocked.FlatStyle = FlatStyle.Flat;
-        chkOnlyLocked.Location = new Point(502, 59);
+        chkOnlyLocked.Location = new Point(513, 59);
         chkOnlyLocked.Margin = new Padding(0);
         chkOnlyLocked.Name = "chkOnlyLocked";
-        chkOnlyLocked.Size = new Size(147, 26);
+        chkOnlyLocked.Size = new Size(222, 26);
         chkOnlyLocked.TabIndex = 7;
-        chkOnlyLocked.Text = "المقفلون فقط";
+        chkOnlyLocked.Text = "الحسابات المقفلة فقط";
         chkOnlyLocked.CheckedChanged += chkOnlyLocked_CheckedChanged;
         // 
         // chkOnlyMustChangePassword
         // 
         chkOnlyMustChangePassword.AutoSize = true;
         chkOnlyMustChangePassword.FlatStyle = FlatStyle.Flat;
-        chkOnlyMustChangePassword.Location = new Point(245, 59);
+        chkOnlyMustChangePassword.Location = new Point(278, 59);
         chkOnlyMustChangePassword.Margin = new Padding(0);
         chkOnlyMustChangePassword.Name = "chkOnlyMustChangePassword";
-        chkOnlyMustChangePassword.Size = new Size(247, 26);
+        chkOnlyMustChangePassword.Size = new Size(224, 26);
         chkOnlyMustChangePassword.TabIndex = 8;
-        chkOnlyMustChangePassword.Text = "ملزمون بتغيير كلمة المرور";
+        chkOnlyMustChangePassword.Text = "تحتاج تغيير كلمة المرور";
         chkOnlyMustChangePassword.CheckedChanged += chkOnlyMustChangePassword_CheckedChanged;
         // 
         // btnClearFilters
@@ -608,29 +603,29 @@ partial class frmCRUDUserMaster
         // 
         dgvUsers.AllowUserToAddRows = false;
         dgvUsers.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
-        dgvUsers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dgvUsers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvUsers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvUsers.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvUsers.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle5.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle5.ForeColor = Color.White;
-        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle5.SelectionForeColor = Color.White;
-        dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
-        dgvUsers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
+        dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle2.ForeColor = Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+        dgvUsers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvUsers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         dgvUsers.ContextMenuStrip = cmsGrid;
-        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle6.BackColor = Color.White;
-        dataGridViewCellStyle6.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
-        dgvUsers.DefaultCellStyle = dataGridViewCellStyle6;
+        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle3.BackColor = Color.White;
+        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
+        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
+        dgvUsers.DefaultCellStyle = dataGridViewCellStyle3;
         dgvUsers.Dock = DockStyle.Fill;
         dgvUsers.EnableHeadersVisualStyles = false;
         dgvUsers.GridColor = Color.FromArgb(205, 225, 205);
@@ -783,6 +778,7 @@ partial class frmCRUDUserMaster
     private System.Windows.Forms.Button btnEdit;
     private System.Windows.Forms.Button btnDelete;
     private System.Windows.Forms.Button btnReactivate;
+    private System.Windows.Forms.Button btnResetPassword;
     private System.Windows.Forms.Button btnRefresh;
     private System.Windows.Forms.Button btnClose;
     private System.Windows.Forms.Panel pnlFilters;
@@ -790,8 +786,6 @@ partial class frmCRUDUserMaster
     private System.Windows.Forms.Button btnToggleFilters;
     private System.Windows.Forms.Label label1;
     private System.Windows.Forms.ComboBox cbStatus;
-    private System.Windows.Forms.Label label2;
-    private System.Windows.Forms.ComboBox cbFilterBy;
     private System.Windows.Forms.Label lblSearch;
     private System.Windows.Forms.TextBox txtSearch;
     private System.Windows.Forms.CheckBox chkShowInactive;

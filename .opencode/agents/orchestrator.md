@@ -476,6 +476,7 @@ Never invent a new split when a matching row exists; state the reason if you do.
 - **DB ID in every data grid (`RULE-N254` · `AGENTS.md` §2.51):** every `DataGridView` of real entities shows the database primary key as the first column from the right — «الرقم» (read-only, `Dto.Id`/`DataTable["Id"]`/`ProductId`); document line grids show «رقم الصنف» = `ProductId` always + «رقم السطر» = `LineId` when available; reports must not hide entity ID columns. Never accept `e.RowIndex + 1` · `LineNo = i + 1` · `RowNum`/`LayerNo` counters as record identifiers. Exempt only settings/backup screens and Excel source-row previews.
 - **Simplicity gate:** smallest readable solution; more than 3 new abstractions ⇒ stop and report instead of building.
 - **Scoped tests:** `backend-architect` and `implement-agent` may write/run unit or integration tests inside the task's `Test Set` (`dotnet test --no-build` after `orchestrator` build). `code-reviewer` and `mock-qa` are read-only. Never launch WinForms or touch production DB.
+- **Continuous slice learning (mandatory):** Before every slice or new feature, read `docs/GOVERNANCE/SLICE-LESSONS-LEARNED.md` and apply its lessons proactively (keeping one helper home per shared behavior — `RULE-N169`…`N172`). After owner manual testing closes a slice, append newly discovered lessons to that register.
 
 ### 10.1 Traps that have already cost this repo a broken screen
 

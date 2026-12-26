@@ -833,7 +833,7 @@ KeyboardHelper.WireGlobalShortcuts(this, (Keys.F2, btnNew.PerformClick), (Keys.F
 
 ### 2.31 مسؤولية الاختبار (Testing Responsibility) — سياسة 2026-12-25 (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`)
 
-> **مصدر الحقيقة الوحيد:** `docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md` · **سياسة Git:** `docs/GOVERNANCE/GIT-BRANCH-WORKFLOW.md` · **سجلات الجودة التراكمية:** `docs/QUALITY/`.
+> **مصدر الحقيقة الوحيد:** `docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md` · **سياسة Git:** `docs/GOVERNANCE/GIT-BRANCH-WORKFLOW.md` · **سجلات الجودة التراكمية:** `docs/QUALITY/` · **التعلّم التراكمي الإلزامي قبل كل شريحة/ميزة:** `docs/GOVERNANCE/SLICE-LESSONS-LEARNED.md` (اقرأه وطبّق دروسه استباقيًا في كل شريحة وميزة جديدة، وأضف إليه كل عيب/ملاحظة جديدة بعد الاختبار اليدوي — ويبقى البيت الواحد لكل سلوك مشترك `RULE-N169`…`N172` ملزمًا).
 
 | RULE | DIRECTIVE |
 |------|-----------|

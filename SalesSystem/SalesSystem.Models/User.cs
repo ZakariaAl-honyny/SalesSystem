@@ -1,4 +1,4 @@
-﻿using SalesSystem.Common;
+using SalesSystem.Common;
 using SalesSystem.Common.Exceptions;
 
 namespace SalesSystem.Models;
@@ -121,8 +121,13 @@ public class User : ActivatableEntity
     }
 
     /// <summary>
+    /// إجمالي المحاولات الخاطئة قبل الإقفال الدائم (5 مراحل × 5 محاولات: 30ث، 1د، 5د، 10د، ثم إقفال دائم).
+    /// </summary>
+    public const int MaxFailedAttemptsBeforePermanentLock = 25;
+
+    /// <summary>
     /// Records a login attempt. On success, resets attempts and updates LastLoginAt.
-    /// On failure, increments attempts and locks the account after 5 failures.
+    /// On failure, increments attempts and permanently locks the account after 25 failures (5 stages × 5 attempts).
     /// </summary>
     public void RecordLoginAttempt(bool success)
     {
@@ -135,7 +140,7 @@ public class User : ActivatableEntity
         else
         {
             LoginAttempts++;
-            if (LoginAttempts >= 5)
+            if (LoginAttempts >= MaxFailedAttemptsBeforePermanentLock)
                 IsLocked = true;
         }
         UpdateTimestamp();

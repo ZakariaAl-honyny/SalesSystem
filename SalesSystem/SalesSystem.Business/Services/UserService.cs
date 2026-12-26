@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -14,7 +14,7 @@ public class UserService : IUserService
     /// <summary>
     /// Default password assigned to new users and used for admin-initiated resets.
     /// </summary>
-    private const string DefaultPassword = "12345678";
+    private const string DefaultPassword = "1";
 
     private readonly IUnitOfWork _uow;
     private readonly IAuditLogService _auditLogService;
@@ -232,7 +232,7 @@ public class UserService : IUserService
                 $"تم إعادة تعيين كلمة المرور للمستخدم {user.UserName} إلى الافتراضية من قبل المسؤول", null, ct);
 
             return Result<ResetPasswordResponse>.Success(new ResetPasswordResponse(
-                user.Id, "تم إعادة تعيين كلمة المرور إلى 12345678"));
+                user.Id, $"تم إعادة تعيين كلمة المرور إلى {DefaultPassword}"));
         }
         catch (Exception ex)
         {

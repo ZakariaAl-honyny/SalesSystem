@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
@@ -140,8 +140,8 @@ public class AuthService : IAuthService
                 return Result.Failure("كلمة المرور الجديدة وتأكيدها غير متطابقين", ErrorCodes.ValidationError);
             }
 
-            // Verify current password (skip if user has no password yet — passwordless user)
-            if (!string.IsNullOrWhiteSpace(user.PasswordHash))
+            // Verify current password (skip when user has no password yet or MustChangePassword is required)
+            if (!user.MustChangePassword && !string.IsNullOrWhiteSpace(user.PasswordHash))
             {
                 if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
                 {
@@ -154,7 +154,7 @@ public class AuthService : IAuthService
             }
             else
             {
-                _logger.LogInformation("ChangePassword: Skipping current password verification for passwordless user {UserId}", userId);
+                _logger.LogInformation("ChangePassword: Skipping current password verification for user {UserId} (MustChangePassword={MustChange})", userId, user.MustChangePassword);
             }
 
             string newPasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword, workFactor: 12);

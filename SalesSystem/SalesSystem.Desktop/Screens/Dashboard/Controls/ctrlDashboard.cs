@@ -79,6 +79,18 @@ public partial class ctrlDashboard : UserControl
     private ISessionService SessionService => _serviceProvider.GetRequiredService<ISessionService>();
     private IEventBus EventBus => _serviceProvider.GetRequiredService<IEventBus>();
 
+    /// <summary>منشئ التصميم — يستخدمه مصمم Visual Studio عند سحب المكوّن على شاشة (دون خدمات DI).</summary>
+    public ctrlDashboard()
+    {
+        _serviceProvider = null!;
+        _onSaleInvoiceChanged = _ => { };
+        _onPurchaseInvoiceChanged = _ => { };
+        _onStockChanged = _ => { };
+        InitializeComponent();
+        RightToLeft = RightToLeft.Yes;
+        Font = new Font("Tahoma", 10F);
+    }
+
     public ctrlDashboard(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
@@ -421,6 +433,8 @@ public partial class ctrlDashboard : UserControl
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
+
+        if (DesignMode || _serviceProvider is null) return;
 
         SubscribeToEvents();
         _ = RefreshAsync();

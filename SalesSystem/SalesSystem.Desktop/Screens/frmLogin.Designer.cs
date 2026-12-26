@@ -174,7 +174,7 @@ namespace SalesSystem.Desktop.Screens
             lblMockHint.Name = "lblMockHint";
             lblMockHint.Size = new Size(478, 24);
             lblMockHint.TabIndex = 4;
-            lblMockHint.Text = "وضع التجربة: كلمة المرور لكل الحسابات هي 123456 — لا قاعدة بيانات.";
+            lblMockHint.Text = "وضع التجربة: كلمة المرور الافتراضية هي 1 — لا قاعدة بيانات.";
             lblMockHint.TextAlign = ContentAlignment.MiddleCenter;
             lblMockHint.Visible = false;
             // 
@@ -197,7 +197,7 @@ namespace SalesSystem.Desktop.Screens
             btnLogin.Padding = new Padding(12, 0, 12, 0);
             btnLogin.Size = new Size(213, 35);
             btnLogin.TabIndex = 5;
-            btnLogin.Text = "🔑 تسجيل دخول  ";
+            btnLogin.Text = "🔑 تسجيل دخول";
             btnLogin.UseVisualStyleBackColor = false;
             btnLogin.Click += btnLogin_Click;
             // 

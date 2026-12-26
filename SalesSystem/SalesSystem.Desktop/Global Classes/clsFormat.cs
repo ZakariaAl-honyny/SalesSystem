@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -419,10 +419,10 @@ namespace SalesSystem.Desktop.GlobalClasses
         {
             return new List<FormatSettingDefinition>
             {
-                new(MoneyDecimals, "منازل المبالغ", NumbersGroup, FormatSettingKind.Decimals, "2", 0, 4),
-                new(QuantityDecimals, "منازل الكميات", NumbersGroup, FormatSettingKind.Decimals, "3", 0, 4),
+                new(MoneyDecimals, "منازل المبالغ", NumbersGroup, FormatSettingKind.Decimals, "0", 0, 4),
+                new(QuantityDecimals, "منازل الكميات", NumbersGroup, FormatSettingKind.Decimals, "1", 0, 4),
                 new(NumberDecimals, "منازل الأعداد", NumbersGroup, FormatSettingKind.Decimals, "0", 0, 4),
-                new(PercentDecimals, "منازل النسب", NumbersGroup, FormatSettingKind.Decimals, "2", 0, 4),
+                new(PercentDecimals, "منازل النسب", NumbersGroup, FormatSettingKind.Decimals, "0", 0, 4),
                 new(ThousandsSeparator, "فاصل الآلاف", NumbersGroup, FormatSettingKind.Toggle, ToggleTrue),
                 new(DecimalSeparator, "فاصل الكسر", NumbersGroup, FormatSettingKind.Choice, ".", AllowedValues: new[] { ".", "," }),
                 new(ArabicIndicDigits, "أرقام عربية (٠١٢٣٤٥٦٧٨٩)", NumbersGroup, FormatSettingKind.Toggle, ToggleFalse),

@@ -78,7 +78,7 @@ public partial class frmCRUDUserMaster : Form
 
         // أزرار الوضع (إضافة/تعديل/حذف) و«مسح التصفية» تتغير حالة تفعيلها حسب السجل المحدد،
         // لذا نحتاج مظهراً رمادياً واضحاً عند التعطيل.
-        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnEdit, btnDelete, btnReactivate, btnClearFilters); // RULE-N43
+        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnEdit, btnDelete, btnReactivate, btnResetPassword, btnClearFilters); // RULE-N43
 
         // الاختصارات الموحّدة (RULE-N47): F2 جديد · F5 تحديث · Delete تعطيل · Esc مسح التصفية/إلغاء.
         KeyboardHelper.WireGlobalShortcuts(this,
@@ -96,9 +96,8 @@ public partial class frmCRUDUserMaster : Form
         RequiredFieldHelper.Attach(this, errorProvider,
             new RequiredField(txtUserName, "اسم المستخدم مطلوب"));
 
-        // RULE-N60: أدوات التصفية تُقرأ بالمؤشر — «الحالة: الكل» و«تصفية بـ: اسم المستخدم» افتراضياً.
+        // RULE-N60: «الحالة: الكل» افتراضياً (البحث النصي يبحث في الاسم والرقم مباشرة).
         cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
         FilterPanelHelper.Attach(this, _serviceProvider);
 
         // RULE-N149: الشاشة تفتح في وضع العرض — الحقول معطّلة من أول لحظة (حتى قبل Load).
@@ -183,8 +182,15 @@ public partial class frmCRUDUserMaster : Form
         GreenThemeHelper.ApplyGrid(dgvUsers);
         lblSummary.ForeColor = GreenThemeHelper.TextStrong;   // RULE-N53
 
-        // RULE-N134/RULE-N92: لون زر «إعادة تنشيط» من ثوابت الثيم (مطابق لقيمة المصمّم).
-        btnReactivate.BackColor = GreenThemeHelper.ActionInfoBackground;
+        // RULE-N134/RULE-N92: لون زر «إعادة تنشيط» من ثوابت الثيم فقط عندما يكون مفعّلاً؛
+        // عند التعطيل يحتفظ بمظهر التعطيل الرمادي الموحّد (RULE-N43).
+        if (btnReactivate.Enabled)
+            btnReactivate.BackColor = GreenThemeHelper.ActionInfoBackground;
+        else
+        {
+            btnReactivate.BackColor = GreenThemeHelper.DisabledBack;
+            btnReactivate.ForeColor = GreenThemeHelper.DisabledFore;
+        }
 
         // RULE-N22 — شبكة عرض: السلوك تعلنه الشاشة نفسها (ApplyGrid لا يلمسه)
         dgvUsers.ReadOnly = true;
@@ -303,8 +309,6 @@ public partial class frmCRUDUserMaster : Form
 
     private void chkOnlyMustChangePassword_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
-
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
     /// <summary>Enter يطبّق التصفية فوراً · Esc يمسح كل أدوات التصفية (RULE-N59).</summary>
@@ -351,7 +355,6 @@ public partial class frmCRUDUserMaster : Form
     {
         txtSearch.Clear();
         cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
         chkShowInactive.Checked = false;
         chkOnlyLocked.Checked = false;
         chkOnlyMustChangePassword.Checked = false;
@@ -371,7 +374,6 @@ public partial class frmCRUDUserMaster : Form
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtSearch.Text)
             || cbStatus.SelectedIndex > 0
-            || cbFilterBy.SelectedIndex > 0
             || chkShowInactive.Checked
             || chkOnlyLocked.Checked
             || chkOnlyMustChangePassword.Checked;
@@ -384,7 +386,7 @@ public partial class frmCRUDUserMaster : Form
     private void _ApplyFilter()
     {
         if (_usersView is null || _usersView.Table is null) return;
-        if (txtSearch is null || cbFilterBy is null || cbStatus is null
+        if (txtSearch is null || cbStatus is null
             || chkShowInactive is null || chkOnlyLocked is null || chkOnlyMustChangePassword is null)
             return;
 
@@ -409,12 +411,11 @@ public partial class frmCRUDUserMaster : Form
                 break;
         }
 
-        // ── البحث النصي: عمود واحد فقط يحدده cbFilterBy (RULE-N60) ──
+        // ── البحث النصي: يبحث مباشرةً في اسم المستخدم أو رقمه دون إلزام تبديل القائمة ──
         if (text.Length > 0)
         {
-            conditions.Add(cbFilterBy.SelectedIndex == 1
-                ? $"CONVERT(Id, 'System.String') LIKE '{RowFilterHelper.Escape(text)}%'"   // رقم المستخدم
-                : RowFilterHelper.Like("UserName", text));                                   // اسم المستخدم (الافتراضي)
+            var escaped = RowFilterHelper.Escape(text);
+            conditions.Add($"({RowFilterHelper.Like("UserName", text)} OR CONVERT(Id, 'System.String') LIKE '{escaped}%')");
         }
 
         // ── مربعات الاختيار: المقفلون / الملزمون بتغيير كلمة المرور ──
@@ -544,6 +545,13 @@ public partial class frmCRUDUserMaster : Form
         btnSave.Enabled = _mode == EntryMode.Adding && !_busy;
         btnEdit.Enabled = _mode == EntryMode.Editing && !_busy;
         btnDelete.Enabled = _mode == EntryMode.Editing && _SelectedIsActive() && !_busy;
+        btnResetPassword.Enabled = _mode == EntryMode.Editing && _editId.HasValue && !_busy;
+        btnResetPassword.BackColor = btnResetPassword.Enabled
+            ? GreenThemeHelper.StatusWarningBack
+            : GreenThemeHelper.DisabledBack;
+        btnResetPassword.ForeColor = btnResetPassword.Enabled
+            ? GreenThemeHelper.TextStrong
+            : GreenThemeHelper.DisabledFore;
 
         _UpdateReactivateButton();   // RULE-N92: إعادة التنشيط للسجل المعطّل فقط
 
@@ -575,6 +583,12 @@ public partial class frmCRUDUserMaster : Form
                           && !_SelectedIsActive();
 
         btnReactivate.Enabled = isInactive && !_reactivateBusy && !_busy;   // RULE-N92
+        btnReactivate.BackColor = btnReactivate.Enabled
+            ? GreenThemeHelper.ActionInfoBackground
+            : GreenThemeHelper.DisabledBack;
+        btnReactivate.ForeColor = btnReactivate.Enabled
+            ? GreenThemeHelper.HeaderForeground
+            : GreenThemeHelper.DisabledFore;
     }
 
     /// <summary>هل السجل المحدد في المحرّر نشط؟ (يُقرأ من النسخة المحفوظة لا من حالة النموذج).</summary>
@@ -735,7 +749,12 @@ public partial class frmCRUDUserMaster : Form
 
             if (result.IsSuccess && result.Value != null)
             {
-                clsDialogs.Success(edit ? "تم تعديل المستخدم بنجاح." : "تمت إضافة المستخدم بنجاح.");
+                string successMessage = edit
+                    ? "تم تعديل المستخدم بنجاح."
+                    : password is null
+                        ? "تمت إضافة المستخدم بنجاح. كلمة المرور الافتراضية: 1 (يجب تغييرها عند أول دخول)."
+                        : "تمت إضافة المستخدم بنجاح.";
+                clsDialogs.Success(successMessage);
 
                 // بعد الحفظ الناجح (إضافة أو تعديل): يصبح السجل محفوظاً ومحدداً → وضع التعديل،
                 // ثم تحديث القائمة وإعادة تعبئة الحقول من البيانات المحفوظة (تحديث تلقائي — RULE-N151).
@@ -746,6 +765,12 @@ public partial class frmCRUDUserMaster : Form
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
+            }
+            else if (result.ErrorCode is ErrorCodes.ValidationError or ErrorCodes.DuplicateEntry)
+            {
+                string msg = string.IsNullOrWhiteSpace(result.Error) ? "تعذر حفظ المستخدم." : result.Error!;
+                clsInputFeedback.ShowRejectTooltip(txtUserName, msg);
+                txtUserName.Focus();
             }
             else
             {
@@ -812,6 +837,54 @@ public partial class frmCRUDUserMaster : Form
         finally
         {
             // بعد الحذف الناجح يعود النموذج إلى وضع العرض → «جديد» فقط هو المتاح.
+            _busy = false;
+            _ApplyModeState();
+            Cursor = Cursors.Default;
+        }
+    }
+
+    private async void btnResetPassword_Click(object? sender, EventArgs e)
+    {
+        if (_busy) return;
+
+        if (_editId is not int id || !_usersById.TryGetValue(id, out var user))
+        {
+            clsDialogs.Warning("يرجى اختيار مستخدم من القائمة أولاً.");
+            return;
+        }
+
+        if (!clsDialogs.Confirm($"هل تريد إعادة تعيين كلمة مرور المستخدم \"{user.UserName}\" إلى الافتراضية (1)؟\nسيُطلب منه تغييرها تلقائياً عند أول تسجيل دخول."))
+            return;
+
+        Cursor = Cursors.WaitCursor;
+        _busy = true;
+        _ApplyModeState();
+
+        try
+        {
+            var result = await UserService.ResetPasswordAsync(id);
+            if (result.IsSuccess)
+            {
+                Log.Information("تمت إعادة تعيين كلمة المرور للمستخدم {UserId}", id);
+                await _LoadUsersAsync();
+                _editId = id;
+                _mode = EntryMode.Editing;
+                _FillForm(id);
+                _SelectGridRow(id);
+                clsDialogs.Success(result.Value?.Message ?? "تمت إعادة تعيين كلمة المرور إلى الافتراضية (1). يجب تغييرها عند أول دخول.");
+            }
+            else
+            {
+                clsDialogs.Error(result.Error ?? "تعذر إعادة تعيين كلمة المرور.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء إعادة تعيين كلمة المرور للمستخدم {UserId}", id);
+            clsDialogs.Error("حدث خطأ أثناء إعادة تعيين كلمة المرور. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
             _busy = false;
             _ApplyModeState();
             Cursor = Cursors.Default;
