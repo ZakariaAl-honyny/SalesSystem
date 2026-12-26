@@ -1413,6 +1413,13 @@ public partial class frmOpeningStock : Form
             }
         }
 
+        if (_editingProductId > 0)
+        {
+            clsDialogs.Warning("هناك تعديل على سطر محمَّل لم يُحدَّث — اضغط «تحديث السطر» أو «إلغاء السطر» أولاً.");
+            btnAddLine.Focus();
+            return false;
+        }
+
         if (_editingProductId <= 0 && cmbUnit.Tag is int pendingProductId && pendingProductId > 0)
         {
             clsDialogs.Warning("هناك صنف في لوحة الإدخال لم يُضَف إلى المستند — أضِفه أو ألغِه أولاً.");
@@ -1421,6 +1428,63 @@ public partial class frmOpeningStock : Form
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// حارس الترحيل: يرفض حفظ المستند إذا كان أي صنف من سطوره له رصيد حالي أكبر من صفر في المخزن المختار —
+    /// «بضاعة أول المدة» تُنشئ الرصيد الأول ولا تُضاف فوق رصيد قائم (<c>RULE-N206</c>).
+    /// </summary>
+    private async Task<bool> _ValidateNoExistingStockAsync(short warehouseId)
+    {
+        Cursor = Cursors.WaitCursor;
+        try
+        {
+            var stockResult = await WarehouseApi.GetStockAsync(warehouseId);
+            if (!stockResult.IsSuccess || stockResult.Value == null)
+            {
+                clsDialogs.Error(stockResult.Error ?? "تعذر التحقق من أرصدة المخزن المختار. يرجى إعادة المحاولة.");
+                return false;
+            }
+
+            var stockedProducts = new Dictionary<int, decimal>();
+            foreach (var stock in stockResult.Value)
+            {
+                if (stock.Quantity <= 0m) continue;
+                stockedProducts[stock.ProductId] = stockedProducts.TryGetValue(stock.ProductId, out decimal existing)
+                    ? existing + stock.Quantity
+                    : stock.Quantity;
+            }
+
+            if (stockedProducts.Count == 0) return true;
+
+            var conflicts = new List<(int ProductId, string Name, decimal Quantity)>();
+            foreach (DataRow row in _dtLines.Rows)
+            {
+                int productId = row["ProductId"] is int id ? id : 0;
+                if (productId <= 0 || conflicts.Any(c => c.ProductId == productId)) continue;
+                if (!stockedProducts.TryGetValue(productId, out decimal currentQty)) continue;
+
+                string name = row["ProductName"]?.ToString() ?? "-";
+                conflicts.Add((productId, name, currentQty));
+            }
+
+            if (conflicts.Count == 0) return true;
+
+            const int maxListed = 10;
+            string list = string.Join(" · ", conflicts.Take(maxListed).Select(c =>
+                $"{c.Name} (رقم {c.ProductId}) — الرصيد الحالي: {clsFormat.Quantity(c.Quantity)}"));
+            int remaining = conflicts.Count - maxListed;
+            string extra = remaining > 0 ? $" … و{clsFormat.Number(remaining)} صنفاً آخر" : string.Empty;
+
+            clsDialogs.Warning(
+                $"لا يمكن حفظ بضاعة أول المدة: الأصناف التالية لها رصيد حالي في المخزن المختار — {list}{extra}. " +
+                "احذف هذه الأصناف من المستند أو استخدم تسوية مخزون بدلاً من ذلك.");
+            return false;
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+        }
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -1447,6 +1511,9 @@ public partial class frmOpeningStock : Form
         {
             // نوع القراءة فقط (WarehouseDto.Id = short) — حكم «فارغ» يملكه RequiredFieldHelper وحده (RULE-N172).
             if (cmbWarehouse.SelectedValue is not short warehouseId) return;
+
+            if (!await _ValidateNoExistingStockAsync(warehouseId)) return;
+            Cursor = Cursors.WaitCursor;
 
             var createRequest = new CreateInventoryAdjustmentRequest(
                 WarehouseId: warehouseId,

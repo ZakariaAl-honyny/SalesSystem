@@ -10,6 +10,6 @@ public interface IInventoryAdjustmentService
     Task<Result<InventoryAdjustmentDto>> GetByIdAsync(int id, CancellationToken ct);
     Task<Result<InventoryAdjustmentDto>> CreateAsync(CreateInventoryAdjustmentRequest request, int userId, CancellationToken ct);
     Task<Result<InventoryAdjustmentDto>> AddLineAsync(int adjustmentId, AddInventoryAdjustmentLineRequest request, CancellationToken ct);
-    Task<Result> PostAsync(int id, int userId, CancellationToken ct);
+    Task<Result<InventoryAdjustmentDto>> PostAsync(int id, int userId, CancellationToken ct);
     Task<Result> CancelAsync(int id, CancellationToken ct);
 }

@@ -16,10 +16,14 @@ partial class frmCRUDCustomerReceiptsMaster
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
+        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlGrid = new Panel();
@@ -88,9 +92,20 @@ partial class frmCRUDCustomerReceiptsMaster
         numAmount = new NumericUpDown();
         lblAmountValue = new Label();
         lblPaymentMethod = new Label();
-        lblPaymentMethodValue = new Label();
+        cmbPaymentMethod = new ComboBox();
         lblNotes = new Label();
         txtNotes = new TextBox();
+        gbAllocations = new GroupBox();
+        lblInvoice = new Label();
+        cmbInvoice = new ComboBox();
+        lblAllocationAmount = new Label();
+        numAllocationAmount = new NumericUpDown();
+        btnAddAllocation = new Button();
+        lblAllocationSummary = new Label();
+        dgvAllocations = new DataGridView();
+        colAllocId = new DataGridViewTextBoxColumn();
+        colAllocInvoiceNo = new DataGridViewTextBoxColumn();
+        colAllocAmount = new DataGridViewTextBoxColumn();
         lblMode = new Label();
         errorProvider = new ErrorProvider(components);
         toolTip = new ToolTip(components);
@@ -110,6 +125,9 @@ partial class frmCRUDCustomerReceiptsMaster
         tlpCustomerPicker.SuspendLayout();
         gbAmount.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numAmount).BeginInit();
+        gbAllocations.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)numAllocationAmount).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)dgvAllocations).BeginInit();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
         SuspendLayout();
         // 
@@ -151,10 +169,10 @@ partial class frmCRUDCustomerReceiptsMaster
         pnlGrid.Controls.Add(lblEmptyState);
         pnlGrid.Controls.Add(dgvMain);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 420);
+        pnlGrid.Location = new Point(0, 560);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(0, 10, 0, 0);
-        pnlGrid.Size = new Size(1432, 348);
+        pnlGrid.Size = new Size(1432, 208);
         pnlGrid.TabIndex = 4;
         // 
         // lblEmptyState
@@ -165,7 +183,7 @@ partial class frmCRUDCustomerReceiptsMaster
         lblEmptyState.ForeColor = Color.FromArgb(33, 37, 41);
         lblEmptyState.Location = new Point(0, 10);
         lblEmptyState.Name = "lblEmptyState";
-        lblEmptyState.Size = new Size(1432, 338);
+        lblEmptyState.Size = new Size(1432, 198);
         lblEmptyState.TabIndex = 1;
         lblEmptyState.Text = "لا توجد سندات قبض مطابقة للمعايير الحالية";
         lblEmptyState.TextAlign = ContentAlignment.MiddleCenter;
@@ -212,7 +230,7 @@ partial class frmCRUDCustomerReceiptsMaster
         dgvMain.RowHeadersWidth = 62;
         dgvMain.RowTemplate.Height = 32;
         dgvMain.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvMain.Size = new Size(1432, 338);
+        dgvMain.Size = new Size(1432, 198);
         dgvMain.TabIndex = 0;
         dgvMain.CellClick += dgvMain_CellClick;
         dgvMain.CellDoubleClick += dgvMain_CellDoubleClick;
@@ -362,7 +380,7 @@ partial class frmCRUDCustomerReceiptsMaster
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 308);
+        pnlFilters.Location = new Point(0, 448);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -619,7 +637,7 @@ partial class frmCRUDCustomerReceiptsMaster
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
-        gbToolbar.Location = new Point(0, 225);
+        gbToolbar.Location = new Point(0, 365);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(6, 4, 6, 4);
         gbToolbar.Size = new Size(1432, 83);
@@ -706,7 +724,7 @@ partial class frmCRUDCustomerReceiptsMaster
         btnPost.Size = new Size(132, 35);
         btnPost.TabIndex = 2;
         btnPost.Text = "📤 ترحيل";
-        toolTip.SetToolTip(btnPost, "ترحيل السند المسودة (لا يمكن ترحيل غير المسودة)");
+        toolTip.SetToolTip(btnPost, "ترحيل السند المسودة (F4) — لا يمكن ترحيل غير المسودة");
         btnPost.UseVisualStyleBackColor = false;
         btnPost.Click += btnPost_Click;
         // 
@@ -728,7 +746,7 @@ partial class frmCRUDCustomerReceiptsMaster
         btnCancelDocument.Size = new Size(199, 35);
         btnCancelDocument.TabIndex = 3;
         btnCancelDocument.Text = "🚫 إلغاء المستند";
-        toolTip.SetToolTip(btnCancelDocument, "إلغاء المستند (بديل الحذف — لا حذف على سند قبض)");
+        toolTip.SetToolTip(btnCancelDocument, "إلغاء المستند (Delete) — بديل الحذف، لا حذف على سند قبض");
         btnCancelDocument.UseVisualStyleBackColor = false;
         btnCancelDocument.Click += btnCancelDocument_Click;
         // 
@@ -779,10 +797,11 @@ partial class frmCRUDCustomerReceiptsMaster
         // 
         pnlFields.Controls.Add(gbDocument);
         pnlFields.Controls.Add(gbAmount);
+        pnlFields.Controls.Add(gbAllocations);
         pnlFields.Dock = DockStyle.Top;
         pnlFields.Location = new Point(0, 50);
         pnlFields.Name = "pnlFields";
-        pnlFields.Size = new Size(1432, 175);
+        pnlFields.Size = new Size(1432, 315);
         pnlFields.TabIndex = 1;
         // 
         // gbDocument
@@ -807,7 +826,6 @@ partial class frmCRUDCustomerReceiptsMaster
         gbDocument.TabIndex = 0;
         gbDocument.TabStop = false;
         gbDocument.Text = "بيانات السند";
-        gbDocument.Enter += gbDocument_Enter;
         // 
         // lblReceiptNo
         // 
@@ -973,7 +991,7 @@ partial class frmCRUDCustomerReceiptsMaster
         gbAmount.Controls.Add(numAmount);
         gbAmount.Controls.Add(lblAmountValue);
         gbAmount.Controls.Add(lblPaymentMethod);
-        gbAmount.Controls.Add(lblPaymentMethodValue);
+        gbAmount.Controls.Add(cmbPaymentMethod);
         gbAmount.Controls.Add(lblNotes);
         gbAmount.Controls.Add(txtNotes);
         gbAmount.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -1039,19 +1057,18 @@ partial class frmCRUDCustomerReceiptsMaster
         lblPaymentMethod.TabIndex = 6;
         lblPaymentMethod.Text = "طريقة الدفع:";
         // 
-        // lblPaymentMethodValue
+        // cmbPaymentMethod
         // 
-        lblPaymentMethodValue.BackColor = Color.White;
-        lblPaymentMethodValue.BorderStyle = BorderStyle.FixedSingle;
-        lblPaymentMethodValue.Font = new Font("Tahoma", 10F);
-        lblPaymentMethodValue.ForeColor = Color.FromArgb(33, 37, 41);
-        lblPaymentMethodValue.Location = new Point(20, 45);
-        lblPaymentMethodValue.Name = "lblPaymentMethodValue";
-        lblPaymentMethodValue.Size = new Size(330, 32);
-        lblPaymentMethodValue.TabIndex = 7;
-        lblPaymentMethodValue.Text = "—";
-        lblPaymentMethodValue.TextAlign = ContentAlignment.MiddleCenter;
-        toolTip.SetToolTip(lblPaymentMethodValue, "طريقة الدفع تُحدَّد من الخدمة ولا تُحرَّر من هذه الشاشة");
+        cmbPaymentMethod.BackColor = System.Drawing.Color.White;
+        cmbPaymentMethod.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbPaymentMethod.FlatStyle = FlatStyle.Flat;
+        cmbPaymentMethod.Font = new Font("Tahoma", 10F);
+        cmbPaymentMethod.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        cmbPaymentMethod.Location = new Point(20, 45);
+        cmbPaymentMethod.Name = "cmbPaymentMethod";
+        cmbPaymentMethod.RightToLeft = RightToLeft.Yes;
+        cmbPaymentMethod.Size = new Size(330, 32);
+        cmbPaymentMethod.TabIndex = 7;
         // 
         // lblNotes
         // 
@@ -1066,11 +1083,176 @@ partial class frmCRUDCustomerReceiptsMaster
         // 
         txtNotes.BackColor = Color.White;
         txtNotes.Location = new Point(20, 100);
+        txtNotes.MaxLength = 500;
         txtNotes.Multiline = true;
         txtNotes.Name = "txtNotes";
         txtNotes.ScrollBars = ScrollBars.Vertical;
         txtNotes.Size = new Size(330, 52);
         txtNotes.TabIndex = 5;
+        // 
+        // gbAllocations
+        // 
+        gbAllocations.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbAllocations.Controls.Add(lblInvoice);
+        gbAllocations.Controls.Add(cmbInvoice);
+        gbAllocations.Controls.Add(lblAllocationAmount);
+        gbAllocations.Controls.Add(numAllocationAmount);
+        gbAllocations.Controls.Add(btnAddAllocation);
+        gbAllocations.Controls.Add(lblAllocationSummary);
+        gbAllocations.Controls.Add(dgvAllocations);
+        gbAllocations.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        gbAllocations.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbAllocations.Location = new Point(10, 174);
+        gbAllocations.Name = "gbAllocations";
+        gbAllocations.Size = new Size(1410, 135);
+        gbAllocations.TabIndex = 2;
+        gbAllocations.TabStop = false;
+        gbAllocations.Text = "تخصيص السند للفواتير";
+        // 
+        // lblInvoice
+        // 
+        lblInvoice.AutoSize = true;
+        lblInvoice.Location = new Point(1310, 28);
+        lblInvoice.Name = "lblInvoice";
+        lblInvoice.Size = new Size(75, 24);
+        lblInvoice.TabIndex = 0;
+        lblInvoice.Text = "الفاتورة:";
+        // 
+        // cmbInvoice
+        // 
+        cmbInvoice.BackColor = System.Drawing.Color.White;
+        cmbInvoice.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbInvoice.FlatStyle = FlatStyle.Flat;
+        cmbInvoice.Font = new Font("Tahoma", 10F);
+        cmbInvoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        cmbInvoice.Location = new Point(1010, 24);
+        cmbInvoice.Name = "cmbInvoice";
+        cmbInvoice.RightToLeft = RightToLeft.Yes;
+        cmbInvoice.Size = new Size(290, 32);
+        cmbInvoice.TabIndex = 1;
+        // 
+        // lblAllocationAmount
+        // 
+        lblAllocationAmount.AutoSize = true;
+        lblAllocationAmount.Location = new Point(815, 28);
+        lblAllocationAmount.Name = "lblAllocationAmount";
+        lblAllocationAmount.Size = new Size(125, 24);
+        lblAllocationAmount.TabIndex = 2;
+        lblAllocationAmount.Text = "المبلغ المخصص:";
+        // 
+        // numAllocationAmount
+        // 
+        numAllocationAmount.BackColor = System.Drawing.Color.White;
+        numAllocationAmount.DecimalPlaces = 2;
+        numAllocationAmount.Location = new Point(620, 24);
+        numAllocationAmount.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+        numAllocationAmount.Name = "numAllocationAmount";
+        numAllocationAmount.RightToLeft = RightToLeft.Yes;
+        numAllocationAmount.Size = new Size(190, 32);
+        numAllocationAmount.TabIndex = 3;
+        numAllocationAmount.TextAlign = HorizontalAlignment.Center;
+        numAllocationAmount.ThousandsSeparator = true;
+        // 
+        // btnAddAllocation
+        // 
+        btnAddAllocation.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
+        btnAddAllocation.Cursor = Cursors.Hand;
+        btnAddAllocation.FlatStyle = FlatStyle.Flat;
+        btnAddAllocation.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        btnAddAllocation.ForeColor = System.Drawing.Color.White;
+        btnAddAllocation.Location = new Point(440, 23);
+        btnAddAllocation.Name = "btnAddAllocation";
+        btnAddAllocation.Size = new Size(160, 34);
+        btnAddAllocation.TabIndex = 4;
+        btnAddAllocation.Text = "➕ تخصيص";
+        toolTip.SetToolTip(btnAddAllocation, "تخصيص جزء من مبلغ السند لفاتورة مبيعات مرحّلة");
+        btnAddAllocation.UseVisualStyleBackColor = false;
+        btnAddAllocation.Click += btnAddAllocation_Click;
+        // 
+        // lblAllocationSummary
+        // 
+        lblAllocationSummary.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        lblAllocationSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblAllocationSummary.Location = new Point(20, 28);
+        lblAllocationSummary.Name = "lblAllocationSummary";
+        lblAllocationSummary.Size = new Size(400, 26);
+        lblAllocationSummary.TabIndex = 5;
+        lblAllocationSummary.Text = "المخصص: 0.00 — غير المخصص: 0.00";
+        lblAllocationSummary.TextAlign = ContentAlignment.MiddleRight;
+        // 
+        // dgvAllocations
+        // 
+        dgvAllocations.AllowUserToAddRows = false;
+        dgvAllocations.AllowUserToDeleteRows = false;
+        dataGridViewCellStyle5.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
+        dgvAllocations.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle5;
+        dgvAllocations.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        dgvAllocations.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
+        dgvAllocations.BorderStyle = BorderStyle.None;
+        dgvAllocations.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dataGridViewCellStyle6.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle6.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        dataGridViewCellStyle6.ForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle6.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle6.SelectionForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.True;
+        dgvAllocations.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle6;
+        dgvAllocations.ColumnHeadersHeight = 30;
+        dgvAllocations.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+        dgvAllocations.Columns.AddRange(new DataGridViewColumn[] { colAllocId, colAllocInvoiceNo, colAllocAmount });
+        dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle7.BackColor = System.Drawing.Color.White;
+        dataGridViewCellStyle7.Font = new Font("Tahoma", 9F);
+        dataGridViewCellStyle7.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle7.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
+        dataGridViewCellStyle7.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle7.WrapMode = DataGridViewTriState.False;
+        dgvAllocations.DefaultCellStyle = dataGridViewCellStyle7;
+        dgvAllocations.EnableHeadersVisualStyles = false;
+        dgvAllocations.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        dgvAllocations.Location = new Point(20, 62);
+        dgvAllocations.MultiSelect = false;
+        dgvAllocations.Name = "dgvAllocations";
+        dgvAllocations.ReadOnly = true;
+        dgvAllocations.RowHeadersVisible = false;
+        dgvAllocations.RowHeadersWidth = 62;
+        dgvAllocations.RowTemplate.Height = 26;
+        dgvAllocations.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        dgvAllocations.Size = new Size(1370, 62);
+        dgvAllocations.TabIndex = 6;
+        // 
+        // colAllocId
+        // 
+        colAllocId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        colAllocId.DefaultCellStyle = dataGridViewCellStyle8;
+        colAllocId.FillWeight = 8F;
+        colAllocId.HeaderText = "الرقم";
+        colAllocId.MinimumWidth = 60;
+        colAllocId.Name = "colAllocId";
+        colAllocId.ReadOnly = true;
+        colAllocId.SortMode = DataGridViewColumnSortMode.NotSortable;
+        // 
+        // colAllocInvoiceNo
+        // 
+        colAllocInvoiceNo.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        colAllocInvoiceNo.FillWeight = 18F;
+        colAllocInvoiceNo.HeaderText = "رقم الفاتورة";
+        colAllocInvoiceNo.MinimumWidth = 80;
+        colAllocInvoiceNo.Name = "colAllocInvoiceNo";
+        colAllocInvoiceNo.ReadOnly = true;
+        colAllocInvoiceNo.SortMode = DataGridViewColumnSortMode.NotSortable;
+        // 
+        // colAllocAmount
+        // 
+        colAllocAmount.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        colAllocAmount.FillWeight = 20F;
+        colAllocAmount.HeaderText = "المبلغ المطبق";
+        colAllocAmount.MinimumWidth = 100;
+        colAllocAmount.Name = "colAllocAmount";
+        colAllocAmount.ReadOnly = true;
+        colAllocAmount.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // lblMode
         // 
@@ -1127,6 +1309,10 @@ partial class frmCRUDCustomerReceiptsMaster
         gbAmount.ResumeLayout(false);
         gbAmount.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)numAmount).EndInit();
+        gbAllocations.ResumeLayout(false);
+        gbAllocations.PerformLayout();
+        ((System.ComponentModel.ISupportInitialize)numAllocationAmount).EndInit();
+        ((System.ComponentModel.ISupportInitialize)dgvAllocations).EndInit();
         ((System.ComponentModel.ISupportInitialize)errorProvider).EndInit();
         ResumeLayout(false);
     }
@@ -1150,9 +1336,20 @@ partial class frmCRUDCustomerReceiptsMaster
     private System.Windows.Forms.NumericUpDown numAmount;
     private System.Windows.Forms.Label lblAmountValue;
     private System.Windows.Forms.Label lblPaymentMethod;
-    private System.Windows.Forms.Label lblPaymentMethodValue;
+    private System.Windows.Forms.ComboBox cmbPaymentMethod;
     private System.Windows.Forms.Label lblNotes;
     private System.Windows.Forms.TextBox txtNotes;
+    private System.Windows.Forms.GroupBox gbAllocations;
+    private System.Windows.Forms.Label lblInvoice;
+    private System.Windows.Forms.ComboBox cmbInvoice;
+    private System.Windows.Forms.Label lblAllocationAmount;
+    private System.Windows.Forms.NumericUpDown numAllocationAmount;
+    private System.Windows.Forms.Button btnAddAllocation;
+    private System.Windows.Forms.Label lblAllocationSummary;
+    private System.Windows.Forms.DataGridView dgvAllocations;
+    private System.Windows.Forms.DataGridViewTextBoxColumn colAllocId;
+    private System.Windows.Forms.DataGridViewTextBoxColumn colAllocInvoiceNo;
+    private System.Windows.Forms.DataGridViewTextBoxColumn colAllocAmount;
     private System.Windows.Forms.GroupBox gbToolbar;
     private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnNew;

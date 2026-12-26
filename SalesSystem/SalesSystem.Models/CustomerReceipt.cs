@@ -56,9 +56,7 @@ public class CustomerReceipt : DocumentEntity
         var receipt = new CustomerReceipt
         {
             ReceiptNo = receiptNo,
-            ReceiptDate = receiptDate.Kind == DateTimeKind.Utc
-                ? receiptDate
-                : receiptDate.ToUniversalTime(),
+            ReceiptDate = receiptDate.Date,
             CustomerId = customerId,
             CashBoxId = cashBoxId,
             Amount = amount,
@@ -120,11 +118,13 @@ public class CustomerReceipt : DocumentEntity
             throw new DomainException("الصندوق مطلوب.");
         if (amount <= 0)
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
+        if (_applications.Sum(a => a.AppliedAmount) > amount)
+            throw new DomainException("إجمالي التخصيص أكبر من مبلغ السند");
 
         CashBoxId = cashBoxId;
         Amount = amount;
         PaymentMethod = paymentMethod;
-        if (notes != null) Notes = notes;
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
         UpdateTimestamp();
     }
 

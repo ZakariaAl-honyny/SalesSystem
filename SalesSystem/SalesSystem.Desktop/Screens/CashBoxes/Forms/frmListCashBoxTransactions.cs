@@ -310,7 +310,7 @@ public partial class frmCashBoxTransactions : Form
         {
             var table = CreateMovementsTable();
 
-            var receiptsResult = await ReceiptService.GetAllAsync(includeInactive: true);
+            var receiptsResult = await ReceiptService.GetAllAsync();
             if (receiptsResult.IsSuccess && receiptsResult.Value != null)
             {
                 foreach (var receipt in receiptsResult.Value.Where(r => r.CashBoxId == cashBoxId))

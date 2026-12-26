@@ -71,12 +71,7 @@ public class DirectInventoryAdjustmentService : IInventoryAdjustmentDesktopServi
     {
         try
         {
-            var result = await _bll.PostAsync(id, UserId, ct);
-            if (!result.IsSuccess)
-                return Result<InventoryAdjustmentDto>.Failure(result.Error!, result.ErrorCode);
-
-            // خدمة الأعمال تُرجع Result فقط — نُعيد التسوية محدّثة بعد الترحيل.
-            return await _bll.GetByIdAsync(id, ct);
+            return await _bll.PostAsync(id, UserId, ct);
         }
         catch (Exception ex)
         {

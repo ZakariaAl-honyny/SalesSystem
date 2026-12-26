@@ -45,7 +45,5 @@ public class CustomerReceiptConfiguration : IEntityTypeConfiguration<CustomerRec
         builder.HasIndex(r => r.ReceiptNo)
             .IsUnique()
             .HasDatabaseName("IX_CustomerReceipts_ReceiptNo");
-
-        builder.HasQueryFilter(r => r.Status != SalesSystem.Common.Enums.InvoiceStatus.Cancelled);
     }
 }

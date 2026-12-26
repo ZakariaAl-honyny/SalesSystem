@@ -19,23 +19,22 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
         _currentUser = currentUser;
     }
 
-    // RULE-N167 — نصوص الرفض العربية في مكان واحد داخل الملف (RULE-N169).
+    // RULE-N167 — نصوص الرفض العربية في مكان واحد داخل الملف (RULE-N169)، مطابقة لرسائل BLL.
     private const string NotFoundError = "سند القبض غير موجود";
-    private const string ZeroAmountError = "المبلغ يجب أن يكون أكبر من صفر";
-    private const string OverBalanceError = "المبلغ أكبر من الرصيد المتبقي للعميل";
+    private const string ZeroAmountError = "المبلغ يجب أن يكون أكبر من الصفر.";
+    private const string PaymentMethodInvalidError = "طريقة الدفع غير صالحة";
+    private const string CashBoxRequiredError = "الصندوق مطلوب.";
+    private const string CashBoxNotFoundError = "الصندوق غير موجود";
     private const string AllocationOverAmountError = "إجمالي التخصيص أكبر من مبلغ السند";
     private const string UnexpectedError = "تعذر تنفيذ العملية على سند القبض. يرجى إعادة المحاولة.";
 
-    public Task<Result<IReadOnlyList<CustomerReceiptDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Task<Result<IReadOnlyList<CustomerReceiptDto>>> GetAllAsync(CancellationToken ct = default)
     {
         try
         {
-            IEnumerable<CustomerReceiptDto> query = MockCustomerReceiptsData.Receipts;
-
-            if (!includeInactive)
-                query = query.Where(r => r.IsActive);
-
-            return Task.FromResult(Result<IReadOnlyList<CustomerReceiptDto>>.Success(query.ToList().AsReadOnly()));
+            // كل السندات بكل حالاتها (مسودة · مرحّل · ملغي) — لا تصفية.
+            var receipts = MockCustomerReceiptsData.Receipts.ToList().AsReadOnly();
+            return Task.FromResult(Result<IReadOnlyList<CustomerReceiptDto>>.Success(receipts));
         }
         catch (Exception)
         {
@@ -62,12 +61,26 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
     {
         try
         {
-            // RULE-N167 — الرفض نفسه الذي سيرفضه الباك-إند: مبلغ صفر/سالب · مبلغ أكبر من المتبقي للعميل.
+            // RULE-N167 — الرفض نفسه الذي سيرفضه الباك-إند (لا فحص لرصيد العميل: السند المقدّم مسموح).
+            if (request.CustomerId <= 0)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure("العميل مطلوب."));
+
+            if (request.CashBoxId <= 0)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(CashBoxRequiredError));
+
+            var customer = MockData.Customers.FirstOrDefault(c => c.Id == request.CustomerId);
+            if (customer is null)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure("العميل غير موجود"));
+
+            var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == request.CashBoxId);
+            if (cashBox is null)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(CashBoxNotFoundError));
+
+            if (request.PaymentMethod < 1 || request.PaymentMethod > 4)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(PaymentMethodInvalidError));
+
             if (request.Amount <= 0m)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(ZeroAmountError));
-
-            if (request.Amount > RemainingBalanceOf(request.CustomerId))
-                return Task.FromResult(Result<CustomerReceiptDto>.Failure(OverBalanceError));
 
             // D-08 — رقم السند المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
             if (request.ReceiptNo is int requestedReceiptNo)
@@ -84,18 +97,14 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
                 ? enteredReceiptNo
                 : (all.Count > 0 ? all.Max(r => r.ReceiptNo) + 1 : 1001);
 
-            // Resolve display names from MockData
-            var customer = MockData.Customers.FirstOrDefault(c => c.Id == request.CustomerId);
-            var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == request.CashBoxId);
-
             var receipt = new CustomerReceiptDto(
                 Id: nextId,
                 ReceiptNo: nextNo,
-                ReceiptDate: DateTime.UtcNow,
+                ReceiptDate: (request.ReceiptDate ?? DateTime.Today).Date,
                 CustomerId: request.CustomerId,
-                CustomerName: customer?.Name,
+                CustomerName: customer.Name,
                 CashBoxId: request.CashBoxId,
-                CashBoxName: cashBox?.Name,
+                CashBoxName: cashBox.Name,
                 Amount: request.Amount,
                 PaymentMethod: request.PaymentMethod,
                 PaymentMethodName: PaymentMethodNameOf(request.PaymentMethod),
@@ -126,24 +135,30 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(NotFoundError));
 
             if (existing.Status != 1)
-                return Task.FromResult(Result<CustomerReceiptDto>.Failure("لا يمكن تعديل سند قبض مرحّل أو ملغي"));
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "لا يمكن تعديل سند قبض مرحّل أو ملغي — قم بإلغاء السند وإنشاء واحد جديد"));
 
-            // RULE-N167 — مبلغ صفر/سالب · تخصيص أكبر من مبلغ السند · مبلغ أكبر من المتبقي للعميل.
+            // RULE-N167 — مبلغ صفر/سالب · صندوق مفقود · طريقة دفع غير صالحة · تخصيص أكبر من مبلغ السند.
             if (request.Amount <= 0m)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(ZeroAmountError));
+
+            if (request.CashBoxId <= 0)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(CashBoxRequiredError));
+
+            var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == request.CashBoxId);
+            if (cashBox is null)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(CashBoxNotFoundError));
+
+            if (request.PaymentMethod < 1 || request.PaymentMethod > 4)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(PaymentMethodInvalidError));
 
             if (AllocatedTotalOf(existing.Applications) > request.Amount)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(AllocationOverAmountError));
 
-            if (request.Amount > RemainingBalanceOf(existing.CustomerId))
-                return Task.FromResult(Result<CustomerReceiptDto>.Failure(OverBalanceError));
-
-            var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == request.CashBoxId);
-
             var updated = existing with
             {
                 CashBoxId = request.CashBoxId,
-                CashBoxName = cashBox?.Name,
+                CashBoxName = cashBox.Name,
                 Amount = request.Amount,
                 PaymentMethod = request.PaymentMethod,
                 PaymentMethodName = PaymentMethodNameOf(request.PaymentMethod),
@@ -161,23 +176,23 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
         }
     }
 
-    public Task<Result<CustomerReceiptDto>> PostAsync(int id, CancellationToken ct = default)
+    public Task<Result> PostAsync(int id, CancellationToken ct = default)
     {
         try
         {
             var existing = MockCustomerReceiptsData.Receipts.FirstOrDefault(r => r.Id == id);
             if (existing is null)
-                return Task.FromResult(Result<CustomerReceiptDto>.Failure(NotFoundError));
+                return Task.FromResult(Result.Failure(NotFoundError));
 
             if (existing.Status != 1)
-                return Task.FromResult(Result<CustomerReceiptDto>.Failure("لا يمكن ترحيل السند إلا في حالة المسودة"));
+                return Task.FromResult(Result.Failure("فقط السندات المسودة يمكن ترحيلها."));
 
             // RULE-N167 — لا يُرحَّل سند بمبلغ صفر/سالب أو بتخصيص يتجاوز مبلغه.
             if (existing.Amount <= 0m)
-                return Task.FromResult(Result<CustomerReceiptDto>.Failure(ZeroAmountError));
+                return Task.FromResult(Result.Failure(ZeroAmountError));
 
             if (AllocatedTotalOf(existing.Applications) > existing.Amount)
-                return Task.FromResult(Result<CustomerReceiptDto>.Failure(AllocationOverAmountError));
+                return Task.FromResult(Result.Failure(AllocationOverAmountError));
 
             var posted = existing with
             {
@@ -188,11 +203,11 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
 
             var index = MockCustomerReceiptsData.Receipts.IndexOf(existing);
             MockCustomerReceiptsData.Receipts[index] = posted;
-            return Task.FromResult(Result<CustomerReceiptDto>.Success(posted));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<CustomerReceiptDto>.Failure(UnexpectedError));
+            return Task.FromResult(Result.Failure(UnexpectedError));
         }
     }
 
@@ -205,7 +220,7 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
                 return Task.FromResult(Result.Failure(NotFoundError));
 
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure("السند ملغي بالفعل"));
+                return Task.FromResult(Result.Failure("السند ملغي بالفعل."));
 
             var cancelled = existing with
             {
@@ -223,24 +238,87 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
         }
     }
 
-    // ═══════════════════════════════════════════════
-    // مساعدات الرصيد والتخصيص (RULE-N167)
-    // ═══════════════════════════════════════════════
-
-    /// <summary>
-    /// الرصيد المتبقي للعميل: مجموع متبقي فواتير البيع غير الملغاة (3 = ملغاة)،
-    /// وإذا لم تحمل الفواتير متبقياً يُستهلك رصيد العميل الدفتري من البيانات الأولية.
-    /// </summary>
-    private static decimal RemainingBalanceOf(int customerId)
+    public Task<Result<CustomerReceiptDto>> AddApplicationAsync(int receiptId, AddReceiptApplicationRequest request, CancellationToken ct = default)
     {
-        var openInvoicesRemaining = MockData.Invoices
-            .Where(i => i.CustomerId == customerId && i.Status != 3)
-            .Sum(i => i.RemainingAmount);
+        try
+        {
+            // RULE-N167 — نفس رفض ورسائل BLL بالترتيب.
+            var receipt = MockCustomerReceiptsData.Receipts.FirstOrDefault(r => r.Id == receiptId);
+            if (receipt is null)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(NotFoundError));
 
-        return openInvoicesRemaining > 0m
-            ? openInvoicesRemaining
-            : MockData.Customers.FirstOrDefault(c => c.Id == customerId)?.CurrentBalance ?? 0m;
+            // R-5: التخصيص مسموح للسند في حالة المسودة فقط.
+            if (receipt.Status != 1)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "لا يمكن إضافة تخصيصات لسند قبض مرحّل أو ملغي"));
+
+            if (request.AppliedAmount <= 0m)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "المبلغ المطبق يجب أن يكون أكبر من الصفر"));
+
+            var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == request.SalesInvoiceId);
+            if (invoice is null)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure("فاتورة المبيعات غير موجودة"));
+
+            if (invoice.Status != 2)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "لا يمكن التخصيص إلا لفاتورة مبيعات مرحّلة"));
+
+            if (invoice.CustomerId != receipt.CustomerId)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "فاتورة المبيعات لا تنتمي إلى عميل سند القبض"));
+
+            // مجموع تخصيصات السند + المبلغ المطبق لا يتجاوز مبلغ السند.
+            if (AllocatedTotalOf(receipt.Applications) + request.AppliedAmount > receipt.Amount)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "مجموع تخصيصات السند أكبر من مبلغ السند"));
+
+            // المبلغ المطبق لا يتجاوز المتبقي غير المخصص من الفاتورة
+            // (تُستبعد تخصيصات سندات القبض الملغاة — لا تحجز من متبقي الفاتورة).
+            var alreadyAppliedToInvoice = MockCustomerReceiptsData.Receipts
+                .Where(r => r.Status != 3)
+                .SelectMany(r => r.Applications ?? new List<CustomerReceiptApplicationDto>())
+                .Where(a => a.SalesInvoiceId == invoice.Id)
+                .Sum(a => a.AppliedAmount);
+
+            var availableRemaining = invoice.RemainingAmount - alreadyAppliedToInvoice;
+            if (request.AppliedAmount > availableRemaining)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "المبلغ المطبق أكبر من متبقي الفاتورة"));
+
+            var maxApplicationId = MockCustomerReceiptsData.Receipts
+                .SelectMany(r => r.Applications ?? new List<CustomerReceiptApplicationDto>())
+                .Select(a => a.Id)
+                .DefaultIfEmpty(0)
+                .Max();
+
+            var application = new CustomerReceiptApplicationDto(
+                Id: maxApplicationId + 1,
+                CustomerReceiptId: receiptId,
+                SalesInvoiceId: invoice.Id,
+                InvoiceNo: invoice.InvoiceNo,
+                AppliedAmount: request.AppliedAmount,
+                IsActive: true);
+
+            var updated = receipt with
+            {
+                Applications = new List<CustomerReceiptApplicationDto>(receipt.Applications ?? new()) { application },
+                UpdatedByUserName = _currentUser.UserName
+            };
+
+            var index = MockCustomerReceiptsData.Receipts.IndexOf(receipt);
+            MockCustomerReceiptsData.Receipts[index] = updated;
+            return Task.FromResult(Result<CustomerReceiptDto>.Success(updated));
+        }
+        catch (Exception)
+        {
+            return Task.FromResult(Result<CustomerReceiptDto>.Failure(UnexpectedError));
+        }
     }
+
+    // ═══════════════════════════════════════════════
+    // مساعدات التخصيص (RULE-N167)
+    // ═══════════════════════════════════════════════
 
     /// <summary>إجمالي المبالغ المخصَّصة على السند.</summary>
     private static decimal AllocatedTotalOf(List<CustomerReceiptApplicationDto>? applications)

@@ -53,7 +53,7 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
                 ProductId: p.Id,
                 ProductName: p.Name,
                 UnitName: MockData.ProductUnits.FirstOrDefault(u => u.ProductId == p.Id)?.UnitName,
-                Quantity: p.CurrentStock,
+                Quantity: MockStockLedger.RemainingQuantity(p.Id, (short)warehouseId),
                 AvgCost: 0m))
             .ToList()
             .AsReadOnly();
