@@ -1,4 +1,4 @@
-﻿---
+---
 name: "database-engineer"
 description: "EF Core + SQL Server specialist (.NET 8 / net8.0). Use for entities, Fluent API configurations, indexes, and seed data. Never writes or runs migrations — the owner alone does (RULE-N216)."
 mode: subagent
