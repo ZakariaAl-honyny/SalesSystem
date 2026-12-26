@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.DTO;
@@ -141,8 +141,7 @@ public partial class frmListInventoryBatches : Form
         toolTip1.SetToolTip(btnRangeToday, "تاريخ انتهاء الدفعة = اليوم");
         toolTip1.SetToolTip(btnRangeMonth, "تاريخ انتهاء الدفعة من بداية الشهر حتى اليوم");
         toolTip1.SetToolTip(btnRange30, "تاريخ انتهاء الدفعة خلال آخر 30 يوماً");
-        toolTip1.SetToolTip(txtFilterValue, "تصفية فورية — Enter يطبّق و Esc يمسح كل التصفية");
-        toolTip1.SetToolTip(cbFilterBy, "العمود الذي يُبحث فيه");
+        toolTip1.SetToolTip(txtFilterValue, "بحث مباشر باسم الصنف أو المستودع — Enter يطبّق و Esc يمسح التصفية");
         toolTip1.SetToolTip(cbStatus, "حالة الصلاحية المشتقة من تاريخ الانتهاء");
         toolTip1.SetToolTip(dtpFrom, "بداية نطاق تاريخ الانتهاء");
         toolTip1.SetToolTip(dtpTo, "نهاية نطاق تاريخ الانتهاء");
@@ -202,7 +201,7 @@ public partial class frmListInventoryBatches : Form
             _isInitializing = true;
             try
             {
-                cbFilterBy.SelectedIndex = 0;
+                // البحث المباشر يشمل الصنف والمستودع معاً (L-07)
                 cbStatus.SelectedIndex = 0;
                 cbExpiryPresence.SelectedIndex = 0;
                 _SetRangeToThisMonth();
@@ -395,15 +394,11 @@ public partial class frmListInventoryBatches : Form
         string text = txtFilterValue.Text.Trim();
         if (text.Length > 0)
         {
+            // البحث المباشر يشمل الصنف والمستودع معاً (L-07)
             string productName = RowFilterHelper.Like("ProductName", text);
             string warehouse = RowFilterHelper.Like("WarehouseName", text);
 
-            conditions.Add(cbFilterBy.SelectedIndex switch
-            {
-                1 => productName,
-                2 => warehouse,
-                _ => $"({productName} OR {warehouse})"
-            });
+            conditions.Add($"({productName} OR {warehouse})");
         }
 
         // (2) حالة الصلاحية (مشتقة من تاريخ الانتهاء).
@@ -543,7 +538,6 @@ public partial class frmListInventoryBatches : Form
         try
         {
             txtFilterValue.Clear();
-            cbFilterBy.SelectedIndex = 0;
             cbStatus.SelectedIndex = 0;
             cbExpiryPresence.SelectedIndex = 0;
             chkOnlyExpiringSoon.Checked = false;
@@ -582,7 +576,6 @@ public partial class frmListInventoryBatches : Form
     {
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtFilterValue.Text)
-            || cbFilterBy.SelectedIndex > 0
             || cbStatus.SelectedIndex > 0
             || cbExpiryPresence.SelectedIndex > 0
             || chkOnlyExpiringSoon.Checked
@@ -652,14 +645,6 @@ public partial class frmListInventoryBatches : Form
             e.Handled = true;
             _ApplyFilter();
         }
-    }
-
-    private void cbFilterBy_SelectedIndexChanged(object sender, EventArgs e)
-    {
-        if (_isInitializing)
-            return;
-
-        _ApplyFilter();
     }
 
     private void cbStatus_SelectedIndexChanged(object sender, EventArgs e)

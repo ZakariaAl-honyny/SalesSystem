@@ -272,6 +272,7 @@ partial class frmCRUDCProductUnitMaster
         txtFilterValue.Font = new Font("Tahoma", 9F);
         txtFilterValue.Location = new Point(316, 32);
         txtFilterValue.Name = "txtFilterValue";
+        txtFilterValue.PlaceholderText = "ابحث باسم الوحدة أو الباركود أو الرقم...";
         txtFilterValue.Size = new Size(260, 29);
         txtFilterValue.TabIndex = 3;
         txtFilterValue.TextChanged += txtSearch_TextChanged;

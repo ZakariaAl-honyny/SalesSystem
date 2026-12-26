@@ -19,6 +19,12 @@ public static class ExcelTemplateStyleHelper
     /// <summary>خط الورقة الموحّد (RULE-N21).</summary>
     public const string FontName = "Tahoma";
 
+    /// <summary>حجم خط جسم الورقة الموحّد — قالب مضغوط قابل للعرض بلا تمرير أفقي (ISS-015).</summary>
+    public const double BodyFontSize = 10;
+
+    /// <summary>حجم خط ورقة «التعليمات» = خط الجسم + 1 (RULE-N169 — لا رقم حرفي في الشيت).</summary>
+    public const double InstructionsFontSize = BodyFontSize + 1;
+
     // ── صيغ تنسيق أرقام/تاريخ Excel (Minor #6 · N2 · RULE-N169/N171) ───────────
     // لا نص صيغة حرفي في أي شاشة، ولا نسخة ثانية من بناء الصيغ هنا: البيت الواحد للبناء
     // هو ExportHelper (BuildNumberFormat/LiveDecimals/ResolveDateNumberFormat/MapExcelDatePattern).
@@ -49,9 +55,14 @@ public static class ExcelTemplateStyleHelper
     public static string DateFormat
         => ExportHelper.ResolveDateNumberFormat(clsFormat.DateDayMonthYearPattern, DefaultExcelDateFormat);
 
+    // قالب مضغوط (ISS-015): كل أعمدة القالبين بعرض ثابت 14 وحدة (Min = Max = 14) فيظهر نص المثال
+    // الكامل («مثال — عدّل الاسم قبل الاستيراد») على سطرين داخل ارتفاع 34 بلا قصّ.
+    // حساب العرض: أقصى مجموع — قالب الأصناف (14 عموداً): 14×14 = 196 وحدة ≈ 196×7 + 14×5 = 1442px عند 100%
+    // ← ≈1226px عند الزوم 85% (داخل ~1300px المتاح على شاشة 1366 بعد خصم إطار النافذة) — بلا تمرير أفقي.
+    // وقالب الأرصدة الافتتاحية (12 عموداً): 12×14 = 168 وحدة ≈ 168×7 + 12×5 = 1236px عند 100% ← ≈1051px عند 85%.
     private const double MinColumnWidth = 14;
-    private const double MaxColumnWidth = 40;
-    private const double ColumnWidthPadding = 6;
+    private const double MaxColumnWidth = 14;
+    private const double ColumnWidthPadding = 2;
 
     // ── الألوان من ثيم النظام فقط (RULE-N54 · RULE-N54a) ───────────────────
     // تُقرأ **حيّة** عند كل تنزيل قالب من إعدادات «ألوان النظام» (ThemePalette) —
@@ -79,7 +90,9 @@ public static class ExcelTemplateStyleHelper
         sheet.RightToLeft = true;
         sheet.Style.Alignment.ReadingOrder = XLAlignmentReadingOrderValues.RightToLeft;
         sheet.Style.Font.FontName = FontName;
+        sheet.Style.Font.FontSize = BodyFontSize;
         sheet.Style.Font.FontColor = BodyTextColor;
+        sheet.SheetView.ZoomScale = 85;
         sheet.TabColor = TabColor;
     }
 
@@ -91,7 +104,7 @@ public static class ExcelTemplateStyleHelper
     /// <param name="columnCount">عدد الأعمدة التي يُدمج عبرها العنوان.</param>
     /// <param name="text">نص العنوان/الشرح.</param>
     /// <param name="rowHeight">ارتفاع الصف بالبكسل.</param>
-    public static void WriteTitleRow(IXLWorksheet sheet, int rowNumber, int columnCount, string text, double rowHeight = 52)
+    public static void WriteTitleRow(IXLWorksheet sheet, int rowNumber, int columnCount, string text, double rowHeight = 34)
     {
         ArgumentNullException.ThrowIfNull(sheet);
         if (columnCount < 1) return;
@@ -168,7 +181,7 @@ public static class ExcelTemplateStyleHelper
     /// <param name="rowNumber">رقم صف الرأس (1-based).</param>
     /// <param name="headers">نصوص رؤوس الأعمدة بالترتيب.</param>
     /// <param name="rowHeight">ارتفاع صف الرأس بالبكسل.</param>
-    public static void WriteHeaderRow(IXLWorksheet sheet, int rowNumber, IReadOnlyList<string> headers, double rowHeight = 32)
+    public static void WriteHeaderRow(IXLWorksheet sheet, int rowNumber, IReadOnlyList<string> headers, double rowHeight = 30)
     {
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentNullException.ThrowIfNull(headers);
@@ -261,7 +274,8 @@ public static class ExcelTemplateStyleHelper
         var sheet = workbook.Worksheets.Add(sheetName);
         ApplySheetDefaults(sheet);
 
-        sheet.Column(1).Width = 120;
+        // عرض مضغوط (85 وحدة ≈ 600 بكسل) — ISS-015.
+        sheet.Column(1).Width = 85;
         WriteTitleRow(sheet, 1, 1, title ?? string.Empty, 36);
 
         for (int i = 0; i < lines.Count; i++)
@@ -271,7 +285,7 @@ public static class ExcelTemplateStyleHelper
             var cell = sheet.Cell(rowNumber, 1);
 
             cell.Value = text;
-            cell.Style.Font.FontSize = 11;
+            cell.Style.Font.FontSize = InstructionsFontSize;
             cell.Style.Font.FontColor = BodyTextColor; // احتياطاً لتوريث لون الجسم الحي (RULE-N54a)
             cell.Style.Fill.BackgroundColor = i % 2 != 0 ? AlternateBackColor : CellBackColor;
             cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
@@ -283,9 +297,9 @@ public static class ExcelTemplateStyleHelper
             cell.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
             cell.Style.Border.InsideBorderColor = BorderColor;
 
-            // ارتفاع مناسب للسطر الملتف: ~95 حرفاً في السطر لعرض العمود 120.
-            int wrappedLines = Math.Max(1, (int)Math.Ceiling(text.Length / 95.0));
-            sheet.Row(rowNumber).Height = Math.Max(30, wrappedLines * 20 + 8);
+            // ارتفاع مناسب للسطر الملتف: ~60 حرفاً في السطر لعرض العمود 85 (خط 11).
+            int wrappedLines = Math.Max(1, (int)Math.Ceiling(text.Length / 60.0));
+            sheet.Row(rowNumber).Height = Math.Max(24, wrappedLines * 17 + 7);
         }
 
         return sheet;
@@ -331,7 +345,7 @@ public static class ExcelTemplateStyleHelper
             new[] { "العمود", "إلزامي؟", "القيم المتاحة / الصيغة المقبولة", "مثال صحيح", "أخطاء تُرفض" });
 
         // عروض الأعمدة بعد صف الرؤوس (الرأس يضبط عرضاً مبدئياً من طول العنوان).
-        double[] columnWidths = { 22, 14, 48, 24, 42 };
+        double[] columnWidths = { 18, 11, 34, 18, 30 };
         for (int i = 0; i < columnWidths.Length; i++)
             sheet.Column(i + 1).Width = columnWidths[i];
 

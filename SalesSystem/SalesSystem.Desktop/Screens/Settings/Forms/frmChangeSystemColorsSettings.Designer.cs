@@ -365,7 +365,7 @@ partial class frmChangeSystemColorsSettings
         txtFilterValue.BackColor = Color.White;
         txtFilterValue.Location = new Point(400, 28);
         txtFilterValue.Name = "txtFilterValue";
-        txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
+        txtFilterValue.PlaceholderText = "ابحث باسم اللون أو المفتاح أو المجموعة...";
         txtFilterValue.Size = new Size(310, 32);
         txtFilterValue.TabIndex = 2;
         txtFilterValue.TextChanged += Filter_Changed;

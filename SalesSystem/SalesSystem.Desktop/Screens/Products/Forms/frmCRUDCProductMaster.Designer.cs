@@ -882,7 +882,7 @@ partial class frmCRUDCProductMaster
         txtSearch.BackColor = Color.White;
         txtSearch.Location = new Point(870, 36);
         txtSearch.Name = "txtSearch";
-        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
+        txtSearch.PlaceholderText = "ابحث باسم الصنف أو التصنيف أو الرقم...";
         txtSearch.Size = new Size(300, 32);
         txtSearch.TabIndex = 20;
         txtSearch.TextChanged += txtSearch_TextChanged;

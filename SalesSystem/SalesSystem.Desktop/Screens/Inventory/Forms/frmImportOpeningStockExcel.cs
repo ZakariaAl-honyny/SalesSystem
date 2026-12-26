@@ -488,7 +488,6 @@ public partial class frmImportOpeningStockExcel : Form
     private bool _IsFilterActive()
         => !string.IsNullOrWhiteSpace(txtFilterValue.Text)
            || _SelectedCategoryId != 0
-           || cbFilterBy.SelectedIndex > 0
            || !chkExcludeStocked.Checked;
 
     private void _Filter_Changed(object? sender, EventArgs e)
@@ -504,7 +503,6 @@ public partial class frmImportOpeningStockExcel : Form
         _suppressFilterEvents = true;
         try
         {
-            cbFilterBy.SelectedIndex = 0;
             txtFilterValue.Clear();
             cmbCategory.SelectedIndex = 0;
             chkExcludeStocked.Checked = true;
@@ -534,7 +532,6 @@ public partial class frmImportOpeningStockExcel : Form
     {
         int categoryId = _SelectedCategoryId;
         string text = txtFilterValue.Text.Trim();
-        bool searchByBarcode = cbFilterBy.SelectedIndex == 1;
         bool excludeStocked = chkExcludeStocked.Checked;
         short warehouseId = _SelectedWarehouseId;
 
@@ -545,9 +542,10 @@ public partial class frmImportOpeningStockExcel : Form
 
             if (text.Length > 0)
             {
-                bool matches = searchByBarcode
-                    ? !string.IsNullOrEmpty(product.Barcode) && product.Barcode.Contains(text, StringComparison.OrdinalIgnoreCase)
-                    : (product.Name ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase);
+                // البحث المباشر يشمل اسم الصنف أو الباركود معاً (L-07)
+                bool matches =
+                    (product.Name ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                    || (!string.IsNullOrEmpty(product.Barcode) && product.Barcode.Contains(text, StringComparison.OrdinalIgnoreCase));
 
                 if (!matches) return false;
             }

@@ -16,6 +16,8 @@ permissions:
   - { action: "edit", resource: "docs/database-schema.md", effect: "allow" }
   - { action: "edit", resource: "docs/MOCK-COVERAGE.md", effect: "allow" }
   - { action: "edit", resource: "docs/FORMAT-COVERAGE.md", effect: "allow" }
+  - { action: "edit", resource: "docs/QUALITY/**", effect: "allow" }
+  - { action: "edit", resource: "docs/GOVERNANCE/SLICE-LESSONS-LEARNED.md", effect: "allow" }
   - { action: "shell", resource: "*", effect: "deny" }
   - { action: "shell", resource: "git status *", effect: "allow" }
   - { action: "shell", resource: "git diff *", effect: "allow" }
@@ -78,10 +80,17 @@ permissions:
 - `.opencode/agents/**` — إنشاء/تعديل ملفات الوكلاء والـfrontmatter بأمر مالك مكتوب.
 - `docs/team/**` — سجلات الموظفين والأدوار وملفات تعريفهم.
 - `docs/prompts/README.md` و`docs/prompts/ROLE-PROMPTS.md` — تسجيل الأوامر والأدوار الجديدة.
+- `docs/QUALITY/**` و`docs/GOVERNANCE/SLICE-LESSONS-LEARNED.md` — توثيق نتائج اختبار المالك لكل شريحة (سجل العيوب + بطاقة/سجلات/قائمة اختبار الوحدة + دروس الشرائح) — **بموافقة مالك مكتوبة مؤرّخة 2026-12-26** (انظر «سجل الموافقات المكتوبة» أدناه).
 
 ## الصلاحيات التنفيذية
 - أوامر Git العادية فقط: `status` · `diff` · `log` · `show` · `add` · `commit` · `push`.
 - **ممنوع:** `reset` · `clean` · `restore` · `rebase` · `push --force`.
+
+## سجل الموافقات المكتوبة (توسيع صلاحية الكتابة)
+- **2026-12-26 — توسيع صلاحية كتابة ضيّقة لـ`agent-maintainer`:** النص الحرفي لموافقة المالك: «توسيع صلاحية agent-maintainer (Recommended)» (جوابه على سؤال تفويض كتابة توثيق G4).
+- **المسارَان الممنوحان:** `docs/QUALITY/**` و`docs/GOVERNANCE/SLICE-LESSONS-LEARNED.md` (سطرا `permissions` مضافان أعلاه).
+- **السبب:** توثيق نتائج اختبار المالك لكل شريحة — سجل العيوب + بطاقة/سجلات/قائمة اختبار الوحدة + دروس الشرائح.
+- **الحدّ:** لا صلاحيات أخرى تُضاف ولا تُعدَّل إلا بموافقة مالك مكتوبة مؤرّخة جديدة تُسجَّل هنا.
 
 ## الممنوعات
 - ممنوع لمس كود التطبيق `SalesSystem/**` أو `opencode.json` أو `Migrations/**` أو الاختبارات.

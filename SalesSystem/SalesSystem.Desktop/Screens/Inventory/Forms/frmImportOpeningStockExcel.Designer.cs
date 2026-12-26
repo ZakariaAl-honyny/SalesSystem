@@ -40,8 +40,6 @@ partial class frmImportOpeningStockExcel
         lblCategory = new Label();
         cmbCategory = new ComboBox();
         chkExcludeStocked = new CheckBox();
-        lblFilterBy = new Label();
-        cbFilterBy = new ComboBox();
         txtFilterValue = new TextBox();
         btnClearFilters = new Button();
         lblMatchCount = new Label();
@@ -278,8 +276,6 @@ partial class frmImportOpeningStockExcel
         gbFilter.Controls.Add(lblCategory);
         gbFilter.Controls.Add(cmbCategory);
         gbFilter.Controls.Add(chkExcludeStocked);
-        gbFilter.Controls.Add(lblFilterBy);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtFilterValue);
         gbFilter.Controls.Add(btnClearFilters);
         gbFilter.Controls.Add(lblMatchCount);
@@ -389,31 +385,6 @@ partial class frmImportOpeningStockExcel
         chkExcludeStocked.UseVisualStyleBackColor = false;
         chkExcludeStocked.CheckedChanged += _Filter_Changed;
         // 
-        // lblFilterBy
-        // 
-        lblFilterBy.AutoSize = true;
-        lblFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblFilterBy.Location = new Point(853, 79);
-        lblFilterBy.Name = "lblFilterBy";
-        lblFilterBy.Size = new Size(95, 24);
-        lblFilterBy.TabIndex = 5;
-        lblFilterBy.Text = "تصفية بـ:";
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        cbFilterBy.ForeColor = Color.FromArgb(33, 37, 41);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "اسم الصنف", "الباركود" });
-        cbFilterBy.Location = new Point(705, 73);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.RightToLeft = RightToLeft.Yes;
-        cbFilterBy.Size = new Size(140, 32);
-        cbFilterBy.TabIndex = 6;
-        cbFilterBy.SelectedIndexChanged += _Filter_Changed;
-        // 
         // txtFilterValue
         // 
         txtFilterValue.BackColor = Color.White;
@@ -422,7 +393,7 @@ partial class frmImportOpeningStockExcel
         txtFilterValue.ForeColor = Color.FromArgb(33, 37, 41);
         txtFilterValue.Location = new Point(435, 73);
         txtFilterValue.Name = "txtFilterValue";
-        txtFilterValue.PlaceholderText = "اكتب قيمة البحث...";
+        txtFilterValue.PlaceholderText = "ابحث باسم الصنف أو الباركود...";
         txtFilterValue.RightToLeft = RightToLeft.Yes;
         txtFilterValue.Size = new Size(260, 32);
         txtFilterValue.TabIndex = 7;
@@ -814,8 +785,6 @@ partial class frmImportOpeningStockExcel
     private Label lblCategory;
     private ComboBox cmbCategory;
     private CheckBox chkExcludeStocked;
-    private Label lblFilterBy;
-    private ComboBox cbFilterBy;
     private TextBox txtFilterValue;
     private Button btnClearFilters;
     private Label lblMatchCount;

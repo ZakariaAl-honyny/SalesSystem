@@ -28,8 +28,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClose = new Button();
             pnlFilters = new Panel();
             gbFilter = new GroupBox();
-            label2 = new Label();
-            cbFilterBy = new ComboBox();
             txtFilterValue = new TextBox();
             label1 = new Label();
             cbStatus = new ComboBox();
@@ -209,8 +207,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // gbFilter
             // 
             gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-            gbFilter.Controls.Add(label2);
-            gbFilter.Controls.Add(cbFilterBy);
             gbFilter.Controls.Add(btnClearFilters);
             gbFilter.Controls.Add(lblProduct);
             gbFilter.Controls.Add(txtFilterValue);
@@ -240,33 +236,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.TabStop = false;
             gbFilter.Text = "بحث وتصفية";
             // 
-            // label2
-            // 
-            label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            label2.ForeColor = Color.FromArgb(33, 37, 41);
-            label2.Location = new Point(1316, 26);
-            label2.Margin = new Padding(0);
-            label2.Name = "label2";
-            label2.Size = new Size(93, 26);
-            label2.TabIndex = 0;
-            label2.Text = "تصفية بـ:";
-            label2.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // cbFilterBy
-            // 
-            cbFilterBy.BackColor = Color.White;
-            cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbFilterBy.FlatStyle = FlatStyle.Flat;
-            cbFilterBy.Font = new Font("Tahoma", 9F);
-            cbFilterBy.FormattingEnabled = true;
-            cbFilterBy.Items.AddRange(new object[] { "الكل", "الصنف", "المستودع" });
-            cbFilterBy.Location = new Point(1160, 23);
-            cbFilterBy.Margin = new Padding(0);
-            cbFilterBy.Name = "cbFilterBy";
-            cbFilterBy.Size = new Size(150, 30);
-            cbFilterBy.TabIndex = 1;
-            cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-            // 
             // txtFilterValue
             // 
             txtFilterValue.BackColor = Color.White;
@@ -274,6 +243,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtFilterValue.Location = new Point(974, 23);
             txtFilterValue.Margin = new Padding(0);
             txtFilterValue.Name = "txtFilterValue";
+            txtFilterValue.PlaceholderText = "ابحث باسم الصنف أو المستودع...";
             txtFilterValue.Size = new Size(180, 29);
             txtFilterValue.TabIndex = 2;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
@@ -745,8 +715,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private System.Windows.Forms.Panel pnlFilters;
         private System.Windows.Forms.GroupBox gbFilter;
         private System.Windows.Forms.Button btnToggleFilters;
-        private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.ComboBox cbFilterBy;
         private System.Windows.Forms.TextBox txtFilterValue;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.ComboBox cbStatus;

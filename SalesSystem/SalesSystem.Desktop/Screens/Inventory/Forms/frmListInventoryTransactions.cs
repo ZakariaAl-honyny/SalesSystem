@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Helpers;
@@ -97,11 +97,11 @@ public partial class frmListInventoryTransactions : Form
         toolTip1.SetToolTip(btnRangeToday, "حركات اليوم فقط");
         toolTip1.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");
         toolTip1.SetToolTip(btnRange30, "آخر 30 يوماً");
-        toolTip1.SetToolTip(cbFilterBy, "اختر الحقل الذي تُصفّي به");
-        toolTip1.SetToolTip(txtFilterValue, "اكتب قيمة التصفية — التصفية فورية");
+        toolTip1.SetToolTip(txtFilterValue, "بحث مباشر بالصنف أو المستودع أو النوع أو المرجع أو البيان");
         toolTip1.SetToolTip(cbMovementType, "نوع الحركة — الكل أو نوع محدد");
-        toolTip1.SetToolTip(chkOnlyIn, "إظهار الحركات الواردة فقط (كمية موجبة)");
-        toolTip1.SetToolTip(chkOnlyOut, "إظهار الحركات الصادرة فقط (كمية سالبة)");
+        toolTip1.SetToolTip(rbAll, "إظهار كل الحركات (الوارد والصادر)");
+        toolTip1.SetToolTip(rbOnlyIn, "إظهار الحركات الواردة فقط (كمية موجبة)");
+        toolTip1.SetToolTip(rbOnlyOut, "إظهار الحركات الصادرة فقط (كمية سالبة)");
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -356,22 +356,22 @@ public partial class frmListInventoryTransactions : Form
         if (movementType > 0)
             conditions.Add(RowFilterHelper.EqualsNumber("MovementType", movementType));
 
-        // 3) الوارد/الصادر — حسب إشارة الكمية.
-        if (chkOnlyIn.Checked)
+        // 3) الوارد/الصادر — حسب إشارة الكمية (حصر متبادل: «الكل» / «الوارد فقط» / «الصادر فقط»).
+        if (rbOnlyIn.Checked)
             conditions.Add("Quantity > 0");
-
-        if (chkOnlyOut.Checked)
+        else if (rbOnlyOut.Checked)
             conditions.Add("Quantity < 0");
 
-        // 4) نص التصفية على عمود معروف فقط (RULE-N60).
-        conditions.Add(RowFilterHelper.Text(txtFilterValue.Text.Trim(), cbFilterBy.SelectedIndex switch
+        // 4) البحث المباشر يشمل الصنف والمستودع ونوع الحركة ورقم المرجع والبيان (RULE-N60 / L-07).
+        string text = txtFilterValue.Text.Trim();
+        if (text.Length > 0)
         {
-            1 => "WarehouseName",
-            2 => "MovementTypeDisplay",
-            3 => "ReferenceNo",
-            4 => "Notes",
-            _ => "Products",
-        }));
+            conditions.Add("(" + RowFilterHelper.Like("Products", text)
+                           + " OR " + RowFilterHelper.Like("WarehouseName", text)
+                           + " OR " + RowFilterHelper.Like("MovementTypeDisplay", text)
+                           + " OR " + RowFilterHelper.Like("ReferenceNo", text)
+                           + " OR " + RowFilterHelper.Like("Notes", text) + ")");
+        }
 
         // إن فشل بناء الصيغة تُترك التصفية السابقة كما هي (لا سقوط إلى «بلا تصفية»
         // فيُعرض كل شيء كأنه نتيجة التصفية) — ولا يُسمح للاستثناء بالخروج من معالج الحدث.
@@ -461,10 +461,8 @@ public partial class frmListInventoryTransactions : Form
         try
         {
             txtFilterValue.Clear();
-            cbFilterBy.SelectedIndex = 0;
             cbMovementType.SelectedIndex = 0;   // «الكل»
-            chkOnlyIn.Checked = false;
-            chkOnlyOut.Checked = false;
+            rbAll.Checked = true;
             dtpFrom.Value = _defaultFrom;
             dtpTo.Value = _defaultTo;
         }
@@ -487,10 +485,8 @@ public partial class frmListInventoryTransactions : Form
     {
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtFilterValue.Text)
-            || cbFilterBy.SelectedIndex > 0
             || cbMovementType.SelectedIndex > 0
-            || chkOnlyIn.Checked
-            || chkOnlyOut.Checked
+            || !rbAll.Checked
             || dtpFrom.Value.Date != _defaultFrom.Date
             || dtpTo.Value.Date != _defaultTo.Date;
     }
@@ -632,13 +628,6 @@ public partial class frmListInventoryTransactions : Form
         }
     }
 
-    private void cbFilterBy_SelectedIndexChanged(object sender, EventArgs e)
-    {
-        if (_isInitializing) return;
-
-        _ApplyFilter();
-    }
-
     private void cbMovementType_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
@@ -660,29 +649,10 @@ public partial class frmListInventoryTransactions : Form
         _ApplyFilter();
     }
 
-    private void chkOnlyIn_CheckedChanged(object sender, EventArgs e)
+    private void _MovementFilter_CheckedChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
-
-        if (chkOnlyIn.Checked && chkOnlyOut.Checked)
-        {
-            _isInitializing = true;
-            try { chkOnlyOut.Checked = false; } finally { _isInitializing = false; }
-        }
-
-        _ApplyFilter();
-    }
-
-    private void chkOnlyOut_CheckedChanged(object sender, EventArgs e)
-    {
-        if (_isInitializing) return;
-
-        if (chkOnlyOut.Checked && chkOnlyIn.Checked)
-        {
-            _isInitializing = true;
-            try { chkOnlyIn.Checked = false; } finally { _isInitializing = false; }
-        }
-
+        if (sender is RadioButton { Checked: false }) return;   // RadioButton يرفع الحدث للذي يُلغى أيضاً — نُطبّق مرة واحدة
         _ApplyFilter();
     }
 

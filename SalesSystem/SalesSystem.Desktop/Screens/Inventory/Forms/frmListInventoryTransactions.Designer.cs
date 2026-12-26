@@ -26,8 +26,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClose = new Button();
             pnlFilters = new Panel();
             gbFilter = new GroupBox();
-            label2 = new Label();
-            cbFilterBy = new ComboBox();
             txtFilterValue = new TextBox();
             label1 = new Label();
             cbMovementType = new ComboBox();
@@ -38,8 +36,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRangeToday = new Button();
             btnRangeMonth = new Button();
             btnRange30 = new Button();
-            chkOnlyIn = new CheckBox();
-            chkOnlyOut = new CheckBox();
+            pnlMovementFilter = new Panel();
+            rbAll = new RadioButton();
+            rbOnlyIn = new RadioButton();
+            rbOnlyOut = new RadioButton();
             btnClearFilters = new Button();
             btnToggleFilters = new Button();
             pnlGrid = new GroupBox();
@@ -57,6 +57,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             flpToolbar.SuspendLayout();
             pnlFilters.SuspendLayout();
             gbFilter.SuspendLayout();
+            pnlMovementFilter.SuspendLayout();
             pnlGrid.SuspendLayout();
             pnlSummary.SuspendLayout();
             tlpRoot.SuspendLayout();
@@ -239,8 +240,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // gbFilter
             // 
             gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-            gbFilter.Controls.Add(label2);
-            gbFilter.Controls.Add(cbFilterBy);
             gbFilter.Controls.Add(txtFilterValue);
             gbFilter.Controls.Add(label1);
             gbFilter.Controls.Add(cbMovementType);
@@ -251,8 +250,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.Controls.Add(btnRangeToday);
             gbFilter.Controls.Add(btnRangeMonth);
             gbFilter.Controls.Add(btnRange30);
-            gbFilter.Controls.Add(chkOnlyIn);
-            gbFilter.Controls.Add(chkOnlyOut);
+            gbFilter.Controls.Add(pnlMovementFilter);
             gbFilter.Controls.Add(btnClearFilters);
             gbFilter.Dock = DockStyle.Fill;
             gbFilter.Font = new Font("Tahoma", 9F, FontStyle.Bold);
@@ -266,33 +264,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.TabStop = false;
             gbFilter.Text = "بحث وتصفية";
             // 
-            // label2
-            // 
-            label2.AutoSize = true;
-            label2.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-            label2.Location = new Point(1295, 26);
-            label2.Margin = new Padding(0);
-            label2.Name = "label2";
-            label2.Size = new Size(86, 22);
-            label2.TabIndex = 0;
-            label2.Text = "تصفية بـ:";
-            label2.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // cbFilterBy
-            // 
-            cbFilterBy.BackColor = Color.White;
-            cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbFilterBy.FlatStyle = FlatStyle.Flat;
-            cbFilterBy.Font = new Font("Tahoma", 9F);
-            cbFilterBy.FormattingEnabled = true;
-            cbFilterBy.Items.AddRange(new object[] { "الصنف", "المستودع", "نوع الحركة", "رقم المرجع", "البيان" });
-            cbFilterBy.Location = new Point(1119, 26);
-            cbFilterBy.Margin = new Padding(0);
-            cbFilterBy.Name = "cbFilterBy";
-            cbFilterBy.Size = new Size(172, 30);
-            cbFilterBy.TabIndex = 1;
-            cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-            // 
             // txtFilterValue
             // 
             txtFilterValue.BackColor = Color.White;
@@ -300,6 +271,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtFilterValue.Location = new Point(796, 26);
             txtFilterValue.Margin = new Padding(0);
             txtFilterValue.Name = "txtFilterValue";
+            txtFilterValue.PlaceholderText = "ابحث: الصنف · المستودع · النوع · المرجع · البيان";
             txtFilterValue.RightToLeft = RightToLeft.Yes;
             txtFilterValue.Size = new Size(319, 29);
             txtFilterValue.TabIndex = 2;
@@ -439,31 +411,59 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnRange30.UseVisualStyleBackColor = false;
             btnRange30.Click += btnRange30_Click;
             // 
-            // chkOnlyIn
+            // pnlMovementFilter
             // 
-            chkOnlyIn.AutoSize = true;
-            chkOnlyIn.Font = new Font("Tahoma", 9F);
-            chkOnlyIn.Location = new Point(1008, 67);
-            chkOnlyIn.Margin = new Padding(0);
-            chkOnlyIn.Name = "chkOnlyIn";
-            chkOnlyIn.Size = new Size(107, 26);
-            chkOnlyIn.TabIndex = 12;
-            chkOnlyIn.Text = "الوارد فقط";
-            chkOnlyIn.UseVisualStyleBackColor = false;
-            chkOnlyIn.CheckedChanged += chkOnlyIn_CheckedChanged;
+            pnlMovementFilter.BackColor = Color.FromArgb(170, 220, 170);
+            pnlMovementFilter.Controls.Add(rbAll);
+            pnlMovementFilter.Controls.Add(rbOnlyIn);
+            pnlMovementFilter.Controls.Add(rbOnlyOut);
+            pnlMovementFilter.Location = new Point(800, 63);
+            pnlMovementFilter.Margin = new Padding(0);
+            pnlMovementFilter.Name = "pnlMovementFilter";
+            pnlMovementFilter.Size = new Size(310, 30);
+            pnlMovementFilter.TabIndex = 12;
+            pnlMovementFilter.TabStop = false;
             // 
-            // chkOnlyOut
+            // rbAll
             // 
-            chkOnlyOut.AutoSize = true;
-            chkOnlyOut.Font = new Font("Tahoma", 9F);
-            chkOnlyOut.Location = new Point(894, 67);
-            chkOnlyOut.Margin = new Padding(0);
-            chkOnlyOut.Name = "chkOnlyOut";
-            chkOnlyOut.Size = new Size(114, 26);
-            chkOnlyOut.TabIndex = 13;
-            chkOnlyOut.Text = "الصادر فقط";
-            chkOnlyOut.UseVisualStyleBackColor = false;
-            chkOnlyOut.CheckedChanged += chkOnlyOut_CheckedChanged;
+            rbAll.AutoSize = true;
+            rbAll.Checked = true;
+            rbAll.Font = new Font("Tahoma", 9F);
+            rbAll.Location = new Point(248, 2);
+            rbAll.Margin = new Padding(0);
+            rbAll.Name = "rbAll";
+            rbAll.Size = new Size(60, 26);
+            rbAll.TabIndex = 0;
+            rbAll.TabStop = true;
+            rbAll.Text = "الكل";
+            rbAll.UseVisualStyleBackColor = false;
+            rbAll.CheckedChanged += _MovementFilter_CheckedChanged;
+            // 
+            // rbOnlyIn
+            // 
+            rbOnlyIn.AutoSize = true;
+            rbOnlyIn.Font = new Font("Tahoma", 9F);
+            rbOnlyIn.Location = new Point(133, 2);
+            rbOnlyIn.Margin = new Padding(0);
+            rbOnlyIn.Name = "rbOnlyIn";
+            rbOnlyIn.Size = new Size(107, 26);
+            rbOnlyIn.TabIndex = 1;
+            rbOnlyIn.Text = "الوارد فقط";
+            rbOnlyIn.UseVisualStyleBackColor = false;
+            rbOnlyIn.CheckedChanged += _MovementFilter_CheckedChanged;
+            // 
+            // rbOnlyOut
+            // 
+            rbOnlyOut.AutoSize = true;
+            rbOnlyOut.Font = new Font("Tahoma", 9F);
+            rbOnlyOut.Location = new Point(11, 2);
+            rbOnlyOut.Margin = new Padding(0);
+            rbOnlyOut.Name = "rbOnlyOut";
+            rbOnlyOut.Size = new Size(114, 26);
+            rbOnlyOut.TabIndex = 2;
+            rbOnlyOut.Text = "الصادر فقط";
+            rbOnlyOut.UseVisualStyleBackColor = false;
+            rbOnlyOut.CheckedChanged += _MovementFilter_CheckedChanged;
             // 
             // btnClearFilters
             // 
@@ -640,6 +640,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlFilters.ResumeLayout(false);
             gbFilter.ResumeLayout(false);
             gbFilter.PerformLayout();
+            pnlMovementFilter.ResumeLayout(false);
+            pnlMovementFilter.PerformLayout();
             pnlGrid.ResumeLayout(false);
             pnlSummary.ResumeLayout(false);
             tlpRoot.ResumeLayout(false);
@@ -657,8 +659,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private Panel pnlFilters;
         private GroupBox gbFilter;
         private Button btnToggleFilters;
-        private Label label2;
-        private ComboBox cbFilterBy;
         private TextBox txtFilterValue;
         private Label label1;
         private ComboBox cbMovementType;
@@ -669,8 +669,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private Button btnRangeToday;
         private Button btnRangeMonth;
         private Button btnRange30;
-        private CheckBox chkOnlyIn;
-        private CheckBox chkOnlyOut;
+        private Panel pnlMovementFilter;
+        private RadioButton rbAll;
+        private RadioButton rbOnlyIn;
+        private RadioButton rbOnlyOut;
         private Button btnClearFilters;
         private GroupBox pnlGrid;
         private Label lblEmpty;
