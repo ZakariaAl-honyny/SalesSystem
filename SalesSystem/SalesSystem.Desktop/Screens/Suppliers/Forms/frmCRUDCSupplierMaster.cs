@@ -105,7 +105,7 @@ public partial class frmCRUDCSupplierMaster : Form
 
         // RULE-N60: أدوات التصفية تُقرأ بالمؤشر — «الحالة: الكل» و«تصفية بـ: الاسم» افتراضياً.
         cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
+        // البحث المباشر يشمل الاسم والهاتف والبريد ورقم المورد معاً (L-07)
 
         // RULE-N63/RULE-N145: يتبنّى btnToggleFilters المُعلَن في المصمّم — آخر سطر دائماً.
         FilterPanelHelper.Attach(this, _serviceProvider);
@@ -301,9 +301,16 @@ public partial class frmCRUDCSupplierMaster : Form
 
     private void txtSearch_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e) => _ApplyFilter();
+    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (chkShowInactive.Checked && cbStatus is not null && cbStatus.SelectedIndex != 0)
+        {
+            cbStatus.SelectedIndex = 0; // «الكل» تلقائياً ليظهر غير النشط فوراً (L-15)
+            return;
+        }
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
+        _ApplyFilter();
+    }
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
@@ -355,7 +362,6 @@ public partial class frmCRUDCSupplierMaster : Form
     {
         txtSearch.Clear();
         cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
         chkShowInactive.Checked = false;
         chkOnlyWithBalance.Checked = false;
         chkOnlyOverLimit.Checked = false;
@@ -374,7 +380,6 @@ public partial class frmCRUDCSupplierMaster : Form
     {
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtSearch.Text)
-            || cbFilterBy.SelectedIndex > 0
             || cbStatus.SelectedIndex > 0
             || chkShowInactive.Checked
             || chkOnlyWithBalance.Checked
@@ -388,7 +393,7 @@ public partial class frmCRUDCSupplierMaster : Form
     private void _ApplyFilter()
     {
         if (_suppliersView is null || _suppliersView.Table is null) return;
-        if (txtSearch is null || cbFilterBy is null || cbStatus is null
+        if (txtSearch is null || cbStatus is null
             || chkShowInactive is null || chkOnlyWithBalance is null || chkOnlyOverLimit is null)
             return;
 
@@ -413,9 +418,12 @@ public partial class frmCRUDCSupplierMaster : Form
                 break;
         }
 
-        // ── البحث النصي: عمود واحد فقط يحدده cbFilterBy ──
+        // ── البحث النصي المباشر: الاسم أو الهاتف أو البريد أو الرقم (L-07) ──
         if (text.Length > 0)
-            conditions.Add(RowFilterHelper.Like(_FilterColumn(), text));
+            conditions.Add("(" + RowFilterHelper.Like("Name", text)
+                           + " OR " + RowFilterHelper.Like("Phone", text)
+                           + " OR " + RowFilterHelper.Like("Email", text)
+                           + " OR CONVERT(Id, 'System.String') LIKE '%" + RowFilterHelper.Escape(text) + "%')");
 
         // ── مربعات الاختيار المالية ──
         if (chkOnlyWithBalance.Checked)
@@ -439,14 +447,6 @@ public partial class frmCRUDCSupplierMaster : Form
         _ToggleEmptyState();
         _UpdateClearFiltersState();   // RULE-N148: حالة زر «مسح التصفية» بعد كل تصفية
     }
-
-    /// <summary>عمود البحث المقابل لاختيار «تصفية بـ» — أسماء أعمدة ثابتة داخل الكود (RULE-N60).</summary>
-    private string _FilterColumn() => cbFilterBy.SelectedIndex switch
-    {
-        1 => "Phone",
-        2 => "Email",
-        _ => "Name"
-    };
 
     /// <summary>
     /// شريط الملخص (RULE-N61): المعروض من الإجمالي + النشط/المعطّل + إجمالي المستحقات،
@@ -929,6 +929,11 @@ public partial class frmCRUDCSupplierMaster : Form
                 await _FillFormAsync(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _SelectGridRow(result.Value.Id);
                 _ApplyModeState();                       // ضمان الحالة حتى لو لم يُعثر على السطر
+            }
+            else if (result.ErrorCode is ErrorCodes.ValidationError or ErrorCodes.DuplicateEntry)
+            {
+                clsInputFeedback.ShowRejectTooltip(txtName, result.Error ?? "يرجى مراجعة بيانات المورد.");
+                txtName.Focus();
             }
             else
             {

@@ -33,8 +33,9 @@ public class DirectSupplierService : ISupplierDesktopService
                 ? Result<IReadOnlyList<SupplierDto>>.Success(r.Value!.Items.ToList())
                 : Result<IReadOnlyList<SupplierDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الموردين", r.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectSupplierService.GetAllAsync failed");
             return Result<IReadOnlyList<SupplierDto>>.Failure("تعذر تحميل قائمة الموردين", ErrorCodes.InvalidOperation);
         }
     }
@@ -45,8 +46,9 @@ public class DirectSupplierService : ISupplierDesktopService
         {
             return await _bll.GetByIdAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectSupplierService.GetByIdAsync failed for Id={Id}", id);
             return Result<SupplierDto>.Failure("تعذر تحميل بيانات المورد", ErrorCodes.InvalidOperation);
         }
     }
@@ -57,8 +59,9 @@ public class DirectSupplierService : ISupplierDesktopService
         {
             return await _bll.CreateAsync(r, UserId, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectSupplierService.CreateAsync failed");
             return Result<SupplierDto>.Failure("تعذر إضافة المورد", ErrorCodes.InvalidOperation);
         }
     }
@@ -69,8 +72,9 @@ public class DirectSupplierService : ISupplierDesktopService
         {
             return await _bll.UpdateAsync(id, r, UserId, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectSupplierService.UpdateAsync failed for Id={Id}", id);
             return Result<SupplierDto>.Failure("تعذر تحديث بيانات المورد", ErrorCodes.InvalidOperation);
         }
     }
@@ -81,8 +85,9 @@ public class DirectSupplierService : ISupplierDesktopService
         {
             return await _bll.DeleteAsync(id, UserId, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectSupplierService.DeactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر تعطيل المورد", ErrorCodes.InvalidOperation);
         }
     }
@@ -93,8 +98,9 @@ public class DirectSupplierService : ISupplierDesktopService
         {
             return await _bll.ReactivateAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectSupplierService.ReactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تفعيل المورد", ErrorCodes.InvalidOperation);
         }
     }

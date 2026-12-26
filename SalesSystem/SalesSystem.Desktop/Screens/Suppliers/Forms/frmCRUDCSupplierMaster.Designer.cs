@@ -79,8 +79,6 @@ partial class frmCRUDCSupplierMaster
         cbStatus = new ComboBox();
         label1 = new Label();
         txtSearch = new TextBox();
-        cbFilterBy = new ComboBox();
-        label2 = new Label();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         pnlGrid.SuspendLayout();
@@ -333,8 +331,6 @@ partial class frmCRUDCSupplierMaster
         // gbFilter
         // 
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-        gbFilter.Controls.Add(label2);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtSearch);
         gbFilter.Controls.Add(label1);
         gbFilter.Controls.Add(cbStatus);
@@ -657,7 +653,8 @@ partial class frmCRUDCSupplierMaster
         // 
         // txtId
         // 
-        txtId.BackColor = Color.White;
+        txtId.BackColor = SystemColors.Control;
+        txtId.Enabled = false;
         txtId.Font = new Font("Tahoma", 10F);
         txtId.Location = new Point(984, 56);
         txtId.Name = "txtId";
@@ -888,38 +885,12 @@ partial class frmCRUDCSupplierMaster
         txtSearch.Location = new Point(470, 27);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
-        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
+        txtSearch.PlaceholderText = "ابحث بالاسم أو الهاتف أو البريد أو الرقم...";
         txtSearch.Size = new Size(412, 32);
         txtSearch.TabIndex = 4;
         txtSearch.TextChanged += txtSearch_TextChanged;
         txtSearch.KeyDown += txtSearch_KeyDown;
         txtSearch.KeyPress += txtSearch_KeyPress;
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 10F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الاسم", "الهاتف", "البريد" });
-        cbFilterBy.Location = new Point(894, 27);
-        cbFilterBy.Margin = new Padding(0);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(146, 32);
-        cbFilterBy.TabIndex = 3;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
-        // label2
-        // 
-        label2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        label2.Location = new Point(1042, 31);
-        label2.Margin = new Padding(0);
-        label2.Name = "label2";
-        label2.Size = new Size(110, 26);
-        label2.TabIndex = 2;
-        label2.Text = "تصفية بـ:";
-        label2.TextAlign = ContentAlignment.MiddleRight;
         // 
         // frmCRUDCSupplierMaster
         // 
@@ -1014,8 +985,6 @@ partial class frmCRUDCSupplierMaster
     private System.Windows.Forms.ToolTip toolTip;
     private System.Windows.Forms.TableLayoutPanel tlpRoot;
     private System.Windows.Forms.Panel pnlContent;
-    private Label label2;
-    private ComboBox cbFilterBy;
     private TextBox txtSearch;
     private Label label1;
     private ComboBox cbStatus;

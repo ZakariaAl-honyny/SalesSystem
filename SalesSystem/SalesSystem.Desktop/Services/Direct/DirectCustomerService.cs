@@ -33,8 +33,9 @@ public class DirectCustomerService : ICustomerDesktopService
                 ? Result<IReadOnlyList<CustomerDto>>.Success(r.Value!.Items.ToList())
                 : Result<IReadOnlyList<CustomerDto>>.Failure(r.Error ?? "تعذر تحميل قائمة العملاء", r.ErrorCode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCustomerService.GetAllAsync failed");
             return Result<IReadOnlyList<CustomerDto>>.Failure("تعذر تحميل قائمة العملاء", ErrorCodes.InvalidOperation);
         }
     }
@@ -45,8 +46,9 @@ public class DirectCustomerService : ICustomerDesktopService
         {
             return await _bll.GetByIdAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCustomerService.GetByIdAsync failed for Id={Id}", id);
             return Result<CustomerDto>.Failure("تعذر تحميل بيانات العميل", ErrorCodes.InvalidOperation);
         }
     }
@@ -57,8 +59,9 @@ public class DirectCustomerService : ICustomerDesktopService
         {
             return await _bll.CreateAsync(r, UserId, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCustomerService.CreateAsync failed");
             return Result<CustomerDto>.Failure("تعذر إضافة العميل", ErrorCodes.InvalidOperation);
         }
     }
@@ -69,8 +72,9 @@ public class DirectCustomerService : ICustomerDesktopService
         {
             return await _bll.UpdateAsync(id, r, UserId, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCustomerService.UpdateAsync failed for Id={Id}", id);
             return Result<CustomerDto>.Failure("تعذر تحديث بيانات العميل", ErrorCodes.InvalidOperation);
         }
     }
@@ -81,8 +85,9 @@ public class DirectCustomerService : ICustomerDesktopService
         {
             return await _bll.DeleteAsync(id, UserId, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCustomerService.DeactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر تعطيل العميل", ErrorCodes.InvalidOperation);
         }
     }
@@ -93,8 +98,9 @@ public class DirectCustomerService : ICustomerDesktopService
         {
             return await _bll.ReactivateAsync(id, ct);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Serilog.Log.Error(ex, "DirectCustomerService.ReactivateAsync failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تفعيل العميل", ErrorCodes.InvalidOperation);
         }
     }

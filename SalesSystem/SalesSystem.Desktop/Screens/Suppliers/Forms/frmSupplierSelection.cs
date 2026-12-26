@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
@@ -108,16 +108,22 @@ public partial class frmSupplierSelection : Form
             _suppliers.AddRange(result.Value);
 
             _suppliersTable = new DataTable();
-            _suppliersTable.Columns.Add("Id", typeof(int));
-            _suppliersTable.Columns.Add("Name", typeof(string));
-            _suppliersTable.Columns.Add("Phone", typeof(string));
-            _suppliersTable.Columns.Add("Email", typeof(string));
+            _suppliersTable.Columns.Add("Id", typeof(int)).Caption = "رقم المورد";
+            _suppliersTable.Columns.Add("Name", typeof(string)).Caption = "اسم المورد";
+            _suppliersTable.Columns.Add("Phone", typeof(string)).Caption = "رقم الهاتف";
+            _suppliersTable.Columns.Add("Email", typeof(string)).Caption = "البريد الإلكتروني";
 
             foreach (var s in _suppliers)
                 _suppliersTable.Rows.Add(s.Id, s.Name, s.Phone ?? string.Empty, s.Email ?? string.Empty);
 
             _suppliersView = new DataView(_suppliersTable);
             dgvSuppliers.DataSource = _suppliersView;
+
+            // تعريب عناوين الأعمدة ضماناً لعدم ظهور أسماء الحقول الإنجليزية (L-20)
+            if (dgvSuppliers.Columns.Contains("Id")) dgvSuppliers.Columns["Id"]!.HeaderText = "رقم المورد";
+            if (dgvSuppliers.Columns.Contains("Name")) dgvSuppliers.Columns["Name"]!.HeaderText = "اسم المورد";
+            if (dgvSuppliers.Columns.Contains("Phone")) dgvSuppliers.Columns["Phone"]!.HeaderText = "رقم الهاتف";
+            if (dgvSuppliers.Columns.Contains("Email")) dgvSuppliers.Columns["Email"]!.HeaderText = "البريد الإلكتروني";
 
             _ApplyFilter();   // يحترم نص البحث المكتوب قبل التحديث
         }

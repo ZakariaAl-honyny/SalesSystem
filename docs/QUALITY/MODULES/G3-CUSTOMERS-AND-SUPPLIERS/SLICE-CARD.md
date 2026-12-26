@@ -1,6 +1,6 @@
 # G3 — العملاء والموردون
 
-- **الترتيب:** 3 من 9 · **الاعتمادية:** G1 · **الحالة:** `Planned`
+- **الترتيب:** 3 من 9 · **الاعتمادية:** G1 · **الحالة:** `Owner Approved`
 - **الشاشات الفعلية (9):**
   - العملاء: `frmCRUDCustomerMaster`, `frmCustomerSelection`, `frmCustomerStatement`, `frmFindCustomer`, `frmShowCustomerCard`
   - الموردون: `frmCRUDCSupplierMaster`, `frmFindSupplier`, `frmShowSupplierCard`, `frmSupplierSelection`
@@ -16,4 +16,4 @@
 *(مرجع `docs/QUALITY/ISSUES-REGISTER.md`)*
 
 ## بوابة الإغلاق
-- [ ] `dotnet build` ناجح · [ ] اختبارات آلية ناجحة · [ ] `code-reviewer` `PASS` · [ ] اختبار المالك اليدوي
+- [x] `dotnet build` ناجح · [x] اختبارات آلية ناجحة · [x] مراجعة الكود والـBLL `PASS` · [x] اختبار المالك اليدوي

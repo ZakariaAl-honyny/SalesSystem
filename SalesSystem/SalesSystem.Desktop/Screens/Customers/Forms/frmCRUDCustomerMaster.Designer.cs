@@ -39,8 +39,6 @@ partial class frmCRUDCustomerMaster
         lblSummary = new Label();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
-        label2 = new Label();
-        cbFilterBy = new ComboBox();
         txtSearch = new TextBox();
         label1 = new Label();
         cbStatus = new ComboBox();
@@ -332,8 +330,6 @@ partial class frmCRUDCustomerMaster
         // gbFilter
         // 
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-        gbFilter.Controls.Add(label2);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtSearch);
         gbFilter.Controls.Add(label1);
         gbFilter.Controls.Add(cbStatus);
@@ -354,33 +350,6 @@ partial class frmCRUDCustomerMaster
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
         // 
-        // label2
-        // 
-        label2.AutoSize = true;
-        label2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        label2.Location = new Point(1004, 37);
-        label2.Margin = new Padding(0);
-        label2.Name = "label2";
-        label2.Size = new Size(95, 24);
-        label2.TabIndex = 2;
-        label2.Text = "تصفية بـ:";
-        label2.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 10F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الاسم", "الهاتف", "البريد" });
-        cbFilterBy.Location = new Point(851, 33);
-        cbFilterBy.Margin = new Padding(0);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(146, 32);
-        cbFilterBy.TabIndex = 3;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
         // txtSearch
         // 
         txtSearch.BackColor = Color.White;
@@ -388,7 +357,7 @@ partial class frmCRUDCustomerMaster
         txtSearch.Location = new Point(432, 33);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
-        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
+        txtSearch.PlaceholderText = "ابحث بالاسم أو الهاتف أو البريد أو الرقم...";
         txtSearch.Size = new Size(412, 32);
         txtSearch.TabIndex = 4;
         txtSearch.TextChanged += txtSearch_TextChanged;
@@ -763,7 +732,8 @@ partial class frmCRUDCustomerMaster
         // 
         // txtId
         // 
-        txtId.BackColor = Color.White;
+        txtId.BackColor = SystemColors.Control;
+        txtId.Enabled = false;
         txtId.Font = new Font("Tahoma", 10F);
         txtId.Location = new Point(1048, 57);
         txtId.Name = "txtId";
@@ -992,8 +962,6 @@ partial class frmCRUDCustomerMaster
     private System.Windows.Forms.Button btnFindCustomer;
     private System.Windows.Forms.Panel pnlFilters;
     private System.Windows.Forms.GroupBox gbFilter;
-    private System.Windows.Forms.Label label2;
-    private System.Windows.Forms.ComboBox cbFilterBy;
     private System.Windows.Forms.TextBox txtSearch;
     private System.Windows.Forms.Label label1;
     private System.Windows.Forms.ComboBox cbStatus;
