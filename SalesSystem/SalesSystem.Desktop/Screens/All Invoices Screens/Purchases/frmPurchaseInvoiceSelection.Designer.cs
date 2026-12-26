@@ -204,9 +204,10 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtSearch.Location = new Point(415, 30);
             txtSearch.Margin = new Padding(0);
             txtSearch.Name = "txtSearch";
+            txtSearch.PlaceholderText = "ابحث برقم الفاتورة أو اسم المورد أو البيان...";
             txtSearch.Size = new Size(400, 32);
             txtSearch.TabIndex = 1;
-            tooltip.SetToolTip(txtSearch, "بحث فوري برقم الفاتورة أو اسم المورد — F5 لتحديث القائمة");
+            tooltip.SetToolTip(txtSearch, "بحث فوري برقم الفاتورة أو اسم المورد أو البيان أو الصنف — F5 لتحديث القائمة");
             txtSearch.TextChanged += txtSearch_TextChanged;
             // 
             // cbStatus

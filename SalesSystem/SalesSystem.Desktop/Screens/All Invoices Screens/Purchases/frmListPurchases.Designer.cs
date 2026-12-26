@@ -37,8 +37,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dtpFrom = new DateTimePicker();
             label4 = new Label();
             dtpTo = new DateTimePicker();
-            label2 = new Label();
-            cbFilterBy = new ComboBox();
             txtFilterValue = new TextBox();
             chkOnlyDue = new CheckBox();
             chkOnlyCancelled = new CheckBox();
@@ -291,8 +289,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             gbFilter.Controls.Add(dtpFrom);
             gbFilter.Controls.Add(label4);
             gbFilter.Controls.Add(dtpTo);
-            gbFilter.Controls.Add(label2);
-            gbFilter.Controls.Add(cbFilterBy);
             gbFilter.Controls.Add(txtFilterValue);
             gbFilter.Controls.Add(chkOnlyDue);
             gbFilter.Controls.Add(chkOnlyCancelled);
@@ -386,33 +382,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dtpTo.TabIndex = 5;
             dtpTo.ValueChanged += dtpTo_ValueChanged;
             // 
-            // label2
-            // 
-            label2.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label2.ForeColor = Color.FromArgb(33, 37, 41);
-            label2.Location = new Point(1309, 30);
-            label2.Margin = new Padding(0);
-            label2.Name = "label2";
-            label2.Size = new Size(100, 22);
-            label2.TabIndex = 6;
-            label2.Text = "تصفية بـ:";
-            label2.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // cbFilterBy
-            // 
-            cbFilterBy.BackColor = Color.White;
-            cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbFilterBy.FlatStyle = FlatStyle.Flat;
-            cbFilterBy.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cbFilterBy.FormattingEnabled = true;
-            cbFilterBy.Items.AddRange(new object[] { "لا شيئ", "المورد", "رقم الفاتورة", "البيان", "المبلغ" });
-            cbFilterBy.Location = new Point(1119, 26);
-            cbFilterBy.Margin = new Padding(0);
-            cbFilterBy.Name = "cbFilterBy";
-            cbFilterBy.Size = new Size(184, 30);
-            cbFilterBy.TabIndex = 7;
-            cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-            // 
             // txtFilterValue
             // 
             txtFilterValue.BackColor = Color.White;
@@ -420,9 +389,9 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtFilterValue.Location = new Point(849, 26);
             txtFilterValue.Margin = new Padding(0);
             txtFilterValue.Name = "txtFilterValue";
-            txtFilterValue.Size = new Size(258, 29);
+            txtFilterValue.PlaceholderText = "ابحث بالمورد/رقم الفاتورة/البيان/المبلغ...";
+            txtFilterValue.Size = new Size(560, 29);
             txtFilterValue.TabIndex = 8;
-            txtFilterValue.Visible = false;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
             txtFilterValue.KeyPress += txtFilterValue_KeyPress;
             // 
@@ -737,7 +706,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             tsmiCancel.Name = "tsmiCancel";
             tsmiCancel.ShortcutKeyDisplayString = "Delete";
             tsmiCancel.Size = new Size(271, 32);
-            tsmiCancel.Text = "🚫 إلغاء الفاتورة";
+            tsmiCancel.Text = "🚫 إلغاء المسودة";
             tsmiCancel.Click += tsmiCancel_Click;
             // 
             // tsSep1
@@ -840,8 +809,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.DateTimePicker dtpFrom;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.DateTimePicker dtpTo;
-        private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.ComboBox cbFilterBy;
         private System.Windows.Forms.TextBox txtFilterValue;
         private System.Windows.Forms.CheckBox chkOnlyDue;
         private System.Windows.Forms.CheckBox chkOnlyCancelled;

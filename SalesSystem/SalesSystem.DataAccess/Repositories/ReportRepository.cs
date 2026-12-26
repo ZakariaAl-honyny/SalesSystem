@@ -64,6 +64,7 @@ public class ReportRepository : IReportRepository
             .Select(i => new
             {
                 i.Id,
+                i.InvoiceNo,
                 i.InvoiceDate,
                 i.SubTotal,
                 i.DiscountAmount,
@@ -101,6 +102,7 @@ public class ReportRepository : IReportRepository
             return new PurchaseReportDto(
                 i.InvoiceDate.ToDateTime(TimeOnly.MinValue),
                 i.Id,
+                i.InvoiceNo,
                 i.SupplierName,
                 i.SubTotal,
                 i.DiscountAmount,

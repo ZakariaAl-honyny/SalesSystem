@@ -267,6 +267,7 @@ public class PurchaseReturnService : IPurchaseReturnService
         var lineUnitIds = new int[linesList.Count];
         var lineBaseQuantities = new decimal[linesList.Count];
         var lineBaseCosts = new decimal[linesList.Count];
+        var lineExpiries = new DateOnly?[linesList.Count];
         for (int i = 0; i < linesList.Count; i++)
         {
             var line = linesList[i];
@@ -294,6 +295,14 @@ public class PurchaseReturnService : IPurchaseReturnService
             lineBaseQuantities[i] = unit.ToBaseUnitQuantity(line.Quantity);
             var enteredUnitCost = line.Quantity > 0 ? line.Amount / line.Quantity : 0m;
             lineBaseCosts[i] = unit.ToBaseUnitCost(enteredUnitCost);
+
+            // G5-05 (RULE-N217) + G5-28b + G5-29: تاريخ الانتهاء الفعلي لسطر الحركة من سطر الأصل —
+            // الحارس موحَّد مع CancelAsync عبر البيت الواحد ResolveLineExpiryAsync: صنف «ينتهي؟ = نعم»
+            // بلا تاريخ انتهاء في سطر الفاتورة الأصلية يُرفض ترحيله قبل أي كتابة (RULE-N217)
+            var expiry = await ResolveLineExpiryAsync(originalLine?.Product, originalLine, identity.ProductId, ct);
+            if (!expiry.Success)
+                return Result<PurchaseReturnDto>.Failure(expiry.Error!);
+            lineExpiries[i] = expiry.Expiry;
         }
 
         var allowNegativeStock = await _systemSettingsRepo.GetBoolAsync("AllowNegativeStock", false, ct);
@@ -400,12 +409,13 @@ public class PurchaseReturnService : IPurchaseReturnService
                         var line = linesList[i];
                         if (lineProductIds[i] <= 0) continue;
                         // RULE-N207: السطر يحفظ كمية المستخدم وتكلفته + ProductUnitId المشتق
+                        // G5-28b (RULE-N217): تاريخ الانتهاء الفعلي لسطر الأصل (مع احترام TrackExpiry)
                         var invLine = InventoryTransactionLine.Create(
                             prInvTx.Id,
                             lineUnitIds[i],
                             line.Quantity,
                             FinancialRounding.Money(line.Amount / line.Quantity),
-                            null, pr.WarehouseId);
+                            lineExpiries[i], pr.WarehouseId);
 
                         // TASK-077: تخصيصات الدفعات تُسجَّل صفوفاً في جدول الربط
                         var allocations = lineAllocations[i];
@@ -487,18 +497,13 @@ public class PurchaseReturnService : IPurchaseReturnService
             var enteredUnitCost = line.Quantity > 0 ? line.Amount / line.Quantity : 0m;
             lineBaseCosts[i] = unit.ToBaseUnitCost(enteredUnitCost);
 
-            // F-07-5: تاريخ الدفعة يعود إلى تاريخ سطر فاتورة الشراء الأصل — لا null لصنف TrackExpiry (RULE-N217)
-            var expiry = originalLine?.ExpiryDate.ToDateOnlyOrNull();
-            if (expiry == null)
-            {
-                var product = originalLine?.Product ?? await _uow.Products.GetByIdAsync(productId, ct);
-                if (product is { TrackExpiry: true })
-                {
-                    return Result<PurchaseReturnDto>.Failure(
-                        $"تاريخ انتهاء الصلاحية مطلوب للصنف «{product.Name}» — الصنف مسجّل أنه ينتهي");
-                }
-            }
-            lineExpiries[i] = expiry;
+            // F-07-5 + G5-05 (RULE-N217) + G5-29: تاريخ الدفعة يعود إلى تاريخ سطر فاتورة الشراء الأصل —
+            // إلزامي لصنف «ينتهي؟ = نعم»، ويُصفَّر (null) لصنف «ينتهي؟ = لا» (البيت الواحد EffectiveExpiryDate).
+            // الحارس نفسه في PostAsync عبر ResolveLineExpiryAsync — رسالة واحدة ومنطق واحد في الاتجاهين
+            var expiry = await ResolveLineExpiryAsync(originalLine?.Product, originalLine, productId, ct);
+            if (!expiry.Success)
+                return Result<PurchaseReturnDto>.Failure(expiry.Error!);
+            lineExpiries[i] = expiry.Expiry;
         }
 
         return await _uow.ExecuteTransactionAsync<Result<PurchaseReturnDto>>(async () =>
@@ -509,22 +514,16 @@ public class PurchaseReturnService : IPurchaseReturnService
                 {
                     // Reverse Stock — increase back (بالوحدة الأساسية) + فحص النتيجة (F-07-5)
                     // R-4: تجميع كميات نفس الصنف قبل IncreaseStockAsync (نداء واحد لكل productId)
+                    // G5-27 (RULE-N172): حساب المتوسط المرجّح في البيت الواحد WeightedAverageCostAccumulator
                     var stockIncreaseTotals = new Dictionary<int, (decimal Quantity, decimal CostSum)>();
                     for (int i = 0; i < linesList.Count; i++)
                     {
-                        var productId = lineProductIds[i];
-                        if (productId <= 0 || lineBaseQuantities[i] <= 0) continue;
-
-                        var current = stockIncreaseTotals.GetValueOrDefault(productId);
-                        stockIncreaseTotals[productId] = (
-                            current.Quantity + lineBaseQuantities[i],
-                            current.CostSum + lineBaseQuantities[i] * lineBaseCosts[i]);
+                        WeightedAverageCostAccumulator.Accumulate(
+                            stockIncreaseTotals, lineProductIds[i], lineBaseQuantities[i], lineBaseCosts[i]);
                     }
                     foreach (var (productId, total) in stockIncreaseTotals)
                     {
-                        var weightedUnitCost = total.Quantity > 0
-                            ? FinancialRounding.Money(total.CostSum / total.Quantity)
-                            : (decimal?)null;
+                        var weightedUnitCost = WeightedAverageCostAccumulator.WeightedUnitCost(total.Quantity, total.CostSum);
                         var increaseResult = await _inventoryService.IncreaseStockAsync(
                             productId,
                             pr.WarehouseId,
@@ -544,19 +543,26 @@ public class PurchaseReturnService : IPurchaseReturnService
 
                     // ─── FIFO Batch Restoration (بالوحدة الأساسية + تاريخ الأصل + التكلفة) ───
                     // TASK-077: بلا رقم دفعة نصي
+                    // G5-28: نستهلك الدفعات المُعادة لربطها بسطر الحركة العكسي + ربطها بالفاتورة الأصلية إن وُجدت
+                    var restoredBatchesByLine = new List<InventoryBatch>?[linesList.Count];
                     for (int i = 0; i < linesList.Count; i++)
                     {
                         var productId = lineProductIds[i];
                         if (productId <= 0 || lineBaseQuantities[i] <= 0) continue;
 
+                        var line = linesList[i];
+                        var linkedLineId = pr.PurchaseInvoiceId.HasValue && line.PurchaseInvoiceLineId is > 0
+                            ? line.PurchaseInvoiceLineId
+                            : null;
                         var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
                             productId: productId,
                             warehouseId: pr.WarehouseId,
                             quantity: lineBaseQuantities[i],
                             unitCost: lineBaseCosts[i],
                             expiryDate: lineExpiries[i],
-                            purchaseInvoiceId: null,
+                            purchaseInvoiceId: linkedLineId != null ? pr.PurchaseInvoiceId : null,
                             isOpeningBatch: false,
+                            purchaseInvoiceLineId: linkedLineId,
                             ct: ct);
 
                         if (!batchResult.IsSuccess)
@@ -565,7 +571,12 @@ public class PurchaseReturnService : IPurchaseReturnService
                                 pr.Id, productId, batchResult.Error);
                             return Result<PurchaseReturnDto>.Failure(batchResult.Error!);
                         }
+
+                        restoredBatchesByLine[i] = batchResult.Value ?? new List<InventoryBatch>();
                     }
+
+                    // G5-28: حفظ الدفعات المستعادة أولاً لتثبيت معرّفاتها (InventoryBatches.Id) قبل ربطها بسطر الحركة
+                    await _uow.SaveChangesAsync(ct);
 
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
                     var prCancelTxSeq = await _sequenceService.ReserveAsync(
@@ -590,12 +601,24 @@ public class PurchaseReturnService : IPurchaseReturnService
                         {
                             var line = linesList[i];
                             if (lineProductIds[i] <= 0) continue;
-                            prCancelInvTx.AddLine(InventoryTransactionLine.Create(
+
+                            // G5-28b (RULE-N217): تاريخ الانتهاء الفعلي لسطر الأصل (مع احترام TrackExpiry)
+                            var invLine = InventoryTransactionLine.Create(
                                 prCancelInvTx.Id,
                                 lineUnitIds[i],
                                 line.Quantity,
                                 FinancialRounding.Money(line.Amount / line.Quantity),
-                                null, pr.WarehouseId));
+                                lineExpiries[i], pr.WarehouseId);
+
+                            // G5-28a (RULE-N210/N217): ربط سطر الحركة العكسي بالدفعات المستعادة
+                            var restoredBatches = restoredBatchesByLine[i];
+                            if (restoredBatches != null)
+                            {
+                                foreach (var batch in restoredBatches)
+                                    invLine.AddBatchAllocation(batch.Id, batch.QuantityReceived);
+                            }
+
+                            prCancelInvTx.AddLine(invLine);
                         }
                         await _uow.InventoryTransactions.AddAsync(prCancelInvTx, ct);
                     }
@@ -605,7 +628,16 @@ public class PurchaseReturnService : IPurchaseReturnService
                 await _uow.SaveChangesAsync(ct);
 
                 _logger.LogInformation("تم إلغاء مرتجع المشتريات: {ReturnNo} (المعرف {Id})", pr.ReturnNo, pr.Id);
-                return await GetByIdAsync(pr.Id, ct);
+
+                // G5-01 (RULE-N213): الفلتر العام (Status != Cancelled) يحجب المرتجع الملغى بعد الحفظ،
+                // فكانت GetByIdAsync تُعيد null فيتراجع الإلغاء بالكامل. نقرأ بـIgnoreQueryFilters ونعيد DTO للمرتجع الملغى.
+                var cancelled = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
+                    r => r.Id == pr.Id, ct,
+                    "Supplier", "Warehouse", "Lines.Product", "Lines.ProductUnit.Unit");
+                if (cancelled == null)
+                    return Result<PurchaseReturnDto>.Failure("مرتجع المشتريات غير موجود", ErrorCodes.NotFound);
+
+                return Result<PurchaseReturnDto>.Success(MapToDto(cancelled));
             }
             catch (DomainException ex)
             {
@@ -618,6 +650,35 @@ public class PurchaseReturnService : IPurchaseReturnService
                 return Result<PurchaseReturnDto>.Failure("حدث خطأ أثناء إلغاء مرتجع المشتريات");
             }
         }, ct);
+    }
+
+    /// <summary>
+    /// G5-29 (RULE-N217): البيت الواحد لحكم تاريخ الانتهاء في مرتجع المشتريات — يستهلكه PostAsync وCancelAsync
+    /// معاً حتى لا يفترق الحارسان (سطر المرتجع لا يحمل تاريخ انتهاء، فالمصدر الوحيد سطر الفاتورة الأصلية).
+    /// صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في السطر الأصل (أو مرتجع مستقل بلا فاتورة أصل) ⇒ رفض عربي قبل أي كتابة،
+    /// لأن إلغاء المرتجع المرحَّل يستعيد دفعة مخزون وتاريخ الانتهاء إلزامي لها (RULE-N217).
+    /// صنف «ينتهي؟ = لا» ⇒ null (البيت الواحد EffectiveExpiryDate).
+    /// </summary>
+    private async Task<(bool Success, DateOnly? Expiry, string? Error)> ResolveLineExpiryAsync(
+        Product? product,
+        PurchaseInvoiceLine? originalLine,
+        int productId,
+        CancellationToken ct)
+    {
+        var resolvedProduct = product ?? await _uow.Products.GetByIdAsync(productId, ct);
+        var trackExpiry = resolvedProduct?.TrackExpiry == true;
+        var originalExpiry = originalLine?.ExpiryDate.ToDateOnlyOrNull();
+        if (trackExpiry && originalExpiry == null)
+        {
+            var productName = resolvedProduct?.Name ?? productId.ToString(CultureInfo.InvariantCulture);
+            _logger.LogWarning(
+                "Purchase return expiry guard refused — product {ProductId} tracks expiry but line has no expiry date",
+                productId);
+            return (false, null,
+                $"تاريخ انتهاء الصلاحية مطلوب للصنف «{productName}» — الصنف مسجّل أنه ينتهي");
+        }
+
+        return (true, EffectiveExpiryDate.Resolve(trackExpiry, originalExpiry), null);
     }
 
     /// <summary>

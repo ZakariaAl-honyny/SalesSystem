@@ -130,6 +130,7 @@ public class MockReportDesktopService : IReportDesktopService
                 .Select(x => new PurchaseReportDto(
                     InvoiceDate: x.Date,
                     Id: x.Purchase.Id,
+                    InvoiceNo: x.Purchase.InvoiceNo,
                     SupplierName: x.Purchase.SupplierName,
                     SubTotal: Money(x.Purchase.SubTotal),
                     DiscountAmount: Money(x.Purchase.DiscountAmount),

@@ -146,7 +146,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // الشاشة نفسها تعرف «كيف يُدخل سطر» و«من أين يأتي الصنف وكيف يُحسب المال» في مكان واحد.
         // سعر الشراء = ProductUnitDto.CostPrice. ‏ProductDto نفسه يحمل سعري بيع/شراء مرميّين على 0m
         // (مقيس) — فالسعر يُقرأ من الوحدة حصراً وإلا مُلئ كل سطر بسعر صفر.
-        lblPriceCaption.Text = "سعر التكلفة:";
+        // (نص «سعر التكلفة:» معلن في المصمّم على lblPriceCaption — المصمّم = التشغيل RULE-N134.)
 
         // TASK-069 — أنواع الدفع الثلاثة (نقدي/آجل/مختلط): التلميحات من البيت الواحد PaymentEntryHelper
         // وربط واحد لمعالج اختيار النوع (لا توصيل مكرّر في المصمّم).
@@ -545,7 +545,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             _tafqeetAttached = true;
             LiveTafqeetHelper.Attach(toolTip,
                 (txtPaid, "المبلغ المدفوع", LiveTafqeetHelper.ReadMode.Money),
-                (numInvoiceDiscount, "خصم الفاتورة", LiveTafqeetHelper.ReadMode.Money));
+                (numInvoiceDiscount, "خصم الفاتورة", LiveTafqeetHelper.ReadMode.Money),
+                (cmbPrice, "سعر التكلفة", LiveTafqeetHelper.ReadMode.Money),
+                (txtDiscount, "خصم السطر", LiveTafqeetHelper.ReadMode.Money),
+                (txtQuantity, "الكمية", LiveTafqeetHelper.ReadMode.Quantity));
         }
     }
 
@@ -808,6 +811,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         dtpDate.Value = DateTime.Now;
 
+        // G5-10: المستند الجديد بلا مورد مختار — يُفرَّغ المورد المعروض والمعرّف فلا يورّث مستنداً سابقاً.
+        _SetSelectedSupplier(0, null);
+
         if (!isReturn)
         {
             // نوع الدفع يعود إلى «نقدي» في المستند الجديد — لا يورّث نوع المستند السابق المحمَّل (تحت حارس).
@@ -935,10 +941,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// </summary>
     private void DgvItems_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
     {
-        if (e.RowIndex < 0 || e.RowIndex >= _lines.Count) return;
+        if (e.RowIndex < 0 || e.RowIndex >= dgvItems.Rows.Count) return;
         if (_isSaving || !gbEntry.Enabled) return;
+        if (dgvItems.Rows[e.RowIndex].DataBoundItem is not InvoiceLineItem line) return;
 
-        BeginEditEntryLine(_lines[e.RowIndex]);
+        BeginEditEntryLine(line);
     }
 
     /// <summary>صيغة عرض تاريخ الانتهاء — نفس صيغة شاشة البيع حرفياً.</summary>
@@ -950,7 +957,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// </summary>
     private void DgvItems_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
-        if (e.RowIndex < 0 || e.RowIndex >= _lines.Count) return;
+        if (e.RowIndex < 0 || e.RowIndex >= dgvItems.Rows.Count) return;
+        if (dgvItems.Rows[e.RowIndex].DataBoundItem is not InvoiceLineItem line) return;
 
         // RULE-N254 (TASK-079): «رقم السطر» = LineId من قاعدة البيانات — السطر الجديد غير المحفوظ
         // (LineId = 0) يظهر فارغاً، ولا يُشتق أي رقم من ترتيب الصف.
@@ -966,7 +974,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         if (dgvItems.Columns[e.ColumnIndex].Name != "ColExpiry") return;
 
-        DateTime? expiry = _lines[e.RowIndex].ExpiryDate;
+        DateTime? expiry = line.ExpiryDate;
         e.Value = expiry.HasValue ? expiry.Value.ToString(ExpiryDateFormat) : "—";
         e.FormattingApplied = true;
     }
@@ -1018,7 +1026,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse))
             return Task.FromResult<PickedProduct?>(null);
 
-        var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
+        using var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
         if (_SelectedWarehouseId > 0) dialog.WarehouseId = Convert.ToInt16(_SelectedWarehouseId);
 
         if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is null)
@@ -1315,6 +1323,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         // مزامنة التكلفة: كل سطر يُثبَّت (إضافة · دمج · +1 · تعديل) يأخذ UnitCost = UnitPrice.
         line.UnitCost = line.UnitPrice;
+        _ClearLinesError();   // G5-16: تغيّرت السطور ⇒ علامة الرفض القديمة على الشبكة لم تعد صحيحة
         ResetEntryPanel();
         CalculateTotals();
         FocusEntryBarcode();
@@ -2027,8 +2036,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             btnSaveDraft.Enabled = fieldsEnabled;
             btnPost.Visible = canEdit;
             btnPost.Enabled = fieldsEnabled;
-            btnCancelInvoice.Visible = btnCancelInvoice.Enabled =
-                _invoice != null && _invoice.Status == (byte)InvoiceStatus.Posted;
+            // G5 — قاعدة المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع شراء (كامل أو جزئي)،
+            // والمسودة تُدار بالحفظ/الترحيل؛ فالزر لا يظهر ولا يُفعَّل في وضع الفاتورة إطلاقاً.
+            btnCancelInvoice.Visible = false;
+            btnCancelInvoice.Enabled = false;
             // «اختيار فاتورة» يخصّ المرتجع وحده — مخفي في وضع الفاتورة (D-4).
             btnPickInvoice.Visible = false;
             btnPickInvoice.Enabled = false;
@@ -2102,13 +2113,22 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// <summary>زر «حذف» وبند القائمة: يحذف السطر المحدد ويعيد حساب المجاميع (مستند قابل للتحرير فقط).</summary>
     private void btnDeleteRow_Click(object? sender, EventArgs e)
     {
-        if (dgvItems.CurrentRow?.DataBoundItem is InvoiceLineItem line && IsEditable && !_isSaving)
-        {
-            _lines.Remove(line);
-            CalculateTotals();
-            UpdateLineActions();
-        }
+        if (dgvItems.CurrentRow?.DataBoundItem is not InvoiceLineItem line || !IsEditable || _isSaving)
+            return;
+
+        // G5-16 (USER-MESSAGING-POLICY): تأكيد صريح قبل حذف سطر — clsDialogs.Confirm افتراضه «لا».
+        string lineRef = string.IsNullOrWhiteSpace(line.ProductName) ? "المحدد" : $"«{line.ProductName}»";
+        if (!clsDialogs.Confirm($"هل تريد حذف السطر {lineRef}؟"))
+            return;
+
+        _lines.Remove(line);
+        _ClearLinesError();   // G5-16: تغيّرت السطور ⇒ علامة الرفض القديمة على الشبكة لم تعد صحيحة
+        CalculateTotals();
+        UpdateLineActions();
     }
+
+    /// <summary>يمسح علامة رفض سطور الشبكة بعد أي تغيير على الأسطر (إضافة/دمج/تعديل/حذف) — G5-16.</summary>
+    private void _ClearLinesError() => errorProvider.SetError(dgvItems, string.Empty);
 
     /// <summary>زر «إلغاء التعديل» وبند القائمة: يُلغي تحميل السطر في اللوحة ويعيد المؤشر للباركود.</summary>
     private void btnCancelLine_Click(object? sender, EventArgs e) => CancelEntryEdit();
@@ -2216,7 +2236,6 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         for (int i = 0; i < _lines.Count; i++)
         {
             var line = _lines[i];
-            int rowNo = i + 1;
 
             // صف الإدخال الجديد الفارغ تماماً لا يمنع الحفظ ولا يُرسل.
             bool touched = line.ProductId > 0
@@ -2226,19 +2245,28 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                            || !string.IsNullOrWhiteSpace(line.ProductCode);
             if (!touched) continue;
 
+            // RULE-N254: لا ترقيم صف مشتق من الترتيب — يُعرَّف السطر بمعرّفه (LineId) أو باسم صنفه/رقمه.
+            string lineRef = line.LineId > 0
+                ? $"السطر رقم {line.LineId}"
+                : !string.IsNullOrWhiteSpace(line.ProductName)
+                    ? $"السطر «{line.ProductName}»"
+                    : line.ProductId > 0
+                        ? $"السطر (رقم الصنف {line.ProductId})"
+                        : "السطر بلا صنف محدد";
+
             if (line.ProductId <= 0)
-                return $"السطر {rowNo}: الصنف غير محدد — ابحث عن الصنف بالكود أو احذف السطر.";
+                return $"{lineRef}: الصنف غير محدد — ابحث عن الصنف بالكود أو احذف السطر.";
 
             // LEP-1 (مقيس: 4 مواضع في 3 شاشات): كان الحفظ يسقط بصمت إلى الوحدة رقم 1 عند غياب
             // ProductUnitId — أي وحدة صنف آخر. الآن الوحدة تُختار في لوحة الإضافة فعلياً، والمتبقي رفض.
             if (line.ProductUnitId <= 0)
-                return $"السطر {rowNo}: لم تُحدَّد وحدة الصنف — أعد اختياره من لوحة الإضافة.";
+                return $"{lineRef}: لم تُحدَّد وحدة الصنف — أعد اختياره من لوحة الإضافة.";
 
             if (line.Quantity <= 0m)
-                return $"السطر {rowNo}: الكمية يجب أن تكون أكبر من صفر.";
+                return $"{lineRef}: الكمية يجب أن تكون أكبر من صفر.";
 
             if (line.UnitCost <= 0m)
-                return $"السطر {rowNo}: التكلفة يجب أن تكون أكبر من صفر.";
+                return $"{lineRef}: التكلفة يجب أن تكون أكبر من صفر.";
         }
 
         return null;
@@ -2414,32 +2442,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             return;
         }
 
-        if (_invoice == null) return;
-        if (!clsDialogs.Confirm("هل أنت متأكد من إلغاء الفاتورة؟ سيتم عكس المخزون.")) return;
-
-        try
-        {
-            Cursor = Cursors.WaitCursor;
-            var result = await _purchaseApi.CancelAsync(_invoice.Id);
-            if (result.IsSuccess)
-            {
-                clsDialogs.Success("تم الإلغاء بنجاح");
-                _eventBus.Publish(new PurchaseInvoiceChangedMessage(_invoice.Id));
-                foreach (var item in _invoice.Items) _eventBus.Publish(new StockChangedMessage(item.ProductId));
-                this.DialogResult = DialogResult.OK;
-                this.Close();
-            }
-            else clsDialogs.Error(result.Error);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "حدث خطأ أثناء إلغاء فاتورة المشتريات");
-            clsDialogs.Error("حدث خطأ أثناء الإلغاء. تم تسجيل التفاصيل للدعم الفني.");
-        }
-        finally
-        {
-            if (!IsDisposed) Cursor = Cursors.Default;
-        }
+        // G5 — قاعدة المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع شراء كامل أو جزئي.
+        // حارس واجهة مكافئ لرفض الخدمة: لا نداء إلغاء للفاتورة أصلاً.
+        clsDialogs.Info("لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع شراء (كامل أو جزئي)");
     }
 
     private async void btnPrintA4_Click(object? sender, EventArgs e)
@@ -2774,7 +2779,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         {
             Cursor = Cursors.WaitCursor;
 
-            var dialog = _serviceProvider.GetRequiredService<frmPurchaseInvoiceSelection>();
+            using var dialog = _serviceProvider.GetRequiredService<frmPurchaseInvoiceSelection>();
             if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedInvoice is not { } invoice) return;
 
             // (1) الرأس: المورد والمستودع من الفاتورة (التاريخ والملاحظات كما هي).
@@ -2878,15 +2883,5 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             ? (string.IsNullOrWhiteSpace(name) ? $"مورد #{id}" : name!)
             : string.Empty;
         _UpdateSupplierDisplay();
-    }
-
-    private void lblModeDoc_Click(object sender, EventArgs e)
-    {
-
-    }
-
-    private void flpPaymentType_Paint(object sender, PaintEventArgs e)
-    {
-
     }
 }

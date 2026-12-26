@@ -375,7 +375,8 @@ public partial class frmPurchaseInvoiceSelection : Form
 
         dgvInvoices.ClearSelection();
         var target = dgvInvoices.Rows[targetRow];
-        dgvInvoices.CurrentCell = target.Cells[colInvNo.Index];
+        if (dgvInvoices.Columns.Contains("colInvNo"))
+            dgvInvoices.CurrentCell = target.Cells["colInvNo"];
         target.Selected = true;
     }
 
@@ -494,18 +495,19 @@ public partial class frmPurchaseInvoiceSelection : Form
     }
 
     /// <summary>
-    /// قاعدة أهلية الاختيار: الوضع الافتراضي (مرتجع الشراء) = وجود فاتورة محددة فقط (والتحقق
-    /// التفصيلي عند الضغط كما هو)؛ وضع سداد المورد = فاتورة شراء مُرحّلة (2) وعليها متبقٍّ موجب.
+    /// قاعدة أهلية الاختيار: فاتورة شراء مُرحّلة (Posted) في كل المسارات — لا مسودة ولا ملغاة
+    /// (ورسائل الرفض عند النقر تبقى كما هي في <see cref="btnSelect_Click"/>)؛
+    /// وفي وضع سداد المورد يلزم أيضاً وجود متبقٍّ موجب.
     /// </summary>
     private bool _IsInvoiceSelectable(PurchaseInvoiceDto? invoice)
     {
         if (invoice is null)
             return false;
 
-        if (!_supplierPaymentMode)
-            return true;
+        if (invoice.Status != PostedStatus)
+            return false;
 
-        return invoice.Status == PostedStatus && invoice.RemainingAmount > 0m;
+        return !_supplierPaymentMode || invoice.RemainingAmount > 0m;
     }
 
     /// <summary>RULE-N43: «اختيار» مفعّل حسب أهلية الفاتورة المحددة، و«عرض/تعديل» عند وجود تحديد.</summary>

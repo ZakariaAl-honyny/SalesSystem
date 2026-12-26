@@ -199,7 +199,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnCancelInvoice.Size = new Size(191, 37);
             btnCancelInvoice.TabIndex = 2;
             btnCancelInvoice.Text = "🚫 إلغاء الفاتورة";
-            toolTip.SetToolTip(btnCancelInvoice, "إلغاء الفاتورة المرحّلة وعكس أثر المخزون");
+            toolTip.SetToolTip(btnCancelInvoice, "إلغاء مرتجع الشراء المُرحَّل (وضع المرتجع) — الفاتورة المُرحَّلة لا تُلغى بل تُعكس بمرتجع شراء");
             btnCancelInvoice.UseVisualStyleBackColor = false;
             btnCancelInvoice.Click += btnCancelInvoice_Click;
             // 
@@ -335,11 +335,12 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtItemCode.Font = new Font("Tahoma", 11F, FontStyle.Bold);
             txtItemCode.Location = new Point(1208, 31);
             txtItemCode.Name = "txtItemCode";
+            txtItemCode.ReadOnly = true;
             txtItemCode.Size = new Size(104, 34);
             txtItemCode.TabIndex = 3;
+            txtItemCode.TabStop = false;
             txtItemCode.TextAlign = HorizontalAlignment.Center;
             toolTip.SetToolTip(txtItemCode, "كود الصنف (يُملأ تلقائياً عند اختيار الصنف)");
-            txtItemCode.PreviewKeyDown += Entry_PreviewKeyDown;
             // 
             // cmbUnit
             // 
@@ -572,7 +573,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblModeDoc.TabIndex = 10;
             lblModeDoc.Text = "نوع المستند:";
             lblModeDoc.TextAlign = ContentAlignment.MiddleRight;
-            lblModeDoc.Click += lblModeDoc_Click;
             // 
             // lblMode
             // 
@@ -725,7 +725,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblSupplier.Name = "lblSupplier";
             lblSupplier.Size = new Size(127, 24);
             lblSupplier.TabIndex = 5;
-            lblSupplier.Text = "المورد:";
+            lblSupplier.Text = "المورد: *";
             lblSupplier.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // tlpSupplierPicker
@@ -809,7 +809,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             flpPaymentType.Size = new Size(423, 33);
             flpPaymentType.TabIndex = 10;
             flpPaymentType.WrapContents = false;
-            flpPaymentType.Paint += flpPaymentType_Paint;
             // 
             // rbtnPaymentTypeCash
             // 
@@ -1055,7 +1054,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblPriceCaption.Name = "lblPriceCaption";
             lblPriceCaption.Size = new Size(116, 22);
             lblPriceCaption.TabIndex = 10;
-            lblPriceCaption.Text = "السعر";
+            lblPriceCaption.Text = "سعر التكلفة:";
             lblPriceCaption.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // lblDiscountCaption

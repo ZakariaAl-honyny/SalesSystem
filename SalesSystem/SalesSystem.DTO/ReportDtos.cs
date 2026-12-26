@@ -262,17 +262,14 @@ public record SalesReportDto(
 public record PurchaseReportDto(
     DateTime InvoiceDate,
     int Id,
+    int InvoiceNo,
     string SupplierName,
     decimal SubTotal,
     decimal DiscountAmount,
     decimal TotalAmount,
     decimal PaidAmount,
     decimal DueAmount
-)
-{
-    // Backward-compatible properties
-    public int InvoiceNo => Id;
-}
+);
 
 public record StockReportDto(
     int ProductId,

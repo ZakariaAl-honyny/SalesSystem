@@ -14,8 +14,8 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// محاكاة خدمة فواتير المشتريات — تدعم CRUD + ترحيل + إلغاء.
 /// <para>
 /// <b>تكافؤ المحاكاة (RULE-N167):</b> ترفض ما سترفضه طبقة الأعمال في المرحلة ب —
-/// فاتورة بلا أصناف · كمية غير موجبة · سعر تكلفة غير موجب · مدفوع أكبر من الإجمالي ·
-/// تعديل/ترحيل فاتورة مرحلة — كلها برسائل عربية عبر <see cref="Result.Failure"/>،
+/// مورد/مستودع غير معرّف · فاتورة بلا أصناف · كمية غير موجبة · سعر تكلفة سالب (و0 مقبول) ·
+/// مدفوع أكبر من الإجمالي · تعديل/ترحيل فاتورة مرحلة — كلها برسائل عربية عبر <see cref="Result.Failure"/>،
 /// ولا تُحفظ الفاتورة جزئياً (التحقق يسبق أي كتابة). الفرق الوحيد عن فاتورة البيع أن الشراء
 /// لا يُرفض لعدم كفاية المخزون لأنه يزيده.
 /// </para>
@@ -24,8 +24,16 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// يعكس المستندات <b>المرحّلة وغير الملغاة</b> فقط: الحفظ كمسودة (<c>Status = 1</c>) لا يزيد أي رصيد،
 /// والزيادة تقع <b>مرة واحدة</b> في <see cref="PostAsync"/> عند نجاح الانتقال مسودة → مرحلة،
 /// و<see cref="CancelAsync"/> يخصم الكميات <b>مرة واحدة</b> فقط إن كانت الفاتورة مرحلة، ويرفض الإلغاء إن كان
-/// على الفاتورة مرتجع شراء مرحّل أو سند صرف مرحّل مرتبط (نفس حارسَي <c>PurchaseService.CancelAsync</c>).
+/// على الفاتورة مرتجع شراء مرحّل · أو سند صرف مرحّل مرتبط · أو مبلغ مدفوع (G5-02) · أو استُهلكت دفعة من
+/// دفعاتها (D-05 / G5-06) — والقيد العكسي بنوع «مرتجع شراء» كما الحقيقي (G5-23).
 /// وكل حركة تُسجَّل في سجل الحركات الواحد (<c>MockStockLedger</c>) بنوع «شراء» ومخزن الفاتورة ورقمها.
+/// </para>
+/// <para>
+/// <b>مطابقة الحقيقي (G5):</b> «الكل» في <see cref="GetAllAsync"/> يستبعد الملغاة وفلتر «ملغاة» يُعيدها (G5-03) ·
+/// <see cref="CreateAsync"/> يُرحّل تلقائياً بعد الحفظ إذا كان <c>MockPurchasesData.PurchaseAutoPost</c> مفعّلاً (G5-04) ·
+/// المصاريف الإضافية تُوزَّع على تكلفة الوحدة المستلمة والدفعة وتُحفظ <c>AdditionalFeesAmount</c> (G5-23) ·
+/// تاريخ الانتهاء يُحفظ لصنف «ينتهي؟ = نعم» فقط ويُمحى لبقية الأصناف (G5-05) ·
+/// و<see cref="PostAsync"/> يعيد التحقق من شروط الدفع (G5-23).
 /// </para>
 /// <para>
 /// <b>المدفوع/المتبقي الفعليان (TASK-081):</b> المخزَّن في <c>MockPurchasesData</c> هو «المدفوع عند
@@ -41,7 +49,19 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
     // ═══════════════════════════════════════════════
     private const string EmptyLinesMessage = "لا يمكن حفظ الفاتورة بدون أصناف";
     private const string ZeroQuantityMessage = "الكمية يجب أن تكون أكبر من صفر";
-    private const string ZeroPriceMessage = "السعر يجب أن يكون أكبر من صفر";
+    // G5-22 — نص الكيان PurchaseInvoiceLine.Create حرفياً: يُرفض السعر السالب فقط و0 مقبول.
+    private const string NegativePriceMessage = "سعر الوحدة لا يمكن أن يكون سالباً.";
+    // G5-22 — نصا الكيان PurchaseInvoice.Create/UpdateDraftHeader حرفياً (المورد والمستودع إلزاميان).
+    private const string SupplierRequiredMessage = "المورد مطلوب.";
+    private const string WarehouseRequiredMessage = "المستودع مطلوب.";
+    // قرار المالك 2026-12-26 — نص الخدمة الحقيقية حرفياً عند محاولة إلغاء فاتورة مُرحَّلة.
+    private const string PostedInvoiceCancelMessage = "لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع شراء (كامل أو جزئي)";
+    // G5-02 — نص PurchaseService.CancelAsync حرفياً عند إلغاء فاتورة مدفوعة مباشرة (PaidAmount > 0).
+    private const string PaidInvoiceCancelMessage = "لا يمكن إلغاء فاتورة مدفوعة مباشرة — استخدم مرتجع شراء";
+    // G5 Minor #5 — نص PurchaseService.CancelAsync حرفياً عند وجود تخصيصات سندات صرف مرحّلة على الفاتورة.
+    private const string AppliedPaymentsCancelMessage = "لا يمكن إلغاء فاتورة تم سداد جزء من قيمتها. استخدم مرتجع بدلاً من الإلغاء.";
+    // G5-06 (D-05) — نص PurchaseService.CancelAsync حرفياً عند استهلاك دفعة من دفعات الفاتورة.
+    private const string ConsumedBatchCancelMessage = "لا يمكن إلغاء الفاتورة بعد استهلاك جزء من دفعاتها — استخدم مرتجع شراء";
     // رسائل الخصم/الإجمالي/الدفع المشتركة في البيت الواحد MockInvoiceMath (Minor #9)
 
     /// <summary>نص واحد مشترك لأي رفض بسبب نقص المخزون (بيت الأثر الواحد — RULE-N169).</summary>
@@ -49,8 +69,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
 
     private const string UnexpectedErrorMessage = "تعذر إتمام العملية في وضع التجربة. يرجى إعادة المحاولة.";
 
-    /// <summary>حالة المستند كما في <c>InvoiceStatus</c> (RULE-019) — المرحّل = 2 (لحرّاس إلغاء الفاتورة).</summary>
+    /// <summary>حالة المستند كما في <c>InvoiceStatus</c> (RULE-019) — المرحّل = 2 والملغى = 3 (للفلترة وحرّاس الإلغاء).</summary>
     private const byte PostedStatus = 2;
+    private const byte CancelledStatus = 3;
 
     public Task<Result<IReadOnlyList<PurchaseInvoiceDto>>> GetAllAsync(
         string? search = null, DateTime? from = null, DateTime? to = null,
@@ -58,8 +79,11 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
     {
         IEnumerable<PurchaseInvoiceDto> query = MockPurchasesData.Purchases;
 
-        if (status.HasValue)
-            query = query.Where(i => i.Status == status.Value);
+        // G5-03 — نظير PurchaseService.GetAllAsync: «الكل» (status = null) يستبعد الملغاة،
+        // و«ملغاة» (3) يُعيد الملغاة فقط، وبقية الحالات تُصفّى بحالة المستند كما هي.
+        query = status.HasValue
+            ? query.Where(i => i.Status == status.Value)
+            : query.Where(i => i.Status != CancelledStatus);
 
         if (from.HasValue)
         {
@@ -76,10 +100,17 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim();
+            // G5 Minor #3 — نظير PurchaseService.GetAllAsync:83,91-97: مطابقة Id/InvoiceNo الدقيقة
+            // عندما يكون نص البحث رقماً، مع بقاء البحث النصي وInvoiceNo الجزئي كما هو.
+            int? searchId = int.TryParse(s, out int parsedId) ? parsedId : null;
             query = query.Where(i =>
+                (searchId.HasValue && (i.Id == searchId.Value || i.InvoiceNo == searchId.Value)) ||
                 i.InvoiceNo.ToString().Contains(s) ||
                 (i.SupplierName != null && i.SupplierName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                (i.Notes != null && i.Notes.Contains(s, StringComparison.OrdinalIgnoreCase)));
+                (i.Notes != null && i.Notes.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                // G5-22 — نظير PurchaseService.GetAllAsync: البحث يشمل اسم الصنف في سطور الفاتورة.
+                (i.Items ?? Array.Empty<PurchaseInvoiceLineDto>()).Any(it =>
+                    it.ProductName != null && it.ProductName.Contains(s, StringComparison.OrdinalIgnoreCase)));
         }
 
         return Task.FromResult(Result<IReadOnlyList<PurchaseInvoiceDto>>.Success(
@@ -95,22 +126,22 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             : Task.FromResult(Result<PurchaseInvoiceDto>.Success(WithEffectiveAmounts(invoice)));
     }
 
-    public Task<Result<PurchaseInvoiceDto>> CreateAsync(CreatePurchaseInvoiceRequest r, CancellationToken ct = default)
+    public async Task<Result<PurchaseInvoiceDto>> CreateAsync(CreatePurchaseInvoiceRequest r, CancellationToken ct = default)
     {
         try
         {
             // ── تكافؤ المحاكاة: كل رفض طبقة الأعمال قبل أي كتابة (RULE-N167) ──
             string? validationError = ValidateInvoice(r);
             if (validationError is not null)
-                return Task.FromResult(Result<PurchaseInvoiceDto>.Failure(validationError));
+                return Result<PurchaseInvoiceDto>.Failure(validationError);
 
             // D-08 — رقم الفاتورة المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
             if (r.InvoiceNo is int requestedInvoiceNo)
             {
                 if (requestedInvoiceNo <= 0)
-                    return Task.FromResult(Result<PurchaseInvoiceDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                    return Result<PurchaseInvoiceDto>.Failure(DocumentNumberHelper.InvalidNumberMessage);
                 if (MockPurchasesData.Purchases.Any(i => i.InvoiceNo == requestedInvoiceNo))
-                    return Task.FromResult(Result<PurchaseInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل"));
+                    return Result<PurchaseInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل");
             }
 
             var nextId = MockPurchasesData.Purchases.Count == 0 ? 1 : MockPurchasesData.Purchases.Max(i => i.Id) + 1;
@@ -147,14 +178,30 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
 
             MockPurchasesData.Purchases.Add(invoice);
 
-            // لا أثر مخزني عند الحفظ: المسودة (Status = 1) لا تحرّك رصيداً — الزيادة في PostAsync وحده.
+            // لا أثر مخزني عند حفظ المسودة: المسودة (Status = 1) لا تحرّك رصيداً — الزيادة في PostAsync وحده.
 
-            return Task.FromResult(Result<PurchaseInvoiceDto>.Success(WithEffectiveAmounts(invoice)));
+            // G5-04 — نظير PurchaseService.CreateAsync: بعد تثبيت المسودة يُرحَّل المستند تلقائياً إذا كان
+            // إعداد PurchaseAutoPost مفعّلاً (الافتراضي true كما DbSeeder) — الترحيل يعمل بمعاملته الخاصة
+            // بعد الحفظ (RULE-N215). وإن فشل الترحيل تبقى المسودة صالحة ويُعاد بها كما الحقيقي.
+            if (MockPurchasesData.PurchaseAutoPost)
+            {
+                var postResult = await PostAsync(invoice.Id, ct);
+                if (postResult.IsSuccess)
+                {
+                    var posted = MockPurchasesData.Purchases.FirstOrDefault(i => i.Id == invoice.Id) ?? invoice;
+                    return Result<PurchaseInvoiceDto>.Success(WithEffectiveAmounts(posted));
+                }
+
+                Serilog.Log.Warning("فشل الترحيل التلقائي لفاتورة المشتريات {InvoiceId}: {Error} — تبقى مسودة",
+                    invoice.Id, postResult.Error);
+            }
+
+            return Result<PurchaseInvoiceDto>.Success(WithEffectiveAmounts(invoice));
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر حفظ فاتورة المشتريات (محاكاة)");
-            return Task.FromResult(Result<PurchaseInvoiceDto>.Failure(UnexpectedErrorMessage));
+            return Result<PurchaseInvoiceDto>.Failure(UnexpectedErrorMessage);
         }
     }
 
@@ -234,43 +281,70 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure("فاتورة المشتريات غير موجودة"));
 
-            if (existing.Status == 2)
+            if (existing.Status == PostedStatus)
                 return Task.FromResult(Result.Failure("الفاتورة مرحلة بالفعل"));
 
-            if (existing.Status == 3)
+            if (existing.Status == CancelledStatus)
                 return Task.FromResult(Result.Failure("لا يمكن ترحيل فاتورة ملغية"));
 
-            // RULE-N217 — صنف «ينتهي؟ = نعم» بلا تاريخ على سطره ⇒ رفض عربي قبل أي كتابة
-            // (نفس نص PurchaseService.PostAsync — تكافؤ RULE-N167: لا رصيد ولا دفعة عند الرفض).
+            // G5-23 (3) — نظير PurchaseInvoice.ValidatePaymentTerms في PurchaseService.PostAsync:
+            // إعادة التحقق من شروط أنواع الدفع الثلاثة قبل أي كتابة (البيت الواحد PaymentEntryHelper).
+            string? paymentError = PaymentEntryHelper.ValidatePaymentAmount(
+                (PaymentType)existing.PaymentType, existing.PaidAmount, existing.NetTotal, isPurchase: true);
+            if (paymentError is not null)
+                return Task.FromResult(Result.Failure(paymentError));
+
+            // RULE-N217 + G5-05 — تاريخ انتهاء الصلاحية: إلزامي لصنف «ينتهي؟ = نعم» بلا تاريخ على سطره
+            // (نفس نص PurchaseService.PostAsync — تكافؤ RULE-N167: لا رصيد ولا دفعة عند الرفض)،
+            // ويُمحى (null) لصنف «ينتهي؟ = لا» ولو جاء تاريخ في الطلب.
+            var postedItems = new List<PurchaseInvoiceLineDto>();
             foreach (var line in existing.Items ?? Array.Empty<PurchaseInvoiceLineDto>())
             {
-                if (line.ExpiryDate != null)
-                    continue;
-
                 var product = MockData.Products.FirstOrDefault(p => p.Id == line.ProductId);
-                if (product is not { TrackExpiry: true })
-                    continue;
+                bool tracksExpiry = product is { TrackExpiry: true };
 
-                return Task.FromResult(Result.Failure(
-                    $"تاريخ انتهاء الصلاحية مطلوب للصنف «{product.Name}» — الصنف مسجّل أنه ينتهي"));
+                if (tracksExpiry && line.ExpiryDate is null)
+                    return Task.FromResult(Result.Failure(
+                        $"تاريخ انتهاء الصلاحية مطلوب للصنف «{product!.Name}» — الصنف مسجّل أنه ينتهي"));
+
+                postedItems.Add(tracksExpiry ? line : line with { ExpiryDate = null });
             }
 
             var index = MockPurchasesData.Purchases.IndexOf(existing);
 
+            var normalized = existing with { Items = postedItems };
+
+            // G5-23 (2) — توزيع المصاريف الإضافية على تكلفة الوحدة المستلمة لكل سطر
+            // (LandedUnitCost/AdditionalFeesAmount) نظير AdditionalChargeAllocator + PostAsync (F-06-1).
+            var postedInvoice = normalized with
+            {
+                Status = PostedStatus,
+                Items = AllocateLandedCosts(normalized)
+            };
+
             // RULE-N206 + RULE-N217 — دفعة لكل سطر شراء تحمل تاريخ انتهاء سطره (تكافئ AddPurchaseBatchesAsync).
             // تُسجَّل قبل زيادة الرصيد — نفس ترتيب مسار التسوية (RULE-N210).
-            MockStockLedger.RecordIncreaseBatches(BuildInboundBatches(existing));
+            // G5-06 (D-05) — تُربط الدفعة بالفاتورة (PurchaseInvoiceId = Id) فيعمل حارس «الدفعة المستهلكة»
+            // عند الإلغاء على دفعات هذه الفاتورة وحدها (نظير InventoryBatches.PurchaseInvoiceId في الباك-إند).
+            var createdBatches = MockStockLedger.RecordIncreaseBatches(BuildInboundBatches(postedInvoice));
+            foreach (var created in createdBatches)
+            {
+                var batchIndex = MockInventoryData.Batches.FindIndex(b => b.Id == created.Id);
+                if (batchIndex >= 0)
+                    MockInventoryData.Batches[batchIndex] =
+                        MockInventoryData.Batches[batchIndex] with { PurchaseInvoiceId = existing.Id };
+            }
 
             // الترحيل هو النقطة الوحيدة التي تُحرّك المخزون (Draft → Posted): إضافة الكميات المشتراة
             // الحركة تحمل سياقها الحقيقي: نوع «شراء» + مخزن الفاتورة + رقمها + تاريخها (RULE-N167)
-            MockStockLedger.Apply(QuantitiesOf(existing),
+            MockStockLedger.Apply(QuantitiesOf(postedInvoice),
                 direction: +1,
                 type: InventoryTxType.Purchase,
-                warehouseId: (short)existing.WarehouseId,
-                reference: existing.InvoiceNo.ToString(CultureInfo.InvariantCulture),
-                date: existing.InvoiceDate.ToDateTime(TimeOnly.MinValue));
+                warehouseId: (short)postedInvoice.WarehouseId,
+                reference: postedInvoice.InvoiceNo.ToString(CultureInfo.InvariantCulture),
+                date: postedInvoice.InvoiceDate.ToDateTime(TimeOnly.MinValue));
 
-            MockPurchasesData.Purchases[index] = existing with { Status = 2 };
+            MockPurchasesData.Purchases[index] = postedInvoice;
             return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
@@ -288,24 +362,41 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure("فاتورة المشتريات غير موجودة"));
 
-            if (existing.Status == 3)
+            if (existing.Status == CancelledStatus)
                 return Task.FromResult(Result.Failure("الفاتورة ملغية بالفعل"));
+
+            // قرار المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع شراء (كامل أو جزئي)
+            if (existing.Status == PostedStatus)
+                return Task.FromResult(Result.Failure(PostedInvoiceCancelMessage));
 
             // GUARD (تكافؤ مع PurchaseService.CancelAsync — TASK-081 · Major #2): لا تُلغى فاتورة
             // عليها مرتجعات شراء مرحّلة (المسودة غير المرتبطة لا تكفي — المرحّلة وحدها تمنع).
             if (MockReturnsData.PurchaseReturns.Any(r => r.Status == PostedStatus && r.PurchaseInvoiceId == id))
                 return Task.FromResult(Result.Failure("لا يمكن إلغاء فاتورة عليها مرتجعات مسجلة. استخدم إلغاء المرتجع أولاً."));
 
-            // GUARD (تكافؤ مع PurchaseService.CancelAsync — TASK-081): لا تُلغى فاتورة عليها سندات صرف
-            // مرحّلة مرتبطة (الملغاة لا تمنع — نظير فلتر Status == Posted في الباك-إند).
-            if (MockSupplierPaymentsData.Payments.Any(p => p.Status == PostedStatus && p.PurchaseInvoiceId == id))
-                return Task.FromResult(Result.Failure("لا يمكن إلغاء فاتورة تم سداد جزء من قيمتها. استخدم مرتجع بدلاً من الإلغاء."));
+            // GUARD (G5 Minor #5 · تكافؤ مع PurchaseService.CancelAsync:642-648): لا تُلغى فاتورة
+            // عليها تخصيصات سندات صرف مرحّلة مرتبطة (يُفحص أولاً كما الحقيقي) — نص الخدمة الحقيقية حرفياً.
+            if (MockSupplierPaymentsData.PostedAppliedForInvoice(id) > 0m)
+                return Task.FromResult(Result.Failure(AppliedPaymentsCancelMessage));
+
+            // GUARD (G5-02 · تكافؤ مع PurchaseService.CancelAsync:650-654): لا تُلغى فاتورة مدفوعة
+            // مباشرة (PaidAmount المخزَّن > 0) — البديل مرتجع شراء.
+            if (existing.PaidAmount > 0m)
+                return Task.FromResult(Result.Failure(PaidInvoiceCancelMessage));
+
+            // GUARD (D-05 — G5-06 · نظير PurchaseService.CancelAsync:643-654): لا تُلغى فاتورة
+            // استُهلكت أي دفعة من دفعاتها جزئياً/كلياً — البديل مرتجع شراء، بلا مساس بالرصيد.
+            if (existing.Status == PostedStatus
+                && MockInventoryData.Batches.Any(b =>
+                    b.PurchaseInvoiceId == existing.Id
+                    && b.QuantityRemaining < b.QuantityReceived - 0.0001m))
+                return Task.FromResult(Result.Failure(ConsumedBatchCancelMessage));
 
             var index = MockPurchasesData.Purchases.IndexOf(existing);
 
             // الإلغاء يعكس الأثر مرة واحدة فقط: المرحّلة (2) أضافت عند الترحيل فتُخصم كمياتها الآن،
             // والمسودة (1) لم تحرّك شيئاً فلا يُخصم لها شيء.
-            if (existing.Status == 2)
+            if (existing.Status == PostedStatus)
             {
                 var quantities = QuantitiesOf(existing);
 
@@ -313,16 +404,29 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 if (!MockStockLedger.HasSufficientStock(quantities))
                     return Task.FromResult(Result.Failure(InsufficientStockMessage));
 
-                // قيد عكسي (تسوية): النوع الذي يحفظ إشارة الكمية — مع رقم الفاتورة ومخزنها
+                // G5-23 (1) — نظير PurchaseService.CancelAsync:709: القيد العكسي بنوع «مرتجع شراء»
+                // (PurchaseReturn) لا «تسوية» — ودفعات هذه الفاتورة تُغلق بالـId أدناه لا بـFEFO/FIFO.
                 MockStockLedger.Apply(quantities,
                     direction: -1,
-                    type: InventoryTxType.Adjustment,
+                    type: InventoryTxType.PurchaseReturn,
                     warehouseId: (short)existing.WarehouseId,
                     reference: existing.InvoiceNo.ToString(CultureInfo.InvariantCulture),
-                    date: existing.InvoiceDate.ToDateTime(TimeOnly.MinValue));
+                    date: existing.InvoiceDate.ToDateTime(TimeOnly.MinValue),
+                    consumeBatches: false);
+
+                // D-05 — إغلاق دفعات هذه الفاتورة بالـId (الحارس أعلاه يضمن أنها غير مستهلكة) —
+                // نظير batch.Deduct(batch.QuantityRemaining) في PurchaseService.CancelAsync.
+                foreach (var batch in MockInventoryData.Batches
+                             .Where(b => b.PurchaseInvoiceId == existing.Id && b.QuantityRemaining > 0m)
+                             .ToList())
+                {
+                    var batchIndex = MockInventoryData.Batches.IndexOf(batch);
+                    if (batchIndex >= 0)
+                        MockInventoryData.Batches[batchIndex] = batch with { QuantityRemaining = 0m };
+                }
             }
 
-            MockPurchasesData.Purchases[index] = existing with { Status = 3 };
+            MockPurchasesData.Purchases[index] = existing with { Status = CancelledStatus };
             return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
@@ -357,7 +461,8 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
     {
         return lines.Select((line, idx) =>
         {
-            var productName = MockData.Products.FirstOrDefault(p => p.Id == line.ProductId)?.Name ?? "منتج غير معروف";
+            var product = MockData.Products.FirstOrDefault(p => p.Id == line.ProductId);
+            var productName = product?.Name ?? "منتج غير معروف";
             // خصم السطر وإجماليه — البيت الواحد MockInvoiceMath (نفس PurchaseInvoiceLine.RecalculateLineTotal)
             MockInvoiceMath.ValidateLineDiscount(line.Quantity, line.UnitPrice, line.DiscountType, line.DiscountRate,
                 out decimal lineDiscount, out decimal lineTotal);
@@ -369,8 +474,44 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 DiscountType: (byte)(line.DiscountType ?? 0), DiscountRate: line.DiscountRate,
                 DiscountAmount: lineDiscount,
                 AdditionalFeesAmount: 0m,
-                ExpiryDate: line.ExpiryDate);
+                // G5-05 (RULE-N217) — تاريخ الانتهاء يُحفظ لصنف «ينتهي؟ = نعم» فقط ويُمحى لبقية الأصناف ولو جاء في الطلب.
+                ExpiryDate: product is { TrackExpiry: true } ? line.ExpiryDate : null);
         }).ToList();
+    }
+
+    /// <summary>
+    /// G5-23 (2) — توزيع المصاريف الإضافية على تكلفة الوحدة المستلمة لكل سطر — نظير
+    /// <c>AdditionalChargeAllocator.Allocate</c> + <c>PurchaseService.PostAsync</c> (F-06-1):
+    /// حصة السطر بنسبة إجمالي السطر من الإجمالي الفرعي، ثم
+    /// <c>LandedUnitCost = round(UnitPrice + الحصة ÷ الكمية, 2)</c> و
+    /// <c>AdditionalFeesAmount = max(0, round((LandedUnitCost − UnitPrice) × الكمية, 2))</c>.
+    /// </summary>
+    private static IReadOnlyList<PurchaseInvoiceLineDto> AllocateLandedCosts(PurchaseInvoiceDto invoice)
+    {
+        var lines = invoice.Items ?? Array.Empty<PurchaseInvoiceLineDto>();
+        if (lines.Count == 0)
+            return lines;
+
+        var result = new List<PurchaseInvoiceLineDto>(lines.Count);
+        foreach (var line in lines)
+        {
+            // AdditionalChargeAllocator يعيد قاموساً فارغاً عند SubTotal ≤ 0 ⇒ السقوط إلى UnitPrice ثم التقريب.
+            decimal proportionalShare = invoice.SubTotal > 0m && line.Quantity > 0m
+                ? line.LineTotal / invoice.SubTotal * invoice.OtherCharges
+                : 0m;
+            decimal landedUnitCost = MockInvoiceMath.Money(line.Quantity > 0m
+                ? line.UnitPrice + proportionalShare / line.Quantity
+                : line.UnitPrice);
+            decimal additionalShare = MockInvoiceMath.Money((landedUnitCost - line.UnitPrice) * line.Quantity);
+
+            result.Add(line with
+            {
+                LandedUnitCost = landedUnitCost,
+                AdditionalFeesAmount = Math.Max(0m, additionalShare)
+            });
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -399,19 +540,27 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
     }
 
     /// <summary>
-    /// رفض واحد يسبق الكتابة (RULE-N167): أصناف · كمية · سعر التكلفة · خصم · مدفوع.
+    /// رفض واحد يسبق الكتابة (RULE-N167): مورد/مستودع · أصناف · كمية · سعر التكلفة · خصم · مدفوع.
     /// يعيد نص الرفض العربي أو <c>null</c> عند الصلاحية. الشراء لا يُرفض لعدم كفاية المخزون.
     /// </summary>
     private static string? ValidateInvoice(CreatePurchaseInvoiceRequest r)
     {
+        // G5-22 — نظير PurchaseInvoice.Create/UpdateDraftHeader: المورد والمستودع إلزاميان (≤ 0 مرفوض).
+        if (r.SupplierId <= 0)
+            return SupplierRequiredMessage;
+
+        if (r.WarehouseId <= 0)
+            return WarehouseRequiredMessage;
+
         if (r.Items is null || r.Items.Count == 0)
             return EmptyLinesMessage;
 
         if (r.Items.Any(line => line.Quantity <= 0m))
             return ZeroQuantityMessage;
 
-        if (r.Items.Any(line => line.UnitPrice <= 0m))
-            return ZeroPriceMessage;
+        // G5-22 — نظير PurchaseInvoiceLine.Create: السعر يُرفض إذا كان سالباً فقط و0 مقبول.
+        if (r.Items.Any(line => line.UnitPrice < 0m))
+            return NegativePriceMessage;
 
         // خصم السطر — نفس قواعد PurchaseInvoiceLine.Create (البيت الواحد MockInvoiceMath)
         foreach (var line in r.Items)

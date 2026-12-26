@@ -13,13 +13,21 @@ internal static class MockPurchasesData
     private static List<PurchaseInvoiceDto> _purchases = CreateSeedPurchases();
     public static List<PurchaseInvoiceDto> Purchases => _purchases;
 
+    /// <summary>
+    /// G5-04 — إعداد الترحيل التلقائي لفواتير الشراء في وضع المحاكاة، نظير مفتاح
+    /// <c>PurchaseAutoPost</c> في <c>SystemSettings</c> (DbSeeder: <c>"true"</c>).
+    /// لا يوجد المفتاح في مصدر إعدادات المحاكاة الحالي (<c>MockSettingsDesktopService</c>) فبيتُه هنا،
+    /// والافتراضي <c>true</c> كما البذرة الحقيقية — يستهلكه <c>MockPurchaseInvoiceDesktopService.CreateAsync</c>.
+    /// </summary>
+    public static bool PurchaseAutoPost { get; set; } = true;
+
     private static List<PurchaseInvoiceDto> CreateSeedPurchases()
     {
         return new List<PurchaseInvoiceDto>
         {
             // فاتورة 1: مرحّل — مجموعة هائل سعيد — آجل — لم تُدفع
             // (Minor #8 — TASK-062: كانت مسودة بينما مرتجع الشراء 2001 مرحّل عليها ويشير إليها،
-            //  وحركات/دفعات المخزون المزروعة (شاي · حليب · PurchaseInvoiceId 5001) تفترض استلامها —
+            //  وحركات/دفعات المخزون المزروعة (شاي · حليب · PurchaseInvoiceId = 1) تفترض استلامها —
             //  أصبحت «مرحّل» لتتسق مع المرتجع المرحّل ومخزون البذور معاً)
             CreatePurchase(
                 id: 1, invoiceNo: 5001, supplierId: 1,
@@ -63,6 +71,22 @@ internal static class MockPurchasesData
                 lines: new[]
                 {
                     (4, 7, "تونا معلبة 185غ", 7, "علبة", 30m, 1750m)
+                }),
+
+            // فاتورة 4: ملغية — مؤسسة التضامن — آجل — لم تُدفع
+            // G5-03 — بذرة «ملغاة» لاختبار فلتر الحالة «ملغاة» بعد أن صار «الكل» يستبعد الملغاة
+            // (نظير PurchaseService.GetAllAsync). لا تدخل في أي رصيد أو تقرير (كل الحسابات تشترط Status == Posted).
+            CreatePurchase(
+                id: 4, invoiceNo: 5006, supplierId: 3,
+                supplierName: "مؤسسة التضامن لتجارة المواد الغذائية",
+                whId: 1, whName: "المخزن الرئيسي",
+                date: new DateOnly(2026, 8, 27), payType: 2, status: 3,
+                paid: 0m, disc: 0m, other: 0m,
+                notes: "فاتورة شراء ملغية — لا تدخل في الأرصدة (RULE-004)",
+                supplierInvoiceNo: "TDM-4471",
+                lines: new[]
+                {
+                    (5, 5, "دقيق فاخر 2 كغ", 5, "كيس", 20m, 1100m)
                 })
         };
     }

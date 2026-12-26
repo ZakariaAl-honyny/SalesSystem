@@ -39,9 +39,10 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
                 g.Key,
                 SupplierName(g.Key, g.Select(i => i.SupplierName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
                 g.Count(),
-                Money(g.Sum(i => i.NetTotal)),
-                Money(g.Sum(MockSupplierPaymentsData.EffectivePaid)),
-                Money(g.Sum(MockSupplierPaymentsData.EffectiveRemaining))))
+                // G5-27 — البيت الواحد للحساب المالي MockInvoiceMath.Money (RULE-N169/N172)
+                MockInvoiceMath.Money(g.Sum(i => i.NetTotal)),
+                MockInvoiceMath.Money(g.Sum(MockSupplierPaymentsData.EffectivePaid)),
+                MockInvoiceMath.Money(g.Sum(MockSupplierPaymentsData.EffectiveRemaining))))
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 
@@ -65,7 +66,7 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
                 g.Key,
                 ProductName(g.Key, g.Select(l => l.ProductName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
                 Qty(g.Sum(l => l.Quantity)),
-                Money(g.Sum(l => l.LineTotal))))
+                MockInvoiceMath.Money(g.Sum(l => l.LineTotal))))
             .OrderByDescending(d => d.TotalCost)
             .ToList();
 
@@ -105,7 +106,7 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
         return !string.IsNullOrWhiteSpace(fallback) ? fallback! : UnknownProduct;
     }
 
-    private static decimal Money(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
-
+    // G5-27 — تقريب المال من البيت الواحد MockInvoiceMath.Money (لا نسخة محلية)؛
+    // وتقريب الكمية (3 منازل) لا نظير له في MockInvoiceMath فيبقى هنا.
     private static decimal Qty(decimal value) => Math.Round(value, 3, MidpointRounding.AwayFromZero);
 }
