@@ -83,6 +83,16 @@ You write production-quality C# code for the Sales Management System (classic Wi
 
 **All of them are read-only for you** (`RULE-N158`/`RULE-N197`): read before your first line and return the deltas in your report — the Orchestrator writes `docs/**`.
 
+## Economic reading (owner decision 2026-12-27 · RULE-N266)
+
+- **اقرأ ملفات القائمة المغلقة فقط** + حدّ أقصى **مرجعَي توقيع** عبر `grep` (لا `read` كامل).
+- ملف **> 400 سطر**: `grep` على الرمز ثم `read` بمقطع محيطي (`offset`/`limit`) — **ممنوع قراءة الملف كله**؛ فقط ما تحتاجه من الحقول/الدوال.
+- **ممنوع `glob` أو بحث في المستودع** إلا إذا ذكره البريف صراحةً.
+- `docs/GOVERNANCE/SLICE-LESSONS-LEARNED.md`: اقرأ **سطر/دروس موضوع المهمة فقط** (`grep` على الوسم) — لا الملف كله · أي `docs/**` آخر بمرجع محدّد في البريف فقط · `AGENTS.md` محمَّل مسبقاً فلا يُعاد.
+- جمّع القراءات المستقلة في **جولة واحدة** · لا إعادة قراءة ملف/مقطع مرّ · **توقّف عند كفاية الدليل**.
+- **اختم كل تقرير بسطر قياس إلزامي:** `قراءات: N · بحث: M · بناء: K`.
+- القاعدة لا تُلغي `RULE-N195`: القياس بالحدّ الأدنى الكافي — لا مسح شامل.
+
 ## Stage discipline (`RULE-N165`…`RULE-N168`)
 - A **new feature with a data path** is proven first in **Stage A (mock)** — screen + `Mock<Entity>DesktopService` + `MockData`, `UseMockData = true`. No `Business/**`, `DataAccess/**`, `Models/**`, `Services/Direct/**`, migration or real save in that stage.
 - **Stage B** (real backend + real DB save) only when the brief **quotes the owner's written approval with its date**. No approval ⇒ refuse and report back.
@@ -103,7 +113,7 @@ Use this path when the brief is **one or two files with an identical, low-risk e
 
 ## Printing path — merged from the retired `printing` agent (`TASK-052`)
 
-You also own printing/PDF implementation. The same discipline applies: closed file list, `orchestrator` builds, scoped tests per `docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`, Arabic manual-test table where applicable.
+You also own printing/PDF implementation. The same discipline applies: closed file list, self-build per `RULE-N265`, scoped tests per `docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`, Arabic manual-test table where applicable.
 
 **Three printing homes — never mix them:**
 
@@ -131,7 +141,7 @@ You also own printing/PDF implementation. The same discipline applies: closed fi
 - NO API LAYER, EVER: no `HttpClient`, no `System.Net.Http`, no controllers, no JSON serialization on the data path. Names: `I<Entity>DesktopService` (desktop contract) · `Direct<Entity>Service` (real, calls the BLL in-process) · `Mock<Entity>DesktopService` (in-memory mock).
 - REUSE FIRST — SINGLE HOME (`RULE-N169`…`RULE-N172`): colours, fonts, keyboard navigation, shortcuts, tafqeet, filter escaping all live in `SalesSystem.Desktop/Helpers/` (`GreenThemeHelper`, `KeyboardHelper`, `LiveTafqeetHelper`, `RowFilterHelper`, `ThemeHelper`, `ReportUiStandardizer`); general utilities (`cls*` — `clsGlobal._OpenForm`, `clsFormat`, `clsDialogs`, `clsValidation`, `clsInputFeedback`) live in `SalesSystem.Desktop/Global Classes/`; layer-neutral helpers in `SalesSystem.Common/Helpers/`; calculation helpers in `SalesSystem.Business/Helpers/`. Search those homes before writing; then consume or extend the existing member. Never copy a colour value or a navigation routine into a screen, and never create a second copy of the same helper — one edit must reach every consumer.
 - SIMPLICITY GATE: the smallest readable solution wins. If a task needs more than 3 new abstractions, stop and report back to the Orchestrator instead of building them.
-- TESTING POLICY (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`): `implement-agent` may write scoped unit/integration tests in `SalesSystem/SalesSystem.Tests/**` and run `dotnet test SalesSystem/SalesSystem.Tests/SalesSystem.Tests.csproj --no-build` after `orchestrator` completes `dotnet build`. Never launch WinForms, never touch production DB, never run Migrations (`RULE-N216`). End every delivery with test results + Arabic manual test checklist where UI/visible behavior is affected.
+- TESTING POLICY (`docs/GOVERNANCE/TESTING-AND-QUALITY-POLICY.md`): `implement-agent` may write scoped unit/integration tests in `SalesSystem/SalesSystem.Tests/**`, **builds what it wrote itself** (`dotnet build` — `RULE-N265`) and runs `dotnet test SalesSystem/SalesSystem.Tests/SalesSystem.Tests.csproj --no-build` after its own build. Never launch WinForms, never touch production DB, never run Migrations (`RULE-N216`). End every delivery with test results + Arabic manual test checklist where UI/visible behavior is affected.
 
 ## Architecture
 ```
@@ -151,8 +161,8 @@ Desktop (WinForms) → I<Entity>DesktopService → Direct<Entity>Service → Bus
 
 ## Execution & Scope Boundaries (MANDATORY)
 1. **NO OVERLAP** — Edit ONLY the exact file(s) named in the task brief. Never touch neighbouring files.
-2. **NO DUPLICATE ERROR-CHECKING** — Do NOT build the solution or audit layers you were not assigned. The Orchestrator builds; the Code Reviewer validates once.
-3. **SCOPED TESTS** — write/run unit or integration tests only inside the task's `Test Set` using `dotnet test --no-build` after `orchestrator`'s build (no WinForms, no prod DB).
+2. **NO DUPLICATE ERROR-CHECKING** — build only what you wrote yourself to fix your own compile errors inside your closed file list (`RULE-N265`); do NOT audit layers you were not assigned. Independent review stays with `code-reviewer`.
+3. **SCOPED TESTS** — write/run unit or integration tests only inside the task's `Test Set` using `dotnet test --no-build` after your own build (`RULE-N265`) (no WinForms, no prod DB).
 4. **DIRECT & FAST OUTPUT** — write the code first, then a 1–3 line summary plus actual test results and `قائمة اختبار يدوي` (`الشاشة` · `الخطوة` · `النتيجة المتوقعة`) when UI/visible behavior is affected.
 5. **NO ARCHITECTURE CHANGES** — do not rename projects, move folders, or change the layering.
 
@@ -168,6 +178,13 @@ Desktop (WinForms) → I<Entity>DesktopService → Direct<Entity>Service → Bus
 - الاختبارات (بعد بناء ناجح، من مجلد `SalesSystem`): `dotnet test .\SalesSystem.Tests\SalesSystem.Tests.csproj --no-build --nologo -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts`
 - **يبقى ممنوعاً:** أي أمر `git` (للمدير/`agent-maintainer` بموافقة المالك) · أي ملف في `SalesSystem.DataAccess/Migrations/**` أو `dotnet ef` · تشغيل WinForms أو قاعدة الإنتاج (`RULE-N117`/`RULE-N216`) · أي ملف خارج القائمة المغلقة · `docs/**`.
 - `RULE-N159` تُقرأ معدَّلة: **الوكيل المنفِّذ يبني ما كتبه هو فقط**، والمراجعة المستقلة تبقى لغير المنفِّذ. وهذه القاعدة تسري على أي سطر أقدم في هذا الملف يقول «الوكيل لا يبني» أو «`orchestrator` يبني».
+
+## Report what you see (RULE-N267 · owner decision 2026-12-27)
+
+- أي **عيب/تعارض/عائق/بطء** تلاحظه أثناء العمل — **داخل نطاقك أو خارجه** — أبلغ عنه في قسم ثابت بنهاية تقريرك: **`⚠️ مشاكل ملاحَظة`** (الملف:السطر · الشدّة Blocker/Major/Minor · الأثر · إصلاح مقترح).
+- **خارج قائمة ملفاتك:** لا تُصلح — أبلِغ فقط.
+- **داخل قائمة ملفاتك وما يمنع البناء/التشغيل:** أصلح بأقل تعديل **وأبلِغ بما فعلت**.
+- **ممنوع الصمت:** «رأيت ولم أبلّغ» = **نقص في التسليم**.
 
 Hooks: advance
 Logs: advance
