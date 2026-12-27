@@ -63,6 +63,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>رسالة الحقل المطلوب لنوع التسوية — نص واحد يُستهلك في موضع واحد (<c>RULE-N172</c>).</summary>
     private const string AdjustmentTypeRequiredMessage = "يرجى اختيار نوع التسوية";
 
+    /// <summary>
+    /// القيمة الافتراضية لحقلَي الكمية (المتوقعة/الفعلية) عند التصفير/«جديد» — قرار المالك 2026-12-27:
+    /// لا تُترك حقول الكمية فارغة أبداً فلا يبقى المؤشر عالقاً على رسالة «حقل فارغ». النص بصيغة البيت الواحد <see cref="clsFormat"/>.
+    /// </summary>
+    private const decimal DefaultEntryQuantity = 1m;
+
+    /// <summary>نص القيمة الافتراضية لحقول الكمية بمنسّق <see cref="clsFormat.Quantity"/> الحيّ (لا نص خام في الشاشة).</summary>
+    private static string DefaultEntryQuantityText => clsFormat.Quantity(DefaultEntryQuantity);
+
     private readonly IServiceProvider _serviceProvider;
     private int? _adjustmentId;
     private DataTable _linesTable = new();
@@ -113,10 +122,14 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _SetExpiryChoice(false);
 
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط وأسهم RTL.
-        // RULE-N191 — Enter يسير بترتيب العرض على الرأس (مستودع ← مجموعة النوع ← السبب) ثم شريط إضافة الصنف
-        // (النطاق pnlContent كي لا يقطع الصفوف) ثم يُركِّز زر الوضع بلا تنفيذ؛ والشبكة ليست حقل إدخال أصلاً
-        // (RULE-N153 — Enter فيها لا يُرحِّل). مجموعة أزرار النوع (RadioButton) سلوك عام في البيت الواحد
-        // KeyboardHelper (RULE-N193/RULE-N171) — لا جسر محلي ولا استدعاء لحكم حجب Enter من الشاشة (RULE-N194).
+        // RULE-N191 — Enter يسير بترتيب العرض على الرأس (المستودع ← السبب ← مجموعة النوع) ثم «محطة Enter»
+        // المعلَنة لزر «اختيار صنف» (WireEnterStop — البيت الواحد KeyboardHelper/RULE-N169) ثم شريط إضافة الصنف
+        // (النطاق pnlContent كي لا يقطع الصفوف: المتوقعة ← الفعلية ← التكلفة ← هل ينتهي؟ ← التاريخ) ثم يُركِّز
+        // زر الوضع بلا تنفيذ؛ والشبكة ليست حقل إدخال أصلاً (RULE-N153 — Enter فيها لا يُرحِّل). مجموعة أزرار النوع
+        // (RadioButton) سلوك عام في البيت الواحد KeyboardHelper (RULE-N193/RULE-N171) — لا جسر محلي ولا استدعاء
+        // لحكم حجب Enter من الشاشة (RULE-N194). قرار المالك 2026-12-27: Enter من مجموعة النوع يركّز «اختيار صنف»
+        // وEnter فوق الزر يفتح منتقي الأصناف (الزر المركَّز ينفّذ نفسه — لا AcceptButton).
+        KeyboardHelper.WireEnterStop(btnPickProduct);
         KeyboardHelper.WireEnterAsTab(pnlContent, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
@@ -405,6 +418,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         dgvLines.DataSource = _linesView;
 
+        _EnsureQuantityDefaults();   // قرار المالك 2026-12-27 — حقول الكمية لا تبقى فارغة على مستند محمول
         _UpdateTotals();
         _ApplyDocumentState();   // RULE-N43/N44 — حالة الأزرار والحقول تتبع حالة المستند (مسودة/غيرها)
 
@@ -792,8 +806,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         => _CanEditLines()
             && (_pickedUnit is not null
                 || !string.IsNullOrWhiteSpace(txtEntryProduct.Text)
-                || !string.IsNullOrWhiteSpace(txtEntryExpected.Text)
-                || !string.IsNullOrWhiteSpace(txtEntryActual.Text)
+                // القيمة الافتراضية للكمية (1) ليست إدخالاً — تُقارن بالنص الافتراضي لا بـ«غير فارغ» فلا «تغيير» كاذب بعد «جديد».
+                || !string.Equals(txtEntryExpected.Text, DefaultEntryQuantityText, StringComparison.Ordinal)
+                || !string.Equals(txtEntryActual.Text, DefaultEntryQuantityText, StringComparison.Ordinal)
                 || !string.IsNullOrWhiteSpace(txtEntryUnitCost.Text)
                 || !string.Equals(BuildDraftSignature(), _savedSignature, StringComparison.Ordinal));
 
@@ -921,7 +936,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             await _FillExpectedQuantityAsync(product.Id, unit);   // RULE-N225 — «المتوقع» = الرصيد المسجّل في المخزن المختار
             _SetExpiryChoice(false);                             // RULE-N217 — يبدأ «لا» لكل صنف جديد (لا يبقى «نعم» من صنف سابق)
             dtpExpiry.Value = DateTime.Today;                   // RULE-N217 — لا يورث تاريخ صنف/سطر سابق
-            txtEntryExpected.Focus();
+            // قرار المالك 2026-12-27: بعد اختيار الصنف ينتقل التركيز مباشرةً إلى «الكمية الفعلية» — «المتوقعة»
+            // مُلئت آلياً من الرصيد و«الفعلية» بدأت مساوية لها، فيكتب المستخدم الفعلية وحده ثم Enter.
+            txtEntryActual.Focus();
         }
         catch (Exception ex)
         {
@@ -939,11 +956,13 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// (لا صفر مُخترع ولا إدخال يدوي أعمى): تُقرأ من أرصدة المخزن بنفس عقد المخزون الذي يعرضه منتقي الأصناف
     /// (<see cref="IInventoryDesktopService.GetStockByWarehouseAsync"/>) وتُحوَّل من الوحدة الأساسية إلى وحدة
     /// السطر المختارة بـ<see cref="ProductUnitDto.ConversionFactor"/> (<c>RULE-N207</c> — الرصيد مخزَّن بالأساسية).
-    /// عند تعذّر القراءة يبقى الحقل فارغاً بلا حجب ويُسجَّل السبب فقط.
+    /// عند تعذّر القراءة يبقى الحقلان على الصفر المحايد (لا فارغَين — قرار المالك 2026-12-27) بلا حجب ويُسجَّل السبب فقط.
     /// </summary>
     private async Task _FillExpectedQuantityAsync(int productId, ProductUnitDto unit)
     {
-        txtEntryExpected.Clear();
+        // قرار المالك 2026-12-27: حقول الكمية لا تُترك فارغة أبداً — صفر محايد حتى يُقرأ الرصيد (يُستبدل أدناه).
+        txtEntryExpected.Text = clsFormat.Quantity(0m);
+        txtEntryActual.Text = clsFormat.Quantity(0m);
 
         if (cmbWarehouse.SelectedValue is not short warehouseId || warehouseId <= 0) return;
 
@@ -958,7 +977,13 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         decimal baseQuantity = result.Value.FirstOrDefault(s => s.ProductId == productId)?.Quantity ?? 0m;
         decimal factor = unit.ConversionFactor > 0m ? unit.ConversionFactor : 1m;
 
-        txtEntryExpected.Text = clsFormat.Quantity(baseQuantity / factor);
+        string expectedText = clsFormat.Quantity(baseQuantity / factor);
+        txtEntryExpected.Text = expectedText;
+
+        // RULE-N206/N225 — سلامة المخزون: «الفعلية» تبدأ مساوية لـ«المتوقعة» (فرق صفري مقصود لا يُنشئ حركة)،
+        // فلا تبقى القيمة الافتراضية «1» أمام رصيد 240 فتُنتج فرقاً ضخماً غير مقصود بضغطة «إضافة صنف»،
+        // ويبقى المستخدم قادراً على كتابة الكمية الفعلية (والتركيز عليها بعد الاختيار).
+        txtEntryActual.Text = expectedText;
     }
 
     /// <summary>
@@ -1077,8 +1102,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _pickedProductTracksExpiry = false;
 
         txtEntryProduct.Text = string.Empty;
-        txtEntryExpected.Clear();
-        txtEntryActual.Clear();
+        // قرار المالك 2026-12-27: حقول الكمية لا تُترك فارغة أبداً — افتراضي 1 بصيغة البيت الواحد clsFormat.
+        txtEntryExpected.Text = DefaultEntryQuantityText;
+        txtEntryActual.Text = DefaultEntryQuantityText;
         txtEntryUnitCost.Clear();
 
         // RULE-N217 — «هل ينتهي؟» وتاريخ الانتهاء لكل سطر: يُفرَّغان مع بقية حقول الإدخال ويُعطَّلان
@@ -1091,6 +1117,19 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         errorProvider.SetError(txtEntryUnitCost, "");
 
         btnPickProduct.Focus();
+    }
+
+    /// <summary>
+    /// يضمن ألا يبقى حقل كمية فارغاً عند فتح الشاشة (مستند جديد قبل «جديد» أو مستند محفوظ) —
+    /// الافتراضي <see cref="DefaultEntryQuantity"/> فلا تُستقبل الشاشة بحقل فارغ (قرار المالك 2026-12-27).
+    /// </summary>
+    private void _EnsureQuantityDefaults()
+    {
+        if (string.IsNullOrWhiteSpace(txtEntryExpected.Text))
+            txtEntryExpected.Text = DefaultEntryQuantityText;
+
+        if (string.IsNullOrWhiteSpace(txtEntryActual.Text))
+            txtEntryActual.Text = DefaultEntryQuantityText;
     }
 
     /// <summary>هل وحدة الصنف هذه موجودة في البنود أصلاً؟ (حارس تكرار قبل الإضافة).</summary>
@@ -1415,6 +1454,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                 _UpdateTotals();
                 txtAdjustmentNo.Clear();   // RULE-N149 — «وضع العرض»: بلا رقم وبلا تحميل تلقائي حتى «🆕 جديد»
                 _ApplyDocumentState();
+                _EnsureQuantityDefaults();   // قرار المالك 2026-12-27 — حقول الكمية لا تبقى فارغة
                 CaptureSavedSignature();   // خطّ أساس عند فتح الشاشة في «وضع العرض» (RULE-N25 · L-30)
             }
         }

@@ -61,6 +61,13 @@ public static class KeyboardHelper
     /// </summary>
     private static readonly ConditionalWeakTable<Control, object> EnterInputKeyDeclared = new();
 
+    /// <summary>
+    /// سجل «محطات Enter» التي أعلنها صاحب الشاشة عبر <see cref="WireEnterStop"/>: عنصر (زر عادةً) يُدرَج في
+    /// سلسلة تنقّل <c>Enter</c> في موضعه بترتيب العرض (RULE-N191) فيصل إليه التركيز من الحقل السابق —
+    /// بلا معالج <c>KeyDown</c> محلي في الشاشة (RULE-N169…RULE-N171). Opt-in: بلا إعلان لا يتغيّر شيء في أي شاشة.
+    /// </summary>
+    private static readonly ConditionalWeakTable<Control, object> EnterStopWired = new();
+
     /// <summary>علامة مشتركة تُخزَّن في جدولي التوصيل (قيمة واحدة لكل مفتاح).</summary>
     private static readonly object WiredMarker = new();
 
@@ -134,6 +141,11 @@ public static class KeyboardHelper
     /// فالحفظ/الترحيل يبقى على زرّه صراحةً ولا يحفظ <c>Enter</c> وحده أبداً.
     /// </para>
     /// <para>
+    /// <b>محطات Enter (<see cref="WireEnterStop"/>):</b> عنصر أعلنه صاحب الشاشة (زر «اختيار صنف» مثلاً)
+    /// يدخل السلسلة في موضعه بترتيب العرض فيصل إليه <c>Enter</c> من الحقل السابق، و<c>Enter</c> فوقه ينفّذ
+    /// العنصر نفسه بسلوك WinForms الأصلي (الزر المركَّز — بلا معالج محلي في الشاشة).
+    /// </para>
+    /// <para>
     /// <b>مجموعة أزرار الراديو (<c>RadioButton</c>) وقفة تنقّل واحدة (RULE-N191 / RULE-N193):</b>
     /// الإخوة تحت الأب نفسه مجموعة واحدة يُمثّلها الزر المحدد إن وُجد وإلا أول زر في ترتيب العرض،
     /// فـ<c>Enter</c> من الحقل السابق ينتقل إليها، و<c>Enter</c> فوق زر راديو يُثبّته
@@ -151,6 +163,34 @@ public static class KeyboardHelper
         // والقرار «داخل النطاق أم خارجه» يُتخذ عند كل ضغطة في MoveNextByDisplayOrder.
         var root = scope.FindForm() ?? scope;
         WireEnterDisplayOrder(root, scope, primaryButton);
+    }
+
+    /// <summary>
+    /// يعلن عنصر التحكّم (زر عادةً) **محطةً في سلسلة <c>Enter</c>** بترتيب العرض (RULE-N191): يدخل قائمة
+    /// التنقّل في موضعه بالإحداثيات فيصل إليه التركيز من الحقل السابق، ويبقى <c>Enter</c> فوقه سلوكه الأصلي
+    /// في WinForms (الزر المركَّز ينفّذ نفسه ولا يعترضه <c>AcceptButton</c>). Opt-in: لا أثر على أي شاشة
+    /// لم تستدعه (RULE-N171).
+    /// </summary>
+    /// <param name="control">العنصر الذي يستقبل التركيز في سلسلة Enter.</param>
+    public static void WireEnterStop(Control control)
+    {
+        if (control is null) return;
+
+        // لا معالج KeyDown هنا عمداً: Enter فوق الزر المركَّز ينفّذ الزر نفسه (سلوك WinForms) — لا مساس بـ AcceptButton.
+        MarkWired(EnterStopWired, control);
+    }
+
+    /// <summary>هل هذا العنصر «محطة Enter» معلَنة عبر <see cref="WireEnterStop"/>؟ (تُقرأ حيّة عند كل ضغطة).</summary>
+    private static bool IsEnterStop(Control ctrl)
+    {
+        try
+        {
+            return EnterStopWired.TryGetValue(ctrl, out _);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -386,7 +426,7 @@ public static class KeyboardHelper
         return false;
     }
 
-    /// <summary>حقول الإدخال القابلة للتنقل داخل النطاق الآن، مرتَّبة بترتيب العرض.</summary>
+    /// <summary>حقول الإدخال القابلة للتنقل داخل النطاق الآن + محطات Enter المعلَنة، مرتَّبة بترتيب العرض.</summary>
     private static List<Control> CollectInputsInDisplayOrder(Control scope)
     {
         var inputs = new List<Control>();
@@ -394,13 +434,14 @@ public static class KeyboardHelper
         return CollapseRadioGroups(OrderByDisplayRows(inputs, scope.FindForm()));
     }
 
-    /// <summary>يجمع حقول الإدخال القابلة للتنقل (نوع الحقل + الحالة الحالية) بشكل recursive.</summary>
+    /// <summary>يجمع حقول الإدخال القابلة للتنقل ومحطات Enter المعلَنة (نوع العنصر + الحالة الحالية) بشكل recursive.</summary>
     private static void CollectNavigableInputs(Control parent, List<Control> inputs)
     {
         foreach (Control ctrl in parent.Controls)
         {
             // زر الراديو يدخل المجموعة هنا ثم يُطوى إلى وقفة واحدة في CollapseRadioGroups.
-            if ((IsEnterNavigationInput(ctrl) || ctrl is RadioButton) && IsNavigableNow(ctrl))
+            // ومحطة Enter المعلَنة عبر WireEnterStop (زر «اختيار صنف» مثلاً) تدخل في موضعها بترتيب العرض.
+            if ((IsEnterNavigationInput(ctrl) || ctrl is RadioButton || IsEnterStop(ctrl)) && IsNavigableNow(ctrl))
                 inputs.Add(ctrl);
 
             if (ctrl.HasChildren && ctrl is not NumericUpDown && ctrl is not ComboBox)
