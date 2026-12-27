@@ -1,0 +1,19 @@
+# القسم 07 — قاعدة البيانات والمخزون (`DB` · `SCHEMA`)
+
+> **الاستخدام:** اقرأ هذا القسم فقط إذا كان وسم شريحتك يحتوي `DB` أو `SCHEMA` (`RULE-N266`).
+> **المجال:** `SalesSystem.DataAccess/Configurations/**` · `Models/**` · `Business/Services` (المخزون) · `docs/Inventory.md` §12 (المصدر الكامل).
+> **العدد:** 10 أنماط (`PAT-07-01` … `PAT-07-10`).
+> **⚠️ تذكير:** الترحيلات (`Migrations/**`) **ملك المالك وحده** (`RULE-N216`) — لا يولّدها ولا يشغّلها أي وكيل.
+
+| PAT-ID | RULE | النمط (سطر واحد) | أمر الكشف (grep template) | الإصلاح (بيت واحد) | المصدر |
+|---|---|---|---|---|---|
+| `PAT-07-01` | `RULE-N198` | تجميد الهيكل: ممنوع `DROP`/إعادة تسمية/تضييق نوع/`CASCADE`/`UPDATE` جماعي — الزيادة الآمنة فقط بموافقة مالك مكتوبة (عمود `NULL`/`DEFAULT` · جدول جديد · فهرس غير فريد) | `grep -rn -e "DropColumn" -e "AlterColumn" -e "DropTable" SalesSystem/SalesSystem.DataAccess/Migrations --include=*.cs` | مراجعة قبل الكتابة (سلّم البدائل في `docs/GOVERNANCE/SCHEMA-FREEZE.md`) | `RULE-N198` · §2.42 |
+| `PAT-07-02` | `RULE-N216` | الترحيلات ملك المالك — الوكيل يحدّث `Models/**` + `Configurations/**` فقط ويسلّم جدول التغيير الحرفي | `git log --oneline -- SalesSystem/SalesSystem.DataAccess/Migrations` (يُقارن بموافقة المالك) | `Models/**` + `Configurations/**` | `RULE-N216` |
+| `PAT-07-03` | `RULE-001` · `RULE-002` · `RULE-009` | كل مال `decimal(18,2)` وكل كمية `decimal(18,3)` — لا `float`/`double`/`real`/`money` | `grep -rn -e "float" -e "double" -e "HasColumnType(\"money\")" SalesSystem/SalesSystem.DataAccess/Configurations --include=*.cs` | `HasPrecision(18, 2/3)` في التهيئة | `RULE-001` · `RULE-002` · `RULE-009` |
+| `PAT-07-04` | §4 FORBIDDEN | النصوص العربية `nvarchar` — لا `varchar` | `grep -rn "HasColumnType(\"varchar" SalesSystem/SalesSystem.DataAccess/Configurations --include=*.cs` | التهيئة (النوع/الطول) | §4 · `RULE-N198` |
+| `PAT-07-05` | §4 FORBIDDEN | لا `CASCADE DELETE` على أي FK | `grep -rn "DeleteBehavior.Cascade" SalesSystem/SalesSystem.DataAccess/Configurations --include=*.cs` | التهيئة: `Restrict`/`NoAction` | §4 · `RULE-N198` |
+| `PAT-07-06` | `RULE-N206` | الثابت الذهبي: لكل `(WarehouseId, ProductId)` ⇒ `WarehouseStocks.Quantity == SUM(InventoryBatches.QuantityRemaining)` — أي اختلاف عيب كود | استعلام التحقق في `docs/Inventory.md` §12.6 | مسار الحركة (الزيادة تُنشئ دفعة والخصم يستهلك FIFO/FEFO) | `RULE-N206` |
+| `PAT-07-07` | `RULE-N207` | التخزين بالوحدة الأساسية فقط: `BaseQuantity = InputQuantity × Factor` · `BaseUnitCost = round(InputUnitCost ÷ Factor, 2, AwayFromZero)` — و`Factor <= 0` يُرفض عربياً بلا كتابة | `grep -rn -e "BaseQuantity" -e "BaseUnitCost" SalesSystem/SalesSystem.Business/Services --include=*.cs` | `ProductUnit.Factor` + `InventoryService` (الوحدة الأساسية) | `RULE-N207` |
+| `PAT-07-08` | `RULE-N212` | عند إنشاء صف مخزون جديد يُنشأ **بالكمية نفسها** — ممنوع `WarehouseStock.Create(..., 0)` متبوعاً بعدم زيادة (عيب مقيس مفتوح) | `grep -n "WarehouseStock.Create(.*0)" SalesSystem/SalesSystem.Business/Services/InventoryService.cs` | `InventoryService.IncreaseStockAsync` | `RULE-N212` |
+| `PAT-07-09` | `RULE-N210` | ترتيب الخصم في معاملة واحدة: تحقق → خصم رصيد → استهلاك دفعات (FEFO إن وُجد تاريخ ثم FIFO بـ`Id`) → حركة + سطور → حفظ؛ وربط السطر بالدفعات في `InventoryTransactionLineBatches` | `grep -n -e "QuantityRemaining" -e "ExpiryDate" SalesSystem/SalesSystem.Business/Services/FifoAllocationService.cs` | `FifoAllocationService` + `InventoryService` | `RULE-N210` |
+| `PAT-07-10` | `RULE-N210` · CHECK | `WarehouseStocks.Quantity` عليه `CHECK (Quantity >= 0)` — كل تغيير مخزون يُسجَّل في `InventoryTransactions` (لا كتابة مباشرة من شاشة) | `grep -rn -e "Quantity >= 0" -e "HasCheckConstraint" SalesSystem/SalesSystem.DataAccess/Configurations/WarehouseStockConfiguration.cs` | التهيئة + مسار المستند (`RULE-N209`) | `RULE-N209` · `RULE-N210` |
