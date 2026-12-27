@@ -68,6 +68,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryActual = new TextBox();
             lblEntryUnitCost = new Label();
             txtEntryUnitCost = new TextBox();
+            lblEntryDiffCaption = new Label();
+            txtEntryDiff = new TextBox();
             lblExpiryCaption = new Label();
             dtpExpiry = new DateTimePicker();
             lblExpiryChoiceCaption = new Label();
@@ -609,7 +611,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbEntry.Margin = new Padding(0);
             gbEntry.Name = "gbEntry";
             gbEntry.Padding = new Padding(8);
-            gbEntry.Size = new Size(1412, 125);
+            gbEntry.Size = new Size(1412, 149);
             gbEntry.TabIndex = 5;
             gbEntry.TabStop = false;
             gbEntry.Text = "إضافة صنف";
@@ -627,6 +629,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlLineEntry.Controls.Add(txtEntryActual);
             pnlLineEntry.Controls.Add(lblEntryUnitCost);
             pnlLineEntry.Controls.Add(txtEntryUnitCost);
+            pnlLineEntry.Controls.Add(lblEntryDiffCaption);
+            pnlLineEntry.Controls.Add(txtEntryDiff);
             pnlLineEntry.Controls.Add(lblExpiryCaption);
             pnlLineEntry.Controls.Add(dtpExpiry);
             pnlLineEntry.Controls.Add(lblExpiryChoiceCaption);
@@ -636,7 +640,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlLineEntry.Location = new Point(8, 33);
             pnlLineEntry.Margin = new Padding(0);
             pnlLineEntry.Name = "pnlLineEntry";
-            pnlLineEntry.Size = new Size(1396, 84);
+            pnlLineEntry.Size = new Size(1396, 108);
             pnlLineEntry.TabIndex = 0;
             // 
             // lblEntryProduct
@@ -737,6 +741,30 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryUnitCost.TabIndex = 3;
             txtEntryUnitCost.TextAlign = HorizontalAlignment.Center;
             // 
+            // lblEntryDiffCaption
+            // 
+            lblEntryDiffCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblEntryDiffCaption.ForeColor = Color.FromArgb(108, 117, 125);
+            lblEntryDiffCaption.Location = new Point(751, 74);
+            lblEntryDiffCaption.Name = "lblEntryDiffCaption";
+            lblEntryDiffCaption.Size = new Size(120, 24);
+            lblEntryDiffCaption.TabIndex = 14;
+            lblEntryDiffCaption.Text = "الفرق:";
+            lblEntryDiffCaption.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // txtEntryDiff
+            // 
+            txtEntryDiff.BackColor = Color.White;
+            txtEntryDiff.Font = new Font("Tahoma", 10F);
+            txtEntryDiff.Location = new Point(621, 70);
+            txtEntryDiff.Name = "txtEntryDiff";
+            txtEntryDiff.ReadOnly = true;
+            txtEntryDiff.Size = new Size(120, 32);
+            txtEntryDiff.TabIndex = 15;
+            txtEntryDiff.TabStop = false;
+            txtEntryDiff.Text = "0.000";
+            txtEntryDiff.TextAlign = HorizontalAlignment.Center;
+            // 
             // lblExpiryCaption
             // 
             lblExpiryCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
@@ -799,12 +827,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupLines.Dock = DockStyle.Fill;
             groupLines.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             groupLines.ForeColor = Color.FromArgb(33, 37, 41);
-            groupLines.Location = new Point(0, 379);
+            groupLines.Location = new Point(0, 403);
             groupLines.Margin = new Padding(0);
             groupLines.Name = "groupLines";
             groupLines.Padding = new Padding(8);
             groupLines.RightToLeft = RightToLeft.Yes;
-            groupLines.Size = new Size(1412, 325);
+            groupLines.Size = new Size(1412, 301);
             groupLines.TabIndex = 4;
             groupLines.TabStop = false;
             groupLines.Text = "أصناف التسوية";
@@ -849,7 +877,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvLines.RowHeadersWidth = 62;
             dgvLines.RowTemplate.Height = 32;
             dgvLines.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvLines.Size = new Size(1396, 284);
+            dgvLines.Size = new Size(1396, 260);
             dgvLines.TabIndex = 1;
             dgvLines.TabStop = false;
             // 
@@ -862,7 +890,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblEmpty.Location = new Point(8, 33);
             lblEmpty.Margin = new Padding(0);
             lblEmpty.Name = "lblEmpty";
-            lblEmpty.Size = new Size(1396, 284);
+            lblEmpty.Size = new Size(1396, 260);
             lblEmpty.TabIndex = 2;
             lblEmpty.Text = "لا توجد بنود في هذه التسوية";
             lblEmpty.TextAlign = ContentAlignment.MiddleCenter;
@@ -988,6 +1016,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private TextBox txtEntryActual;
         private Label lblEntryUnitCost;
         private TextBox txtEntryUnitCost;
+        private Label lblEntryDiffCaption;
+        private TextBox txtEntryDiff;
         private Label lblExpiryCaption;
         private DateTimePicker dtpExpiry;
         private Label lblExpiryChoiceCaption;

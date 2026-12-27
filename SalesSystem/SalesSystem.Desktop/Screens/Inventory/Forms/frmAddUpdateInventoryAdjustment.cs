@@ -172,6 +172,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             (txtEntryExpected, "الكمية المتوقعة", LiveTafqeetHelper.ReadMode.Quantity),
             (txtEntryActual, "الكمية الفعلية", LiveTafqeetHelper.ReadMode.Quantity));
 
+        // عرض حيّ لفرق السطر الجاري أثناء الكتابة (RULE-N225 — البيت الواحد InventoryAdjustmentQuantity.SignedDelta):
+        // إجماليات السطور المضافة تبقى في _UpdateTotals وحدها، وهذا معاينة السطر الجاري فقط.
+        txtEntryExpected.TextChanged += (_, _) => _UpdateEntryDiffPreview();
+        txtEntryActual.TextChanged += (_, _) => _UpdateEntryDiffPreview();
+        _UpdateEntryDiffPreview();
+
         _SetupToolTips();
 
         ApplyUiTheme();   // RULE-N50 — ينتهي بالثيم الأخضر
@@ -607,6 +613,26 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>
+    /// عرض حيّ لفرق السطر الجاري (<c>SignedDelta(expected, actual)</c> من البيت الواحد
+    /// <see cref="InventoryAdjustmentQuantity.SignedDelta"/> — RULE-N225/RULE-N172: لا معادلة محلية).
+    /// يُستدعى من <c>TextChanged</c> لحقلَي الكمية ومن التصفير/التعبئة/الافتراضات؛ إن كان أحد الحقلين
+    /// فارغاً أو غير صالح للقراءة يُعرض «—» بلا رسالة ولا استثناء. لا يمسّ إجماليات السطور المضافة.
+    /// </summary>
+    private void _UpdateEntryDiffPreview()
+    {
+        if (!clsFormat.TryParseQuantity(txtEntryExpected.Text, out decimal expectedQuantity)
+            || !clsFormat.TryParseQuantity(txtEntryActual.Text, out decimal actualQuantity))
+        {
+            txtEntryDiff.Text = "—";
+            return;
+        }
+
+        decimal delta = Math.Round(
+            InventoryAdjustmentQuantity.SignedDelta(expectedQuantity, actualQuantity), 3);
+        txtEntryDiff.Text = clsFormat.Quantity(delta);
+    }
+
+    /// <summary>
     /// RULE-N43/RULE-N44/N150 — آلة حالة واحدة تُستدعى بعد كل انتقال (تحميل · إنشاء · حفظ · ترحيل · تحديث):
     /// قبل بدء المستند («وضع العرض») كل شيء معطّل عدا «🆕 جديد» (RULE-N149)، وبعده الحقول والبنود
     /// قابلة للتعديل على مستند جديد أو مسودة فقط، والرأس لا يُعدَّل بعد إنشائه
@@ -972,6 +998,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // قرار المالك 2026-12-27: حقول الكمية لا تُترك فارغة أبداً — صفر محايد حتى يُقرأ الرصيد (يُستبدل أدناه).
         txtEntryExpected.Text = clsFormat.Quantity(0m);
         txtEntryActual.Text = clsFormat.Quantity(0m);
+        _UpdateEntryDiffPreview();
 
         if (cmbWarehouse.SelectedValue is not short warehouseId || warehouseId <= 0) return;
 
@@ -993,6 +1020,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // فلا تبقى القيمة الافتراضية «1» أمام رصيد 240 فتُنتج فرقاً ضخماً غير مقصود بضغطة «إضافة صنف»،
         // ويبقى المستخدم قادراً على كتابة الكمية الفعلية (والتركيز عليها بعد الاختيار).
         txtEntryActual.Text = expectedText;
+        _UpdateEntryDiffPreview();
     }
 
     /// <summary>
@@ -1126,6 +1154,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         errorProvider.SetError(txtEntryActual, "");
         errorProvider.SetError(txtEntryUnitCost, "");
 
+        _UpdateEntryDiffPreview();
+
         txtBarcodeEntry.Focus();
     }
 
@@ -1140,6 +1170,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         if (string.IsNullOrWhiteSpace(txtEntryActual.Text))
             txtEntryActual.Text = DefaultEntryQuantityText;
+
+        _UpdateEntryDiffPreview();
     }
 
     /// <summary>هل وحدة الصنف هذه موجودة في البنود أصلاً؟ (حارس تكرار قبل الإضافة).</summary>
