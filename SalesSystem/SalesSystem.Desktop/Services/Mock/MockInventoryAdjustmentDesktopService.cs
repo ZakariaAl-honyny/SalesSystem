@@ -36,6 +36,12 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
     /// <summary>نص رفض وحدة الصنف غير الموجودة — مصدر واحد لمسار الإضافة والتحويل والترحيل.</summary>
     private const string ProductUnitMissingMessage = "وحدة الصنف غير موجودة";
 
+    /// <summary>
+    /// نص رفض الفرق الصفري (الفعلي == المتوقع) — نص واحد مطابق لـ BLL و<c>InventoryAdjustmentLine.Create</c>
+    /// (<c>RULE-N172</c>/<c>RULE-N167</c>).
+    /// </summary>
+    private const string ZeroDeltaMessage = "الكمية الفعلية مساوية للمتوقعة — لا يوجد فرق يُسوّى";
+
     public Task<Result<IReadOnlyList<InventoryAdjustmentDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         IEnumerable<InventoryAdjustmentDto> query = MockInventoryData.Adjustments;
@@ -43,7 +49,9 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
         if (!includeInactive)
             query = query.Where(a => a.Status != 3); // Exclude Cancelled
 
-        return Task.FromResult(Result<IReadOnlyList<InventoryAdjustmentDto>>.Success(query.ToList().AsReadOnly()));
+        // m-4 — تكافؤ الترتيب مع BLL (InventoryAdjustmentService.GetAllAsync): الأحدث إنشاءً أولاً
+        return Task.FromResult(Result<IReadOnlyList<InventoryAdjustmentDto>>.Success(
+            query.OrderByDescending(a => a.CreatedAt).ToList().AsReadOnly()));
     }
 
     public Task<Result<InventoryAdjustmentDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -138,7 +146,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
 
             // RULE-N167 + TASK-053 — كمية الحركة (الفرق الموقّع) لا تساوي صفراً؛ السالب نقص صالح.
             if (lines.Any(l => InventoryAdjustmentQuantity.SignedDelta(l.ExpectedQuantity, l.ActualQuantity) == 0m))
-                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية يجب أن تكون أكبر من صفر"));
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(ZeroDeltaMessage));
 
             // RULE-N207 — التحويل إلى الوحدة الأساسية **قبل** أي كتابة: معامل غير صالح ⇒ رفض عربي
             // بلا رصيد ولا دفعة (لا حركة جزئية عند الرفض).
@@ -312,7 +320,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
 
             // RULE-N167 + TASK-053 — كمية الحركة (الفرق الموقّع) لا تساوي صفراً؛ السالب نقص صالح.
             if (InventoryAdjustmentQuantity.SignedDelta(request.ExpectedQuantity, request.ActualQuantity) == 0m)
-                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("الكمية يجب أن تكون أكبر من صفر"));
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(ZeroDeltaMessage));
 
             var nextLineId = MockInventoryData.Adjustments
                 .SelectMany(a => a.Lines ?? new List<InventoryAdjustmentLineDto>())

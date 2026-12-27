@@ -74,18 +74,22 @@ public partial class frmListReturns : Form
         _WireShortcuts();
 
         // RULE-N147: Enter = الزر الأساسي للشاشة («مرتجع جديد») — والزر الافتراضي للنموذج.
-        KeyboardHelper.WireModeEnter(this, () => btnAdd);
-        AcceptButton = btnAdd;
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
+        AcceptButton = _PrimaryActionButton();
 
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
     // ── Initialisation ─────────────────────────────────────────────────────────
 
+    /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «مرتجع جديد» (ثابت، بلا آلة إدخال — RULE-N101).</summary>
+    private Button? _PrimaryActionButton() => btnAdd;
+
     /// <summary>RULE-N40: الأربعة معاً — Enter/Tab + تحديد القيمة + تظليل الحقل + أسهم RTL.</summary>
     private void _InitializeKeyboard()
     {
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/N193 + L-29: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter بزر «مرتجع جديد».
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
         KeyboardHelper.WireArrowNavigation(this);
@@ -158,6 +162,8 @@ public partial class frmListReturns : Form
         toolTip.SetToolTip(btnRangeToday, "تصفية مرتجعات اليوم فقط");
         toolTip.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");
         toolTip.SetToolTip(btnRange30, "آخر 30 يوماً");
+        // G7-M3 — البحث المباشر: تلميحه يطابق حقول البحث الفعلية في _ApplyFilters.
+        toolTip.SetToolTip(txtFilterValue, "اكتب لتُصفّى فوراً: الطرف · رقم المرتجع · البيان — Esc يمسح");
 
         // RULE-N43: الأزرار المعطّلة تظهر رمادية باهتة وليس مجرّد Enabled = false.
         KeyboardHelper.WireButtonDisabledVisual(btnView, btnClearFilters);
@@ -220,7 +226,6 @@ public partial class frmListReturns : Form
     /// <summary>تفريغ أدوات التصفية وحدها إلى قيمها الافتراضية (بلا تطبيق ولا تحميل).</summary>
     private void _ClearFilterInputs()
     {
-        cbFilterBy.SelectedIndex = 0;          // العميل/المورد
         txtFilterValue.Clear();
         if (cbStatus.Items.Count > 0)
             cbStatus.SelectedIndex = 0;        // «الكل»
@@ -262,6 +267,10 @@ public partial class frmListReturns : Form
     /// تحميل المرتجعين معاً. الشاشة تُحمِّل **كل** المرتجعات ثم تُصفّي في الذاكرة،
     /// لأن تصفية واحدة تخدم شبكتين وتحديث فوري بلا رحلة إلى الخدمة عند كل حرف
     /// (<c>RULE-N59</c>)؛ المدى الزمني يبقى أداة تصفية لا معيار استعلام.
+    /// <para>
+    /// <c>includeInactive: true</c> (G7-M4): الخدمة الحقيقية والـMock يخفيان الملغاة
+    /// (<c>Status == 3</c>) عند <c>false</c> — فبدونه لا تعمل «الملغاة فقط» ولا عرض الملغاة.
+    /// </para>
     /// </summary>
     private async void _RefreshReturns()
     {
@@ -284,7 +293,7 @@ public partial class frmListReturns : Form
 
         try
         {
-            var salesResult = await SalesReturnService.GetAllAsync(ct: ct);
+            var salesResult = await SalesReturnService.GetAllAsync(includeInactive: true, ct: ct);
 
             if (ct.IsCancellationRequested)
                 return;
@@ -299,7 +308,7 @@ public partial class frmListReturns : Form
                 clsDialogs.Error(salesResult.Error ?? "تعذر تحميل مرتجعات المبيعات. يرجى إعادة المحاولة.");
             }
 
-            var purchaseResult = await PurchaseReturnService.GetAllAsync(ct: ct);
+            var purchaseResult = await PurchaseReturnService.GetAllAsync(includeInactive: true, ct: ct);
 
             if (ct.IsCancellationRequested)
                 return;
@@ -352,7 +361,7 @@ public partial class frmListReturns : Form
 
     /// <summary>
     /// تصفية فورية واحدة تُطبَّق على الشبكتين معاً (RULE-N59/N60): المدى الزمني ثم الحالة
-    /// ثم «الملغاة فقط» ثم النص حسب نوع التصفية. لا يوجد زر بحث.
+    /// ثم «الملغاة فقط» ثم البحث المباشر الموحّد. لا يوجد زر بحث.
     /// </summary>
     private void _ApplyFilters()
     {
@@ -392,37 +401,30 @@ public partial class frmListReturns : Form
             purchases = purchases.Where(r => r.Status == 3);
         }
 
-        // (4) النص على أعمدة معروفة فقط.
+        // (4) البحث المباشر الموحّد — بحث واحد في الحقول المعروضة بلا قائمة اختيار لنوع التصفية (G7-M3 · L-29 ·
+        // RULE-N60: لا DataView.RowFilter ولا مقارنة بنص عربي ثابت). المبلغ بنفس دلالة خيار «المبلغ» القديم:
+        // نص العرض (clsFormat.Money) + القيمة الرقمية.
         string text = txtFilterValue.Text.Trim();
         if (text.Length > 0)
         {
-            switch (cbFilterBy.SelectedIndex)
-            {
-                case 0: // العميل / المورد
-                    sales = sales.Where(r => DocumentTextHelper.CashCustomerNameOr(r.CustomerName)
-                        .Contains(text, StringComparison.OrdinalIgnoreCase));
-                    purchases = purchases.Where(r => (r.SupplierName ?? string.Empty)
-                        .Contains(text, StringComparison.OrdinalIgnoreCase));
-                    break;
+            bool hasAmount = clsFormat.TryParseMoney(text, out decimal amount);
 
-                case 1: // رقم المرتجع
-                    sales = sales.Where(r => r.ReturnNo.ToString().StartsWith(text, StringComparison.Ordinal));
-                    purchases = purchases.Where(r => r.ReturnNo.ToString().StartsWith(text, StringComparison.Ordinal));
-                    break;
+            sales = sales.Where(r =>
+                r.Id.ToString() == text
+                || r.ReturnNo.ToString().Contains(text, StringComparison.OrdinalIgnoreCase)
+                || DocumentTextHelper.CashCustomerNameOr(r.CustomerName).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (r.ReturnReason ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (r.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || clsFormat.Money(r.TotalAmount).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (hasAmount && r.TotalAmount == amount));
 
-                case 2: // البيان
-                    sales = sales.Where(r =>
-                        (r.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
-                        || (r.ReturnReason ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase));
-                    purchases = purchases.Where(r => (r.Notes ?? string.Empty)
-                        .Contains(text, StringComparison.OrdinalIgnoreCase));
-                    break;
-
-                case 3: // المبلغ — البحث في النص المعروض نفسه (clsFormat.Money) لا في صيغة مكتوبة هنا
-                    sales = sales.Where(r => clsFormat.Money(r.TotalAmount).Contains(text, StringComparison.Ordinal));
-                    purchases = purchases.Where(r => clsFormat.Money(r.TotalAmount).Contains(text, StringComparison.Ordinal));
-                    break;
-            }
+            purchases = purchases.Where(r =>
+                r.Id.ToString() == text
+                || r.ReturnNo.ToString().Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (r.SupplierName ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (r.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || clsFormat.Money(r.TotalAmount).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (hasAmount && r.TotalAmount == amount));
         }
 
         _filteredSalesReturns = sales.ToList();
@@ -668,7 +670,6 @@ public partial class frmListReturns : Form
             dtpFrom.Value = _defaultFrom;
             dtpTo.Value = _defaultTo;
             cbStatus.SelectedIndex = 0;
-            cbFilterBy.SelectedIndex = 0;
             txtFilterValue.Clear();
         }
         finally
@@ -712,46 +713,7 @@ public partial class frmListReturns : Form
 
     // ── Filter Events (تصفية فورية — RULE-N59) ────────────────────────────────
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        if (_isInitializing)
-            return;
-
-        // المعيار الأول هو تصفية حقيقية (العميل/المورد) لا «بلا تصفية»، فالحقل ظاهر دائماً.
-        txtFilterValue.Clear();
-        txtFilterValue.Focus();
-        _ApplyFilters();
-    }
-
     private void txtFilterValue_TextChanged(object? sender, EventArgs e) => _ApplyFilters();
-
-    private void txtFilterValue_KeyPress(object? sender, KeyPressEventArgs e)
-    {
-        if (e.KeyChar == (char)Keys.Enter)
-        {
-            e.Handled = true;
-            return;
-        }
-
-        bool isNumericFilter = cbFilterBy.SelectedIndex == 1;   // رقم المرتجع
-
-        if (isNumericFilter && !char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar))
-        {
-            e.Handled = true;
-            clsInputFeedback.ShowRejectTooltip(
-                txtFilterValue,
-                "يُسمح فقط بإدخال الأرقام في هذا الحقل.");
-            return;
-        }
-
-        if (!isNumericFilter && char.IsPunctuation(e.KeyChar))
-        {
-            e.Handled = true;
-            clsInputFeedback.ShowRejectTooltip(
-                txtFilterValue,
-                "لا يُسمح بإدخال علامات الترقيم.");
-        }
-    }
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
     {
@@ -835,7 +797,7 @@ public partial class frmListReturns : Form
         if (dgvSales.Rows[e.RowIndex].Tag is not int id || !_salesReturnsById.TryGetValue(id, out var dto))
             return;
 
-        if (_StatusForeColor(dto.Status) is Color color)
+        if (_StatusForeColor(dto.Status) is Color color && e.CellStyle is not null)
             e.CellStyle.ForeColor = color;
     }
 
@@ -848,7 +810,7 @@ public partial class frmListReturns : Form
         if (dgvPurchases.Rows[e.RowIndex].Tag is not int id || !_purchaseReturnsById.TryGetValue(id, out var dto))
             return;
 
-        if (_StatusForeColor(dto.Status) is Color color)
+        if (_StatusForeColor(dto.Status) is Color color && e.CellStyle is not null)
             e.CellStyle.ForeColor = color;
     }
 

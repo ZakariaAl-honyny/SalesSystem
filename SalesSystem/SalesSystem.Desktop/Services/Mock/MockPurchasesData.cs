@@ -105,6 +105,11 @@ internal static class MockPurchasesData
         var items = lines.Select(l =>
         {
             decimal lineTotal = l.qty * l.cost;
+            // ISS-094 — RULE-N217: صنف «ينتهي؟ = نعم» يستلزم تاريخ انتهاء على سطر فاتورة الشراء الأصلية
+            // (تاريخ نسبي +6 أشهر غير منتهٍ)، و«ينتهي؟ = لا» يبقى null.
+            DateTime? expiryDate = MockData.Products.FirstOrDefault(p => p.Id == l.productId)?.TrackExpiry == true
+                ? DateTime.Today.AddMonths(6)
+                : null;
             return new PurchaseInvoiceLineDto(
                 Id: l.lineId, ProductId: l.productId, ProductName: l.productName,
                 ProductUnitId: l.unitId, ProductUnitName: l.unitName,
@@ -113,7 +118,8 @@ internal static class MockPurchasesData
                 DiscountType: 0,
                 DiscountRate: null,
                 DiscountAmount: 0m,
-                AdditionalFeesAmount: 0m);
+                AdditionalFeesAmount: 0m,
+                ExpiryDate: expiryDate);
         }).ToList();
 
         decimal subTotal = items.Sum(i => i.LineTotal);

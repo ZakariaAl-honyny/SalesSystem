@@ -60,6 +60,8 @@ public class InventoryAdjustmentLine : Entity
             throw new DomainException("الكمية المتوقعة لا يمكن أن تكون سالبة.");
         if (actualQuantity < 0)
             throw new DomainException("الكمية الفعلية لا يمكن أن تكون سالبة.");
+        if (expectedQuantity == actualQuantity)
+            throw new DomainException("الكمية الفعلية مساوية للمتوقعة — لا يوجد فرق يُسوّى");
         if (unitCost < 0)
             throw new DomainException("تكلفة الوحدة لا يمكن أن تكون سالبة.");
 

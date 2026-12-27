@@ -34,11 +34,15 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
 
     public Task<Result<IReadOnlyList<PurchaseReturnDto>>> GetAllAsync(
         string? search = null, DateTime? from = null, DateTime? to = null,
-        int? supplierId = null, CancellationToken ct = default)
+        int? supplierId = null, bool includeInactive = false, CancellationToken ct = default)
     {
         try
         {
             IEnumerable<PurchaseReturnDto> query = MockReturnsData.PurchaseReturns;
+
+            // RULE-N167 — تكافؤ مع BLL: الملغاة (Status = 3) تُخفى ما لم يُطلب إظهار غير النشط
+            if (!includeInactive)
+                query = query.Where(r => r.Status != 3);
 
             if (supplierId.HasValue)
                 query = query.Where(r => r.SupplierId == supplierId.Value);
@@ -195,6 +199,11 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
             if (existing.Status == 3)
                 return Task.FromResult(Result.Failure("لا يمكن ترحيل مرتجع ملغي"));
 
+            // RULE-N167 + RULE-N217 — نفس حارس BLL: صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في سطر فاتورة
+            // الشراء الأصلية (أو مرتجع مستقل بلا فاتورة) يُرفض ترحيله بنص الرفض الحرفي قبل أي كتابة.
+            if (!_TryValidateReturnExpiry(existing, out var expiryError))
+                return Task.FromResult(Result.Failure(expiryError));
+
             var index = MockReturnsData.PurchaseReturns.IndexOf(existing);
 
             // التحقق أولاً ثم الحركة: لا خصم جزئي — الترحيل هو النقطة الوحيدة التي تُخرج بضاعة
@@ -229,6 +238,11 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
 
             if (existing.Status == 3)
                 return Task.FromResult(Result.Failure("المرتجع ملغي بالفعل"));
+
+            // RULE-N167 + RULE-N217 — الحارس نفسه في الإلغاء: استعادة دفعة المرتجع المرحّل تتطلّب
+            // تاريخ انتهاء سطر فاتورة الشراء الأصلية — قبل أي كتابة.
+            if (!_TryValidateReturnExpiry(existing, out var expiryError))
+                return Task.FromResult(Result.Failure(expiryError));
 
             var index = MockReturnsData.PurchaseReturns.IndexOf(existing);
 
@@ -283,4 +297,38 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
         => MockStockLedger.QuantitiesByProduct(
             ((IEnumerable<PurchaseReturnItemDto>?)purchaseReturn.Items ?? Array.Empty<PurchaseReturnItemDto>())
                 .Select(i => (i.ProductId, i.Quantity)));
+
+    /// <summary>
+    /// RULE-N167 + RULE-N217 — الحارس الواحد للملف (يستهلكه <see cref="PostAsync"/> و<see cref="CancelAsync"/> معاً):
+    /// صنف <c>TrackExpiry = true</c> بلا تاريخ انتهاء في سطر فاتورة الشراء الأصلية (أو مرتجع مستقل بلا
+    /// فاتورة أصل) يُرفض بنص BLL الحرفي (<c>PurchaseReturnService.ResolveLineExpiryAsync</c>) قبل أي كتابة.
+    /// صنف «ينتهي؟ = لا» لا يُرفض.
+    /// </summary>
+    private static bool _TryValidateReturnExpiry(PurchaseReturnDto purchaseReturn, out string error)
+    {
+        error = string.Empty;
+
+        var invoice = purchaseReturn.PurchaseInvoiceId is int invoiceId
+            ? MockPurchasesData.Purchases.FirstOrDefault(p => p.Id == invoiceId)
+            : null;
+        IReadOnlyList<PurchaseInvoiceLineDto> invoiceLines = invoice?.Items ?? Array.Empty<PurchaseInvoiceLineDto>();
+
+        foreach (var item in purchaseReturn.Items ?? Array.Empty<PurchaseReturnItemDto>())
+        {
+            var product = MockData.Products.FirstOrDefault(p => p.Id == item.ProductId);
+            if (product is not { TrackExpiry: true })
+                continue;
+
+            var originalLine = item.PurchaseInvoiceLineId is int lineId
+                ? invoiceLines.FirstOrDefault(l => l.Id == lineId)
+                : null;
+            if (originalLine?.ExpiryDate != null)
+                continue;
+
+            error = $"تاريخ انتهاء الصلاحية مطلوب للصنف «{product.Name}» — الصنف مسجّل أنه ينتهي";
+            return false;
+        }
+
+        return true;
+    }
 }

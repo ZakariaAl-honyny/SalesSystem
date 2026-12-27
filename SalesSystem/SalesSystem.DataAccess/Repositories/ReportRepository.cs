@@ -449,7 +449,9 @@ public class ReportRepository : IReportRepository
                 MovementType: item.MovementType.ToString(),
                 ReferenceNo: $"{item.ReferenceType} #{item.ReferenceId}",
                 QuantityChange: quantityChange,
-                QuantityAfter: runningBalance
+                QuantityAfter: runningBalance,
+                ProductId: item.ProductId,
+                ReferenceId: item.ReferenceId ?? 0
             )));
         }
 
@@ -694,7 +696,9 @@ public class ReportRepository : IReportRepository
                 after,
                 unitCost,
                 totalCost,
-                r.CreatedByUserName
+                r.CreatedByUserName,
+                r.ProductId,
+                r.ReferenceId ?? 0
             ));
         }
 
@@ -740,13 +744,18 @@ public class ReportRepository : IReportRepository
             var salesData = await salesQuery
                 .Select(srl => new
                 {
+                    ReturnId = srl.SalesReturn!.Id,
                     ReturnNo = srl.SalesReturn!.ReturnNo,
                     srl.SalesReturn.ReturnDate,
+                    CustomerId = srl.SalesReturn.CustomerId,
                     CustomerName = srl.SalesReturn.Customer != null ? srl.SalesReturn.Customer.Name : null,
+                    ProductId = srl.SalesInvoiceLine!.ProductId,
                     ProductName = srl.SalesInvoiceLine!.Product!.Name,
                     srl.Quantity,
                     Factor = srl.SalesInvoiceLine!.ProductUnit!.Factor,
-                    srl.Amount
+                    srl.Amount,
+                    srl.SalesReturn.ReturnReason,
+                    srl.SalesReturn.Notes
                 })
                 .ToListAsync(ct);
 
@@ -762,8 +771,11 @@ public class ReportRepository : IReportRepository
                     s.ProductName,
                     RoundQuantity(s.Quantity * factor),
                     s.Amount,
-                    null,
-                    "مرحل" // الاستعلام مقيد بـ Status == Posted — لا فرع «مسودة»
+                    s.ReturnReason ?? s.Notes,
+                    "مرحل", // الاستعلام مقيد بـ Status == Posted — لا فرع «مسودة»
+                    ReturnId: s.ReturnId,
+                    PartyId: s.CustomerId,
+                    ProductId: s.ProductId
                 ));
             }
         }
@@ -796,13 +808,17 @@ public class ReportRepository : IReportRepository
             var purchaseData = await purchaseQuery
                 .Select(prl => new
                 {
+                    ReturnId = prl.PurchaseReturn!.Id,
                     ReturnNo = prl.PurchaseReturn!.ReturnNo,
                     prl.PurchaseReturn.ReturnDate,
+                    SupplierId = prl.PurchaseReturn.SupplierId,
                     SupplierName = prl.PurchaseReturn.Supplier.Name,
+                    ProductId = prl.PurchaseInvoiceLine!.ProductId,
                     ProductName = prl.PurchaseInvoiceLine!.Product!.Name,
                     prl.Quantity,
                     Factor = prl.ProductUnit!.Factor,
-                    prl.Amount
+                    prl.Amount,
+                    prl.PurchaseReturn.Notes
                 })
                 .ToListAsync(ct);
 
@@ -818,8 +834,11 @@ public class ReportRepository : IReportRepository
                     p.ProductName,
                     RoundQuantity(p.Quantity * factor),
                     p.Amount,
-                    null,
-                    "مرحل" // الاستعلام مقيد بـ Status == Posted — لا فرع «مسودة»
+                    p.Notes,
+                    "مرحل", // الاستعلام مقيد بـ Status == Posted — لا فرع «مسودة»
+                    ReturnId: p.ReturnId,
+                    PartyId: p.SupplierId,
+                    ProductId: p.ProductId
                 ));
             }
         }

@@ -14,6 +14,6 @@
 | **G4** | [SLICE-CARD](../MODULES/G4-INVENTORY-AND-OPENING/SLICE-CARD.md) | `In Progress` | `0` |
 | **G5** | [SLICE-CARD](../MODULES/G5-PURCHASES/SLICE-CARD.md) | `Planned` | `0` |
 | **G6** | [SLICE-CARD](../MODULES/G6-SALES-AND-POS/SLICE-CARD.md) | `Planned` | `0` |
-| **G7** | [SLICE-CARD](../MODULES/G7-ADJUSTMENTS-AND-RETURNS/SLICE-CARD.md) | `Planned` | `0` |
+| **G7** | [SLICE-CARD](../MODULES/G7-ADJUSTMENTS-AND-RETURNS/SLICE-CARD.md) | `In Progress` · `code-reviewer`: `PASS WITH NOTES` (0 Blocker · 0 Major) | `0` (`12` مُصلَح بانتظار اختبار المالك · `5` مؤجَّل) |
 | **G8** | [SLICE-CARD](../MODULES/G8-CASHBOX-RECEIPTS-PAYMENTS/SLICE-CARD.md) | `Planned` | `0` |
 | **G9** | [SLICE-CARD](../MODULES/G9-REPORTS-AND-RELEASE/SLICE-CARD.md) | `Planned` | `0` |

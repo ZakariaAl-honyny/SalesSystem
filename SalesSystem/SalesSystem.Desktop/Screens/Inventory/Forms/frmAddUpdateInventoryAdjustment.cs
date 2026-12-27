@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
@@ -58,6 +59,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     private DataTable _linesTable = new();
     private DataView _linesView = new();
     private bool _isDraft;
+
+    /// <summary>
+    /// RULE-N25 + L-30 — بصمة حالة المستند بعد آخر تحميل/حفظ/تصفير — يقارنها <see cref="HasUnsavedChanges"/>.
+    /// </summary>
+    private string _savedSignature = string.Empty;
 
     /// <summary>
     /// هل بدأ المستند فعلياً؟ <c>false</c> عند الفتح على تسوية جديدة = «وضع العرض» (RULE-N149):
@@ -140,6 +146,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _SetupToolTips();
 
         ApplyUiTheme();   // RULE-N50 — ينتهي بالثيم الأخضر
+
+        // RULE-N25 + L-30 — حارس الإغلاق مع بيانات غير محفوظة (البيت الواحد: UnsavedChangesHelper).
+        UnsavedChangesHelper.Attach(this, HasUnsavedChanges);
     }
 
     /// <summary>عقد الطبقة المكتبية لتسويات المخزون (RULE-N04/N05).</summary>
@@ -380,6 +389,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _UpdateTotals();
         _ApplyDocumentState();   // RULE-N43/N44 — حالة الأزرار والحقول تتبع حالة المستند (مسودة/غيرها)
 
+        CaptureSavedSignature();   // خطّ أساس بعد التحميل — لا سؤال فقدان كاذب (RULE-N25 · L-30)
+
         return true;
     }
 
@@ -589,6 +600,65 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             .Any(r => r.RowState != DataRowState.Deleted
                       && (r["LineId"] is not int lineId || lineId <= 0));
 
+    // ── حارس الإغلاق مع بيانات غير محفوظة (RULE-N25 · L-30 · البيت الواحد UnsavedChangesHelper) ──
+
+    /// <summary>
+    /// بصمة نصية مختصرة لكل ما قد يفقده المستخدم عند الإغلاق (رأس التسوية + البنود + حقول لوحة الإدخال) —
+    /// **لا تشمل رقم المستند** لأنه يُملأ لا-متزامن عند «🆕 جديد» فيولّد «متسخاً» كاذباً (L-30).
+    /// </summary>
+    private string BuildDraftSignature()
+    {
+        var sb = new StringBuilder();
+        sb.Append(cmbWarehouse.SelectedValue?.ToString() ?? string.Empty).Append('|')
+          .Append(cmbAdjustmentType.SelectedValue?.ToString() ?? string.Empty).Append('|')
+          .Append(txtReason.Text.Trim()).Append('|')
+          .Append(cmbExpiryChoice.SelectedIndex).Append('|')
+          .Append(dtpExpiry.Value.Date.ToString("yyyyMMdd")).Append('|')
+          .Append(_pickedUnit?.Id.ToString() ?? string.Empty).Append('|')
+          .Append(txtEntryProduct.Text).Append('|')
+          .Append(txtEntryExpected.Text).Append('|')
+          .Append(txtEntryActual.Text).Append('|')
+          .Append(txtEntryUnitCost.Text);
+
+        foreach (DataRow row in _linesTable.Rows)
+        {
+            if (row.RowState == DataRowState.Deleted) continue;
+
+            string expected = row["ExpectedQuantity"] is decimal e
+                ? e.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            string actual = row["ActualQuantity"] is decimal a
+                ? a.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            string cost = row["UnitCost"] is decimal c
+                ? c.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : string.Empty;
+            string expiry = row["ExpiryDate"] is DateTime d ? d.Date.ToString("yyyyMMdd") : string.Empty;
+
+            sb.Append("||")
+              .Append(row["ProductUnitId"]).Append('|')
+              .Append(expected).Append('|')
+              .Append(actual).Append('|')
+              .Append(cost).Append('|')
+              .Append(expiry);
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>يحفظ البصمة الحالية خطَّ أساس: يُستدعى بعد كل تحميل/جديد/حفظ/ترحيل ناجح (RULE-N25 · L-30).</summary>
+    private void CaptureSavedSignature() => _savedSignature = BuildDraftSignature();
+
+    /// <summary>هل يوجد ما يُفقد عند الإغلاق؟ (مستند قابل للتعديل + تعديل غير محفوظ أو إدخال قيد التحرير).</summary>
+    private bool HasUnsavedChanges()
+        => _CanEditLines()
+            && (_pickedUnit is not null
+                || !string.IsNullOrWhiteSpace(txtEntryProduct.Text)
+                || !string.IsNullOrWhiteSpace(txtEntryExpected.Text)
+                || !string.IsNullOrWhiteSpace(txtEntryActual.Text)
+                || !string.IsNullOrWhiteSpace(txtEntryUnitCost.Text)
+                || !string.Equals(BuildDraftSignature(), _savedSignature, StringComparison.Ordinal));
+
     // ── Actions ────────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -652,6 +722,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _ApplyDocumentState();
             txtAdjustmentNo.Focus();
             txtAdjustmentNo.SelectAll();
+            CaptureSavedSignature();   // خطّ أساس للمستند الجديد بعد «جديد» (RULE-N25 · L-30)
         }
         catch (Exception ex)
         {
@@ -979,6 +1050,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         bool reloaded = await _LoadAdjustmentDataAsync();   // إعادة تحميل موثوقة: معرّفات البنود تأتي من الخدمة
 
+        // حفظ ناجح ⇒ خطّ أساس جديد فلا يسأل الإغلاق عن فقدان محفوظ (RULE-N25 · L-30).
+        if (reloaded) CaptureSavedSignature();
+
         // لا «نجاح» بعد رسالة فشل التحميل: الرسالة تتبع نتيجة إعادة التحميل فعلاً.
         if (showSuccess && reloaded)
             clsDialogs.Success("تم حفظ مسودة التسوية بنجاح");
@@ -1047,6 +1121,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
             if (result.IsSuccess)
             {
+                CaptureSavedSignature();   // بعد نجاح الترحيل — الإغلاق التالي بلا سؤال (RULE-N25 · L-30)
                 clsDialogs.Success("تم ترحيل تسوية المخزون بنجاح");
 
                 DialogResult = DialogResult.OK;
@@ -1168,6 +1243,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                 _UpdateTotals();
                 txtAdjustmentNo.Clear();   // RULE-N149 — «وضع العرض»: بلا رقم وبلا تحميل تلقائي حتى «🆕 جديد»
                 _ApplyDocumentState();
+                CaptureSavedSignature();   // خطّ أساس عند فتح الشاشة في «وضع العرض» (RULE-N25 · L-30)
             }
         }
         catch (Exception ex)
@@ -1202,13 +1278,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     private void btnClose_Click(object sender, EventArgs e)
     {
-        // بنود أُدخلت ولم تُرسل إلى الخدمة بعد تُفقد بالإغلاق — تأكيد صريح بدل الضياع الصامت.
-        if (_HasPendingLines()
-            && !clsDialogs.Confirm("لديك بنود غير محفوظة — الإغلاق سيُهملها. هل تريد المتابعة؟"))
-        {
-            return;
-        }
-
+        // L-30 — الحوار من البيت الواحد UnsavedChangesHelper (FormClosing) فلا تأكيد محلي مكرر — سؤال واحد.
         Close();
     }
 

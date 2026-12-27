@@ -27,6 +27,7 @@ public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
         DateTime? from = null,
         DateTime? to = null,
         int? supplierId = null,
+        bool includeInactive = false,
         CancellationToken ct = default)
     {
         try
@@ -36,7 +37,7 @@ public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
                 supplierId: supplierId,
                 page: 1,
                 pageSize: int.MaxValue,
-                includeInactive: false,
+                includeInactive: includeInactive,
                 ct: ct);
 
             return result.IsSuccess

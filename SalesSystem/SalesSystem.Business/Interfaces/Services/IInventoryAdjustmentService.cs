@@ -6,7 +6,7 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface IInventoryAdjustmentService
 {
-    Task<Result<List<InventoryAdjustmentDto>>> GetAllAsync(CancellationToken ct);
+    Task<Result<List<InventoryAdjustmentDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default);
     Task<Result<InventoryAdjustmentDto>> GetByIdAsync(int id, CancellationToken ct);
     Task<Result<InventoryAdjustmentDto>> CreateAsync(CreateInventoryAdjustmentRequest request, int userId, CancellationToken ct);
     Task<Result<InventoryAdjustmentDto>> AddLineAsync(int adjustmentId, AddInventoryAdjustmentLineRequest request, CancellationToken ct);

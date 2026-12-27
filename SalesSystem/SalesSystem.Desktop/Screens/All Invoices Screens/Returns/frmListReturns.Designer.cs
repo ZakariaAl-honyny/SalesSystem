@@ -40,8 +40,6 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dtpFrom = new DateTimePicker();
             label4 = new Label();
             dtpTo = new DateTimePicker();
-            label2 = new Label();
-            cbFilterBy = new ComboBox();
             txtFilterValue = new TextBox();
             chkOnlyCancelled = new CheckBox();
             btnRangeToday = new Button();
@@ -289,8 +287,6 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             gbFilter.Controls.Add(dtpFrom);
             gbFilter.Controls.Add(label4);
             gbFilter.Controls.Add(dtpTo);
-            gbFilter.Controls.Add(label2);
-            gbFilter.Controls.Add(cbFilterBy);
             gbFilter.Controls.Add(txtFilterValue);
             gbFilter.Controls.Add(chkOnlyCancelled);
             gbFilter.Controls.Add(btnRangeToday);
@@ -385,34 +381,6 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dtpTo.TabIndex = 5;
             dtpTo.ValueChanged += dtpTo_ValueChanged;
             // 
-            // label2
-            // 
-            label2.AutoSize = true;
-            label2.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label2.ForeColor = Color.FromArgb(33, 37, 41);
-            label2.Location = new Point(1157, 27);
-            label2.Margin = new Padding(0);
-            label2.Name = "label2";
-            label2.Size = new Size(95, 24);
-            label2.TabIndex = 6;
-            label2.Text = "تصفية بـ:";
-            label2.TextAlign = ContentAlignment.MiddleRight;
-            // 
-            // cbFilterBy
-            // 
-            cbFilterBy.BackColor = Color.White;
-            cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-            cbFilterBy.FlatStyle = FlatStyle.Flat;
-            cbFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            cbFilterBy.FormattingEnabled = true;
-            cbFilterBy.Items.AddRange(new object[] { "العميل/المورد", "رقم المرتجع", "البيان", "المبلغ" });
-            cbFilterBy.Location = new Point(967, 23);
-            cbFilterBy.Margin = new Padding(0);
-            cbFilterBy.Name = "cbFilterBy";
-            cbFilterBy.Size = new Size(184, 32);
-            cbFilterBy.TabIndex = 7;
-            cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-            // 
             // txtFilterValue
             // 
             txtFilterValue.BackColor = Color.White;
@@ -420,10 +388,10 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             txtFilterValue.Location = new Point(763, 23);
             txtFilterValue.Margin = new Padding(0);
             txtFilterValue.Name = "txtFilterValue";
-            txtFilterValue.Size = new Size(200, 32);
+            txtFilterValue.PlaceholderText = "ابحث: الطرف · رقم المرتجع · البيان";
+            txtFilterValue.Size = new Size(489, 32);
             txtFilterValue.TabIndex = 8;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
-            txtFilterValue.KeyPress += txtFilterValue_KeyPress;
             // 
             // chkOnlyCancelled
             // 
@@ -1134,8 +1102,6 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
         private System.Windows.Forms.DateTimePicker dtpFrom;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.DateTimePicker dtpTo;
-        private System.Windows.Forms.Label label2;
-        private System.Windows.Forms.ComboBox cbFilterBy;
         private System.Windows.Forms.TextBox txtFilterValue;
         private System.Windows.Forms.CheckBox chkOnlyCancelled;
         private System.Windows.Forms.Button btnRangeToday;

@@ -47,13 +47,7 @@ partial class frmProductMovementReport
     private Label lblFrom;
     private DateTimePicker dtpTo;
     private Label lblTo;
-    private DataGridViewTextBoxColumn colDate;
-    private DataGridViewTextBoxColumn colType;
-    private DataGridViewTextBoxColumn colWarehouse;
-    private DataGridViewTextBoxColumn colQtyChange;
     private DataGridViewTextBoxColumn colBefore;
-    private DataGridViewTextBoxColumn colAfter;
-    private DataGridViewTextBoxColumn colReference;
 
     // RULE-N146 — شريط تنقل التقارير مُعلَن في المصمّم لا وقت التشغيل (RULE-N145)
     private Panel pnlReportNav;

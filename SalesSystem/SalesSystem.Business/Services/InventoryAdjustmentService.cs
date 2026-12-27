@@ -35,11 +35,16 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         _logger = logger;
     }
 
-    public async Task<Result<List<InventoryAdjustmentDto>>> GetAllAsync(CancellationToken ct)
+    public async Task<Result<List<InventoryAdjustmentDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         try
         {
-            var adjustments = await _uow.InventoryAdjustments.ToListAsync(ct, "Warehouse", "Lines");
+            var adjustments = await _uow.InventoryAdjustments.ToListAsync(
+                a => includeInactive || a.Status != InventoryCountStatus.Cancelled,
+                q => q.OrderByDescending(a => a.CreatedAt),
+                ct,
+                includeInactive,
+                "Warehouse", "Lines");
             var dtos = adjustments.Select(MapToDto).ToList();
             return Result<List<InventoryAdjustmentDto>>.Success(dtos);
         }
@@ -54,7 +59,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
     {
         try
         {
-            var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultAsync(
+            var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultIgnoreFiltersAsync(
                 a => a.Id == id, ct, "Warehouse", "Lines");
             if (adjustment == null)
                 return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
@@ -158,6 +163,10 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         // RULE-N209: سطر غير محفوظ (Id = 0) لا يصلح للربط بدفعة/سجل حركة صحيح — الرفض قبل فتح المعاملة.
         if (adjustment.Lines.Any(l => l.Id <= 0))
             return Result<InventoryAdjustmentDto>.Failure("لا يمكن ترحيل تسوية تحتوي سطوراً غير محفوظة — أعد حفظ المستند");
+
+        // RULE-N225 + G7: سطر بفرق صفري (الفعلي == المتوقع) لا يوجد ما يُسوّى — الرفض قبل فتح المعاملة وقبل أي كتابة
+        if (adjustment.Lines.Any(l => InventoryAdjustmentQuantity.SignedDelta(l.ExpectedQuantity, l.ActualQuantity) == 0m))
+            return Result<InventoryAdjustmentDto>.Failure("الكمية الفعلية مساوية للمتوقعة — لا يوجد فرق يُسوّى");
 
         return await _uow.ExecuteTransactionAsync<Result<InventoryAdjustmentDto>>(async () =>
         {
@@ -347,10 +356,14 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
     public async Task<Result> CancelAsync(int id, CancellationToken ct)
     {
-        var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultAsync(
+        var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultIgnoreFiltersAsync(
             a => a.Id == id, ct, "Lines");
         if (adjustment == null)
             return Result.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
+
+        // G7: حارس مبكر — التسوية الملغاة لا تُلغى مرتين (قبل فتح المعاملة وقبل أي قراءة/كتابة)
+        if (adjustment.Status == InventoryCountStatus.Cancelled)
+            return Result.Failure("التسوية ملغاة بالفعل");
 
         return await _uow.ExecuteTransactionAsync<Result>(async () =>
         {

@@ -17,6 +17,7 @@ public partial class frmListInventoryAdjustments : Form
 
     private DataTable _adjustmentsTable = new();
     private DataView _adjustmentsView = new();
+    private DataView _displayView = new();
     private InventoryAdjustmentDto? _selectedAdjustment;
 
     // ── حالة التسوية كما يخزّنها العمود الخفي «Status» (نفس اصطلاح المستندات: 1 مسودة · 2 مرحّل · 3 ملغى) ──
@@ -41,10 +42,12 @@ public partial class frmListInventoryAdjustments : Form
         _defaultTo = today;
 
         InitializeComponent();
+        txtFilterValue.PlaceholderText = "ابحث برقم التسوية أو المستودع أو السبب...";   // G7-M3 — بحث مباشر بلا حقل اختيار
         _LoadStatusOptions();   // نصوص الحالة من البيت الواحد — مرة واحدة في المُنشئ (RULE-N169)
 
         // RULE-N40…N46 — تنقل وتحديد وتظليل وأسهم RTL.
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/N193: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter بزر «تسوية جديدة».
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
         KeyboardHelper.WireArrowNavigation(this);
@@ -52,39 +55,30 @@ public partial class frmListInventoryAdjustments : Form
         // RULE-N43 — الأزرار المعطّلة تظهر رمادية باهتة (ومسح التصفية معطّل ما لم توجد تصفية نشطة).
         KeyboardHelper.WireButtonDisabledVisual(btnAdd, btnView, btnPost, btnCancelAdjustment, btnRefresh, btnClearFilters);
 
-        // RULE-N47 — F2 جديد · F5 تحديث · Delete إلغاء · Esc مسح التصفية.
+        // RULE-N47 — F2 جديد · F3 عرض · F4 ترحيل · F5 تحديث · Delete إلغاء · Esc مسح/خروج.
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnAdd.PerformClick()),
+            (Keys.F3, () => { if (btnView.Enabled) btnView.PerformClick(); }),
+            (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }),
             (Keys.F5, _ReloadForm),
             (Keys.Delete, () =>
             {
                 if (dgvAdjustments.ContainsFocus)
                     _CancelAdjustment();
-            }
-        ),
-            (Keys.Escape, _ClearAllFilters));
+            }),
+            (Keys.Escape, _GlobalEscape));
 
         // RULE-N147: Enter = الزر الأساسي للشاشة («تسوية جديدة») خارج حقول الإدخال.
-        KeyboardHelper.WireModeEnter(this, () => btnAdd);
-        AcceptButton = btnAdd;
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
+        AcceptButton = _PrimaryActionButton();
 
         _SetupToolTips();
         ApplyUiTheme();
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
-    /// <summary>
-    /// RULE-N147 + RULE-N40: «Enter» يُشغّل الزر الأساسي عبر <c>AcceptButton</c>،
-    /// **إلا** داخل «بحث وتصفية» فيبقى سلوك العنصر نفسه (تطبيق التصفية فوراً / فتح القائمة / الحقل التالي)،
-    /// وعلى أي زر = تنفيذ الزر نفسه. (AcceptButton في WinForms يسبق KeyDown ويلتقط Enter).
-    /// </summary>
-    protected override bool ProcessDialogKey(Keys keyData)
-    {
-        if (keyData == Keys.Enter && gbFilter.ContainsFocus && ActiveControl is not ButtonBase)
-            return false;   // غير مُعالج ⇒ يمرّ إلى KeyDown فتعمل قواعد التصفية/التنقل القائمة.
-
-        return base.ProcessDialogKey(keyData);
-    }
+    /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «تسوية جديدة» (ثابت، بلا آلة إدخال — RULE-N101).</summary>
+    private Button? _PrimaryActionButton() => btnAdd;
 
     /// <summary>RULE-N04 — الخدمة تُحل من الحاوية ولا تُنشأ يدوياً.</summary>
     private IInventoryAdjustmentDesktopService DesktopService
@@ -96,13 +90,12 @@ public partial class frmListInventoryAdjustments : Form
     private void _SetupToolTips()
     {
         toolTip1.SetToolTip(btnAdd, "تسوية مخزون جديدة (F2)");
-        toolTip1.SetToolTip(btnView, "عرض تفاصيل التسوية المحددة");
-        toolTip1.SetToolTip(btnPost, "ترحيل التسوية المحددة (مسودة فقط)");
+        toolTip1.SetToolTip(btnView, "عرض تفاصيل التسوية المحددة (F3)");
+        toolTip1.SetToolTip(btnPost, "ترحيل التسوية المحددة (مسودة فقط) (F4)");
         toolTip1.SetToolTip(btnCancelAdjustment, "إلغاء ترحيل التسوية المحددة — المرحّلة فقط (Delete)");
         toolTip1.SetToolTip(btnRefresh, "تحديث القائمة من الخدمة (F5)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة");
-        toolTip1.SetToolTip(cbFilterBy, "اختر الحقل الذي تُصفّي به");
-        toolTip1.SetToolTip(txtFilterValue, "اكتب قيمة التصفية — التصفية فورية (Esc يمسحها)");
+        toolTip1.SetToolTip(txtFilterValue, "اكتب لتصفية فورية: رقم التسوية · المستودع · السبب — Esc يمسح");
         toolTip1.SetToolTip(cbStatus, "تصفية حسب حالة التسوية");
         toolTip1.SetToolTip(dtpFrom, "بداية النطاق الزمني لتاريخ الإنشاء");
         toolTip1.SetToolTip(dtpTo, "نهاية النطاق الزمني لتاريخ الإنشاء");
@@ -150,8 +143,9 @@ public partial class frmListInventoryAdjustments : Form
         dgvAdjustments.AutoGenerateColumns = false;
         dgvAdjustments.Columns.Clear();
 
-        dgvAdjustments.Columns.Add(_MakeColumn("Id", "رقم التسوية", 5, 60));
-        dgvAdjustments.Columns.Add(_MakeColumn("AdjustmentNo", "رقم المستند", 8, 100));
+        // RULE-N254: العمود الأول من اليمين = معرّف قاعدة البيانات («الرقم») — لا ترقيم وهمي.
+        dgvAdjustments.Columns.Add(_MakeColumn("Id", "الرقم", 5, 60));
+        dgvAdjustments.Columns.Add(_MakeColumn("AdjustmentNo", "رقم التسوية", 8, 100));
         dgvAdjustments.Columns.Add(_MakeColumn("WarehouseName", "المستودع", 12, 130));
         dgvAdjustments.Columns.Add(_MakeColumn("AdjustmentTypeName", "نوع التسوية", 10, 100));
         dgvAdjustments.Columns.Add(_MakeColumn("StatusName", "الحالة", 8, 80));
@@ -243,8 +237,8 @@ public partial class frmListInventoryAdjustments : Form
     // ── التصفية الفورية (RULE-N56…N61) ─────────────────────────────────────────────
 
     /// <summary>
-    /// التصفية الفورية بالحالة + «الملغاة فقط» + النطاق الزمني + نص التصفية على الحقل المختار.
-    /// لا يوجد زر بحث (RULE-N59)، والمقارنة بـ SelectedIndex لا بالنص العربي (RULE-N60).
+    /// التصفية الفورية بالحالة + «الملغاة فقط» + النطاق الزمني + بحث مباشر بلا حقل اختيار.
+    /// لا يوجد زر بحث (RULE-N59)، والمقارنة بالحالة رقمياً لا بالنص العربي (RULE-N60).
     /// </summary>
     private void _ApplyFilter()
     {
@@ -266,14 +260,9 @@ public partial class frmListInventoryAdjustments : Form
         //    عمود "CreatedAtKey" النصي هو مفتاح المقارنة، وعمود "CreatedAt" يُعرض بالصيغة الحيّة فقط.
         parts.Add(RowFilterHelper.DateRangeText("CreatedAtKey", dtpFrom.Value, dtpTo.Value, exclusiveEnd: true));
 
-        // 4) نص التصفية على الحقل المختار (RULE-N60: القيمة تُهرَّب وأسماء الأعمدة ثابتة).
-        parts.Add(RowFilterHelper.Text(txtFilterValue.Text.Trim(), cbFilterBy.SelectedIndex switch
-        {
-            1 => new[] { "AdjustmentNo" },
-            2 => new[] { "WarehouseName" },
-            3 => new[] { "Reason" },
-            _ => new[] { "AdjustmentNo", "WarehouseName", "Reason" },
-        }));
+        // نحفظ رقم التسوية المحدد (المفتاح الحقيقي «Id» من قاعدة البيانات) قبل أي تصفية،
+        // سواء أكانت تصفية RowFilter وحدها (الحالة/التاريخ/الملغاة فقط) أم أُعيد الربط لعرض البحث.
+        int? selectedId = _SelectedAdjustmentId();
 
         try
         {
@@ -286,9 +275,83 @@ public partial class frmListInventoryAdjustments : Form
             Serilog.Log.Error(ex, "تعذر تطبيق تصفية تسويات المخزون — أُبقيت التصفية السابقة كما هي");
         }
 
+        // 4) البحث المباشر (G7-M3 · RULE-N59/N60): بلا حقل اختيار — رقم التسوية · المستودع · السبب ·
+        //    الحالة · الرقم، بمقارنة OrdinalIgnoreCase وبلا DataView.RowFilter لإدخال المستخدم.
+        _displayView = _BuildSearchView(txtFilterValue.Text.Trim());
+
+        // إعادة الربط فقط عند تغيّر العرض — تصفية الحالة/التاريخ وحدها تكتفي بتغيير RowFilter.
+        if (!ReferenceEquals(dgvAdjustments.DataSource, _displayView))
+            dgvAdjustments.DataSource = _displayView;
+
+        // m-5: إعادة تحديد السطر نفسه بعد كل مسار (RowFilter وحده أو إعادة الربط) إن بقي ظاهراً؛
+        // وإن اختفى من العرض المُصفّى فلا يُحدَّد أي سطر آخر.
+        if (selectedId is int id)
+            _ReselectById(id);
+
         _UpdateSummary();
         _UpdateButtonsState();
         _UpdateClearFiltersState();   // RULE-N148 — حالة زر «مسح التصفية» بعد كل تطبيق تصفية
+    }
+
+    /// <summary>
+    /// البحث المباشر (G7-M3 · RULE-N59/N60): يطابق رقم التسوية · المستودع · السبب · الحالة · الرقم
+    /// بمقارنة <see cref="StringComparison.OrdinalIgnoreCase"/> على أعمدة معروفة من الجدول (بلا نص مستخدم في RowFilter).
+    /// بلا نص بحث يُعيد عرض الحالة/التاريخ نفسه؛ وإلا يعيد عرضاً جديداً فوق نسخة من نفس الجدول.
+    /// </summary>
+    private DataView _BuildSearchView(string text)
+    {
+        if (text.Length == 0)
+            return _adjustmentsView;
+
+        var filtered = _adjustmentsTable.Clone();
+
+        foreach (DataRowView row in _adjustmentsView)
+        {
+            string id = Convert.ToString(row["Id"], CultureInfo.InvariantCulture) ?? string.Empty;
+            string adjustmentNo = Convert.ToString(row["AdjustmentNo"], CultureInfo.InvariantCulture) ?? string.Empty;
+            string warehouseName = Convert.ToString(row["WarehouseName"], CultureInfo.InvariantCulture) ?? string.Empty;
+            string reason = Convert.ToString(row["Reason"], CultureInfo.InvariantCulture) ?? string.Empty;
+            string statusName = Convert.ToString(row["StatusName"], CultureInfo.InvariantCulture) ?? string.Empty;
+
+            bool matches =
+                id == text
+                || adjustmentNo.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || warehouseName.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || reason.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || statusName.Contains(text, StringComparison.OrdinalIgnoreCase);
+
+            if (matches)
+                filtered.ImportRow(row.Row);
+        }
+
+        return filtered.DefaultView;
+    }
+
+    /// <summary>m-5 — رقم التسوية المحدد حالياً (المفتاح الحقيقي «Id» من قاعدة البيانات) أو null.</summary>
+    private int? _SelectedAdjustmentId()
+    {
+        if (dgvAdjustments.SelectedRows.Count == 0)
+            return null;
+
+        return dgvAdjustments.SelectedRows[0].DataBoundItem is DataRowView drv
+               && drv.Row.Table.Columns.Contains("Id")
+            ? Convert.ToInt32(drv["Id"], CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    /// <summary>m-5 — إعادة تحديد السطر نفسه بعد التصفية (RowFilter وحده أو إعادة الربط) إن بقي ظاهراً في العرض المُصفّى؛ وإن اختفى فلا يُحدَّد سطر آخر.</summary>
+    private void _ReselectById(int id)
+    {
+        foreach (DataGridViewRow row in dgvAdjustments.Rows)
+        {
+            if (row.DataBoundItem is not DataRowView drv
+                || !drv.Row.Table.Columns.Contains("Id")
+                || Convert.ToInt32(drv["Id"], CultureInfo.InvariantCulture) != id)
+                continue;
+
+            row.Selected = true;
+            break;
+        }
     }
 
     /// <summary>قيمة الحالة المختارة — null = الكل.</summary>
@@ -305,7 +368,7 @@ public partial class frmListInventoryAdjustments : Form
     {
         int draft = 0, posted = 0, cancelled = 0;
 
-        foreach (DataRowView row in _adjustmentsView)
+        foreach (DataRowView row in _displayView)
         {
             switch (Convert.ToInt32(row["Status"]))
             {
@@ -315,7 +378,7 @@ public partial class frmListInventoryAdjustments : Form
             }
         }
 
-        int shown = _adjustmentsView.Count;
+        int shown = _displayView.Count;
         int total = _adjustmentsTable.Rows.Count;
 
         lblSummary.Text =
@@ -385,8 +448,7 @@ public partial class frmListInventoryAdjustments : Form
     private void _AddAdjustment()
     {
         var editor = _serviceProvider.GetRequiredService<frmAddUpdateInventoryAdjustment>();
-        editor.ShowDialog();
-        _ReloadForm();
+        _OpenEditor(editor);
     }
 
     private async void _ViewDetails()
@@ -400,12 +462,14 @@ public partial class frmListInventoryAdjustments : Form
             await _SelectAdjustmentAsync();
 
             if (_selectedAdjustment is null)
+            {
+                clsDialogs.Warning("تعذر قراءة تفاصيل التسوية المحددة. يرجى تحديث القائمة والمحاولة مرة أخرى.");
                 return;
+            }
 
             var editor = _serviceProvider.GetRequiredService<frmAddUpdateInventoryAdjustment>();
             editor.LoadAdjustment(_selectedAdjustment.Id);
-            editor.ShowDialog();
-            _ReloadForm();
+            _OpenEditor(editor);
         }
         catch (Exception ex)
         {
@@ -417,6 +481,34 @@ public partial class frmListInventoryAdjustments : Form
             if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
+    }
+
+    /// <summary>
+    /// G7-4أ (RULE-N132 — البيت الواحد): فتح المحرّر غير نمطي عبر <see cref="clsGlobal._OpenForm"/>،
+    /// وإعادة قراءة القائمة عند إغلاقه (بدل الحوار النمطي). إن كانت نسخة المحرّر مفتوحة
+    /// أصلاً فتُنشَّط بلا إغلاق قادم ⇒ تُحدَّث القائمة الآن (RULE-N133).
+    /// </summary>
+    private void _OpenEditor(Form editor)
+    {
+        editor.FormClosed -= _OnEditorClosed;
+        editor.FormClosed += _OnEditorClosed;
+
+        // m-3: _OpenForm يُعيد النسخة الحيّة فعلاً (القائمة المُنشَّطة أو النموذج الذي عُرض للتوّ أو null).
+        var shown = clsGlobal._OpenForm(editor);
+
+        // نسخة مفتوحة أُعيد تنشيطها بدل فتح هذه ⇒ لا إغلاق قادم لها، فتُحدَّث القائمة الآن.
+        if (!ReferenceEquals(shown, editor))
+            _ReloadForm();
+    }
+
+    /// <summary>إعادة قراءة القائمة بعد إغلاق المحرّر حتى لا تعرض الشاشة بيانات قديمة.</summary>
+    private void _OnEditorClosed(object? sender, FormClosedEventArgs e)
+    {
+        if (sender is Form form)
+            form.FormClosed -= _OnEditorClosed;
+
+        if (!IsDisposed)
+            _ReloadForm();
     }
 
     private async void _PostAdjustment()
@@ -594,14 +686,6 @@ public partial class frmListInventoryAdjustments : Form
 
     // ── أحداث التصفية الفورية ──────────────────────────────────────────────────────
 
-    private void cbFilterBy_SelectedIndexChanged(object sender, EventArgs e)
-    {
-        if (_isInitializing)
-            return;
-
-        _ApplyFilter();
-    }
-
     private void cbStatus_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (_isInitializing)
@@ -616,26 +700,6 @@ public partial class frmListInventoryAdjustments : Form
             return;
 
         _ApplyFilter();
-    }
-
-    /// <summary>RULE-N59: Enter يطبّق التصفية فوراً.</summary>
-    private void txtFilterValue_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.KeyCode != Keys.Enter || e.Modifiers != Keys.None)
-            return;
-
-        _ApplyFilter();
-        e.Handled = true;
-        e.SuppressKeyPress = true;
-    }
-
-    private void txtFilterValue_KeyPress(object sender, KeyPressEventArgs e)
-    {
-        if (e.KeyChar == (char)Keys.Enter)
-        {
-            e.Handled = true;
-            _ApplyFilter();
-        }
     }
 
     private void dtpFrom_ValueChanged(object sender, EventArgs e)
@@ -749,8 +813,7 @@ public partial class frmListInventoryAdjustments : Form
         _isInitializing = true;
         try
         {
-            cbFilterBy.SelectedIndex = 0;           // «لا شيء» ⇒ البحث في كل الحقول
-            txtFilterValue.Clear();
+            txtFilterValue.Clear();                 // البحث المباشر يُمسح كاملاً (G7-M3)
             cbStatus.SelectedIndex = 0;             // «الكل»
             chkOnlyCancelled.Checked = false;       // «الملغاة فقط»
             dtpFrom.Value = _defaultFrom;           // النطاق الافتراضي (هذا الشهر)
@@ -770,12 +833,26 @@ public partial class frmListInventoryAdjustments : Form
         txtFilterValue.Focus();
     }
 
+    /// <summary>
+    /// Esc — RULE-N59/RULE-N47: المؤشر داخل صندوق التصفية (<c>gbFilter</c> وحقوله) ⇒ مسح كل أدوات التصفية
+    /// بلا إعادة تحميل (RULE-N148)؛ وخارجها ⇒ إغلاق الشاشة (Esc خروج).
+    /// </summary>
+    private void _GlobalEscape()
+    {
+        if (gbFilter.ContainsFocus)
+        {
+            _ClearAllFilters();
+            return;
+        }
+
+        Close();
+    }
+
     /// <summary>RULE-N43/RULE-N148: زر «مسح التصفية» مفعّل فقط عند وجود تصفية نشطة.</summary>
     private void _UpdateClearFiltersState()
     {
         btnClearFilters.Enabled =
-            cbFilterBy.SelectedIndex > 0
-            || cbStatus.SelectedIndex > 0
+            cbStatus.SelectedIndex > 0
             || chkOnlyCancelled.Checked
             || !string.IsNullOrWhiteSpace(txtFilterValue.Text)
             || dtpFrom.Value.Date != _defaultFrom.Date

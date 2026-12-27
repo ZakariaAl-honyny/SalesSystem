@@ -24,7 +24,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
         _serviceProvider = serviceProvider;
         InitializeComponent();
         this.RightToLeft = RightToLeft.Yes;
-        dgvReport.AutoGenerateColumns = false;
+        dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
@@ -207,11 +207,29 @@ public partial class frmProductMovementReport : Form, IExportableReport
         // (فرزه كان يزيح صفوفه عن ترتيب المصدر فيقرأ التصدير قيمة سطر آخر).
         colBefore.SortMode = DataGridViewColumnSortMode.NotSortable;
 
+        // RULE-N254 (§2.51) — «رقم الصنف» و«رقم المرجع» مفتاحا قاعدة البيانات: أول عمودين من اليمين (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف", 0);
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ReferenceId", "رقم المرجع", 1);
+
+        // RULE-N28 — عناوين عربية للأعمدة المُوَلَّدة تلقائياً من عقد <ProductMovementReportDto>.
+        SetHeader("Date", "التاريخ"); SetHeader("WarehouseName", "المستودع");
+        SetHeader("MovementType", "نوع الحركة"); SetHeader("ReferenceNo", "المرجع");
+        SetHeader("QuantityChange", "التغيير"); SetHeader("QuantityAfter", "بعد");
+
+        // «قبل» بعد «التغيير» مباشرة (بين التغيير وبعد) — الفهرس يُحسب بعد إزاحة «قبل» من مكانه الحالي.
+        if (dgvReport.Columns.Contains("QuantityChange") && dgvReport.Columns.Contains(colBefore.Name))
+        {
+            int changeDisplayIndex = dgvReport.Columns["QuantityChange"]!.DisplayIndex;
+            if (colBefore.DisplayIndex < changeDisplayIndex) changeDisplayIndex--;
+            colBefore.DisplayIndex = Math.Min(changeDisplayIndex + 1, dgvReport.Columns.Count - 1);
+        }
+
         // كميات: التغير · «قبل» (غير مرتبط بالبيانات، يملؤه LoadReportAsync) · بعد
-        GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "colQtyChange", "colBefore", "colAfter");
+        GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity,
+            "QuantityChange", "colBefore", "QuantityAfter");
 
         // التاريخ: صيغة يوم/شهر/سنة الحيّة — مطابقة لقيمة المصمّم "dd/MM/yyyy"
-        GridFormatHelper.ApplyColumn(dgvReport, "colDate", GridFormatKind.DateDayMonthYear);
+        GridFormatHelper.ApplyColumn(dgvReport, "Date", GridFormatKind.DateDayMonthYear);
     }
 
     private async Task ExportToExcelAsync()
@@ -250,4 +268,6 @@ public partial class frmProductMovementReport : Form, IExportableReport
     }
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);
+
+    private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 }

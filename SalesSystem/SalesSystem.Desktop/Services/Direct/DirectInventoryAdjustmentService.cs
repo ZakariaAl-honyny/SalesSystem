@@ -27,8 +27,8 @@ public class DirectInventoryAdjustmentService : IInventoryAdjustmentDesktopServi
     {
         try
         {
-            // ملاحظة: خدمة الأعمال تُرجع كل التسويات (بما فيها الملغاة) — الفلترة مسؤولية الشاشة.
-            var result = await _bll.GetAllAsync(ct);
+            // ملاحظة: خدمة الأعمال تُصفّي الملغاة ما لم يُطلب includeInactive.
+            var result = await _bll.GetAllAsync(includeInactive, ct);
             return result.IsSuccess
                 ? Result<IReadOnlyList<InventoryAdjustmentDto>>.Success(result.Value!)
                 : Result<IReadOnlyList<InventoryAdjustmentDto>>.Failure(result.Error!, result.ErrorCode);

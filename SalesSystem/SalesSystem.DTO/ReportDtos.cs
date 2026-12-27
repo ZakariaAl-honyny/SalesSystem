@@ -334,7 +334,9 @@ public record ProductMovementReportDto(
     string MovementType,
     string ReferenceNo,
     decimal QuantityChange,
-    decimal QuantityAfter
+    decimal QuantityAfter,
+    int ProductId = 0,
+    int ReferenceId = 0
 );
 
 public record ExpiredProductDto(
@@ -464,7 +466,9 @@ public record DetailedStockLedgerDto(
     decimal QuantityAfter,
     decimal UnitCost,
     decimal TotalCost,
-    string? CreatedBy);
+    string? CreatedBy,
+    int ProductId = 0,
+    int ReferenceId = 0);
 
 /// <summary>
 /// Product profitability — sales revenue vs COGS per product.
@@ -501,7 +505,10 @@ public record ReturnsReportDto(
     decimal Quantity,
     decimal Amount,
     string? Reason,
-    string Status);
+    string Status,
+    int ReturnId = 0,
+    int PartyId = 0,
+    int ProductId = 0);
 
 /// <summary>
 /// Aging report — customer/supplier balance aging buckets.

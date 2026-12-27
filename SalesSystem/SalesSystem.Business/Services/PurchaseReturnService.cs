@@ -46,7 +46,7 @@ public class PurchaseReturnService : IPurchaseReturnService
 
     public async Task<Result<PurchaseReturnDto>> GetByIdAsync(int id, CancellationToken ct)
     {
-        var pr = await _uow.PurchaseReturns.FirstOrDefaultAsync(
+        var pr = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
             r => r.Id == id, ct, "Supplier", "Warehouse", "Lines.Product", "Lines.ProductUnit.Unit");
 
         if (pr == null)
@@ -62,12 +62,14 @@ public class PurchaseReturnService : IPurchaseReturnService
             (includeInactive || r.Status != InvoiceStatus.Cancelled) &&
             (!supplierId.HasValue || r.SupplierId == supplierId.Value);
 
-        var totalItems = await _uow.PurchaseReturns.CountAsync(predicate, ct);
+        var totalItems = includeInactive
+            ? await _uow.PurchaseReturns.CountIgnoreFiltersAsync(predicate, ct)
+            : await _uow.PurchaseReturns.CountAsync(predicate, ct);
         var items = await _uow.PurchaseReturns.ToListAsync(
             predicate,
             q => q.OrderByDescending(r => r.ReturnDate).Skip((page - 1) * pageSize).Take(pageSize),
             ct,
-            false,
+            includeInactive,
             "Supplier", "Warehouse", "Lines.Product", "Lines.ProductUnit.Unit", "Lines.PurchaseInvoiceLine.Product");
 
         var dtos = items.Select(MapToDto).ToList();
@@ -452,7 +454,7 @@ public class PurchaseReturnService : IPurchaseReturnService
 
     public async Task<Result<PurchaseReturnDto>> CancelAsync(int id, int userId, CancellationToken ct)
     {
-        var pr = await _uow.PurchaseReturns.FirstOrDefaultAsync(
+        var pr = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
             r => r.Id == id, ct, "Lines.PurchaseInvoiceLine.Product", "Lines.ProductUnit", "Supplier");
 
         if (pr == null)
@@ -665,7 +667,9 @@ public class PurchaseReturnService : IPurchaseReturnService
         int productId,
         CancellationToken ct)
     {
-        var resolvedProduct = product ?? await _uow.Products.GetByIdAsync(productId, ct);
+        // m-1: القراءة بـIgnoreFilters حتى لا يُسقط فلتر IsActive صنفاً معطّلاً فيُقرأ TrackExpiry = false صامتاً
+        var resolvedProduct = product
+            ?? await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == productId, ct);
         var trackExpiry = resolvedProduct?.TrackExpiry == true;
         var originalExpiry = originalLine?.ExpiryDate.ToDateOnlyOrNull();
         if (trackExpiry && originalExpiry == null)

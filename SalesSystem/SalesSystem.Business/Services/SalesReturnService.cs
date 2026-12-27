@@ -43,7 +43,7 @@ public class SalesReturnService : ISalesReturnService
 
     public async Task<Result<SalesReturnDto>> GetByIdAsync(int id, CancellationToken ct)
     {
-        var sr = await _uow.SalesReturns.FirstOrDefaultAsync(
+        var sr = await _uow.SalesReturns.FirstOrDefaultIgnoreFiltersAsync(
             r => r.Id == id, ct, "Customer", "Warehouse", "Lines.SalesInvoiceLine.Product");
 
         if (sr == null)
@@ -199,6 +199,7 @@ public class SalesReturnService : ISalesReturnService
         var linesList = sr.Lines.ToList();
         var lineBaseQuantities = new decimal[linesList.Count];
         var lineBaseCosts = new decimal[linesList.Count];
+        var lineExpiries = new DateOnly?[linesList.Count];
 
         var alreadyReturned = await GetReturnedQuantitiesPerLineAsync(sr.SalesInvoiceId, sr.Id, ct);
         // Minor #10: تجميع كميات السطور التي تشير لنفس SalesInvoiceLineId داخل نفس المستند قبل المقارنة
@@ -238,6 +239,13 @@ public class SalesReturnService : ISalesReturnService
                 var costResult = await _productCostService.GetAverageCostAsync(originalLine.ProductId, ct);
                 lineBaseCosts[i] = costResult.IsSuccess ? costResult.Value : 0m;
             }
+
+            // M7 (G7) / RULE-N217: تاريخ الانتهاء الفعلي من سطر الفاتورة الأصلية — حارس موحَّد
+            // ResolveLineExpiryAsync: صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء يُرفض قبل أي كتابة
+            var expiry = await ResolveLineExpiryAsync(originalLine.Product, originalLine, originalLine.ProductId, ct);
+            if (!expiry.Success)
+                return Result<SalesReturnDto>.Failure(expiry.Error!);
+            lineExpiries[i] = expiry.Expiry;
         }
 
         // ── D-02 (F-10-3): نسبة من المصدر + تقريب، ثم RefundAmount = max(0, TotalAmount − ReturnedDiscount + ReturnedCharge)
@@ -314,7 +322,7 @@ public class SalesReturnService : ISalesReturnService
                         warehouseId: sr.WarehouseId,
                         quantity: baseQuantity,
                         unitCost: baseUnitCost,
-                        expiryDate: originalLine.ExpiryDate.ToDateOnlyOrNull(),
+                        expiryDate: lineExpiries[i],
                         purchaseInvoiceId: null,
                         isOpeningBatch: false,
                         salesReturnLineId: line.Id,
@@ -359,7 +367,7 @@ public class SalesReturnService : ISalesReturnService
                             originalLine.ProductUnitId,
                             line.Quantity,
                             FinancialRounding.Money(line.Amount / line.Quantity),
-                            originalLine.ExpiryDate.ToDateOnlyOrNull(),
+                            lineExpiries[i],
                             sr.WarehouseId));
                     }
                     await _uow.InventoryTransactions.AddAsync(srInvTx, ct);
@@ -385,7 +393,7 @@ public class SalesReturnService : ISalesReturnService
 
     public async Task<Result<SalesReturnDto>> CancelAsync(int id, int userId, CancellationToken ct)
     {
-        var sr = await _uow.SalesReturns.FirstOrDefaultAsync(
+        var sr = await _uow.SalesReturns.FirstOrDefaultIgnoreFiltersAsync(
             r => r.Id == id, ct, "Lines.SalesInvoiceLine", "Customer");
 
         if (sr == null) return Result<SalesReturnDto>.Failure("مرتجع المبيعات غير موجود");
@@ -394,6 +402,7 @@ public class SalesReturnService : ISalesReturnService
 
         var linesList = sr.Lines.ToList();
         var lineBaseQuantities = new decimal[linesList.Count];
+        var lineExpiries = new DateOnly?[linesList.Count];
 
         // D-03/D-06: كل الكميات بالوحدة الأساسية من وحدة سطر الفاتورة الأصلية
         for (int i = 0; i < linesList.Count; i++)
@@ -410,6 +419,13 @@ public class SalesReturnService : ISalesReturnService
                 return Result<SalesReturnDto>.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
 
             lineBaseQuantities[i] = unit.ToBaseUnitQuantity(line.Quantity);
+
+            // M7 (G7) / RULE-N217: الحارس نفسه في PostCoreAsync — صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء
+            // في سطر الفاتورة الأصلية يُرفض إلغاؤه قبل أي كتابة (البيت الواحد EffectiveExpiryDate)
+            var expiry = await ResolveLineExpiryAsync(originalLine.Product, originalLine, originalLine.ProductId, ct);
+            if (!expiry.Success)
+                return Result<SalesReturnDto>.Failure(expiry.Error!);
+            lineExpiries[i] = expiry.Expiry;
         }
 
         // ─── Stock sufficiency check BEFORE the transaction (RULE-N210) ─────────
@@ -515,7 +531,7 @@ public class SalesReturnService : ISalesReturnService
                                 originalLine.ProductUnitId,
                                 line.Quantity,
                                 FinancialRounding.Money(line.Amount / line.Quantity),
-                                originalLine.ExpiryDate.ToDateOnlyOrNull(),
+                                lineExpiries[i],
                                 sr.WarehouseId));
                         }
                         await _uow.InventoryTransactions.AddAsync(srCancelInvTx, ct);
@@ -570,6 +586,37 @@ public class SalesReturnService : ISalesReturnService
         }
 
         return totals;
+    }
+
+    /// <summary>
+    /// M7 (G7) / RULE-N217: البيت الواحد لحكم تاريخ الانتهاء في مرتجع المبيعات — يستهلكه PostCoreAsync وCancelAsync
+    /// معاً حتى لا يفترق الحارسان (سطر المرتجع لا يحمل تاريخ انتهاء، فالمصدر الوحيد سطر الفاتورة الأصلية).
+    /// صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في السطر الأصل ⇒ رفض عربي قبل أي كتابة،
+    /// لأن دفعة المرتجع (واستعادتها عند الإلغاء) تحتاج تاريخ الانتهاء (RULE-N217).
+    /// صنف «ينتهي؟ = لا» ⇒ null (البيت الواحد EffectiveExpiryDate).
+    /// </summary>
+    private async Task<(bool Success, DateOnly? Expiry, string? Error)> ResolveLineExpiryAsync(
+        Product? product,
+        SalesInvoiceLine? originalLine,
+        int productId,
+        CancellationToken ct)
+    {
+        // m-1: القراءة بـIgnoreFilters حتى لا يُسقط فلتر IsActive صنفاً معطّلاً فيُقرأ TrackExpiry = false صامتاً
+        var resolvedProduct = product
+            ?? await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == productId, ct);
+        var trackExpiry = resolvedProduct?.TrackExpiry == true;
+        var originalExpiry = originalLine?.ExpiryDate.ToDateOnlyOrNull();
+        if (trackExpiry && originalExpiry == null)
+        {
+            var productName = resolvedProduct?.Name ?? productId.ToString(CultureInfo.InvariantCulture);
+            _logger.LogWarning(
+                "Sales return expiry guard refused — product {ProductId} tracks expiry but line has no expiry date",
+                productId);
+            return (false, null,
+                $"تاريخ انتهاء الصلاحية مطلوب للصنف «{productName}» — الصنف مسجّل أنه ينتهي");
+        }
+
+        return (true, EffectiveExpiryDate.Resolve(trackExpiry, originalExpiry), null);
     }
 
     private static SalesReturnDto MapToDto(SalesReturn r)

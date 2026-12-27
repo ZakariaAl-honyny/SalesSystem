@@ -264,11 +264,17 @@ internal static class MockData
             decimal lineTotal = l.qty * l.price;
             // R-14: تكلفة الوحدة من بيانات التجربة (ProductUnits.CostPrice) كي لا تسقط تقارير التكلفة إلى سعر افتراضي.
             decimal unitCost = ProductUnits.FirstOrDefault(u => u.Id == l.unitId)?.CostPrice ?? 0m;
+            // ISS-094 — RULE-N217: صنف «ينتهي؟ = نعم» يستلزم تاريخ انتهاء على سطر الفاتورة الأصلية
+            // (تاريخ نسبي +6 أشهر غير منتهٍ)، و«ينتهي؟ = لا» يبقى null.
+            DateTime? expiryDate = Products.FirstOrDefault(p => p.Id == l.productId)?.TrackExpiry == true
+                ? DateTime.Today.AddMonths(6)
+                : null;
             return new SalesInvoiceLineDto(
                 Id: l.lineId, ProductId: l.productId, ProductName: l.productName,
                 Quantity: l.qty, UnitPrice: l.price, LineTotal: lineTotal,
                 ProductUnitId: l.unitId,
-                UnitCost: unitCost);
+                UnitCost: unitCost,
+                ExpiryDate: expiryDate);
         }).ToList();
 
         decimal subTotal = items.Sum(i => i.LineTotal);

@@ -81,6 +81,10 @@ public partial class frmReturnsReport : Form, IExportableReport
     private void FormatGrid()
     {
         if (dgvReport.Columns.Count == 0) return;
+        // RULE-N254 (§2.51) — مفاتيح قاعدة البيانات «الرقم» و«رقم الطرف» و«رقم الصنف»: أول ثلاثة أعمدة من اليمين (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ReturnId", "الرقم", 0);
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "PartyId", "رقم الطرف", 1);
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف", 2);
         SetHeader("ReturnNo", "رقم المرتجع"); SetHeader("Date", "التاريخ"); SetHeader("Type", "النوع");
         SetHeader("PartyName", "الطرف"); SetHeader("ProductName", "المنتج"); SetHeader("Quantity", "الكمية");
         SetHeader("Amount", "المبلغ"); SetHeader("Reason", "السبب"); SetHeader("Status", "الحالة");

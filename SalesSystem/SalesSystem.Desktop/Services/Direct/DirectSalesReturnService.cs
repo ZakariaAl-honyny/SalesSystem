@@ -27,6 +27,7 @@ public class DirectSalesReturnService : ISalesReturnDesktopService
         DateTime? from = null,
         DateTime? to = null,
         int? customerId = null,
+        bool includeInactive = false,
         CancellationToken ct = default)
     {
         try
@@ -36,7 +37,7 @@ public class DirectSalesReturnService : ISalesReturnDesktopService
                 customerId: customerId,
                 page: 1,
                 pageSize: int.MaxValue,
-                includeInactive: false,
+                includeInactive: includeInactive,
                 ct: ct);
 
             return result.IsSuccess

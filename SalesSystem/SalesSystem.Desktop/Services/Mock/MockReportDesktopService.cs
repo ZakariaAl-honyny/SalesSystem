@@ -315,7 +315,9 @@ public class MockReportDesktopService : IReportDesktopService
                     MovementType: x.Movement.MovementType,
                     ReferenceNo: x.Movement.ReferenceNo,
                     QuantityChange: Qty(x.Movement.QuantityChange),
-                    QuantityAfter: Qty(x.QuantityAfter)))
+                    QuantityAfter: Qty(x.QuantityAfter),
+                    ProductId: x.Movement.ProductId,
+                    ReferenceId: x.Movement.ReferenceId ?? 0))
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Success(rows));
@@ -521,7 +523,9 @@ public class MockReportDesktopService : IReportDesktopService
                     QuantityAfter: Qty(x.QuantityAfter),
                     UnitCost: Money(x.Movement.UnitCost),
                     TotalCost: x.Movement.TotalCost,
-                    CreatedBy: x.Movement.CreatedBy))
+                    CreatedBy: x.Movement.CreatedBy,
+                    ProductId: x.Movement.ProductId,
+                    ReferenceId: x.Movement.ReferenceId ?? 0))
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<DetailedStockLedgerDto>>.Success(rows));
@@ -565,8 +569,11 @@ public class MockReportDesktopService : IReportDesktopService
                             ProductName: item.ProductName,
                             Quantity: Qty(item.Quantity * BaseFactorOf(item.ProductUnitId)),
                             Amount: Money(item.LineTotal),
-                            Reason: salesReturn.ReturnReason,
-                            Status: PostedLabel(salesReturn.Status)));
+                            Reason: salesReturn.ReturnReason ?? salesReturn.Notes,
+                            Status: PostedLabel(salesReturn.Status),
+                            ReturnId: salesReturn.Id,
+                            PartyId: salesReturn.CustomerId,
+                            ProductId: item.ProductId));
                     }
                 }
             }
@@ -593,7 +600,10 @@ public class MockReportDesktopService : IReportDesktopService
                             Quantity: Qty(item.Quantity * BaseFactorOf(item.ProductUnitId)),
                             Amount: Money(item.LineTotal),
                             Reason: purchaseReturn.Notes,
-                            Status: PostedLabel(purchaseReturn.Status)));
+                            Status: PostedLabel(purchaseReturn.Status),
+                            ReturnId: purchaseReturn.Id,
+                            PartyId: purchaseReturn.SupplierId,
+                            ProductId: item.ProductId));
                     }
                 }
             }
