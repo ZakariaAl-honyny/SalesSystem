@@ -16,9 +16,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
             errorProvider = new ErrorProvider(components);
             toolTip1 = new ToolTip(components);
             chkDefaultWarehouse = new CheckBox();
@@ -371,7 +371,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblAdjustmentTypeReq.AutoSize = true;
             lblAdjustmentTypeReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             lblAdjustmentTypeReq.ForeColor = Color.Red;
-            lblAdjustmentTypeReq.Location = new Point(378, 34);
+            lblAdjustmentTypeReq.Location = new Point(253, 34);
             lblAdjustmentTypeReq.Name = "lblAdjustmentTypeReq";
             lblAdjustmentTypeReq.Size = new Size(23, 24);
             lblAdjustmentTypeReq.TabIndex = 21;
@@ -382,7 +382,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblAdjustmentType.AutoSize = true;
             lblAdjustmentType.Font = new Font("Tahoma", 10F);
             lblAdjustmentType.ForeColor = Color.FromArgb(33, 37, 41);
-            lblAdjustmentType.Location = new Point(396, 34);
+            lblAdjustmentType.Location = new Point(271, 34);
             lblAdjustmentType.Name = "lblAdjustmentType";
             lblAdjustmentType.Size = new Size(115, 24);
             lblAdjustmentType.TabIndex = 4;
@@ -404,13 +404,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // rbTypeAddition
             // 
             rbTypeAddition.AutoSize = true;
-            rbTypeAddition.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbTypeAddition.BackColor = Color.FromArgb(170, 220, 170);
             rbTypeAddition.Font = new Font("Tahoma", 10F);
             rbTypeAddition.ForeColor = Color.FromArgb(33, 37, 41);
-            rbTypeAddition.Location = new Point(474, 3);
+            rbTypeAddition.Location = new Point(462, 3);
             rbTypeAddition.Margin = new Padding(3, 3, 8, 0);
             rbTypeAddition.Name = "rbTypeAddition";
-            rbTypeAddition.Size = new Size(65, 24);
+            rbTypeAddition.Size = new Size(80, 28);
             rbTypeAddition.TabIndex = 0;
             rbTypeAddition.TabStop = true;
             rbTypeAddition.Text = "إضافة";
@@ -420,13 +420,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // rbTypeDeduction
             // 
             rbTypeDeduction.AutoSize = true;
-            rbTypeDeduction.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbTypeDeduction.BackColor = Color.FromArgb(170, 220, 170);
             rbTypeDeduction.Font = new Font("Tahoma", 10F);
             rbTypeDeduction.ForeColor = Color.FromArgb(33, 37, 41);
-            rbTypeDeduction.Location = new Point(398, 3);
+            rbTypeDeduction.Location = new Point(374, 3);
             rbTypeDeduction.Margin = new Padding(3, 3, 8, 0);
             rbTypeDeduction.Name = "rbTypeDeduction";
-            rbTypeDeduction.Size = new Size(52, 24);
+            rbTypeDeduction.Size = new Size(77, 28);
             rbTypeDeduction.TabIndex = 1;
             rbTypeDeduction.TabStop = true;
             rbTypeDeduction.Text = "خصم";
@@ -436,13 +436,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // rbTypeCorrection
             // 
             rbTypeCorrection.AutoSize = true;
-            rbTypeCorrection.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbTypeCorrection.BackColor = Color.FromArgb(170, 220, 170);
             rbTypeCorrection.Font = new Font("Tahoma", 10F);
             rbTypeCorrection.ForeColor = Color.FromArgb(33, 37, 41);
-            rbTypeCorrection.Location = new Point(316, 3);
+            rbTypeCorrection.Location = new Point(272, 3);
             rbTypeCorrection.Margin = new Padding(3, 3, 8, 0);
             rbTypeCorrection.Name = "rbTypeCorrection";
-            rbTypeCorrection.Size = new Size(64, 24);
+            rbTypeCorrection.Size = new Size(91, 28);
             rbTypeCorrection.TabIndex = 2;
             rbTypeCorrection.TabStop = true;
             rbTypeCorrection.Text = "تصحيح";
@@ -452,13 +452,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // rbTypeOpening
             // 
             rbTypeOpening.AutoSize = true;
-            rbTypeOpening.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbTypeOpening.BackColor = Color.FromArgb(170, 220, 170);
             rbTypeOpening.Font = new Font("Tahoma", 10F);
             rbTypeOpening.ForeColor = Color.FromArgb(33, 37, 41);
-            rbTypeOpening.Location = new Point(180, 3);
+            rbTypeOpening.Location = new Point(114, 3);
             rbTypeOpening.Margin = new Padding(3, 3, 8, 0);
             rbTypeOpening.Name = "rbTypeOpening";
-            rbTypeOpening.Size = new Size(122, 24);
+            rbTypeOpening.Size = new Size(147, 28);
             rbTypeOpening.TabIndex = 3;
             rbTypeOpening.TabStop = true;
             rbTypeOpening.Text = "رصيد افتتاحي";
@@ -467,7 +467,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             // lblAdjustmentTypeHint
             // 
-            lblAdjustmentTypeHint.AutoSize = false;
             lblAdjustmentTypeHint.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblAdjustmentTypeHint.ForeColor = Color.FromArgb(108, 117, 125);
             lblAdjustmentTypeHint.Location = new Point(8, 104);
@@ -656,7 +655,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             txtEntryProduct.BackColor = Color.White;
             txtEntryProduct.Font = new Font("Tahoma", 10F);
-            txtEntryProduct.Location = new Point(1068, 34);
+            txtEntryProduct.Location = new Point(881, 32);
             txtEntryProduct.Name = "txtEntryProduct";
             txtEntryProduct.ReadOnly = true;
             txtEntryProduct.Size = new Size(281, 32);
@@ -674,7 +673,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPickProduct.FlatStyle = FlatStyle.Flat;
             btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             btnPickProduct.ForeColor = Color.White;
-            btnPickProduct.Location = new Point(881, 31);
+            btnPickProduct.Location = new Point(1171, 31);
             btnPickProduct.MaximumSize = new Size(0, 35);
             btnPickProduct.MinimumSize = new Size(0, 35);
             btnPickProduct.Name = "btnPickProduct";
@@ -825,29 +824,29 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvLines.AllowUserToAddRows = false;
             dgvLines.AllowUserToDeleteRows = false;
             dgvLines.AllowUserToOrderColumns = true;
-            dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
-            dgvLines.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
+            dgvLines.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
             dgvLines.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvLines.BackgroundColor = Color.FromArgb(220, 240, 220);
             dgvLines.BorderStyle = BorderStyle.None;
-            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
-            dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            dataGridViewCellStyle2.ForeColor = Color.White;
-            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-            dataGridViewCellStyle2.SelectionForeColor = Color.White;
-            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
-            dgvLines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle5.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            dataGridViewCellStyle5.ForeColor = Color.White;
+            dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle5.SelectionForeColor = Color.White;
+            dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
+            dgvLines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             dgvLines.ColumnHeadersHeight = 45;
             dgvLines.ContextMenuStrip = cmsLines;
-            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = Color.White;
-            dataGridViewCellStyle3.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
-            dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
-            dgvLines.DefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle6.BackColor = Color.White;
+            dataGridViewCellStyle6.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
+            dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
+            dgvLines.DefaultCellStyle = dataGridViewCellStyle6;
             dgvLines.Dock = DockStyle.Fill;
             dgvLines.EnableHeadersVisualStyles = false;
             dgvLines.GridColor = Color.FromArgb(205, 225, 205);
@@ -860,7 +859,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvLines.RowHeadersWidth = 62;
             dgvLines.RowTemplate.Height = 32;
             dgvLines.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvLines.Size = new Size(1396, 300);
+            dgvLines.Size = new Size(1396, 284);
             dgvLines.TabIndex = 1;
             dgvLines.TabStop = false;
             // 
@@ -873,7 +872,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblEmpty.Location = new Point(8, 33);
             lblEmpty.Margin = new Padding(0);
             lblEmpty.Name = "lblEmpty";
-            lblEmpty.Size = new Size(1396, 300);
+            lblEmpty.Size = new Size(1396, 284);
             lblEmpty.TabIndex = 2;
             lblEmpty.Text = "لا توجد بنود في هذه التسوية";
             lblEmpty.TextAlign = ContentAlignment.MiddleCenter;
