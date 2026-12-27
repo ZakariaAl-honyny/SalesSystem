@@ -61,7 +61,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlLineEntry = new Panel();
             lblEntryProduct = new Label();
             txtEntryProduct = new TextBox();
-            btnPickProduct = new Button();
+            txtBarcodeEntry = new TextBox();
             lblEntryExpected = new Label();
             txtEntryExpected = new TextBox();
             lblEntryActual = new Label();
@@ -620,7 +620,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlLineEntry.BorderStyle = BorderStyle.FixedSingle;
             pnlLineEntry.Controls.Add(lblEntryProduct);
             pnlLineEntry.Controls.Add(txtEntryProduct);
-            pnlLineEntry.Controls.Add(btnPickProduct);
+            pnlLineEntry.Controls.Add(txtBarcodeEntry);
             pnlLineEntry.Controls.Add(lblEntryExpected);
             pnlLineEntry.Controls.Add(txtEntryExpected);
             pnlLineEntry.Controls.Add(lblEntryActual);
@@ -663,26 +663,16 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryProduct.TabStop = false;
             txtEntryProduct.TextAlign = HorizontalAlignment.Center;
             // 
-            // btnPickProduct
+            // txtBarcodeEntry
             // 
-            btnPickProduct.AutoSize = true;
-            btnPickProduct.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            btnPickProduct.BackColor = Color.FromArgb(23, 162, 184);
-            btnPickProduct.Cursor = Cursors.Hand;
-            btnPickProduct.FlatAppearance.BorderSize = 0;
-            btnPickProduct.FlatStyle = FlatStyle.Flat;
-            btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnPickProduct.ForeColor = Color.White;
-            btnPickProduct.Location = new Point(1171, 31);
-            btnPickProduct.MaximumSize = new Size(0, 35);
-            btnPickProduct.MinimumSize = new Size(0, 35);
-            btnPickProduct.Name = "btnPickProduct";
-            btnPickProduct.Padding = new Padding(12, 0, 12, 0);
-            btnPickProduct.Size = new Size(181, 35);
-            btnPickProduct.TabIndex = 0;
-            btnPickProduct.Text = "✅ اختيار صنف";
-            btnPickProduct.UseVisualStyleBackColor = false;
-            btnPickProduct.Click += btnPickProduct_Click;
+            txtBarcodeEntry.BackColor = Color.White;
+            txtBarcodeEntry.Font = new Font("Tahoma", 10F);
+            txtBarcodeEntry.Location = new Point(1171, 32);
+            txtBarcodeEntry.Name = "txtBarcodeEntry";
+            txtBarcodeEntry.PlaceholderText = "باركود الصنف — أو Enter للاختيار";
+            txtBarcodeEntry.Size = new Size(181, 32);
+            txtBarcodeEntry.TabIndex = 0;
+            txtBarcodeEntry.TextAlign = HorizontalAlignment.Center;
             // 
             // lblEntryExpected
             // 
@@ -991,7 +981,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private Panel pnlLineEntry;
         private Label lblEntryProduct;
         private TextBox txtEntryProduct;
-        private Button btnPickProduct;
+        private TextBox txtBarcodeEntry;
         private Label lblEntryExpected;
         private TextBox txtEntryExpected;
         private Label lblEntryActual;

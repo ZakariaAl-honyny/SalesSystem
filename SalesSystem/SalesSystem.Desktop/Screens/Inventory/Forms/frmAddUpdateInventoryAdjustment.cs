@@ -8,6 +8,7 @@ using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Common.Helpers;
+using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
 using Serilog;
@@ -27,7 +28,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 /// كلها في طبقة الخدمة — الشاشة تستدعي <see cref="IInventoryAdjustmentDesktopService"/> فقط.
 /// </para>
 /// <para>
-/// <b>مسار إضافة الصنف (بند الإغلاق):</b> «اختيار صنف» ⇒ <c>frmProductSelection</c> (منتقي الأصناف القائم)
+/// <b>مسار إضافة الصنف (بند الإغلاق):</b> حقل باركود الصنف (Enter فارغ أو غير مسجّل) ⇒ <c>frmProductSelection</c> (منتقي الأصناف القائم)
 /// ⇒ «إضافة صنف» يقرأ الكميتين بـ<c>clsFormat.TryParseQuantity</c> ويضيف السطر إلى جدول البنود، ثم
 /// تُرسل السطور عند الحفظ عبر <c>AddLineAsync</c> — وهو المسار الوحيد للبنود في العقد القائم
 /// (نفس نمط <c>frmOpeningStock</c>) لأن <c>CreateInventoryAdjustmentRequest</c> لا يحمل بنوداً.
@@ -122,14 +123,14 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _SetExpiryChoice(false);
 
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط وأسهم RTL.
-        // RULE-N191 — Enter يسير بترتيب العرض على الرأس (المستودع ← السبب ← مجموعة النوع) ثم «محطة Enter»
-        // المعلَنة لزر «اختيار صنف» (WireEnterStop — البيت الواحد KeyboardHelper/RULE-N169) ثم شريط إضافة الصنف
+        // RULE-N191 — Enter يسير بترتيب العرض على الرأس (المستودع ← السبب ← مجموعة النوع) ثم حقل باركود الصنف
+        // (Enter عليه = بحث/فتح منتقي الأصناف — RULE-N42) ثم شريط إضافة الصنف
         // (النطاق pnlContent كي لا يقطع الصفوف: المتوقعة ← الفعلية ← التكلفة ← هل ينتهي؟ ← التاريخ) ثم يُركِّز
         // زر الوضع بلا تنفيذ؛ والشبكة ليست حقل إدخال أصلاً (RULE-N153 — Enter فيها لا يُرحِّل). مجموعة أزرار النوع
         // (RadioButton) سلوك عام في البيت الواحد KeyboardHelper (RULE-N193/RULE-N171) — لا جسر محلي ولا استدعاء
-        // لحكم حجب Enter من الشاشة (RULE-N194). قرار المالك 2026-12-27: Enter من مجموعة النوع يركّز «اختيار صنف»
-        // وEnter فوق الزر يفتح منتقي الأصناف (الزر المركَّز ينفّذ نفسه — لا AcceptButton).
-        KeyboardHelper.WireEnterStop(btnPickProduct);
+        // لحكم حجب Enter من الشاشة (RULE-N194). قرار المالك 2026-12-27: Enter من مجموعة النوع يركّز حقل الباركود.
+        // البيت الواحد لسلوك الباركود (RULE-N42/RULE-N169) يُوصَّل **قبل** WireEnterAsTab حتى يسبق معالج التنقل العام.
+        ProductEntryHelper.Attach(txtBarcodeEntry, _serviceProvider, OpenProductSelectionAsync, ApplyPickedProductAsync, toolTip1);
         KeyboardHelper.WireEnterAsTab(pnlContent, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
@@ -150,15 +151,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // (القرار نفسه في مكان واحد: `_ApplyExpiryFieldState`، ويُعاد تطبيقه عند اختيار الصنف عبر `_SetExpiryChoice`).
 
         // RULE-N43 — مظهر واضح للأزرار المعطّلة (زر «ترحيل» يُعطَّل بعد الترحيل، وأزرار البنود تُعطَّل على مستند غير مسودة).
-        KeyboardHelper.WireButtonDisabledVisual(btnSaveDraft, btnPost, btnNew, btnClose, btnPickProduct, btnAddLine);
+        KeyboardHelper.WireButtonDisabledVisual(btnSaveDraft, btnPost, btnNew, btnClose, btnAddLine);
 
-        // RULE-N47 — F2 جديد · Ctrl+S حفظ مسودة · F4 ترحيل · F5 تحديث · Esc إغلاق.
+        // RULE-N47 — F2 جديد · Ctrl+S حفظ مسودة · F4 ترحيل · F5 تحديث · Esc (تفريغ حقل الباركود إن كان مركَّزاً وفيه نص — RULE-N42 — وإلا إغلاق).
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnNew.PerformClick()),
             (Keys.Control | Keys.S, () => btnSaveDraft.PerformClick()),
             (Keys.F4, () => btnPost.PerformClick()),
             (Keys.F5, () => _Reload()),
-            (Keys.Escape, () => btnClose.PerformClick()));
+            (Keys.Escape, _HandleEscape));
 
         // RULE-N147 — Enter = الزر الأساسي: «حفظ مسودة» قبل وجود مسودة و«ترحيل» بعدها.
         KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
@@ -229,7 +230,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         toolTip1.SetToolTip(btnSaveDraft, "حفظ التسوية كمسودة دون تعديل الأرصدة (Ctrl+S)");
         toolTip1.SetToolTip(btnPost, "ترحيل التسوية وتعديل الأرصدة (F4)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
-        toolTip1.SetToolTip(btnPickProduct, "اختيار الصنف المراد تسويته");
+        toolTip1.SetToolTip(txtBarcodeEntry, "Enter على الحقل الفارغ يفتح قائمة الأصناف · أو اكتب/امسح باركود الصنف واضغط Enter");
         toolTip1.SetToolTip(btnAddLine, "إضافة الصنف بالأرقام المدخلة إلى بنود التسوية");
         toolTip1.SetToolTip(txtEntryProduct, "الصنف والوحدة المختاران");
         toolTip1.SetToolTip(txtEntryExpected, "الكمية المسجّلة في النظام قبل التسوية");
@@ -632,7 +633,6 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         DocumentNumberHelper.SetEditable(txtAdjustmentNo, fieldsEnabled);
 
         pnlLineEntry.Enabled = canEditLines;
-        btnPickProduct.Enabled = canEditLines;
         btnAddLine.Enabled = canEditLines;
         dgvLines.Enabled = _documentStarted || !isNewDocument;   // الشبكة معطّلة في «وضع العرض» قبل «جديد» فقط
 
@@ -887,10 +887,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     // ── Add Line (المسار الوحيد لبنود التسوية) ──────────────────────────────────────
 
     /// <summary>
-    /// 「اختيار صنف」 — منتقي الأصناف القائم <c>frmProductSelection</c> (نفس نمط <c>frmOpeningStock</c>).
+    /// فتح منتقي الأصناف القائم <c>frmProductSelection</c> (نفس نمط <c>frmOpeningStock</c>) — يُستدعى من
+    /// البيت الواحد <see cref="ProductEntryHelper"/> عند Enter على حقل باركود فارغ أو باركود غير مسجّل.
     /// لا يُضاف السطر هنا: يُملأ الصنف والوحدة والتكلفة الافتراضية، ثم «إضافة صنف» يقرأ الكميات ويضيف السطر.
     /// </summary>
-    private async void btnPickProduct_Click(object sender, EventArgs e)
+    private async Task OpenProductSelectionAsync()
     {
         // الحارس الثاني (قرار المالك 2026-12-23): بلا مستودع محدد لا يُفتح منتقي الأصناف —
         // إشعار عربي واحد من البيت الواحد + التركيز يعود إلى cmbWarehouse.
@@ -908,22 +909,34 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is null)
             return;
 
-        var product = dialog.SelectedProduct;
+        await ApplyPickedProductAsync(dialog.SelectedProduct, dialog.SelectedUnit);
+    }
+
+    /// <summary>
+    /// تجهيز الصنف المختار — المسار الواحد لكلٍّ من منتقي الأصناف والباركود الممسوح (RULE-N169/N172):
+    /// الوحدة المختارة (أو الأساسية) + التكلفة + الكمية المتوقعة من الرصيد + «هل ينتهي؟» ثم التركيز على الفعلية.
+    /// </summary>
+    private async Task ApplyPickedProductAsync(ProductDto product, ProductUnitDto? pickedUnit)
+    {
         Cursor = Cursors.WaitCursor;
 
         try
         {
-            var unit = dialog.SelectedUnit ?? await _GetBaseUnitAsync(product.Id);
+            var unit = pickedUnit ?? await _GetBaseUnitAsync(product.Id);
 
             if (unit is null)
             {
                 clsDialogs.Warning("تعذر تحديد وحدة هذا الصنف. يرجى اختيار صنف له وحدة معرَّفة.");
+                txtBarcodeEntry.Clear();
+                txtBarcodeEntry.Focus();
                 return;
             }
 
             if (_HasLineFor(unit.Id))
             {
                 clsDialogs.Warning("هذا الصنف مضاف مسبقاً في بنود هذه التسوية.");
+                txtBarcodeEntry.Clear();
+                txtBarcodeEntry.Focus();
                 return;
             }
 
@@ -931,6 +944,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _pickedProductName = $"{product.Name} — {unit.UnitName}";
             _pickedProductTracksExpiry = product.TrackExpiry;   // RULE-N217 — «ينتهي؟» من نفس كائن المنتقي (بلا نداء إضافي)
 
+            txtBarcodeEntry.Clear();   // حقل الباركود للإدخال التالي فقط — الموضع الوحيد للتفريغ بعد النجاح (RULE-N172) · اسم الصنف يُعرض في txtEntryProduct
             txtEntryProduct.Text = _pickedProductName;
             txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
             await _FillExpectedQuantityAsync(product.Id, unit);   // RULE-N225 — «المتوقع» = الرصيد المسجّل في المخزن المختار
@@ -939,11 +953,6 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             // قرار المالك 2026-12-27: بعد اختيار الصنف ينتقل التركيز مباشرةً إلى «الكمية الفعلية» — «المتوقعة»
             // مُلئت آلياً من الرصيد و«الفعلية» بدأت مساوية لها، فيكتب المستخدم الفعلية وحده ثم Enter.
             txtEntryActual.Focus();
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "تعذر تجهيز الصنف المختار في تسوية المخزون");
-            clsDialogs.Error("تعذر تجهيز الصنف المختار. يرجى إعادة المحاولة.");
         }
         finally
         {
@@ -1001,7 +1010,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         if (pickedUnit is null)
         {
             clsDialogs.Warning("يرجى اختيار الصنف أولاً.");
-            btnPickProduct.Focus();
+            txtBarcodeEntry.Focus();
             return;
         }
 
@@ -1094,13 +1103,14 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _ApplyDocumentState();
     }
 
-    /// <summary>تفريغ حقل الإدخال بعد إضافة السطر وإعادة التركيز إلى اختيار الصنف.</summary>
+    /// <summary>تفريغ حقل الإدخال بعد إضافة السطر وإعادة التركيز إلى حقل باركود الصنف.</summary>
     private void _ResetEntry()
     {
         _pickedUnit = null;
         _pickedProductName = string.Empty;
         _pickedProductTracksExpiry = false;
 
+        txtBarcodeEntry.Clear();
         txtEntryProduct.Text = string.Empty;
         // قرار المالك 2026-12-27: حقول الكمية لا تُترك فارغة أبداً — افتراضي 1 بصيغة البيت الواحد clsFormat.
         txtEntryExpected.Text = DefaultEntryQuantityText;
@@ -1116,7 +1126,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         errorProvider.SetError(txtEntryActual, "");
         errorProvider.SetError(txtEntryUnitCost, "");
 
-        btnPickProduct.Focus();
+        txtBarcodeEntry.Focus();
     }
 
     /// <summary>
@@ -1492,6 +1502,18 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     {
         // L-30 — الحوار من البيت الواحد UnsavedChangesHelper (FormClosing) فلا تأكيد محلي مكرر — سؤال واحد.
         Close();
+    }
+
+    /// <summary>
+    /// Esc — تفريغ حقل الباركود إن كان مركَّزاً وفيه نص (RULE-N42 — لا يُغلق الشاشة)، وإلا إغلاقها
+    /// (الحقل الفارغ لا يستهلك Esc — M1).
+    /// Esc يُقرأ في اختصار الشاشة العام قبل KeyDown الحقل (KeyPreview) — فيُسأل البيت الواحد هنا.
+    /// </summary>
+    private void _HandleEscape()
+    {
+        if (ProductEntryHelper.TryClearOnEscape(txtBarcodeEntry)) return;
+
+        btnClose.PerformClick();
     }
 
     // ── Context Menu ──────────────────────────────────────────────────────────────
