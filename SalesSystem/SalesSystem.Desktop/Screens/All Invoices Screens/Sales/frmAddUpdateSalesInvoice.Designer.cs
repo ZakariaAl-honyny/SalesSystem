@@ -549,7 +549,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             txtBarcode.Size = new Size(260, 34);
             txtBarcode.TabIndex = 7;
             txtBarcode.TextAlign = HorizontalAlignment.Center;
-            tooltip.SetToolTip(txtBarcode, "مسح الباركود أو إدخال كود المنتج");
+            tooltip.SetToolTip(txtBarcode, "امسح باركود الوحدة أو اكتبه ثم Enter — وEnter على الحقل الفارغ يفتح قائمة الأصناف");
             // 
             // txtItemCode
             // 

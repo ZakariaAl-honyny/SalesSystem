@@ -217,7 +217,7 @@ partial class frmOpeningStock
         txtBarcode.ForeColor = Color.FromArgb(33, 37, 41);
         txtBarcode.Location = new Point(1368, 29);
         txtBarcode.Name = "txtBarcode";
-        txtBarcode.PlaceholderText = "باركود الصنف — أو Enter للاختيار";
+        txtBarcode.PlaceholderText = "باركود الوحدة — أو Enter للاختيار";
         txtBarcode.Size = new Size(270, 34);
         txtBarcode.TabIndex = 6;
         txtBarcode.TextAlign = HorizontalAlignment.Center;

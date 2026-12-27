@@ -539,7 +539,7 @@ partial class frmCRUDCProductMaster
         lblMainUnitBarcode.Name = "lblMainUnitBarcode";
         lblMainUnitBarcode.Size = new Size(104, 24);
         lblMainUnitBarcode.TabIndex = 9;
-        lblMainUnitBarcode.Text = "رقم الباركود";
+        lblMainUnitBarcode.Text = "باركود الوحدة الرئيسية";
         // 
         // txtMainUnitBarcode
         // 
@@ -549,6 +549,7 @@ partial class frmCRUDCProductMaster
         txtMainUnitBarcode.Size = new Size(180, 32);
         txtMainUnitBarcode.TabIndex = 4;
         txtMainUnitBarcode.KeyDown += txtMainUnitBarcode_KeyDown;
+        toolTip.SetToolTip(txtMainUnitBarcode, "باركود الوحدة الرئيسية — يُحفظ على وحدة الصنف (ProductUnits.Barcode)، وبقية الوحدات من «الوحدات والأسعار»");
         // 
         // lblMainUnitMaxDiscount
         // 

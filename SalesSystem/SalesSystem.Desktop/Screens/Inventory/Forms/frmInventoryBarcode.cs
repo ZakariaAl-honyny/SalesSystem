@@ -211,7 +211,7 @@ public partial class frmInventoryBarcode : Form
         lblBarcodeValue.Text = string.IsNullOrWhiteSpace(_labelBarcode) ? "—" : _labelBarcode;
 
         errorProvider.SetError(lblBarcodeValue,
-            string.IsNullOrWhiteSpace(_labelBarcode) ? "لا يوجد باركود مسجَّل لهذا الصنف" : "");
+            string.IsNullOrWhiteSpace(_labelBarcode) ? "لا يوجد باركود مسجَّل للوحدة الأساسية" : "");
 
         pnlBarcodePreview.Invalidate();
         _UpdateModeHeader();
@@ -356,7 +356,7 @@ public partial class frmInventoryBarcode : Form
 
             if (string.IsNullOrWhiteSpace(_labelBarcode))
             {
-                clsDialogs.Warning("لا يوجد باركود مسجَّل لهذا الصنف — أضف الباركود من دليل الأصناف أولاً.");
+                clsDialogs.Warning("لا يوجد باركود مسجَّل للوحدة الأساسية — امسح باركود الوحدة من حقل البحث أو أضف الباركود من شاشة الوحدات والأسعار.");
                 return;
             }
 
@@ -421,7 +421,7 @@ public partial class frmInventoryBarcode : Form
         if (string.IsNullOrWhiteSpace(_labelBarcode))
         {
             using var noBarcodeFont = new Font("Tahoma", 11F, FontStyle.Bold);
-            TextRenderer.DrawText(g, "لا يوجد باركود مسجَّل لهذا الصنف", noBarcodeFont,
+            TextRenderer.DrawText(g, "لا يوجد باركود للوحدة الأساسية — امسح باركود الوحدة", noBarcodeFont,
                 new Rectangle(0, height / 2 - 14, width, 28),
                 GreenThemeHelper.TextStrong,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
