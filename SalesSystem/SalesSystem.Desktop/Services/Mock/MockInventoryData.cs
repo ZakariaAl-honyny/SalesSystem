@@ -147,7 +147,7 @@ internal static class MockInventoryData
                 new(Id: 1, InventoryAdjustmentId: 1, ProductUnitId: 4,
                     ProductUnitName: "سكر أبيض 1 كغ — كيس",
                     ExpectedQuantity: 200.000m, ActualQuantity: 203.000m,
-                    UnitCost: 800m)
+                    UnitCost: 800m, ProductId: 4)
             }),
 
         // ── 2: تسوية عجز + تلف — مرحّلة ──
@@ -170,11 +170,11 @@ internal static class MockInventoryData
                 new(Id: 2, InventoryAdjustmentId: 2, ProductUnitId: 1,
                     ProductUnitName: "شاي ليبتون 250غ — قطعة",
                     ExpectedQuantity: 125.000m, ActualQuantity: 123.000m,
-                    UnitCost: 1500m),
+                    UnitCost: 1500m, ProductId: 1),
                 new(Id: 3, InventoryAdjustmentId: 2, ProductUnitId: 8,
                     ProductUnitName: "حليب مجفف 900غ — علبة",
                     ExpectedQuantity: 30.000m, ActualQuantity: 28.000m,
-                    UnitCost: 4500m)
+                    UnitCost: 4500m, ProductId: 8)
             }),
 
         // ── 3: تسوية تصحيح — مسودة ──
@@ -197,11 +197,11 @@ internal static class MockInventoryData
                 new(Id: 4, InventoryAdjustmentId: 3, ProductUnitId: 3,
                     ProductUnitName: "أرز بسمتي 5 كغ — كيس",
                     ExpectedQuantity: 12.000m, ActualQuantity: 11.000m,
-                    UnitCost: 3500m),
+                    UnitCost: 3500m, ProductId: 3),
                 new(Id: 5, InventoryAdjustmentId: 3, ProductUnitId: 6,
                     ProductUnitName: "معجون طماطم 400غ — علبة",
                     ExpectedQuantity: 90.000m, ActualQuantity: 92.000m,
-                    UnitCost: 600m, ExpiryDate: new DateTime(2027, 6, 30))
+                    UnitCost: 600m, ExpiryDate: new DateTime(2027, 6, 30), ProductId: 6)
             })
     };
 

@@ -279,14 +279,16 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>
-    /// جدول البنود — المصدر الوحيد لبيانات الشبكة وللطلب (RULE-N169): <c>LineId</c> هو مفتاح البند من
-    /// قاعدة البيانات ويُعرض أول عمود من اليمين بعنوان «رقم السطر» (<c>RULE-N254</c> — لا ترقيم وهمي)،
+    /// جدول البنود — المصدر الوحيد لبيانات الشبكة وللطلب (RULE-N169): <c>ProductId</c> هو رقم الصنف من
+    /// قاعدة البيانات ويُعرض أول عمود من اليمين بعنوان «رقم الصنف»، و<c>LineId</c> هو مفتاح البند من
+    /// قاعدة البيانات ويُعرض بعده بعنوان «رقم السطر» (<c>RULE-N254</c> — لا ترقيم وهمي)،
     /// و<c>ProductUnitId</c> مخفيّ عن الشبكة (لا عمود له و<c>AutoGenerateColumns = false</c>)
     /// ويستهلكانه <c>_FlushPendingLinesAsync</c> وحارس التكرار.
     /// </summary>
     private void _CreateLinesTable()
     {
         _linesTable = new DataTable();
+        _linesTable.Columns.Add("ProductId", typeof(int));        // RULE-N254 — رقم الصنف من قاعدة البيانات
         _linesTable.Columns.Add("LineId", typeof(int));
         _linesTable.Columns.Add("ProductUnitId", typeof(int));
         _linesTable.Columns.Add("ProductUnitName", typeof(string));
@@ -304,10 +306,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _CreateLinesTable();
 
         // RULE-N22/N179 — الأعمدة معلنة أدناه؛ AutoGenerateColumns يمنع ظهور ProductUnitId الداخلي.
-        // RULE-N254 (TASK-079): العمود الأول من اليمين «رقم السطر» = LineId — المفتاح الأساسي للبند من
-        // قاعدة البيانات (لا ترقيم وهمي مشتق من ترتيب الصف) · للقراءة فقط · ≈60–70 بكسل · توسيط.
+        // RULE-N254 (TASK-079 — FU6): العمود الأول من اليمين «رقم الصنف» = ProductId (المفتاح الأساسي للصنف
+        // من قاعدة البيانات) ثم «رقم السطر» = LineId (مفتاح البند من قاعدة البيانات) — لا ترقيم وهمي
+        // مشتق من ترتيب الصف · للقراءة فقط · ≈65 بكسل · توسيط.
         dgvLines.AutoGenerateColumns = false;
         dgvLines.Columns.Clear();
+
+        var productIdColumn = _MakeColumn("ProductId", "رقم الصنف", 6, 65);
+        productIdColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dgvLines.Columns.Add(productIdColumn);
 
         var lineIdColumn = _MakeColumn("LineId", "رقم السطر", 6, 65);
         lineIdColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
@@ -329,34 +336,37 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         dgvLines.DataSource = _linesView;
 
-        // RULE-N254 — السطر المعلّق (لم يُرسل للخدمة بعد، LineId = 0) لا معرّف له في قاعدة البيانات فلا يُعرض «0».
+        // RULE-N254 — المعرّف الصفري (لا وجود له في قاعدة البيانات) يُعرض «—» بدل الصفر
         dgvLines.CellFormatting -= dgvLines_CellFormatting;
         dgvLines.CellFormatting += dgvLines_CellFormatting;
     }
 
     /// <summary>
-    /// RULE-N254 (TASK-079): خلية «رقم السطر» = <c>LineId</c> من قاعدة البيانات — تُعرض كما جاءت من الخدمة،
-    /// والسطر المعلّق الذي لم يُحفظ بعد (<c>LineId = 0</c>) لا معرّف له في قاعدة البيانات فيُعرض «—» بدل الصفر
-    /// (ولا يُشتق أي رقم من ترتيب الصف)؛ ويظهر المعرّف الحقيقي بعد الحفظ وإعادة التحميل من الخدمة.
+    /// RULE-N254 (TASK-079): خلية «رقم الصنف» = <c>ProductId</c> وخلية «رقم السطر» = <c>LineId</c> كما جاءتا
+    /// من الخدمة (أرقام قاعدة البيانات)؛ وأي معرّف غير محفوظ بعد (<c>0</c>) لا وجود له في قاعدة البيانات
+    /// فيُعرض «—» بدل الصفر (ولا يُشتق أي رقم من ترتيب الصف)؛ ويظهر المعرّف الحقيقي بعد الحفظ وإعادة التحميل.
     /// </summary>
     private void dgvLines_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
         if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
-        if (dgvLines.Columns[e.ColumnIndex].Name != "LineId") return;
+        var columnName = dgvLines.Columns[e.ColumnIndex].Name;
+        if (columnName != "LineId" && columnName != "ProductId") return;
 
-        if (e.Value is int lineId && lineId > 0) return;   // معرّف حقيقي من قاعدة البيانات
+        if (e.Value is int id && id > 0) return;   // معرّف حقيقي من قاعدة البيانات
 
         e.Value = "—";
         e.FormattingApplied = true;
     }
 
     /// <summary>يضيف سطراً واحداً إلى جدول البنود — الفرق يُحسب مرة واحدة هنا (RULE-N172).</summary>
+    /// <param name="productId">رقم الصنف من قاعدة البيانات (<c>RULE-N254</c> — عمود «رقم الصنف»).</param>
     /// <param name="expiryDate">تاريخ انتهاء الدفعة — يُملأ للسطر الذي فرقه موجب فقط، ويبقى <c>null</c> للفرق السالب (<c>RULE-N217</c>).</param>
-    private void _AddLineRow(int lineId, int productUnitId, string productUnitName,
+    private void _AddLineRow(int lineId, int productId, int productUnitId, string productUnitName,
         decimal expectedQuantity, decimal actualQuantity, decimal unitCost, DateTime? expiryDate = null)
     {
         var row = _linesTable.NewRow();
 
+        row["ProductId"] = productId;
         row["LineId"] = lineId;
         row["ProductUnitId"] = productUnitId;
         row["ProductUnitName"] = productUnitName;
@@ -414,6 +424,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             {
                 _AddLineRow(
                     line.Id,
+                    line.ProductId,
                     line.ProductUnitId,
                     line.ProductUnitName ?? "",
                     line.ExpectedQuantity,
@@ -1124,7 +1135,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                 expiryDate = dtpExpiry.Value.Date;
         }
 
-        _AddLineRow(0, pickedUnit.Id, _pickedProductName, expectedQuantity, actualQuantity, unitCost, expiryDate);
+        _AddLineRow(0, pickedUnit.ProductId, pickedUnit.Id, _pickedProductName, expectedQuantity, actualQuantity, unitCost, expiryDate);
 
         _ResetEntry();
         _UpdateTotals();

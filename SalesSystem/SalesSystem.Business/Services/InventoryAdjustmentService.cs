@@ -44,8 +44,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 q => q.OrderByDescending(a => a.CreatedAt),
                 ct,
                 includeInactive,
-                "Warehouse", "Lines");
-            var dtos = adjustments.Select(MapToDto).ToList();
+                "Warehouse", "Lines", "Lines.ProductUnit");
+            var dtos = adjustments.Select(a => MapToDto(a)).ToList();
             return Result<List<InventoryAdjustmentDto>>.Success(dtos);
         }
         catch (Exception ex)
@@ -60,7 +60,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         try
         {
             var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultIgnoreFiltersAsync(
-                a => a.Id == id, ct, "Warehouse", "Lines");
+                a => a.Id == id, ct, "Warehouse", "Lines", "Lines.ProductUnit");
             if (adjustment == null)
                 return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -122,7 +122,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         try
         {
             var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultAsync(
-                a => a.Id == adjustmentId, ct, "Lines");
+                a => a.Id == adjustmentId, ct, "Lines", "Lines.ProductUnit");
             if (adjustment == null)
                 return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -137,9 +137,15 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
             adjustment.AddLine(line);
             await _uow.SaveChangesAsync(ct);
 
+            // RULE-N254: «رقم الصنف» يُمرَّر من وحدة الصنف نفسها لسطر لم تُحمَّل علاقته بعد
+            var productUnit = await _uow.ProductUnits.GetByIdAsync(request.ProductUnitId, ct);
+            var productIdsByProductUnitId = productUnit is null
+                ? null
+                : new Dictionary<int, int> { [productUnit.Id] = productUnit.ProductId };
+
             _logger.LogInformation("Line added to inventory adjustment {AdjustmentId}: ProductUnit {ProductUnitId}, Expected {Expected}, Actual {Actual}",
                 adjustmentId, request.ProductUnitId, request.ExpectedQuantity, request.ActualQuantity);
-            return Result<InventoryAdjustmentDto>.Success(MapToDto(adjustment));
+            return Result<InventoryAdjustmentDto>.Success(MapToDto(adjustment, productIdsByProductUnitId));
         }
         catch (DomainException ex)
         {
@@ -156,7 +162,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
     public async Task<Result<InventoryAdjustmentDto>> PostAsync(int id, int userId, CancellationToken ct)
     {
         var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultAsync(
-            a => a.Id == id, ct, "Warehouse", "Lines");
+            a => a.Id == id, ct, "Warehouse", "Lines", "Lines.ProductUnit");
         if (adjustment == null)
             return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -606,7 +612,9 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         return Result.Success();
     }
 
-    private static InventoryAdjustmentDto MapToDto(InventoryAdjustment adjustment)
+    private static InventoryAdjustmentDto MapToDto(
+        InventoryAdjustment adjustment,
+        IReadOnlyDictionary<int, int>? productIdsByProductUnitId = null)
     {
         return new InventoryAdjustmentDto(
             adjustment.Id,
@@ -630,7 +638,10 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 l.ExpectedQuantity,
                 l.ActualQuantity,
                 l.UnitCost,
-                l.ExpiryDate
+                l.ExpiryDate,
+                l.ProductUnit?.ProductId
+                    ?? (productIdsByProductUnitId is not null
+                        && productIdsByProductUnitId.TryGetValue(l.ProductUnitId, out var productId) ? productId : 0)
             )).ToList()
         );
     }

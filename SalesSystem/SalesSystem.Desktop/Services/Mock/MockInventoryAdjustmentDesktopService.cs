@@ -312,10 +312,10 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
             if (request.UnitCost < 0m)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("تكلفة الوحدة لا يمكن أن تكون سالبة."));
 
-            var productUnit = request.ProductUnitId <= 0
-                ? null
-                : MockData.ProductUnits.FirstOrDefault(pu => pu.Id == request.ProductUnitId);
-            if (productUnit is null)
+            if (request.ProductUnitId <= 0)
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(ProductUnitMissingMessage));
+
+            if (MockData.ProductUnits.FirstOrDefault(pu => pu.Id == request.ProductUnitId) is not { } productUnit)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure(ProductUnitMissingMessage));
 
             // RULE-N167 + TASK-053 — كمية الحركة (الفرق الموقّع) لا تساوي صفراً؛ السالب نقص صالح.
@@ -328,7 +328,8 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
                 .DefaultIfEmpty(0)
                 .Max() + 1;
 
-            var productName = MockData.Products.FirstOrDefault(p => p.Id == productUnit?.ProductId)?.Name;
+            var productId = productUnit?.ProductId ?? 0;
+            var productName = MockData.Products.FirstOrDefault(p => p.Id == productId)?.Name;
 
             var line = new InventoryAdjustmentLineDto(
                 Id: nextLineId,
@@ -338,8 +339,9 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
                 ExpectedQuantity: request.ExpectedQuantity,
                 ActualQuantity: request.ActualQuantity,
                 UnitCost: request.UnitCost,
-                ExpiryDate: request.ExpiryDate);
-            // TODO: ProductName / ProductId / UnitName removed from InventoryAdjustmentLineDto.
+                ExpiryDate: request.ExpiryDate,
+                ProductId: productId);
+            // ملاحظة: ProductName / UnitName غير موجودين في العقد — الاسم المركّب في ProductUnitName (RULE-N167).
 
             var lines = existing.Lines is { Count: > 0 }
                 ? new List<InventoryAdjustmentLineDto>(existing.Lines) { line }

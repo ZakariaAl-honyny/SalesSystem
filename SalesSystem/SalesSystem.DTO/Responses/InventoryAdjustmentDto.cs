@@ -19,7 +19,8 @@ public record InventoryAdjustmentDto(
 
 /// <summary>
 /// سطر تسوية مخزون — <paramref name="ExpiryDate"/> تاريخ انتهاء الدفعة الناتجة عن السطر (`RULE-N217`،
-/// <c>date NULL</c>؛ <c>null</c> لصنف لا ينتهي أو لمسار خصم).
+/// <c>date NULL</c>؛ <c>null</c> لصنف لا ينتهي أو لمسار خصم) · <paramref name="ProductId"/> معرّف الصنف
+/// من قاعدة البيانات (<c>ProductUnit.ProductId</c>) — يُعرض «رقم الصنف» في شبكة السطور (`RULE-N254`).
 /// </summary>
 public record InventoryAdjustmentLineDto(
     int Id,
@@ -29,5 +30,6 @@ public record InventoryAdjustmentLineDto(
     decimal ExpectedQuantity,
     decimal ActualQuantity,
     decimal UnitCost,
-    DateTime? ExpiryDate = null
+    DateTime? ExpiryDate = null,
+    int ProductId = 0
 );
