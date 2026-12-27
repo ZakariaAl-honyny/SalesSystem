@@ -218,7 +218,8 @@ public partial class frmAddUpdateSalesInvoice : Form
             btnAddLine, btnEditRow, btnDeleteRow, btnRefreshCatalog, btnToggleGridEdit, btnPrintA4, btnPrintReceipt,
             btnPickInvoice, btnPickCustomer);
 
-        // RULE-N47 — اختصارات الشاشة (F4 داخل حقول الأصناف يبقى «بحث عن صنف» — RULE-N42).
+        // RULE-N47 — اختصارات الشاشة (F4 = حفظ وترحيل ولا يُسحب من حقول الإدخال ولا الشبكة؛
+        // منتقي الأصناف على F3 في ProcessCmdKey — ولا معالج F4 لحقل الباركود بعد استهلاك ProductEntryHelper).
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnNew.PerformClick()),          // جديد
             (Keys.F4, HandlePostShortcut),                   // حفظ وترحيل
@@ -264,7 +265,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         // التنقل العام (e.Handled = true)، والـHelper يدير busy/Cursor. تفريغ الحقل بعد النجاح يبقى في
         // موضعه الواحد (ClearEntryPanel عبر ResetEntryState) كما كان — لا تغيير مرئي.
         ProductEntryHelper.Attach(txtBarcode, _serviceProvider, OpenProductSelectionPopupAsync,
-            (product, scannedUnit) => FillProductDetails(product, scannedUnit), toolTip1);
+            (product, scannedUnit) => FillProductDetails(product, scannedUnit), tooltip);
         cmbUnit.KeyDown += cmbUnit_KeyDown;
         txtQuantity.KeyDown += txtQuantity_KeyDown;
         cmbUnitPrice.KeyDown += cmbUnitPrice_KeyDown;
@@ -1485,7 +1486,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     private async Task OpenProductSelectionPopupAsync()
     {
         // الحارس الثاني (TASK-075): لا يُفتح منتقي الأصناف بلا مخزن محدد — إشعار عربي + تركيز على المستودع
-        // عبر البيت الواحد DefaultSelectionHelper. يغطي زر اختيار الصنف و F4 والباركود غير المسجّل.
+        // عبر البيت الواحد DefaultSelectionHelper. يغطي زر اختيار الصنف و F3 والباركود غير المسجّل.
         if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
 
         // ثبّت أي تحرير خلية جارٍ قبل فتح نافذة الاختيار (CellEndEdit متزامن)
@@ -1547,7 +1548,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             if (cmbUnit.Tag == null || Convert.ToInt32(cmbUnit.Tag) <= 0)
             {
-                clsDialogs.Warning("الرجاء اختيار منتج أولاً (مسح باركود أو F4).");
+                clsDialogs.Warning("الرجاء اختيار منتج أولاً (امسح الباركود ثم Enter — أو F3 لقائمة الأصناف).");
                 txtBarcode.Focus();
                 return;
             }
@@ -2096,7 +2097,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         if (cmbUnit.Tag == null || Convert.ToInt32(cmbUnit.Tag) <= 0)
         {
-            clsDialogs.Warning("الرجاء اختيار منتج أولاً (مسح باركود أو F4).");
+            clsDialogs.Warning("الرجاء اختيار منتج أولاً (امسح الباركود ثم Enter — أو F3 لقائمة الأصناف).");
             txtBarcode.Focus();
             return false;
         }
@@ -4287,18 +4288,18 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     /// <summary>
     /// هل التركيز داخل حقل إدخال؟ عندها تُترك F4/Esc/Delete لسلوك الحقل نفسه
-    /// (بحث عن صنف · إلغاء الحقل · حذف حرف) ولا تُسحب لاختصار الشاشة (RULE-N47).
+    /// (إلغاء الحقل · حذف حرف) ولا تُسحب لاختصار الشاشة (RULE-N47).
     /// <para>
     /// الحكم على «حقل إدخال» يُستهلك من بيته الواحد <see cref="KeyboardHelper.IsTextInputFocused"/>
     /// (RULE-N169/N171 — لا قائمة حقول مكرّرة داخل الشاشة)، ويُضاف إليه حارس شبكة الأصناف وحده
     /// (RULE-N153): التركيز على الشبكة بلا تحرير خلية ليس «حقل إدخال» في نظر الـHelper، ومع ذلك يجب
-    /// ألا يصل إليه اختصار الشاشة (F4 داخل الشبكة = بحث عن صنف · Delete = حذف سطر · RULE-N22a).
+    /// ألا يصل إليه اختصار الشاشة (Delete = حذف سطر · RULE-N22a؛ ومنتقي الأصناف على F3 من أي مكان).
     /// </para>
     /// </summary>
     private bool IsInputFocused()
         => KeyboardHelper.IsTextInputFocused(this) || dgvItems.ContainsFocus;
 
-    /// <summary>F4 = حفظ وترحيل — لا يُسحب من «بحث عن صنف» داخل حقول الأصناف (RULE-N42).</summary>
+    /// <summary>F4 = حفظ وترحيل — لا يُنفَّذ داخل حقل إدخال ولا في شبكة الأصناف (RULE-N47).</summary>
     private void HandlePostShortcut()
     {
         if (IsInputFocused()) return;
