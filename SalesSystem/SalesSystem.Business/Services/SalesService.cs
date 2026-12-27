@@ -54,7 +54,9 @@ public class SalesService : ISalesService
 
     public async Task<Result<SalesInvoiceDto>> GetByIdAsync(int id, CancellationToken ct)
     {
-        var invoice = await _uow.SalesInvoices.FirstOrDefaultAsync(
+        // G6 — نظير G5-03: الفلتر العام (Status != Cancelled) يحجب الفاتورة الملغاة — نقرأ متجاهلاً الفلاتر
+        // حتى تُقرأ الفاتورة الملغاة للعرض (ويبقى حارس التعديل يعمل على الحالة).
+        var invoice = await _uow.SalesInvoices.FirstOrDefaultIgnoreFiltersAsync(
             i => i.Id == id, ct, "Customer", "Warehouse", "Items.Product", "Items.ProductUnit.Unit");
 
         if (invoice == null)
@@ -81,13 +83,13 @@ public class SalesService : ISalesService
         int? searchId = int.TryParse(searchLower, out var parsedId) ? parsedId : null;
 
         System.Linq.Expressions.Expression<System.Func<SalesInvoice, bool>> predicate = i =>
-            (includeInactive || i.Status != InvoiceStatus.Cancelled) &&
             (!customerId.HasValue || i.CustomerId == customerId.Value) &&
             (!status.HasValue || (int)i.Status == status.Value) &&
+            (status.HasValue || includeInactive || i.Status != InvoiceStatus.Cancelled) &&
             (!from.HasValue || i.InvoiceDate >= from.Value) &&
             (!to.HasValue || i.InvoiceDate <= to.Value) &&
             (searchLower == null ||
-             (searchId.HasValue && i.Id == searchId.Value) ||
+             (searchId.HasValue && (i.Id == searchId.Value || i.InvoiceNo == searchId.Value)) ||
              (i.Customer != null && i.Customer.Name.ToLower().Contains(searchLower)) ||
              (i.Notes != null && i.Notes.ToLower().Contains(searchLower)) ||
              i.Items.Any(item =>
@@ -96,8 +98,11 @@ public class SalesService : ISalesService
 
         var includes = new[] { "Customer", "Warehouse", "Items.Product", "Items.ProductUnit.Unit" };
 
+        // G6 — عند طلب الملغاة أو تضمين غير النشط يجب تجاهل الفلتر العام (Status != Cancelled) وإلا حجب النتيجة
+        var ignoreQueryFilters = includeInactive || status == (int)InvoiceStatus.Cancelled;
+
         var (items, total) = await _uow.SalesInvoices.GetPagedAsync(
-            predicate, q => q.OrderByDescending(i => i.InvoiceDate), page, pageSize, ct, includeInactive, includes);
+            predicate, q => q.OrderByDescending(i => i.InvoiceDate), page, pageSize, ct, ignoreQueryFilters, includes);
 
         var dtos = items.Select(MapToDto).ToList();
 
@@ -629,6 +634,12 @@ public class SalesService : ISalesService
         if (invoice.Status == InvoiceStatus.Cancelled)
             return Result<SalesInvoiceDto>.Failure("الفاتورة ملغاة بالفعل", ErrorCodes.InvalidOperation);
 
+        // قرار المالك 2026-12-26 (RULE-N263): لا تُلغى فاتورة المبيعات المُرحَّلة — تُعكس بمرتجع بيع كامل/جزئي
+        if (invoice.Status == InvoiceStatus.Posted)
+            return Result<SalesInvoiceDto>.Failure(
+                "لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع بيع (كامل أو جزئي)",
+                ErrorCodes.InvalidOperation);
+
         // GUARD: Check for posted returns referencing this invoice
         var hasReturns = await _uow.SalesReturns.AnyAsync(
             r => r.SalesInvoiceId == id && r.Status == InvoiceStatus.Posted, ct);
@@ -764,7 +775,13 @@ public class SalesService : ISalesService
 
                 _logger.LogInformation("Sales Invoice cancelled: ID {Id} by User {UserId}", invoice.Id, userId);
 
-                return await GetByIdAsync(invoice.Id, ct);
+                // G6 — القراءة بعد الإلغاء عبر الفلتر العام تُعيد null ⇒ Failure داخل المعاملة فيتراجع الإلغاء (RULE-N213).
+                // نقرأ بـIgnoreQueryFilters ونعيد DTO للفاتورة الملغاة.
+                var cancelled = await _uow.SalesInvoices.FirstOrDefaultIgnoreFiltersAsync(
+                    i => i.Id == invoice.Id, ct, "Customer", "Warehouse", "Items.Product", "Items.ProductUnit.Unit");
+                if (cancelled == null)
+                    return Result<SalesInvoiceDto>.Failure("فاتورة المبيعات غير موجودة", ErrorCodes.NotFound);
+                return Result<SalesInvoiceDto>.Success(MapToDto(cancelled));
             }
             catch (DomainException ex)
             {

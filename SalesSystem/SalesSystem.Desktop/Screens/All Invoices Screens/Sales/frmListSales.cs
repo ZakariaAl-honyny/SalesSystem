@@ -43,19 +43,23 @@ public partial class frmListSales : Form
         _LoadStatusOptions();
         _WireShortcuts();
 
-        // RULE-N147: Enter = الزر الأساسي للشاشة («فاتورة جديدة») — والزر الافتراضي للنموذج نفسه.
-        KeyboardHelper.WireModeEnter(this, () => btnAdd);
-        AcceptButton = btnAdd;
+        // RULE-N147 — Enter = الزر الأساسي للشاشة («فاتورة جديدة»): الأساسي ثابت لا يتغير.
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
+        AcceptButton = _PrimaryActionButton();
 
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
     // ── Initialisation ─────────────────────────────────────────────────────────
 
+    /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «فاتورة جديدة» (ثابت، بلا آلة إدخال — RULE-N101).</summary>
+    private Button? _PrimaryActionButton() => btnAdd;
+
     /// <summary>RULE-N40: الأربعة معاً — Enter/Tab + تحديد القيمة + تظليل الحقل + أسهم RTL.</summary>
     private void _InitializeKeyboard()
     {
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/N193: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter بزر «فاتورة جديدة».
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
         KeyboardHelper.WireArrowNavigation(this);
@@ -113,7 +117,8 @@ public partial class frmListSales : Form
         toolTip1.SetToolTip(btnAdd, "فاتورة جديدة (F2)");
         toolTip1.SetToolTip(btnView, "عرض أو تعديل الفاتورة المحددة (F3)");
         toolTip1.SetToolTip(btnPost, "ترحيل الفاتورة المحددة (F4)");
-        toolTip1.SetToolTip(btnCancel, "إلغاء الفاتورة المحددة (Delete)");
+        // G6 — RULE-N263: الإلغاء للمسودة فقط — الفاتورة المُرحَّلة تُعكس بمرتجع بيع.
+        toolTip1.SetToolTip(btnCancel, "إلغاء المسودة المحددة (Delete) — الفاتورة المُرحَّلة تُعكس بمرتجع بيع");
         toolTip1.SetToolTip(btnRefresh, "تحديث القائمة (F5)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة");
 
@@ -129,6 +134,8 @@ public partial class frmListSales : Form
         toolTip1.SetToolTip(btnRangeToday, "تصفية فواتير اليوم فقط");
         toolTip1.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");
         toolTip1.SetToolTip(btnRange30, "آخر 30 يوماً");
+        // G6-m1 — البحث المباشر: نفس الأعمدة المبحوث عنها فعلاً في _ApplyFilters.
+        toolTip1.SetToolTip(txtFilterValue, "ابحث برقم الفاتورة أو اسم العميل أو الحالة أو المبلغ (Enter يطبّق · Esc يمسح)");
 
         // RULE-N43: الأزرار المعطّلة تظهر رمادية باهتة وليس مجرّد Enabled = false.
         KeyboardHelper.WireButtonDisabledVisual(btnView, btnPost, btnCancel, btnClearFilters);
@@ -196,9 +203,7 @@ public partial class frmListSales : Form
     /// <summary>تفريغ أدوات التصفية وحدها (بلا تطبيق ولا تحميل) — تُستهلك من «مسح» و«تحديث» (RULE-N148).</summary>
     private void _ClearFilterInputs()
     {
-        cbFilterBy.SelectedIndex = 0;          // «لا شيئ»
         txtFilterValue.Clear();
-        txtFilterValue.Visible = false;        // يُخفيها المعالج فقط عند عدم التهيئة
         if (cbStatus.Items.Count > 0)
             cbStatus.SelectedIndex = 0;        // «الكل»
         chkOnlyDue.Checked = false;
@@ -227,8 +232,7 @@ public partial class frmListSales : Form
     private void _UpdateClearFiltersState()
     {
         btnClearFilters.Enabled =
-            cbFilterBy.SelectedIndex > 0
-            || !string.IsNullOrWhiteSpace(txtFilterValue.Text)
+            !string.IsNullOrWhiteSpace(txtFilterValue.Text)
             || cbStatus.SelectedIndex > 0
             || chkOnlyDue.Checked
             || dtpFrom.Value.Date != _defaultFrom.Date
@@ -320,18 +324,18 @@ public partial class frmListSales : Form
     {
         IEnumerable<SalesInvoiceDto> query = _allInvoices;
 
-        int filterBy = cbFilterBy.SelectedIndex;
         string text = txtFilterValue.Text.Trim();
 
-        if (filterBy > 0 && text.Length > 0)
+        // G6-m1 (L-07 · L-21): بحث مباشر واحد بلا cbFilterBy — رقم الفاتورة · اسم العميل · الحالة · المبلغ
+        // (بلا تمييز حالة أحرف).
+        if (text.Length > 0)
         {
-            query = filterBy switch
-            {
-                1 => query.Where(i => i.InvoiceNo.ToString().StartsWith(text, StringComparison.Ordinal)),
-                2 => query.Where(i => DocumentTextHelper.CashCustomerNameOr(i.CustomerName).Contains(text, StringComparison.OrdinalIgnoreCase)),
-                3 => query.Where(i => DocumentTextHelper.StatusText(i.Status).Contains(text, StringComparison.Ordinal)),
-                _ => query
-            };
+            query = query.Where(i =>
+                i.Id.ToString() == text ||
+                i.InvoiceNo.ToString().Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                DocumentTextHelper.CashCustomerNameOr(i.CustomerName).Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                DocumentTextHelper.StatusText(i.Status).Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                clsFormat.Money(i.TotalAmount).Contains(text, StringComparison.OrdinalIgnoreCase));
         }
 
         if (chkOnlyDue.Checked)
@@ -428,7 +432,13 @@ public partial class frmListSales : Form
 
         btnView.Enabled = hasSelection;
         btnPost.Enabled = hasSelection && inv!.Status == 1;
-        btnCancel.Enabled = hasSelection && inv!.Status != 3;
+        // G6 — قاعدة المالك 2026-12-26 (RULE-N263): الفاتورة المُرحَّلة لا تُلغى — الإلغاء للمسودة فقط (Draft = 1 — RULE-019).
+        btnCancel.Enabled = hasSelection && inv!.Status == 1;
+
+        // G6-m3 — بنود قائمة السياق تُعطَّل مع الأزرار (لا «نقر صامت» على بند معطّل).
+        tsmiView.Enabled = btnView.Enabled;
+        tsmiPost.Enabled = btnPost.Enabled;
+        tsmiCancel.Enabled = btnCancel.Enabled;
     }
 
     /// <summary>ملخص القائمة المصفّاة: العدد + الإجمالي + المدفوع + المتبقي.</summary>
@@ -556,6 +566,14 @@ public partial class frmListSales : Form
             return;
         }
 
+        // G6 — قاعدة المالك 2026-12-26 (RULE-N263): الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع بيع كامل أو جزئي.
+        // حارس واجهة مكافئ لرفض الخدمة (لو نُقر الزر برمجياً على غير مسودة).
+        if (inv.Status == 2)
+        {
+            clsDialogs.Info("لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع بيع (كامل أو جزئي)");
+            return;
+        }
+
         if (!clsDialogs.Confirm($"هل تريد إلغاء الفاتورة رقم {inv.InvoiceNo}؟"))
             return;
 
@@ -604,8 +622,6 @@ public partial class frmListSales : Form
             dtpFrom.Value = _defaultFrom;
             dtpTo.Value = _defaultTo;
             cbStatus.SelectedIndex = 0;
-            cbFilterBy.SelectedIndex = 0;
-            txtFilterValue.Visible = false;
         }
         finally
         {
@@ -646,22 +662,6 @@ public partial class frmListSales : Form
 
     // ── Filter Events ──────────────────────────────────────────────────────────
 
-    private void cbFilterBy_SelectedIndexChanged(object sender, EventArgs e)
-    {
-        if (_isInitializing)
-            return;
-
-        txtFilterValue.Visible = cbFilterBy.SelectedIndex > 0;
-
-        if (txtFilterValue.Visible)
-        {
-            txtFilterValue.Clear();
-            txtFilterValue.Focus();
-        }
-
-        _ApplyFilters();
-    }
-
     private void txtFilterValue_TextChanged(object sender, EventArgs e)
     {
         _ApplyFilters();
@@ -669,29 +669,11 @@ public partial class frmListSales : Form
 
     private void txtFilterValue_KeyPress(object sender, KeyPressEventArgs e)
     {
+        // G6-m1: البحث المباشر يقبل نصاً وأرقاماً وحروفاً (رقم الفاتورة/العميل/الحالة/المبلغ) — Enter يطبّق فوراً.
         if (e.KeyChar == (char)Keys.Enter)
         {
             e.Handled = true;
-            return;
-        }
-
-        bool isNumericFilter = cbFilterBy.SelectedIndex == 1;
-
-        if (isNumericFilter && !char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar))
-        {
-            e.Handled = true;
-            clsInputFeedback.ShowRejectTooltip(
-                txtFilterValue,
-                "يُسمح فقط بإدخال الأرقام في هذا الحقل.");
-            return;
-        }
-
-        if (!isNumericFilter && char.IsPunctuation(e.KeyChar))
-        {
-            e.Handled = true;
-            clsInputFeedback.ShowRejectTooltip(
-                txtFilterValue,
-                "لا يُسمح بإدخال علامات الترقيم.");
+            _ApplyFilters();
         }
     }
 

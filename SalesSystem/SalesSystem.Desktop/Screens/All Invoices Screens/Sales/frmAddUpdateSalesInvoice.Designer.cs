@@ -258,7 +258,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnCancelInvoice.Size = new Size(189, 35);
             btnCancelInvoice.TabIndex = 6;
             btnCancelInvoice.Text = "🚫 إلغاء الفاتورة";
-            toolTip1.SetToolTip(btnCancelInvoice, "إلغاء الفاتورة المرحّلة (تُعلَّم كملغاة ولا تُحذف)");
+            toolTip1.SetToolTip(btnCancelInvoice, "إلغاء مرتجع البيع المُرحَّل (وضع المرتجع) — الفاتورة المُرحَّلة لا تُلغى بل تُعكس بمرتجع بيع");
             btnCancelInvoice.UseVisualStyleBackColor = false;
             btnCancelInvoice.Click += btnCancelInvoice_Click;
             // 

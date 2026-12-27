@@ -247,17 +247,14 @@ public static class ReportDataTableHelper
 public record SalesReportDto(
     DateTime InvoiceDate,
     int Id,
+    int InvoiceNo,
     string CustomerName,
     decimal SubTotal,
     decimal DiscountAmount,
     decimal TotalAmount,
     decimal PaidAmount,
     decimal DueAmount
-)
-{
-    // Backward-compatible properties
-    public int InvoiceNo => Id;
-}
+);
 
 public record PurchaseReportDto(
     DateTime InvoiceDate,

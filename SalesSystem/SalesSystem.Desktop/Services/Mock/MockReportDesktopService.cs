@@ -86,6 +86,7 @@ public class MockReportDesktopService : IReportDesktopService
                 .Select(i => new SalesReportDto(
                     InvoiceDate: i.InvoiceDate.Date,
                     Id: i.Id,
+                    InvoiceNo: i.InvoiceNo,   // G6-M8 (RULE-N254): رقم الفاتورة الحقيقي بجانب المعرّف
                     CustomerName: i.CustomerName,
                     SubTotal: Money(i.SubTotal),
                     DiscountAmount: Money(i.DiscountAmount),

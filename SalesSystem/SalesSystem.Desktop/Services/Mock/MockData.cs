@@ -153,6 +153,14 @@ internal static class MockData
     private static List<SalesInvoiceDto> _invoices = CreateSeedInvoices();
     public static List<SalesInvoiceDto> Invoices => _invoices;
 
+    /// <summary>
+    /// G6-M9 — إعداد الترحيل التلقائي لفواتير البيع في وضع المحاكاة، نظير مفتاح
+    /// <c>AutoPostInvoices</c> في <c>SystemSettings</c> (DbSeeder: <c>"true"</c>).
+    /// نظير <c>MockPurchasesData.PurchaseAutoPost</c> (G5-04) — الافتراضي <c>true</c> كما البذرة الحقيقية،
+    /// يستهلكه <c>MockSalesInvoiceDesktopService.CreateAsync</c>.
+    /// </summary>
+    public static bool SalesAutoPost { get; set; } = true;
+
     private static List<SalesInvoiceDto> CreateSeedInvoices()
     {
         return new List<SalesInvoiceDto>

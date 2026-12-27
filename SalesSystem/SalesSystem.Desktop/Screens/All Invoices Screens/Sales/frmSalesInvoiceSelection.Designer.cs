@@ -180,6 +180,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             txtSearch.Location = new Point(540, 28);
             txtSearch.Margin = new Padding(0);
             txtSearch.Name = "txtSearch";
+            txtSearch.PlaceholderText = "رقم الفاتورة أو العميل أو الصنف";
             txtSearch.Size = new Size(400, 32);
             txtSearch.TabIndex = 1;
             tooltip.SetToolTip(txtSearch, "بحث فوري برقم الفاتورة أو اسم العميل — F5 لتحديث القائمة");

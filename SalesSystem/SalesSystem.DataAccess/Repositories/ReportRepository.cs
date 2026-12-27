@@ -35,6 +35,7 @@ public class ReportRepository : IReportRepository
             .Select(i => new SalesReportDto(
                 i.InvoiceDate,
                 i.Id,
+                i.InvoiceNo,          // G6-M8: رقم الفاتورة الحقيقي (RULE-N254) — لا Id
                 i.Customer != null ? i.Customer.Name : "عميل نقدي",
                 i.SubTotal,
                 i.DiscountAmount,

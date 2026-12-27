@@ -526,7 +526,13 @@ public class SalesReturnService : ISalesReturnService
                 await _uow.SaveChangesAsync(ct);
 
                 _logger.LogInformation("Sales Return cancelled: {ReturnNo} (ID: {Id})", sr.ReturnNo, sr.Id);
-                return await GetByIdAsync(sr.Id, ct);
+
+                // G6 — القراءة بعد الإلغاء عبر الفلتر العام تُعيد null ⇒ Failure داخل المعاملة فيتراجع الإلغاء (RULE-N213).
+                var cancelled = await _uow.SalesReturns.FirstOrDefaultIgnoreFiltersAsync(
+                    r => r.Id == sr.Id, ct, "Customer", "Warehouse", "Lines.SalesInvoiceLine.Product");
+                if (cancelled == null)
+                    return Result<SalesReturnDto>.Failure("مرتجع المبيعات غير موجود", ErrorCodes.NotFound);
+                return Result<SalesReturnDto>.Success(MapToDto(cancelled));
             }
             catch (DomainException ex)
             {

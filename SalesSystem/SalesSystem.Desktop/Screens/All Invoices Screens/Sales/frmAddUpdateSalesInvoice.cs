@@ -2875,40 +2875,16 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     private async void btnCancelInvoice_Click(object? sender, EventArgs e)
     {
+        // TASK-017 — الإلغاء يتبع وضع المستند: المرتجع بعقده (_returnApi.CancelAsync).
         if (_documentMode == SalesDocumentMode.SaleReturn)
         {
             await CancelReturnAsync();
             return;
         }
 
-        if (_invoice == null) return;
-        if (!clsDialogs.Confirm("هل أنت متأكد من إلغاء هذه الفاتورة؟"))
-            return;
-
-        try
-        {
-            Cursor = Cursors.WaitCursor;
-            var cancelResult = await _salesApi.CancelAsync(_invoice.Id, default);
-            if (!cancelResult.IsSuccess)
-            {
-                // لا نجاح وهمي — الفاتورة لم تُلغَ فعلاً، تبقى الشاشة مفتوحة برسالة الخدمة العربية
-                clsDialogs.Error(cancelResult.Error ?? "تعذر إلغاء الفاتورة.");
-                return;
-            }
-
-            clsDialogs.Success("تم إلغاء الفاتورة");
-            this.DialogResult = DialogResult.OK;
-            this.Close();
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "حدث خطأ أثناء إلغاء الفاتورة");
-            clsDialogs.Error("حدث خطأ أثناء إلغاء الفاتورة. تم تسجيل التفاصيل.");
-        }
-        finally
-        {
-            Cursor = Cursors.Default;
-        }
+        // G6 — قاعدة المالك 2026-12-26 (RULE-N263): لا تُلغى فاتورة المبيعات المُرحَّلة — تُعكس بمرتجع بيع
+        // (كامل أو جزئي). حارس واجهة مكافئ لرفض الخدمة (الزر مخفي في وضع الفاتورة؛ الحارس للنقر البرمجي/الاختصار).
+        clsDialogs.Info("لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع بيع (كامل أو جزئي)");
     }
 
     private async void btnPrintA4_Click(object? sender, EventArgs e)
@@ -4245,13 +4221,16 @@ public partial class frmAddUpdateSalesInvoice : Form
             // المرتجع: «حفظ» للجديد فقط، و«ترحيل» للجديد وللمسودة المحفوظة، و«إلغاء» للمرحّل فقط.
             btnSaveDraft.Visible = canEdit;
             btnPost.Visible = _returnDoc == null || _returnDoc.Status == (byte)InvoiceStatus.Draft;
-            btnCancelInvoice.Visible = _returnDoc?.Status == (byte)InvoiceStatus.Posted;
+            btnCancelInvoice.Visible = btnCancelInvoice.Enabled = _returnDoc?.Status == (byte)InvoiceStatus.Posted;
         }
         else
         {
             btnSaveDraft.Visible = canEdit;
             btnPost.Visible = canEdit;
-            btnCancelInvoice.Visible = _invoice != null && _invoice.Status == (byte)InvoiceStatus.Posted;
+            // G6 — RULE-N263: الفاتورة المُرحَّلة لا تُلغى (تُعكس بمرتجع بيع) — الزر مخفي ومعطّل في وضع الفاتورة
+            // (يقابل G5 في frmAddUpdatePurchaseInvoice).
+            btnCancelInvoice.Visible = false;
+            btnCancelInvoice.Enabled = false;
         }
 
         // زرّا الحفظ يظهران معطّلين قبل بدء المستند وعند القفل (RULE-N43) — ويُبقيان كذلك لظهورهما بلا فتح الحقول.

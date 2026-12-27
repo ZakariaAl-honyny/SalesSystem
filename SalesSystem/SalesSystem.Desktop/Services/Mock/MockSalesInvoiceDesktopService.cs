@@ -20,10 +20,15 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <para>
 /// <b>أثر المخزون (RULE-N167):</b> الثابت الملزم — رصيد بيانات التجربة (<c>MockData.Products.CurrentStock</c>)
 /// يعكس المستندات <b>المرحّلة وغير الملغاة</b> فقط: الحفظ كمسودة (<c>Status = 1</c>) لا يحرّك أي رصيد،
-/// والخصم يقع <b>مرة واحدة</b> في <see cref="PostAsync"/> عند نجاح الانتقال مسودة → مرحلة،
-/// و<see cref="CancelAsync"/> يعيد الكميات <b>مرة واحدة</b> فقط إن كانت الفاتورة مرحلة
-/// (المسودة لم تخصم شيئاً فلا يُعاد لها شيء). وكل حركة تُسجَّل في سجل الحركات الواحد
+/// والخصم يقع <b>مرة واحدة</b> في <see cref="PostAsync"/> عند نجاح الانتقال مسودة → مرحلة.
+/// و<see cref="CancelAsync"/> يرفض إلغاء الفاتورة المُرحَّلة بنفس نص الخدمة الحقيقية (RULE-N263): تُعكس بمرتجع بيع
+/// (كامل أو جزئي) — فالإلغاء للمسودة فقط (وهي لم تخصم شيئاً فلا يُعاد لها شيء). وكل حركة تُسجَّل في سجل الحركات الواحد
 /// (<c>MockStockLedger</c>) بنوع «بيع» ومخزن الفاتورة ورقمها — فتُقرأ في شاشة الحركات والتقارير.
+/// </para>
+/// <para>
+/// <b>مطابقة الحقيقي (G6):</b> «الكل» في <see cref="GetAllAsync"/> يستبعد الملغاة وفلتر «ملغاة» يُعيدها (G6-M6) ·
+/// <see cref="CreateAsync"/> يُرحّل تلقائياً بعد الحفظ إذا كان <c>MockData.SalesAutoPost</c> مفعّلاً (G6-M9) ·
+/// والبحث يشمل Id/InvoiceNo والعميل والبيان واسم الصنف في السطور (G6-M7).
 /// </para>
 /// </summary>
 public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
@@ -34,6 +39,8 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
     private const string EmptyLinesMessage = "لا يمكن حفظ الفاتورة بدون أصناف";
     private const string ZeroQuantityMessage = "الكمية يجب أن تكون أكبر من صفر";
     private const string ZeroPriceMessage = "السعر يجب أن يكون أكبر من صفر";
+    // G6 — نص SalesService.CancelAsync حرفياً (RULE-N263): لا تُلغى فاتورة البيع المُرحَّلة
+    private const string PostedInvoiceCancelMessage = "لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع بيع (كامل أو جزئي)";
     // رسائل الخصم/الإجمالي/الدفع المشتركة في البيت الواحد MockInvoiceMath (Minor #9)
 
     /// <summary>نص واحد مشترك لأي رفض بسبب نقص المخزون (بيت الأثر الواحد — RULE-N169).</summary>
@@ -41,14 +48,21 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
 
     private const string UnexpectedErrorMessage = "تعذر إتمام العملية في وضع التجربة. يرجى إعادة المحاولة.";
 
+    /// <summary>حالة المستند كما في <c>InvoiceStatus</c> (RULE-019) — المرحّل = 2 والملغى = 3 (للفلترة وحرّاس الإلغاء).</summary>
+    private const byte PostedStatus = 2;
+    private const byte CancelledStatus = 3;
+
     public Task<Result<IReadOnlyList<SalesInvoiceDto>>> GetAllAsync(
         string? search = null, DateTime? from = null, DateTime? to = null,
         byte? status = null, CancellationToken ct = default)
     {
         IEnumerable<SalesInvoiceDto> query = MockData.Invoices;
 
-        if (status.HasValue)
-            query = query.Where(i => i.Status == status.Value);
+        // G6-M6 — نظير SalesService.GetAllAsync: «الكل» (status = null) يستبعد الملغاة،
+        // و«ملغاة» (3) يُعيد الملغاة فقط، وبقية الحالات تُصفّى بحالة المستند كما هي.
+        query = status.HasValue
+            ? query.Where(i => i.Status == status.Value)
+            : query.Where(i => i.Status != CancelledStatus);
 
         if (from.HasValue)
             query = query.Where(i => i.InvoiceDate >= from.Value);
@@ -59,10 +73,16 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim();
+            // G6-M7 — نظير SalesService.GetAllAsync: مطابقة Id/InvoiceNo الدقيقة عندما يكون نص البحث رقماً،
+            // مع بقاء البحث النصي وInvoiceNo الجزئي واسم العميل والبيان واسم الصنف في سطور الفاتورة.
+            int? searchId = int.TryParse(s, out int parsedId) ? parsedId : null;
             query = query.Where(i =>
+                (searchId.HasValue && (i.Id == searchId.Value || i.InvoiceNo == searchId.Value)) ||
                 i.InvoiceNo.ToString().Contains(s) ||
                 (i.CustomerName != null && i.CustomerName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                (i.Notes != null && i.Notes.Contains(s, StringComparison.OrdinalIgnoreCase)));
+                (i.Notes != null && i.Notes.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                (i.Items ?? Array.Empty<SalesInvoiceLineDto>()).Any(it =>
+                    it.ProductName != null && it.ProductName.Contains(s, StringComparison.OrdinalIgnoreCase)));
         }
 
         return Task.FromResult(Result<IReadOnlyList<SalesInvoiceDto>>.Success(
@@ -77,22 +97,22 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             : Task.FromResult(Result<SalesInvoiceDto>.Success(invoice));
     }
 
-    public Task<Result<SalesInvoiceDto>> CreateAsync(CreateSalesInvoiceRequest r, CancellationToken ct = default)
+    public async Task<Result<SalesInvoiceDto>> CreateAsync(CreateSalesInvoiceRequest r, CancellationToken ct = default)
     {
         try
         {
             // ── تكافؤ المحاكاة: كل رفض طبقة الأعمال قبل أي كتابة (RULE-N167) ──
             string? validationError = ValidateInvoice(r);
             if (validationError is not null)
-                return Task.FromResult(Result<SalesInvoiceDto>.Failure(validationError));
+                return Result<SalesInvoiceDto>.Failure(validationError);
 
             // D-08 — رقم الفاتورة المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
             if (r.InvoiceNo is int requestedInvoiceNo)
             {
                 if (requestedInvoiceNo <= 0)
-                    return Task.FromResult(Result<SalesInvoiceDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                    return Result<SalesInvoiceDto>.Failure(DocumentNumberHelper.InvalidNumberMessage);
                 if (MockData.Invoices.Any(i => i.InvoiceNo == requestedInvoiceNo))
-                    return Task.FromResult(Result<SalesInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل"));
+                    return Result<SalesInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل");
             }
 
             var nextId = MockData.Invoices.Count == 0 ? 1 : MockData.Invoices.Max(i => i.Id) + 1;
@@ -132,12 +152,28 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
 
             // لا أثر مخزني عند الحفظ: المسودة (Status = 1) لا تحرّك رصيداً — الخصم في PostAsync وحده.
 
-            return Task.FromResult(Result<SalesInvoiceDto>.Success(invoice));
+            // G6-M9 — نظير SalesService.CreateAsync: بعد تثبيت المسودة يُرحَّل المستند تلقائياً إذا كان
+            // إعداد AutoPostInvoices مفعّلاً (MockData.SalesAutoPost — الافتراضي true كما DbSeeder) —
+            // الترحيل يعمل بمعاملته الخاصة بعد الحفظ (RULE-N215). وإن فشل الترحيل تبقى المسودة صالحة ويُعاد بها كما الحقيقي.
+            if (MockData.SalesAutoPost)
+            {
+                var postResult = await PostAsync(invoice.Id, ct);
+                if (postResult.IsSuccess)
+                {
+                    var posted = MockData.Invoices.FirstOrDefault(i => i.Id == invoice.Id) ?? invoice;
+                    return Result<SalesInvoiceDto>.Success(posted);
+                }
+
+                Serilog.Log.Warning("فشل الترحيل التلقائي لفاتورة البيع {InvoiceId}: {Error} — تبقى مسودة",
+                    invoice.Id, postResult.Error);
+            }
+
+            return Result<SalesInvoiceDto>.Success(invoice);
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر حفظ فاتورة البيع (محاكاة)");
-            return Task.FromResult(Result<SalesInvoiceDto>.Failure(UnexpectedErrorMessage));
+            return Result<SalesInvoiceDto>.Failure(UnexpectedErrorMessage);
         }
     }
 
@@ -149,9 +185,9 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             if (existing is null)
                 return Task.FromResult(Result<SalesInvoiceDto>.Failure("الفاتورة غير موجودة"));
 
-            if (existing.Status == 2)
+            if (existing.Status == PostedStatus)
                 return Task.FromResult(Result<SalesInvoiceDto>.Failure("لا يمكن تعديل فاتورة مرحلة"));
-            if (existing.Status == 3)
+            if (existing.Status == CancelledStatus)
                 return Task.FromResult(Result<SalesInvoiceDto>.Failure("لا يمكن تعديل فاتورة ملغية"));
 
             string? validationError = ValidateInvoice(r);
@@ -218,10 +254,10 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure("الفاتورة غير موجودة"));
 
-            if (existing.Status == 2)
+            if (existing.Status == PostedStatus)
                 return Task.FromResult(Result.Failure("الفاتورة مرحلة بالفعل"));
 
-            if (existing.Status == 3)
+            if (existing.Status == CancelledStatus)
                 return Task.FromResult(Result.Failure("لا يمكن ترحيل فاتورة ملغية"));
 
             var index = MockData.Invoices.IndexOf(existing);
@@ -247,7 +283,7 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
                 reference: existing.InvoiceNo.ToString(CultureInfo.InvariantCulture),
                 date: existing.InvoiceDate);
 
-            MockData.Invoices[index] = existing with { Status = 2 };
+            MockData.Invoices[index] = existing with { Status = PostedStatus };
             return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
@@ -265,24 +301,29 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure("الفاتورة غير موجودة"));
 
-            if (existing.Status == 3)
+            if (existing.Status == CancelledStatus)
                 return Task.FromResult(Result.Failure("الفاتورة ملغية بالفعل"));
+
+            // قرار المالك 2026-12-26 (RULE-N263): الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع بيع (كامل أو جزئي)
+            if (existing.Status == PostedStatus)
+                return Task.FromResult(Result.Failure(PostedInvoiceCancelMessage));
 
             var index = MockData.Invoices.IndexOf(existing);
 
             // الإلغاء يعكس الأثر مرة واحدة فقط: المرحّلة (2) خصمت عند الترحيل فتُعاد كمياتها،
             // والمسودة (1) لم تخصم شيئاً فلا يُضاف لها شيء.
-            // القيد العكسي يُسجَّل بنوع «تسوية» لأنه النوع الذي يحفظ إشارة الكمية في السجل،
-            // فيبقى اتجاه الحركة (إعادة 45 إلى المخزن) مقروءاً في تقرير الحركة — مع رقم الفاتورة.
-            if (existing.Status == 2)
+            // ملاحظة (L-28): الفرع التالي لعكس المُرحَّل لم يعد قابلاً للوصول بعد حارس RULE-N263 أعلاه؛
+            // أُبقي موثَّقاً (نظير MockPurchaseInvoiceDesktopService.CancelAsync) مع تصحيح نوع القيد
+            // إلى «مرتجع بيع» (SaleReturn) كما الحقيقي (SalesService.CancelAsync:755).
+            if (existing.Status == PostedStatus)
                 MockStockLedger.Apply(QuantitiesOf(existing),
                     direction: +1,
-                    type: InventoryTxType.Adjustment,
+                    type: InventoryTxType.SaleReturn,
                     warehouseId: (short)existing.WarehouseId,
                     reference: existing.InvoiceNo.ToString(CultureInfo.InvariantCulture),
                     date: existing.InvoiceDate);
 
-            MockData.Invoices[index] = existing with { Status = 3 };
+            MockData.Invoices[index] = existing with { Status = CancelledStatus };
             return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
