@@ -112,4 +112,19 @@ public class DirectCashBoxService : ICashBoxDesktopService
             return Result.Failure("حدث خطأ غير متوقع أثناء إعادة تنشيط الصندوق.");
         }
     }
+
+    // G8-N2 — الحركات التفصيلية من نفس مصدر الرصيد في الـBLL (لا منطق في الغلاف — RULE-N11)
+    public async Task<Result<IReadOnlyList<CashBoxMovementDto>>> GetMovementsAsync(
+        int cashBoxId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    {
+        try
+        {
+            return await _bll.GetMovementsAsync(cashBoxId, from, to, ct);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "DirectCashBoxService.GetMovementsAsync failed for id {Id}", cashBoxId);
+            return Result<IReadOnlyList<CashBoxMovementDto>>.Failure("حدث خطأ غير متوقع أثناء تحميل حركات الصندوق.");
+        }
+    }
 }

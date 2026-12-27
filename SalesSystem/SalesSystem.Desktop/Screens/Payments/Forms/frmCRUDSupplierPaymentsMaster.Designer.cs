@@ -42,8 +42,6 @@ partial class frmCRUDSupplierPaymentsMaster
         lblSummary = new Label();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
-        lblFilterBy = new Label();
-        cbFilterBy = new ComboBox();
         txtFilterValue = new TextBox();
         lblStatus = new Label();
         cbStatus = new ComboBox();
@@ -365,8 +363,6 @@ partial class frmCRUDSupplierPaymentsMaster
         // 
         // gbFilter
         // 
-        gbFilter.Controls.Add(lblFilterBy);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtFilterValue);
         gbFilter.Controls.Add(lblStatus);
         gbFilter.Controls.Add(cbStatus);
@@ -391,37 +387,15 @@ partial class frmCRUDSupplierPaymentsMaster
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
         // 
-        // lblFilterBy
-        // 
-        lblFilterBy.AutoSize = true;
-        lblFilterBy.Location = new Point(1158, 29);
-        lblFilterBy.Name = "lblFilterBy";
-        lblFilterBy.Size = new Size(86, 22);
-        lblFilterBy.TabIndex = 0;
-        lblFilterBy.Text = "تصفية بـ:";
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 9F);
-        cbFilterBy.Items.AddRange(new object[] { "المورد", "رقم السند", "البيان", "المبلغ" });
-        cbFilterBy.Location = new Point(1003, 26);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(145, 30);
-        cbFilterBy.TabIndex = 1;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
         // txtFilterValue
         // 
         txtFilterValue.BackColor = Color.White;
         txtFilterValue.Font = new Font("Tahoma", 9F);
         txtFilterValue.Location = new Point(734, 26);
         txtFilterValue.Name = "txtFilterValue";
-        txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
+        txtFilterValue.PlaceholderText = "ابحث: المورد · رقم السند · البيان · المبلغ";
         txtFilterValue.RightToLeft = RightToLeft.Yes;
-        txtFilterValue.Size = new Size(259, 29);
+        txtFilterValue.Size = new Size(510, 29);
         txtFilterValue.TabIndex = 2;
         txtFilterValue.TextChanged += txtFilterValue_TextChanged;
         // 
@@ -699,7 +673,7 @@ partial class frmCRUDSupplierPaymentsMaster
         btnCancelDocument.Size = new Size(169, 35);
         btnCancelDocument.TabIndex = 2;
         btnCancelDocument.Text = "↺ إلغاء السند";
-        toolTip.SetToolTip(btnCancelDocument, "إلغاء السند (بديل الحذف — لا حذف على سند الصرف)");
+        toolTip.SetToolTip(btnCancelDocument, "إلغاء السند المسودة — المرحّل يُعكس بمستند عكس");
         btnCancelDocument.UseVisualStyleBackColor = false;
         btnCancelDocument.Click += btnCancelDocument_Click;
         // 
@@ -1234,8 +1208,6 @@ partial class frmCRUDSupplierPaymentsMaster
     private System.Windows.Forms.Button btnClose;
     private System.Windows.Forms.Panel pnlFilters;
     private System.Windows.Forms.GroupBox gbFilter;
-    private System.Windows.Forms.Label lblFilterBy;
-    private System.Windows.Forms.ComboBox cbFilterBy;
     private System.Windows.Forms.TextBox txtFilterValue;
     private System.Windows.Forms.Label lblStatus;
     private System.Windows.Forms.ComboBox cbStatus;

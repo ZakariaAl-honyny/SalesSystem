@@ -133,14 +133,14 @@ public class CustomerReceiptService : ICustomerReceiptService
             if (receipt == null)
                 return Result<CustomerReceiptDto>.Failure("سند القبض غير موجود", ErrorCodes.NotFound);
 
-            // Only drafts can be updated — posted receipts must be cancelled and recreated
+            // Only drafts can be updated — posted receipts are reversed by a reversal document (G8)
             if (receipt.Status != InvoiceStatus.Draft)
             {
                 _logger.LogWarning(
                     "Attempt to update posted/cancelled customer receipt {Id} (Status: {Status}) by User {UserId}",
                     id, receipt.Status, userId);
                 return Result<CustomerReceiptDto>.Failure(
-                    "لا يمكن تعديل سند قبض مرحّل أو ملغي — قم بإلغاء السند وإنشاء واحد جديد",
+                    "لا يمكن تعديل سند قبض مرحّل أو ملغى — السند المرحّل يُعكس بمستند عكس",
                     ErrorCodes.InvalidOperation);
             }
 
@@ -216,10 +216,19 @@ public class CustomerReceiptService : ICustomerReceiptService
     {
         try
         {
-            var receipt = await _uow.CustomerReceipts.FirstOrDefaultAsync(
+            // G8-07: الحارس المبكر قبل المعاملة — قراءة شاملة (IgnoreFilters) كي يُرى السند الملغى
+            var receipt = await _uow.CustomerReceipts.FirstOrDefaultIgnoreFiltersAsync(
                 r => r.Id == id, ct, "Customer");
             if (receipt == null)
                 return Result.Failure("سند القبض غير موجود", ErrorCodes.NotFound);
+
+            // G8-07: نفس نص CustomerReceipt.Cancel() ونفس نص الـMock (RULE-N167)
+            if (receipt.Status == InvoiceStatus.Cancelled)
+                return Result.Failure("السند ملغي بالفعل.", ErrorCodes.InvalidOperation);
+
+            // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — يُعكس بعكس العملية لأرشفة البيانات (RULE-N263)
+            if (receipt.Status == InvoiceStatus.Posted)
+                return Result.Failure("لا يمكن إلغاء سند قبض مُرحَّل — يجب عكسه بمستند عكس", ErrorCodes.InvalidOperation);
 
             return await _uow.ExecuteTransactionAsync<Result>(async () =>
             {

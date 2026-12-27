@@ -174,18 +174,18 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // أسماء الحقول كما في CustomerBalanceReportDto (المعرّف Id لا CustomerId)،
+        // أسماء الحقول كما في CustomerBalanceReportDto (المعرّف الموحّد PartyId — G8-08)،
         // وتُخفى الأعمدة المكرّرة والقيم الثابتة صفراً بدل عرضها كأرقام حقيقية.
-        // RULE-N254: «الرقم» = Id من قاعدة البيانات يُعرض أولاً عبر ShowKeyColumn.
+        // RULE-N254: «الرقم» = PartyId من قاعدة البيانات يُعرض أولاً عبر ShowKeyColumn.
+        // G8-N5: حُذف عمود «كود العميل» المشتق من المعرّف (كان نسخة ثانية من «الرقم»).
         var hides = new[] { "Phone", "Name", "OpeningBalance", "TotalSales", "TotalPayments" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
 
-        ReportUiStandardizer.ShowKeyColumn(dgvReport, "Id", "الرقم");
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "PartyId", "الرقم");
 
-        SetHeader("CustomerCode", "كود العميل");
         SetHeader("CustomerName", "اسم العميل");
         SetHeader("GroupName", "المجموعة");
         SetHeader("CreditLimit", "حد الائتمان");

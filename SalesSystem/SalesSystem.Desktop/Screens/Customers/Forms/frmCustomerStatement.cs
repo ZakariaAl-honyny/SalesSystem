@@ -4,6 +4,7 @@ using SalesSystem.DTO.Responses;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
+using SalesSystem.Desktop.Services.Mock;
 
 namespace SalesSystem.Desktop.Screens.Customers.Forms;
 
@@ -428,7 +429,8 @@ public partial class frmCustomerStatement : Form
                     Reference = ret.ReturnNo.ToString(),
                     Description = $"مردود مبيعات [{clsFormat.Number(ret.Items.Count)} صنف]",
                     Debit = 0,
-                    Credit = ret.TotalAmount
+                    // RULE-N169/N172 — صافي المرتجع من البيت الواحد (TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)
+                    Credit = MockCashBoxReportDesktopService.SalesReturnNetAmount(ret)
                 });
             }
 

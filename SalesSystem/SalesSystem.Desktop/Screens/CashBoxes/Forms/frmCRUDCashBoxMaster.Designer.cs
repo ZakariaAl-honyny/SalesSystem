@@ -41,8 +41,6 @@ partial class frmCRUDCashBoxMaster
         btnClose = new Button();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
-        label2 = new Label();
-        cbFilterBy = new ComboBox();
         txtSearch = new TextBox();
         label1 = new Label();
         cbStatus = new ComboBox();
@@ -161,7 +159,8 @@ partial class frmCRUDCashBoxMaster
         // 
         // txtCode
         // 
-        txtCode.BackColor = Color.White;
+        txtCode.BackColor = SystemColors.Control;
+        txtCode.Enabled = false;
         txtCode.Location = new Point(855, 36);
         txtCode.Name = "txtCode";
         txtCode.ReadOnly = true;
@@ -381,8 +380,6 @@ partial class frmCRUDCashBoxMaster
         // gbFilter
         // 
         gbFilter.BackColor = Color.FromArgb(170, 220, 170);
-        gbFilter.Controls.Add(label2);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtSearch);
         gbFilter.Controls.Add(label1);
         gbFilter.Controls.Add(cbStatus);
@@ -400,32 +397,6 @@ partial class frmCRUDCashBoxMaster
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
         // 
-        // label2
-        // 
-        label2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        label2.Location = new Point(937, 26);
-        label2.Margin = new Padding(0);
-        label2.Name = "label2";
-        label2.Size = new Size(110, 26);
-        label2.TabIndex = 2;
-        label2.Text = "تصفية بـ:";
-        label2.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 10F);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "الاسم", "الرقم" });
-        cbFilterBy.Location = new Point(786, 23);
-        cbFilterBy.Margin = new Padding(0);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(146, 32);
-        cbFilterBy.TabIndex = 3;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
         // txtSearch
         // 
         txtSearch.BackColor = Color.White;
@@ -433,7 +404,7 @@ partial class frmCRUDCashBoxMaster
         txtSearch.Location = new Point(369, 23);
         txtSearch.Margin = new Padding(0);
         txtSearch.Name = "txtSearch";
-        txtSearch.PlaceholderText = "اكتب قيمة التصفية...";
+        txtSearch.PlaceholderText = "ابحث باسم الصندوق أو رقمه...";
         txtSearch.Size = new Size(412, 32);
         txtSearch.TabIndex = 4;
         txtSearch.TextChanged += txtSearch_TextChanged;
@@ -717,8 +688,6 @@ partial class frmCRUDCashBoxMaster
     private System.Windows.Forms.Panel pnlFilters;
     private System.Windows.Forms.GroupBox gbFilter;
     private System.Windows.Forms.Button btnToggleFilters;
-    private System.Windows.Forms.Label label2;
-    private System.Windows.Forms.ComboBox cbFilterBy;
     private System.Windows.Forms.TextBox txtSearch;
     private System.Windows.Forms.Label label1;
     private System.Windows.Forms.ComboBox cbStatus;

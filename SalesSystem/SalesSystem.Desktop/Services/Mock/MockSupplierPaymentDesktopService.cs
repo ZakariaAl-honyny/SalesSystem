@@ -163,6 +163,10 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
             if (payment.Status == CancelledStatus)
                 return Task.FromResult(Result.Failure("سند الصرف ملغي بالفعل."));
 
+            // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — نفس نص BLL حرفياً (RULE-N167)
+            if (payment.Status == PostedStatus)
+                return Task.FromResult(Result.Failure("لا يمكن إلغاء سند صرف مُرحَّل — يجب عكسه بمستند عكس"));
+
             MockSupplierPaymentsData.Payments[index] = payment with { Status = CancelledStatus, StatusName = CancelledStatusName };
             return Task.FromResult(Result.Success());
         }

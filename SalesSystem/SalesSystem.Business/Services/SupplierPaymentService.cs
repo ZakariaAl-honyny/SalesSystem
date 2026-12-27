@@ -263,6 +263,10 @@ public class SupplierPaymentService : ISupplierPaymentService
             if (payment.Status == InvoiceStatus.Cancelled)
                 return Result.Failure("سند الصرف ملغي بالفعل.", ErrorCodes.InvalidOperation);
 
+            // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — يُعكس بعكس العملية لأرشفة البيانات (RULE-N263)
+            if (payment.Status == InvoiceStatus.Posted)
+                return Result.Failure("لا يمكن إلغاء سند صرف مُرحَّل — يجب عكسه بمستند عكس", ErrorCodes.InvalidOperation);
+
             return await _uow.ExecuteTransactionAsync<Result>(async () =>
             {
                 // M2: لا تُحذف التخصيصات ولا تُمسّ الفواتير — تبقى التخصيصات للسجل التاريخي،

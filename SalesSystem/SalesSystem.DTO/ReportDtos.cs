@@ -324,8 +324,10 @@ public record SupplierBalanceReportDto(
     decimal CurrentBalance
 )
 {
-    // Backward-compatible properties
-    public string SupplierCode => SupplierId.ToString();
+    // G8-08: المفتاح الموحّد لمفتاح الطرف في تقارير الأرصدة والأعمار = PartyId (RULE-N169).
+    // أُبقي المُنشئ باسم SupplierId كما هو (ReportRepository خارج قائمة هذه الموجة يستخدم الوسيط المُسمّى)،
+    // وPartyId هو الاسم الصريح الذي تستهلكه الشاشات والـDirectReportService.
+    public int PartyId => SupplierId;
 }
 
 public record ProductMovementReportDto(
@@ -423,7 +425,8 @@ public record CashFlowReportDto(
 // ═══════════════════════════════════════════════════════
 
 public record CustomerBalanceReportDto(
-    int Id,
+    // G8-08: المفتاح الموحّد لمفتاح الطرف في تقارير الأرصدة والأعمار = PartyId (RULE-N169).
+    int PartyId,
     string Name,
     string? Phone,
     string? GroupName,
@@ -432,8 +435,8 @@ public record CustomerBalanceReportDto(
     string BalanceStatus
 )
 {
+    // G8-N5: حُذف CustomerCode المشتق من المعرّف (نسخة ثانية من «الرقم») — لا كود طرف مستقل في القاعدة.
     // Backward-compatible properties
-    public string CustomerCode => Id.ToString();
     public string CustomerName => Name;
     public decimal OpeningBalance => 0m;
     public decimal TotalSales => 0m;
@@ -441,7 +444,8 @@ public record CustomerBalanceReportDto(
 }
 
 public record CustomerAgingReportDto(
-    int Id,
+    // G8-08: المفتاح الموحّد لمفتاح الطرف في تقارير الأرصدة والأعمار = PartyId (RULE-N169).
+    int PartyId,
     string Name,
     string? Phone,
     decimal CurrentBalance,

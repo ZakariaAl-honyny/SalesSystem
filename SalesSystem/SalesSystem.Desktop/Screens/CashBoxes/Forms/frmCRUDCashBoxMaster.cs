@@ -53,6 +53,9 @@ public partial class frmCRUDCashBoxMaster : Form
     /// <summary>نص شريط العنوان الأساسي، تُضاف إليه لاحقة الوضع الحالي.</summary>
     private const string FormTitle = "(( دليل الصناديق ))";
 
+    /// <summary>يمنع انطلاق التصفية أثناء تهيئة أدوات التصفية في المُنشئ/التحميل/المسح (G8-N3).</summary>
+    private bool _isInitializing = true;
+
     /// <summary>أوضاع شاشة الإدخال — آلة الحالة التي تحكم تفعيل الحقول والأزرار (RULE-N150).</summary>
     private enum EntryMode
     {
@@ -100,9 +103,8 @@ public partial class frmCRUDCashBoxMaster : Form
         // Enter = الزر الأساسي للوضع الحالي: عرض ⇒ «جديد» · إضافة ⇒ «إضافة» · تعديل ⇒ «تعديل» (RULE-N147).
         KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
 
-        // RULE-N60: أدوات التصفية تُقرأ بالمؤشر — «الحالة: الكل» و«تصفية بـ: الاسم» افتراضياً.
+        // RULE-N60: أدوات التصفية تُقرأ بالمؤشر — «الحالة: الكل» افتراضياً (G8-01: بحث مباشر بلا «تصفية بـ»).
         cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
@@ -164,6 +166,7 @@ public partial class frmCRUDCashBoxMaster : Form
             await _LoadCashBoxesAsync();
             _ResetForm();
             ApplyGreenTheme(); // RULE-N50 — آخر خطوة في مسار التحميل
+            _isInitializing = false;   // من هنا تصبح التصفية حيّة (G8-N3)
         }
         catch (Exception ex)
         {
@@ -172,6 +175,7 @@ public partial class frmCRUDCashBoxMaster : Form
         }
         finally
         {
+            _isInitializing = false;
             Cursor = Cursors.Default;
         }
     }
@@ -278,6 +282,8 @@ public partial class frmCRUDCashBoxMaster : Form
 
     private async void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
     {
+        if (_isInitializing) return;
+
         try
         {
             await _ApplyFilterWithInactiveReloadAsync();
@@ -289,10 +295,10 @@ public partial class frmCRUDCashBoxMaster : Form
         }
     }
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
-
     private async void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
     {
+        if (_isInitializing) return;
+
         try
         {
             await _ApplyFilterWithInactiveReloadAsync();
@@ -360,10 +366,20 @@ public partial class frmCRUDCashBoxMaster : Form
     /// <summary>تفريغ أدوات التصفية وحدها (بلا تطبيق ولا تحميل) — تُستهلك من «مسح» و«تحديث».</summary>
     private void _ClearFilterInputs()
     {
-        txtSearch.Clear();
-        cbStatus.SelectedIndex = 0;
-        cbFilterBy.SelectedIndex = 0;
-        chkShowInactive.Checked = false;
+        // G8-N3: لا تُطلق المعالجات (reload/تصفية) أثناء إرجاع القيم إلى الافتراضي —
+        // ثم يُطبَّق «_ApplyFilter» مرة واحدة في «_ClearAllFilters» فيطابق الملخص المعروض.
+        bool wasInitializing = _isInitializing;
+        _isInitializing = true;
+        try
+        {
+            txtSearch.Clear();
+            cbStatus.SelectedIndex = 0;
+            chkShowInactive.Checked = false;
+        }
+        finally
+        {
+            _isInitializing = wasInitializing;
+        }
     }
 
     /// <summary>يمسح كل أدوات التصفية ويعيد الشبكة إلى حالتها الافتراضية (RULE-N59).</summary>
@@ -390,8 +406,7 @@ public partial class frmCRUDCashBoxMaster : Form
     private void _ApplyFilter()
     {
         if (_cashBoxesView is null || _cashBoxesView.Table is null) return;
-        if (txtSearch is null || cbFilterBy is null || cbStatus is null
-            || chkShowInactive is null)
+        if (txtSearch is null || cbStatus is null || chkShowInactive is null)
             return;
 
         string text = txtSearch.Text.Trim();
@@ -415,9 +430,9 @@ public partial class frmCRUDCashBoxMaster : Form
                 break;
         }
 
-        // ── البحث النصي: عمود واحد فقط يحدده cbFilterBy ──
+        // ── البحث المباشر (G8-01 / L-07): الاسم أو الرقم معاً — نفس أعمدة «تصفية بـ» السابقة ──
         if (text.Length > 0)
-            conditions.Add(RowFilterHelper.Like(_FilterColumn(), text));
+            conditions.Add(RowFilterHelper.Text(text, "Name", "CONVERT(Id, 'System.String')"));
 
         // RULE-N60: القيمة مُهرَّبة، وإن فشل بناء الصيغة تُترك التصفية السابقة كما هي (لا سقوط إلى «بلا تصفية»).
         try
@@ -433,13 +448,6 @@ public partial class frmCRUDCashBoxMaster : Form
         _UpdateSummary();
         _UpdateClearFiltersState();
     }
-
-    /// <summary>عمود البحث المقابل لاختيار «تصفية بـ» — أسماء أعمدة ثابتة داخل الكود (RULE-N60).</summary>
-    private string _FilterColumn() => cbFilterBy.SelectedIndex switch
-    {
-        1 => "CONVERT(Id, 'System.String')",
-        _ => "Name"
-    };
 
     /// <summary>
     /// شريط الملخص (RULE-N61): المعروض من الإجمالي + النشط/المعطّل،

@@ -92,7 +92,9 @@ public class CustomerReceipt : DocumentEntity
     }
 
     /// <summary>
-    /// Cancels the receipt. Only drafts and posted (un-cancelled) receipts can be cancelled.
+    /// Cancels the receipt. Only draft receipts can be cancelled — a posted receipt cannot be
+    /// cancelled and is reversed with an offsetting document instead (RULE-N263). That guard is
+    /// enforced in the service layer (CustomerReceiptService.CancelAsync).
     /// </summary>
     public void Cancel()
     {

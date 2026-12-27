@@ -142,7 +142,7 @@ public partial class frmAgingReport : Form, IExportableReport
                 UpdateSummary(list);
                 FormatGrid();
             }
-            else { clsDialogs.Error(result.Error!); }
+            else { clsDialogs.Error(result.Error ?? "تعذّر تحميل التقرير."); }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل تقرير الأعمار المدينة"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
         finally { ShowLoading(false); }
@@ -157,8 +157,8 @@ public partial class frmAgingReport : Form, IExportableReport
     private void FormatGrid()
     {
         if (dgvReport.Columns.Count == 0) return;
-        // RULE-N254 (§2.51) — «رقم الطرف» = PartyId (مفتاح الطرف من قاعدة البيانات) أول اليمين — من البيت الواحد (RULE-N169).
-        ReportUiStandardizer.ShowKeyColumn(dgvReport, "PartyId", "رقم الطرف", 0);
+        // RULE-N254 (§2.51) + G8-08 — «الرقم» = PartyId (المفتاح الموحّد للطرف من قاعدة البيانات) أول اليمين — من البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "PartyId", "الرقم", 0);
         SetHeader("Name", "الاسم"); SetHeader("TotalBalance", "الرصيد الكلي"); SetHeader("Current", "الحالي");
         SetHeader("Days1To30", "1-30 يوم"); SetHeader("Days31To60", "31-60 يوم"); SetHeader("Days61To90", "61-90 يوم");
         SetHeader("Days90Plus", "أكثر من 90"); SetHeader("TotalDue", "المستحق");

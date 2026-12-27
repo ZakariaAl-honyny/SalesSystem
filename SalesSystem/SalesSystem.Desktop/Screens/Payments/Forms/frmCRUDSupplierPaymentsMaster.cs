@@ -75,6 +75,12 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
     /// <summary>حارس انشغال واحد (S01-03): يشمل الحفظ والإلغاء والتحديث وتحميل الصف — يمنع التداخل أثناء أي انتظار.</summary>
     private bool _isSaving;
 
+    /// <summary>معرّف السند المطلوب تحديده عند الفتح من شاشة أخرى (تنقّل — RULE-N132).</summary>
+    private int? _pendingSelectId;
+
+    /// <summary>هل انتهى التحميل الأول للبيانات؟ أساس تطبيق التحديد المطلوب فوراً أو بعده.</summary>
+    private bool _dataLoaded;
+
     /// <summary>المدى الافتراضي وقت الإنشاء — يعيده «مسح التصفية» و«تحديث» (RULE-N148).</summary>
     private readonly DateTime _defaultFrom;
     private readonly DateTime _defaultTo;
@@ -118,10 +124,13 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         _defaultFrom = _StartOfCurrentMonth();
         _defaultTo = DateTime.Today;
         _LoadStatusOptions();
-        cbFilterBy.SelectedIndex = 0;   // «المورد» افتراضياً — لا يبقى المؤشر على -1
         _BindPaymentMethods();
         _SetDateRange(_defaultFrom, _defaultTo);
         _isInitializing = false;
+
+        // حقل التصفية خارج نطاق WireEnterAsTab(pnlFields, …): Enter يطبّق التصفية وEsc يمسحها (RULE-N59/N193).
+        txtFilterValue.PreviewKeyDown += txtFilterValue_PreviewKeyDown;
+        txtFilterValue.KeyDown += txtFilterValue_KeyDown;
 
         // RULE-N191/RULE-N193 — Enter داخل لوحة المحرر يمشي بترتيب العرض ثم يُسلِّم التركيز
         // لزر الوضع الحالي بلا تنفيذ. الاستدعاء **ثنائي الوسيط** حصراً.
@@ -159,6 +168,53 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
 
+    // ── التنقّل من شاشة أخرى (RULE-N132 — تُفتح الشاشة داخل النافذة لا نمطياً) ──
+
+    /// <summary>
+    /// يطلب تحديد سند صرف بالمعرّف عند فتح الشاشة من شاشة أخرى (مثل حركات الصندوق):
+    /// إن كانت البيانات محمَّلة يُحدَّد السطر فوراً، وإلا يُحفظ الطلب ويُطبَّق بعد انتهاء التحميل الأول.
+    /// التحديد يفعل ما يفعله نقر المستخدم تماماً — تعبئة المحرر وضبط الوضع (عرض فقط — العقد لا يحمل تحديثاً).
+    /// المعرّف غير الموجب يُتجاهل (نفس نمط <c>frmCRUDCustomerReceiptsMaster.SelectRecord</c>).
+    /// </summary>
+    public void SelectRecord(int id)
+    {
+        if (id <= 0) return;
+
+        _pendingSelectId = id;
+
+        if (_dataLoaded) _ApplyPendingSelectionSafe();
+    }
+
+    /// <summary>غلاف <c>async void</c> محمي لحدّ الخطأ الواحد (RULE-N25) لتطبيق التحديد المطلوب بعد اكتمال التحميل.</summary>
+    private async void _ApplyPendingSelectionSafe()
+    {
+        try
+        {
+            await _ApplyPendingSelectionAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تطبيق التحديد المطلوب في شاشة سندات صرف الموردين");
+            clsDialogs.Error("تعذر عرض بيانات السند المحدد. يرجى إعادة المحاولة.");
+        }
+    }
+
+    /// <summary>
+    /// يطبّق التحديد المطلوب على البيانات المحمَّلة. السجل غير الموجود لا يُظهر رسالة:
+    /// التنقّل لا يُفشل الشاشة، والمستخدم يرى القائمة كما هي.
+    /// </summary>
+    private async Task _ApplyPendingSelectionAsync()
+    {
+        if (_pendingSelectId is not int id) return;
+
+        _pendingSelectId = null;
+
+        if (_allPayments.FirstOrDefault(p => p.Id == id) is not { } payment) return;
+
+        _SelectGridRow(id);                         // نفس السطر الذي يحدده نقر المستخدم (RULE-N179)
+        await _ApplyPaymentToEditorAsync(payment);  // تعبئة المحرر + ضبط الوضع
+    }
+
     // ── الثيم ─────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -187,6 +243,9 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
             await _LoadLookupsAsync();
             await _LoadPaymentsAsync();
             _ResetForm();
+
+            _dataLoaded = true;          // من هنا يمكن تحديد سند مطلوب من شاشة أخرى
+            await _ApplyPendingSelectionAsync();    // تنقّل من شاشة أخرى (RULE-N132)
 
             ApplyUiTheme();   // RULE-N50 — آخر خطوة في مسار التحميل
         }
@@ -346,7 +405,29 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
 
     private void txtFilterValue_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
+    /// <summary>RULE-N193 — Enter في حقل التصفية مفتاح إدخال كي يصل KeyDown ولا ينفّذ AcceptButton.</summary>
+    private void txtFilterValue_PreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
+    {
+        if (e.KeyCode == Keys.Enter && e.Modifiers == Keys.None)
+            e.IsInputKey = true;
+    }
+
+    /// <summary>RULE-N59: Enter يطبّق التصفية فوراً · Esc يمسح كل أدوات التصفية.</summary>
+    private void txtFilterValue_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Enter && e.Modifiers == Keys.None)
+        {
+            _ApplyFilter();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        }
+        else if (e.KeyCode == Keys.Escape)
+        {
+            _ClearAllFilters();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        }
+    }
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
@@ -398,11 +479,16 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         if (chkOnlyCancelled.Checked)
             query = query.Where(p => p.Status == StatusCancelled);
 
+        // G8-01 / L-07 — بحث مباشر متعدد الأعمدة (بلا قائمة اختيار العمود):
+        // المورد · رقم السند · البيان · المبلغ معاً.
         string text = txtFilterValue.Text.Trim();
         if (text.Length > 0)
         {
-            int filterBy = cbFilterBy.SelectedIndex;
-            query = query.Where(p => _MatchesText(p, filterBy, text));
+            query = query.Where(p =>
+                (p.SupplierName ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (p.PaymentNo ?? string.Empty).Contains(text, StringComparison.Ordinal)
+                || (p.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || _MatchesAmount(p.Amount, text));
         }
 
         _filteredPayments = query.ToList();
@@ -411,22 +497,17 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         _UpdateClearFiltersState();
     }
 
-    private static bool _MatchesText(SupplierPaymentDto payment, int filterBy, string text) => filterBy switch
-    {
-        1 => (payment.PaymentNo ?? string.Empty).Contains(text, StringComparison.Ordinal),
-        2 => (payment.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase),
-        3 => _MatchesAmount(payment, text),
-        _ => (payment.SupplierName ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase),
-    };
-
     /// <summary>
-    /// تصفية المبلغ: قراءة النص بقارئ الأرقام الواحد <c>clsFormat.TryParseMoney</c>
-    /// (الفاصل الحيّ والأرقام العربية) — لا نص تنسيق مكتوب في الشاشة (RULE-N169).
+    /// مطابقة المبلغ داخل البحث المباشر: قراءة النص بقارئ الأرقام الواحد <c>clsFormat.TryParseMoney</c>
+    /// (يتكفّل بالفاصل الحيّ والأرقام العربية) — لا طرح فواصل يدوياً ولا <c>decimal.TryParse</c> محلي (RULE-N169).
     /// </summary>
-    private static bool _MatchesAmount(SupplierPaymentDto payment, string text)
-        => clsFormat.TryParseMoney(text, out decimal amount)
-            ? payment.Amount == amount || clsFormat.Money(payment.Amount).Contains(text, StringComparison.Ordinal)
-            : clsFormat.Money(payment.Amount).Contains(text, StringComparison.Ordinal);
+    private static bool _MatchesAmount(decimal amount, string text)
+    {
+        if (clsFormat.TryParseMoney(text, out decimal parsed))
+            return amount == parsed;
+
+        return clsFormat.Money(amount).Contains(text, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// «مسح التصفية» — يمسح **أدوات التصفية فقط** ويعيد الشبكة لوضعها الافتراضي بلا إعادة تحميل
@@ -445,7 +526,6 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         _isInitializing = true;
         try
         {
-            cbFilterBy.SelectedIndex = 0;
             txtFilterValue.Clear();
             cbStatus.SelectedIndex = 0;
             chkOnlyCancelled.Checked = false;
@@ -468,8 +548,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
     private void _UpdateClearFiltersState()
     {
         btnClearFilters.Enabled =
-            cbFilterBy.SelectedIndex > 0
-            || cbStatus.SelectedIndex > 0
+            cbStatus.SelectedIndex > 0
             || chkOnlyCancelled.Checked
             || !string.IsNullOrWhiteSpace(txtFilterValue.Text)
             || dtpFrom.Value.Date != _defaultFrom.Date
@@ -768,7 +847,8 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         btnRefresh.Enabled = true;
         btnClose.Enabled = true;
         btnSave.Enabled = editable;
-        btnCancelDocument.Enabled = _editId is not null && _loadedStatus != StatusCancelled;
+        // G8 (قرار المالك 2026-12-27): إلغاء المستند للمسودة فقط — المرحّل يُعكس بمستند عكس والملغى لا يُلغى ثانية
+        btnCancelDocument.Enabled = _editId is not null && _loadedStatus == StatusDraft;
         btnNew.TabStop = !editable;   // في وضع الإضافة: التالي بعد آخر حقل هو الزر الأساسي «حفظ»
 
         btnSave.Text = _mode == EntryMode.Adding ? "💾 إضافة" : "💾 حفظ";
@@ -1112,6 +1192,13 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         if (_loadedStatus == StatusCancelled)
         {
             clsDialogs.Warning("السند ملغي بالفعل.");
+            return;
+        }
+
+        // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — حارس الشاشة قبل نداء الخدمة (نفس نص الخدمة)
+        if (_loadedStatus == StatusPosted)
+        {
+            clsDialogs.Warning("لا يمكن إلغاء سند صرف مُرحَّل — يجب عكسه بمستند عكس");
             return;
         }
 

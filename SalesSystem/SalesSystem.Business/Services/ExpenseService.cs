@@ -78,7 +78,8 @@ public class ExpenseService : IExpenseService
     {
         try
         {
-            var expense = await _uow.Expenses.FirstOrDefaultAsync(
+            // G8-02-b: المصروف الملغى غير مرئي بفلتر الاستعلام العام — يُقرأ بـIgnoreFilters
+            var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
                 e => e.Id == id, ct, "CashBox");
             if (expense == null)
                 return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
@@ -93,7 +94,8 @@ public class ExpenseService : IExpenseService
     }
 
     public async Task<Result<PagedResult<ExpenseDto>>> GetAllAsync(
-        string? search, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct)
+        string? search, DateTime? from, DateTime? to, int page, int pageSize,
+        bool includeInactive = false, CancellationToken ct = default)
     {
         try
         {
@@ -115,6 +117,7 @@ public class ExpenseService : IExpenseService
                 page,
                 pageSize,
                 ct,
+                ignoreQueryFilters: includeInactive,
                 includePaths: new[] { "CashBox" });
 
             var dtos = items.Select(MapToDto).ToList();
@@ -173,12 +176,19 @@ public class ExpenseService : IExpenseService
     {
         try
         {
-            var expense = await _uow.Expenses.GetByIdAsync(id, ct);
+            // G8-02-b: قراءة شاملة (بما فيها الملغى) — Find/الفلتر العام يخفي الملغى
+            var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
+                e => e.Id == id, ct);
             if (expense == null)
                 return Result.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
+            // G8-07: حارس مبكر قبل أي كتابة — نفس نص Expense.Cancel() ونفس نص الـMock (RULE-N167)
+            if (expense.Status == InvoiceStatus.Cancelled)
+                return Result.Failure("المصروف ملغي بالفعل.", ErrorCodes.InvalidOperation);
+
+            // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — يُعكس بعكس العملية لأرشفة البيانات (RULE-N263)
             if (expense.Status == InvoiceStatus.Posted)
-                return Result.Failure("لا يمكن حذف مصروف مرحّل. قم بإلغائه أولاً.");
+                return Result.Failure("لا يمكن إلغاء مصروف مُرحَّل — يجب عكسه بمستند عكس", ErrorCodes.InvalidOperation);
 
             expense.Cancel();
             await _uow.SaveChangesAsync(ct);
@@ -229,36 +239,43 @@ public class ExpenseService : IExpenseService
 
     public async Task<Result<ExpenseDto>> CancelAsync(int id, CancellationToken ct)
     {
-        return await _uow.ExecuteTransactionAsync<Result<ExpenseDto>>(async () =>
+        try
         {
-            try
-            {
-                var expense = await _uow.Expenses.FirstOrDefaultAsync(
-                    e => e.Id == id, ct, "CashBox");
-                if (expense == null)
-                    return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
+            // G8-02: المصروف الملغى غير مرئي بفلتر الاستعلام العام (ExpenseConfiguration) — يُقرأ بـIgnoreFilters
+            var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
+                e => e.Id == id, ct, "CashBox");
+            if (expense == null)
+                return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
-                // Cancel the expense entity
+            // G8-07: حارس مبكر قبل المعاملة — نفس نص Expense.Cancel() ونفس نص الـMock (RULE-N167)
+            if (expense.Status == InvoiceStatus.Cancelled)
+                return Result<ExpenseDto>.Failure("المصروف ملغي بالفعل.", ErrorCodes.InvalidOperation);
+
+            // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — يُعكس بعكس العملية لأرشفة البيانات (RULE-N263)
+            if (expense.Status == InvoiceStatus.Posted)
+                return Result<ExpenseDto>.Failure("لا يمكن إلغاء مصروف مُرحَّل — يجب عكسه بمستند عكس", ErrorCodes.InvalidOperation);
+
+            return await _uow.ExecuteTransactionAsync<Result<ExpenseDto>>(async () =>
+            {
+                // الحفظ والـDTO من الكيان المتتبَّع نفسه — بلا إعادة قراءة تعيد null بعد الإلغاء (G8-02)
                 expense.Cancel();
                 await _uow.SaveChangesAsync(ct);
 
                 _logger.LogInformation("Expense {Id} cancelled", id);
 
-                var cancelled = await _uow.Expenses.FirstOrDefaultAsync(
-                    e => e.Id == id, ct, "CashBox");
-                return Result<ExpenseDto>.Success(MapToDto(cancelled!));
-            }
-            catch (DomainException ex)
-            {
-                _logger.LogWarning(ex, "Domain rule violation cancelling expense {Id}: {Message}", id, ex.Message);
-                return Result<ExpenseDto>.Failure(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error cancelling expense {Id}", id);
-                return Result<ExpenseDto>.Failure("حدث خطأ أثناء إلغاء المصروف");
-            }
-        }, ct);
+                return Result<ExpenseDto>.Success(MapToDto(expense));
+            }, ct);
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Domain rule violation cancelling expense {Id}: {Message}", id, ex.Message);
+            return Result<ExpenseDto>.Failure(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error cancelling expense {Id}", id);
+            return Result<ExpenseDto>.Failure("حدث خطأ أثناء إلغاء المصروف");
+        }
     }
 
     // ─── Private Helpers ─────────────────────────────────

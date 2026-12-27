@@ -8,7 +8,7 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface IExpenseDesktopService
 {
-    Task<Result<IReadOnlyList<ExpenseDto>>> GetAllAsync(string? search = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
+    Task<Result<IReadOnlyList<ExpenseDto>>> GetAllAsync(string? search = null, DateTime? from = null, DateTime? to = null, bool includeInactive = false, CancellationToken ct = default);
     Task<Result<ExpenseDto>> GetByIdAsync(int id, CancellationToken ct = default);
     Task<Result<ExpenseDto>> CreateAsync(CreateExpenseRequest request, CancellationToken ct = default);
     Task<Result<ExpenseDto>> UpdateAsync(int id, UpdateExpenseRequest request, CancellationToken ct = default);

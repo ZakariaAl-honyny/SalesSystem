@@ -25,7 +25,7 @@ internal static class MockCustomerReceiptsData
             CustomerId: 2,
             CustomerName: "أحمد محمد علي",
             CashBoxId: 1,
-            CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
+            CashBoxName: "الصندوق الرئيسي",
             Amount: 17500m,
             PaymentMethod: 1, // Cash
             PaymentMethodName: "نقدي",
@@ -51,7 +51,7 @@ internal static class MockCustomerReceiptsData
             CustomerId: 3,
             CustomerName: "شركة النور للتجارة",
             CashBoxId: 1,
-            CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
+            CashBoxName: "الصندوق الرئيسي",
             // R-14 (TASK-066): صافي الفاتورة 1002 (175,000) − مرتجع البيع المرحّل 1002 (50,000) = 125,000.
             Amount: 125000m,
             PaymentMethod: 3, // BankTransfer
@@ -77,7 +77,7 @@ internal static class MockCustomerReceiptsData
             CustomerId: 4,
             CustomerName: "مؤسسة اليمن الحديثة",
             CashBoxId: 2,
-            CashBoxName: "درج كاشير نقطة البيع 1 (الصالة)",
+            CashBoxName: "صندوق المعرض",
             Amount: 80000m,
             PaymentMethod: 1, // Cash
             PaymentMethodName: "نقدي",
@@ -98,7 +98,7 @@ internal static class MockCustomerReceiptsData
             CustomerId: 5,
             CustomerName: "محمد عبدالرحمن السالمي",
             CashBoxId: 1,
-            CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
+            CashBoxName: "الصندوق الرئيسي",
             Amount: 20000m,
             PaymentMethod: 1, // Cash
             PaymentMethodName: "نقدي",
@@ -120,7 +120,7 @@ internal static class MockCustomerReceiptsData
             CustomerId: 7,
             CustomerName: "محلات البدر للمواد الغذائية",
             CashBoxId: 1,
-            CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
+            CashBoxName: "الصندوق الرئيسي",
             Amount: 200000m,
             PaymentMethod: 2, // Cheque
             PaymentMethodName: "شيك",
@@ -141,7 +141,7 @@ internal static class MockCustomerReceiptsData
             CustomerId: 5,
             CustomerName: "محمد عبدالرحمن السالمي",
             CashBoxId: 1,
-            CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
+            CashBoxName: "الصندوق الرئيسي",
             Amount: 12500m,
             PaymentMethod: 2, // Cheque
             PaymentMethodName: "شيك",

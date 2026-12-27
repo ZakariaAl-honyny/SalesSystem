@@ -21,4 +21,8 @@ public interface ICashBoxService
 
     // Balance query
     Task<Result<decimal>> GetBalanceAsync(int cashBoxId, CancellationToken ct = default);
+
+    // G8-N2 — حركات الصندوق التفصيلية من نفس مصدر الرصيد الموحّد (CashMovementCalculator)
+    Task<Result<IReadOnlyList<CashBoxMovementDto>>> GetMovementsAsync(
+        int cashBoxId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
 }

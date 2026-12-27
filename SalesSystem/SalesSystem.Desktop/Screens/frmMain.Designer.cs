@@ -103,6 +103,7 @@ namespace SalesSystem.Desktop.Screens
             msReportCustomerBalance = new ToolStripMenuItem();
             msReportSupplierBalance = new ToolStripMenuItem();
             msReportAging = new ToolStripMenuItem();
+            msReportCustomerStatement = new ToolStripMenuItem();
             msReportCashBox = new ToolStripMenuItem();
             msReportCashBoxSummary = new ToolStripMenuItem();
             msReportDailyClosure = new ToolStripMenuItem();
@@ -690,7 +691,8 @@ namespace SalesSystem.Desktop.Screens
             msReportParties.DropDownItems.AddRange(new ToolStripItem[] {
                 msReportCustomerBalance,
                 msReportSupplierBalance,
-                msReportAging
+                msReportAging,
+                msReportCustomerStatement
             });
             msReportParties.Name = "msReportParties";
             msReportParties.Size = new Size(300, 38);
@@ -716,6 +718,13 @@ namespace SalesSystem.Desktop.Screens
             msReportAging.Size = new Size(280, 34);
             msReportAging.Text = "⏳ أعمار الديون";
             msReportAging.Click += msReportAging_Click;
+            // 
+            // msReportCustomerStatement
+            // 
+            msReportCustomerStatement.Name = "msReportCustomerStatement";
+            msReportCustomerStatement.Size = new Size(280, 34);
+            msReportCustomerStatement.Text = "📄 كشف حساب عميل";
+            msReportCustomerStatement.Click += msReportCustomerStatement_Click;
             // 
             // msReportCashBox
             // 
@@ -890,10 +899,11 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msReportIncomeStatement;
         private ToolStripMenuItem msReportCashFlow;
         private ToolStripMenuItem msReportAccountStatement;
-        // تقارير العملاء والموردين (3)
+        // تقارير العملاء والموردين (4)
         private ToolStripMenuItem msReportCustomerBalance;
         private ToolStripMenuItem msReportSupplierBalance;
         private ToolStripMenuItem msReportAging;
+        private ToolStripMenuItem msReportCustomerStatement;
         // تقارير الصندوق (2)
         private ToolStripMenuItem msReportCashBoxSummary;
         private ToolStripMenuItem msReportDailyClosure;

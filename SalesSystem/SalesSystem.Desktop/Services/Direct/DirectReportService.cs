@@ -93,7 +93,7 @@ public class DirectReportService : IReportDesktopService
             // F-08: الحقول الجديدة تُقرأ من DTO الموسّع (Phone/GroupName/CreditLimit) وحالة الرصيد من بيته الواحد
             var items = r.Value!
                 .Select(x => new CustomerBalanceReportDto(
-                    Id: x.CustomerId,
+                    PartyId: x.CustomerId,
                     Name: x.CustomerName,
                     Phone: x.Phone,
                     GroupName: x.GroupName,

@@ -25,12 +25,23 @@ public class MockExpenseDesktopService : IExpenseDesktopService
     private const string ZeroAmountError = "المبلغ يجب أن يكون أكبر من صفر";
     private const string NotesRequiredError = "البيان مطلوب";
     private const string UnexpectedError = "تعذر تنفيذ العملية على المصروف. يرجى إعادة المحاولة.";
+    private const string AlreadyCancelledError = "المصروف ملغي بالفعل.";
+    private const string UpdateNonDraftError = "لا يمكن تعديل مصروف غير مسودة — يمكن تعديل المصروفات المسودة فقط";
+    private const string PostNonDraftError = "فقط المصروفات المسودة يمكن ترحيلها.";
+    // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه (حذفاً أو إلغاءً) — نفس نص BLL حرفياً
+    private const string CancelPostedError = "لا يمكن إلغاء مصروف مُرحَّل — يجب عكسه بمستند عكس";
 
-    public Task<Result<IReadOnlyList<ExpenseDto>>> GetAllAsync(string? search = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    public Task<Result<IReadOnlyList<ExpenseDto>>> GetAllAsync(
+        string? search = null, DateTime? from = null, DateTime? to = null,
+        bool includeInactive = false, CancellationToken ct = default)
     {
         try
         {
             IEnumerable<ExpenseDto> query = MockExpensesData.Expenses;
+
+            // G8-03/G8-N6 — مطابقة فلتر الاستعلام في الباك-إند: الملغى (Status == 3) يُستبعد ما لم يُطلب includeInactive
+            if (!includeInactive)
+                query = query.Where(e => e.Status != 3);
 
             if (from.HasValue)
                 query = query.Where(e => e.ExpenseDate >= from.Value);
@@ -133,8 +144,13 @@ public class MockExpenseDesktopService : IExpenseDesktopService
             if (existing is null)
                 return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
 
+            // G8-N6 — تكافؤ مع قراءة الـBLL: الملغى غير مرئي بفلتر الاستعلام فيُعامل «غير موجود»
+            if (existing.Status == 3)
+                return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
+
+            // G8-N6 — نفس نص حارس الـBLL (ExpenseService.UpdateAsync — F-31)
             if (existing.Status != 1)
-                return Task.FromResult(Result<ExpenseDto>.Failure("لا يمكن تعديل مصروف بعد ترحيله"));
+                return Task.FromResult(Result<ExpenseDto>.Failure(UpdateNonDraftError));
 
             // RULE-N167 — مبلغ صفر/سالب · بيان مفقود.
             if (request.Amount <= 0m)
@@ -173,8 +189,13 @@ public class MockExpenseDesktopService : IExpenseDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure(NotFoundError));
 
+            // G8-07 — حارس «ملغي بالفعل» قبل أي كتابة — نفس نص ExpenseService.DeleteAsync/الـMock
+            if (existing.Status == 3)
+                return Task.FromResult(Result.Failure(AlreadyCancelledError));
+
+            // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — نفس نص BLL حرفياً
             if (existing.Status == 2)
-                return Task.FromResult(Result.Failure("لا يمكن حذف مصروف مرحّل. قم بإلغائه أولاً."));
+                return Task.FromResult(Result.Failure(CancelPostedError));
 
             var index = MockExpensesData.Expenses.IndexOf(existing);
             MockExpensesData.Expenses[index] = existing with
@@ -199,8 +220,12 @@ public class MockExpenseDesktopService : IExpenseDesktopService
             if (existing is null)
                 return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
 
+            // G8-N6 — الملغى غير مرئي بفلتر استعلام الـBLL فيُعامل «غير موجود»
+            if (existing.Status == 3)
+                return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
+
             if (existing.Status != 1)
-                return Task.FromResult(Result<ExpenseDto>.Failure("فقط المصروفات المسودة يمكن ترحيلها."));
+                return Task.FromResult(Result<ExpenseDto>.Failure(PostNonDraftError));
 
             var index = MockExpensesData.Expenses.IndexOf(existing);
             MockExpensesData.Expenses[index] = existing with
@@ -226,7 +251,11 @@ public class MockExpenseDesktopService : IExpenseDesktopService
                 return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
 
             if (existing.Status == 3)
-                return Task.FromResult(Result<ExpenseDto>.Failure("المصروف ملغي بالفعل."));
+                return Task.FromResult(Result<ExpenseDto>.Failure(AlreadyCancelledError));
+
+            // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — نفس نص BLL حرفياً (RULE-N167)
+            if (existing.Status == 2)
+                return Task.FromResult(Result<ExpenseDto>.Failure(CancelPostedError));
 
             var index = MockExpensesData.Expenses.IndexOf(existing);
             MockExpensesData.Expenses[index] = existing with

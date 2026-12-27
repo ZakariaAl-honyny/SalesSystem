@@ -70,7 +70,9 @@ public class Expense : DocumentEntity
     }
 
     /// <summary>
-    /// Cancels the expense. Only drafts and posted expenses can be cancelled.
+    /// Cancels the expense. Only draft expenses can be cancelled — a posted expense cannot be
+    /// cancelled and is reversed with an offsetting document instead (RULE-N263). That guard is
+    /// enforced in the service layer (ExpenseService.CancelAsync).
     /// Once cancelled, the expense cannot be modified or re-posted.
     /// </summary>
     public void Cancel()

@@ -149,9 +149,15 @@ public class CashBoxService : ICashBoxService
 
     public async Task<Result> DeactivateAsync(int id, CancellationToken ct)
     {
-        var box = await _uow.CashBoxes.GetByIdAsync(id, ct);
+        // G8-07: قراءة IgnoreFilters صريحة (لا FindAsync — غير محسوم تجاه الفلتر العام)
+        var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(
+            b => b.Id == id, ct);
         if (box == null)
             return Result.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
+
+        // G8-07: حارس مبكر قبل المعاملة — نفس صيغة حارس RestoreAsync ونفس نص الـMock (RULE-N167)
+        if (!box.IsActive)
+            return Result.Failure("الصندوق النقدي معطّل بالفعل");
 
         return await _uow.ExecuteTransactionAsync<Result>(async () =>
         {
@@ -296,6 +302,31 @@ public class CashBoxService : ICashBoxService
         {
             _logger.LogError(ex, "Error computing balance for cash box {CashBoxId}", cashBoxId);
             return Result<decimal>.Failure("حدث خطأ أثناء حساب رصيد الصندوق النقدي");
+        }
+    }
+
+    /// <summary>
+    /// G8-N2: حركات الصندوق **التفصيلية** للفترة [from، to] من نفس المصدر الموحّد
+    /// <see cref="CashMovementCalculator"/> الذي يحسب منه <see cref="GetBalanceAsync"/> —
+    /// لا حساب ثانٍ ولا نسخة من المعادلة (RULE-N172). مجموع صافيها حتى اليوم = الرصيد المُعيد أدناه.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<CashBoxMovementDto>>> GetMovementsAsync(
+        int cashBoxId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    {
+        try
+        {
+            var box = await _uow.CashBoxes.FirstOrDefaultAsync(b => b.Id == cashBoxId, ct);
+            if (box == null)
+                return Result<IReadOnlyList<CashBoxMovementDto>>.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
+
+            var movements = await CashMovementCalculator.GetMovementsAsync(_uow, cashBoxId, from, to, ct);
+
+            return Result<IReadOnlyList<CashBoxMovementDto>>.Success(movements);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error loading movements for cash box {CashBoxId}", cashBoxId);
+            return Result<IReadOnlyList<CashBoxMovementDto>>.Failure("حدث خطأ أثناء تحميل حركات الصندوق النقدي");
         }
     }
 

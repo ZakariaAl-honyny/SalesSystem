@@ -211,7 +211,7 @@ public class MockReportDesktopService : IReportDesktopService
                         - postedReceipts.Where(r => r.CustomerId == c.Id).Sum(r => r.Amount));
 
                     return new CustomerBalanceReportDto(
-                        Id: c.Id,
+                        PartyId: c.Id,
                         Name: c.Name,
                         Phone: c.Phone,
                         GroupName: null,

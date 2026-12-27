@@ -1,14 +1,15 @@
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Common.Enums;
 using SalesSystem.DTO;
+using SalesSystem.DTO.Responses;
 using SalesSystem.Models;
 
 namespace SalesSystem.Business.Helpers;
 
 /// <summary>
 /// البيت الواحد لحركة النقد الموحّدة (D-07-2 — TASK-061، F-02/F-03، RULE-N169/N172).
-/// يُستهلك من <c>CashBoxService.GetBalanceAsync</c> و<c>CashBoxReportService.GetCashBoxSummaryAsync</c>
-/// و<c>FinancialReportService.GetCashFlowReportAsync</c>.
+/// يُستهلك من <c>CashBoxService.GetBalanceAsync</c> و<c>CashBoxService.GetMovementsAsync</c>
+/// و<c>CashBoxReportService.GetCashBoxSummaryAsync</c> و<c>FinancialReportService.GetCashFlowReportAsync</c>.
 /// <para>الحركات كلها تنتمي إلى صندوق (<c>CashBoxId != null</c>) — وعند عدم تمرير صندوق تُجمع كل الصناديق (فتتطابق النتائج مع مجموع ملخص الصناديق).</para>
 /// <list type="bullet">
 /// <item>داخل: فواتير بيع مرحّلة بـ<c>PaidAmount &gt; 0</c> · سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (فاتورة الشراء نقدية فقط — Credit/Mixed مستثنيان — ومرتبطة بصندوق).</item>
@@ -46,6 +47,97 @@ public static class CashMovementCalculator
         ArgumentNullException.ThrowIfNull(uow);
 
         var fromDate = from?.Date;
+        var movements = await BuildMovementsAsync(uow, cashBoxId, to, ct);
+
+        // ─── تجميع: ما قبل from = رصيد افتتاحي · من from حتى to = حركة الفترة ───
+        var incomeByGroup = IncomeGroupOrder.ToDictionary(g => g, _ => 0m);
+        var expenseByGroup = ExpenseGroupOrder.ToDictionary(g => g, _ => 0m);
+        var opening = 0m;
+        var totalIncome = 0m;
+        var totalExpense = 0m;
+
+        foreach (var movement in movements)
+        {
+            if (fromDate.HasValue && movement.Date < fromDate.Value)
+            {
+                opening += movement.CashIn - movement.CashOut;
+                continue;
+            }
+
+            totalIncome += movement.CashIn;
+            totalExpense += movement.CashOut;
+
+            if (movement.CashIn != 0m && incomeByGroup.ContainsKey(movement.Group))
+                incomeByGroup[movement.Group] += movement.CashIn;
+            if (movement.CashOut != 0m && expenseByGroup.ContainsKey(movement.Group))
+                expenseByGroup[movement.Group] += movement.CashOut;
+        }
+
+        var openingBalance = FinancialRounding.Money(opening);
+        var totalIncomeRounded = FinancialRounding.Money(totalIncome);
+        var totalExpenseRounded = FinancialRounding.Money(totalExpense);
+        var netMovement = FinancialRounding.Money(totalIncomeRounded - totalExpenseRounded);
+        var closingBalance = FinancialRounding.Money(openingBalance + netMovement);
+
+        var incomeItems = IncomeGroupOrder
+            .Where(g => incomeByGroup[g] != 0m)
+            .Select(g => new CashFlowItemDto(g, FinancialRounding.Money(incomeByGroup[g])))
+            .ToList();
+
+        var expenseItems = ExpenseGroupOrder
+            .Where(g => expenseByGroup[g] != 0m)
+            .Select(g => new CashFlowItemDto(g, FinancialRounding.Money(expenseByGroup[g])))
+            .ToList();
+
+        return new CashMovementSummary(
+            OpeningBalance: openingBalance,
+            TotalIncome: totalIncomeRounded,
+            TotalExpense: totalExpenseRounded,
+            NetMovement: netMovement,
+            ClosingBalance: closingBalance,
+            IncomeItems: incomeItems,
+            ExpenseItems: expenseItems);
+    }
+
+    /// <summary>
+    /// G8-N2: قائمة حركات النقد **التفصيلية** للصندوق (أو كل الصناديق) للفترة [<paramref name="from"/>،
+    /// <paramref name="to"/>] — تُبنى من <see cref="BuildMovementsAsync"/> نفسه الذي يبني منه
+    /// <see cref="ComputeAsync"/>، فلا نسخة ثانية من المعادلات (RULE-N172). مجموع صافي القائمة حتى
+    /// تاريخ اليوم = <c>CashBoxService.GetBalanceAsync</c>.
+    /// </summary>
+    public static async Task<IReadOnlyList<CashBoxMovementDto>> GetMovementsAsync(
+        IUnitOfWork uow, int? cashBoxId, DateTime? from, DateTime? to, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(uow);
+
+        var fromDate = from?.Date;
+        var movements = await BuildMovementsAsync(uow, cashBoxId, to, ct);
+
+        return movements
+            .Where(m => !fromDate.HasValue || m.Date >= fromDate.Value)
+            .OrderBy(m => m.Date)
+            .ThenBy(m => m.DocumentKind)
+            .ThenBy(m => m.DocumentId)
+            .Select(m => new CashBoxMovementDto(
+                DocumentId: m.DocumentId,
+                DocumentKind: m.DocumentKind,
+                DocumentNo: m.DocumentNo,
+                Group: m.Group,
+                Date: m.Date,
+                CashIn: FinancialRounding.Money(m.CashIn),
+                CashOut: FinancialRounding.Money(m.CashOut),
+                Notes: m.Notes,
+                Status: (byte)InvoiceStatus.Posted))
+            .ToList();
+    }
+
+    /// <summary>
+    /// البيت الواحد لبناء الحركات من المصادر السبعة — يستهلكه <see cref="ComputeAsync"/> و
+    /// <see cref="GetMovementsAsync"/> معاً (RULE-N169/N172).
+    /// </summary>
+    private static async Task<List<CashMovement>> BuildMovementsAsync(
+        IUnitOfWork uow, int? cashBoxId, DateTime? to, CancellationToken ct)
+    {
         DateTime? toExclusive = to.HasValue ? ReportDateRange.EndExclusive(to.Value) : null;
         DateOnly? toDateOnly = to.HasValue ? ReportDateRange.ToDateOnly(to.Value) : null;
 
@@ -104,10 +196,14 @@ public static class CashMovementCalculator
         var movements = new List<CashMovement>();
 
         foreach (var invoice in salesInvoices)
-            movements.Add(new CashMovement(invoice.InvoiceDate.Date, SalesCollectionsGroup, invoice.PaidAmount, 0m));
+            movements.Add(new CashMovement(
+                invoice.InvoiceDate.Date, SalesCollectionsGroup, invoice.PaidAmount, 0m,
+                CashMovementDocumentKind.SalesInvoice, invoice.Id, invoice.InvoiceNo, invoice.Notes));
 
         foreach (var receipt in customerReceipts)
-            movements.Add(new CashMovement(receipt.ReceiptDate.Date, ReceiptsGroup, receipt.Amount, 0m));
+            movements.Add(new CashMovement(
+                receipt.ReceiptDate.Date, ReceiptsGroup, receipt.Amount, 0m,
+                CashMovementDocumentKind.CustomerReceipt, receipt.Id, receipt.ReceiptNo, receipt.Notes));
 
         foreach (var purchaseReturn in purchaseReturns)
         {
@@ -125,17 +221,24 @@ public static class CashMovementCalculator
 
             var refund = Math.Max(0m, PartyBalanceCalculator.PurchaseReturnNetAmount(purchaseReturn));
             movements.Add(new CashMovement(
-                purchaseReturn.ReturnDate.ToDateTime(TimeOnly.MinValue), PurchaseReturnRefundGroup, refund, 0m));
+                purchaseReturn.ReturnDate.ToDateTime(TimeOnly.MinValue), PurchaseReturnRefundGroup, refund, 0m,
+                CashMovementDocumentKind.PurchaseReturn, purchaseReturn.Id, purchaseReturn.ReturnNo, purchaseReturn.Notes));
         }
 
         foreach (var payment in supplierPayments)
-            movements.Add(new CashMovement(payment.PaymentDate.ToDateTime(TimeOnly.MinValue), SupplierPaymentsGroup, 0m, payment.Amount));
+            movements.Add(new CashMovement(
+                payment.PaymentDate.ToDateTime(TimeOnly.MinValue), SupplierPaymentsGroup, 0m, payment.Amount,
+                CashMovementDocumentKind.SupplierPayment, payment.Id, payment.PaymentNo, payment.Notes));
 
         foreach (var expense in expenses)
-            movements.Add(new CashMovement(expense.ExpenseDate.Date, ExpensesGroup, 0m, expense.Amount));
+            movements.Add(new CashMovement(
+                expense.ExpenseDate.Date, ExpensesGroup, 0m, expense.Amount,
+                CashMovementDocumentKind.Expense, expense.Id, expense.ExpenseNo, expense.Notes));
 
         foreach (var invoice in purchaseInvoices)
-            movements.Add(new CashMovement(invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue), PurchasePaymentsGroup, 0m, invoice.PaidAmount));
+            movements.Add(new CashMovement(
+                invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue), PurchasePaymentsGroup, 0m, invoice.PaidAmount,
+                CashMovementDocumentKind.PurchaseInvoice, invoice.Id, invoice.InvoiceNo, invoice.Notes));
 
         foreach (var salesReturn in salesReturns)
         {
@@ -152,60 +255,17 @@ public static class CashMovementCalculator
                 continue;
 
             var refund = Math.Max(0m, PartyBalanceCalculator.SalesReturnNetAmount(salesReturn));
-            movements.Add(new CashMovement(salesReturn.ReturnDate.Date, SalesReturnRefundsGroup, 0m, refund));
+            movements.Add(new CashMovement(
+                salesReturn.ReturnDate.Date, SalesReturnRefundsGroup, 0m, refund,
+                CashMovementDocumentKind.SalesReturn, salesReturn.Id, salesReturn.ReturnNo, salesReturn.Notes));
         }
 
-        // ─── تجميع: ما قبل from = رصيد افتتاحي · من from حتى to = حركة الفترة ───
-        var incomeByGroup = IncomeGroupOrder.ToDictionary(g => g, _ => 0m);
-        var expenseByGroup = ExpenseGroupOrder.ToDictionary(g => g, _ => 0m);
-        var opening = 0m;
-        var totalIncome = 0m;
-        var totalExpense = 0m;
-
-        foreach (var movement in movements)
-        {
-            if (fromDate.HasValue && movement.Date < fromDate.Value)
-            {
-                opening += movement.CashIn - movement.CashOut;
-                continue;
-            }
-
-            totalIncome += movement.CashIn;
-            totalExpense += movement.CashOut;
-
-            if (movement.CashIn != 0m && incomeByGroup.ContainsKey(movement.Group))
-                incomeByGroup[movement.Group] += movement.CashIn;
-            if (movement.CashOut != 0m && expenseByGroup.ContainsKey(movement.Group))
-                expenseByGroup[movement.Group] += movement.CashOut;
-        }
-
-        var openingBalance = FinancialRounding.Money(opening);
-        var totalIncomeRounded = FinancialRounding.Money(totalIncome);
-        var totalExpenseRounded = FinancialRounding.Money(totalExpense);
-        var netMovement = FinancialRounding.Money(totalIncomeRounded - totalExpenseRounded);
-        var closingBalance = FinancialRounding.Money(openingBalance + netMovement);
-
-        var incomeItems = IncomeGroupOrder
-            .Where(g => incomeByGroup[g] != 0m)
-            .Select(g => new CashFlowItemDto(g, FinancialRounding.Money(incomeByGroup[g])))
-            .ToList();
-
-        var expenseItems = ExpenseGroupOrder
-            .Where(g => expenseByGroup[g] != 0m)
-            .Select(g => new CashFlowItemDto(g, FinancialRounding.Money(expenseByGroup[g])))
-            .ToList();
-
-        return new CashMovementSummary(
-            OpeningBalance: openingBalance,
-            TotalIncome: totalIncomeRounded,
-            TotalExpense: totalExpenseRounded,
-            NetMovement: netMovement,
-            ClosingBalance: closingBalance,
-            IncomeItems: incomeItems,
-            ExpenseItems: expenseItems);
+        return movements;
     }
 
-    private sealed record CashMovement(DateTime Date, string Group, decimal CashIn, decimal CashOut);
+    private sealed record CashMovement(
+        DateTime Date, string Group, decimal CashIn, decimal CashOut,
+        CashMovementDocumentKind DocumentKind, int DocumentId, int DocumentNo, string? Notes);
 }
 
 /// <summary>ملخّص الحركة النقدية الموحّد (D-07-2) — بيت واحد لكل من الصندوق والتدفق النقدي.</summary>

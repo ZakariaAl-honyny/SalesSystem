@@ -15,9 +15,9 @@ partial class frmCashBoxTransactions
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
         pnlHeader = new Panel();
         lblMode = new Label();
         gbToolbar = new GroupBox();
@@ -29,8 +29,6 @@ partial class frmCashBoxTransactions
         lblCashBox = new Label();
         cmbCashBox = new ComboBox();
         chkDefaultCashBox = new CheckBox();
-        lblFilterBy = new Label();
-        cbFilterBy = new ComboBox();
         txtFilterValue = new TextBox();
         lblStatus = new Label();
         cbStatus = new ComboBox();
@@ -43,8 +41,8 @@ partial class frmCashBoxTransactions
         btnRange30 = new Button();
         chkOnlyCancelled = new CheckBox();
         chkShowInactive = new CheckBox();
-        btnToggleFilters = new Button();
         btnClearFilters = new Button();
+        btnToggleFilters = new Button();
         pnlSummary = new Panel();
         lblSummary = new Label();
         lblRecordsCount = new Label();
@@ -191,8 +189,6 @@ partial class frmCashBoxTransactions
         gbFilter.Controls.Add(lblCashBox);
         gbFilter.Controls.Add(cmbCashBox);
         gbFilter.Controls.Add(chkDefaultCashBox);
-        gbFilter.Controls.Add(lblFilterBy);
-        gbFilter.Controls.Add(cbFilterBy);
         gbFilter.Controls.Add(txtFilterValue);
         gbFilter.Controls.Add(lblStatus);
         gbFilter.Controls.Add(cbStatus);
@@ -205,6 +201,7 @@ partial class frmCashBoxTransactions
         gbFilter.Controls.Add(btnRange30);
         gbFilter.Controls.Add(chkOnlyCancelled);
         gbFilter.Controls.Add(chkShowInactive);
+        gbFilter.Controls.Add(btnClearFilters);
         gbFilter.Dock = DockStyle.Fill;
         gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbFilter.ForeColor = Color.FromArgb(33, 37, 41);
@@ -212,6 +209,7 @@ partial class frmCashBoxTransactions
         gbFilter.Margin = new Padding(0);
         gbFilter.Name = "gbFilter";
         gbFilter.Padding = new Padding(10);
+        gbFilter.RightToLeft = RightToLeft.Yes;
         gbFilter.Size = new Size(1168, 136);
         gbFilter.TabIndex = 1;
         gbFilter.TabStop = false;
@@ -251,7 +249,7 @@ partial class frmCashBoxTransactions
         chkDefaultCashBox.Cursor = Cursors.Hand;
         chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
-        chkDefaultCashBox.Location = new Point(1054, 59);
+        chkDefaultCashBox.Location = new Point(906, 62);
         chkDefaultCashBox.Name = "chkDefaultCashBox";
         chkDefaultCashBox.Size = new Size(112, 26);
         chkDefaultCashBox.TabIndex = 17;
@@ -260,43 +258,15 @@ partial class frmCashBoxTransactions
         chkDefaultCashBox.UseVisualStyleBackColor = false;
         chkDefaultCashBox.CheckedChanged += chkDefaultCashBox_CheckedChanged;
         // 
-        // lblFilterBy
-        // 
-        lblFilterBy.AutoSize = true;
-        lblFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-        lblFilterBy.ForeColor = Color.FromArgb(33, 37, 41);
-        lblFilterBy.Location = new Point(750, 31);
-        lblFilterBy.Margin = new Padding(0);
-        lblFilterBy.Name = "lblFilterBy";
-        lblFilterBy.Size = new Size(95, 24);
-        lblFilterBy.TabIndex = 2;
-        lblFilterBy.Text = "تصفية بـ:";
-        lblFilterBy.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // cbFilterBy
-        // 
-        cbFilterBy.BackColor = Color.White;
-        cbFilterBy.DropDownStyle = ComboBoxStyle.DropDownList;
-        cbFilterBy.FlatStyle = FlatStyle.Flat;
-        cbFilterBy.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        cbFilterBy.FormattingEnabled = true;
-        cbFilterBy.Items.AddRange(new object[] { "كل الحقول", "رقم المستند", "البيان", "النوع" });
-        cbFilterBy.Location = new Point(600, 27);
-        cbFilterBy.Margin = new Padding(0);
-        cbFilterBy.Name = "cbFilterBy";
-        cbFilterBy.Size = new Size(150, 32);
-        cbFilterBy.TabIndex = 3;
-        cbFilterBy.SelectedIndexChanged += cbFilterBy_SelectedIndexChanged;
-        // 
         // txtFilterValue
         // 
         txtFilterValue.BackColor = Color.White;
         txtFilterValue.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtFilterValue.Location = new Point(105, 27);
+        txtFilterValue.Location = new Point(215, 27);
         txtFilterValue.Margin = new Padding(0);
         txtFilterValue.Name = "txtFilterValue";
-        txtFilterValue.PlaceholderText = "اكتب قيمة التصفية...";
-        txtFilterValue.Size = new Size(485, 32);
+        txtFilterValue.PlaceholderText = "ابحث برقم المستند أو النوع أو البيان أو الحالة";
+        txtFilterValue.Size = new Size(620, 32);
         txtFilterValue.TabIndex = 4;
         txtFilterValue.TextChanged += txtFilterValue_TextChanged;
         // 
@@ -468,6 +438,30 @@ partial class frmCashBoxTransactions
         chkShowInactive.UseVisualStyleBackColor = false;
         chkShowInactive.CheckedChanged += chkShowInactive_CheckedChanged;
         // 
+        // btnClearFilters
+        // 
+        btnClearFilters.AutoSize = true;
+        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
+        btnClearFilters.Cursor = Cursors.Hand;
+        btnClearFilters.Enabled = false;
+        btnClearFilters.FlatAppearance.BorderSize = 0;
+        btnClearFilters.FlatStyle = FlatStyle.Flat;
+        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.Location = new Point(8, 25);
+        btnClearFilters.Margin = new Padding(0);
+        btnClearFilters.MaximumSize = new Size(0, 35);
+        btnClearFilters.MinimumSize = new Size(0, 35);
+        btnClearFilters.Name = "btnClearFilters";
+        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
+        btnClearFilters.Size = new Size(204, 35);
+        btnClearFilters.TabIndex = 16;
+        btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
+        toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
+        btnClearFilters.UseVisualStyleBackColor = false;
+        btnClearFilters.Click += btnClearFilters_Click;
+        // 
         // btnToggleFilters
         // 
         btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
@@ -487,36 +481,11 @@ partial class frmCashBoxTransactions
         btnToggleFilters.Text = "🔽 إخفاء التصفية";
         btnToggleFilters.UseVisualStyleBackColor = false;
         // 
-        // btnClearFilters
-        // 
-        btnClearFilters.AutoSize = true;
-        btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
-        btnClearFilters.Cursor = Cursors.Hand;
-        btnClearFilters.Enabled = false;
-        btnClearFilters.FlatAppearance.BorderSize = 0;
-        btnClearFilters.FlatStyle = FlatStyle.Flat;
-        btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClearFilters.ForeColor = Color.White;
-        btnClearFilters.Location = new Point(896, -4);
-        btnClearFilters.Margin = new Padding(0);
-        btnClearFilters.MaximumSize = new Size(0, 35);
-        btnClearFilters.MinimumSize = new Size(0, 35);
-        btnClearFilters.Name = "btnClearFilters";
-        btnClearFilters.Padding = new Padding(12, 0, 12, 0);
-        btnClearFilters.Size = new Size(204, 35);
-        btnClearFilters.TabIndex = 16;
-        btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
-        toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
-        btnClearFilters.UseVisualStyleBackColor = false;
-        btnClearFilters.Click += btnClearFilters_Click;
-        // 
         // pnlSummary
         // 
         pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
         pnlSummary.Controls.Add(lblSummary);
         pnlSummary.Controls.Add(lblRecordsCount);
-        pnlSummary.Controls.Add(btnClearFilters);
         pnlSummary.Dock = DockStyle.Top;
         pnlSummary.Location = new Point(0, 270);
         pnlSummary.Margin = new Padding(0);
@@ -569,27 +538,27 @@ partial class frmCashBoxTransactions
         dgvTransactions.AllowUserToAddRows = false;
         dgvTransactions.AllowUserToDeleteRows = false;
         dgvTransactions.AllowUserToResizeRows = false;
-        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
-        dgvTransactions.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
+        dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
+        dgvTransactions.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
         dgvTransactions.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvTransactions.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvTransactions.BorderStyle = BorderStyle.None;
         dgvTransactions.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.ForeColor = Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.SelectionForeColor = Color.White;
-        dgvTransactions.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+        dataGridViewCellStyle5.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle5.ForeColor = Color.White;
+        dataGridViewCellStyle5.SelectionBackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle5.SelectionForeColor = Color.White;
+        dgvTransactions.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
         dgvTransactions.ColumnHeadersHeight = 45;
         dgvTransactions.ContextMenuStrip = cmsTransactions;
-        dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = Color.White;
-        dataGridViewCellStyle3.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
-        dgvTransactions.DefaultCellStyle = dataGridViewCellStyle3;
+        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        dataGridViewCellStyle6.BackColor = Color.White;
+        dataGridViewCellStyle6.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        dataGridViewCellStyle6.ForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(255, 255, 180);
+        dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
+        dgvTransactions.DefaultCellStyle = dataGridViewCellStyle6;
         dgvTransactions.Dock = DockStyle.Fill;
         dgvTransactions.EnableHeadersVisualStyles = false;
         dgvTransactions.GridColor = Color.FromArgb(205, 225, 205);
@@ -750,7 +719,6 @@ partial class frmCashBoxTransactions
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
         pnlSummary.ResumeLayout(false);
-        pnlSummary.PerformLayout();
         pnlGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvTransactions).EndInit();
         cmsTransactions.ResumeLayout(false);
@@ -773,8 +741,6 @@ partial class frmCashBoxTransactions
     private Label lblCashBox;
     private ComboBox cmbCashBox;
     private CheckBox chkDefaultCashBox;
-    private Label lblFilterBy;
-    private ComboBox cbFilterBy;
     private TextBox txtFilterValue;
     private Label lblStatus;
     private ComboBox cbStatus;

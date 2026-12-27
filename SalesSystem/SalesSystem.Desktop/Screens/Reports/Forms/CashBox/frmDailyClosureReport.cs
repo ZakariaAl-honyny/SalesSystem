@@ -70,7 +70,7 @@ public partial class frmDailyClosureReport : Form, IExportableReport
     /// وفي شريط تنقّل التقارير.
     /// </summary>
     private void _ShowDataScopeNotice()
-        => lblMode.Text = "تنبيه: هذا التقرير يعرض ملخص الصناديق الإجمالي حتى يُعتمد عقد الإقفال اليومي في الباك-إند.";
+        => lblMode.Text = "تنبيه: هذا التقرير يعرض ملخص الصناديق الإجمالي حتى يُعتمد عقد الإقفال اليومي في الباك-إند — والإقفال لا يعدّل البيانات.";
 
     /// <summary>
     /// شريط الإجماليات: العدد والتاريخ من البيت الواحد <c>clsFormat</c> (<c>RULE-N169</c>) بدل

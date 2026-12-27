@@ -118,6 +118,10 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         _SetDateRange(_defaultFrom, _defaultTo);
         _isInitializing = false;
 
+        // حقل التصفية خارج نطاق WireEnterAsTab(pnlFields, …): Enter يطبّق التصفية وEsc يمسحها (RULE-N59/N193).
+        txtFilterValue.PreviewKeyDown += txtFilterValue_PreviewKeyDown;
+        txtFilterValue.KeyDown += txtFilterValue_KeyDown;
+
         // RULE-N191/RULE-N193 — Enter داخل لوحة المحرر يمشي بترتيب العرض ثم يُسلِّم التركيز
         // لزر الوضع الحالي بلا تنفيذ. الاستدعاء **ثنائي الوسيط** حصراً (لا معه الأحادي).
         KeyboardHelper.WireEnterAsTab(pnlFields, _PrimaryActionButton);
@@ -365,6 +369,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         cmbPaymentMethod.DataSource = DocumentTextHelper.PaymentMethodOptions
             .Select(o => new { o.Value, o.Text })
             .ToList();
+        cmbPaymentMethod.SelectedIndex = 0;   // «نقدي» افتراضياً — مطابق لسند الصرف المعتمد
     }
 
     /// <summary>
@@ -412,7 +417,29 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
     private void txtFilterValue_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
+    /// <summary>RULE-N193 — Enter في حقل التصفية مفتاح إدخال كي يصل KeyDown ولا ينفّذ AcceptButton.</summary>
+    private void txtFilterValue_PreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
+    {
+        if (e.KeyCode == Keys.Enter && e.Modifiers == Keys.None)
+            e.IsInputKey = true;
+    }
+
+    /// <summary>RULE-N59: Enter يطبّق التصفية فوراً · Esc يمسح كل أدوات التصفية.</summary>
+    private void txtFilterValue_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Enter && e.Modifiers == Keys.None)
+        {
+            _ApplyFilter();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        }
+        else if (e.KeyCode == Keys.Escape)
+        {
+            _ClearAllFilters();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        }
+    }
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e) => _ApplyFilter();
 
@@ -462,11 +489,16 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         if (chkOnlyUnapplied.Checked)
             query = query.Where(r => _GetUnappliedAmount(r) > 0m);
 
+        // G8-01 / L-07 — بحث مباشر متعدد الأعمدة (بلا قائمة اختيار العمود):
+        // العميل · رقم السند · البيان · المبلغ معاً.
         string text = txtFilterValue.Text.Trim();
         if (text.Length > 0)
         {
-            int filterBy = cbFilterBy.SelectedIndex;
-            query = query.Where(r => _MatchesText(r, filterBy, text));
+            query = query.Where(r =>
+                (r.CustomerName ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || r.ReceiptNo.ToString().Contains(text, StringComparison.Ordinal)
+                || (r.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || _MatchesAmount(r.Amount, text));
         }
 
         _filteredReceipts = query.ToList();
@@ -475,22 +507,17 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         _UpdateClearFiltersState();
     }
 
-    private static bool _MatchesText(CustomerReceiptDto receipt, int filterBy, string text) => filterBy switch
-    {
-        1 => receipt.ReceiptNo.ToString().Contains(text, StringComparison.Ordinal),
-        2 => (receipt.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase),
-        3 => _MatchesAmount(receipt, text),
-        _ => (receipt.CustomerName ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase),
-    };
-
     /// <summary>
-    /// تصفية المبلغ: قراءة النص بقارئ الأرقام الواحد <c>clsFormat.TryParseMoney</c>
-    /// (الفاصل الحيّ والأرقام العربية) — لا نص تنسيق مكتوب في الشاشة (RULE-N169).
+    /// مطابقة المبلغ داخل البحث المباشر: قراءة النص بقارئ الأرقام الواحد <c>clsFormat.TryParseMoney</c>
+    /// (يتكفّل بالفاصل الحيّ والأرقام العربية) — لا طرح فواصل يدوياً ولا <c>decimal.TryParse</c> محلي (RULE-N169).
     /// </summary>
-    private static bool _MatchesAmount(CustomerReceiptDto receipt, string text)
-        => clsFormat.TryParseMoney(text, out decimal amount)
-            ? receipt.Amount == amount || clsFormat.Money(receipt.Amount).Contains(text, StringComparison.Ordinal)
-            : clsFormat.Money(receipt.Amount).Contains(text, StringComparison.Ordinal);
+    private static bool _MatchesAmount(decimal amount, string text)
+    {
+        if (clsFormat.TryParseMoney(text, out decimal parsed))
+            return amount == parsed;
+
+        return clsFormat.Money(amount).Contains(text, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static decimal _GetAppliedAmount(CustomerReceiptDto receipt)
         => receipt.Applications?.Where(a => a.IsActive).Sum(a => a.AppliedAmount) ?? 0m;
@@ -515,7 +542,6 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         _isInitializing = true;
         try
         {
-            cbFilterBy.SelectedIndex = 0;
             txtFilterValue.Clear();
             cbStatus.SelectedIndex = 0;
             chkOnlyUnapplied.Checked = false;
@@ -538,8 +564,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     private void _UpdateClearFiltersState()
     {
         btnClearFilters.Enabled =
-            cbFilterBy.SelectedIndex > 0
-            || cbStatus.SelectedIndex > 0
+            cbStatus.SelectedIndex > 0
             || chkOnlyUnapplied.Checked
             || !string.IsNullOrWhiteSpace(txtFilterValue.Text)
             || dtpFrom.Value.Date != _defaultFrom.Date
@@ -917,7 +942,8 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         btnClose.Enabled = true;
         btnSave.Enabled = editable;
         btnPost.Enabled = _editId is not null && _loadedStatus == StatusDraft;
-        btnCancelDocument.Enabled = _editId is not null && _loadedStatus != StatusCancelled;
+        // G8 (قرار المالك 2026-12-27): إلغاء المستند للمسودة فقط — المرحّل يُعكس بمستند عكس والملغى لا يُلغى ثانية
+        btnCancelDocument.Enabled = _editId is not null && _loadedStatus == StatusDraft;
 
         btnSave.Text = _mode == EntryMode.Adding ? "💾 إضافة" : "💾 حفظ";
 
@@ -1076,7 +1102,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
 
         if (_mode == EntryMode.Editing && _loadedStatus != StatusDraft)
         {
-            clsDialogs.Warning("لا يمكن حفظ سند قبض مرحّل أو ملغى. السندات المرحّلة تُلغى ولا تُعدَّل.");
+            clsDialogs.Warning("لا يمكن حفظ سند قبض مرحّل أو ملغى. السند المرحّل يُعكس بمستند عكس.");
             return;
         }
 
@@ -1247,6 +1273,13 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         if (_loadedStatus == StatusCancelled)
         {
             clsDialogs.Warning("السند ملغي بالفعل.");
+            return;
+        }
+
+        // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — حارس الشاشة قبل نداء الخدمة (نفس نص الخدمة)
+        if (_loadedStatus == StatusPosted)
+        {
+            clsDialogs.Warning("لا يمكن إلغاء سند قبض مُرحَّل — يجب عكسه بمستند عكس");
             return;
         }
 

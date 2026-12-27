@@ -136,7 +136,7 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
 
             if (existing.Status != 1)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(
-                    "لا يمكن تعديل سند قبض مرحّل أو ملغي — قم بإلغاء السند وإنشاء واحد جديد"));
+                    "لا يمكن تعديل سند قبض مرحّل أو ملغى — السند المرحّل يُعكس بمستند عكس"));
 
             // RULE-N167 — مبلغ صفر/سالب · صندوق مفقود · طريقة دفع غير صالحة · تخصيص أكبر من مبلغ السند.
             if (request.Amount <= 0m)
@@ -221,6 +221,10 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
 
             if (existing.Status == 3)
                 return Task.FromResult(Result.Failure("السند ملغي بالفعل."));
+
+            // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — نفس نص BLL حرفياً (RULE-N167)
+            if (existing.Status == 2)
+                return Task.FromResult(Result.Failure("لا يمكن إلغاء سند قبض مُرحَّل — يجب عكسه بمستند عكس"));
 
             var cancelled = existing with
             {

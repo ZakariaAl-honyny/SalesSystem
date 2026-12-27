@@ -410,6 +410,9 @@ public partial class frmMain : Form
     private void msReportAging_Click(object sender, EventArgs e)
         => OpenScreen<frmAgingReport>();
 
+    private void msReportCustomerStatement_Click(object sender, EventArgs e)
+        => OpenScreen<frmCustomerStatement>();
+
     // تقارير الصندوق
     private void msReportCashBoxSummary_Click(object sender, EventArgs e)
         => OpenScreen<frmCashBoxSummaryReport>();

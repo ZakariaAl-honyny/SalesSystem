@@ -170,10 +170,12 @@ public partial class frmSupplierBalanceReport : Form, IExportableReport
     {
         if (dgvReport.Columns.Count == 0) return;
 
-        // RULE-N254: «رقم المورد» = SupplierId من قاعدة البيانات يُعرض أولاً (كان مخفياً).
-        ReportUiStandardizer.ShowKeyColumn(dgvReport, "SupplierId", "رقم المورد");
+        // RULE-N254 + G8-08: «الرقم» = PartyId (المفتاح الموحّد المشتق من SupplierId) يُعرض أولاً،
+        // ويُخفى عمود SupplierId القديم حتى لا يتكرر الرقم في عمودين.
+        // G8-N5: حُذف عمود «كود المورد» المشتق من المعرّف (كان نسخة ثانية من «الرقم»).
+        if (dgvReport.Columns.Contains("SupplierId")) dgvReport.Columns["SupplierId"].Visible = false;
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "PartyId", "الرقم");
 
-        SetHeader("SupplierCode", "كود المورد");
         SetHeader("SupplierName", "اسم المورد");
         SetHeader("OpeningBalance", "الرصيد الافتتاحي");
         SetHeader("TotalPurchases", "إجمالي المشتريات");

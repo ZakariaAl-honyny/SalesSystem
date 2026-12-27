@@ -1,10 +1,13 @@
 using System.ComponentModel;
 using System.Data;
 using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Screens.CustomerReceipts.Forms;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
+using SalesSystem.Desktop.Screens.CustomerReceipts.Forms;
 using SalesSystem.Desktop.Screens.Expenses.Forms;
+using SalesSystem.Desktop.Screens.Payments.Forms;
+using SalesSystem.Desktop.Screens.Purchases.Forms;
+using SalesSystem.Desktop.Screens.Sales.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Responses;
 
@@ -15,13 +18,15 @@ namespace SalesSystem.Desktop.Screens.CashBoxes.Forms;
 /// البنية (§2.34): العنوان ← أوامر الشاشة ← بحث وتصفية ← الملخص ← الشبكة ← شريط الأسفل.
 /// التصفية كاملة داخل <c>gbFilter</c> وفورية (RULE-N56…N63)، والبحث النصي عبر
 /// <see cref="RowFilterHelper"/> على أعمدة معروفة فقط (RULE-N24/N60).
+/// <para>
+/// G8-N2: الحركات تُقرأ من المصدر الموحّد <c>ICashBoxDesktopService.GetMovementsAsync</c>
+/// (نفس <c>CashMovementCalculator</c> الذي يحسب منه <c>CashBoxService.GetBalanceAsync</c>) —
+/// والرصيد الجاري يُحسب على تسلسل المجموعة الكاملة حتى اليوم قبل أي تصفية، و«الرصيد» في
+/// شريط الملخص = رصيد المجموعة الكاملة (لا المُصفَّاة).
+/// </para>
 /// </summary>
 public partial class frmCashBoxTransactions : Form
 {
-    /// <summary>نوع المستند — يحدد شاشة الفتح ولا يُقارن بنص عربي (RULE-N60).</summary>
-    private const string DocKindReceipt = "Receipt";
-    private const string DocKindExpense = "Expense";
-
     /// <summary>
     /// سعة رقم المستند داخل مفتاح الترتيب الرقمي: كل نوع مستند يأخذ نطاقاً مستقلاً
     /// (<c>رقم المستند &lt; 1,000,000,000</c>)، فلا يتقاطع نوعان في المفتاح نفسه.
@@ -32,13 +37,13 @@ public partial class frmCashBoxTransactions : Form
     private const int DirectionIn = 1;
     private const int DirectionOut = -1;
 
-    private const string MovementTypeIn = "وارد";
-    private const string MovementTypeOut = "صادر";
-
     private readonly IServiceProvider _serviceProvider;
 
-    /// <summary>جدول الحركات الموحّد (سندات القبض واردًا + المصروفات صادرًا) — مصدر التصفية والملخص.</summary>
+    /// <summary>جدول الحركات الموحّد — مصدر التصفية والعرض (الرصيد الجاري محسوب قبل التصفية).</summary>
     private DataTable? _movements;
+
+    /// <summary>رصيد المجموعة الكاملة (لا المُصفَّاة) — مجموع صافي كل الحركات حتى اليوم.</summary>
+    private decimal _groupBalance;
 
     /// <summary>يمنع التصفية الفورية أثناء التهيئة الأولية (RULE-N59).</summary>
     private bool _isInitializing = true;
@@ -54,8 +59,10 @@ public partial class frmCashBoxTransactions : Form
 
     /// <summary>RULE-N04: الخدمات عبر خصائص مطبوعة النوع.</summary>
     private ICashBoxDesktopService CashBoxService => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
-    private ICustomerReceiptDesktopService ReceiptService => _serviceProvider.GetRequiredService<ICustomerReceiptDesktopService>();
-    private IExpenseDesktopService ExpenseService => _serviceProvider.GetRequiredService<IExpenseDesktopService>();
+    private ISalesInvoiceDesktopService SalesInvoiceService => _serviceProvider.GetRequiredService<ISalesInvoiceDesktopService>();
+    private IPurchaseInvoiceDesktopService PurchaseInvoiceService => _serviceProvider.GetRequiredService<IPurchaseInvoiceDesktopService>();
+    private ISalesReturnDesktopService SalesReturnService => _serviceProvider.GetRequiredService<ISalesReturnDesktopService>();
+    private IPurchaseReturnDesktopService PurchaseReturnService => _serviceProvider.GetRequiredService<IPurchaseReturnDesktopService>();
 
     public frmCashBoxTransactions(IServiceProvider serviceProvider)
     {
@@ -70,8 +77,8 @@ public partial class frmCashBoxTransactions : Form
         _defaultTo = today;
 
         // RULE-N95 — الستة من KeyboardHelper معاً في المُنشئ.
-        // RULE-N191 / RULE-N193 — كل حقول الإدخال في هذه الشاشة داخل gbFilter (الصندوق · تصفية بـ ·
-        // قيمة التصفية · الحالة · من · إلى)، فـ Enter داخلها يمشي بترتيب العرض صفاً صفاً ثم يُسلِّم
+        // RULE-N191 / RULE-N193 — كل حقول الإدخال في هذه الشاشة داخل gbFilter (الصندوق ·
+        // البحث المباشر · الحالة · من · إلى)، فـ Enter داخلها يمشي بترتيب العرض صفاً صفاً ثم يُسلِّم
         // **تركيزاً بلا تنفيذ** إلى زر الوضع الأساسي. نداء واحد فقط — لا نداء أحادي ثانٍ.
         KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);                                  // RULE-N41
@@ -168,8 +175,7 @@ public partial class frmCashBoxTransactions : Form
         toolTip1.SetToolTip(btnRefresh, "تحديث حركات الصندوق (F5)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         toolTip1.SetToolTip(cmbCashBox, "اختر الصندوق لعرض حركاته");
-        toolTip1.SetToolTip(cbFilterBy, "اختر الحقل الذي تُصفّي به");
-        toolTip1.SetToolTip(txtFilterValue, "اكتب قيمة التصفية — التصفية فورية (Esc يمسحها)");
+        toolTip1.SetToolTip(txtFilterValue, "بحث مباشر: رقم المستند · النوع · البيان · الحالة — التصفية فورية (Esc يمسحها)");
         toolTip1.SetToolTip(cbStatus, "تصفية بالحالة: مسودة / مرحل / ملغي");
         toolTip1.SetToolTip(dtpFrom, "بداية النطاق الزمني");
         toolTip1.SetToolTip(dtpTo, "نهاية النطاق الزمني");
@@ -188,11 +194,11 @@ public partial class frmCashBoxTransactions : Form
         dgvTransactions.AutoGenerateColumns = false;
         dgvTransactions.Columns.Clear();
 
-        // RULE-N254: «الرقم» أول عمود من اليمين = مفتاح قاعدة البيانات (DocId = receipt.Id / expense.Id)
+        // RULE-N254: «الرقم» أول عمود من اليمين = مفتاح قاعدة البيانات (DocumentId)
         // — لا ترقيم مشتق من ترتيب الصف.
         _AddColumn("DocId", "الرقم", 55, 6, alignment: DataGridViewContentAlignment.MiddleCenter);
         _AddColumn("DocNo", "رقم المستند", 100, 8);
-        _AddColumn("Type", "النوع", 80, 6);
+        _AddColumn("Type", "النوع", 120, 10);
         _AddColumn("Amount", "المبلغ", 100, 9, clsFormat.MoneyPattern);
         _AddColumn("RunningBalance", "الرصيد الجاري", 110, 9, clsFormat.MoneyPattern);
         _AddColumn("Description", "البيان", 200, 20);
@@ -298,8 +304,10 @@ public partial class frmCashBoxTransactions : Form
     }
 
     /// <summary>
-    /// يبني حركات الصندوق للعرض فقط من مستندات موجودة فعلاً: سندات القبض (وارد) والمصروفات (صادر).
-    /// لا يوجد أي ترحيل أو حساب مالي هنا — العرض والتصفية فقط، والخدمات هي المصدر (RULE-N05).
+    /// G8-N2: يحمّل حركات الصندوق من المصدر الموحّد <see cref="ICashBoxDesktopService.GetMovementsAsync"/>
+    /// (نفس حركات <c>CashMovementCalculator</c> التي يحسب منها <c>CashBoxService.GetBalanceAsync</c>) —
+    /// المجموعة الكاملة حتى اليوم (<c>to = DateTime.Today</c>) مرة واحدة، ثم يُحسب الرصيد الجاري على
+    /// تسلسلها الزمني قبل أي تصفية، وتُطبَّق التصفية للعرض فقط.
     /// </summary>
     private async Task _LoadMovementsAsync(int cashBoxId)
     {
@@ -308,62 +316,52 @@ public partial class frmCashBoxTransactions : Form
 
         try
         {
+            var result = await CashBoxService.GetMovementsAsync(cashBoxId, from: null, to: DateTime.Today);
+
+            if (!result.IsSuccess || result.Value is null)
+            {
+                _ShowEmptyState();
+                clsDialogs.Error(result.Error ?? "فشل في تحميل حركات الصندوق.");
+                return;
+            }
+
+            // التسلسل الزمني الموحّد (التاريخ ثم نوع المستند ثم رقم المستند — نفس ترتيب المصدر الموحّد).
+            var movements = result.Value
+                .OrderBy(m => m.Date)
+                .ThenBy(m => (int)m.DocumentKind)
+                .ThenBy(m => m.DocumentId)
+                .ToList();
+
             var table = CreateMovementsTable();
+            decimal running = 0m;
 
-            var receiptsResult = await ReceiptService.GetAllAsync();
-            if (receiptsResult.IsSuccess && receiptsResult.Value != null)
+            foreach (var movement in movements)
             {
-                foreach (var receipt in receiptsResult.Value.Where(r => r.CashBoxId == cashBoxId))
-                {
-                    table.Rows.Add(
-                        receipt.Id,
-                        DocKindReceipt,
-                        receipt.ReceiptNo.ToString(),
-                        MovementTypeIn,
-                        DirectionIn,
-                        receipt.Amount,
-                        0m,
-                        string.IsNullOrWhiteSpace(receipt.Notes) ? receipt.CustomerName ?? string.Empty : receipt.Notes,
-                        (int)receipt.Status,
-                        receipt.StatusName ?? string.Empty,
-                        receipt.ReceiptDate,
-                        receipt.IsActive,
-                        receipt.Status == 3,
-                        _DocumentSortSequence(DocKindReceipt, receipt.Id));
-                }
-            }
-            else
-            {
-                clsDialogs.Error(receiptsResult.Error ?? "فشل في تحميل سندات القبض.");
-            }
+                decimal amount = movement.CashIn != 0m ? movement.CashIn : movement.CashOut;
+                int direction = movement.CashIn != 0m ? DirectionIn : DirectionOut;
 
-            var expensesResult = await ExpenseService.GetAllAsync();
-            if (expensesResult.IsSuccess && expensesResult.Value != null)
-            {
-                foreach (var expense in expensesResult.Value.Where(x => x.CashBoxId == cashBoxId))
-                {
-                    table.Rows.Add(
-                        expense.Id,
-                        DocKindExpense,
-                        expense.ExpenseNo.ToString(),
-                        MovementTypeOut,
-                        DirectionOut,
-                        expense.Amount,
-                        0m,
-                        string.IsNullOrWhiteSpace(expense.Notes) ? string.Empty : expense.Notes,
-                        (int)expense.Status,
-                        expense.StatusName ?? string.Empty,
-                        expense.ExpenseDate,
-                        expense.IsActive,
-                        expense.Status == 3,
-                        _DocumentSortSequence(DocKindExpense, expense.Id));
-                }
-            }
-            else
-            {
-                clsDialogs.Error(expensesResult.Error ?? "فشل في تحميل المصروفات.");
+                // الرصيد الجاري على تسلسل المجموعة الكاملة قبل التصفية.
+                running += direction * amount;
+
+                table.Rows.Add(
+                    movement.DocumentId,
+                    (int)movement.DocumentKind,
+                    movement.DocumentNo.ToString(),
+                    movement.Group,
+                    direction,
+                    amount,
+                    running,
+                    movement.Notes ?? string.Empty,
+                    (int)movement.Status,
+                    DocumentTextHelper.StatusText(movement.Status),
+                    movement.Date,
+                    true,
+                    movement.Status == 3,
+                    _DocumentSortSequence(movement.DocumentKind, movement.DocumentId));
             }
 
+            // رصيد المجموعة الكاملة حتى اليوم = رصيد CashBoxService.GetBalanceAsync لنفس الصندوق.
+            _groupBalance = running;
             _movements = table;
             _ApplyFilter();
         }
@@ -387,7 +385,7 @@ public partial class frmCashBoxTransactions : Form
     {
         var table = new DataTable();
         table.Columns.Add("DocId", typeof(int));
-        table.Columns.Add("DocKind", typeof(string));
+        table.Columns.Add("DocKind", typeof(int));
         table.Columns.Add("DocNo", typeof(string));
         table.Columns.Add("Type", typeof(string));
         table.Columns.Add("Direction", typeof(int));
@@ -425,8 +423,8 @@ public partial class frmCashBoxTransactions : Form
     // ── التصفية الفورية (RULE-N56…N61) ─────────────────────────────────────────
 
     /// <summary>
-    /// يبني تعبير التصفية: النطاق الزمني + الحالة + الملغاة فقط + إخفاء غير النشط + نص البحث.
-    /// اسم العمود ثابت، والقيمة النصية تُهرَّب عبر <see cref="RowFilterHelper.Like"/> (RULE-N24/N60).
+    /// يبني تعبير التصفية: النطاق الزمني + الحالة + الملغاة فقط + إخفاء غير النشط + البحث المباشر.
+    /// اسم العمود ثابت، والقيمة النصية تُهرَّب عبر <see cref="RowFilterHelper.Text"/> (RULE-N24/N60).
     /// </summary>
     private string _BuildFilterExpression()
     {
@@ -450,20 +448,10 @@ public partial class frmCashBoxTransactions : Form
         if (!chkShowInactive.Checked && !requestingCancelled)
             conditions.Add("IsActive = true");
 
+        // G8-01 / L-07 — البحث المباشر متعدد الأعمدة (نفس أعمدة «تصفية بـ» السابقة: كل الحقول).
         string text = txtFilterValue.Text.Trim();
         if (text.Length > 0)
-        {
-            conditions.Add(cbFilterBy.SelectedIndex switch
-            {
-                1 => RowFilterHelper.Like("DocNo", text),
-                2 => RowFilterHelper.Like("Description", text),
-                3 => RowFilterHelper.Like("Type", text),
-                _ => "(" + RowFilterHelper.Like("DocNo", text)
-                     + " OR " + RowFilterHelper.Like("Description", text)
-                     + " OR " + RowFilterHelper.Like("Type", text)
-                     + " OR " + RowFilterHelper.Like("StatusName", text) + ")",
-            });
-        }
+            conditions.Add(RowFilterHelper.Text(text, "DocNo", "Description", "Type", "StatusName"));
 
         return string.Join(" AND ", conditions);
     }
@@ -491,9 +479,9 @@ public partial class frmCashBoxTransactions : Form
 
         // الترتيب: التاريخ أولاً ثم المفتاح الرقمي — لا `DocNo` النصّي، وإلا انقلب
         // ترتيب حركات اليوم نفسه فيُكتب الرصيد الجاري على السطر الخطأ.
+        // الرصيد الجاري محسوب مسبقاً على تسلسل المجموعة الكاملة قبل التصفية (G8-N2) —
+        // فلا يُعاد حسابه على المجموعة المُصفَّاة.
         view.Sort = "MovementDate ASC, SortSeq ASC";
-
-        _RecalculateRunningBalance(view);
 
         dgvTransactions.DataSource = view;
 
@@ -510,11 +498,12 @@ public partial class frmCashBoxTransactions : Form
             else if (direction == DirectionOut) outflow += amount;
         }
 
-        // الأعداد والمبالغ من البيت الواحد clsFormat — لا ToString() ولا صيغة مكرّرة (RULE-N169)
+        // الأعداد والمبالغ من البيت الواحد clsFormat — لا ToString() ولا صيغة مكرّرة (RULE-N169).
+        // «الرصيد» = رصيد المجموعة الكاملة (لا المُصفَّاة) — يطابق CashBoxService.GetBalanceAsync (G8-N2).
         lblRecordsCount.Text = clsFormat.Number(view.Count);
         lblSummary.Text =
             $"المعروض: {clsFormat.Number(view.Count)} من {clsFormat.Number(table.Rows.Count)} — "
-            + $"الوارد: {clsFormat.Money(inflow)} · الصادر: {clsFormat.Money(outflow)} · الرصيد: {clsFormat.Money(inflow - outflow)}";
+            + $"الوارد: {clsFormat.Money(inflow)} · الصادر: {clsFormat.Money(outflow)} · الرصيد: {clsFormat.Money(_groupBalance)}";
 
         lblEmpty.Visible = view.Count == 0;
         if (lblEmpty.Visible) lblEmpty.BringToFront();
@@ -526,6 +515,7 @@ public partial class frmCashBoxTransactions : Form
     private void _ShowEmptyState()
     {
         _movements = null;
+        _groupBalance = 0m;
 
         if (dgvTransactions.IsDisposed) return;
 
@@ -539,38 +529,20 @@ public partial class frmCashBoxTransactions : Form
     }
 
     /// <summary>
-    /// مفتاح ترتيب **رقمي** للمستند: `(رتبة النوع × السعة) + رقم المستند`.
+    /// مفتاح ترتيب **رقمي** للمستند: `(رتبة نوع المستند × السعة) + رقم المستند`.
     /// رقم المستند في <c>DocNo</c> نصّي (يُعرض كما هو)، والترتيب النصّي يقلب ترتيب
     /// اليوم الواحد («10» قبل «9») فيُكتب الرصيد الجاري على السطر الخطأ — لذا
-    /// يُرتَّب بـ<c>SortSeq</c>. الترتيب داخل اليوم ثابت: سندات القبض ثم المصروفات.
+    /// يُرتَّب بـ<c>SortSeq</c>. الترتيب داخل اليوم هو نفسه ترتيب المصدر الموحّد:
+    /// نوع المستند ثم رقم المستند.
     /// </summary>
-    private static long _DocumentSortSequence(string docKind, int docId)
-        => (docKind == DocKindExpense ? 2L : 1L) * DocumentSortSpan + docId;
-
-    /// <summary>
-    /// يعيد احتساب الرصيد الجاري على المدى المعروض بترتيب العرض نفسه (التاريخ ثم المفتاح
-    /// الرقمي <c>SortSeq</c>) — فلا يُكتب رصيد سطر بترتيب غير ترتيب ظهوره (RULE-001).
-    /// </summary>
-    private static void _RecalculateRunningBalance(DataView view)
-    {
-        decimal running = 0m;
-
-        foreach (DataRowView rowView in view)
-        {
-            DataRow row = rowView.Row;
-            decimal amount = row["Amount"] is decimal value ? value : 0m;
-            int direction = row["Direction"] is int dir ? dir : 0;
-
-            running += direction * amount;
-            row["RunningBalance"] = running;
-        }
-    }
+    private static long _DocumentSortSequence(CashMovementDocumentKind documentKind, int documentId)
+        => (long)documentKind * DocumentSortSpan + documentId;
 
     // ── أدوات التصفية ──────────────────────────────────────────────────────────
 
     /// <summary>
     /// «مسح التصفية» — يمسح **أدوات التصفية فقط** بلا أي إعادة تحميل (RULE-N148):
-    /// نص التصفية · «تصفية بـ» و«الحالة» إلى الفهرس الافتراضي · مربعات الاختيار · النطاق الزمني الافتراضي.
+    /// نص البحث · «الحالة» إلى الفهرس الافتراضي · مربعات الاختيار · النطاق الزمني الافتراضي.
     /// </summary>
     private void btnClearFilters_Click(object sender, EventArgs e)
         => _ClearAllFilters();   // يمسح ثم يُعيد التركيز إلى حقل التصفية (RULE-N148)
@@ -603,7 +575,6 @@ public partial class frmCashBoxTransactions : Form
         try
         {
             txtFilterValue.Clear();
-            cbFilterBy.SelectedIndex = 0;
             cbStatus.SelectedIndex = 0;
             chkOnlyCancelled.Checked = false;
             chkShowInactive.Checked = false;
@@ -644,7 +615,6 @@ public partial class frmCashBoxTransactions : Form
 
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtFilterValue.Text)
-            || cbFilterBy.SelectedIndex != 0
             || cbStatus.SelectedIndex != 0
             || chkOnlyCancelled.Checked
             || chkShowInactive.Checked
@@ -725,12 +695,6 @@ public partial class frmCashBoxTransactions : Form
         _ApplyFilter();
     }
 
-    private void cbFilterBy_SelectedIndexChanged(object sender, EventArgs e)
-    {
-        if (_isInitializing) return;
-        _ApplyFilter();
-    }
-
     private void cbStatus_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
@@ -804,38 +768,106 @@ public partial class frmCashBoxTransactions : Form
     }
 
     /// <summary>
-    /// يفتح مستند الحركة المحددة (سند قبض أو مصروف) في شاشته المدمجة **داخل النافذة**
-    /// (<c>RULE-N132</c> — شاشة Master تُفتح بـ<c>clsGlobal._OpenForm</c> لا كحوار نمطي)،
-    /// ثم يطلب تحديد السجل نفسه فيها على النمط الذي يفعله نقر المستخدم.
+    /// يفتح مستند الحركة المحددة بحسب <see cref="CashMovementDocumentKind"/> (بلا مقارنة نص عربي —
+    /// RULE-N60) عبر <c>clsGlobal._OpenForm</c> (RULE-N132): شاشات المستندات المدمجة تُحدَّد بسجلها،
+    /// ومحرّرات الفواتير/المرتجعات تُحمَّل ببياناتها ثم تُفتح.
     /// </summary>
-    private void _OpenSelectedDocument()
+    private async void _OpenSelectedDocument()
     {
         DataRowView? selected = _GetSelectedRow();
         if (selected is null) return;
 
         DataRow row = selected.Row;
         int docId = row["DocId"] is int id ? id : 0;
-        string docKind = row["DocKind"] as string ?? string.Empty;
+        int docKindValue = row["DocKind"] is int kind ? kind : 0;
 
         if (docId <= 0) return;
 
+        var docKind = (CashMovementDocumentKind)docKindValue;
+
         try
         {
-            if (string.Equals(docKind, DocKindReceipt, StringComparison.Ordinal))
+            switch (docKind)
             {
-                var form = _serviceProvider.GetRequiredService<frmCRUDCustomerReceiptsMaster>();
-                // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
-                (clsGlobal._OpenForm(form) as frmCRUDCustomerReceiptsMaster)?.SelectRecord(docId);
-            }
-            else if (string.Equals(docKind, DocKindExpense, StringComparison.Ordinal))
-            {
-                var form = _serviceProvider.GetRequiredService<frmCRUDCExpensesMaster>();
-                // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
-                (clsGlobal._OpenForm(form) as frmCRUDCExpensesMaster)?.SelectRecord(docId);
-            }
-            else
-            {
-                return;
+                case CashMovementDocumentKind.SalesInvoice:
+                {
+                    var result = await SalesInvoiceService.GetByIdAsync(docId);
+                    if (!result.IsSuccess || result.Value is null)
+                    {
+                        clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات فاتورة البيع.");
+                        return;
+                    }
+
+                    var form = _serviceProvider.GetRequiredService<frmAddUpdateSalesInvoice>();
+                    form.LoadData(result.Value);
+                    clsGlobal._OpenForm(form);
+                    break;
+                }
+                case CashMovementDocumentKind.CustomerReceipt:
+                {
+                    var form = _serviceProvider.GetRequiredService<frmCRUDCustomerReceiptsMaster>();
+                    // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
+                    (clsGlobal._OpenForm(form) as frmCRUDCustomerReceiptsMaster)?.SelectRecord(docId);
+                    break;
+                }
+                case CashMovementDocumentKind.SupplierPayment:
+                {
+                    var form = _serviceProvider.GetRequiredService<frmCRUDSupplierPaymentsMaster>();
+                    // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
+                    (clsGlobal._OpenForm(form) as frmCRUDSupplierPaymentsMaster)?.SelectRecord(docId);
+                    break;
+                }
+                case CashMovementDocumentKind.Expense:
+                {
+                    var form = _serviceProvider.GetRequiredService<frmCRUDCExpensesMaster>();
+                    // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
+                    (clsGlobal._OpenForm(form) as frmCRUDCExpensesMaster)?.SelectRecord(docId);
+                    break;
+                }
+                case CashMovementDocumentKind.PurchaseInvoice:
+                {
+                    var result = await PurchaseInvoiceService.GetByIdAsync(docId);
+                    if (!result.IsSuccess || result.Value is null)
+                    {
+                        clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات فاتورة الشراء.");
+                        return;
+                    }
+
+                    var form = _serviceProvider.GetRequiredService<frmAddUpdatePurchaseInvoice>();
+                    form.LoadData(result.Value);
+                    clsGlobal._OpenForm(form);
+                    break;
+                }
+                case CashMovementDocumentKind.SalesReturn:
+                {
+                    var result = await SalesReturnService.GetByIdAsync(docId);
+                    if (!result.IsSuccess || result.Value is null)
+                    {
+                        clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات مرتجع البيع.");
+                        return;
+                    }
+
+                    var form = _serviceProvider.GetRequiredService<frmAddUpdateSalesInvoice>();
+                    form.LoadAsReturn(result.Value);
+                    clsGlobal._OpenForm(form);
+                    break;
+                }
+                case CashMovementDocumentKind.PurchaseReturn:
+                {
+                    var result = await PurchaseReturnService.GetByIdAsync(docId);
+                    if (!result.IsSuccess || result.Value is null)
+                    {
+                        clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات مرتجع الشراء.");
+                        return;
+                    }
+
+                    var form = _serviceProvider.GetRequiredService<frmAddUpdatePurchaseInvoice>();
+                    form.LoadAsReturn(result.Value);
+                    clsGlobal._OpenForm(form);
+                    break;
+                }
+                default:
+                    return;
             }
         }
         catch (Exception ex)

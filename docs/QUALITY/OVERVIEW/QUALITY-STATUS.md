@@ -15,5 +15,5 @@
 | **G5** | [SLICE-CARD](../MODULES/G5-PURCHASES/SLICE-CARD.md) | `Planned` | `0` |
 | **G6** | [SLICE-CARD](../MODULES/G6-SALES-AND-POS/SLICE-CARD.md) | `Planned` | `0` |
 | **G7** | [SLICE-CARD](../MODULES/G7-ADJUSTMENTS-AND-RETURNS/SLICE-CARD.md) | `Owner Approved` · `code-reviewer`: `PASS WITH NOTES` (0 Blocker · 0 Major · 2 Minor) — اعتماد المالك 2026-12-27 | `0` (`12` مغلق · `5` مؤجَّل) |
-| **G8** | [SLICE-CARD](../MODULES/G8-CASHBOX-RECEIPTS-PAYMENTS/SLICE-CARD.md) | `Planned` | `0` |
+| **G8** | [SLICE-CARD](../MODULES/G8-CASHBOX-RECEIPTS-PAYMENTS/SLICE-CARD.md) | `awaiting-owner` · `code-reviewer`: `0 Blocker · 1 Major · 4 Minor` · Security `0/0/0` — الـMajor (`ISS-112`) `Fixed` — بُني 0 Errors · 132/132 مُعاد تشغيلها بعد الموجة 5ب · اختبار المالك اليدوي لم يُنفَّذ (2026-12-27) | `0` (`20` مُصلَح بانتظار اختبار المالك · `10` مؤجَّل) |
 | **G9** | [SLICE-CARD](../MODULES/G9-REPORTS-AND-RELEASE/SLICE-CARD.md) | `Planned` | `0` |

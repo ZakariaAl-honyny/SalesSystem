@@ -24,11 +24,12 @@ public class DirectExpenseService : IExpenseDesktopService
     private int UserId => _session.Current?.UserId ?? 0;
 
     public async Task<Result<IReadOnlyList<ExpenseDto>>> GetAllAsync(
-        string? search = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+        string? search = null, DateTime? from = null, DateTime? to = null,
+        bool includeInactive = false, CancellationToken ct = default)
     {
         try
         {
-            var result = await _bll.GetAllAsync(search, from, to, 1, int.MaxValue, ct);
+            var result = await _bll.GetAllAsync(search, from, to, 1, int.MaxValue, includeInactive, ct);
             return result.IsSuccess
                 ? Result<IReadOnlyList<ExpenseDto>>.Success(
                     result.Value?.Items.ToList() ?? new List<ExpenseDto>())

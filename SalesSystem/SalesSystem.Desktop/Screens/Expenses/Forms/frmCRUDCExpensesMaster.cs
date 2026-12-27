@@ -71,6 +71,13 @@ public partial class frmCRUDCExpensesMaster : Form
     /// <summary>فهرس المعرّف ← المصروف، لقراءة الحالة بلا نداء خدمة إضافي.</summary>
     private readonly Dictionary<int, ExpenseDto> _expensesById = new();
 
+    /// <summary>
+    /// هل آخر تحميل ناجح طلب <c>includeInactive = true</c> (المصروفات الملغاة محمَّلة)؟
+    /// أساس إعادة التحميل عند طلب «الملغاة فقط» أو «الحالة = ملغي» — نفس نمط
+    /// <c>frmCRUDCashBoxMaster</c> (RULE-N148 — بلا حلقة تحميل).
+    /// </summary>
+    private bool _loadedIncludeInactive;
+
     // RULE-N148: الوضع الافتراضي لأدوات التصفية («هذا الشهر») — يُلتقط مرة عند الإنشاء.
     private readonly DateTime _defaultFrom;
     private readonly DateTime _defaultTo;
@@ -105,6 +112,10 @@ public partial class frmCRUDCExpensesMaster : Form
         _defaultFrom = new DateTime(today.Year, today.Month, 1);
         _defaultTo = today;
 
+        // RULE-N193 — حقل التصفية خارج نطاق WireEnterAsTab(pnlFields, …): Enter مفتاح إدخال
+        // (يصل KeyDown ولا ينفّذ AcceptButton) وEsc يمسح التصفية (RULE-N59).
+        txtFilterValue.PreviewKeyDown += txtFilterValue_PreviewKeyDown;
+
         // RULE-N191/N193 — Enter داخل لوحة المحرر يمشي بترتيب العرض ثم يُسلِّم التركيز لزر الوضع بلا تنفيذ.
         // استدعاء **ثنائي الوسيط فقط**: الأحادي يحجز الحقول قبله فيصير «الأول يفوز» صامتاً.
         KeyboardHelper.WireEnterAsTab(pnlFields, _PrimaryActionButton);
@@ -113,7 +124,7 @@ public partial class frmCRUDCExpensesMaster : Form
         KeyboardHelper.WireArrowNavigation(this);                                                     // RULE-N45
 
         // RULE-N43 — الأزرار المعطّلة تظهر رمادية باهتة بنص باهت (لا Enabled = false فقط).
-        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnEdit, btnDelete, btnPost, btnCancelDocument, btnClearFilters);
+        KeyboardHelper.WireButtonDisabledVisual(btnSave, btnEdit, btnPost, btnCancelDocument, btnClearFilters);
 
         // RULE-N47 — الاختصارات الموحّدة: F2 جديد · F4 ترحيل · F5 تحديث · Esc مسح التصفية/إلغاء المحرر.
         KeyboardHelper.WireGlobalShortcuts(this,
@@ -201,9 +212,8 @@ public partial class frmCRUDCExpensesMaster : Form
         toolTip.SetToolTip(btnNew, "مصروف جديد (F2)");
         toolTip.SetToolTip(btnSave, "حفظ مصروف جديد");
         toolTip.SetToolTip(btnEdit, "تعديل المصروف المحدد — مسودة فقط");
-        toolTip.SetToolTip(btnDelete, "حذف المصروف المحدد — مسودة غير مرحّلة فقط");
         toolTip.SetToolTip(btnPost, "ترحيل المصروف المحدد (F4)");
-        toolTip.SetToolTip(btnCancelDocument, "إلغاء المستند المحدد");
+        toolTip.SetToolTip(btnCancelDocument, "إلغاء المصروف المسودة المحدد — المصروف المرحّل يُعكس بمستند عكس");
         toolTip.SetToolTip(btnRefresh, "إعادة تحميل البيانات وإرجاع التصفية للافتراضي (F5)");
         toolTip.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
 
@@ -215,8 +225,7 @@ public partial class frmCRUDCExpensesMaster : Form
         toolTip.SetToolTip(btnRangeToday, "تصفية مصروفات اليوم فقط");
         toolTip.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");
         toolTip.SetToolTip(btnRange30, "آخر 30 يوماً");
-        toolTip.SetToolTip(cbFilterBy, "اختر الحقل الذي تُصفّي به");
-        toolTip.SetToolTip(txtFilterValue, "اكتب قيمة التصفية — التصفية فورية (Esc يمسحها)");
+        toolTip.SetToolTip(txtFilterValue, "بحث مباشر: رقم المصروف · البيان · الصندوق · المبلغ — التصفية فورية (Esc يمسحها)");
         toolTip.SetToolTip(cbStatus, "تصفية بحالة المستند");
         toolTip.SetToolTip(chkOnlyCancelled, "إظهار المصروفات الملغاة فقط");
         toolTip.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
@@ -294,12 +303,17 @@ public partial class frmCRUDCExpensesMaster : Form
     /// </summary>
     private async Task _LoadExpensesAsync()
     {
-        var result = await ExpenseService.GetAllAsync();
+        // G8 (RULE-N148): القاعدة والـMock يُسقطان الملغى ما لم يُطلب includeInactive،
+        // فيُطلب فقط حين تكون «الملغاة فقط» أو «الحالة = ملغي» مطلوبة.
+        bool includeInactive = _NeedsCancelledIncluded();
+
+        var result = await ExpenseService.GetAllAsync(includeInactive: includeInactive);
 
         if (result.IsSuccess && result.Value != null)
         {
             _allExpenses.Clear();
             _expensesById.Clear();
+            _loadedIncludeInactive = includeInactive;
 
             foreach (var expense in result.Value)
             {
@@ -317,22 +331,25 @@ public partial class frmCRUDCExpensesMaster : Form
 
     // ── التصفية الفورية (RULE-N24/N56…N61) ─────────────────────────────────────
 
-    private void cbFilterBy_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        if (_isInitializing) return;
-        _ApplyFilter();
-    }
-
     private void txtFilterValue_TextChanged(object? sender, EventArgs e)
     {
         if (_isInitializing) return;
         _ApplyFilter();
     }
 
-    private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
+    private async void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_isInitializing) return;
-        _ApplyFilter();
+
+        try
+        {
+            await _ApplyFilterWithCancelledReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تحديث عرض المصروفات");
+            clsDialogs.Error("تعذر تحديث عرض المصروفات. يرجى إعادة المحاولة.");
+        }
     }
 
     private void dtpFrom_ValueChanged(object? sender, EventArgs e)
@@ -347,10 +364,43 @@ public partial class frmCRUDCExpensesMaster : Form
         _ApplyFilter();
     }
 
-    private void chkOnlyCancelled_CheckedChanged(object? sender, EventArgs e)
+    private async void chkOnlyCancelled_CheckedChanged(object? sender, EventArgs e)
     {
         if (_isInitializing) return;
-        _ApplyFilter();
+
+        try
+        {
+            await _ApplyFilterWithCancelledReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تحديث عرض المصروفات");
+            clsDialogs.Error("تعذر تحديث عرض المصروفات. يرجى إعادة المحاولة.");
+        }
+    }
+
+    /// <summary>
+    /// إن طلبت أدوات التصفية المصروفات الملغاة ولم تكن محمَّلة أُعيدت القراءة من الخدمة
+    /// بـ<c>includeInactive</c>، وإلا طُبِّقت التصفية الفورية على المحمَّل (RULE-N148 / RULE-N59)
+    /// — نفس نمط <c>frmCRUDCashBoxMaster._ApplyFilterWithInactiveReloadAsync</c>.
+    /// </summary>
+    private async Task _ApplyFilterWithCancelledReloadAsync()
+    {
+        if (_NeedsCancelledIncluded() && !_loadedIncludeInactive)
+            await _LoadExpensesAsync();
+        else
+            _ApplyFilter();
+    }
+
+    /// <summary>هل تطلب أدوات التصفية الحالية إظهار المصروفات الملغاة؟ («الملغاة فقط» أو «الحالة = ملغي»)</summary>
+    private bool _NeedsCancelledIncluded()
+        => chkOnlyCancelled.Checked || _GetStatusFilterValue() == StatusCancelled;
+
+    /// <summary>RULE-N193 — Enter في حقل التصفية مفتاح إدخال كي يصل KeyDown ولا ينفّذ AcceptButton (زر الوضع).</summary>
+    private void txtFilterValue_PreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
+    {
+        if (e.KeyCode == Keys.Enter && e.Modifiers == Keys.None)
+            e.IsInputKey = true;
     }
 
     /// <summary>RULE-N59: Enter يطبّق التصفية فوراً · Esc يمسح كل أدوات التصفية.</summary>
@@ -415,7 +465,6 @@ public partial class frmCRUDCExpensesMaster : Form
         try
         {
             txtFilterValue.Clear();
-            cbFilterBy.SelectedIndex = 0;
             cbStatus.SelectedIndex = 0;
             chkOnlyCancelled.Checked = false;
             dtpFrom.Value = _defaultFrom;
@@ -439,7 +488,6 @@ public partial class frmCRUDCExpensesMaster : Form
     {
         btnClearFilters.Enabled =
             !string.IsNullOrWhiteSpace(txtFilterValue.Text)
-            || cbFilterBy.SelectedIndex > 0
             || cbStatus.SelectedIndex > 0
             || chkOnlyCancelled.Checked
             || dtpFrom.Value.Date != _defaultFrom.Date
@@ -482,23 +530,22 @@ public partial class frmCRUDCExpensesMaster : Form
         if (status.HasValue)
             query = query.Where(x => x.Status == status.Value);
 
-        // 3) «الملغاة فقط».
+        // 3) «الملغاة فقط» — والعرض الافتراضي (الكل بلا طلب الملغاة) يستبعد الملغى حتى لو كان
+        //    محمَّلاً بـincludeInactive بعد تصفية سابقة، فيبقى الافتراضي بلا ملغاة (RULE-N148).
         if (chkOnlyCancelled.Checked)
             query = query.Where(x => x.Status == StatusCancelled);
+        else if (!status.HasValue)
+            query = query.Where(x => x.Status != StatusCancelled);
 
-        // 4) نص التصفية على الحقل المختار.
+        // 4) البحث المباشر (G8-01 / L-07): رقم المصروف · البيان · الصندوق · المبلغ معاً.
         string text = txtFilterValue.Text.Trim();
         if (text.Length > 0)
         {
-            query = cbFilterBy.SelectedIndex switch
-            {
-                1 => query.Where(x => x.ExpenseNo.ToString().Contains(text, StringComparison.Ordinal)),
-                2 => query.Where(x => (x.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)),
-                3 => query.Where(x => (x.CashBoxName ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)),
-                4 => _FilterByAmount(query, text),
-                _ => query.Where(x => x.ExpenseNo.ToString().Contains(text, StringComparison.Ordinal)
-                                   || (x.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)),
-            };
+            query = query.Where(x =>
+                x.ExpenseNo.ToString().Contains(text, StringComparison.Ordinal)
+                || (x.Notes ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (x.CashBoxName ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
+                || _MatchesAmount(x.Amount, text));
         }
 
         _filteredExpenses = query.ToList();
@@ -508,15 +555,15 @@ public partial class frmCRUDCExpensesMaster : Form
     }
 
     /// <summary>
-    /// تصفية المبلغ: قراءة النص بقارئ الأرقام الواحد <c>clsFormat.TryParseMoney</c> (يتكفّل بالفاصل
-    /// الحيّ والأرقام العربية) — لا طرح فواصل يدوياً ولا <c>decimal.TryParse</c> محلي (RULE-N169).
+    /// مطابقة المبلغ داخل البحث المباشر: قراءة النص بقارئ الأرقام الواحد <c>clsFormat.TryParseMoney</c>
+    /// (يتكفّل بالفاصل الحيّ والأرقام العربية) — لا طرح فواصل يدوياً ولا <c>decimal.TryParse</c> محلي (RULE-N169).
     /// </summary>
-    private static IEnumerable<ExpenseDto> _FilterByAmount(IEnumerable<ExpenseDto> query, string text)
+    private static bool _MatchesAmount(decimal amount, string text)
     {
-        if (clsFormat.TryParseMoney(text, out decimal amount))
-            return query.Where(x => x.Amount == amount);
+        if (clsFormat.TryParseMoney(text, out decimal parsed))
+            return amount == parsed;
 
-        return query.Where(x => clsFormat.Money(x.Amount).Contains(text, StringComparison.OrdinalIgnoreCase));
+        return clsFormat.Money(amount).Contains(text, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>قيمة الحالة المختارة — null = الكل.</summary>
@@ -704,16 +751,16 @@ public partial class frmCRUDCExpensesMaster : Form
         // D-08 — رقم المصروف قابل للتعديل في «إضافة» فقط؛ المصروف المحفوظ للقراءة فقط.
         DocumentNumberHelper.SetEditable(txtExpenseNo, _mode == EntryMode.Adding);
 
-        // آلة حالة الأزرار (RULE-N43): «جديد/حفظ» في الإضافة، «تعديل/حذف/ترحيل» على مسودة محددة فقط.
+        // آلة حالة الأزرار (RULE-N43): «جديد/حفظ» في الإضافة، «تعديل/ترحيل» على مسودة محددة فقط.
         btnNew.Enabled = true;
         btnRefresh.Enabled = true;
         btnClose.Enabled = true;
 
         btnSave.Enabled = _mode == EntryMode.Adding;
         btnEdit.Enabled = _mode == EntryMode.Editing && _IsDraftLoaded();
-        btnDelete.Enabled = _mode == EntryMode.Editing && _IsDraftLoaded();
         btnPost.Enabled = _mode == EntryMode.Editing && _IsDraftLoaded();
-        btnCancelDocument.Enabled = _mode == EntryMode.Editing && _editId is not null && _loadedStatus != StatusCancelled;
+        // G8 (قرار المالك 2026-12-27): إلغاء المستند للمسودة فقط — المرحّل يُعكس بمستند عكس والملغى لا يُلغى ثانية
+        btnCancelDocument.Enabled = _mode == EntryMode.Editing && _editId is not null && _loadedStatus == StatusDraft;
 
         _UpdateModeHeader();
 
@@ -820,7 +867,8 @@ public partial class frmCRUDCExpensesMaster : Form
         txtExpenseNo.Clear();
         _ = DocumentNumberHelper.LoadNextAsync(txtExpenseNo, DocumentSequenceService, DocumentSequenceKeys.Expense);
 
-        cmbCashBox.Focus();
+        //cmbCashBox.Focus(); 
+        txtExpenseNo.Focus();
     }
 
     // ── الأوامر ─────────────────────────────────────────────────────────────────
@@ -843,7 +891,7 @@ public partial class frmCRUDCExpensesMaster : Form
 
         if (edit && _loadedStatus != StatusDraft)
         {
-            clsDialogs.Warning("لا يمكن حفظ مصروف مرحّل أو ملغى. المصروفات المرحّلة تُلغى ولا تُعدَّل.");
+            clsDialogs.Warning("لا يمكن حفظ مصروف مرحّل أو ملغى. المصروف المرحّل يُعكس بمستند عكس.");
             return;
         }
 
@@ -930,58 +978,6 @@ public partial class frmCRUDCExpensesMaster : Form
         }
     }
 
-    /// <summary>
-    /// حذف المصروف — مسودة غير مرحّلة فقط، بتأكيد صريح (<c>clsDialogs.Confirm</c>):
-    /// المستند المرحّل لا يُحذف بل يُلغى (سلوك الشاشة المصدر وحكم الخدمة).
-    /// </summary>
-    private async void btnDelete_Click(object? sender, EventArgs e)
-    {
-        if (_editId is not int id)
-        {
-            clsDialogs.Warning("يرجى اختيار مصروف من القائمة أولاً.");
-            return;
-        }
-
-        if (_loadedStatus != StatusDraft)
-        {
-            clsDialogs.Warning("لا يمكن حذف المصروف إلا في حالة مسودة.");
-            return;
-        }
-
-        if (!clsDialogs.Confirm($"هل أنت متأكد من حذف المصروف رقم \"{txtExpenseNo.Text}\"؟"))
-            return;
-
-        Cursor = Cursors.WaitCursor;
-        btnDelete.Enabled = false;
-
-        try
-        {
-            var result = await ExpenseService.DeleteAsync(id);
-
-            if (result.IsSuccess)
-            {
-                clsDialogs.Success("تم حذف المصروف بنجاح.");
-
-                await _LoadExpensesAsync();
-                _ResetForm();
-            }
-            else
-            {
-                clsDialogs.Error(result.Error ?? "تعذر حذف المصروف.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "خطأ أثناء حذف المصروف {ExpenseId}", id);
-            clsDialogs.Error("تعذر حذف المصروف. يرجى إعادة المحاولة.");
-        }
-        finally
-        {
-            _ApplyModeState();
-            Cursor = Cursors.Default;
-        }
-    }
-
     /// <summary>ترحيل المصروف — مسودة فقط، بتأكيد صريح، والأثر المالي من الخدمة (الشاشة لا تحسب).</summary>
     private async void btnPost_Click(object? sender, EventArgs e)
     {
@@ -1033,8 +1029,8 @@ public partial class frmCRUDCExpensesMaster : Form
     }
 
     /// <summary>
-    /// إلغاء المستند المحدد (مسودة أو مرحّل) — بتأكيد صريح. المصروف الملغى بالفعل يُرفض عربياً
-    /// قبل نداء الخدمة (تكافؤ رفض الخدمة).
+    /// إلغاء المستند المحدد (المسودة فقط — G8: المرحّل ممنوع إلغاؤه ويُعكس بمستند عكس) — بتأكيد صريح.
+    /// المصروف الملغى بالفعل يُرفض عربياً قبل نداء الخدمة (تكافؤ رفض الخدمة).
     /// </summary>
     private async void btnCancelDocument_Click(object? sender, EventArgs e)
     {
@@ -1046,7 +1042,14 @@ public partial class frmCRUDCExpensesMaster : Form
 
         if (_loadedStatus == StatusCancelled)
         {
-            clsDialogs.Warning("السند ملغي بالفعل.");
+            clsDialogs.Warning("المصروف ملغي بالفعل.");
+            return;
+        }
+
+        // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — حارس الشاشة قبل نداء الخدمة (نفس نص الخدمة)
+        if (_loadedStatus == StatusPosted)
+        {
+            clsDialogs.Warning("لا يمكن إلغاء مصروف مُرحَّل — يجب عكسه بمستند عكس");
             return;
         }
 
@@ -1173,11 +1176,6 @@ public partial class frmCRUDCExpensesMaster : Form
         if (btnCancelDocument.Enabled) btnCancelDocument.PerformClick();
     }
 
-    private void cmsDelete_Click(object? sender, EventArgs e)
-    {
-        if (btnDelete.Enabled) btnDelete.PerformClick();
-    }
-
     private void cmsRefresh_Click(object? sender, EventArgs e) => btnRefresh.PerformClick();
 
     /// <summary>
@@ -1194,7 +1192,6 @@ public partial class frmCRUDCExpensesMaster : Form
         cmsView.Enabled = true;
         cmsPost.Enabled = btnPost.Enabled;
         cmsCancel.Enabled = btnCancelDocument.Enabled;
-        cmsDelete.Enabled = btnDelete.Enabled;
         cmsRefresh.Enabled = btnRefresh.Enabled;
     }
 

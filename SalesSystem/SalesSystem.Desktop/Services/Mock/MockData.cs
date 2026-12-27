@@ -66,10 +66,10 @@ internal static class MockData
     // ═══════════════════════════════════════════════
     public static List<CashBoxDto> CashBoxes { get; } = new()
     {
-        // Id, Name, Description, IsActive
+        // Id, Name, Description, IsActive — الهوية تطابق DbSeeder: الصندوق الرئيسي = 1
         new CashBoxDto(
             1, "الصندوق الرئيسي",
-            "الصندوق النقدي الرئيسي للمحل", true),
+            "الصندوق النقدي الافتراضي للمنشأة", true),
         new CashBoxDto(
             2, "صندوق المعرض",
             "صندوق نقطة البيع في المعرض", true)
