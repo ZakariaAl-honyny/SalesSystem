@@ -248,7 +248,6 @@ public partial class frmOpeningStock : Form
 
         // لوحة الإدخال
         txtBarcode.Enabled = fieldsEnabled;
-        btnPickProduct.Enabled = fieldsEnabled;
         cmbUnit.Enabled = fieldsEnabled;
         txtQuantity.Enabled = fieldsEnabled;
         cmbUnitCost.Enabled = fieldsEnabled;
@@ -437,7 +436,10 @@ public partial class frmOpeningStock : Form
 
     private void _WireEntryEvents()
     {
-        txtBarcode.KeyDown += txtBarcode_KeyDown;
+        // البيت الواحد لسلوك حقل الباركود (RULE-N42/RULE-N169) يُوصَّل **قبل** WireEnterAsTab
+        // حتى يسبق معالج التنقل العام: Enter على الحقل الفارغ = منتقي الأصناف · باركود مكتوب = بحث فوري،
+        // وEsc يُسأل أولاً في _HandleEscape عبر TryClearOnEscape.
+        ProductEntryHelper.Attach(txtBarcode, ServiceProvider, OpenProductSelectionAsync, ApplyPickedProductAsync, tooltip);
         txtQuantity.KeyDown += txtQuantity_KeyDown;
         cmbUnitCost.KeyDown += cmbUnitCost_KeyDown;
 
@@ -544,74 +546,6 @@ public partial class frmOpeningStock : Form
     // ═════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// RULE-N42 — Enter في الباركود = بحث فوري: باركود معروف ⇒ تحميل الصنف؛ فارغ أو غير معروف ⇒
-    /// منتقي الأصناف. و<see cref="KeyEventArgs.Handled"/> إلزامي (RULE-N191/N193) حتى لا ينقل
-    /// محرّك التنقل التركيز أيضاً.
-    /// </summary>
-    private async void txtBarcode_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.KeyCode != Keys.Enter) return;
-        if (!_documentStarted || _isSaving) return;      // وضع العرض (قبل «جديد») + قفل إعادة الدخول — لا بحث/منتقي
-
-        e.Handled = true;
-        e.SuppressKeyPress = true;
-
-        try
-        {
-            await _ProcessBarcodeAsync();
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "خطأ أثناء معالجة باركود الصنف");
-            Cursor = Cursors.Default;
-            clsDialogs.Error("حدث خطأ أثناء البحث عن الصنف. يرجى إعادة المحاولة.");
-        }
-    }
-
-    private async Task _ProcessBarcodeAsync()
-    {
-        string barcode = txtBarcode.Text.Trim();
-
-        if (string.IsNullOrWhiteSpace(barcode))
-        {
-            await _PickProductAsync();
-            return;
-        }
-
-        ProductDto? product = null;
-        BarcodeResolutionDto? resolution = null;
-
-        Cursor = Cursors.WaitCursor;
-        try
-        {
-            // قرار المالك 2026-11-20: الباركود ملك الوحدة (ProductUnits.Barcode) لا الصنف.
-            // يُحلّ الباركود إلى صنف + وحدة، ثم يُحمَّل الصنف بمعرّفه وتُختار الوحدة المحلولة.
-            var resolved = await ProductApi.ResolveBarcodeAsync(barcode);
-            if (resolved.IsSuccess) resolution = resolved.Value;
-
-            if (resolution != null)
-            {
-                var productResult = await ProductApi.GetByIdAsync(resolution.ProductId);
-                if (productResult.IsSuccess) product = productResult.Value;
-            }
-        }
-        finally
-        {
-            Cursor = Cursors.Default;
-        }
-
-        if (product != null)
-        {
-            // وحدة الباركود الممسوح تُختار في قائمة الوحدة، وحقل الباركود يعرض باركودها المعتمد (لا نص المسح الخام).
-            await _LoadProductForEntryAsync(product, resolution?.ProductUnitId);
-            return;
-        }
-
-        // باركود غير معروف ⇒ منتقي الأصناف (نفس سلوك فاتورة البيع)
-        await _PickProductAsync();
-    }
-
-    /// <summary>
     /// حقل الباركود يتبع الوحدة المختارة: باركود الوحدة، فإن كانت بلا باركود فباركود الوحدة الأساسية
     /// (نفس <see cref="ProductDto.Barcode"/> المشتق، لكن من مصدره — الوحدة نفسها)، ثم فراغ.
     /// يُستدعى عند تحميل صنف وعند كل تغيير للوحدة (<c>RULE-N42</c> — قرار المالك 2026-11-20).
@@ -634,8 +568,12 @@ public partial class frmOpeningStock : Form
     /// إشعار عربي واحد («لم تقم بتحديد المخزن…») والتركيز يعود إلى <c>cmbWarehouse</c>
     /// عبر البيت الواحد <see cref="DefaultSelectionHelper.EnsureWarehouseSelected"/>.
     /// </para>
+    /// <para>
+    /// يُستدعى من البيت الواحد <see cref="ProductEntryHelper"/> عند <c>Enter</c> على حقل باركود فارغ
+    /// أو باركود غير مسجّل (RULE-N42)، ومن <c>F4</c> وقائمة السياق عبر <see cref="_OpenProductSelectionFromShortcut"/>.
+    /// </para>
     /// </summary>
-    private async Task _PickProductAsync()
+    private async Task OpenProductSelectionAsync()
     {
         if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
 
@@ -655,18 +593,29 @@ public partial class frmOpeningStock : Form
             return;
         }
 
-        var product = dialog.SelectedProduct;
-
-        await _LoadProductForEntryAsync(product, dialog.SelectedUnit?.Id);
+        await ApplyPickedProductAsync(dialog.SelectedProduct, dialog.SelectedUnit);
     }
 
-    private async void btnPickProduct_Click(object? sender, EventArgs e)
+    /// <summary>
+    /// المسار الواحد لتطبيق الصنف الموجود — من منتقي الأصناف ومن الباركود الممسوح
+    /// (<c>onProductFound</c> في البيت الواحد <see cref="ProductEntryHelper"/>) — <c>RULE-N169/N172</c>:
+    /// لا نسخة ثانية. <paramref name="pickedUnit"/> = وحدة المسح/الاختيار (وإلا الأساسية).
+    /// </summary>
+    private Task ApplyPickedProductAsync(ProductDto product, ProductUnitDto? pickedUnit)
+        => _LoadProductForEntryAsync(product, pickedUnit?.Id);
+
+    /// <summary>
+    /// مدخل المنتقي من <c>F4</c> وقائمة السياق (زر «اختيار منتج» المرئي أُزيل — حقل الباركود يفتح
+    /// المنتقي بـ<c>Enter</c> عبر البيت الواحد <see cref="ProductEntryHelper"/>). حارس الوضع وقفل
+    /// إعادة الدخول + حدّ <c>catch</c> واحد لمعالج <c>async void</c> (<c>RULE-N205</c>).
+    /// </summary>
+    private async void _OpenProductSelectionFromShortcut()
     {
         if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
 
         try
         {
-            await _PickProductAsync();
+            await OpenProductSelectionAsync();
         }
         catch (Exception ex)
         {
@@ -1144,11 +1093,7 @@ public partial class frmOpeningStock : Form
         _DeleteSelectedLine();
     }
 
-    private void miPickProduct_Click(object? sender, EventArgs e)
-    {
-        if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
-        btnPickProduct.PerformClick();
-    }
+    private void miPickProduct_Click(object? sender, EventArgs e) => _OpenProductSelectionFromShortcut();
 
     /// <summary>حدّ واحد لمعالجة خطأ تحميل السطر (RULE-N205) — يُستهلك من النقر المزدوج وقائمة السياق.</summary>
     private async void _EditSelectedLine()
@@ -1268,7 +1213,7 @@ public partial class frmOpeningStock : Form
 
         if (gbEntry.ContainsFocus)
         {
-            if (btnPickProduct.Enabled) btnPickProduct.PerformClick();
+            _OpenProductSelectionFromShortcut();   // الحارس (وضع العرض + قفل الحفظ) داخلها
             return;
         }
 
@@ -1283,9 +1228,15 @@ public partial class frmOpeningStock : Form
         _DeleteSelectedLine();
     }
 
-    /// <summary>Esc — إلغاء تعديل السطر إن كان جارياً، وإلا إغلاق الشاشة بعد تأكيد فقدان غير المرحَّل.</summary>
+    /// <summary>
+    /// Esc — تفريغ حقل الباركود إن كان مركَّزاً وفيه نص (RULE-N42 — لا يُغلق الشاشة)، وإلا إلغاء
+    /// تعديل السطر إن كان جارياً، وإلا إغلاق الشاشة بعد تأكيد فقدان غير المرحَّل.
+    /// Esc يُقرأ في اختصار الشاشة العام قبل KeyDown الحقل (KeyPreview) — فيُسأل البيت الواحد هنا.
+    /// </summary>
     private void _HandleEscape()
     {
+        if (ProductEntryHelper.TryClearOnEscape(txtBarcode)) return;
+
         if (_isSaving) return;      // قفل إعادة الدخول — لا إغلاق أثناء الترحيل
 
         if (_editingProductId > 0)

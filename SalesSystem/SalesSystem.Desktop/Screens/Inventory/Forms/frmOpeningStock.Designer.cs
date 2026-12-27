@@ -29,7 +29,6 @@ partial class frmOpeningStock
         chkDefaultWarehouse = new CheckBox();
         dtpDate = new DateTimePicker();
         txtBarcode = new TextBox();
-        btnPickProduct = new Button();
         lblProductName = new Label();
         cmbUnit = new ComboBox();
         txtQuantity = new TextBox();
@@ -218,32 +217,11 @@ partial class frmOpeningStock
         txtBarcode.ForeColor = Color.FromArgb(33, 37, 41);
         txtBarcode.Location = new Point(1368, 29);
         txtBarcode.Name = "txtBarcode";
+        txtBarcode.PlaceholderText = "باركود الصنف — أو Enter للاختيار";
         txtBarcode.Size = new Size(270, 34);
         txtBarcode.TabIndex = 6;
         txtBarcode.TextAlign = HorizontalAlignment.Center;
         tooltip.SetToolTip(txtBarcode, "امسح باركود وحدة الصنف أو اكتبه ثم Enter — وEnter على حقل فارغ يفتح منتقي الأصناف");
-        // 
-        // btnPickProduct
-        // 
-        btnPickProduct.AutoSize = true;
-        btnPickProduct.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnPickProduct.BackColor = Color.FromArgb(23, 162, 184);
-        btnPickProduct.Cursor = Cursors.Hand;
-        btnPickProduct.FlatAppearance.BorderSize = 0;
-        btnPickProduct.FlatStyle = FlatStyle.Flat;
-        btnPickProduct.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnPickProduct.ForeColor = Color.White;
-        btnPickProduct.Location = new Point(1136, 29);
-        btnPickProduct.MaximumSize = new Size(0, 35);
-        btnPickProduct.MinimumSize = new Size(0, 35);
-        btnPickProduct.Name = "btnPickProduct";
-        btnPickProduct.Padding = new Padding(12, 0, 12, 0);
-        btnPickProduct.Size = new Size(226, 35);
-        btnPickProduct.TabIndex = 7;
-        btnPickProduct.Text = "✅ اختيار منتج (F4)";
-        tooltip.SetToolTip(btnPickProduct, "فتح قائمة الأصناف واختيار صنف (F4)");
-        btnPickProduct.UseVisualStyleBackColor = false;
-        btnPickProduct.Click += btnPickProduct_Click;
         // 
         // lblProductName
         // 
@@ -645,7 +623,6 @@ partial class frmOpeningStock
         pnlEntry.Controls.Add(lblExpiryChoiceCaption);
         pnlEntry.Controls.Add(cmbExpiryChoice);
         pnlEntry.Controls.Add(txtBarcode);
-        pnlEntry.Controls.Add(btnPickProduct);
         pnlEntry.Controls.Add(lblProductName);
         pnlEntry.Controls.Add(cmbUnit);
         pnlEntry.Controls.Add(txtQuantity);
@@ -941,7 +918,6 @@ partial class frmOpeningStock
     private Panel pnlEntry;
     private Label lblBarcodeLabel;
     private TextBox txtBarcode;
-    private Button btnPickProduct;
     private Label lblProductLabel;
     private Label lblProductName;
     private Label lblUnitLabel;

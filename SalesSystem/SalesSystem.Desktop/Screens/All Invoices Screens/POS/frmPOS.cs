@@ -87,7 +87,7 @@ public partial class frmPOS : Form
             (Keys.F2, () => btnNew.PerformClick()),
             (Keys.F4, () => btnSave.PerformClick()),
             (Keys.F5, () => btnRefreshCatalog.PerformClick()),
-            (Keys.Escape, () => btnClose.PerformClick()),
+            (Keys.Escape, _HandleEscape),                                             // RULE-N42 — تفريغ الباركود أولاً
             (Keys.Delete, DeleteSelectedLineIfAllowed));
 
         // RULE-N180…N183 — تغذية الحقول المطلوبة حيّاً: أيقونة ✗ + رسالة عربية + ومضة رفض تعود إلى لون المصمّم.
@@ -104,8 +104,8 @@ public partial class frmPOS : Form
         // (Enter في الباركود = بحث فوري RULE-N42، وفي السلة = تنقّل بين السطور RULE-N80/N85).
         KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
 
-        // ⚠️ إلزامي: WireEvents أولاً — اشتراك txtBarcode.KeyDown يجب أن يسبق سلسلة التنقل،
-        // فيُعلن الباركود Enter «مُعالَجاً» فتنصرف سلسلة WireEnterAsTab (RULE-N42 / RULE-N193).
+        // ⚠️ إلزامي: WireEvents أولاً — توصيل البيت الواحد ProductEntryHelper لحقل الباركود يجب أن يسبق
+        // سلسلة التنقل، فيُعلن الباركود Enter «مُعالَجاً» فتنصرف سلسلة WireEnterAsTab (RULE-N42 / RULE-N193).
         WireEvents();
 
         // الحالة الافتراضية: خيار «عميل نقدي» مفعّل (Checked = true) ⇒ اعرض اسمه في حقل العرض للوضوح
@@ -249,7 +249,9 @@ public partial class frmPOS : Form
 
     private void WireEvents()
     {
-        txtBarcode.KeyDown += txtBarcode_KeyDown;
+        // RULE-N42 / RULE-N169 — البيت الواحد لسلوك حقل الباركود (Enter على فارغ/غير مسجّل ⇒ المنتقي الحالي،
+        // وباركود مسجّل ⇒ الصنف بوحدة المسح). يُوصَّل قبل WireEnterAsTab فيستهلِك Enter (e.Handled = true).
+        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, OpenProductPickerAsync, ApplyScannedProductAsync, toolTip);
         txtBarcode.Enter += (s, e) => SyncAcceptButton();          // RULE-N153
         txtBarcode.Leave += (s, e) => SyncAcceptButton();
 
@@ -553,19 +555,40 @@ public partial class frmPOS : Form
     // ═════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Enter في حقل الباركود يُلتقط هنا كشبكة أمان ثانية قبل وصوله إلى سلسلة التنقل، فيبقى التركيز
-    /// في حقل السكانر (RULE-N42). المسار الأساسي هو <see cref="txtBarcode_KeyDown"/> نفسه (مُشترك
-    /// قبل <c>WireEnterAsTab</c> في المُنشئ)، والمساران لا يعملان معاً أبداً لأن كل مسار يُعيد <c>true</c>.
+    /// Enter على حقل باركود فارغ أو باركود غير مسجّل (RULE-N42) — يُستدعى من البيت الواحد
+    /// <see cref="ProductEntryHelper"/>. في نقطة البيع المنتقي الحالي هو كروت الأصناف + حقل البحث
+    /// <see cref="txtProductSearch"/> (RULE-N81: بلا نافذة منتقي منفصلة)، فيُركَّز حقل البحث لتُصفّى الكروت.
     /// </summary>
-    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    private Task OpenProductPickerAsync()
     {
-        if (keyData == Keys.Enter && txtBarcode.Focused)
-        {
-            txtBarcode_KeyDown(txtBarcode, new KeyEventArgs(Keys.Enter));
-            return true;
-        }
+        if (_isBusy) return Task.CompletedTask;
 
-        return base.ProcessCmdKey(ref msg, keyData);
+        txtProductSearch.Focus();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// الصنف الذي حلّه باركود المسح — يُستدعى من البيت الواحد <see cref="ProductEntryHelper"/> بالصنف
+    /// ووحدته الممسوحة (<c>ProductUnits.Barcode</c>). تفريغ الحقل هنا وحده بعد النجاح (RULE-N172)، ثم
+    /// نفس مسار البيع القائم: إضافة للسلة بوحدة المسح والكمية 1 وسعر وحدتها (RULE-N80…N85)، والتركيز
+    /// يبقى في السكانر.
+    /// </summary>
+    private async Task ApplyScannedProductAsync(ProductDto product, ProductUnitDto? scannedUnit)
+    {
+        // حفظ جارٍ: لا تُضاف بنود إلى سلة أُرسلت بالفعل — يبقى الباركود في الحقل ليُعاد بعد الحفظ
+        if (_isBusy) return;
+
+        var scannedCode = txtBarcode.Text.Trim();
+        txtBarcode.Clear();
+
+        try
+        {
+            await AddProductToCartAsync(product, scannedCode, scannedUnit?.Id);
+        }
+        finally
+        {
+            if (!IsDisposed) txtBarcode.Focus();   // التركيز يبقى في السكانر
+        }
     }
 
     /// <summary>
@@ -580,62 +603,6 @@ public partial class frmPOS : Form
             return false;   // غير مُعالج ⇒ يمرّ إلى KeyDown فيُطبَّق سلوك العنصر الحالي
 
         return base.ProcessDialogKey(keyData);
-    }
-
-    /// <summary>
-    /// Enter في الباركود = بحث فوري (RULE-N42). يُعلن <c>e.Handled</c> في أول سطر حتى تنصرف سلسلة
-    /// <see cref="KeyboardHelper.WireEnterAsTab(Control, Func{Button})"/> فلا ينتقل التركيز ولا يُنقَر
-    /// زر الترحيل (<c>AcceptButton</c> يبتلع Enter قبل KeyDown — RULE-N193)؛ ولذلك اشتراك هذا المعالج
-    /// يسبق اشتراك السلسلة في المُنشئ، و<see cref="ProcessCmdKey"/> يبقى شبكة أمان للطريق الآخر.
-    /// </summary>
-    private async void txtBarcode_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.KeyCode != Keys.Enter) return;
-
-        e.Handled = true;
-        e.SuppressKeyPress = true;
-
-        // حفظ جارٍ: لا تُضاف بنود إلى سلة أُرسلت بالفعل — يبقى الباركود في الحقل ليُعاد بعد الحفظ
-        if (_isBusy) return;
-
-        var code = txtBarcode.Text.Trim();
-        if (code.Length == 0) return;
-
-        try
-        {
-            Cursor = Cursors.WaitCursor;
-
-            // بحث فوري على مستوى **الوحدة**: المنتج لا يملك باركود بعد قرار المالك (2026-11-20)، والمصدر
-            // الوحيد هو ProductUnits.Barcode الذي يحلّه ResolveBarcodeAsync إلى (الصنف + الوحدة + معاملها).
-            // استخدام GetByBarcodeAsync كان يعتمد على باركود الصنف المشتقّ من الوحدة الأساسية فلا يجد الكرتون.
-            var result = await ProductApi.ResolveBarcodeAsync(code);
-            txtBarcode.Clear();
-
-            if (!result.IsSuccess || result.Value is null)
-            {
-                clsDialogs.Warning(result.Error ?? "لا يوجد صنف بهذا الباركود.");
-                return;
-            }
-
-            var productResult = await ProductApi.GetByIdAsync(result.Value.ProductId);
-            if (!productResult.IsSuccess || productResult.Value is null)
-            {
-                clsDialogs.Warning(productResult.Error ?? "لا يوجد صنف بهذا الباركود.");
-                return;
-            }
-
-            await AddProductToCartAsync(productResult.Value, code, result.Value.ProductUnitId);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "تعذر البحث بالباركود");
-            clsDialogs.Error("تعذر البحث بالباركود. يرجى المحاولة مرة أخرى.");
-        }
-        finally
-        {
-            Cursor = Cursors.Default;
-            txtBarcode.Focus();                                      // التركيز يبقى في السكانر
-        }
     }
 
     /// <summary>
@@ -1704,6 +1671,17 @@ public partial class frmPOS : Form
             Log.Error(ex, "خطأ أثناء بدء فاتورة جديدة في نقطة البيع");
             clsDialogs.Error("حدث خطأ أثناء بدء فاتورة جديدة. يرجى المحاولة مرة أخرى.");
         }
+    }
+
+    /// <summary>
+    /// Esc (RULE-N42): يُفرِّغ حقل الباركود أولاً إن كان مركَّزاً وفيه نص (بلا إغلاق للشاشة)، وإلا يُغلقها.
+    /// Esc يُقرأ في اختصار الشاشة العام قبل KeyDown الحقل (KeyPreview) فيُسأل البيت الواحد هنا.
+    /// </summary>
+    private void _HandleEscape()
+    {
+        if (ProductEntryHelper.TryClearOnEscape(txtBarcode)) return;
+
+        btnClose.PerformClick();
     }
 
     private void btnClose_Click(object? sender, EventArgs e)

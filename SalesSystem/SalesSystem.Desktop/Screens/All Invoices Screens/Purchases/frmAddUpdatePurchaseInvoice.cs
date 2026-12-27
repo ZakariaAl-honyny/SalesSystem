@@ -209,6 +209,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         rbtnPaymentTypeCredit.CheckedChanged += PaymentType_CheckedChanged;
         rbtnPaymentTypeMixed.CheckedChanged += PaymentType_CheckedChanged;
 
+        // RULE-N42 · RULE-N169…N172 — البيت الواحد لسلوك حقل الباركود (ProductEntryHelper):
+        // Enter على حقل فارغ أو باركود غير مسجّل ⇒ منتقي الأصناف (PickAndApplyEntryAsync)، وباركود مسجّل
+        // ⇒ حلّ الباركود ثم نفس مسار الإدخال القائم مع وحدة المسح (OnBarcodeProductFoundAsync).
+        // يُوصَّل قبل معالج التنقل العام، وRULE-N193 مضمون بأن Entry_PreviewKeyDown يُعلن Enter مفتاحَ إدخال على txtBarcode.
+        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, PickAndApplyEntryAsync, OnBarcodeProductFoundAsync, toolTip);
+
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط (4 من 6).
         // RULE-N191 — Enter داخل رأس الفاتورة (gbInvoiceInfo) يمشي بترتيب العرض حقلاً بحقل ثم «يُركِّز»
         // زر الحفظ عند آخر حقل بلا تنفيذ. حقول المجاميع خارج النطاق فتبقى على SelectNextControl كما هي،
@@ -1420,6 +1426,24 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     }
 
     /// <summary>
+    /// البيت الواحد <see cref="ProductEntryHelper"/>: باركود مسجّل ⇒ الصنف ووحدة المسح (<c>ProductUnits.Barcode</c> — <c>TASK-031</c>).
+    /// يمرّ على نفس <see cref="ApplyResolvedProductEntryAsync"/> الذي يمرّ عليه المنتقي (مسار إدخال واحد)،
+    /// وإبقاء/تفريغ حقل الباركود مسؤولية تلك الدالة وحدها (<c>RULE-N172</c> — لا تفريغ مزدوج).
+    /// </summary>
+    private async Task OnBarcodeProductFoundAsync(ProductDto product, ProductUnitDto? scannedUnit)
+    {
+        // RULE-N217 — «هل الصنف ينتهي؟» من نفس نداء الصنف الذي جلبه الـHelper (بلا نداء إضافي).
+        _trackExpiryByProduct[product.Id] = product.TrackExpiry;
+
+        await ApplyResolvedProductEntryAsync(
+            product.Id,
+            product.Name,
+            scannedUnit,
+            scannedUnit?.Id,
+            txtBarcode.Text.Trim());
+    }
+
+    /// <summary>
     /// طريق الإدخال الواحد بعد حلّ الصنف (باركود أو منتقي): تُحمَّل الوحدات **مرة واحدة**،
     /// ثم إما <b>المسار السريع</b> (+1 لسطر بنفس الصنف والوحدة) أو تعبئة اللوحة للمسار الكامل.
     /// </summary>
@@ -1645,56 +1669,23 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         e.IsInputKey = true;
     }
 
+    /// <summary>
+    /// <c>F4</c> = منتقي الأصناف من حقل الباركود — الاختصار الوحيد الباقي هنا: <c>Enter</c> وحلّ الباركود
+    /// (ومنه «غير مسجّل ⇒ منتقي الأصناف») يملكهما البيت الواحد <see cref="ProductEntryHelper"/>
+    /// (<c>RULE-N42</c> · <c>RULE-N169</c>…<c>N172</c>)، و<c>Esc</c> يملكه اختصار الشاشة العام
+    /// <see cref="_GlobalEscape"/> (يعمل بـ<c>KeyPreview</c> فيسبق <c>KeyDown</c> الحقل).
+    /// </summary>
     private async void txtBarcode_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.KeyCode != Keys.F4) return;
         if (cmbUnit.DroppedDown) return;
+
+        e.Handled = true;
+        e.SuppressKeyPress = true;
 
         try
         {
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-
-                string barcode = txtBarcode.Text.Trim();
-                if (barcode.Length == 0)
-                {
-                    await PickAndApplyEntryAsync();
-                    return;
-                }
-
-                var resolution = await ResolveBarcodeAsync(barcode);
-                if (resolution is null)
-                {
-                    // باركود غير مسجّل ⇒ منتقي الأصناف (نمط الشاشة المرجعية) لا تحذير نصف تعبئة
-                    await PickAndApplyEntryAsync();
-                    return;
-                }
-
-                // الوحدة المالكة للباركود تُختار داخل اللوحة وحدها (PickUnit) — TASK-031.
-                await ApplyResolvedProductEntryAsync(
-                    resolution.ProductId,
-                    resolution.ProductName,
-                    null,
-                    resolution.ProductUnitId,
-                    barcode);
-                return;
-            }
-
-            if (e.KeyCode == Keys.F4)
-            {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-                await PickAndApplyEntryAsync();
-                return;
-            }
-
-            if (e.KeyCode == Keys.Escape)
-            {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-                CancelEntryEdit();
-            }
+            await PickAndApplyEntryAsync();
         }
         catch (Exception)
         {

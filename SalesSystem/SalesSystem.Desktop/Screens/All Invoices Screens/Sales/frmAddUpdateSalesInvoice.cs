@@ -259,7 +259,12 @@ public partial class frmAddUpdateSalesInvoice : Form
     private void WireEvents()
     {
         // Entry Panel keyboard navigation
-        txtBarcode.KeyDown += txtBarcode_KeyDown;
+        // RULE-N42/N169 — حقل الباركود يستهلك البيت الواحد ProductEntryHelper (Enter فارغ ⇒ المنتقي ·
+        // باركود ⇒ حلّ الوحدة المسحوبة ثم تطبيق الصنف). يُوصَّل **قبل** WireEnterAsTab حتى يسبق معالج
+        // التنقل العام (e.Handled = true)، والـHelper يدير busy/Cursor. تفريغ الحقل بعد النجاح يبقى في
+        // موضعه الواحد (ClearEntryPanel عبر ResetEntryState) كما كان — لا تغيير مرئي.
+        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, OpenProductSelectionPopupAsync,
+            (product, scannedUnit) => FillProductDetails(product, scannedUnit), toolTip1);
         cmbUnit.KeyDown += cmbUnit_KeyDown;
         txtQuantity.KeyDown += txtQuantity_KeyDown;
         cmbUnitPrice.KeyDown += cmbUnitPrice_KeyDown;
@@ -1324,77 +1329,6 @@ public partial class frmAddUpdateSalesInvoice : Form
     //  ENTRY PANEL — BARCODE LOOKUP
     // ═════════════════════════════════════════════════════════════════
 
-    private async void txtBarcode_KeyDown(object? sender, KeyEventArgs e)
-    {
-        try
-        {
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.Handled = true;                    // RULE-N42/N191 — استهلك Enter فلا ينقله محرّك التنقل أيضاً
-                e.SuppressKeyPress = true;
-                string barcode = txtBarcode.Text.Trim();
-
-                if (string.IsNullOrWhiteSpace(barcode))
-                {
-                    await OpenProductSelectionPopupAsync();
-                    return;
-                }
-
-                await LookupBarcodeAsync(barcode);
-            }
-            else if (e.KeyCode == Keys.F4)
-            {
-                e.SuppressKeyPress = true;
-                await OpenProductSelectionPopupAsync();
-            }
-            else if (e.KeyCode == Keys.Escape)
-            {
-                e.SuppressKeyPress = true;
-                CancelEdit();
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "خطأ غير متوقع في معالجة مفتاح الباركود");
-            Cursor = Cursors.Default;
-            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
-        }
-    }
-
-    /// <summary>
-    /// يحلّ الباركود الممسوح إلى الصنف <b>والوحدة التي حملته</b> عبر
-    /// <see cref="IProductDesktopService.ResolveBarcodeAsync"/> — مصدر الباركود الوحيد هو
-    /// <c>ProductUnits.Barcode</c>. و<see cref="ProductDto.Barcode"/> ليس إلا باركود الوحدة الأساسية
-    /// المشتق، فلا يصلح هويةً للمسح: مسح باركود الكرتونة كان يُضاف بالوحدة الأساسية وبمعامل ١ وسعرها.
-    /// لا سقوط إلى قائمة الأصناف (<c>_allProducts</c>): باركودها هو باركود الوحدة الأساسية،
-    /// فالبحث فيها يُنتج وحدة خطأ صامتة بدل رفض المسح.
-    /// </summary>
-    private async Task<(ProductDto? Product, ProductUnitDto? ScannedUnit)> FindProductByBarcodeAsync(string barcode)
-    {
-        var resolution = await _productApi.ResolveBarcodeAsync(barcode, default);
-        if (!resolution.IsSuccess || resolution.Value is not { } hit) return (null, null);
-
-        var productResult = await _productApi.GetByIdAsync(hit.ProductId, default);
-        if (!productResult.IsSuccess || productResult.Value is not { } product)
-        {
-            Log.Warning("حُلّ الباركود {Barcode} إلى الصنف {ProductId} لكن تعذر تحميل بياناته: {Error}",
-                barcode, hit.ProductId, productResult.Error);
-            return (null, null);
-        }
-
-        // الوحدة التي حملت الباركود الممسوح — هي التي تُختار في لوحة الإدخال/السطر لا الوحدة الأساسية.
-        var units = await LoadProductUnitsAsync(hit.ProductId);
-        var scannedUnit = units.FirstOrDefault(u => u.Id == hit.ProductUnitId);
-
-        // باركود سليم ووحدات الصنف لم تُحمَّل (تعذّر استدعاء خدمة الوحدات) ⇒ يُسجَّل التحذير
-        // ويُكمَل بالوحدة الأساسية — المسار الوحيد الباقي الذي قد تُفقد فيه وحدة المسح.
-        if (scannedUnit == null)
-            Log.Warning("وحدة الباركود {ProductUnitId} للصنف {ProductId} غير موجودة في وحدات الصنف المحمَّلة",
-                hit.ProductUnitId, hit.ProductId);
-
-        return (product, scannedUnit);
-    }
-
     /// <summary>
     /// باركود السطر = باركود الوحدة التي سُجِّل عليها السطر (<c>ProductUnits.Barcode</c> — المصدر الوحيد)، وإلا فراغ.
     /// لا ارتداد إلى باركود الصنف: باركود الصنف يخص <b>الوحدة الأساسية</b>، وطبعه على سطر بوحدة أخرى
@@ -1403,34 +1337,6 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// </summary>
     private static string LineBarcodeFor(ProductUnitDto? unit)
         => !string.IsNullOrWhiteSpace(unit?.Barcode) ? unit!.Barcode! : string.Empty;
-
-    private async Task LookupBarcodeAsync(string barcode)
-    {
-        try
-        {
-            Cursor = Cursors.WaitCursor;
-            var (product, scannedUnit) = await FindProductByBarcodeAsync(barcode);
-
-            if (product != null)
-            {
-                await FillProductDetails(product, scannedUnit);
-            }
-            else
-            {
-                // Barcode not found — auto-open search popup
-                await OpenProductSelectionPopupAsync();
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "خطأ في البحث عن الباركود: {Barcode}", barcode);
-            clsDialogs.Error("حدث خطأ أثناء البحث عن المنتج.");
-        }
-        finally
-        {
-            Cursor = Cursors.Default;
-        }
-    }
 
     /// <summary>
     /// يملأ كومبو السعر (قابل للكتابة) بقيم الأسعار من وحدة الصنف عبر البيت الواحد <see cref="PriceOptionHelper"/>
@@ -4406,9 +4312,15 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (btnCancelInvoice is { Visible: true, Enabled: true }) btnCancelInvoice.PerformClick();
     }
 
-    /// <summary>Esc = إلغاء التعديل الجاري، وإلا خروج — وداخل حقل إدخال يُترك للحقل (RULE-N47).</summary>
+    /// <summary>
+    /// Esc = تفريغ حقل الباركود إن كان مركَّزاً وفيه نص (RULE-N42 — لا يُغلق الشاشة · البيت الواحد
+    /// <see cref="ProductEntryHelper.TryClearOnEscape"/>، لأن KeyPreview يسبق KeyDown الحقل)، وإلا
+    /// إلغاء التعديل الجاري، وإلا خروج — وداخل حقل إدخال يُترك للحقل (RULE-N47).
+    /// </summary>
     private void HandleEscapeShortcut()
     {
+        if (ProductEntryHelper.TryClearOnEscape(txtBarcode)) return;
+
         if (_editingLineKey.HasValue)
         {
             CancelEdit();
