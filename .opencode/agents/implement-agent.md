@@ -9,6 +9,8 @@ permissions:
   - { action: "edit", resource: "SalesSystem/SalesSystem.Tests/**", effect: "allow" }
   - { action: "edit", resource: "SalesSystem/SalesSystem.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
+  - { action: "shell", resource: "dotnet build *", effect: "allow" }
+  - { action: "shell", resource: "dotnet test *", effect: "allow" }
   - { action: "shell", resource: "dotnet test SalesSystem/SalesSystem.Tests/SalesSystem.Tests.csproj *", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "external_directory", resource: "*", effect: "deny" }
@@ -156,6 +158,16 @@ Desktop (WinForms) → I<Entity>DesktopService → Direct<Entity>Service → Bus
 
 **Your scope:** the feature slice named in the task (typically a screen folder + its `I<Entity>DesktopService`/`Direct<Entity>Service` pair).
 **Out of scope:** files owned by another agent in the same slice — request the change through the Orchestrator.
+
+## Full-package execution & self-build (owner decision 2026-12-27)
+
+- **تُسلَّم الحزمة المغلقة (قائمة ملفات مغلقة قائمة على القرص) إلى وكيل منفِّذ واحد** ينفّذها كاملة في جلسة واحدة — لا توكيل متسلسل بين الوكلاء (`AGENTS.md` §2.56 · `RULE-N265`).
+- بعد إتمام التعديلات **تبني أنت** من مجلد `SalesSystem` بالأمر الحرفي:
+  `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts --nologo -v:minimal`
+- تُصلح **أخطاء الترجمة الناتجة عن تعديلك أنت** داخل ملفات قائمتك المغلقة وتُعيد البناء حتى **0 Errors** — وما خرج عن قائمتك تُبلّغه ولا تعدّله.
+- الاختبارات (بعد بناء ناجح، من مجلد `SalesSystem`): `dotnet test .\SalesSystem.Tests\SalesSystem.Tests.csproj --no-build --nologo -p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\ss-artifacts`
+- **يبقى ممنوعاً:** أي أمر `git` (للمدير/`agent-maintainer` بموافقة المالك) · أي ملف في `SalesSystem.DataAccess/Migrations/**` أو `dotnet ef` · تشغيل WinForms أو قاعدة الإنتاج (`RULE-N117`/`RULE-N216`) · أي ملف خارج القائمة المغلقة · `docs/**`.
+- `RULE-N159` تُقرأ معدَّلة: **الوكيل المنفِّذ يبني ما كتبه هو فقط**، والمراجعة المستقلة تبقى لغير المنفِّذ. وهذه القاعدة تسري على أي سطر أقدم في هذا الملف يقول «الوكيل لا يبني» أو «`orchestrator` يبني».
 
 Hooks: advance
 Logs: advance
