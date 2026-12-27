@@ -215,6 +215,8 @@ public partial class frmAccountStatementReport : Form, IExportableReport
     private void FormatGrid()
     {
         if (dgvReport.Columns.Count == 0) return;
+        // RULE-N254 (§2.51) — «رقم المرجع» = ReferenceId (مفتاح المستند من قاعدة البيانات) أول اليمين — من البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ReferenceId", "رقم المرجع", 0);
         SetHeader("Date", "التاريخ"); SetHeader("Description", "البيان"); SetHeader("ReferenceNumber", "رقم المرجع");
         SetHeader("Debit", "مدين"); SetHeader("Credit", "دائن"); SetHeader("Balance", "الرصيد");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "Debit", "Credit", "Balance");

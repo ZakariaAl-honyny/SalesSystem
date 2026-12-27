@@ -6,5 +6,6 @@ public record AccountStatementDto(
     string ReferenceNumber,
     decimal Debit,
     decimal Credit,
-    decimal Balance
+    decimal Balance,
+    int ReferenceId = 0
 );

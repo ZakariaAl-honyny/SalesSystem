@@ -148,7 +148,7 @@ public static class PartyBalanceCalculator
                 var credits = returns.Where(r => r.CustomerId == customer.Id).Sum(SalesReturnNetAmount)
                             + receipts.Where(r => r.CustomerId == customer.Id).Sum(r => r.Amount);
 
-                rows.Add(BuildAgingRow(customer.Name, openInvoices, credits, today));
+                rows.Add(BuildAgingRow(customer.Id, customer.Name, openInvoices, credits, today));
             }
         }
         else
@@ -187,7 +187,7 @@ public static class PartyBalanceCalculator
                 var credits = returns.Where(r => r.SupplierId == supplier.Id).Sum(PurchaseReturnNetAmount)
                             + payments.Where(p => p.SupplierId == supplier.Id).Sum(p => p.Amount);
 
-                rows.Add(BuildAgingRow(supplier.Name, openInvoices, credits, today));
+                rows.Add(BuildAgingRow(supplier.Id, supplier.Name, openInvoices, credits, today));
             }
         }
 
@@ -196,6 +196,7 @@ public static class PartyBalanceCalculator
 
     /// <summary>صف تقادم واحد: توزيع FIFO للسندات/المرتجعات/الدفعات على الفواتير من الأقدم أولاً — مجموع الشرائح = الرصيد الحقيقي.</summary>
     private static AgingReportDto BuildAgingRow(
+        int partyId,
         string name,
         List<(DateTime Date, decimal Open)> openInvoicesOldestFirst,
         decimal creditsTotal,
@@ -212,7 +213,8 @@ public static class PartyBalanceCalculator
             Days31To60: buckets[2],
             Days61To90: buckets[3],
             Days90Plus: buckets[4],
-            TotalDue: totalBalance);
+            TotalDue: totalBalance,
+            PartyId: partyId);
     }
 
     /// <summary>
@@ -453,7 +455,7 @@ public static class PartyBalanceCalculator
             var debit = FinancialRounding.Money(row.Debit);
             var credit = FinancialRounding.Money(row.Credit);
             running = FinancialRounding.Money(running + (debitNormal ? debit - credit : credit - debit));
-            result.Add(new AccountStatementDto(row.Date, row.Description, row.Reference, debit, credit, running));
+            result.Add(new AccountStatementDto(row.Date, row.Description, row.Reference, debit, credit, running, row.Sequence));
         }
 
         return result;

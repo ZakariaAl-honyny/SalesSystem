@@ -346,7 +346,7 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
             var debit = Money(row.Debit);
             var credit = Money(row.Credit);
             running = Money(running + (debitNormal ? debit - credit : credit - debit));
-            result.Add(new AccountStatementDto(row.Date, row.Description, row.Reference, debit, credit, running));
+            result.Add(new AccountStatementDto(row.Date, row.Description, row.Reference, debit, credit, running, row.Sequence));
         }
 
         return result;

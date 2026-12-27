@@ -660,7 +660,7 @@ public class MockReportDesktopService : IReportDesktopService
                                       .Sum(MockCashBoxReportDesktopService.SalesReturnNetAmount)
                                   + postedReceipts.Where(r => r.CustomerId == customer.Id).Sum(r => r.Amount);
 
-                    rows.Add(BuildAgingRow(customer.Name, openInvoices, credits, today));
+                    rows.Add(BuildAgingRow(customer.Id, customer.Name, openInvoices, credits, today));
                 }
             }
             else if (isSuppliers)
@@ -685,7 +685,7 @@ public class MockReportDesktopService : IReportDesktopService
                                       .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount)
                                   + payments.Where(p => p.SupplierId == supplier.Id).Sum(p => p.Amount);
 
-                    rows.Add(BuildAgingRow(supplier.Name, openInvoices, credits, today));
+                    rows.Add(BuildAgingRow(supplier.Id, supplier.Name, openInvoices, credits, today));
                 }
             }
 
@@ -898,6 +898,7 @@ public class MockReportDesktopService : IReportDesktopService
     /// ومجموع الشرائح الخمس = الرصيد الموحّد = <c>TotalBalance</c> = <c>TotalDue</c>.
     /// </summary>
     private static AgingReportDto BuildAgingRow(
+        int partyId,
         string name,
         List<(DateTime Date, decimal Open)> openInvoicesOldestFirst,
         decimal creditsTotal,
@@ -914,7 +915,8 @@ public class MockReportDesktopService : IReportDesktopService
             buckets[2],
             buckets[3],
             buckets[4],
-            totalBalance);
+            totalBalance,
+            partyId);
     }
 
     /// <summary>

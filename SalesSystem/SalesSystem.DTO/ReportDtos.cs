@@ -521,4 +521,5 @@ public record AgingReportDto(
     decimal Days31To60,
     decimal Days61To90,
     decimal Days90Plus,
-    decimal TotalDue);
+    decimal TotalDue,
+    int PartyId = 0);
