@@ -207,7 +207,6 @@ public partial class frmProductSelection : Form
                 var productsTable = new DataTable();
                 productsTable.Columns.Add("Id", typeof(int));
                 productsTable.Columns.Add("Name", typeof(string));
-                productsTable.Columns.Add("Barcode", typeof(string));
                 productsTable.Columns.Add("CategoryName", typeof(string));
                 productsTable.Columns.Add("Available", typeof(string));
                 productsTable.Columns.Add("AvailableValue", typeof(decimal));
@@ -219,15 +218,13 @@ public partial class frmProductSelection : Form
                 {
                     _productsById[p.Id] = p;
 
-                    // قرار المالك 2026-12-27 (ينسخ قرار 2026-11-20): عمود «الباركود» يُعرض في شبكة الأصناف
-                    // = باركود الوحدة الأساسية (ProductDto.Barcode المشتق من ProductUnits.Barcode — فارغ ⇒ فراغ)،
-                    // وباركود كل وحدة على حدة في شبكة الوحدات أسفلها (ProductUnitDto.Barcode).
+                    // قرار المالك 2026-12-27 (النهائي): الباركود على مستوى الوحدة فقط (ProductUnits.Barcode) —
+                    // لا عمود باركود في شبكة الأصناف؛ يُعرض باركود كل وحدة في شبكة الوحدات (colUnitBarcode).
                     // عمودان للمتاح: «المتاح (رقم)» قيمة رقمية دائماً (0 بلا مخزن/رصيد — لا DBNull ولا «—»)،
                     // و«المتاح (تفكيك)» نص التفكيك الهرمي.
                     productsTable.Rows.Add(
                         p.Id,
                         p.Name,
-                        p.Barcode ?? string.Empty,
                         p.CategoryName ?? string.Empty,
                         _FormatBaseAvailable(p.Id),
                         _GetBaseAvailable(p.Id));

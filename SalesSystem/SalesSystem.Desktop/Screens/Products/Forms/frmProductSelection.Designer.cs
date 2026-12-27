@@ -33,7 +33,6 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvProducts = new DataGridView();
             colId = new DataGridViewTextBoxColumn();
             colName = new DataGridViewTextBoxColumn();
-            colBarcode = new DataGridViewTextBoxColumn();
             colCategory = new DataGridViewTextBoxColumn();
             colStockValue = new DataGridViewTextBoxColumn();
             colStock = new DataGridViewTextBoxColumn();
@@ -188,7 +187,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvProducts.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvProducts.ColumnHeadersHeight = 45;
             dgvProducts.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvProducts.Columns.AddRange(new DataGridViewColumn[] { colId, colName, colBarcode, colCategory, colStockValue, colStock });
+            dgvProducts.Columns.AddRange(new DataGridViewColumn[] { colId, colName, colCategory, colStockValue, colStock });
             dgvProducts.ContextMenuStrip = cmsRows;
             dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle3.BackColor = Color.White;
@@ -233,14 +232,6 @@ namespace SalesSystem.Desktop.Products.Forms
             colName.MinimumWidth = 8;
             colName.Name = "colName";
             colName.ReadOnly = true;
-            // 
-            // colBarcode
-            // 
-            colBarcode.DataPropertyName = "Barcode";
-            colBarcode.HeaderText = "الباركود";
-            colBarcode.MinimumWidth = 8;
-            colBarcode.Name = "colBarcode";
-            colBarcode.ReadOnly = true;
             // 
             // colCategory
             // 
@@ -733,7 +724,6 @@ namespace SalesSystem.Desktop.Products.Forms
         private System.Windows.Forms.ToolStripMenuItem cmsRefresh;
         private DataGridViewTextBoxColumn colId;
         private DataGridViewTextBoxColumn colName;
-        private DataGridViewTextBoxColumn colBarcode;
         private DataGridViewTextBoxColumn colCategory;
         private DataGridViewTextBoxColumn colStockValue;
         private DataGridViewTextBoxColumn colStock;
