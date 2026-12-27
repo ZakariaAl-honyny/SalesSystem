@@ -61,6 +61,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlLineEntry = new Panel();
             lblEntryProduct = new Label();
             txtEntryProduct = new TextBox();
+            lblEntryProductId = new Label();
+            txtEntryProductId = new TextBox();
             txtBarcodeEntry = new TextBox();
             lblEntryExpected = new Label();
             txtEntryExpected = new TextBox();
@@ -661,6 +663,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlLineEntry.Controls.Add(txtEntryUnitCost);
             pnlLineEntry.Controls.Add(lblEntryDiffCaption);
             pnlLineEntry.Controls.Add(txtEntryDiff);
+            pnlLineEntry.Controls.Add(lblEntryProductId);
+            pnlLineEntry.Controls.Add(txtEntryProductId);
             pnlLineEntry.Controls.Add(lblExpiryCaption);
             pnlLineEntry.Controls.Add(dtpExpiry);
             pnlLineEntry.Controls.Add(lblExpiryChoiceCaption);
@@ -703,7 +707,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtBarcodeEntry.Font = new Font("Tahoma", 10F);
             txtBarcodeEntry.Location = new Point(1171, 32);
             txtBarcodeEntry.Name = "txtBarcodeEntry";
-            txtBarcodeEntry.PlaceholderText = "باركود الصنف — أو Enter للاختيار";
+            txtBarcodeEntry.PlaceholderText = "باركود الوحدة — أو Enter للاختيار";
             txtBarcodeEntry.Size = new Size(181, 32);
             txtBarcodeEntry.TabIndex = 0;
             txtBarcodeEntry.TextAlign = HorizontalAlignment.Center;
@@ -794,6 +798,31 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryDiff.TabStop = false;
             txtEntryDiff.Text = "0.000";
             txtEntryDiff.TextAlign = HorizontalAlignment.Center;
+            // 
+            // lblEntryProductId
+            // 
+            lblEntryProductId.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblEntryProductId.ForeColor = Color.FromArgb(108, 117, 125);
+            lblEntryProductId.Location = new Point(491, 74);
+            lblEntryProductId.Name = "lblEntryProductId";
+            lblEntryProductId.Size = new Size(120, 24);
+            lblEntryProductId.TabIndex = 18;
+            lblEntryProductId.Text = "رقم الصنف:";
+            lblEntryProductId.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // txtEntryProductId
+            // 
+            txtEntryProductId.BackColor = SystemColors.Control;
+            txtEntryProductId.Enabled = false;
+            txtEntryProductId.Font = new Font("Tahoma", 10F);
+            txtEntryProductId.Location = new Point(341, 70);
+            txtEntryProductId.Name = "txtEntryProductId";
+            txtEntryProductId.ReadOnly = true;
+            txtEntryProductId.Size = new Size(140, 32);
+            txtEntryProductId.TabIndex = 19;
+            txtEntryProductId.TabStop = false;
+            txtEntryProductId.TextAlign = HorizontalAlignment.Center;
+            toolTip1.SetToolTip(txtEntryProductId, "رقم الصنف في قاعدة البيانات");
             // 
             // lblExpiryCaption
             // 
@@ -1048,6 +1077,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private TextBox txtEntryUnitCost;
         private Label lblEntryDiffCaption;
         private TextBox txtEntryDiff;
+        private Label lblEntryProductId;
+        private TextBox txtEntryProductId;
         private Label lblExpiryCaption;
         private DateTimePicker dtpExpiry;
         private Label lblExpiryChoiceCaption;

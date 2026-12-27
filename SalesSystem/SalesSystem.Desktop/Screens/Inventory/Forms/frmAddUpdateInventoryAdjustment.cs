@@ -253,9 +253,10 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         toolTip1.SetToolTip(btnSaveDraft, "حفظ التسوية كمسودة دون تعديل الأرصدة (Ctrl+S)");
         toolTip1.SetToolTip(btnPost, "ترحيل التسوية وتعديل الأرصدة (F4)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
-        toolTip1.SetToolTip(txtBarcodeEntry, "Enter على الحقل الفارغ يفتح قائمة الأصناف · أو اكتب/امسح باركود الصنف واضغط Enter");
+        toolTip1.SetToolTip(txtBarcodeEntry, "Enter على الحقل الفارغ يفتح قائمة الأصناف · أو اكتب/امسح باركود الوحدة واضغط Enter");
         toolTip1.SetToolTip(btnAddLine, "إضافة الصنف بالأرقام المدخلة إلى بنود التسوية");
-        toolTip1.SetToolTip(txtEntryProduct, "الصنف والوحدة ورقم الصنف المختارون");
+        toolTip1.SetToolTip(txtEntryProduct, "الصنف والوحدة المختاران");
+        toolTip1.SetToolTip(txtEntryProductId, "رقم الصنف في قاعدة البيانات");
         toolTip1.SetToolTip(txtEntryExpected, "الكمية المسجّلة في النظام قبل التسوية");
         toolTip1.SetToolTip(txtEntryActual, "الكمية الفعلية بعد الجرد");
         toolTip1.SetToolTip(txtEntryUnitCost, "تكلفة الوحدة — تُستخدم في قيمة الفرق");
@@ -297,8 +298,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     /// <summary>
     /// جدول البنود — المصدر الوحيد لبيانات الشبكة وللطلب (RULE-N169): <c>ProductId</c> هو رقم الصنف من
-    /// قاعدة البيانات ويُعرض أول عمود من اليمين بعنوان «رقم الصنف»، و<c>LineId</c> هو مفتاح البند من
-    /// قاعدة البيانات ويُعرض بعده بعنوان «رقم السطر» (<c>RULE-N254</c> — لا ترقيم وهمي)،
+    /// قاعدة البيانات ويُعرض أول عمود من اليمين بعنوان «رقم الصنف» (<c>RULE-N254</c> — لا ترقيم وهمي)،
+    /// و<c>LineId</c> مفتاح البند من قاعدة البيانات ويبقى في الجدول للمنطق الداخلي فقط ولا يُعرض كعمود
+    /// (قرار المالك 2026-12-27 — FU11)،
     /// و<c>ProductUnitId</c> مخفيّ عن الشبكة (لا عمود له و<c>AutoGenerateColumns = false</c>)
     /// ويستهلكانه <c>_FlushPendingLinesAsync</c> وحارس التكرار.
     /// </summary>
@@ -323,19 +325,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _CreateLinesTable();
 
         // RULE-N22/N179 — الأعمدة معلنة أدناه؛ AutoGenerateColumns يمنع ظهور ProductUnitId الداخلي.
-        // RULE-N254 (TASK-079 — FU6): العمود الأول من اليمين «رقم الصنف» = ProductId (المفتاح الأساسي للصنف
-        // من قاعدة البيانات) ثم «رقم السطر» = LineId (مفتاح البند من قاعدة البيانات) — لا ترقيم وهمي
-        // مشتق من ترتيب الصف · للقراءة فقط · ≈65 بكسل · توسيط.
+        // RULE-N254 (TASK-079 — FU6 · FU11 2026-12-27): العمود الأول من اليمين «رقم الصنف» = ProductId
+        // (المفتاح الأساسي للصنف من قاعدة البيانات) — لا ترقيم وهمي مشتق من ترتيب الصف · للقراءة فقط ·
+        // ≈65 بكسل · توسيط · ولا عمود لـ«رقم السطر» (قيمة LineId تبقى في الجدول للمنطق الداخلي فقط).
         dgvLines.AutoGenerateColumns = false;
         dgvLines.Columns.Clear();
 
         var productIdColumn = _MakeColumn("ProductId", "رقم الصنف", 6, 65);
         productIdColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         dgvLines.Columns.Add(productIdColumn);
-
-        var lineIdColumn = _MakeColumn("LineId", "رقم السطر", 6, 65);
-        lineIdColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dgvLines.Columns.Add(lineIdColumn);
 
         dgvLines.Columns.Add(_MakeColumn("ProductUnitName", "المنتج/الوحدة", 25, 200));
         dgvLines.Columns.Add(_MakeColumn("ExpectedQuantity", "الكمية المتوقعة", 15, 100));
@@ -359,15 +357,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>
-    /// RULE-N254 (TASK-079): خلية «رقم الصنف» = <c>ProductId</c> وخلية «رقم السطر» = <c>LineId</c> كما جاءتا
-    /// من الخدمة (أرقام قاعدة البيانات)؛ وأي معرّف غير محفوظ بعد (<c>0</c>) لا وجود له في قاعدة البيانات
-    /// فيُعرض «—» بدل الصفر (ولا يُشتق أي رقم من ترتيب الصف)؛ ويظهر المعرّف الحقيقي بعد الحفظ وإعادة التحميل.
+    /// RULE-N254 (TASK-079): خلية «رقم الصنف» = <c>ProductId</c> كما جاءت من الخدمة (رقم قاعدة البيانات)؛
+    /// وأي معرّف غير محفوظ بعد (<c>0</c>) لا وجود له في قاعدة البيانات فيُعرض «—» بدل الصفر (ولا يُشتق
+    /// أي رقم من ترتيب الصف)؛ ويظهر المعرّف الحقيقي بعد الحفظ وإعادة التحميل.
     /// </summary>
     private void dgvLines_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
         if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
         var columnName = dgvLines.Columns[e.ColumnIndex].Name;
-        if (columnName != "LineId" && columnName != "ProductId") return;
+        if (columnName != "ProductId") return;
 
         if (e.Value is int id && id > 0) return;   // معرّف حقيقي من قاعدة البيانات
 
@@ -1009,9 +1007,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _pickedProductNameOnly = product.Name;
             _pickedProductTracksExpiry = product.TrackExpiry;   // RULE-N217 — «ينتهي؟» من نفس كائن المنتقي (بلا نداء إضافي)
             _BindEntryUnits(units, unit);                       // قائمة الوحدات + الافتراضي (بلا إطلاق معالج التغيير)
-            _ApplyPickedUnit(unit);                             // الوحدة + اسم البند + نص العرض (اسم — وحدة — رقم الصنف)
+            _ApplyPickedUnit(unit);                             // الوحدة + نص العرض + رقم الصنف + باركود الوحدة (FU12 — لا يُفرَّغ الباركود بعده)
 
-            txtBarcodeEntry.Clear();   // حقل الباركود للإدخال التالي فقط — الموضع الوحيد للتفريغ بعد النجاح (RULE-N172) · اسم الصنف يُعرض في txtEntryProduct
             txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
             await _FillExpectedQuantityAsync(product.Id, unit);   // RULE-N225 — «المتوقع» = الرصيد المسجّل في المخزن المختار
             _SetExpiryChoice(false);                             // RULE-N217 — يبدأ «لا» لكل صنف جديد (لا يبقى «نعم» من صنف سابق)
@@ -1029,14 +1026,18 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>
     /// تعيين الوحدة المختارة وحده في مكان واحد (<c>RULE-N169</c>/<c>RULE-N172</c>) — للمسارين:
     /// اختيار الصنف (منتقي/باركود) وتغيير الوحدة من <c>cmbEntryUnit</c>:
-    /// <c>_pickedUnit</c> + اسم البند في الشبكة + نص العرض «الاسم — الوحدة (رقم: ProductId)»
-    /// (قرار المالك 2026-12-27: رقم الصنف من قاعدة البيانات يظهر في لوحة الإدخال — <c>RULE-N254</c>).
+    /// <c>_pickedUnit</c> + اسم البند في الشبكة + نص العرض «الاسم — الوحدة»
+    /// (FU12 — قرار المالك 2026-12-27: رقم الصنف من قاعدة البيانات صار له حقل صريح
+    /// <c>txtEntryProductId</c> — <c>RULE-N254</c>/<c>L-05</c> — فلا يُكرَّر داخل النص)
+    /// + باركود الوحدة المختارة في حقل الباركود (أو يُفرَّغ إن كانت بلا باركود — ملاحظة المالك FU12).
     /// </summary>
     private void _ApplyPickedUnit(ProductUnitDto unit)
     {
         _pickedUnit = unit;
         _pickedProductName = $"{_pickedProductNameOnly} — {unit.UnitName}";
-        txtEntryProduct.Text = $"{_pickedProductNameOnly} — {unit.UnitName} (رقم: {unit.ProductId})";
+        txtEntryProduct.Text = _pickedProductName;
+        txtEntryProductId.Text = unit.ProductId > 0 ? unit.ProductId.ToString() : string.Empty;   // FU12 — رقم الصنف من قاعدة البيانات (L-05)
+        txtBarcodeEntry.Text = unit.Barcode?.Trim() ?? string.Empty;   // FU12 — باركود الوحدة المختارة يُعبَّأ (أو يُفرَّغ إن لا باركود)
         _SyncEntryUnitEnabled();
     }
 
@@ -1256,6 +1257,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         txtBarcodeEntry.Clear();
         txtEntryProduct.Text = string.Empty;
+        txtEntryProductId.Text = string.Empty;   // FU12 — رقم الصنف يُفرَّغ مع بقية حقول الإدخال
         // قرار المالك 2026-12-27: حقول الكمية لا تُترك فارغة أبداً — افتراضي 1 بصيغة البيت الواحد clsFormat.
         txtEntryExpected.Text = DefaultEntryQuantityText;
         txtEntryActual.Text = DefaultEntryQuantityText;
