@@ -386,7 +386,6 @@ public partial class frmSalesInvoiceSelection : Form
         foreach (var line in invoice.Items)
         {
             dgvLines.Rows.Add(
-                line.Id,                        // colLineId — «رقم السطر» = LineId (RULE-N254)
                 line.ProductId,                 // colLineProductId — «رقم الصنف» = ProductId (RULE-N254)
                 line.ProductName,
                 clsFormat.Quantity(line.Quantity),

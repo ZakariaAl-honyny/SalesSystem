@@ -953,20 +953,6 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         dgvItems.AutoGenerateColumns = false;
         dgvItems.Columns.Clear();
-        // RULE-N254 (TASK-079 · AGENTS.md §2.51) — «رقم السطر» = LineId الحقيقي من قاعدة البيانات
-        // (0/فراغ للسطر الجديد غير المحفوظ) — أول عمود من اليمين، لا ترقيم وهمي من ترتيب الصف.
-        dgvItems.Columns.Add(new DataGridViewTextBoxColumn
-        {
-            Name = "ColLineId",
-            HeaderText = "رقم السطر",
-            DataPropertyName = "LineId",
-            Width = 70,
-            MinimumWidth = 55,
-            AutoSizeMode = DataGridViewAutoSizeColumnMode.None,
-            ReadOnly = true,
-            SortMode = DataGridViewColumnSortMode.NotSortable,
-            DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
-        });
         // RULE-N254 — «رقم الصنف» = ProductId من قاعدة البيانات دائماً (معرّف الصنف الحقيقي).
         dgvItems.Columns.Add(new DataGridViewTextBoxColumn
         {
@@ -1046,18 +1032,6 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         if (e.RowIndex < 0 || e.RowIndex >= dgvItems.Rows.Count) return;
         if (dgvItems.Rows[e.RowIndex].DataBoundItem is not InvoiceLineItem line) return;
-
-        // RULE-N254 (TASK-079): «رقم السطر» = LineId من قاعدة البيانات — السطر الجديد غير المحفوظ
-        // (LineId = 0) يظهر فارغاً، ولا يُشتق أي رقم من ترتيب الصف.
-        if (dgvItems.Columns[e.ColumnIndex].Name == "ColLineId")
-        {
-            if (e.Value is int lineId && lineId <= 0)
-            {
-                e.Value = string.Empty;
-                e.FormattingApplied = true;
-            }
-            return;
-        }
 
         if (dgvItems.Columns[e.ColumnIndex].Name != "ColExpiry") return;
 

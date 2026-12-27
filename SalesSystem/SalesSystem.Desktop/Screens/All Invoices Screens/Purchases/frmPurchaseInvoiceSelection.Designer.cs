@@ -23,7 +23,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
             tooltip = new ToolTip(components);
             btnSelect = new Button();
@@ -48,7 +47,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             cmsSeparator = new ToolStripSeparator();
             cmsRefresh = new ToolStripMenuItem();
             dgvLines = new DataGridView();
-            colLineId = new DataGridViewTextBoxColumn();
             colLineProductId = new DataGridViewTextBoxColumn();
             colLineProduct = new DataGridViewTextBoxColumn();
             colLineQuantity = new DataGridViewTextBoxColumn();
@@ -431,7 +429,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvLines.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle6;
             dgvLines.ColumnHeadersHeight = 45;
             dgvLines.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvLines.Columns.AddRange(new DataGridViewColumn[] { colLineId, colLineProductId, colLineProduct, colLineQuantity, colLineCost, colLineDiscount, colLineTotal });
+            dgvLines.Columns.AddRange(new DataGridViewColumn[] { colLineProductId, colLineProduct, colLineQuantity, colLineCost, colLineDiscount, colLineTotal });
             dataGridViewCellStyle9.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle9.BackColor = Color.White;
             dataGridViewCellStyle9.Font = new Font("Tahoma", 10F);
@@ -455,17 +453,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvLines.Size = new Size(1188, 176);
             dgvLines.TabIndex = 2;
             tooltip.SetToolTip(dgvLines, "سطور الفاتورة المحددة");
-            // 
-            // colLineId
-            // 
-            dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            colLineId.DefaultCellStyle = dataGridViewCellStyle7;
-            colLineId.FillWeight = 5F;
-            colLineId.HeaderText = "رقم السطر";
-            colLineId.MinimumWidth = 55;
-            colLineId.Name = "colLineId";
-            colLineId.ReadOnly = true;
-            colLineId.SortMode = DataGridViewColumnSortMode.NotSortable;
             // 
             // colLineProductId
             // 
@@ -1009,7 +996,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.Label lblInvoiceSummary;
         private System.Windows.Forms.GroupBox gbLines;
         private System.Windows.Forms.DataGridView dgvLines;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colLineId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLineProductId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLineProduct;
         private System.Windows.Forms.DataGridViewTextBoxColumn colLineQuantity;
