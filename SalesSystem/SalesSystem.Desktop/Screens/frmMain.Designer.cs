@@ -39,12 +39,16 @@ namespace SalesSystem.Desktop.Screens
             // ── المخزون ──────────────────────────────────────────────────────────────────────────────
             msStore = new ToolStripMenuItem();
             msbtnManageWarehouses = new ToolStripMenuItem();
+            msStoreAdjustmentsMenu = new ToolStripMenuItem();
             msbtnInventoryAdjustments = new ToolStripMenuItem();
             msbtnInventoryTransactions = new ToolStripMenuItem();
             msbtnInventoryBatches = new ToolStripMenuItem();
             msbtnOpeningStockMenu = new ToolStripMenuItem();
             msbtnOpeningStock = new ToolStripMenuItem();
             msbtnOpeningStockImportExcel = new ToolStripMenuItem();
+            msStoreToolsMenu = new ToolStripMenuItem();
+            msbtnInventoryFifo = new ToolStripMenuItem();
+            msbtnInventoryBarcode = new ToolStripMenuItem();
             // ── المشتريات ──────────────────────────────────────────────────────────────────────────
             msBuy = new ToolStripMenuItem();
             msbtnManagePurchases = new ToolStripMenuItem();
@@ -113,10 +117,8 @@ namespace SalesSystem.Desktop.Screens
             msbtnLogout = new ToolStripMenuItem();
             // ── المبيعات — نقطة البيع وأدوات الفاتورة (جديد) ───────────────────────────────────────
             msbtnPOS = new ToolStripMenuItem();
-            // ── شاشات أُضيفت إلى القائمة (استيراد الأصناف · FIFO · باركود · حاسبة) ──
+            // ── شاشات أُضيفت إلى القائمة (استيراد الأصناف · حاسبة) ──
             msbtnImportProducts = new ToolStripMenuItem();
-            msbtnInventoryFifo = new ToolStripMenuItem();
-            msbtnInventoryBarcode = new ToolStripMenuItem();
             msTools = new ToolStripMenuItem();
             msbtnCalculator = new ToolStripMenuItem();
 
@@ -208,10 +210,11 @@ namespace SalesSystem.Desktop.Screens
             // 
             msStore.DropDownItems.AddRange(new ToolStripItem[] {
                 msbtnManageWarehouses,
-                msbtnInventoryTransactions, msbtnInventoryBatches,
-                msbtnInventoryAdjustments, msbtnOpeningStockMenu,
                 new ToolStripSeparator(),
-                msbtnInventoryFifo, msbtnInventoryBarcode
+                msStoreAdjustmentsMenu,
+                msbtnOpeningStockMenu,
+                new ToolStripSeparator(),
+                msStoreToolsMenu
             });
             msStore.Name = "msStore";
             msStore.Size = new Size(95, 33);
@@ -224,11 +227,21 @@ namespace SalesSystem.Desktop.Screens
             msbtnManageWarehouses.Text = "🏬 إدارة المخازن";
             msbtnManageWarehouses.Click += msbtnManageWarehouses_Click;
             // 
+            // msStoreAdjustmentsMenu
+            // 
+            msStoreAdjustmentsMenu.DropDownItems.AddRange(new ToolStripItem[] {
+                msbtnInventoryAdjustments, msbtnInventoryTransactions, msbtnInventoryBatches });
+            msStoreAdjustmentsMenu.Name = "msStoreAdjustmentsMenu";
+            msStoreAdjustmentsMenu.Size = new Size(300, 38);
+            msStoreAdjustmentsMenu.Text = "⚖️ تسويات المخزون";
+            msStoreAdjustmentsMenu.ToolTipText = "تسوية كميات المخزون ومتابعة الحركة والدفعات";
+            // 
             // msbtnInventoryAdjustments
             // 
             msbtnInventoryAdjustments.Name = "msbtnInventoryAdjustments";
             msbtnInventoryAdjustments.Size = new Size(300, 38);
-            msbtnInventoryAdjustments.Text = "⚖️ تعديل المخزون";
+            msbtnInventoryAdjustments.Text = "⚖️ تسوية المخزون (تسوية الكميات)";
+            msbtnInventoryAdjustments.ToolTipText = "🚚 تسوية كميات المخزون: مطابقة الرصيد المسجّل بالرصيد الفعلي (زيادة/نقص/تصحيح/رصيد افتتاحي)";
             msbtnInventoryAdjustments.Click += msbtnInventoryAdjustments_Click;
             // 
             // msbtnInventoryTransactions
@@ -251,7 +264,17 @@ namespace SalesSystem.Desktop.Screens
                 msbtnOpeningStock, msbtnOpeningStockImportExcel });
             msbtnOpeningStockMenu.Name = "msbtnOpeningStockMenu";
             msbtnOpeningStockMenu.Size = new Size(300, 38);
-            msbtnOpeningStockMenu.Text = "📥 بضاعة أول المدة";
+            msbtnOpeningStockMenu.Text = "📥 أرصدة أول المدة";
+            msbtnOpeningStockMenu.ToolTipText = "إدخال أرصدة أول المدة يدوياً أو استيرادها من Excel";
+            // 
+            // msStoreToolsMenu
+            // 
+            msStoreToolsMenu.DropDownItems.AddRange(new ToolStripItem[] {
+                msbtnInventoryFifo, msbtnInventoryBarcode });
+            msStoreToolsMenu.Name = "msStoreToolsMenu";
+            msStoreToolsMenu.Size = new Size(300, 38);
+            msStoreToolsMenu.Text = "🧰 أدوات المخزون";
+            msStoreToolsMenu.ToolTipText = "عرض توزيع الدفعات وطباعة باركود الأصناف";
             // 
             // msbtnOpeningStock
             // 
@@ -809,12 +832,14 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msbtnManageSuppliers;
         private ToolStripMenuItem msStore;
         private ToolStripMenuItem msbtnManageWarehouses;
+        private ToolStripMenuItem msStoreAdjustmentsMenu;
         private ToolStripMenuItem msbtnInventoryAdjustments;
         private ToolStripMenuItem msbtnInventoryTransactions;
         private ToolStripMenuItem msbtnInventoryBatches;
         private ToolStripMenuItem msbtnOpeningStockMenu;
         private ToolStripMenuItem msbtnOpeningStock;
         private ToolStripMenuItem msbtnOpeningStockImportExcel;
+        private ToolStripMenuItem msStoreToolsMenu;
         private ToolStripMenuItem msBuy;
         private ToolStripMenuItem msbtnManagePurchases;
         private ToolStripMenuItem msbtnPurchaseInvoice;

@@ -54,6 +54,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>حارس إعادة الدخول: يمنع حلقة <c>SelectedIndexChanged</c> أثناء ضبط الاختيار برمجياً (RULE-N217).</summary>
     private bool _suppressExpiryChoice;
 
+    /// <summary>حارس إعادة الدخول: يمنع حلقة <c>CheckedChanged</c> أثناء ضبط اختيار نوع التسوية برمجياً.</summary>
+    private bool _suppressTypeChanged;
+
+    /// <summary>آخر سبب تلقائي وُضع في <c>txtReason</c> من نوع التسوية — يُستبدل ما دام السبب الحالي هو هو.</summary>
+    private string _lastAutoReason = string.Empty;
+
+    /// <summary>رسالة الحقل المطلوب لنوع التسوية — نص واحد يُستهلك في موضع واحد (<c>RULE-N172</c>).</summary>
+    private const string AdjustmentTypeRequiredMessage = "يرجى اختيار نوع التسوية";
+
     private readonly IServiceProvider _serviceProvider;
     private int? _adjustmentId;
     private DataTable _linesTable = new();
@@ -104,9 +113,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         _SetExpiryChoice(false);
 
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط وأسهم RTL.
-        // RULE-N191 — Enter داخل بيانات التسوية (groupHeader) يمشي بترتيب العرض صفاً صفاً ثم يُركِّز زر الوضع
-        // بلا تنفيذ؛ وحقوله خارج النطاق لا تتغيّر، والشبكة ليست حقل إدخال أصلاً (RULE-N153 — Enter فيها لا يُرحِّل).
-        KeyboardHelper.WireEnterAsTab(groupHeader, _PrimaryActionButton);
+        // RULE-N191 — Enter يسير بترتيب العرض على الرأس (مستودع ← مجموعة النوع ← السبب) ثم شريط إضافة الصنف
+        // (النطاق pnlContent كي لا يقطع الصفوف) ثم يُركِّز زر الوضع بلا تنفيذ؛ والشبكة ليست حقل إدخال أصلاً
+        // (RULE-N153 — Enter فيها لا يُرحِّل). مجموعة أزرار النوع (RadioButton) سلوك عام في البيت الواحد
+        // KeyboardHelper (RULE-N193/RULE-N171) — لا جسر محلي ولا استدعاء لحكم حجب Enter من الشاشة (RULE-N194).
+        KeyboardHelper.WireEnterAsTab(pnlContent, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
         KeyboardHelper.WireArrowNavigation(this);
@@ -114,10 +125,13 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // RULE-N180…N183 — تغذية الحقول المطلوبة حيّاً (أيقونة ✗ + الرسالة العربية + ومضة الرفض) من البيت
         // الواحد RequiredFieldHelper. موضع الاستدعاء إلزامي: **بعد** WireFocusHighlight (RULE-N183) لأن ترتيب
         // اشتراك Leave هو ما يحسم مَن يرسم الخلفية أخيراً. الرأس يُطلب على مستند جديد فقط (لا UpdateAsync في العقد).
+        // مجموعة أزرار النوع (RadioButton) لا يدعمها الـHelper ⇒ حكمها الموحد الواحد في _ValidateAdjustmentTypeSelected.
+        // RULE-N191 (Minor 4): «السبب» يُطلب بعد اختيار النوع فقط — النوع يملأ السبب تلقائياً، فتكون الومضة
+        // الواحدة على أول ناقص في ترتيب العرض (المستودع ← النوع ← السبب) وعلى نفس الحقل الذي ينتقل إليه التركيز
+        // (لا ومضة على السبب بينما ينتقل التركيز إلى مجموعة النوع).
         RequiredFieldHelper.Attach(this, errorProvider,
             new RequiredField(cmbWarehouse, "يرجى اختيار المستودع", () => _adjustmentId is null && _documentStarted),
-            new RequiredField(cmbAdjustmentType, "يرجى اختيار نوع التسوية", () => _adjustmentId is null && _documentStarted),
-            new RequiredField(txtReason, "سبب التعديل مطلوب", () => _adjustmentId is null && _documentStarted));
+            new RequiredField(txtReason, "سبب التعديل مطلوب", () => _adjustmentId is null && _documentStarted && SelectedAdjustmentType is not null));
 
         // RULE-N217 (`TASK-055`) — إتاحة «هل ينتهي؟» وتاريخ الانتهاء تتبع «الصنف ينتهي؟» وحده لا نوع التسوية
         // (القرار نفسه في مكان واحد: `_ApplyExpiryFieldState`، ويُعاد تطبيقه عند اختيار الصنف عبر `_SetExpiryChoice`).
@@ -125,9 +139,10 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // RULE-N43 — مظهر واضح للأزرار المعطّلة (زر «ترحيل» يُعطَّل بعد الترحيل، وأزرار البنود تُعطَّل على مستند غير مسودة).
         KeyboardHelper.WireButtonDisabledVisual(btnSaveDraft, btnPost, btnNew, btnClose, btnPickProduct, btnAddLine);
 
-        // RULE-N47 — F2 جديد · F4 ترحيل · F5 تحديث · Esc إغلاق.
+        // RULE-N47 — F2 جديد · Ctrl+S حفظ مسودة · F4 ترحيل · F5 تحديث · Esc إغلاق.
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnNew.PerformClick()),
+            (Keys.Control | Keys.S, () => btnSaveDraft.PerformClick()),
             (Keys.F4, () => btnPost.PerformClick()),
             (Keys.F5, () => _Reload()),
             (Keys.Escape, () => btnClose.PerformClick()));
@@ -167,6 +182,10 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     private IProductDesktopService ProductService
         => _serviceProvider.GetRequiredService<IProductDesktopService>();
 
+    /// <summary>عقد الطبقة المكتبية للمخزون — لقراءة الرصيد المسجّل (الكمية المتوقعة) عند اختيار الصنف (RULE-N225).</summary>
+    private IInventoryDesktopService InventoryService
+        => _serviceProvider.GetRequiredService<IInventoryDesktopService>();
+
     // ── الثيم ──────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -194,7 +213,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     private void _SetupToolTips()
     {
         toolTip1.SetToolTip(btnNew, "تسوية جديدة فارغة (F2)");
-        toolTip1.SetToolTip(btnSaveDraft, "حفظ التسوية كمسودة دون تعديل الأرصدة");
+        toolTip1.SetToolTip(btnSaveDraft, "حفظ التسوية كمسودة دون تعديل الأرصدة (Ctrl+S)");
         toolTip1.SetToolTip(btnPost, "ترحيل التسوية وتعديل الأرصدة (F4)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         toolTip1.SetToolTip(btnPickProduct, "اختيار الصنف المراد تسويته");
@@ -205,8 +224,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         toolTip1.SetToolTip(txtEntryUnitCost, "تكلفة الوحدة — تُستخدم في قيمة الفرق");
         toolTip1.SetToolTip(dtpExpiry, "تاريخ انتهاء صلاحية الدفعة — مطلوب لسطور الزيادة عندما يكون الصنف مسجّلاً «ينتهي؟ = نعم»");
         toolTip1.SetToolTip(cmbWarehouse, "المستودع الذي تُطبَّق عليه التسوية");
-        toolTip1.SetToolTip(cmbAdjustmentType, "نوع التسوية: إضافة/خصم/تصحيح");
         toolTip1.SetToolTip(txtReason, "سبب التعديل — مطلوب للترحيل");
+        // تلميحات أزرار النوع تُملأ من البيت الواحد InventoryAdjustmentTypeHelper في _LoadAdjustmentTypes.
         toolTip1.SetToolTip(dgvLines, "بنود التسوية للقراءة فقط");
     }
 
@@ -358,9 +377,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         if (cmbWarehouse.SelectedIndex < 0 && !string.IsNullOrEmpty(adj.WarehouseName))
             cmbWarehouse.Text = adj.WarehouseName;
 
-        cmbAdjustmentType.SelectedValue = adj.AdjustmentType;
-        if (cmbAdjustmentType.SelectedIndex < 0 && !string.IsNullOrEmpty(adj.AdjustmentTypeName))
-            cmbAdjustmentType.Text = adj.AdjustmentTypeName;
+        // القيمة المخزّنة (byte) تُحدِّد الزر المطابق — لا يُشتق الحكم من نص الزر (RULE-N60).
+        _SelectAdjustmentType(adj.AdjustmentType);
+        _lastAutoReason = InventoryAdjustmentTypeHelper.Find(adj.AdjustmentType)?.DefaultReason ?? string.Empty;
 
         txtReason.Text = adj.Reason ?? "";
         _isDraft = adj.Status == 1;
@@ -413,19 +432,137 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         clsDialogs.Error(result.Error ?? "تعذر تحميل قائمة المستودعات");
     }
 
+    /// <summary>
+    /// أربعة أزرار نوع ظاهرة أمام العين بدلاً من القائمة المنسدلة — كل زر يُربط بخياره من البيت الواحد
+    /// <see cref="InventoryAdjustmentTypeHelper"/> (القيمة الرقمية في <c>Tag</c> لا نص الزر — RULE-N60).
+    /// </summary>
     private void _LoadAdjustmentTypes()
     {
-        var types = new List<KeyValuePair<byte, string>>
-        {
-            new(1, "إضافة"),
-            new(2, "خصم"),
-            new(3, "تصحيح"),
-            new(4, "رصيد افتتاحي"),
-        };
-        cmbAdjustmentType.DisplayMember = "Value";
-        cmbAdjustmentType.ValueMember = "Key";
-        cmbAdjustmentType.DataSource = types;
+        _BindTypeRadio(rbTypeAddition, InventoryAdjustmentTypeHelper.Addition);
+        _BindTypeRadio(rbTypeDeduction, InventoryAdjustmentTypeHelper.Deduction);
+        _BindTypeRadio(rbTypeCorrection, InventoryAdjustmentTypeHelper.Correction);
+        _BindTypeRadio(rbTypeOpening, InventoryAdjustmentTypeHelper.Opening);
+
+        lblAdjustmentTypeHint.Text = InventoryAdjustmentTypeHelper.SelectionPrompt;
     }
+
+    /// <summary>يربط زر النوع بخياره: القيمة (byte) في <c>Tag</c> والاسم والتلميح من البيت الواحد.</summary>
+    private void _BindTypeRadio(RadioButton radio, InventoryAdjustmentTypeOption option)
+    {
+        radio.Tag = option.Value;
+        radio.Text = option.Name;
+        toolTip1.SetToolTip(radio, option.Description);
+    }
+
+    /// <summary>أزرار نوع التسوية الأربعة — مصدر واحد لتعدادها في كل مواضع الشاشة.</summary>
+    private RadioButton[] _TypeRadios()
+        => new[] { rbTypeAddition, rbTypeDeduction, rbTypeCorrection, rbTypeOpening };
+
+    /// <summary>نوع التسوية المحدد من الزر المحدد (قيمة <c>byte</c> من <c>Tag</c>)، أو <c>null</c> إن لم يُحدد نوع.</summary>
+    private byte? SelectedAdjustmentType
+    {
+        get
+        {
+            foreach (var radio in _TypeRadios())
+            {
+                if (radio.Checked && radio.Tag is byte value) return value;
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>تحديد زر النوع المطابق للقيمة المخزِّنة برمجياً بلا إطلاق السبب التلقائي (لتحميل مستند محفوظ).</summary>
+    private void _SelectAdjustmentType(byte adjustmentType)
+    {
+        var target = _TypeRadios().FirstOrDefault(r => r.Tag is byte value && value == adjustmentType);
+
+        _suppressTypeChanged = true;
+        try
+        {
+            foreach (var radio in _TypeRadios())
+                radio.Checked = ReferenceEquals(radio, target);
+        }
+        finally
+        {
+            _suppressTypeChanged = false;
+        }
+
+        var option = InventoryAdjustmentTypeHelper.Find(adjustmentType);
+        lblAdjustmentTypeHint.Text = option?.Description ?? InventoryAdjustmentTypeHelper.SelectionPrompt;
+        ClearAdjustmentTypeError();
+    }
+
+    /// <summary>إلغاء تحديد كل أزرار النوع (جديد/تصفير) وإعادة الإرشاد إلى نصه الافتراضي — بلا سبب تلقائي.</summary>
+    private void _ClearAdjustmentTypeSelection()
+    {
+        _suppressTypeChanged = true;
+        try
+        {
+            foreach (var radio in _TypeRadios())
+                radio.Checked = false;
+        }
+        finally
+        {
+            _suppressTypeChanged = false;
+        }
+
+        _lastAutoReason = string.Empty;
+        lblAdjustmentTypeHint.Text = InventoryAdjustmentTypeHelper.SelectionPrompt;
+        ClearAdjustmentTypeError();
+    }
+
+    /// <summary>
+    /// تغيير نوع التسوية: يحدّث نص الإرشاد، ويملأ السبب تلقائياً من النوع ما دام <c>txtReason</c> فارغاً
+    /// أو مساوياً للسبب التلقائي السابق (قرار المالك: السبب يُملأ تلقائياً ويبقى قابلاً للتعديل — السبب
+    /// الذي كتبه المستخدم بنفسه لا يُلمس)، ويزيل علامة «نوع التسوية مطلوب».
+    /// </summary>
+    private void rbType_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (_suppressTypeChanged) return;
+        if (sender is not RadioButton { Checked: true } radio) return;
+
+        var option = radio.Tag is byte value ? InventoryAdjustmentTypeHelper.Find(value) : null;
+        if (option is not InventoryAdjustmentTypeOption typeOption) return;
+
+        lblAdjustmentTypeHint.Text = typeOption.Description;
+        ClearAdjustmentTypeError();
+
+        string currentReason = txtReason.Text.Trim();
+        bool reasonIsEmptyOrAuto = currentReason.Length == 0
+            || string.Equals(currentReason, _lastAutoReason, StringComparison.Ordinal);
+
+        if (reasonIsEmptyOrAuto)
+            txtReason.Text = typeOption.DefaultReason;
+
+        _lastAutoReason = typeOption.DefaultReason;
+    }
+
+    /// <summary>هل «نوع التسوية» مطلوب الآن؟ (مستند جديد بدأ فقط — مثل بقية حقول الرأس في RULE-N149).</summary>
+    private bool _IsAdjustmentTypeRequired => _adjustmentId is null && _documentStarted;
+
+    /// <summary>
+    /// قاعدة الحقل المطلوب لمجموعة أزرار النوع: RadioButton لا يدعمها <see cref="RequiredFieldHelper"/>،
+    /// فالحكم الواحد هنا (نص واحد · حقل واحد للأيقونة · الومضة من البيت الواحد <c>clsInputFeedback</c>).
+    /// </summary>
+    private bool _ValidateAdjustmentTypeSelected(bool flash)
+    {
+        if (!_IsAdjustmentTypeRequired || SelectedAdjustmentType is not null)
+        {
+            ClearAdjustmentTypeError();
+            return true;
+        }
+
+        errorProvider.SetError(flpAdjustmentTypes, AdjustmentTypeRequiredMessage);
+
+        if (flash)
+            clsInputFeedback.ShowRejectTooltip(flpAdjustmentTypes, AdjustmentTypeRequiredMessage, toolTip1);
+
+        return false;
+    }
+
+    /// <summary>يمسح أيقونة خطأ مجموعة النوع (تُستدعى عند الاختيار وعند تعطيل القاعدة وإعادة الضبط).</summary>
+    private void ClearAdjustmentTypeError() => errorProvider.SetError(flpAdjustmentTypes, "");
 
     /// <summary>RULE-N61 (بلا pnlSummary): شريط الإجماليات — عدد البنود + فرق الكمية + قيمة الفرق.</summary>
     private void _UpdateTotals()
@@ -471,7 +608,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         // RULE-N169/N172 — الحكم الواحد لتفعيل القائمة ومربع «افتراضي»: القائمة معطّلة متى كان المربع محدداً.
         DefaultSelectionHelper.ApplyToggleEnabled(chkDefaultWarehouse, cmbWarehouse, fieldsEnabled);
-        cmbAdjustmentType.Enabled = fieldsEnabled;
+        foreach (var typeRadio in _TypeRadios())
+            typeRadio.Enabled = fieldsEnabled;   // RULE-N43/N154 — مظهر التعطيل يوصِّله الثيم لكل زر
+        if (!_IsAdjustmentTypeRequired) ClearAdjustmentTypeError();
         txtReason.Enabled = fieldsEnabled;
 
         // D-08 — رقم التسوية قابل للتعديل في «جديد» بعد بدء المستند فقط؛
@@ -571,8 +710,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             return;
         }
 
-        // خارج نطاق KeyboardHelper (groupHeader) ⇒ Enter على حقل التاريخ ينفّذ SelectNextControl من النموذج؛
-        // نفس الاستدعاء بالضبط بلا أي منطق حفظ/إضافة.
+        // حقل التاريخ معطَّل حين «لا» ⇒ SelectNextControl من النموذج يتجاوزه إلى العنصر التالي — بلا أي منطق حفظ/إضافة.
         FindForm()?.SelectNextControl(dtpExpiry, true, true, true, true);
     }
 
@@ -610,7 +748,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     {
         var sb = new StringBuilder();
         sb.Append(cmbWarehouse.SelectedValue?.ToString() ?? string.Empty).Append('|')
-          .Append(cmbAdjustmentType.SelectedValue?.ToString() ?? string.Empty).Append('|')
+          .Append(SelectedAdjustmentType?.ToString() ?? string.Empty).Append('|')
           .Append(txtReason.Text.Trim()).Append('|')
           .Append(cmbExpiryChoice.SelectedIndex).Append('|')
           .Append(dtpExpiry.Value.Date.ToString("yyyyMMdd")).Append('|')
@@ -708,7 +846,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             // افتراضي نشط ⇒ المربع محدد والقائمة معطّلة عليه؛ وإلا ⇒ المربع غير محدد والقائمة مفعّلة على أول نشط
             // (ويُعاد الضبط بعد أن ألغى المستخدم المربع وقلب على «جديد»، فلا يبقى التصفير بلا افتراضي).
             DefaultSelectionHelper.ReapplyDefaultState(chkDefaultWarehouse);
-            cmbAdjustmentType.SelectedIndex = -1;
+            _ClearAdjustmentTypeSelection();
             txtReason.Clear();
             _ResetEntry();
             errorProvider.Clear();
@@ -780,6 +918,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
             txtEntryProduct.Text = _pickedProductName;
             txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
+            await _FillExpectedQuantityAsync(product.Id, unit);   // RULE-N225 — «المتوقع» = الرصيد المسجّل في المخزن المختار
             _SetExpiryChoice(false);                             // RULE-N217 — يبدأ «لا» لكل صنف جديد (لا يبقى «نعم» من صنف سابق)
             dtpExpiry.Value = DateTime.Today;                   // RULE-N217 — لا يورث تاريخ صنف/سطر سابق
             txtEntryExpected.Focus();
@@ -793,6 +932,33 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         {
             if (!IsDisposed) Cursor = Cursors.Default;
         }
+    }
+
+    /// <summary>
+    /// RULE-N225 — «الكمية المتوقعة» هي الرصيد المسجّل للصنف في المستودع المختار <b>قبل</b> التسوية
+    /// (لا صفر مُخترع ولا إدخال يدوي أعمى): تُقرأ من أرصدة المخزن بنفس عقد المخزون الذي يعرضه منتقي الأصناف
+    /// (<see cref="IInventoryDesktopService.GetStockByWarehouseAsync"/>) وتُحوَّل من الوحدة الأساسية إلى وحدة
+    /// السطر المختارة بـ<see cref="ProductUnitDto.ConversionFactor"/> (<c>RULE-N207</c> — الرصيد مخزَّن بالأساسية).
+    /// عند تعذّر القراءة يبقى الحقل فارغاً بلا حجب ويُسجَّل السبب فقط.
+    /// </summary>
+    private async Task _FillExpectedQuantityAsync(int productId, ProductUnitDto unit)
+    {
+        txtEntryExpected.Clear();
+
+        if (cmbWarehouse.SelectedValue is not short warehouseId || warehouseId <= 0) return;
+
+        var result = await InventoryService.GetStockByWarehouseAsync(warehouseId);
+
+        if (!result.IsSuccess || result.Value is null)
+        {
+            Log.Warning("تعذر قراءة رصيد المخزن {WarehouseId} لملء الكمية المتوقعة: {Error}", warehouseId, result.Error);
+            return;
+        }
+
+        decimal baseQuantity = result.Value.FirstOrDefault(s => s.ProductId == productId)?.Quantity ?? 0m;
+        decimal factor = unit.ConversionFactor > 0m ? unit.ConversionFactor : 1m;
+
+        txtEntryExpected.Text = clsFormat.Quantity(baseQuantity / factor);
     }
 
     /// <summary>
@@ -990,7 +1156,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         {
             // لا قيمة افتراضية صامتة: مستودع/نوع غير مقروءين من القائمة ⇒ رفض عربي بدل مستند بمخزن صفر أو نوع «إضافة» مُخترع.
             if (cmbWarehouse.SelectedValue is not short warehouseId || warehouseId <= 0
-                || cmbAdjustmentType.SelectedValue is not byte adjustmentType)
+                || SelectedAdjustmentType is not byte adjustmentType)
             {
                 clsDialogs.Error("بيانات رأس التسوية غير مكتملة — يرجى اختيار المستودع ونوع التسوية.");
                 _ApplyDocumentState();
@@ -1154,11 +1320,17 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// </summary>
     private bool _ValidateBeforeSave()
     {
-        if (!RequiredFieldHelper.Validate(this))
-        {
-            // يُوسَم كل ناقص من الـHelper، ثم ينتقل المؤشر إلى أوله (لا حكم ثانٍ على «فارغ»).
-            if (RequiredFieldHelper.FirstMissing(this) is Control firstMissing) firstMissing.Focus();
+        bool requiredFieldsValid = RequiredFieldHelper.Validate(this);
+        bool typeSelected = _ValidateAdjustmentTypeSelected(flash: requiredFieldsValid);
 
+        if (!requiredFieldsValid || !typeSelected)
+        {
+            // الترتيب: المستودع أولاً (من الـHelper)، ثم نوع التسوية، ثم السبب (لا حكم ثانٍ على «فارغ»).
+            Control? firstMissing = requiredFieldsValid ? null : RequiredFieldHelper.FirstMissing(this);
+            if (!typeSelected && (firstMissing is null || ReferenceEquals(firstMissing, txtReason)))
+                firstMissing = rbTypeAddition;
+
+            firstMissing?.Focus();
             clsDialogs.Warning("يرجى تصحيح الأخطاء الموضحة قبل المتابعة.");
             return false;
         }

@@ -41,7 +41,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cmbWarehouse = new ComboBox();
             lblAdjustmentTypeReq = new Label();
             lblAdjustmentType = new Label();
-            cmbAdjustmentType = new ComboBox();
+            flpAdjustmentTypes = new FlowLayoutPanel();
+            rbTypeAddition = new RadioButton();
+            rbTypeDeduction = new RadioButton();
+            rbTypeCorrection = new RadioButton();
+            rbTypeOpening = new RadioButton();
+            lblAdjustmentTypeHint = new Label();
             lblReasonReq = new Label();
             lblReason = new Label();
             txtReason = new TextBox();
@@ -76,6 +81,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cmsLines.SuspendLayout();
             gbToolbar.SuspendLayout();
             groupHeader.SuspendLayout();
+            flpAdjustmentTypes.SuspendLayout();
             gbTotals.SuspendLayout();
             gbEntry.SuspendLayout();
             pnlLineEntry.SuspendLayout();
@@ -285,7 +291,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupHeader.Controls.Add(chkDefaultWarehouse);
             groupHeader.Controls.Add(lblAdjustmentTypeReq);
             groupHeader.Controls.Add(lblAdjustmentType);
-            groupHeader.Controls.Add(cmbAdjustmentType);
+            groupHeader.Controls.Add(flpAdjustmentTypes);
+            groupHeader.Controls.Add(lblAdjustmentTypeHint);
             groupHeader.Controls.Add(lblReasonReq);
             groupHeader.Controls.Add(lblReason);
             groupHeader.Controls.Add(txtReason);
@@ -297,7 +304,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupHeader.Name = "groupHeader";
             groupHeader.Padding = new Padding(8);
             groupHeader.RightToLeft = RightToLeft.Yes;
-            groupHeader.Size = new Size(1412, 124);
+            groupHeader.Size = new Size(1412, 140);
             groupHeader.TabIndex = 2;
             groupHeader.TabStop = false;
             groupHeader.Text = "بيانات التسوية";
@@ -323,6 +330,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtAdjustmentNo.Size = new Size(150, 32);
             txtAdjustmentNo.TabIndex = 1;
             txtAdjustmentNo.TabStop = false;
+            txtAdjustmentNo.TextAlign = HorizontalAlignment.Center;
             // 
             // lblWarehouseReq
             // 
@@ -380,17 +388,94 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblAdjustmentType.TabIndex = 4;
             lblAdjustmentType.Text = "نوع التسوية:";
             // 
-            // cmbAdjustmentType
+            // flpAdjustmentTypes
             // 
-            cmbAdjustmentType.BackColor = Color.White;
-            cmbAdjustmentType.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbAdjustmentType.FlatStyle = FlatStyle.Flat;
-            cmbAdjustmentType.Font = new Font("Tahoma", 10F);
-            cmbAdjustmentType.FormattingEnabled = true;
-            cmbAdjustmentType.Location = new Point(179, 31);
-            cmbAdjustmentType.Name = "cmbAdjustmentType";
-            cmbAdjustmentType.Size = new Size(200, 32);
-            cmbAdjustmentType.TabIndex = 5;
+            flpAdjustmentTypes.BackColor = Color.FromArgb(170, 220, 170);
+            flpAdjustmentTypes.Controls.Add(rbTypeAddition);
+            flpAdjustmentTypes.Controls.Add(rbTypeDeduction);
+            flpAdjustmentTypes.Controls.Add(rbTypeCorrection);
+            flpAdjustmentTypes.Controls.Add(rbTypeOpening);
+            flpAdjustmentTypes.Location = new Point(8, 68);
+            flpAdjustmentTypes.Name = "flpAdjustmentTypes";
+            flpAdjustmentTypes.Size = new Size(545, 32);
+            flpAdjustmentTypes.TabIndex = 5;
+            flpAdjustmentTypes.WrapContents = false;
+            // 
+            // rbTypeAddition
+            // 
+            rbTypeAddition.AutoSize = true;
+            rbTypeAddition.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbTypeAddition.Font = new Font("Tahoma", 10F);
+            rbTypeAddition.ForeColor = Color.FromArgb(33, 37, 41);
+            rbTypeAddition.Location = new Point(474, 3);
+            rbTypeAddition.Margin = new Padding(3, 3, 8, 0);
+            rbTypeAddition.Name = "rbTypeAddition";
+            rbTypeAddition.Size = new Size(65, 24);
+            rbTypeAddition.TabIndex = 0;
+            rbTypeAddition.TabStop = true;
+            rbTypeAddition.Text = "إضافة";
+            rbTypeAddition.UseVisualStyleBackColor = false;
+            rbTypeAddition.CheckedChanged += rbType_CheckedChanged;
+            // 
+            // rbTypeDeduction
+            // 
+            rbTypeDeduction.AutoSize = true;
+            rbTypeDeduction.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbTypeDeduction.Font = new Font("Tahoma", 10F);
+            rbTypeDeduction.ForeColor = Color.FromArgb(33, 37, 41);
+            rbTypeDeduction.Location = new Point(398, 3);
+            rbTypeDeduction.Margin = new Padding(3, 3, 8, 0);
+            rbTypeDeduction.Name = "rbTypeDeduction";
+            rbTypeDeduction.Size = new Size(52, 24);
+            rbTypeDeduction.TabIndex = 1;
+            rbTypeDeduction.TabStop = true;
+            rbTypeDeduction.Text = "خصم";
+            rbTypeDeduction.UseVisualStyleBackColor = false;
+            rbTypeDeduction.CheckedChanged += rbType_CheckedChanged;
+            // 
+            // rbTypeCorrection
+            // 
+            rbTypeCorrection.AutoSize = true;
+            rbTypeCorrection.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbTypeCorrection.Font = new Font("Tahoma", 10F);
+            rbTypeCorrection.ForeColor = Color.FromArgb(33, 37, 41);
+            rbTypeCorrection.Location = new Point(316, 3);
+            rbTypeCorrection.Margin = new Padding(3, 3, 8, 0);
+            rbTypeCorrection.Name = "rbTypeCorrection";
+            rbTypeCorrection.Size = new Size(64, 24);
+            rbTypeCorrection.TabIndex = 2;
+            rbTypeCorrection.TabStop = true;
+            rbTypeCorrection.Text = "تصحيح";
+            rbTypeCorrection.UseVisualStyleBackColor = false;
+            rbTypeCorrection.CheckedChanged += rbType_CheckedChanged;
+            // 
+            // rbTypeOpening
+            // 
+            rbTypeOpening.AutoSize = true;
+            rbTypeOpening.BackColor = Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+            rbTypeOpening.Font = new Font("Tahoma", 10F);
+            rbTypeOpening.ForeColor = Color.FromArgb(33, 37, 41);
+            rbTypeOpening.Location = new Point(180, 3);
+            rbTypeOpening.Margin = new Padding(3, 3, 8, 0);
+            rbTypeOpening.Name = "rbTypeOpening";
+            rbTypeOpening.Size = new Size(122, 24);
+            rbTypeOpening.TabIndex = 3;
+            rbTypeOpening.TabStop = true;
+            rbTypeOpening.Text = "رصيد افتتاحي";
+            rbTypeOpening.UseVisualStyleBackColor = false;
+            rbTypeOpening.CheckedChanged += rbType_CheckedChanged;
+            // 
+            // lblAdjustmentTypeHint
+            // 
+            lblAdjustmentTypeHint.AutoSize = false;
+            lblAdjustmentTypeHint.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblAdjustmentTypeHint.ForeColor = Color.FromArgb(108, 117, 125);
+            lblAdjustmentTypeHint.Location = new Point(8, 104);
+            lblAdjustmentTypeHint.Name = "lblAdjustmentTypeHint";
+            lblAdjustmentTypeHint.Size = new Size(545, 24);
+            lblAdjustmentTypeHint.TabIndex = 23;
+            lblAdjustmentTypeHint.Text = "اختر نوع التسوية لعرض شرحه";
+            lblAdjustmentTypeHint.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // lblReasonReq
             // 
@@ -422,6 +507,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtReason.Name = "txtReason";
             txtReason.Size = new Size(330, 32);
             txtReason.TabIndex = 7;
+            txtReason.TextAlign = HorizontalAlignment.Center;
             // 
             // gbTotals
             // 
@@ -509,6 +595,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtTotalsValue.ReadOnly = true;
             txtTotalsValue.Size = new Size(170, 32);
             txtTotalsValue.TabIndex = 5;
+            txtTotalsValue.TabStop = false;
             txtTotalsValue.Text = "0.00";
             txtTotalsValue.TextAlign = HorizontalAlignment.Center;
             // 
@@ -519,7 +606,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbEntry.Dock = DockStyle.Top;
             gbEntry.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             gbEntry.ForeColor = Color.FromArgb(33, 37, 41);
-            gbEntry.Location = new Point(0, 238);
+            gbEntry.Location = new Point(0, 254);
             gbEntry.Margin = new Padding(0);
             gbEntry.Name = "gbEntry";
             gbEntry.Padding = new Padding(8);
@@ -575,7 +662,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryProduct.Size = new Size(281, 32);
             txtEntryProduct.TabIndex = 13;
             txtEntryProduct.TabStop = false;
-            txtEntryProduct.TextAlign = HorizontalAlignment.Right;
+            txtEntryProduct.TextAlign = HorizontalAlignment.Center;
             // 
             // btnPickProduct
             // 
@@ -617,7 +704,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryExpected.Name = "txtEntryExpected";
             txtEntryExpected.Size = new Size(120, 32);
             txtEntryExpected.TabIndex = 1;
-            txtEntryExpected.TextAlign = HorizontalAlignment.Right;
+            txtEntryExpected.TextAlign = HorizontalAlignment.Center;
             // 
             // lblEntryActual
             // 
@@ -638,7 +725,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryActual.Name = "txtEntryActual";
             txtEntryActual.Size = new Size(120, 32);
             txtEntryActual.TabIndex = 2;
-            txtEntryActual.TextAlign = HorizontalAlignment.Right;
+            txtEntryActual.TextAlign = HorizontalAlignment.Center;
             // 
             // lblEntryUnitCost
             // 
@@ -659,7 +746,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtEntryUnitCost.Name = "txtEntryUnitCost";
             txtEntryUnitCost.Size = new Size(120, 32);
             txtEntryUnitCost.TabIndex = 3;
-            txtEntryUnitCost.TextAlign = HorizontalAlignment.Right;
+            txtEntryUnitCost.TextAlign = HorizontalAlignment.Center;
             // 
             // lblExpiryCaption
             // 
@@ -723,12 +810,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             groupLines.Dock = DockStyle.Fill;
             groupLines.Font = new Font("Tahoma", 10F, FontStyle.Bold);
             groupLines.ForeColor = Color.FromArgb(33, 37, 41);
-            groupLines.Location = new Point(0, 363);
+            groupLines.Location = new Point(0, 379);
             groupLines.Margin = new Padding(0);
             groupLines.Name = "groupLines";
             groupLines.Padding = new Padding(8);
             groupLines.RightToLeft = RightToLeft.Yes;
-            groupLines.Size = new Size(1412, 341);
+            groupLines.Size = new Size(1412, 325);
             groupLines.TabIndex = 4;
             groupLines.TabStop = false;
             groupLines.Text = "أصناف التسوية";
@@ -846,6 +933,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbToolbar.PerformLayout();
             groupHeader.ResumeLayout(false);
             groupHeader.PerformLayout();
+            flpAdjustmentTypes.ResumeLayout(false);
+            flpAdjustmentTypes.PerformLayout();
             gbTotals.ResumeLayout(false);
             gbTotals.PerformLayout();
             gbEntry.ResumeLayout(false);
@@ -880,7 +969,12 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private CheckBox chkDefaultWarehouse;
         private Label lblAdjustmentType;
         private Label lblAdjustmentTypeReq;
-        private ComboBox cmbAdjustmentType;
+        private FlowLayoutPanel flpAdjustmentTypes;
+        private RadioButton rbTypeAddition;
+        private RadioButton rbTypeDeduction;
+        private RadioButton rbTypeCorrection;
+        private RadioButton rbTypeOpening;
+        private Label lblAdjustmentTypeHint;
         private Label lblReason;
         private Label lblReasonReq;
         private TextBox txtReason;

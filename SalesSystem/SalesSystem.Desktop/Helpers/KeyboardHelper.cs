@@ -133,6 +133,13 @@ public static class KeyboardHelper
     /// <b>لا تنفيذ بلا طلب:</b> الزر الأساسي يُركَّز فقط ولا يُنقَر (<c>PerformClick</c> ممنوعة هنا)،
     /// فالحفظ/الترحيل يبقى على زرّه صراحةً ولا يحفظ <c>Enter</c> وحده أبداً.
     /// </para>
+    /// <para>
+    /// <b>مجموعة أزرار الراديو (<c>RadioButton</c>) وقفة تنقّل واحدة (RULE-N191 / RULE-N193):</b>
+    /// الإخوة تحت الأب نفسه مجموعة واحدة يُمثّلها الزر المحدد إن وُجد وإلا أول زر في ترتيب العرض،
+    /// فـ<c>Enter</c> من الحقل السابق ينتقل إليها، و<c>Enter</c> فوق زر راديو يُثبّته
+    /// (<c>Checked = true</c> فيُطلق <c>CheckedChanged</c>) ثم ينتقل إلى الحقل التالي — بلا تنقّل بين
+    /// أزرار المجموعة ولا ابتلاع <c>AcceptButton</c> للمفتاح (<see cref="DeclareEnterAsInputKey"/>).
+    /// </para>
     /// </summary>
     /// <param name="scope">نطاق التنقل بترتيب العرض (لوحة حقول المحرر).</param>
     /// <param name="primaryButton">يُرجع الزر الأساسي للوضع الحالي (RULE-N147) — يُقرأ عند كل ضغطة لا مرة واحدة.</param>
@@ -175,7 +182,8 @@ public static class KeyboardHelper
     {
         foreach (Control ctrl in parent.Controls)
         {
-            if (IsEnterNavigationInput(ctrl) && MarkWired(EnterNavigationWired, ctrl))
+            // حقل إدخال معتاد، أو زر راديو (مجموعة الراديو وقفة تنقّل واحدة — RULE-N191 / RULE-N193).
+            if ((IsEnterNavigationInput(ctrl) || ctrl is RadioButton) && MarkWired(EnterNavigationWired, ctrl))
             {
                 var input = ctrl;
 
@@ -206,6 +214,12 @@ public static class KeyboardHelper
                             e.SuppressKeyPress = true;
                             return;
                         }
+
+                        // RULE-N191 / RULE-N193: Enter فوق زر راديو يُثبّت الاختيار أولاً فيُطلق
+                        // CheckedChanged (السبب التلقائي ومسح علامة المطلوب في الشاشة) ثم ينتقل
+                        // إلى الحقل التالي في ترتيب العرض (لا داخل المجموعة).
+                        if (input is RadioButton { Checked: false } radio)
+                            radio.Checked = true;
 
                         MoveNextByDisplayOrder(input, scope, primaryButton);
                         e.Handled = true;
@@ -288,6 +302,11 @@ public static class KeyboardHelper
         {
             order = CollectInputsInDisplayOrder(scope);
             int index = order.IndexOf(input);
+
+            // زر راديو غير محدَّد ليس هو ممثل مجموعته في السلسلة (السلسلة تُبقي ممثلاً واحداً
+            // للمجموعة: المحدد أو الأول) ⇒ موضعه هو موضع مجموعة إخوته نفسها (RULE-N191).
+            if (index < 0 && input is RadioButton radio && radio.Parent is { } groupParent)
+                index = IndexOfRadioGroup(order, groupParent);
 
             if (index >= 0)
             {
@@ -372,7 +391,7 @@ public static class KeyboardHelper
     {
         var inputs = new List<Control>();
         CollectNavigableInputs(scope, inputs);
-        return OrderByDisplayRows(inputs, scope.FindForm());
+        return CollapseRadioGroups(OrderByDisplayRows(inputs, scope.FindForm()));
     }
 
     /// <summary>يجمع حقول الإدخال القابلة للتنقل (نوع الحقل + الحالة الحالية) بشكل recursive.</summary>
@@ -380,12 +399,60 @@ public static class KeyboardHelper
     {
         foreach (Control ctrl in parent.Controls)
         {
-            if (IsEnterNavigationInput(ctrl) && IsNavigableNow(ctrl))
+            // زر الراديو يدخل المجموعة هنا ثم يُطوى إلى وقفة واحدة في CollapseRadioGroups.
+            if ((IsEnterNavigationInput(ctrl) || ctrl is RadioButton) && IsNavigableNow(ctrl))
                 inputs.Add(ctrl);
 
             if (ctrl.HasChildren && ctrl is not NumericUpDown && ctrl is not ComboBox)
                 CollectNavigableInputs(ctrl, inputs);
         }
+    }
+
+    /// <summary>
+    /// يطوي كل مجموعة أزرار راديو (الإخوة تحت الأب نفسه — مجموعة WinForms الواحدة) إلى **وقفة تنقّل
+    /// واحدة** يُمثّلها الزر المحدد إن وُجد وإلا أول زر في ترتيب العرض (RULE-N191 / RULE-N193).
+    /// بلا أزرار راديو تُعاد القائمة كما هي تماماً — فلا يتغيّر ترتيب أي شاشة قائمة (RULE-N171).
+    /// </summary>
+    private static List<Control> CollapseRadioGroups(List<Control> ordered)
+    {
+        if (ordered.Count == 0) return ordered;
+
+        var collapsed = new List<Control>(ordered.Count);
+        var groupPositions = new Dictionary<Control, int>();
+
+        foreach (var ctrl in ordered)
+        {
+            if (ctrl is not RadioButton radio || radio.Parent is not { } groupParent)
+            {
+                collapsed.Add(ctrl);
+                continue;
+            }
+
+            if (!groupPositions.TryGetValue(groupParent, out int position))
+            {
+                groupPositions[groupParent] = collapsed.Count;
+                collapsed.Add(radio);
+                continue;
+            }
+
+            // الزر المحدد هو ممثل المجموعة: يستبدل أول زر (غير المحدد) في موضعه نفسه.
+            if (radio.Checked && collapsed[position] is RadioButton { Checked: false })
+                collapsed[position] = radio;
+        }
+
+        return collapsed;
+    }
+
+    /// <summary>موضع مجموعة أزرار الراديو (الإخوة تحت الأب نفسه) في سلسلة ترتيب العرض، أو <c>-1</c>.</summary>
+    private static int IndexOfRadioGroup(List<Control> order, Control groupParent)
+    {
+        for (int i = 0; i < order.Count; i++)
+        {
+            if (order[i] is RadioButton radio && ReferenceEquals(radio.Parent, groupParent))
+                return i;
+        }
+
+        return -1;
     }
 
     /// <summary>
