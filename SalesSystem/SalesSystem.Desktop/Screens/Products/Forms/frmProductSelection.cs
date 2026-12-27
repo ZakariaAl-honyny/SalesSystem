@@ -207,6 +207,7 @@ public partial class frmProductSelection : Form
                 var productsTable = new DataTable();
                 productsTable.Columns.Add("Id", typeof(int));
                 productsTable.Columns.Add("Name", typeof(string));
+                productsTable.Columns.Add("Barcode", typeof(string));
                 productsTable.Columns.Add("CategoryName", typeof(string));
                 productsTable.Columns.Add("Available", typeof(string));
                 productsTable.Columns.Add("AvailableValue", typeof(decimal));
@@ -218,12 +219,15 @@ public partial class frmProductSelection : Form
                 {
                     _productsById[p.Id] = p;
 
-                    // لا عمود باركود في شبكة الأصناف: الباركود على وحدة الصنف وحدها (قرار المالك 2026-11-20).
+                    // قرار المالك 2026-12-27 (ينسخ قرار 2026-11-20): عمود «الباركود» يُعرض في شبكة الأصناف
+                    // = باركود الوحدة الأساسية (ProductDto.Barcode المشتق من ProductUnits.Barcode — فارغ ⇒ فراغ)،
+                    // وباركود كل وحدة على حدة في شبكة الوحدات أسفلها (ProductUnitDto.Barcode).
                     // عمودان للمتاح: «المتاح (رقم)» قيمة رقمية دائماً (0 بلا مخزن/رصيد — لا DBNull ولا «—»)،
                     // و«المتاح (تفكيك)» نص التفكيك الهرمي.
                     productsTable.Rows.Add(
                         p.Id,
                         p.Name,
+                        p.Barcode ?? string.Empty,
                         p.CategoryName ?? string.Empty,
                         _FormatBaseAvailable(p.Id),
                         _GetBaseAvailable(p.Id));
@@ -413,6 +417,7 @@ public partial class frmProductSelection : Form
                     unitsTable.Rows.Add(
                         unit.Id,
                         QuantityBreakdownHelper.UnitDisplayName(unit),
+                        unit.Barcode ?? string.Empty,
                         factor,
                         available,
                         unit.SalePrice,
@@ -456,6 +461,7 @@ public partial class frmProductSelection : Form
         var table = new DataTable();
         table.Columns.Add("UnitId", typeof(int));
         table.Columns.Add("UnitName", typeof(string));
+        table.Columns.Add("Barcode", typeof(string));
         table.Columns.Add("ConversionFactor", typeof(decimal));
         table.Columns.Add("Available", typeof(decimal));
         table.Columns.Add("SalePrice", typeof(decimal));

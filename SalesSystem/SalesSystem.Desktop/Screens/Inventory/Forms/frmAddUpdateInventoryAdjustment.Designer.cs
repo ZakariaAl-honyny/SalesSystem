@@ -74,6 +74,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dtpExpiry = new DateTimePicker();
             lblExpiryChoiceCaption = new Label();
             btnAddLine = new Button();
+            lblEntryUnitCaption = new Label();
+            cmbEntryUnit = new ComboBox();
             groupLines = new GroupBox();
             dgvLines = new DataGridView();
             lblEmpty = new Label();
@@ -135,6 +137,32 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cmbExpiryChoice.Size = new Size(120, 32);
             cmbExpiryChoice.TabIndex = 4;
             toolTip1.SetToolTip(cmbExpiryChoice, "اختر «نعم» لتفعيل تاريخ انتهاء الدفعة واختيار التاريخ، أو «لا» إذا لم يكن للسطر تاريخ انتهاء");
+            // 
+            // lblEntryUnitCaption
+            // 
+            lblEntryUnitCaption.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+            lblEntryUnitCaption.ForeColor = Color.FromArgb(108, 117, 125);
+            lblEntryUnitCaption.Location = new Point(961, 8);
+            lblEntryUnitCaption.Name = "lblEntryUnitCaption";
+            lblEntryUnitCaption.Size = new Size(120, 22);
+            lblEntryUnitCaption.TabIndex = 17;
+            lblEntryUnitCaption.Text = "الوحدة:";
+            lblEntryUnitCaption.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // cmbEntryUnit
+            // 
+            cmbEntryUnit.BackColor = Color.White;
+            cmbEntryUnit.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbEntryUnit.FlatStyle = FlatStyle.Flat;
+            cmbEntryUnit.Font = new Font("Tahoma", 10F);
+            cmbEntryUnit.ForeColor = Color.FromArgb(33, 37, 41);
+            cmbEntryUnit.FormattingEnabled = true;
+            cmbEntryUnit.Location = new Point(961, 34);
+            cmbEntryUnit.Name = "cmbEntryUnit";
+            cmbEntryUnit.RightToLeft = RightToLeft.Yes;
+            cmbEntryUnit.Size = new Size(120, 32);
+            cmbEntryUnit.TabIndex = 16;
+            toolTip1.SetToolTip(cmbEntryUnit, "وحدة القياس التي تُدخل بها الكميتان والتكلفة — تغييرها يعيد حساب «الكمية المتوقعة» من الرصيد");
             // 
             // liveTip
             // 
@@ -623,6 +651,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             pnlLineEntry.Controls.Add(lblEntryProduct);
             pnlLineEntry.Controls.Add(txtEntryProduct);
             pnlLineEntry.Controls.Add(txtBarcodeEntry);
+            pnlLineEntry.Controls.Add(lblEntryUnitCaption);
+            pnlLineEntry.Controls.Add(cmbEntryUnit);
             pnlLineEntry.Controls.Add(lblEntryExpected);
             pnlLineEntry.Controls.Add(txtEntryExpected);
             pnlLineEntry.Controls.Add(lblEntryActual);
@@ -648,9 +678,9 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblEntryProduct.BorderStyle = BorderStyle.FixedSingle;
             lblEntryProduct.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblEntryProduct.ForeColor = Color.FromArgb(108, 117, 125);
-            lblEntryProduct.Location = new Point(881, 8);
+            lblEntryProduct.Location = new Point(1285, 70);
             lblEntryProduct.Name = "lblEntryProduct";
-            lblEntryProduct.Size = new Size(468, 22);
+            lblEntryProduct.Size = new Size(100, 32);
             lblEntryProduct.TabIndex = 7;
             lblEntryProduct.Text = "الصنف:";
             lblEntryProduct.TextAlign = ContentAlignment.MiddleCenter;
@@ -659,10 +689,10 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             txtEntryProduct.BackColor = Color.White;
             txtEntryProduct.Font = new Font("Tahoma", 10F);
-            txtEntryProduct.Location = new Point(881, 32);
+            txtEntryProduct.Location = new Point(881, 70);
             txtEntryProduct.Name = "txtEntryProduct";
             txtEntryProduct.ReadOnly = true;
-            txtEntryProduct.Size = new Size(281, 32);
+            txtEntryProduct.Size = new Size(394, 32);
             txtEntryProduct.TabIndex = 13;
             txtEntryProduct.TabStop = false;
             txtEntryProduct.TextAlign = HorizontalAlignment.Center;
@@ -1023,6 +1053,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private Label lblExpiryChoiceCaption;
         private ComboBox cmbExpiryChoice;
         private Button btnAddLine;
+        private Label lblEntryUnitCaption;
+        private ComboBox cmbEntryUnit;
         private TableLayoutPanel tlpRoot;
         private Panel pnlContent;
         #endregion

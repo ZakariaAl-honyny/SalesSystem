@@ -106,6 +106,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// </summary>
     private bool _pickedProductTracksExpiry;
 
+    /// <summary>
+    /// اسم الصنف المختار وحده (بلا وحدة) — يُستهلك لإعادة بناء نص العرض عند تغيير الوحدة عبر
+    /// <c>cmbEntryUnit</c> (قرار المالك 2026-12-27: التسوية بأي وحدة تناسب المستخدم).
+    /// </summary>
+    private string _pickedProductNameOnly = string.Empty;
+
+    /// <summary>حارس إعادة الدخول: يمنع حلقة <c>SelectedIndexChanged</c> أثناء ربط وحدات الصنف برمجياً.</summary>
+    private bool _suppressUnitChanged;
+
     public frmAddUpdateInventoryAdjustment(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -122,15 +131,23 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         cmbExpiryChoice.KeyDown += cmbExpiryChoice_KeyDown;
         _SetExpiryChoice(false);
 
+        // قرار المالك 2026-12-27 — اختيار الوحدة: تغيير الوحدة يعيد حساب «الكمية المتوقعة» من الرصيد
+        // بالوحدة الجديدة ويحدّث التكلفة ونص العرض (RULE-N207: الرصيد مخزَّن بالوحدة الأساسية).
+        cmbEntryUnit.SelectedIndexChanged += cmbEntryUnit_SelectedIndexChanged;
+        _SyncEntryUnitEnabled();
+
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط وأسهم RTL.
         // RULE-N191 — Enter يسير بترتيب العرض على الرأس (المستودع ← السبب ← مجموعة النوع) ثم حقل باركود الصنف
         // (Enter عليه = بحث/فتح منتقي الأصناف — RULE-N42) ثم شريط إضافة الصنف
-        // (النطاق pnlContent كي لا يقطع الصفوف: المتوقعة ← الفعلية ← التكلفة ← هل ينتهي؟ ← التاريخ) ثم يُركِّز
-        // زر الوضع بلا تنفيذ؛ والشبكة ليست حقل إدخال أصلاً (RULE-N153 — Enter فيها لا يُرحِّل). مجموعة أزرار النوع
-        // (RadioButton) سلوك عام في البيت الواحد KeyboardHelper (RULE-N193/RULE-N171) — لا جسر محلي ولا استدعاء
-        // لحكم حجب Enter من الشاشة (RULE-N194). قرار المالك 2026-12-27: Enter من مجموعة النوع يركّز حقل الباركود.
+        // (النطاق pnlContent كي لا يقطع الصفوف: الباركود ← الوحدة ← المتوقعة ← الفعلية ← التكلفة ← هل ينتهي؟ ← التاريخ)
+        // ثم يقف على «➕ إضافة صنف» (محطة Enter — WireEnterStop) و Enter عليه ينفّذ الإضافة نفسها ثم يعيد التركيز
+        // إلى حقل الباركود (RULE-N42) — ولا يقفز Enter إلى «حفظ مسودة» (Ctrl+S يبقى)؛ والشبكة ليست حقل إدخال أصلاً
+        // (RULE-N153 — Enter فيها لا يُرحِّل). مجموعة أزرار النوع (RadioButton) سلوك عام في البيت الواحد
+        // KeyboardHelper (RULE-N193/RULE-N171) — لا جسر محلي ولا استدعاء لحكم حجب Enter من الشاشة (RULE-N194).
+        // قرار المالك 2026-12-27: Enter من مجموعة النوع يركّز حقل الباركود.
         // البيت الواحد لسلوك الباركود (RULE-N42/RULE-N169) يُوصَّل **قبل** WireEnterAsTab حتى يسبق معالج التنقل العام.
         ProductEntryHelper.Attach(txtBarcodeEntry, _serviceProvider, OpenProductSelectionAsync, ApplyPickedProductAsync, toolTip1);
+        KeyboardHelper.WireEnterStop(btnAddLine);
         KeyboardHelper.WireEnterAsTab(pnlContent, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
@@ -238,7 +255,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة (Esc)");
         toolTip1.SetToolTip(txtBarcodeEntry, "Enter على الحقل الفارغ يفتح قائمة الأصناف · أو اكتب/امسح باركود الصنف واضغط Enter");
         toolTip1.SetToolTip(btnAddLine, "إضافة الصنف بالأرقام المدخلة إلى بنود التسوية");
-        toolTip1.SetToolTip(txtEntryProduct, "الصنف والوحدة المختاران");
+        toolTip1.SetToolTip(txtEntryProduct, "الصنف والوحدة ورقم الصنف المختارون");
         toolTip1.SetToolTip(txtEntryExpected, "الكمية المسجّلة في النظام قبل التسوية");
         toolTip1.SetToolTip(txtEntryActual, "الكمية الفعلية بعد الجرد");
         toolTip1.SetToolTip(txtEntryUnitCost, "تكلفة الوحدة — تُستخدم في قيمة الفرق");
@@ -670,6 +687,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         DocumentNumberHelper.SetEditable(txtAdjustmentNo, fieldsEnabled);
 
         pnlLineEntry.Enabled = canEditLines;
+        _SyncEntryUnitEnabled();   // الوحدة تُتاح فقط بعد اختيار صنف (وبقية الحقول معطّلة حتى «جديد»)
         btnAddLine.Enabled = canEditLines;
         dgvLines.Enabled = _documentStarted || !isNewDocument;   // الشبكة معطّلة في «وضع العرض» قبل «جديد» فقط
 
@@ -959,15 +977,26 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         try
         {
-            var unit = pickedUnit ?? await _GetBaseUnitAsync(product.Id);
-
-            if (unit is null)
+            // وحدات الصنف تُقرأ مرة واحدة لملء cmbEntryUnit (اختيار الوحدة — قرار المالك 2026-12-27)؛
+            // إن تعذّرت القراءة ومعنا وحدة مختارة/ممسوحة من المنتقي نُكمل بها وحدها (لا نُسقط اختيار المستخدم).
+            var units = await _GetProductUnitsAsync(product.Id);
+            if (units.Count == 0)
             {
-                clsDialogs.Warning("تعذر تحديد وحدة هذا الصنف. يرجى اختيار صنف له وحدة معرَّفة.");
-                txtBarcodeEntry.Clear();
-                txtBarcodeEntry.Focus();
-                return;
+                if (pickedUnit is null)
+                {
+                    clsDialogs.Warning("تعذر تحديد وحدة هذا الصنف. يرجى اختيار صنف له وحدة معرَّفة.");
+                    txtBarcodeEntry.Clear();
+                    txtBarcodeEntry.Focus();
+                    return;
+                }
+
+                units.Add(pickedUnit);
             }
+
+            // الافتراضي: وحدة المنتقي/الباركود إن وُجدت في السلّم، وإلا الوحدة الأساسية، وإلا الأولى.
+            var unit = (pickedUnit is not null ? units.FirstOrDefault(u => u.Id == pickedUnit.Id) : null)
+                       ?? units.FirstOrDefault(u => u.IsBaseUnit)
+                       ?? units[0];
 
             if (_HasLineFor(unit.Id))
             {
@@ -977,12 +1006,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                 return;
             }
 
-            _pickedUnit = unit;
-            _pickedProductName = $"{product.Name} — {unit.UnitName}";
+            _pickedProductNameOnly = product.Name;
             _pickedProductTracksExpiry = product.TrackExpiry;   // RULE-N217 — «ينتهي؟» من نفس كائن المنتقي (بلا نداء إضافي)
+            _BindEntryUnits(units, unit);                       // قائمة الوحدات + الافتراضي (بلا إطلاق معالج التغيير)
+            _ApplyPickedUnit(unit);                             // الوحدة + اسم البند + نص العرض (اسم — وحدة — رقم الصنف)
 
             txtBarcodeEntry.Clear();   // حقل الباركود للإدخال التالي فقط — الموضع الوحيد للتفريغ بعد النجاح (RULE-N172) · اسم الصنف يُعرض في txtEntryProduct
-            txtEntryProduct.Text = _pickedProductName;
             txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
             await _FillExpectedQuantityAsync(product.Id, unit);   // RULE-N225 — «المتوقع» = الرصيد المسجّل في المخزن المختار
             _SetExpiryChoice(false);                             // RULE-N217 — يبدأ «لا» لكل صنف جديد (لا يبقى «نعم» من صنف سابق)
@@ -994,6 +1023,69 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         finally
         {
             if (!IsDisposed) Cursor = Cursors.Default;
+        }
+    }
+
+    /// <summary>
+    /// تعيين الوحدة المختارة وحده في مكان واحد (<c>RULE-N169</c>/<c>RULE-N172</c>) — للمسارين:
+    /// اختيار الصنف (منتقي/باركود) وتغيير الوحدة من <c>cmbEntryUnit</c>:
+    /// <c>_pickedUnit</c> + اسم البند في الشبكة + نص العرض «الاسم — الوحدة (رقم: ProductId)»
+    /// (قرار المالك 2026-12-27: رقم الصنف من قاعدة البيانات يظهر في لوحة الإدخال — <c>RULE-N254</c>).
+    /// </summary>
+    private void _ApplyPickedUnit(ProductUnitDto unit)
+    {
+        _pickedUnit = unit;
+        _pickedProductName = $"{_pickedProductNameOnly} — {unit.UnitName}";
+        txtEntryProduct.Text = $"{_pickedProductNameOnly} — {unit.UnitName} (رقم: {unit.ProductId})";
+        _SyncEntryUnitEnabled();
+    }
+
+    /// <summary>تفعيل <c>cmbEntryUnit</c> تابع لوجود صنف مختار (والحاوية <c>pnlLineEntry.Enabled</c> تبقى لآلة حالة المستند).</summary>
+    private void _SyncEntryUnitEnabled() => cmbEntryUnit.Enabled = _pickedUnit is not null;
+
+    /// <summary>
+    /// ربط وحدات الصنف في <c>cmbEntryUnit</c> وتحديد الوحدة الافتراضية — تحت حارس إعادة الدخول
+    /// فلا يُطلق معالج التغيير أثناء الربط (<c>RULE-N192</c> — <c>DisplayMember</c>/<c>ValueMember</c> من الـDTO).
+    /// </summary>
+    private void _BindEntryUnits(List<ProductUnitDto> units, ProductUnitDto selected)
+    {
+        _suppressUnitChanged = true;
+        try
+        {
+            cmbEntryUnit.DisplayMember = "UnitName";
+            cmbEntryUnit.ValueMember = "Id";
+            cmbEntryUnit.DataSource = new List<ProductUnitDto>(units);
+            cmbEntryUnit.SelectedValue = selected.Id;
+        }
+        finally
+        {
+            _suppressUnitChanged = false;
+        }
+    }
+
+    /// <summary>
+    /// قرار المالك 2026-12-27 — تغيير الوحدة من <c>cmbEntryUnit</c>: (1) الوحدة + اسم البند + نص العرض
+    /// (2) تكلفة الوحدة من سعر الوحدة (3) إعادة حساب «الكمية المتوقعة» من الرصيد بالوحدة الجديدة مع مزامنة
+    /// «الفعلية = المتوقعة» (<c>RULE-N207</c> — الرصيد بالوحدة الأساسية ÷ معامل التحويل) (4) إعادة تطبيق حالة
+    /// حقلي الانتهاء كما هي (اختيار «هل ينتهي؟» لا يتغير بتغيير الوحدة لنفس الصنف).
+    /// «منع التكرار» يبقى في <c>btnAddLine_Click</c> وحده (<c>_HasLineFor</c>) — لا قاعدة جديدة هنا.
+    /// </summary>
+    private async void cmbEntryUnit_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_suppressUnitChanged) return;
+        if (cmbEntryUnit.SelectedItem is not ProductUnitDto unit) return;
+
+        try
+        {
+            _ApplyPickedUnit(unit);
+            txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
+            await _FillExpectedQuantityAsync(unit.ProductId, unit);
+            _ApplyExpiryFieldState();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر تغيير وحدة الصنف المختار في تسوية المخزون");
+            clsDialogs.Error("تعذر تحديث بيانات الوحدة المختارة. يرجى إعادة المحاولة.");
         }
     }
 
@@ -1147,7 +1239,20 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     {
         _pickedUnit = null;
         _pickedProductName = string.Empty;
+        _pickedProductNameOnly = string.Empty;
         _pickedProductTracksExpiry = false;
+
+        // قرار المالك 2026-12-27 — تُفرَّغ قائمة الوحدات وتُعطَّل حتى يُختار صنف جديد (تحت حارس التغيير).
+        _suppressUnitChanged = true;
+        try
+        {
+            cmbEntryUnit.DataSource = null;
+        }
+        finally
+        {
+            _suppressUnitChanged = false;
+        }
+        _SyncEntryUnitEnabled();
 
         txtBarcodeEntry.Clear();
         txtEntryProduct.Text = string.Empty;
@@ -1191,15 +1296,21 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             .Any(r => r.RowState != DataRowState.Deleted
                       && r["ProductUnitId"] is int existing && existing == productUnitId);
 
-    /// <summary>الوحدة الأساسية للصنف — تُقرأ من عقد الأصناف القائم (لا حساب محلي — RULE-N169).</summary>
-    private async Task<ProductUnitDto?> _GetBaseUnitAsync(int productId)
+    /// <summary>
+    /// وحدات الصنف — تُقرأ من عقد الأصناف القائم (لا حساب محلي — <c>RULE-N169</c>) لملء <c>cmbEntryUnit</c>:
+    /// سلّم كامل (كل وحدة بمعامل تحويلها وسعر تكلفتها وباركودها)؛ فشل القراءة ⇒ قائمة فارغة ويُسجَّل السبب.
+    /// </summary>
+    private async Task<List<ProductUnitDto>> _GetProductUnitsAsync(int productId)
     {
         var result = await ProductService.GetProductUnitsAsync(productId);
 
         if (!result.IsSuccess || result.Value is not { Count: > 0 } units)
-            return null;
+        {
+            Log.Warning("تعذر تحميل وحدات الصنف {ProductId}: {Error}", productId, result.Error);
+            return new List<ProductUnitDto>();
+        }
 
-        return units.FirstOrDefault(u => u.IsBaseUnit) ?? units[0];
+        return units.ToList();
     }
 
     // ── Save / Post ───────────────────────────────────────────────────────────────

@@ -33,6 +33,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvProducts = new DataGridView();
             colId = new DataGridViewTextBoxColumn();
             colName = new DataGridViewTextBoxColumn();
+            colBarcode = new DataGridViewTextBoxColumn();
             colCategory = new DataGridViewTextBoxColumn();
             colStockValue = new DataGridViewTextBoxColumn();
             colStock = new DataGridViewTextBoxColumn();
@@ -43,6 +44,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvUnits = new DataGridView();
             colUnitId = new DataGridViewTextBoxColumn();
             colUnitName = new DataGridViewTextBoxColumn();
+            colUnitBarcode = new DataGridViewTextBoxColumn();
             colConversion = new DataGridViewTextBoxColumn();
             colAvailable = new DataGridViewTextBoxColumn();
             colSalePrice = new DataGridViewTextBoxColumn();
@@ -186,7 +188,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvProducts.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvProducts.ColumnHeadersHeight = 45;
             dgvProducts.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvProducts.Columns.AddRange(new DataGridViewColumn[] { colId, colName, colCategory, colStockValue, colStock });
+            dgvProducts.Columns.AddRange(new DataGridViewColumn[] { colId, colName, colBarcode, colCategory, colStockValue, colStock });
             dgvProducts.ContextMenuStrip = cmsRows;
             dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle3.BackColor = Color.White;
@@ -231,6 +233,14 @@ namespace SalesSystem.Desktop.Products.Forms
             colName.MinimumWidth = 8;
             colName.Name = "colName";
             colName.ReadOnly = true;
+            // 
+            // colBarcode
+            // 
+            colBarcode.DataPropertyName = "Barcode";
+            colBarcode.HeaderText = "الباركود";
+            colBarcode.MinimumWidth = 8;
+            colBarcode.Name = "colBarcode";
+            colBarcode.ReadOnly = true;
             // 
             // colCategory
             // 
@@ -310,7 +320,7 @@ namespace SalesSystem.Desktop.Products.Forms
             dgvUnits.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             dgvUnits.ColumnHeadersHeight = 45;
             dgvUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvUnits.Columns.AddRange(new DataGridViewColumn[] { colUnitId, colUnitName, colConversion, colAvailable, colSalePrice, colWholesalePrice });
+            dgvUnits.Columns.AddRange(new DataGridViewColumn[] { colUnitId, colUnitName, colUnitBarcode, colConversion, colAvailable, colSalePrice, colWholesalePrice });
             dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle8.BackColor = Color.White;
             dataGridViewCellStyle8.Font = new Font("Tahoma", 10F);
@@ -357,6 +367,15 @@ namespace SalesSystem.Desktop.Products.Forms
             colUnitName.MinimumWidth = 8;
             colUnitName.Name = "colUnitName";
             colUnitName.ReadOnly = true;
+            // 
+            // colUnitBarcode
+            // 
+            colUnitBarcode.DataPropertyName = "Barcode";
+            colUnitBarcode.FillWeight = 60F;
+            colUnitBarcode.HeaderText = "الباركود";
+            colUnitBarcode.MinimumWidth = 8;
+            colUnitBarcode.Name = "colUnitBarcode";
+            colUnitBarcode.ReadOnly = true;
             // 
             // colConversion
             // 
@@ -714,11 +733,13 @@ namespace SalesSystem.Desktop.Products.Forms
         private System.Windows.Forms.ToolStripMenuItem cmsRefresh;
         private DataGridViewTextBoxColumn colId;
         private DataGridViewTextBoxColumn colName;
+        private DataGridViewTextBoxColumn colBarcode;
         private DataGridViewTextBoxColumn colCategory;
         private DataGridViewTextBoxColumn colStockValue;
         private DataGridViewTextBoxColumn colStock;
         private DataGridViewTextBoxColumn colUnitId;
         private DataGridViewTextBoxColumn colUnitName;
+        private DataGridViewTextBoxColumn colUnitBarcode;
         private DataGridViewTextBoxColumn colConversion;
         private DataGridViewTextBoxColumn colAvailable;
         private DataGridViewTextBoxColumn colSalePrice;
