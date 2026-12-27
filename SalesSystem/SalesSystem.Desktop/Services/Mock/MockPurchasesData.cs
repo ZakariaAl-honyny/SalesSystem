@@ -30,7 +30,7 @@ internal static class MockPurchasesData
             //  وحركات/دفعات المخزون المزروعة (شاي · حليب · PurchaseInvoiceId = 1) تفترض استلامها —
             //  أصبحت «مرحّل» لتتسق مع المرتجع المرحّل ومخزون البذور معاً)
             CreatePurchase(
-                id: 1, invoiceNo: 5001, supplierId: 1,
+                id: 1, invoiceNo: 5001, supplierId: 2,
                 supplierName: "مجموعة هائل سعيد أنعم وشركاه",
                 whId: 1, whName: "المخزن الرئيسي",
                 date: new DateOnly(2026, 8, 25), payType: 2, status: 2,
@@ -46,7 +46,7 @@ internal static class MockPurchasesData
             // فاتورة 2: مرحل — شركة مياه حدة — نقدي — مدفوعة بالكامل
             // R-14 (TASK-066): الفاتورة النقدية المُرحّلة تحمل CashBoxId (الصندوق الرئيسي) لتظهر في حركة/ملخص الصندوق.
             CreatePurchase(
-                id: 2, invoiceNo: 5002, supplierId: 2,
+                id: 2, invoiceNo: 5002, supplierId: 3,
                 supplierName: "شركة مياه ومشروبات حدة المحدودة",
                 whId: 2, whName: "مخزن المعرض",
                 date: new DateOnly(2026, 8, 28), payType: 1, status: 2,
@@ -61,7 +61,7 @@ internal static class MockPurchasesData
 
             // فاتورة 3: مرحل — شركة الكبوس — آجل — لم تُدفع
             CreatePurchase(
-                id: 3, invoiceNo: 5003, supplierId: 4,
+                id: 3, invoiceNo: 5003, supplierId: 5,
                 supplierName: "شركة الكبوس للتجارة والصناعة",
                 whId: 1, whName: "المخزن الرئيسي",
                 date: new DateOnly(2026, 8, 30), payType: 2, status: 2,
@@ -77,7 +77,7 @@ internal static class MockPurchasesData
             // G5-03 — بذرة «ملغاة» لاختبار فلتر الحالة «ملغاة» بعد أن صار «الكل» يستبعد الملغاة
             // (نظير PurchaseService.GetAllAsync). لا تدخل في أي رصيد أو تقرير (كل الحسابات تشترط Status == Posted).
             CreatePurchase(
-                id: 4, invoiceNo: 5006, supplierId: 3,
+                id: 4, invoiceNo: 5006, supplierId: 4,
                 supplierName: "مؤسسة التضامن لتجارة المواد الغذائية",
                 whId: 1, whName: "المخزن الرئيسي",
                 date: new DateOnly(2026, 8, 27), payType: 2, status: 3,

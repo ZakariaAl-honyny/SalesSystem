@@ -105,6 +105,11 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
             var customer when !string.IsNullOrWhiteSpace(customer.Name) => customer.Name,
             var customer => $"#{customer.Id}"
         };
+
+        // RULE-N254 — رقم العميل من قاعدة البيانات بجوار اسمه، ويُصفَّر عند «جميع العملاء».
+        txtCustomerId.Text = _selectedCustomer is { Id: > 0 } selected
+            ? selected.Id.ToString()
+            : string.Empty;
     }
 
     private async Task LoadReportAsync()

@@ -41,6 +41,8 @@ partial class frmCustomerBalanceReport
     private Label lblSummary;
     private Label lblCustomer;
     private Label lblSelectedCustomer;
+    private TextBox txtCustomerId;
+    private ToolTip tooltip;
     private Button btnPickCustomer;
     private Button btnShowAllCustomers;
     private Panel loadingPanel;
@@ -52,6 +54,7 @@ partial class frmCustomerBalanceReport
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
         DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
@@ -70,6 +73,8 @@ partial class frmCustomerBalanceReport
         flpFilterControls = new FlowLayoutPanel();
         lblCustomer = new Label();
         lblSelectedCustomer = new Label();
+        txtCustomerId = new TextBox();
+        tooltip = new ToolTip(components);
         btnPickCustomer = new Button();
         btnShowAllCustomers = new Button();
         pnlGrid = new Panel();
@@ -262,6 +267,7 @@ partial class frmCustomerBalanceReport
         flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpFilterControls.Controls.Add(lblCustomer);
         flpFilterControls.Controls.Add(lblSelectedCustomer);
+        flpFilterControls.Controls.Add(txtCustomerId);
         flpFilterControls.Controls.Add(btnPickCustomer);
         flpFilterControls.Controls.Add(btnShowAllCustomers);
         flpFilterControls.Dock = DockStyle.Fill;
@@ -298,6 +304,23 @@ partial class frmCustomerBalanceReport
         lblSelectedCustomer.Text = "جميع العملاء";
         lblSelectedCustomer.TextAlign = ContentAlignment.MiddleCenter;
         // 
+        // txtCustomerId
+        // 
+        txtCustomerId.BackColor = System.Drawing.SystemColors.Control;
+        txtCustomerId.BorderStyle = BorderStyle.FixedSingle;
+        txtCustomerId.Enabled = false;
+        txtCustomerId.Font = new Font("Tahoma", 10F);
+        txtCustomerId.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtCustomerId.Location = new Point(852, 2);
+        txtCustomerId.Margin = new Padding(6, 2, 3, 3);
+        txtCustomerId.Name = "txtCustomerId";
+        txtCustomerId.ReadOnly = true;
+        txtCustomerId.Size = new Size(58, 32);
+        txtCustomerId.TabIndex = 7;
+        txtCustomerId.TabStop = false;
+        txtCustomerId.TextAlign = HorizontalAlignment.Center;
+        tooltip.SetToolTip(txtCustomerId, "رقم العميل في قاعدة البيانات");
+        // 
         // btnPickCustomer
         // 
         btnPickCustomer.AutoSize = true;
@@ -308,7 +331,7 @@ partial class frmCustomerBalanceReport
         btnPickCustomer.FlatStyle = FlatStyle.Flat;
         btnPickCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickCustomer.ForeColor = System.Drawing.Color.White;
-        btnPickCustomer.Location = new Point(786, 2);
+        btnPickCustomer.Location = new Point(722, 2);
         btnPickCustomer.MaximumSize = new Size(0, 35);
         btnPickCustomer.MinimumSize = new Size(0, 35);
         btnPickCustomer.Name = "btnPickCustomer";
@@ -328,7 +351,7 @@ partial class frmCustomerBalanceReport
         btnShowAllCustomers.FlatStyle = FlatStyle.Flat;
         btnShowAllCustomers.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnShowAllCustomers.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        btnShowAllCustomers.Location = new Point(680, 2);
+        btnShowAllCustomers.Location = new Point(616, 2);
         btnShowAllCustomers.MaximumSize = new Size(0, 35);
         btnShowAllCustomers.MinimumSize = new Size(0, 35);
         btnShowAllCustomers.Name = "btnShowAllCustomers";

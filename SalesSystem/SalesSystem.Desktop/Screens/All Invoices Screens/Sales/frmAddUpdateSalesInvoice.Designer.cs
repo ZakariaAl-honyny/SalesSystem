@@ -28,7 +28,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             DataGridViewCellStyle dataGridViewCellStyle52 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle53 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle54 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle55 = new DataGridViewCellStyle();
             toolTip1 = new ToolTip(components);
             btnAddLine = new Button();
             btnCancelLine = new Button();
@@ -67,6 +66,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             lblAvailable = new Label();
             chkDefaultWarehouse = new CheckBox();
             txtSelectedCustomer = new TextBox();
+            txtCustomerId = new TextBox();
             btnPickCustomer = new Button();
             liveTip = new ToolTip(components);
             lblNotes = new Label();
@@ -113,7 +113,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             colDiscount = new DataGridViewTextBoxColumn();
             colLineTotal = new DataGridViewTextBoxColumn();
             colExpiry = new DataGridViewTextBoxColumn();
-            colLineId = new DataGridViewTextBoxColumn();
             cmsGridContext = new ContextMenuStrip(components);
             tsmiEditRow = new ToolStripMenuItem();
             tsmiCancelEdit = new ToolStripMenuItem();
@@ -744,16 +743,34 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             txtSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
             txtSelectedCustomer.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             txtSelectedCustomer.ForeColor = Color.FromArgb(33, 37, 41);
-            txtSelectedCustomer.Location = new Point(183, 0);
+            txtSelectedCustomer.Location = new Point(241, 0);
             txtSelectedCustomer.Margin = new Padding(0);
             txtSelectedCustomer.Name = "txtSelectedCustomer";
             txtSelectedCustomer.PlaceholderText = "— اختر عميلاً —";
             txtSelectedCustomer.ReadOnly = true;
-            txtSelectedCustomer.Size = new Size(334, 32);
+            txtSelectedCustomer.Size = new Size(276, 32);
             txtSelectedCustomer.TabIndex = 0;
             txtSelectedCustomer.TextAlign = HorizontalAlignment.Center;
             tooltip.SetToolTip(txtSelectedCustomer, "العميل المختار — البيع النقدي بلا اختيار يُسجَّل على «عميل نقدي» تلقائياً");
             txtSelectedCustomer.TextChanged += txtSelectedCustomer_TextChanged;
+            // 
+            // txtCustomerId
+            // 
+            txtCustomerId.BackColor = SystemColors.Control;
+            txtCustomerId.BorderStyle = BorderStyle.FixedSingle;
+            txtCustomerId.Dock = DockStyle.Fill;
+            txtCustomerId.Enabled = false;
+            txtCustomerId.Font = new Font("Tahoma", 10F);
+            txtCustomerId.ForeColor = Color.FromArgb(33, 37, 41);
+            txtCustomerId.Location = new Point(183, 0);
+            txtCustomerId.Margin = new Padding(0);
+            txtCustomerId.Name = "txtCustomerId";
+            txtCustomerId.ReadOnly = true;
+            txtCustomerId.Size = new Size(58, 32);
+            txtCustomerId.TabIndex = 2;
+            txtCustomerId.TabStop = false;
+            txtCustomerId.TextAlign = HorizontalAlignment.Center;
+            tooltip.SetToolTip(txtCustomerId, "رقم العميل في قاعدة البيانات");
             // 
             // btnPickCustomer
             // 
@@ -923,11 +940,13 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             // 
             // tlpCustomerPicker
             // 
-            tlpCustomerPicker.ColumnCount = 2;
+            tlpCustomerPicker.ColumnCount = 3;
             tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 58F));
             tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 183F));
             tlpCustomerPicker.Controls.Add(txtSelectedCustomer, 0, 0);
-            tlpCustomerPicker.Controls.Add(btnPickCustomer, 1, 0);
+            tlpCustomerPicker.Controls.Add(txtCustomerId, 1, 0);
+            tlpCustomerPicker.Controls.Add(btnPickCustomer, 2, 0);
             tlpCustomerPicker.Location = new Point(1229, 72);
             tlpCustomerPicker.Margin = new Padding(0);
             tlpCustomerPicker.Name = "tlpCustomerPicker";
@@ -1245,7 +1264,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dgvItems.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvItems.ColumnHeadersHeight = 45;
             dgvItems.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvItems.Columns.AddRange(new DataGridViewColumn[] { colDelete, colBarcode, colItemCode, colProductName, colUnit, colQuantity, colUnitPrice, colDiscount, colLineTotal, colExpiry, colLineId });
+            dgvItems.Columns.AddRange(new DataGridViewColumn[] { colDelete, colBarcode, colItemCode, colProductName, colUnit, colQuantity, colUnitPrice, colDiscount, colLineTotal, colExpiry });
             dgvItems.ContextMenuStrip = cmsGridContext;
             dataGridViewCellStyle56.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle56.BackColor = Color.White;
@@ -1372,19 +1391,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             colExpiry.HeaderText = "تاريخ الانتهاء";
             colExpiry.MinimumWidth = 8;
             colExpiry.Name = "colExpiry";
-            // 
-            // colLineId
-            // 
-            colLineId.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-            colLineId.DataPropertyName = "LineId";
-            dataGridViewCellStyle55.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            colLineId.DefaultCellStyle = dataGridViewCellStyle55;
-            colLineId.HeaderText = "رقم السطر";
-            colLineId.MinimumWidth = 60;
-            colLineId.Name = "colLineId";
-            colLineId.ReadOnly = true;
-            colLineId.SortMode = DataGridViewColumnSortMode.NotSortable;
-            colLineId.Width = 70;
             // 
             // cmsGridContext
             // 
@@ -1686,6 +1692,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private System.Windows.Forms.Label lblCustomer;
         private System.Windows.Forms.TableLayoutPanel tlpCustomerPicker;
         private System.Windows.Forms.TextBox txtSelectedCustomer;
+        private System.Windows.Forms.TextBox txtCustomerId;
         private System.Windows.Forms.Button btnPickCustomer;
         private System.Windows.Forms.Label lblWarehouse;
         private System.Windows.Forms.ComboBox cmbWarehouse;
@@ -1733,7 +1740,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
         private System.Windows.Forms.Button btnToggleGridEdit;
         private System.Windows.Forms.Label lblLockIndicator;
         private System.Windows.Forms.DataGridView dgvItems;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colLineId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colBarcode;
         private System.Windows.Forms.DataGridViewTextBoxColumn colProductName;
         private System.Windows.Forms.DataGridViewTextBoxColumn colItemCode;

@@ -16,39 +16,40 @@ internal static class MockData
     // ما يحسبه تقرير الأعمار (MockReportDesktopService.BuildAgingRow) وما تعرضه لوحة
     // التحكم (TotalReceivables).
     // المسودة (1001 · 1004 · 1006) والملغاة (1003) لا تُحتسب لأنها ليست استحقاقاً بعد:
-    //   1 أحمد محمد علي            → 1007 متبقي 17,500 − سند قبض مرحّل 17,500 = 0
-    //   2 شركة النور للتجارة       → 1002 متبقي 175,000 − مرتجع بيع مرحّل 50,000 − سند قبض مرحّل 125,000 = 0
-    //   3 مؤسسة اليمن الحديثة      → لا فاتورة مرحّلة (1004 مسودة) = 0
-    //   4 محمد عبدالرحمن السالمي   → 1005 متبقي 32,500 − 20,000 مدفوع مع الفاتورة = 12,500
-    //   5 عبدالله حسن المقطري      → لا فاتورة مرحّلة (1003 ملغاة) = 0
-    //   6 محلات البدر              → لا فاتورة مرحّلة (1006 مسودة) = 0
-    //   7 سالم أحمد باوزير         → لا فواتير = 0
+    //   1 عميل نقدي                → لا فواتير = 0 (يقابل DefaultCashCustomerId في DbSeeder = 1)
+    //   2 أحمد محمد علي            → 1007 متبقي 17,500 − سند قبض مرحّل 17,500 = 0
+    //   3 شركة النور للتجارة       → 1002 متبقي 175,000 − مرتجع بيع مرحّل 50,000 − سند قبض مرحّل 125,000 = 0
+    //   4 مؤسسة اليمن الحديثة      → لا فاتورة مرحّلة (1004 مسودة) = 0
+    //   5 محمد عبدالرحمن السالمي   → 1005 متبقي 32,500 − 20,000 مدفوع مع الفاتورة = 12,500
+    //   6 عبدالله حسن المقطري      → لا فاتورة مرحّلة (1003 ملغاة) = 0
+    //   7 محلات البدر              → لا فاتورة مرحّلة (1006 مسودة) = 0
+    //   8 سالم أحمد باوزير         → لا فواتير = 0
     // R-14 (TASK-066): الفواتير المُرحّلة تحمل CashBoxId (1005 مختلط مدفوع 20,000 · 1002 و1007 آجل بدفع 0)،
     // والمدفوع مع الفاتورة (1002 · 1007) = 0 لأن التحصيل جاء بسندي القبض المرحّلين — فلا رصيد سالب في المحاكاة.
     // TASK-070 (Minor #6): 1001 · 1002 · 1007 كانت «نقدي» بدفع 0 وهو مخالف لقاعدة «نقدي = دفع كامل» فصارت «آجل».
     // ممنوع تعديل هذه القيم وحدها: أي تغيير هنا يجب أن يقابله مستند مرحّل بنفس المتبقي.
     public static List<CustomerDto> Customers { get; } = new()
     {
-        new CustomerDto(1, "أحمد محمد علي", "777123456", "ahmed@email.com",
+        // 1 عميل نقدي — يقابل العميل النقدي الافتراضي المزروع في القاعدة (DefaultCashCustomerId · DbSeeder)
+        new CustomerDto(1, "عميل نقدي", null, null, null, 0m, true, null, "بيع نقدي", 0m),
+        new CustomerDto(2, "أحمد محمد علي", "777123456", "ahmed@email.com",
             "شارع الزبيري - صنعاء", 500000m, true, null, null, 0m),
-        new CustomerDto(2, "شركة النور للتجارة", "777987654", "alnoor@trade.com",
+        new CustomerDto(3, "شركة النور للتجارة", "777987654", "alnoor@trade.com",
             "شارع الستين - صنعاء", 2000000m, true, null, "عميل جملة", 0m),
-        new CustomerDto(3, "مؤسسة اليمن الحديثة", "733456789", null,
+        new CustomerDto(4, "مؤسسة اليمن الحديثة", "733456789", null,
             "شارع تعز - عدن", 1000000m, true, null, null, 0m),
-        new CustomerDto(4, "محمد عبدالرحمن السالمي", "771234567", null,
+        new CustomerDto(5, "محمد عبدالرحمن السالمي", "771234567", null,
             "حجة - ميدي", 200000m, true, null, null, 12500m),
-        new CustomerDto(5, "عبدالله حسن المقطري", "778889990", null,
+        new CustomerDto(6, "عبدالله حسن المقطري", "778889990", null,
             "ذمار - شارع جمال", 0m, true, null, null, 0m),
-        new CustomerDto(6, "محلات البدر للمواد الغذائية", "775556667", "albadr@food.com",
+        new CustomerDto(7, "محلات البدر للمواد الغذائية", "775556667", "albadr@food.com",
             "إب - شارع الحرية", 3000000m, true, null, "جملة", 0m),
-        new CustomerDto(7, "سالم أحمد باوزير", "770001112", null,
-            "الحديدة - شارع الصيادلة", 0m, false, null, "معطل", 0m),
-        // 8 عميل نقدي — يقابل العميل النقدي الافتراضي المزروع في القاعدة (DefaultCashCustomerId)
-        new CustomerDto(8, "عميل نقدي", null, null, null, 0m, true, null, "بيع نقدي", 0m)
+        new CustomerDto(8, "سالم أحمد باوزير", "770001112", null,
+            "الحديدة - شارع الصيادلة", 0m, false, null, "معطل", 0m)
     };
 
-    /// <summary>معرّف العميل النقدي الافتراضي في بيانات التجربة (يقابل DefaultCashCustomerId في BLL).</summary>
-    public const int DefaultCashCustomerId = 8;
+    /// <summary>معرّف العميل النقدي الافتراضي في بيانات التجربة (يقابل DefaultCashCustomerId في DbSeeder = 1).</summary>
+    public const int DefaultCashCustomerId = 1;
 
     // ═══════════════════════════════════════════════
     // المخازن — Warehouses
@@ -167,7 +168,7 @@ internal static class MockData
         {
             // فاتورة 1: مسودة — أحمد محمد — بدون خصم — آجل (لم تُدفع؛ كانت «نقدي» بدفع 0 — TASK-070 Minor #6)
             CreateInvoice(
-                id: 1, invoiceNo: 1001, custId: 1, custName: "أحمد محمد علي",
+                id: 1, invoiceNo: 1001, custId: 2, custName: "أحمد محمد علي",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-5),
                 payType: 2, status: 1, paid: 0m, disc: 0m, other: 0m, notes: null,
                 lines: new[]
@@ -179,7 +180,7 @@ internal static class MockData
 
             // فاتورة 2: مرحل — شركة النور — بدون خصم — آجل (TASK-070 Minor #6) — محصّلة بسند القبض 1002 (125,000 بعد مرتجع البيع 50,000)
             CreateInvoice(
-                id: 2, invoiceNo: 1002, custId: 2, custName: "شركة النور للتجارة",
+                id: 2, invoiceNo: 1002, custId: 3, custName: "شركة النور للتجارة",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-3),
                 payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m, notes: "بيع جملة", cashBoxId: 1,
                 lines: new[]
@@ -192,7 +193,7 @@ internal static class MockData
 
             // فاتورة 3: ملغية — عبدالله المقطري
             CreateInvoice(
-                id: 3, invoiceNo: 1003, custId: 5, custName: "عبدالله حسن المقطري",
+                id: 3, invoiceNo: 1003, custId: 6, custName: "عبدالله حسن المقطري",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-10),
                 payType: 2, status: 3, paid: 0m, disc: 0m, other: 0m, notes: "فاتورة ملغية",
                 lines: new[]
@@ -203,7 +204,7 @@ internal static class MockData
 
             // فاتورة 4: مسودة — مؤسسة اليمن الحديثة — خصم 5000 — لم تُدفع
             CreateInvoice(
-                id: 4, invoiceNo: 1004, custId: 3, custName: "مؤسسة اليمن الحديثة",
+                id: 4, invoiceNo: 1004, custId: 4, custName: "مؤسسة اليمن الحديثة",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-1),
                 payType: 2, status: 1, paid: 0m, disc: 5000m, other: 0m, notes: null,
                 lines: new[]
@@ -215,7 +216,7 @@ internal static class MockData
 
             // فاتورة 5: مرحل — محمد السالمي — بدون خصم — مدفوعة جزئياً
             CreateInvoice(
-                id: 5, invoiceNo: 1005, custId: 4, custName: "محمد عبدالرحمن السالمي",
+                id: 5, invoiceNo: 1005, custId: 5, custName: "محمد عبدالرحمن السالمي",
                 whId: 2, whName: "مخزن المعرض", date: DateTime.Today.AddDays(-2),
                 payType: 3, status: 2, paid: 20000m, disc: 0m, other: 0m, notes: null, cashBoxId: 2,
                 lines: new[]
@@ -226,7 +227,7 @@ internal static class MockData
 
             // فاتورة 6: مسودة — محلات البدر — بدون خصم — لم تُدفع
             CreateInvoice(
-                id: 6, invoiceNo: 1006, custId: 6, custName: "محلات البدر للمواد الغذائية",
+                id: 6, invoiceNo: 1006, custId: 7, custName: "محلات البدر للمواد الغذائية",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today,
                 payType: 2, status: 1, paid: 0m, disc: 0m, other: 0m, notes: null,
                 lines: new[]
@@ -237,7 +238,7 @@ internal static class MockData
 
             // فاتورة 7: مرحل — أحمد محمد — آجل (TASK-070 Minor #6) — محصّلة بسند القبض 1001
             CreateInvoice(
-                id: 7, invoiceNo: 1007, custId: 1, custName: "أحمد محمد علي",
+                id: 7, invoiceNo: 1007, custId: 2, custName: "أحمد محمد علي",
                 whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today,
                 payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m, notes: null, cashBoxId: 1,
                 lines: new[]

@@ -6,7 +6,8 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <summary>
 /// محاكاة خدمة الإعدادات — تعيد إعدادات افتراضية صالحة.
 /// إعدادات <c>SystemSettings</c> تُحفظ في قاموس ذاكرة واحد للجلسة (بلا قاعدة بيانات)
-/// فتُقرأ وتُحدَّث معاً — ومنها <c>DefaultWarehouse</c> و<c>DefaultCashBox</c>.
+/// فتُقرأ وتُحدَّث معاً — ومنها <c>DefaultWarehouse</c> و<c>DefaultCashBox</c>
+/// و<c>DefaultCashCustomerId</c> و<c>DefaultCashSupplierId</c>.
 /// </summary>
 public class MockSettingsDesktopService : ISettingsDesktopService
 {
@@ -20,7 +21,9 @@ public class MockSettingsDesktopService : ISettingsDesktopService
         ["AllowNegativeStock"] = "false",
         ["InvoicePrefix"] = "INV",
         ["DefaultWarehouse"] = "1",
-        ["DefaultCashBox"] = "1"
+        ["DefaultCashBox"] = "1",
+        ["DefaultCashCustomerId"] = "1",
+        ["DefaultCashSupplierId"] = "1"
     };
 
     public Task<Result<dynamic>> GetSettingsAsync(CancellationToken ct = default)
@@ -74,6 +77,21 @@ public class MockSettingsDesktopService : ISettingsDesktopService
                 {
                     return Task.FromResult(Result.Failure(
                         "الصندوق الافتراضي يجب أن يكون رقماً موجباً أكبر من 0"));
+                }
+
+                // نظير StoreSettingsService.ValidateSystemSettings:175-182 — يقبل ≥ 0.
+                if (string.Equals(kvp.Key, "DefaultCashCustomerId", StringComparison.OrdinalIgnoreCase)
+                    && (!int.TryParse(kvp.Value, out var cashCustomerVal) || cashCustomerVal < 0))
+                {
+                    return Task.FromResult(Result.Failure(
+                        $"قيمة '{kvp.Key}' يجب أن تكون رقماً صحيحاً موجباً"));
+                }
+
+                if (string.Equals(kvp.Key, "DefaultCashSupplierId", StringComparison.OrdinalIgnoreCase)
+                    && (!int.TryParse(kvp.Value, out var cashSupplierVal) || cashSupplierVal < 0))
+                {
+                    return Task.FromResult(Result.Failure(
+                        $"قيمة '{kvp.Key}' يجب أن تكون رقماً صحيحاً موجباً"));
                 }
             }
 

@@ -105,6 +105,11 @@ public partial class frmSupplierBalanceReport : Form, IExportableReport
             var supplier when !string.IsNullOrWhiteSpace(supplier.Name) => supplier.Name,
             var supplier => $"#{supplier.Id}"
         };
+
+        // RULE-N254 — رقم المورد من قاعدة البيانات بجوار اسمه، ويُصفَّر عند «جميع الموردين».
+        txtSupplierId.Text = _selectedSupplier is { Id: > 0 } selected
+            ? selected.Id.ToString()
+            : string.Empty;
     }
 
     private async Task LoadReportAsync()

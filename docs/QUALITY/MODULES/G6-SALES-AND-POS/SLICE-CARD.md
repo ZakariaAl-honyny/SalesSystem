@@ -1,6 +1,6 @@
 # G6 — المبيعات ونقطة البيع (POS)
 
-- **الترتيب:** 6 من 9 · **الاعتمادية:** G2, G3, G4 · **الحالة:** `Awaiting Manual Verification`
+- **الترتيب:** 6 من 9 · **الاعتمادية:** G2, G3, G4 · **الحالة:** `Owner Approved`
 - **الشاشات الفعلية (4 + 3 تقارير):** `frmAddUpdateSalesInvoice`, `frmListSales`, `frmSalesInvoiceSelection`, `frmPOS`
 - **التقارير الأساسية:** `frmSalesReport`, `frmDailySalesReport`, `frmProductProfitabilityReport`
 
@@ -22,22 +22,22 @@
 
 | Issue ID | الشاشة / الملف | الخطورة | الحالة | الخطاف |
 |---|---|---|---|---|
-| `ISS-038` | `SalesService.CancelAsync` | Blocker | `Awaiting Manual Verification` | قراءة ما بعد الحفظ بالفلتر العام (`L-24`) |
-| `ISS-039` | `SalesReturnService.CancelAsync` | Blocker | `Awaiting Manual Verification` | نفس نمط القراءة بعد الحفظ |
-| `ISS-040` | `SalesService.CancelAsync` | Major | `Awaiting Manual Verification` | لا إلغاء للمُرحَّل (`RULE-N263`) |
-| `ISS-041` | `MockSalesInvoiceDesktopService.CancelAsync` | Major | `Awaiting Manual Verification` | حارس الإلغاء بالنص الحرفي + نوع القيد `SaleReturn` |
-| `ISS-042` | `frmListSales` | Major | `Awaiting Manual Verification` | زر/بند الإلغاء للمسودة فقط + `Info` الإرشاد |
-| `ISS-043` | `frmAddUpdateSalesInvoice` | Major | `Awaiting Manual Verification` | إخفاء زر الإلغاء للمُرحَّل |
-| `ISS-044` | `SalesService.GetByIdAsync` | Major | `Awaiting Manual Verification` | الملغاة قابلة للقراءة (`IgnoreFilters`) |
-| `ISS-045` | `SalesService.GetAllAsync` + Mock | Major | `Awaiting Manual Verification` | فلتر «ملغاة»/«الكل» |
-| `ISS-046` | `SalesService.GetAllAsync` + Mock | Major | `Awaiting Manual Verification` | البحث الرقمي `Id`/`InvoiceNo` + بحث Mock شامل |
-| `ISS-047` | `SalesReportDto` + `ReportRepository` + Mock | Major | `Awaiting Manual Verification` | `InvoiceNo` الحقيقي (`RULE-N254`) · `SalesReportDtoTests` |
-| `ISS-048` | `MockSalesInvoiceDesktopService.CreateAsync` + `MockData` | Major | `Awaiting Manual Verification` | `SalesAutoPost` (تكافؤ G5-04) |
-| `ISS-049` | `frmListSales` | Major | `Awaiting Manual Verification` | `Enter` في البحث لا يفتح مستنداً جديداً (`RULE-N193`) |
-| `ISS-050` | `frmListSales` | Minor | `Awaiting Manual Verification` | حذف `cbFilterBy` + بحث مباشر + `PlaceholderText` (`L-07`/`L-21`) |
-| `ISS-051` | `frmSalesInvoiceSelection` | Minor | `Awaiting Manual Verification` | `PlaceholderText` للبحث (`L-21`) |
-| `ISS-052` | `frmListSales` | Minor | `Awaiting Manual Verification` | مزامنة بنود قائمة السياق مع الأزرار (`L-28`) |
-| `ISS-053` | `frmAddUpdateSalesInvoice` | Minor | `Awaiting Manual Verification` | `Visible = Enabled` لزر إلغاء المرتجع |
+| `ISS-038` | `SalesService.CancelAsync` | Blocker | `Closed` | قراءة ما بعد الحفظ بالفلتر العام (`L-24`) |
+| `ISS-039` | `SalesReturnService.CancelAsync` | Blocker | `Closed` | نفس نمط القراءة بعد الحفظ |
+| `ISS-040` | `SalesService.CancelAsync` | Major | `Closed` | لا إلغاء للمُرحَّل (`RULE-N263`) |
+| `ISS-041` | `MockSalesInvoiceDesktopService.CancelAsync` | Major | `Closed` | حارس الإلغاء بالنص الحرفي + نوع القيد `SaleReturn` |
+| `ISS-042` | `frmListSales` | Major | `Closed` | زر/بند الإلغاء للمسودة فقط + `Info` الإرشاد |
+| `ISS-043` | `frmAddUpdateSalesInvoice` | Major | `Closed` | إخفاء زر الإلغاء للمُرحَّل |
+| `ISS-044` | `SalesService.GetByIdAsync` | Major | `Closed` | الملغاة قابلة للقراءة (`IgnoreFilters`) |
+| `ISS-045` | `SalesService.GetAllAsync` + Mock | Major | `Closed` | فلتر «ملغاة»/«الكل» |
+| `ISS-046` | `SalesService.GetAllAsync` + Mock | Major | `Closed` | البحث الرقمي `Id`/`InvoiceNo` + بحث Mock شامل |
+| `ISS-047` | `SalesReportDto` + `ReportRepository` + Mock | Major | `Closed` | `InvoiceNo` الحقيقي (`RULE-N254`) · `SalesReportDtoTests` |
+| `ISS-048` | `MockSalesInvoiceDesktopService.CreateAsync` + `MockData` | Major | `Closed` | `SalesAutoPost` (تكافؤ G5-04) |
+| `ISS-049` | `frmListSales` | Major | `Closed` | `Enter` في البحث لا يفتح مستنداً جديداً (`RULE-N193`) |
+| `ISS-050` | `frmListSales` | Minor | `Closed` | حذف `cbFilterBy` + بحث مباشر + `PlaceholderText` (`L-07`/`L-21`) |
+| `ISS-051` | `frmSalesInvoiceSelection` | Minor | `Closed` | `PlaceholderText` للبحث (`L-21`) |
+| `ISS-052` | `frmListSales` | Minor | `Closed` | مزامنة بنود قائمة السياق مع الأزرار (`L-28`) |
+| `ISS-053` | `frmAddUpdateSalesInvoice` | Minor | `Closed` | `Visible = Enabled` لزر إلغاء المرتجع |
 | `ISS-054` | `frmPOS` | Minor | `Deferred` | `ExpiryDate: null` — يحتاج قرار مالك (`RULE-N235`) |
 | `ISS-055` | `frmPOS` + `frmAddUpdateSalesInvoice` | Minor | `Deferred` | تكرار التقريب المالي (`RULE-N172`) — عائلة `ISS-034` |
 | `ISS-056` | `MockSalesInvoiceDesktopService.GetAllAsync` | Minor | `Deferred` | بحث رقمي جزئي في Mock مقابل دقيق في الحقيقي (مع G5) |
@@ -62,4 +62,7 @@
 - [x] `dotnet build` 0 Error(s)
 - [x] اختبارات آلية 110/110 (`Passed` · 0 Failed · 0 Skipped)
 - [x] `code-reviewer` `PASS` — 0 Blocker · 0 Major · 1 Minor (فرع `Enter` الميت — موروث من G5؛ الأمن `0/0/0`)
-- [ ] اختبار المالك اليدوي
+- [x] اختبار المالك اليدوي (2026-12-27 — ✅ إقرار المالك بالإنهاء والرفع)
+- إقرار المالك: «هل انتهينا؟ هل نرفع الآن؟ نعم نعم» (2026-12-27) — رفع عادي
+
+> **ملاحظة مؤرخة — تحديث GX-IDENTITY (2026-12-27):** POS يعرض حقل رقم العميل (1 لـ«عميل نقدي») ويرسل المعرّف الحقيقي · المخزن/الصندوق في POS «الاسم (الرقم) — افتراضي» · محرر البيع يُسند «عميل نقدي» بمعرّفه لنقدي ويعرض رقمه · أُعيد ترقيم بذور المحاكاة (نقدي=1 · التجريبيون 2..8 · مورد افتراضي=1) — التفاصيل في `docs/QUALITY/MODULES/GX-IDENTITY/SLICE-CARD.md` (`RULE-N264`).

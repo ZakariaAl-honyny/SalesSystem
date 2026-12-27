@@ -13,17 +13,17 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// R-14 (TASK-066): المبالغ مضبوطة بحيث لا يتجاوز مجموع دفعات كل مورد مستحقه
 /// (فواتير <c>MockPurchasesData.Purchases</c> المرحّلة − مرتجع الشراء المرحّل 2001 = 45,000):
 /// <list type="bullet">
-/// <item>المورد 1: مستحق 120,000 − مرتجع 45,000 = 75,000 · دفعات 2001 (45,000) + 2005 (20,000) = 65,000 ⇒ الرصيد 10,000
+/// <item>المورد 2: مستحق 120,000 − مرتجع 45,000 = 75,000 · دفعات 2001 (45,000) + 2005 (20,000) = 65,000 ⇒ الرصيد 10,000
 ///   (G-02: السند 2001 مربوط بفاتورة الشراء 5001 للمورد نفسه ⇒ المدفوع الفعلي للفاتورة 45,000 والمتبقي الفعلي 75,000)</item>
-/// <item>المورد 2: فاتورة 5002 مدفوعة بالكامل (مستحق 0) ⇒ لا سندات</item>
-/// <item>المورد 3: بلا فواتير شراء (مستحق 0) ⇒ لا سندات</item>
-/// <item>المورد 4: مستحق 52,500 · دفعة 2004 (45,000) ⇒ الرصيد 7,500 · وله سند ملغى 2002 (15,000) لا يدخل في أي حساب</item>
+/// <item>المورد 3: فاتورة 5002 مدفوعة بالكامل (مستحق 0) ⇒ لا سندات</item>
+/// <item>المورد 4: بلا فواتير شراء (مستحق 0) ⇒ لا سندات</item>
+/// <item>المورد 5: مستحق 52,500 · دفعة 2004 (45,000) ⇒ الرصيد 7,500 · وله سند ملغى 2002 (15,000) لا يدخل في أي حساب</item>
 /// </list>
 /// R-1: السندات المرحّلة تُرحَّل عند الإنشاء (Status = InvoiceStatus.Posted = 2 · StatusName = «مرحّل»)
 /// ومربوطة بصندوق (<c>CashBoxId = 1</c> — الصندوق الرئيسي الموجود في البذور) ليظهر في حركة/ملخص الصندوق.
-/// G-02 — سند بذرة ملغى (2002 للمورد 4 · Status = 3 · StatusName = «ملغي») يبقى في القائمة (RULE-004 —
+/// G-02 — سند بذرة ملغى (2002 للمورد 5 · Status = 3 · StatusName = «ملغي») يبقى في القائمة (RULE-004 —
 /// الإلغاء حالة لا حذف) ولا يدخل في أي مجموع لأن كل حسابات القراءة تشترط <c>Status == Posted</c>.
-/// أرقام السندات 2001/2002/2004/2005 (2001 للمورد 1 · 2004 للمورد 4 · 2005 للمورد 1) —
+/// أرقام السندات 2001/2002/2004/2005 (2001 للمورد 2 · 2004 للمورد 5 · 2005 للمورد 2) —
 /// وأُزيل 2003 (مورد بلا مستحق) فبقي أعلى رقم 2005 ⇒ الرقم التالي من التسلسل 2006 كما هو.
 /// </remarks>
 internal static class MockSupplierPaymentsData
@@ -41,7 +41,7 @@ internal static class MockSupplierPaymentsData
         new SupplierPaymentDto(
             Id: 1,
             PaymentNo: "2001",
-            SupplierId: 1,
+            SupplierId: 2,
             SupplierName: "مجموعة هائل سعيد أنعم وشركاه",
             Amount: 45000m,
             PaymentMethod: 3, // تحويل بنكي
@@ -56,7 +56,7 @@ internal static class MockSupplierPaymentsData
         new SupplierPaymentDto(
             Id: 2,
             PaymentNo: "2002",
-            SupplierId: 4,
+            SupplierId: 5,
             SupplierName: "شركة الكبوس للتجارة والصناعة",
             Amount: 15000m,
             PaymentMethod: 1, // نقدي
@@ -71,7 +71,7 @@ internal static class MockSupplierPaymentsData
         new SupplierPaymentDto(
             Id: 4,
             PaymentNo: "2004",
-            SupplierId: 4,
+            SupplierId: 5,
             SupplierName: "شركة الكبوس للتجارة والصناعة",
             Amount: 45000m,
             PaymentMethod: 3, // تحويل بنكي
@@ -86,7 +86,7 @@ internal static class MockSupplierPaymentsData
         new SupplierPaymentDto(
             Id: 5,
             PaymentNo: "2005",
-            SupplierId: 1,
+            SupplierId: 2,
             SupplierName: "مجموعة هائل سعيد أنعم وشركاه",
             Amount: 20000m,
             PaymentMethod: 1, // نقدي

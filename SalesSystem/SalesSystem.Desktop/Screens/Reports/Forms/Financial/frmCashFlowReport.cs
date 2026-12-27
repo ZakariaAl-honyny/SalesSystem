@@ -75,7 +75,7 @@ public partial class frmCashFlowReport : Form, IExportableReport
                     cmbCashBox.Items.Add(new ComboBoxItem { Text = "جميع الصناديق", Value = null });
                     foreach (var cb in _cashBoxes)
                     {
-                        cmbCashBox.Items.Add(new ComboBoxItem { Text = cb.Name, Value = cb.Id });
+                        cmbCashBox.Items.Add(new ComboBoxItem { Text = $"{cb.Name} ({cb.Id})", Value = cb.Id });
                     }
                     cmbCashBox.SelectedIndex = 0;
                 }

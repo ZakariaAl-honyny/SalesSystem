@@ -80,6 +80,7 @@ partial class frmCRUDCustomerReceiptsMaster
         lblCustomer = new Label();
         lblCustomerReq = new Label();
         tlpCustomerPicker = new TableLayoutPanel();
+        txtCustomerId = new TextBox();
         txtSelectedCustomer = new TextBox();
         btnPickCustomer = new Button();
         lblCashBox = new Label();
@@ -887,11 +888,13 @@ partial class frmCRUDCustomerReceiptsMaster
         // 
         // tlpCustomerPicker
         // 
-        tlpCustomerPicker.ColumnCount = 2;
+        tlpCustomerPicker.ColumnCount = 3;
+        tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60F));
         tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         tlpCustomerPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125F));
-        tlpCustomerPicker.Controls.Add(txtSelectedCustomer, 0, 0);
-        tlpCustomerPicker.Controls.Add(btnPickCustomer, 1, 0);
+        tlpCustomerPicker.Controls.Add(txtCustomerId, 0, 0);
+        tlpCustomerPicker.Controls.Add(txtSelectedCustomer, 1, 0);
+        tlpCustomerPicker.Controls.Add(btnPickCustomer, 2, 0);
         tlpCustomerPicker.Location = new Point(370, 102);
         tlpCustomerPicker.Margin = new Padding(0);
         tlpCustomerPicker.Name = "tlpCustomerPicker";
@@ -900,6 +903,23 @@ partial class frmCRUDCustomerReceiptsMaster
         tlpCustomerPicker.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpCustomerPicker.Size = new Size(310, 32);
         tlpCustomerPicker.TabIndex = 2;
+        // 
+        // txtCustomerId
+        // 
+        txtCustomerId.BackColor = SystemColors.Control;
+        txtCustomerId.BorderStyle = BorderStyle.FixedSingle;
+        txtCustomerId.Dock = DockStyle.Fill;
+        txtCustomerId.Enabled = false;
+        txtCustomerId.Font = new Font("Tahoma", 10F);
+        txtCustomerId.Location = new Point(250, 0);
+        txtCustomerId.Margin = new Padding(0);
+        txtCustomerId.Name = "txtCustomerId";
+        txtCustomerId.ReadOnly = true;
+        txtCustomerId.Size = new Size(60, 32);
+        txtCustomerId.TabIndex = 2;
+        txtCustomerId.TabStop = false;
+        txtCustomerId.TextAlign = HorizontalAlignment.Center;
+        toolTip.SetToolTip(txtCustomerId, "رقم العميل في قاعدة البيانات");
         // 
         // txtSelectedCustomer
         // 
@@ -913,7 +933,7 @@ partial class frmCRUDCustomerReceiptsMaster
         txtSelectedCustomer.Name = "txtSelectedCustomer";
         txtSelectedCustomer.PlaceholderText = "— اختر عميلاً —";
         txtSelectedCustomer.ReadOnly = true;
-        txtSelectedCustomer.Size = new Size(185, 32);
+        txtSelectedCustomer.Size = new Size(125, 32);
         txtSelectedCustomer.TabIndex = 0;
         txtSelectedCustomer.TextAlign = HorizontalAlignment.Center;
         toolTip.SetToolTip(txtSelectedCustomer, "العميل المختار لسند القبض");
@@ -1326,6 +1346,7 @@ partial class frmCRUDCustomerReceiptsMaster
     private System.Windows.Forms.DateTimePicker dtpDate;
     private System.Windows.Forms.Label lblCustomer;
     private System.Windows.Forms.TableLayoutPanel tlpCustomerPicker;
+    private System.Windows.Forms.TextBox txtCustomerId;
     private System.Windows.Forms.TextBox txtSelectedCustomer;
     private System.Windows.Forms.Button btnPickCustomer;
     private System.Windows.Forms.Label lblCashBox;

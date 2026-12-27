@@ -7,6 +7,7 @@ using SalesSystem.Desktop.Controls.Common;
 using SalesSystem.Desktop.Models;
 
 using System.ComponentModel;
+using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Printing;
 using SalesSystem.Desktop.Helpers;
@@ -84,6 +85,11 @@ public partial class frmAddUpdateSalesInvoice : Form
     //    يُملأ عبر _SetSelectedCustomer فقط (زر اختيار · ربط مستند · تصفير نموذج).
     private int _selectedCustomerId;
     private string _selectedCustomerName = string.Empty;
+    private int _defaultCashCustomerId;   // معرّف العميل النقدي الافتراضي من الإعدادات (0 = غير متاح ⇒ السلوك القديم)
+
+    // ── حارس الإغلاق مع بيانات غير محفوظة (RULE-N25 · بيت UnsavedChangesHelper) ──
+    /// <summary>بصمة حالة المستند بعد آخر تحميل/حفظ/تصفير — يقارنها <see cref="HasUnsavedChanges"/>.</summary>
+    private string _savedSignature = string.Empty;
 
     /// <summary>وضع المستند الحالي — يقرأه المستدعي عند الحاجة (TASK-017).</summary>
     public SalesDocumentMode DocumentMode => _documentMode;
@@ -103,6 +109,51 @@ public partial class frmAddUpdateSalesInvoice : Form
     private bool IsEditable => _documentMode == SalesDocumentMode.SaleReturn
         ? _returnDoc == null
         : _invoice == null || _invoice.Status == (byte)InvoiceStatus.Draft;
+
+    // ── حارس الإغلاق مع بيانات غير محفوظة (RULE-N25 · RULE-N169…N172) ──
+    /// <summary>
+    /// بصمة نصية مختصرة لكل ما قد يفقده المستخدم عند الإغلاق (رأس المستند + السطور) —
+    /// **لا تشمل رقم المستند** لأنه يُملأ لا-متزامن عند «جديد» فيولّد «متسخاً» كاذباً.
+    /// </summary>
+    private string BuildDraftSignature()
+    {
+        var sb = new StringBuilder();
+        sb.Append(_documentMode).Append('|')
+          .Append(_sourceInvoiceId?.ToString() ?? string.Empty).Append('|')
+          .Append(_selectedCustomerId).Append('|')
+          .Append(cmbWarehouse.SelectedValue?.ToString() ?? string.Empty).Append('|')
+          .Append(dtpDate.Value.Date.ToString("yyyyMMdd")).Append('|')
+          .Append(SelectedPaymentType).Append('|')
+          .Append(cmbCashBox.SelectedValue?.ToString() ?? string.Empty).Append('|')
+          .Append(cmbDiscountType.SelectedIndex).Append('|')
+          .Append(numInvoiceDiscount.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+          .Append(txtPaid.DecimalValue.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+          .Append(txtExpenses.Text).Append('|')
+          .Append(txtNotes.Text.Trim());
+
+        foreach (var line in _lines.Where(l => l.ProductId > 0))
+        {
+            sb.Append("||")
+              .Append(line.ProductId).Append('|')
+              .Append(line.ProductUnitId).Append('|')
+              .Append(line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+              .Append(line.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+              .Append(line.DiscountAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+              .Append(line.ExpiryDate?.Date.ToString("yyyyMMdd") ?? string.Empty);
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>يحفظ البصمة الحالية خطَّ أساس: يُستدعى بعد كل تحميل/ربط/تصفير/حفظ ناجح.</summary>
+    private void CaptureSavedSignature() => _savedSignature = BuildDraftSignature();
+
+    /// <summary>هل يوجد ما يُفقد عند الإغلاق؟ (مستند قابل للتحرير + تعديل غير محفوظ أو سطر/إدخال قيد التحرير).</summary>
+    private bool HasUnsavedChanges()
+        => IsEditable && (_editingLineKey.HasValue
+            || cmbUnit.Tag != null                                  // صنف محمَّل في لوحة الإدخال ولم يُضَف بعد
+            || !string.IsNullOrWhiteSpace(txtBarcode.Text)          // باركود نصف مُدخل في لوحة الإدخال
+            || !string.Equals(BuildDraftSignature(), _savedSignature, StringComparison.Ordinal));
 
     // ── Lazy Service Accessors ──────────────────────────────────────
     private ISalesInvoiceDesktopService _salesApi => _serviceProvider.GetRequiredService<ISalesInvoiceDesktopService>();
@@ -196,6 +247,9 @@ public partial class frmAddUpdateSalesInvoice : Form
         typeof(DataGridView).GetProperty("DoubleBuffered",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
             ?.SetValue(dgvItems, true, null);
+
+        // RULE-N25 — حارس الإغلاق مع بيانات غير محفوظة (البيت الواحد: UnsavedChangesHelper).
+        UnsavedChangesHelper.Attach(this, HasUnsavedChanges);
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -320,6 +374,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             Cursor = Cursors.WaitCursor;
 
             await LoadLookups();
+            _defaultCashCustomerId = await DefaultSelectionHelper.ReadDefaultCashCustomerIdAsync(_serviceProvider) ?? 0;
 
             if (_documentMode == SalesDocumentMode.SaleReturn)
             {
@@ -369,6 +424,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         finally
         {
             Cursor = Cursors.Default;
+            // خطّ الأساس بعد اكتمال التحميل والربط — فلا تنبيه كاذب عند الإغلاق بلا تعديل (RULE-N25).
+            CaptureSavedSignature();
         }
     }
 
@@ -424,6 +481,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         _ApplyDocumentMode();   // الراديو + رؤية الحقول + العنوان + الحالة + الإجماليات
         UpdateUIState();
         CalculateTotals();
+        CaptureSavedSignature();
 
         if (IsHandleCreated)
             txtBarcode.Focus();
@@ -549,6 +607,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         ResetEntryState();   // يُصفّر _editingLineKey ولوحة الإدخال — حالة التعديل لا تُورَّث للوضع الجديد
         ResetForm(loadNextNumber: false);   // تبديل الوضع لا يولّد رقماً — المستخدم يضغط «فاتورة جديدة»
         _ApplyDocumentMode();   // إظهار/إخفاء حقول الوضع + العنوان + الحالة + الإجماليات
+        CaptureSavedSignature();   // خطّ أساس للمستند الجديد بعد تبديل الوضع (RULE-N25)
         txtBarcode.Focus();
     }
 
@@ -576,7 +635,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             _isUpdating = true;
             try
             {
-                // الرأس من الفاتورة المختارة (0 = عميل نقدي ⇒ يُترك بلا عميل ويُسجَّل على «عميل نقدي» في الباك-إند)
+                // الرأس من الفاتورة المختارة — CustomerId من الفاتورة نفسها (والافتراضي النقدي = DefaultCashCustomerId من الإعدادات (1) — و0 حالة رجوع فقط عند تعذّر القراءة)
                 _SetSelectedCustomer(invoice.CustomerId, invoice.CustomerName);
                 // الفاتورة المختارة تحمل مخزنها المحفوظ — يُلغى قفل «افتراضي» أولاً فلا يبقى الكومبو مقفلاً
                 // على المخزن الافتراضي بدل مخزن الفاتورة المختارة.
@@ -1019,6 +1078,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         // تحميل الوحدات ومعاملات التحويل لا يتم هنا — يستدعيه المستدعي وينتظره
         // (LoadAllUnitsForLinesAsync) قبل تمكين التحرير، حتى لا يُحفظ سطر بمعامل 1 خطأً.
         _isUpdating = false;
+        CaptureSavedSignature();
     }
 
     /// <summary>
@@ -1065,6 +1125,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         _isUpdating = false;
         CalculateTotals();
+        CaptureSavedSignature();
     }
 
     private async Task LoadAllUnitsForLinesAsync()
@@ -1162,6 +1223,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             SetPaymentTypeChecked(SalesSystem.DTO.Enums.PaymentType.Cash);
             _lastPaymentType = SalesSystem.DTO.Enums.PaymentType.Cash;
             _autoConvertedCreditToMixed = false;
+            _ApplyDefaultCashCustomerIfNone();   // بيع نقدي بلا اختيار ⇒ العميل النقدي بمعرّفه الحقيقي
 
             // الصندوق: إعادة حالة «مستند جديد» من آخر ربط (الصندوق الافتراضي من إعدادات النظام،
             // أو أول صندوق نشط عند غيابه) — عبر البيت الواحد DefaultSelectionHelper.
@@ -1180,10 +1242,13 @@ public partial class frmAddUpdateSalesInvoice : Form
         txtNotes.Clear();
         lblLineTotal.Text = clsFormat.Money(0m);
         lblTafqitValue.Text = string.Empty;
-        ClearEntryPanel();
+        // حالته الكاملة لا اللوحة وحدها: يُصفّر تعديل السطر (_editingLineKey/_editingOriginalItem)
+        // ويعيد btnAddLine/gbEntry/btnCancelLine لحالة الإضافة — فلا يبقى «متسخاً» بعد «جديد» (RULE-N25).
+        ResetEntryState();
 
         // فاتورة جديدة تبدأ بلا أي علامة «مطلوب» موروثة من محاولة حفظ سابقة (RULE-N183).
         RequiredFieldHelper.Clear(this);
+        CaptureSavedSignature();
     }
 
     /// <summary>
@@ -1198,6 +1263,18 @@ public partial class frmAddUpdateSalesInvoice : Form
             ? (string.IsNullOrWhiteSpace(name) ? $"عميل #{_selectedCustomerId}" : name!)
             : string.Empty;
         txtSelectedCustomer.Text = _selectedCustomerName;   // TextChanged → RequiredFieldHelper live unmark
+        txtCustomerId.Text = _selectedCustomerId > 0 ? _selectedCustomerId.ToString() : string.Empty;
+    }
+
+    /// <summary>
+    /// يُسند العميل النقدي الافتراضي بمعرّفه الحقيقي من الإعدادات فقط عند عدم وجود عميل مختار
+    /// (<c>RULE-N169</c>…<c>RULE-N172</c>). الاسم يبقى «عميل نقدي» كي يميّزه
+    /// <see cref="PaymentEntryHelper.HasRealCustomer"/> عن أي عميل حقيقي.
+    /// </summary>
+    private void _ApplyDefaultCashCustomerIfNone()
+    {
+        if (_selectedCustomerId <= 0 && _defaultCashCustomerId > 0)
+            _SetSelectedCustomer(_defaultCashCustomerId, DocumentTextHelper.CashCustomerName);
     }
 
     /// <summary>يُفرغ العميل المختار — فاتورة نقدية بلا عميل يُسجَّل حسابها «عميل نقدي» في الباك-إند.</summary>
@@ -2519,16 +2596,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     private void dgvItems_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
-        if (e.ColumnIndex == colLineId.Index && e.RowIndex >= 0)
-        {
-            // «رقم السطر» = LineId من قاعدة البيانات (RULE-N254 · TASK-079) — السطر الجديد غير المحفوظ (LineId = 0) يظهر فارغاً
-            if (e.Value is int lineId && lineId <= 0)
-            {
-                e.Value = string.Empty;
-                e.FormattingApplied = true;
-            }
-        }
-        else if (e.ColumnIndex == colDelete.Index && e.RowIndex >= 0)
+        if (e.ColumnIndex == colDelete.Index && e.RowIndex >= 0)
         {
             e.Value = GetTrashIcon();
             e.FormattingApplied = true;
@@ -3424,6 +3492,13 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         errorProvider.SetError(txtPaid, string.Empty);
 
+        // درس L-31: عند التحويل إلى «آجل/مختلط» يُفرَّغ العميل النقدي (بمعرّفه الحقيقي) كي يعمل
+        // حارس HasRealCustomer ومربع RequiredField بدل أن يبقى المعرّف الافتراضي في الطلب.
+        bool currentIsCashCustomer = PaymentEntryHelper.IsCashCustomerName(_selectedCustomerName)
+            || (_defaultCashCustomerId > 0 && _selectedCustomerId == _defaultCashCustomerId);
+        if (PaymentEntryHelper.RequiresParty(requested) && currentIsCashCustomer)
+            _ClearSelectedCustomer();
+
         if (requested == SalesSystem.DTO.Enums.PaymentType.Credit)
         {
             // آجل = بلا دفع الآن
@@ -3448,6 +3523,8 @@ public partial class frmAddUpdateSalesInvoice : Form
                 SetPaymentTypeChecked(previousType);
                 SetPaidTextSilently(previousPaidText);
                 _autoConvertedCreditToMixed = false;
+                if (!PaymentEntryHelper.RequiresParty(previousType))
+                    _ApplyDefaultCashCustomerIfNone();   // رجوع إلى نقدي ⇒ العميل النقدي بمعرّفه الحقيقي
                 clsDialogs.Info("لم يتم اختيار عميل؛ تم الرجوع إلى نوع الدفع السابق.", "نوع الدفع");
                 CalculateTotals();
                 return;
@@ -3472,6 +3549,9 @@ public partial class frmAddUpdateSalesInvoice : Form
         {
             errorProvider.SetError(txtSelectedCustomer, string.Empty);
         }
+
+        if (requested == SalesSystem.DTO.Enums.PaymentType.Cash)
+            _ApplyDefaultCashCustomerIfNone();   // تحويل إلى نقدي بلا عميل ⇒ العميل النقدي بمعرّفه الحقيقي
 
         if (requested == SalesSystem.DTO.Enums.PaymentType.Mixed)
         {
@@ -3739,6 +3819,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             DocumentNumberHelper.ShowStored(txtInvoiceNo, _invoice.InvoiceNo);
             UpdateUIState();
+            CaptureSavedSignature();   // حفظ ناجح ⇒ خطّ أساس جديد فلا يسأل الإغلاق عن فقدان محفوظ (RULE-N25)
         }
         catch (Exception ex)
         {
@@ -3921,7 +4002,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
                 int customerId = _selectedCustomerId;
 
-                // العميل من الفاتورة المختارة (F-10-1) — وإن كان 0 (عميل نقدي) يُقرأ من الحقل المختار.
+                // العميل من الفاتورة المختارة (F-10-1) — وإن كان 0 يُقرأ من الحقل المختار؛ والافتراضي النقدي = DefaultCashCustomerId من الإعدادات (1) — و0 حالة رجوع فقط عند تعذّر القراءة.
                 int? returnCustomerId = _sourceCustomerId is int sourceCustomerId && sourceCustomerId > 0
                     ? sourceCustomerId
                     : (customerId > 0 ? customerId : null);
@@ -3984,6 +4065,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             try { EventBus.Publish(new SalesReturnChangedMessage(documentId)); }
             catch (Exception ex) { Log.Warning(ex, "تعذر نشر حدث تغيير مرتجع البيع {ReturnId}", documentId); }
 
+            CaptureSavedSignature();   // بعد نجاح الحفظ/الترحيل — الإغلاق التالي بلا سؤال (RULE-N25)
             DialogResult = DialogResult.OK;
             Close();
         }
@@ -4025,6 +4107,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
 
             clsDialogs.Success("تم إلغاء المرتجع");
+            CaptureSavedSignature();   // بعد نجاح الإلغاء — الإغلاق التالي بلا سؤال (RULE-N25)
             DialogResult = DialogResult.OK;
             Close();
         }
@@ -4334,15 +4417,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         if (IsInputFocused()) return;
 
-        // حماية من الفقدان: مستند جديد فيه أصناف غير محفوظة ⇒ تأكيد قبل الإغلاق.
-        bool unsavedNewDocument = _documentMode == SalesDocumentMode.SaleReturn
-            ? _createdReturnId == null
-            : _invoice == null;
-
-        if (unsavedNewDocument && _lines.Any(l => l.ProductId > 0)
-            && !clsDialogs.Confirm("سيتم إغلاق الشاشة وفقدان الأصناف غير المحفوظة. هل تريد المتابعة؟"))
-            return;
-
+        // الإغلاق يمرّ بـFormClosing — سؤال فقدان غير المحفوظ من البيت الواحد UnsavedChangesHelper (RULE-N25).
         btnClose.PerformClick();
     }
 

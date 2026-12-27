@@ -69,6 +69,7 @@ partial class frmCRUDSupplierPaymentsMaster
         lblSupplier = new Label();
         lblSupplierReq = new Label();
         tlpSupplierPicker = new TableLayoutPanel();
+        txtSupplierId = new TextBox();
         txtSelectedSupplier = new TextBox();
         btnPickSupplier = new Button();
         lblInvoice = new Label();
@@ -814,11 +815,13 @@ partial class frmCRUDSupplierPaymentsMaster
         // 
         // tlpSupplierPicker
         // 
-        tlpSupplierPicker.ColumnCount = 2;
+        tlpSupplierPicker.ColumnCount = 3;
+        tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60F));
         tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 144F));
-        tlpSupplierPicker.Controls.Add(txtSelectedSupplier, 0, 0);
-        tlpSupplierPicker.Controls.Add(btnPickSupplier, 1, 0);
+        tlpSupplierPicker.Controls.Add(txtSupplierId, 0, 0);
+        tlpSupplierPicker.Controls.Add(txtSelectedSupplier, 1, 0);
+        tlpSupplierPicker.Controls.Add(btnPickSupplier, 2, 0);
         tlpSupplierPicker.Location = new Point(760, 50);
         tlpSupplierPicker.Margin = new Padding(0);
         tlpSupplierPicker.Name = "tlpSupplierPicker";
@@ -827,6 +830,23 @@ partial class frmCRUDSupplierPaymentsMaster
         tlpSupplierPicker.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tlpSupplierPicker.Size = new Size(682, 32);
         tlpSupplierPicker.TabIndex = 0;
+        // 
+        // txtSupplierId
+        // 
+        txtSupplierId.BackColor = SystemColors.Control;
+        txtSupplierId.BorderStyle = BorderStyle.FixedSingle;
+        txtSupplierId.Dock = DockStyle.Fill;
+        txtSupplierId.Enabled = false;
+        txtSupplierId.Font = new Font("Tahoma", 10F);
+        txtSupplierId.Location = new Point(622, 0);
+        txtSupplierId.Margin = new Padding(0);
+        txtSupplierId.Name = "txtSupplierId";
+        txtSupplierId.ReadOnly = true;
+        txtSupplierId.Size = new Size(60, 32);
+        txtSupplierId.TabIndex = 2;
+        txtSupplierId.TabStop = false;
+        txtSupplierId.TextAlign = HorizontalAlignment.Center;
+        toolTip.SetToolTip(txtSupplierId, "رقم المورد في قاعدة البيانات");
         // 
         // txtSelectedSupplier
         // 
@@ -840,7 +860,7 @@ partial class frmCRUDSupplierPaymentsMaster
         txtSelectedSupplier.Name = "txtSelectedSupplier";
         txtSelectedSupplier.PlaceholderText = "— اختر مورداً —";
         txtSelectedSupplier.ReadOnly = true;
-        txtSelectedSupplier.Size = new Size(538, 32);
+        txtSelectedSupplier.Size = new Size(478, 32);
         txtSelectedSupplier.TabIndex = 1;
         txtSelectedSupplier.TabStop = false;
         txtSelectedSupplier.TextAlign = HorizontalAlignment.Center;
@@ -1185,6 +1205,7 @@ partial class frmCRUDSupplierPaymentsMaster
     private System.Windows.Forms.Label lblSupplier;
     private System.Windows.Forms.Label lblSupplierReq;
     private System.Windows.Forms.TableLayoutPanel tlpSupplierPicker;
+    private System.Windows.Forms.TextBox txtSupplierId;
     private System.Windows.Forms.TextBox txtSelectedSupplier;
     private System.Windows.Forms.Button btnPickSupplier;
     private System.Windows.Forms.Label lblPaymentMethod;

@@ -34,6 +34,7 @@ partial class frmCustomerStatement
         flowFilter = new FlowLayoutPanel();
         lblCustomerCaption = new Label();
         lblSelectedCustomer = new Label();
+        txtCustomerId = new TextBox();
         btnPickCustomer = new Button();
         lblFrom = new Label();
         dtpFrom = new DateTimePicker();
@@ -205,6 +206,7 @@ partial class frmCustomerStatement
         flowFilter.BackColor = Color.FromArgb(170, 220, 170);
         flowFilter.Controls.Add(lblCustomerCaption);
         flowFilter.Controls.Add(lblSelectedCustomer);
+        flowFilter.Controls.Add(txtCustomerId);
         flowFilter.Controls.Add(btnPickCustomer);
         flowFilter.Controls.Add(lblFrom);
         flowFilter.Controls.Add(dtpFrom);
@@ -238,14 +240,31 @@ partial class frmCustomerStatement
         lblSelectedCustomer.BorderStyle = BorderStyle.FixedSingle;
         lblSelectedCustomer.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblSelectedCustomer.ForeColor = Color.FromArgb(33, 37, 41);
-        lblSelectedCustomer.Location = new Point(554, 14);
+        lblSelectedCustomer.Location = new Point(617, 14);
         lblSelectedCustomer.Margin = new Padding(2, 12, 2, 12);
         lblSelectedCustomer.Name = "lblSelectedCustomer";
-        lblSelectedCustomer.Size = new Size(223, 32);
+        lblSelectedCustomer.Size = new Size(160, 32);
         lblSelectedCustomer.TabIndex = 1;
         lblSelectedCustomer.Text = "— اختر عميلاً —";
         lblSelectedCustomer.TextAlign = ContentAlignment.MiddleCenter;
         tooltip.SetToolTip(lblSelectedCustomer, "العميل المختار لعرض كشف حسابه");
+        // 
+        // txtCustomerId
+        // 
+        txtCustomerId.BackColor = SystemColors.Control;
+        txtCustomerId.BorderStyle = BorderStyle.FixedSingle;
+        txtCustomerId.Enabled = false;
+        txtCustomerId.Font = new Font("Tahoma", 10F);
+        txtCustomerId.ForeColor = Color.FromArgb(33, 37, 41);
+        txtCustomerId.Location = new Point(555, 14);
+        txtCustomerId.Margin = new Padding(2, 12, 2, 12);
+        txtCustomerId.Name = "txtCustomerId";
+        txtCustomerId.ReadOnly = true;
+        txtCustomerId.Size = new Size(58, 32);
+        txtCustomerId.TabIndex = 8;
+        txtCustomerId.TabStop = false;
+        txtCustomerId.TextAlign = HorizontalAlignment.Center;
+        tooltip.SetToolTip(txtCustomerId, "رقم العميل في قاعدة البيانات");
         // 
         // btnPickCustomer
         // 
@@ -821,6 +840,7 @@ partial class frmCustomerStatement
     private FlowLayoutPanel flowFilter;
     private Label lblCustomerCaption;
     private Label lblSelectedCustomer;
+    private TextBox txtCustomerId;
     private Button btnPickCustomer;
     private Label lblFrom;
     private DateTimePicker dtpFrom;

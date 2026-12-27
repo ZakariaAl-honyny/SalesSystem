@@ -57,6 +57,9 @@ public partial class frmAgingReport : Form, IExportableReport
         lblSelectedParty.Text = hasParty
             ? (string.IsNullOrWhiteSpace(_selectedPartyName) ? $"#{_selectedPartyId}" : _selectedPartyName)
             : (SelectedPartyType == "Suppliers" ? "جميع الموردين" : "جميع العملاء");
+
+        // RULE-N254 — رقم الطرف من قاعدة البيانات بجوار اسمه، ويُصفَّر عند «جميع العملاء/الموردين».
+        txtPartyId.Text = hasParty ? _selectedPartyId.ToString() : string.Empty;
     }
 
     /// <summary>تغيير نوع الطرف يُبطل الاختيار السابق (عميل ≠ مورد) ويُعيد تحميل التقرير للنوع الجديد.</summary>

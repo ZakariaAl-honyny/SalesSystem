@@ -838,8 +838,8 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     }
 
     /// <summary>
-    /// يعرض العميل المختار في الحقل المقروء <c>txtSelectedCustomer</c> (معرّف + اسم).
-    /// المعرّف غير الموجب يفرّغ الحقل — والاسم الغائب يُستبدل بـ«عميل #المعرّف» بلا نجاح كاذب.
+    /// يعرض العميل المختار في الحقل المقروء <c>txtSelectedCustomer</c> (اسم) ورقمه في <c>txtCustomerId</c> (معرّف قاعدة البيانات).
+    /// المعرّف غير الموجب يفرّغ الحقلين — والاسم الغائب يُستبدل بـ«عميل #المعرّف» بلا نجاح كاذب.
     /// </summary>
     private void _SetSelectedCustomer(int id, string? name)
     {
@@ -855,6 +855,7 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
         }
 
         txtSelectedCustomer.Text = _selectedCustomerName;
+        txtCustomerId.Text = _selectedCustomerId > 0 ? _selectedCustomerId.ToString() : string.Empty;
     }
 
     /// <summary>يفرّغ العميل المختار (سند جديد / إعادة ضبط المحرر).</summary>

@@ -17,7 +17,9 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// مورد/مستودع غير معرّف · فاتورة بلا أصناف · كمية غير موجبة · سعر تكلفة سالب (و0 مقبول) ·
 /// مدفوع أكبر من الإجمالي · تعديل/ترحيل فاتورة مرحلة — كلها برسائل عربية عبر <see cref="Result.Failure"/>،
 /// ولا تُحفظ الفاتورة جزئياً (التحقق يسبق أي كتابة). الفرق الوحيد عن فاتورة البيع أن الشراء
-/// لا يُرفض لعدم كفاية المخزون لأنه يزيده.
+/// لا يُرفض لعدم كفاية المخزون لأنه يزيده. والشراء النقدي بلا مورد (<c>SupplierId ≤ 0</c>) يُسنَد إلى
+/// المورد الافتراضي <see cref="MockSuppliersData.DefaultCashSupplierId"/> — نظير <c>PurchaseService.CreateAsync/UpdateAsync</c>
+/// مع <c>DefaultCashSupplierId</c> (RULE-N167).
 /// </para>
 /// <para>
 /// <b>أثر المخزون (RULE-N167):</b> الثابت الملزم — رصيد بيانات التجربة (<c>MockData.Products.CurrentStock</c>)
@@ -131,7 +133,8 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
         try
         {
             // ── تكافؤ المحاكاة: كل رفض طبقة الأعمال قبل أي كتابة (RULE-N167) ──
-            string? validationError = ValidateInvoice(r);
+            var supplierId = ResolveSupplierId(r);
+            string? validationError = ValidateInvoice(r, supplierId);
             if (validationError is not null)
                 return Result<PurchaseInvoiceDto>.Failure(validationError);
 
@@ -148,8 +151,8 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             var nextInvoiceNo = r.InvoiceNo is int enteredInvoiceNo && enteredInvoiceNo > 0
                 ? enteredInvoiceNo
                 : (MockPurchasesData.Purchases.Count == 0 ? 5001 : MockPurchasesData.Purchases.Max(i => i.InvoiceNo) + 1);
-            var supplierName = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == r.SupplierId)?.Name
-                ?? "مورد غير معروف";
+            var supplierName = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == supplierId)?.Name
+                ?? (supplierId == MockSuppliersData.DefaultCashSupplierId ? "المورد الافتراضي في النظام" : "مورد غير معروف");
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)r.WarehouseId);
 
             var items = BuildItems(r.Items);
@@ -162,7 +165,7 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
 
             var invoice = new PurchaseInvoiceDto(
                 Id: nextId, InvoiceNo: nextInvoiceNo,
-                SupplierId: r.SupplierId, SupplierName: supplierName,
+                SupplierId: supplierId, SupplierName: supplierName,
                 WarehouseId: r.WarehouseId,
                 WarehouseName: warehouse?.Name ?? "مخزن غير معروف",
                 InvoiceDate: DateOnly.FromDateTime(r.InvoiceDate ?? DateTime.Today),
@@ -218,12 +221,13 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             if (existing.Status == 3)
                 return Task.FromResult(Result<PurchaseInvoiceDto>.Failure("لا يمكن تعديل فاتورة ملغية"));
 
-            string? validationError = ValidateInvoice(r);
+            var supplierId = ResolveSupplierId(r);
+            string? validationError = ValidateInvoice(r, supplierId);
             if (validationError is not null)
                 return Task.FromResult(Result<PurchaseInvoiceDto>.Failure(validationError));
 
-            var supplierName = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == r.SupplierId)?.Name
-                ?? existing.SupplierName;
+            var supplierName = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == supplierId)?.Name
+                ?? (supplierId == MockSuppliersData.DefaultCashSupplierId ? "المورد الافتراضي في النظام" : existing.SupplierName);
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)r.WarehouseId);
 
             var items = BuildItems(r.Items);
@@ -238,7 +242,7 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             // بل تُبقي القيمة القائمة (SupplierInvoiceNo · AttachmentPath · CashBoxId).
             var updated = existing with
             {
-                SupplierId = r.SupplierId,
+                SupplierId = supplierId,
                 SupplierName = supplierName,
                 WarehouseId = r.WarehouseId,
                 WarehouseName = warehouse?.Name ?? existing.WarehouseName,
@@ -543,10 +547,11 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
     /// رفض واحد يسبق الكتابة (RULE-N167): مورد/مستودع · أصناف · كمية · سعر التكلفة · خصم · مدفوع.
     /// يعيد نص الرفض العربي أو <c>null</c> عند الصلاحية. الشراء لا يُرفض لعدم كفاية المخزون.
     /// </summary>
-    private static string? ValidateInvoice(CreatePurchaseInvoiceRequest r)
+    private static string? ValidateInvoice(CreatePurchaseInvoiceRequest r, int supplierId)
     {
-        // G5-22 — نظير PurchaseInvoice.Create/UpdateDraftHeader: المورد والمستودع إلزاميان (≤ 0 مرفوض).
-        if (r.SupplierId <= 0)
+        // G5-22 — نظير PurchaseInvoice.Create/UpdateDraftHeader: المورد والمستودع إلزاميان (≤ 0 مرفوض)،
+        // والشراء النقدي بلا مورد سبق أن أُسنِد إلى المورد الافتراضي في ResolveSupplierId.
+        if (supplierId <= 0)
             return SupplierRequiredMessage;
 
         if (r.WarehouseId <= 0)
@@ -587,6 +592,18 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
 
         return null;
     }
+
+    /// <summary>
+    /// يحلّ معرّف المورد: الشراء النقدي بلا مورد (<c>SupplierId ≤ 0</c>) يُسنَد إلى المورد الافتراضي
+    /// <see cref="MockSuppliersData.DefaultCashSupplierId"/> — نفس سلوك <c>PurchaseService.CreateAsync/UpdateAsync</c>
+    /// مع <c>DefaultCashSupplierId</c> (RULE-N167). وغير النقدي (آجل/مختلط) يبقى كما هو فيُرفض بـ«المورد مطلوب.».
+    /// </summary>
+    private static int ResolveSupplierId(CreatePurchaseInvoiceRequest r)
+        => r.SupplierId > 0
+            ? r.SupplierId
+            : r.PaymentType == PaymentType.Cash
+                ? MockSuppliersData.DefaultCashSupplierId
+                : r.SupplierId;
 
     /// <summary>مجاميع كميات هذه الفاتورة لكل صنف — تُستهلك في الترحيل والإلغاء.</summary>
     private static Dictionary<int, decimal> QuantitiesOf(PurchaseInvoiceDto invoice)

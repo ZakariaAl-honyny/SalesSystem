@@ -117,8 +117,12 @@ public partial class frmAccountStatementReport : Form, IExportableReport
             ? (string.IsNullOrWhiteSpace(_selectedPartyName) ? $"طرف #{_selectedPartyId}" : _selectedPartyName)
             : "— اختر طرفاً —";
 
+        // RULE-N254 — رقم الطرف من قاعدة البيانات بجوار اسمه، ويُصفَّر عند عدم الاختيار.
+        txtPartyId.Text = hasParty ? _selectedPartyId.ToString() : string.Empty;
+
         _buttonTip.SetToolTip(btnPickParty, "اختيار الطرف (عميل أو مورد) من قائمة البحث");
         _buttonTip.SetToolTip(lblSelectedParty, hasParty ? lblSelectedParty.Text : "الطرف المختار لكشف الحساب — لم يُختر طرف بعد");
+        _buttonTip.SetToolTip(txtPartyId, "رقم الطرف في قاعدة البيانات");
     }
 
     /// <summary>

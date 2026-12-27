@@ -36,6 +36,9 @@ public partial class frmPOS : Form
 
     private readonly IServiceProvider _serviceProvider;
 
+    /// <summary>نص الحقل المطلوب للعميل في البيع الآجل/المختلط — مصدر واحد (RULE-N172).</summary>
+    private const string CustomerRequiredMessage = "البيع الآجل أو المختلط يتطلب اختيار عميل.";
+
     /// <summary>سلة البيع — حالة عرض فقط (وليست بيانات تجريبية).</summary>
     private readonly BindingList<CartLine> _cart = new();
 
@@ -60,10 +63,12 @@ public partial class frmPOS : Form
     private int? _nextInvoiceNo;         // الرقم التالي للفاتورة من تسلسل SalesInvoice (Peek بلا استهلاك)
     private DtoPaymentType _lastPaymentType = DtoPaymentType.Cash;   // آخر نوع دفع مُثبَّت (للرجوع عند إلغاء منتقي العميل)
     private bool _suppressPaymentEvents; // كتم أحداث الراديو المدفوع أثناء التبديل البرمجي/التراجع
+    private bool _suppressCashCustomerToggle; // كتم حدث خيار «عميل نقدي» أثناء التبديل البرمجي (نظير _suppressPaymentEvents)
     private bool _autoConvertedCreditToMixed; // «مختلط» نتج تلقائياً من «آجل» بعد إدخال دفعة جزئية
     private bool _isReady;               // اكتمل تحميل البيانات — لا يُفتح منتقي العميل قبلها
-    private int _selectedCustomerId;     // العميل المختار (0 = «عميل نقدي» افتراضياً)
+    private int _selectedCustomerId;     // العميل المختار (الافتراضي = «عميل نقدي» بمعرّف DefaultCashCustomerId من الإعداد (1) — و0 حالة رجوع فقط عند تعذّر القراءة)
     private string _selectedCustomerName = string.Empty;
+    private int _defaultCashCustomerId;  // معرّف العميل النقدي الافتراضي من الإعدادات (0 = غير متاح ⇒ السلوك القديم)
     private bool IsUpdating => _updateDepth > 0;
 
     public frmPOS(IServiceProvider serviceProvider)
@@ -88,12 +93,12 @@ public partial class frmPOS : Form
         // RULE-N180…N183 — تغذية الحقول المطلوبة حيّاً: أيقونة ✗ + رسالة عربية + ومضة رفض تعود إلى لون المصمّم.
         // ترتيب الاستدعاء إلزامي: بعد WireFocusHighlight (ترتيب اشتراك Leave يحسم مَن يرسم الخلفية أخيراً).
         // الشاشة تُعلن القواعد فقط — لا أيقونة ولا لون ولا استعادة خلفية هنا (RULE-N181).
-        // حقل العرض المقروء txtSelectedCustomer فارغ افتراضياً («— اختر عميلاً —») فيُعدّ فارغاً،
+        // حقل العرض المقروء txtSelectedCustomer يُعرض فيه «عميل نقدي» افتراضياً (خيار «عميل نقدي» مفعّل)،
         // ولذلك قاعدة العميل مشروطة بالبيع الآجل أو المختلط.
         RequiredFieldHelper.Attach(this, errorProvider,
             new RequiredField(cbWarehouse, "اختر المخزن أولاً."),
             new RequiredField(cbCashBox, "اختر الصندوق النقدي أولاً."),
-            new RequiredField(txtSelectedCustomer, "البيع الآجل أو المختلط يتطلب اختيار عميل.", () => rbtnCredit.Checked || rbtnMixed.Checked));
+            new RequiredField(txtSelectedCustomer, CustomerRequiredMessage, () => rbtnCredit.Checked || rbtnMixed.Checked));
 
         // RULE-N147 — Enter = الزر الأساسي للشاشة («حفظ وترحيل»)، ولا يعمل داخل حقل أو شبكة
         // (Enter في الباركود = بحث فوري RULE-N42، وفي السلة = تنقّل بين السطور RULE-N80/N85).
@@ -102,6 +107,14 @@ public partial class frmPOS : Form
         // ⚠️ إلزامي: WireEvents أولاً — اشتراك txtBarcode.KeyDown يجب أن يسبق سلسلة التنقل،
         // فيُعلن الباركود Enter «مُعالَجاً» فتنصرف سلسلة WireEnterAsTab (RULE-N42 / RULE-N193).
         WireEvents();
+
+        // الحالة الافتراضية: خيار «عميل نقدي» مفعّل (Checked = true) ⇒ اعرض اسمه في حقل العرض للوضوح
+        // (والمعرّف الحقيقي يُقرأ من الإعدادات عند التحميل ثم يُسند عبر _ApplyDefaultCashCustomer).
+        _ApplyDefaultCashCustomer();
+
+        // حارس الإغلاق — البيت الواحد (RULE-N169…RULE-N172): تأكيد فقدان سلة غير محفوظة عند X/Esc/زر الإغلاق
+        UnsavedChangesHelper.Attach(this, () => _cart.Count > 0,
+            "توجد سلة غير محفوظة — سيتم فقدانها عند إغلاق الشاشة. هل تريد المتابعة؟");
 
         // RULE-N191/N193 — Enter داخل حقل يمشي بترتيب العرض (صفاً صفاً من اليمين لليسار) ثم يُركِّز زر
         // الوضع بلا تنفيذ. النطاق = الشاشة كلها لأن حقول نقطة البيع موزّعة على pnlTop (الباركود/البحث/التصنيف)
@@ -198,6 +211,7 @@ public partial class frmPOS : Form
         toolTip.SetToolTip(btnRefreshCatalog, "إعادة تحميل قائمة الأصناف [F5]");
         toolTip.SetToolTip(btnToggleGridEdit, "إيقاف/السماح بتحرير خلايا السلة (الكمية · السعر · الخصم)");
         toolTip.SetToolTip(txtBarcode, "امسح الباركود ثم اضغط Enter لإضافة الصنف");
+        toolTip.SetToolTip(dgvCart, "نقطة البيع تبيع بسعر التجزئة فقط");
         // تلميح كل نوع دفع من البيت الواحد PaymentEntryHelper (RULE-N169…N172)
         toolTip.SetToolTip(rbtnCash, PaymentEntryHelper.HintText(DtoPaymentType.Cash));
         toolTip.SetToolTip(rbtnCredit, PaymentEntryHelper.HintText(DtoPaymentType.Credit));
@@ -281,6 +295,9 @@ public partial class frmPOS : Form
 
             await LoadCatalogAsync();
             await LoadLookupsAsync();
+            _defaultCashCustomerId = await DefaultSelectionHelper.ReadDefaultCashCustomerIdAsync(_serviceProvider) ?? 0;
+            if (chkCashCustomer.Checked)
+                _ApplyDefaultCashCustomer();
             await LoadNextInvoiceNumberAsync();       // رقم الفاتورة التالي للقراءة فقط (Peek بلا استهلاك)
             _isReady = true;
 
@@ -358,10 +375,8 @@ public partial class frmPOS : Form
             BeginUpdate();
             try
             {
-                cbWarehouse.DisplayMember = nameof(WarehouseDto.Name);
-                cbWarehouse.ValueMember = nameof(WarehouseDto.Id);
-                cbWarehouse.DataSource = warehouses;
-                if (warehouses.Count > 0) cbWarehouse.SelectedIndex = 0;
+                // البيت الواحد: «الاسم (الرقم) — افتراضي» + اختيار المخزن الافتراضي (RULE-N169…N172)
+                await DefaultSelectionHelper.ApplyWarehouseDefaultAsync(_serviceProvider, cbWarehouse, warehouses);
             }
             finally
             {
@@ -377,10 +392,8 @@ public partial class frmPOS : Form
             BeginUpdate();
             try
             {
-                cbCashBox.DisplayMember = nameof(CashBoxDto.Name);
-                cbCashBox.ValueMember = nameof(CashBoxDto.Id);
-                cbCashBox.DataSource = cashBoxes;
-                if (cashBoxes.Count > 0) cbCashBox.SelectedIndex = 0;
+                // البيت الواحد: «الاسم (الرقم) — افتراضي» + اختيار الصندوق الافتراضي (RULE-N169…N172)
+                await DefaultSelectionHelper.ApplyCashBoxDefaultAsync(_serviceProvider, cbCashBox, cashBoxes);
             }
             finally
             {
@@ -824,6 +837,7 @@ public partial class frmPOS : Form
         errorProvider.SetError(numPaid, string.Empty);      // أخطاء المبلغ القديمة لم تعد صالحة
         RequiredFieldHelper.Clear(this);
         MarkDraftChanged();
+        UpdateButtonState();                                // حالة «عميل نقدي»/المنتقي تتبع النوع الجديد (RULE-N150)
     }
 
     private static decimal Clamp(decimal value, NumericUpDown nud)
@@ -866,7 +880,18 @@ public partial class frmPOS : Form
                 _suppressPaymentEvents = false;
             }
 
-            _ClearSelectedCustomer();
+            // بيع جديد يعود إلى خيار «عميل نقدي» مفعّلاً افتراضياً — تحت الحارس كي لا يُطلق الحدث مرتين
+            _suppressCashCustomerToggle = true;
+            try
+            {
+                chkCashCustomer.Checked = true;
+            }
+            finally
+            {
+                _suppressCashCustomerToggle = false;
+            }
+
+            _ApplyDefaultCashCustomer();
         }
         finally
         {
@@ -904,9 +929,11 @@ public partial class frmPOS : Form
     private void UpdateButtonState()
     {
         bool hasSelectedLine = dgvCart.CurrentRow?.DataBoundItem is CartLine;
+        bool requiresParty = PaymentEntryHelper.RequiresParty(SelectedPaymentType());
 
         btnRemoveLine.Enabled = hasSelectedLine && !_isBusy;
-        btnPickCustomer.Enabled = !_isBusy;      // لا يُفتح منتقي العميل أثناء الحفظ
+        btnPickCustomer.Enabled = !_isBusy && !chkCashCustomer.Checked;      // لا يُفتح منتقي العميل أثناء الحفظ ولا مع «عميل نقدي»
+        chkCashCustomer.Enabled = !_isBusy && !requiresParty;                // «عميل نقدي» لا يُقبل مع بيع آجل/مختلط (RULE-N167)
 
         // حالة السماح بالتحرير داخل الشبكة تتزامن مع _isBusy (وتعطيل الزر أثناء الحفظ)
         ApplyGridEditState();
@@ -1292,6 +1319,7 @@ public partial class frmPOS : Form
             clsDialogs.Info(PaymentEntryHelper.ConversionMessage(converted), "تحويل نوع الدفع");
             errorProvider.SetError(numPaid, string.Empty);      // أخطاء المبلغ القديمة لم تعد صالحة
             RequiredFieldHelper.Clear(this);
+            UpdateButtonState();                                // حالة «عميل نقدي»/المنتقي تتبع النوع الجديد (RULE-N150)
         }
 
         MarkDraftChanged();
@@ -1318,6 +1346,24 @@ public partial class frmPOS : Form
         // اختيار يدوي لنوع الدفع ⇒ لا يُورَّث علم «مختلط ناتج تلقائياً من آجل»
         _autoConvertedCreditToMixed = false;
 
+        // «آجل» أو «مختلط» يتطلب عميلاً حقيقياً ⇒ يُلغى تحديد خيار «عميل نقدي» تحت الحارس،
+        // فيتفرّغ حقل العميل ويُفعَّل منتقي العميل ثم يكمل المنطق القائم (PickCustomerForDeferredSale).
+        if (PaymentEntryHelper.RequiresParty(selectedType) && chkCashCustomer.Checked)
+        {
+            _suppressCashCustomerToggle = true;
+            try
+            {
+                chkCashCustomer.Checked = false;
+            }
+            finally
+            {
+                _suppressCashCustomerToggle = false;
+            }
+
+            _SetSelectedCustomer(0, null);
+            UpdateButtonState();
+        }
+
         // «آجل» أو «مختلط» بلا عميل حقيقي ⇒ افتح منتقي العميل تلقائياً (لا أثناء التحميل/البدء)
         if (_isReady
             && PaymentEntryHelper.RequiresParty(selectedType)
@@ -1339,8 +1385,27 @@ public partial class frmPOS : Form
                     _suppressPaymentEvents = false;
                 }
 
+                // النوع المُستعاد لا يتطلب طرفاً حقيقياً ولا يوجد عميل حقيقي ⇒ أعِد «عميل نقدي» كما كان
+                // قبل المحاولة (فلا يبقى الحقل فارغاً بلا سبب بعد الرجوع لنقدي — تحت الحارس).
+                if (!PaymentEntryHelper.RequiresParty(previousType)
+                    && !PaymentEntryHelper.HasRealCustomer(_selectedCustomerId, _selectedCustomerName))
+                {
+                    _suppressCashCustomerToggle = true;
+                    try
+                    {
+                        chkCashCustomer.Checked = true;
+                    }
+                    finally
+                    {
+                        _suppressCashCustomerToggle = false;
+                    }
+
+                    _ApplyDefaultCashCustomer();
+                }
+
                 clsDialogs.Info("لم يتم اختيار عميل؛ تم الرجوع إلى نوع الدفع السابق.", "نوع الدفع");
                 RequiredFieldHelper.Clear(this);
+                UpdateButtonState();
                 UpdateInvoiceInfoLabel();
                 RecalculateTotals();
                 return;
@@ -1365,6 +1430,7 @@ public partial class frmPOS : Form
         // تغيّرت شروط قاعدة «العميل المطلوب» (البيع الآجل/المختلط) ⇒ تُمسح العلامات القديمة كي لا تبقى ✗
         // على حقل لم يعد مطلوباً؛ وإعادة الوسم تحدث عند مغادرة الحقل أو عند الحفظ (RULE-N183).
         RequiredFieldHelper.Clear(this);
+        UpdateButtonState();
         UpdateInvoiceInfoLabel();
         RecalculateTotals();
 
@@ -1491,6 +1557,17 @@ public partial class frmPOS : Form
             if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
                 return;
 
+            // اختيار عميل حقيقي ⇒ «عميل نقدي» يخرج من التحديد تحت الحارس (لا يمحو العميل المختار)
+            _suppressCashCustomerToggle = true;
+            try
+            {
+                chkCashCustomer.Checked = false;
+            }
+            finally
+            {
+                _suppressCashCustomerToggle = false;
+            }
+
             _SetSelectedCustomer(customer.Id, customer.Name);
 
             errorProvider.SetError(txtSelectedCustomer, string.Empty);
@@ -1511,6 +1588,48 @@ public partial class frmPOS : Form
     }
 
     /// <summary>
+    /// خيار «عميل نقدي» الافتراضي (قرار المالك 2026-12-27):
+    /// مفعّل ⇒ يُسجَّل البيع على «عميل نقدي» (الافتراضي = DefaultCashCustomerId من الإعداد (1) — و0 حالة رجوع فقط عند تعذّر القراءة) ويُعرض اسمه في حقل العميل للوضوح ويُعطَّل المنتقي؛
+    /// غير مفعّل ⇒ يتفرّغ الحقل (يظهر PlaceholderText «— اختر عميلاً —») ويُفعَّل المنتقي.
+    /// النص المعروض لا يغيّر <c>_selectedCustomerId</c>/<c>_selectedCustomerName</c> — الحكم
+    /// <see cref="PaymentEntryHelper.HasRealCustomer"/> يعتمد عليهما.
+    /// </summary>
+    private void chkCashCustomer_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (_suppressCashCustomerToggle) return;   // تبديل برمجي/تحت الحارس
+
+        // «عميل نقدي» لا يُقبل مع بيع يتطلب طرفاً حقيقياً (آجل/مختلط): يُلغى التحديد تحت الحارس
+        // فلا يمتلئ الحقل باسم «عميل نقدي» ويخدع حكم «فارغ» في RequiredFieldHelper (RULE-N167/N172).
+        if (chkCashCustomer.Checked && PaymentEntryHelper.RequiresParty(SelectedPaymentType()))
+        {
+            _suppressCashCustomerToggle = true;
+            try
+            {
+                chkCashCustomer.Checked = false;
+            }
+            finally
+            {
+                _suppressCashCustomerToggle = false;
+            }
+
+            UpdateButtonState();
+            return;
+        }
+
+        bool hadRealCustomer = PaymentEntryHelper.HasRealCustomer(_selectedCustomerId, _selectedCustomerName);
+
+        if (chkCashCustomer.Checked)
+            _ApplyDefaultCashCustomer();
+        else
+            _ClearSelectedCustomer();
+
+        if (hadRealCustomer) MarkDraftChanged();
+
+        UpdateButtonState();
+        UpdateInvoiceInfoLabel();
+    }
+
+    /// <summary>
     /// يضبط العميل المختار من مكان واحد (زر الاختيار · منتقي البيع الآجل · تصفير بيع جديد).
     /// <c>TextChanged</c> على الحقل يُشعر <see cref="RequiredFieldHelper"/> بالقيمة الصحيحة فيزيل العلامة حيّاً.
     /// </summary>
@@ -1521,9 +1640,27 @@ public partial class frmPOS : Form
             ? (string.IsNullOrWhiteSpace(name) ? $"عميل #{_selectedCustomerId}" : name!)
             : string.Empty;
         txtSelectedCustomer.Text = _selectedCustomerName;
+        txtCustomerId.Text = _selectedCustomerId > 0 ? _selectedCustomerId.ToString() : string.Empty;
     }
 
-    /// <summary>يصرّف العميل (بيع نقدي بلا اختيار ⇒ «عميل نقدي» بمعرّف 0).</summary>
+    /// <summary>
+    /// يُسند «عميل نقدي» بالمعرّف الحقيقي من الإعدادات إن وُجد، وإلا يرجع إلى السلوك القديم
+    /// (المعرّف 0 والعرض «عميل نقدي» فقط — الخدمة تحلّه لاحقاً). الاسم يبقى «عميل نقدي» حين
+    /// المعرّف > 0 كي يظل <see cref="PaymentEntryHelper.HasRealCustomer"/> يميّزه عن العميل الحقيقي.
+    /// </summary>
+    private void _ApplyDefaultCashCustomer()
+    {
+        if (_defaultCashCustomerId > 0)
+        {
+            _SetSelectedCustomer(_defaultCashCustomerId, DocumentTextHelper.CashCustomerName);
+            return;
+        }
+
+        _SetSelectedCustomer(0, null);
+        txtSelectedCustomer.Text = DocumentTextHelper.CashCustomerName;
+    }
+
+    /// <summary>يصرّف العميل عند إلغاء خيار «عميل نقدي» (الافتراضي = DefaultCashCustomerId من الإعداد (1) — و0 حالة رجوع فقط عند تعذّر القراءة).</summary>
     private void _ClearSelectedCustomer() => _SetSelectedCustomer(0, null);
 
     // ═════════════════════════════════════════════════════════════════
@@ -1573,12 +1710,7 @@ public partial class frmPOS : Form
     {
         if (_isBusy) return;                      // حفظ جارٍ — لا إغلاق أثناء انتظار الخدمة
 
-        if (_cart.Count > 0 &&
-            !clsDialogs.Confirm("توجد سلة غير محفوظة. هل تريد إغلاق الشاشة؟"))
-        {
-            return;
-        }
-
+        // حوار «سلة غير محفوظة» يأتي مرة واحدة من البيت الواحد UnsavedChangesHelper (FormClosing)
         Close();
     }
 
@@ -1644,6 +1776,10 @@ public partial class frmPOS : Form
 
                 return;
             }
+
+            // تأكيد سريع قبل الحفظ والترحيل في المسار الطبيعي فقط (بيع جديد) — «Enter Enter = نعم»
+            // (قرار المالك 2026-12-27). مسار «المسودة المعلّقة» له تأكيده الخاص أعلاه.
+            if (!ConfirmSaleBeforeSave()) return;
 
             _isBusy = true;
             Cursor = Cursors.WaitCursor;
@@ -1734,13 +1870,35 @@ public partial class frmPOS : Form
     }
 
     /// <summary>
+    /// تأكيد سريع قبل حفظ البيع وترحيله (قرار المالك 2026-12-27): نصّ عربي واحد يلخّص عدد الأصناف
+    /// والإجمالي الصافي ونوع الدفع (بنصوص الراديوهات نفسها)، وزرّه الافتراضي «نعم» فيكفي
+    /// «Enter Enter» للموافقة (<c>clsDialogs.ConfirmEdit(message, title)</c>).
+    /// عند «لا» يبقى كل شيء كما هو (لا حفظ ولا تفريغ سلة).
+    /// </summary>
+    private bool ConfirmSaleBeforeSave()
+    {
+        var paymentTypeLabel = rbtnCash.Checked ? rbtnCash.Text
+            : rbtnCredit.Checked ? rbtnCredit.Text
+            : rbtnMixed.Text;
+
+        // نفس تقريب الإجمالي المستخدم في التحقق عند الحفظ (ValidatePaymentAmount)
+        decimal roundedNetTotal = Math.Round(ComputeNetTotal(), 2, MidpointRounding.AwayFromZero);
+
+        var message =
+            $"تأكيد البيع: {_cart.Count} صنف — الإجمالي {clsFormat.Money(roundedNetTotal)} — {paymentTypeLabel}.\n" +
+            "هل تريد حفظ الفاتورة وترحيلها؟";
+
+        return clsDialogs.ConfirmEdit(message, "تأكيد البيع");
+    }
+
+    /// <summary>
     /// تحقق عربي كامل قبل الحفظ — بمسارين لا يتكرر أي منهما في الآخر:
     /// <list type="number">
     /// <item>قواعد المال والسلة في <see cref="_ValidateRangeRules"/> (كما هي حرفياً — RULE-N167).</item>
     /// <item>الحقول المطلوبة (المخزن · الصندوق · العميل الآجل) في البيت الواحد
     /// <see cref="RequiredFieldHelper"/> (RULE-N172 / RULE-N180…N183) — أيقونة ✗ + رسالة عربية + ومضة.</item>
     /// </list>
-    /// «عميل نقدي» (CustomerId = 0) مقبول في البيع النقدي لأن BLL يستبدله بـ DefaultCashCustomerId،
+    /// «عميل نقدي» (الافتراضي = DefaultCashCustomerId من الإعداد (1) — و0 حالة رجوع فقط عند تعذّر القراءة) مقبول في البيع النقدي لأن BLL يستبدله بـ DefaultCashCustomerId،
     /// ومرفوض في البيع الآجل (قاعدة <c>txtSelectedCustomer</c> الشرطية).
     /// </summary>
     private bool ValidateBeforeSave(
@@ -1771,6 +1929,19 @@ public partial class frmPOS : Form
         if (!RequiredFieldHelper.Validate(this))
         {
             if (RequiredFieldHelper.FirstMissing(this) is Control firstMissing) firstMissing.Focus();
+            return false;
+        }
+
+        // (3) حارس «الطرف الحقيقي» للبيع الآجل/المختلط (RULE-N167/N172): «عميل نقدي» يملأ نص الحقل
+        //     فيمرّ حكم «فارغ» في RequiredFieldHelper — فيُرفض هنا بنفس نصّ الحقل المطلوب ونفس التغذية
+        //     قبل أي حوار تأكيد أو طلب للخدمة (لا رفض متأخر من الخدمة).
+        if (PaymentEntryHelper.RequiresParty(paymentType)
+            && !PaymentEntryHelper.HasRealCustomer(_selectedCustomerId, _selectedCustomerName))
+        {
+            error = CustomerRequiredMessage;
+            errorProvider.SetError(txtSelectedCustomer, CustomerRequiredMessage);
+            clsInputFeedback.ShowRejectTooltip(txtSelectedCustomer, CustomerRequiredMessage, toolTip);
+            txtSelectedCustomer.Focus();
             return false;
         }
 
@@ -1971,5 +2142,20 @@ public partial class frmPOS : Form
 
         private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    private void flpPayment_Paint(object sender, PaintEventArgs e)
+    {
+
+    }
+
+    private void flpCashBox_Paint(object sender, PaintEventArgs e)
+    {
+
+    }
+
+    private void txtSelectedCustomer_TextChanged(object sender, EventArgs e)
+    {
+
     }
 }

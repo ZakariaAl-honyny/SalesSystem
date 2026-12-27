@@ -9,6 +9,7 @@ using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.Models;
 using SalesSystem.Desktop.Messaging.Messages;
 using System.ComponentModel;
+using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Printing;
 using SalesSystem.Desktop.Helpers;
@@ -47,6 +48,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
     /// <summary>اسم المورد المعروض في الحقل المقروء — يُملأ من المنتقي أو المستند المحفوظ.</summary>
     private string _selectedSupplierName = string.Empty;
+
+    /// <summary>معرّف المورد النقدي الافتراضي من الإعدادات (0 = غير متاح ⇒ السلوك القديم).</summary>
+    private int _defaultCashSupplierId;
+
+    /// <summary>اسم المورد النقدي الافتراضي (يُقرأ من بيانات المورد بالمعرّف وإلا النص الحرفي المزروع).</summary>
+    private string _defaultCashSupplierName = "المورد الافتراضي في النظام";
 
     private int _SelectedSupplierId => _selectedSupplierId;
 
@@ -114,6 +121,51 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     private bool IsEditable => _documentMode == PurchaseDocumentMode.PurchaseReturn
         ? _returnDoc == null
         : _invoice == null || _invoice.Status == (byte)InvoiceStatus.Draft;
+
+    // ── حارس الإغلاق مع بيانات غير محفوظة (RULE-N25 · بيت UnsavedChangesHelper) ──
+    /// <summary>بصمة حالة المستند بعد آخر تحميل/حفظ/تصفير — يقارنها <see cref="HasUnsavedChanges"/>.</summary>
+    private string _savedSignature = string.Empty;
+
+    /// <summary>
+    /// بصمة نصية مختصرة لكل ما قد يفقده المستخدم عند الإغلاق (رأس المستند + السطور) —
+    /// **لا تشمل رقم المستند** لأنه يُملأ لا-متزامن عند «جديد» فيولّد «متسخاً» كاذباً.
+    /// </summary>
+    private string BuildDraftSignature()
+    {
+        var sb = new StringBuilder();
+        sb.Append(_documentMode).Append('|')
+          .Append(_sourcePurchaseInvoiceId?.ToString() ?? string.Empty).Append('|')
+          .Append(_selectedSupplierId).Append('|')
+          .Append(cmbWarehouse.SelectedValue?.ToString() ?? string.Empty).Append('|')
+          .Append(dtpDate.Value.Date.ToString("yyyyMMdd")).Append('|')
+          .Append(_SelectedPaymentType).Append('|')
+          .Append(cmbCashBox.SelectedValue?.ToString() ?? string.Empty).Append('|')
+          .Append(numInvoiceDiscount.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+          .Append(txtPaid.DecimalValue.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+          .Append(txtSupplierInvoiceNo.Text.Trim()).Append('|')
+          .Append(txtNotes.Text.Trim());
+
+        foreach (var line in _lines.Where(l => l.ProductId > 0))
+        {
+            sb.Append("||")
+              .Append(line.ProductId).Append('|')
+              .Append(line.ProductUnitId).Append('|')
+              .Append(line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+              .Append(line.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+              .Append(line.DiscountAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('|')
+              .Append(line.ExpiryDate?.Date.ToString("yyyyMMdd") ?? string.Empty);
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>يحفظ البصمة الحالية خطَّ أساس: يُستدعى بعد كل تحميل/ربط/تصفير/حفظ ناجح.</summary>
+    private void CaptureSavedSignature() => _savedSignature = BuildDraftSignature();
+
+    /// <summary>هل يوجد ما يُفقد عند الإغلاق؟ (مستند قابل للتحرير + تعديل غير محفوظ أو سطر قيد التعديل/الإدخال).</summary>
+    private bool HasUnsavedChanges()
+        => IsEditable && (_entryEditingLineKey.HasValue || _entryProductId > 0
+            || !string.Equals(BuildDraftSignature(), _savedSignature, StringComparison.Ordinal));
 
     /// <summary>حارس إعادة الدخول على الحفظ: يمنع نقراً مزدوجاً أو تحرير سطر أثناء الإرسال.</summary>
     private bool _isSaving = false;
@@ -200,6 +252,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         SetupGrid();
         ApplyUiTheme();   // ينتهي بالثيم الأخضر (RULE-N50)
         ResetEntryPanel();
+
+        // RULE-N25 — حارس الإغلاق مع بيانات غير محفوظة (البيت الواحد: UnsavedChangesHelper).
+        UnsavedChangesHelper.Attach(this, HasUnsavedChanges);
     }
 
     public void LoadData(PurchaseInvoiceDto? invoice)
@@ -255,6 +310,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _ApplyDocumentMode();
         UpdateUIState();
         CalculateTotals();
+        CaptureSavedSignature();
 
         if (IsHandleCreated)
         {
@@ -367,6 +423,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.CancelEdit();   // لا تبقى خلية قيد التحرير على سطور ستُمسح
         ResetForm(loadNextNumber: false);   // تبديل الوضع لا يولّد رقماً — المستخدم يضغط «🆕 جديد»
         _ApplyDocumentMode();
+        CaptureSavedSignature();   // خطّ أساس للمستند الجديد بعد تبديل الوضع (RULE-N25)
 
         if (gbEntry.Enabled) FocusEntryBarcode();
         else if (IsEditable && !_documentStarted) btnNew.Focus();
@@ -560,6 +617,20 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             Cursor = Cursors.WaitCursor;
             await LoadLookups();
 
+            _defaultCashSupplierId = await DefaultSelectionHelper.ReadDefaultCashSupplierIdAsync(_serviceProvider) ?? 0;
+            if (_defaultCashSupplierId > 0)
+            {
+                // اسم المورد الافتراضي من بيانات الموردين بالمعرّف؛ وإن تعذّر يبقى النص الحرفي المزروع.
+                var defaultSupplierRes = await _serviceProvider
+                    .GetRequiredService<ISupplierDesktopService>()
+                    .GetByIdAsync(_defaultCashSupplierId);
+                if (defaultSupplierRes.IsSuccess && defaultSupplierRes.Value is { } defaultSupplier
+                    && !string.IsNullOrWhiteSpace(defaultSupplier.Name))
+                {
+                    _defaultCashSupplierName = defaultSupplier.Name;
+                }
+            }
+
             if (_documentMode == PurchaseDocumentMode.PurchaseReturn)
             {
                 // وضع المرتجع: الـDTO يحمل سطوره، فيُربط هنا مباشرة — لا نداء GetByIdAsync على
@@ -577,6 +648,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 {
                     // لا نكمل برأس وحده: ذلك يُظهر حقولاً ناقصة ويسمح بحفظ يُسقط سطور الفاتورة.
                     clsDialogs.Error(full.Error ?? "تعذر تحميل تفاصيل الفاتورة.");
+                    CaptureSavedSignature();   // إغلاق مسار الخطأ يمرّ بـFormClosing فلا سؤال فقدان كاذب (RULE-N25)
                     Close();
                     return;
                 }
@@ -610,7 +682,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
         finally
         {
-            if (!IsDisposed) Cursor = Cursors.Default;
+            if (!IsDisposed)
+            {
+                Cursor = Cursors.Default;
+                // خطّ الأساس بعد اكتمال التحميل والربط — فلا تنبيه كاذب عند الإغلاق بلا تعديل (RULE-N25).
+                CaptureSavedSignature();
+            }
         }
     }
 
@@ -732,6 +809,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
 
         _UpdateModeHeader();
+        CaptureSavedSignature();
     }
 
     /// <summary>
@@ -786,6 +864,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
 
         _UpdateModeHeader();
+        CaptureSavedSignature();
     }
 
     /// <summary>
@@ -819,6 +898,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             // نوع الدفع يعود إلى «نقدي» في المستند الجديد — لا يورّث نوع المستند السابق المحمَّل (تحت حارس).
             _SetPaymentTypeRadio(PaymentType.Cash);
             _autoConvertedCreditToMixed = false;
+            _ApplyDefaultCashSupplierIfNone();
             numInvoiceDiscount.Value = 0;
             txtPaid.Text = "0";
             // TASK-075 — مستند جديد: حالة «افتراضي» للصندوق من آخر ربط في البيت الواحد
@@ -841,6 +921,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         if (IsEditable && _documentStarted) FocusEntryBarcode();   // وضع العرض: لا تركيز على حقل معطّل
 
         _UpdateModeHeader();
+        CaptureSavedSignature();
     }
 
     /// <summary>
@@ -1926,6 +2007,19 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _autoConvertedCreditToMixed = false;
         errorProvider.SetError(txtPaid, "");
 
+        // درس L-31 (نمط شاشة البيع): عند التحويل إلى «آجل/مختلط» يُفرَّغ المورد النقدي الافتراضي
+        // كي يعمل حارس RequiredField(txtSelectedSupplier) بدل أن يبقى المعرّف الافتراضي في الطلب —
+        // ولا يُمسّ مورد حقيقي مختار (الشرط يقصر على الافتراضي بالمعرّف أو بالاسم المحفوظ).
+        bool currentIsDefaultCashSupplier = _selectedSupplierId > 0
+            && ((_defaultCashSupplierId > 0 && _selectedSupplierId == _defaultCashSupplierId)
+                || string.Equals(_selectedSupplierName.Trim(), _defaultCashSupplierName.Trim(), StringComparison.Ordinal));
+        if (PaymentEntryHelper.RequiresParty(type) && currentIsDefaultCashSupplier)
+            _SetSelectedSupplier(0, null);
+
+        // شراء نقدي بلا مورد مختار ⇒ المورد النقدي الافتراضي بمعرّفه الحقيقي (RULE-N169…N172)
+        if (type == PaymentType.Cash)
+            _ApplyDefaultCashSupplierIfNone();
+
         if (type == PaymentType.Credit)
         {
             _SetPaidToZeroGuarded();
@@ -1977,6 +2071,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _SetPaymentTypeRadio(newType);
         errorProvider.SetError(txtPaid, "");
         clsDialogs.Info(PaymentEntryHelper.ConversionMessage(newType, isPurchase: true), "تحويل نوع الدفع");
+
+        // GX — التحويل التلقائي «آجل/مختلط → نقدي» مكتوم عن PaymentType_CheckedChanged فلا يُعاد إسناد الافتراضي هنا؟
+        if (newType == PaymentType.Cash)
+            _ApplyDefaultCashSupplierIfNone();
     }
 
     private void UpdateUIState()
@@ -2402,6 +2500,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                             _eventBus.Publish(new PurchaseInvoiceChangedMessage(invoiceId));
                             _UpdateModeHeader();
                             UpdateUIState();
+                            CaptureSavedSignature();   // حُفظت المسودة على الخادم — لا سؤال فقدان عند الإغلاق (RULE-N25)
                             return;
                         }
                     }
@@ -2413,6 +2512,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 else clsDialogs.Success("تم الحفظ بنجاح");
 
                 _eventBus.Publish(new PurchaseInvoiceChangedMessage(invoiceId));
+                CaptureSavedSignature();   // حفظ/ترحيل ناجح — الإغلاق التالي بلا سؤال (RULE-N25)
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }
@@ -2664,6 +2764,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             else clsDialogs.Success("تم الحفظ");
 
             _eventBus.Publish(new PurchaseReturnChangedMessage(documentId));
+            CaptureSavedSignature();   // حفظ/ترحيل ناجح — الإغلاق التالي بلا سؤال (RULE-N25)
             this.DialogResult = DialogResult.OK;
             this.Close();
         }
@@ -2707,6 +2808,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             foreach (var item in _returnDoc.Items)
                 _eventBus.Publish(new StockChangedMessage(item.ProductId));
 
+            CaptureSavedSignature();   // بعد نجاح الإلغاء — الإغلاق التالي بلا سؤال (RULE-N25)
             this.DialogResult = DialogResult.OK;
             this.Close();
         }
@@ -2869,8 +2971,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
     }
 
-    /// <summary>يعرض المورد المختار في الحقل المقروء — ويفرغه عند عدم الاختيار.</summary>
-    private void _UpdateSupplierDisplay() => txtSelectedSupplier.Text = _selectedSupplierName;
+    /// <summary>يعرض المورد المختار في الحقل المقروء — ويفرغه عند عدم الاختيار، ويحدّث حقل رقم المورد.</summary>
+    private void _UpdateSupplierDisplay()
+    {
+        txtSelectedSupplier.Text = _selectedSupplierName;
+        txtSupplierId.Text = _selectedSupplierId > 0 ? _selectedSupplierId.ToString() : string.Empty;
+    }
 
     /// <summary>
     /// يضبط المورد المختار من مكان واحد (المنتقي · فاتورة محفوظة · مرتجع محفوظ · «اختيار فاتورة»).
@@ -2883,5 +2989,16 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             ? (string.IsNullOrWhiteSpace(name) ? $"مورد #{id}" : name!)
             : string.Empty;
         _UpdateSupplierDisplay();
+    }
+
+    /// <summary>
+    /// يُسند المورد النقدي الافتراضي بمعرّفه الحقيقي من الإعدادات فقط عند عدم وجود مورد مختار
+    /// (<c>RULE-N169</c>…<c>RULE-N172</c>) — يُستهلك من نوع الدفع «نقدي» ومن <c>ResetForm</c>
+    /// (مكان واحد بلا تكرار — نمط <c>_ApplyDefaultCashCustomerIfNone</c> في شاشة البيع).
+    /// </summary>
+    private void _ApplyDefaultCashSupplierIfNone()
+    {
+        if (_selectedSupplierId <= 0 && _defaultCashSupplierId > 0)
+            _SetSelectedSupplier(_defaultCashSupplierId, _defaultCashSupplierName);
     }
 }

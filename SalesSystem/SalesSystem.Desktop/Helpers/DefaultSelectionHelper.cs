@@ -36,6 +36,8 @@ public static class DefaultSelectionOptions
     // الافتراضيات المعلنة مرة واحدة — نقطة الاسترجاع ResetToDefaults تستخدمها.
     private const string DefaultWarehouseKey = "DefaultWarehouse";
     private const string DefaultCashBoxKey = "DefaultCashBox";
+    private const string DefaultCashCustomerKey = "DefaultCashCustomerId";
+    private const string DefaultCashSupplierKey = "DefaultCashSupplierId";
     private const bool DefaultFallback = true;
 
     /// <summary>مفتاح إعداد معرف المخزن الافتراضي في <c>SystemSettings</c>.</summary>
@@ -44,14 +46,22 @@ public static class DefaultSelectionOptions
     /// <summary>مفتاح إعداد معرف الصندوق الافتراضي في <c>SystemSettings</c>.</summary>
     public static string CashBoxSettingKey { get; set; } = DefaultCashBoxKey;
 
+    /// <summary>مفتاح إعداد معرّف العميل النقدي الافتراضي في SystemSettings.</summary>
+    public static string CashCustomerSettingKey { get; set; } = DefaultCashCustomerKey;
+
+    /// <summary>مفتاح إعداد معرّف المورد النقدي الافتراضي في SystemSettings.</summary>
+    public static string CashSupplierSettingKey { get; set; } = DefaultCashSupplierKey;
+
     /// <summary>عند غياب الافتراضي: اختيار أول عنصر نشط (بالأصغر <c>Id</c>) بدلاً من ترك الاختيار فارغاً.</summary>
     public static bool FallbackToFirstActive { get; set; } = DefaultFallback;
 
-    /// <summary>يُعيد القيم الثلاث إلى افتراضياتها المعلنة أعلاه.</summary>
+    /// <summary>يُعيد القيم الخمس إلى افتراضياتها المعلنة أعلاه.</summary>
     public static void ResetToDefaults()
     {
         WarehouseSettingKey = DefaultWarehouseKey;
         CashBoxSettingKey = DefaultCashBoxKey;
+        CashCustomerSettingKey = DefaultCashCustomerKey;
+        CashSupplierSettingKey = DefaultCashSupplierKey;
         FallbackToFirstActive = DefaultFallback;
     }
 }
@@ -307,6 +317,22 @@ public static class DefaultSelectionHelper
     public static Task<int?> ReadDefaultCashBoxIdAsync(
         IServiceProvider serviceProvider, CancellationToken ct = default)
         => ReadDefaultIdAsync(serviceProvider, DefaultSelectionOptions.CashBoxSettingKey, ct);
+
+    /// <summary>
+    /// يقرأ معرّف العميل النقدي الافتراضي من <c>SystemSettings</c> (مفتاح <see cref="DefaultSelectionOptions.CashCustomerSettingKey"/>)
+    /// — نفس سلوك <see cref="ReadDefaultIdAsync"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب/قيمة غير موجبة.
+    /// </summary>
+    public static Task<int?> ReadDefaultCashCustomerIdAsync(
+        IServiceProvider serviceProvider, CancellationToken ct = default)
+        => ReadDefaultIdAsync(serviceProvider, DefaultSelectionOptions.CashCustomerSettingKey, ct);
+
+    /// <summary>
+    /// يقرأ معرّف المورد النقدي الافتراضي من <c>SystemSettings</c> (مفتاح <see cref="DefaultSelectionOptions.CashSupplierSettingKey"/>)
+    /// — نفس سلوك <see cref="ReadDefaultIdAsync"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب/قيمة غير موجبة.
+    /// </summary>
+    public static Task<int?> ReadDefaultCashSupplierIdAsync(
+        IServiceProvider serviceProvider, CancellationToken ct = default)
+        => ReadDefaultIdAsync(serviceProvider, DefaultSelectionOptions.CashSupplierSettingKey, ct);
 
     /// <summary>
     /// يقرأ قيمة المفتاح من <c>SystemSettings</c> ويعيدها رقماً موجباً؛

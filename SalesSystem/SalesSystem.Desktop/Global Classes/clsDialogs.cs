@@ -116,6 +116,12 @@ namespace SalesSystem.Desktop.GlobalClasses
             return Ask(message, ConfirmEditTitle, ConfirmEditTitle, MessageBoxDefaultButton.Button1);
         }
 
+        /// <summary>تأكيد إجراء روتيني بعنوان مخصص — الافتراضي «نعم» (Button1) كـ<see cref="ConfirmEdit(string)"/>.</summary>
+        public static bool ConfirmEdit(string message, string title)
+        {
+            return Ask(message, title, ConfirmEditTitle, MessageBoxDefaultButton.Button1);
+        }
+
         /// <summary>النص النهائي: رسالة حقيقية كما هي، أو <see cref="FallbackMessage"/> حين تكون فارغة/مسافات.</summary>
         private static string MessageOrFallback(string message)
             => string.IsNullOrWhiteSpace(message) ? FallbackMessage : message;

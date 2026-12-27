@@ -42,6 +42,8 @@ partial class frmSupplierBalanceReport
     private Label lblSummary;
     private Label lblSupplier;
     private Label lblSelectedSupplier;
+    private TextBox txtSupplierId;
+    private ToolTip tooltip;
     private Button btnPickSupplier;
     private Button btnShowAllSuppliers;
     private Panel loadingPanel;
@@ -53,6 +55,7 @@ partial class frmSupplierBalanceReport
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
         DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
@@ -71,6 +74,8 @@ partial class frmSupplierBalanceReport
         flpFilterControls = new FlowLayoutPanel();
         lblSupplier = new Label();
         lblSelectedSupplier = new Label();
+        txtSupplierId = new TextBox();
+        tooltip = new ToolTip(components);
         btnPickSupplier = new Button();
         btnShowAllSuppliers = new Button();
         pnlGrid = new Panel();
@@ -263,6 +268,7 @@ partial class frmSupplierBalanceReport
         flpFilterControls.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpFilterControls.Controls.Add(lblSupplier);
         flpFilterControls.Controls.Add(lblSelectedSupplier);
+        flpFilterControls.Controls.Add(txtSupplierId);
         flpFilterControls.Controls.Add(btnPickSupplier);
         flpFilterControls.Controls.Add(btnShowAllSuppliers);
         flpFilterControls.Dock = DockStyle.Fill;
@@ -299,6 +305,23 @@ partial class frmSupplierBalanceReport
         lblSelectedSupplier.Text = "جميع الموردين";
         lblSelectedSupplier.TextAlign = ContentAlignment.MiddleCenter;
         // 
+        // txtSupplierId
+        // 
+        txtSupplierId.BackColor = System.Drawing.SystemColors.Control;
+        txtSupplierId.BorderStyle = BorderStyle.FixedSingle;
+        txtSupplierId.Enabled = false;
+        txtSupplierId.Font = new Font("Tahoma", 10F);
+        txtSupplierId.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtSupplierId.Location = new Point(852, 2);
+        txtSupplierId.Margin = new Padding(6, 2, 3, 3);
+        txtSupplierId.Name = "txtSupplierId";
+        txtSupplierId.ReadOnly = true;
+        txtSupplierId.Size = new Size(58, 32);
+        txtSupplierId.TabIndex = 7;
+        txtSupplierId.TabStop = false;
+        txtSupplierId.TextAlign = HorizontalAlignment.Center;
+        tooltip.SetToolTip(txtSupplierId, "رقم المورد في قاعدة البيانات");
+        // 
         // btnPickSupplier
         // 
         btnPickSupplier.AutoSize = true;
@@ -309,7 +332,7 @@ partial class frmSupplierBalanceReport
         btnPickSupplier.FlatStyle = FlatStyle.Flat;
         btnPickSupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickSupplier.ForeColor = System.Drawing.Color.White;
-        btnPickSupplier.Location = new Point(786, 2);
+        btnPickSupplier.Location = new Point(722, 2);
         btnPickSupplier.MaximumSize = new Size(0, 35);
         btnPickSupplier.MinimumSize = new Size(0, 35);
         btnPickSupplier.Name = "btnPickSupplier";
@@ -329,7 +352,7 @@ partial class frmSupplierBalanceReport
         btnShowAllSuppliers.FlatStyle = FlatStyle.Flat;
         btnShowAllSuppliers.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnShowAllSuppliers.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        btnShowAllSuppliers.Location = new Point(680, 2);
+        btnShowAllSuppliers.Location = new Point(616, 2);
         btnShowAllSuppliers.MaximumSize = new Size(0, 35);
         btnShowAllSuppliers.MinimumSize = new Size(0, 35);
         btnShowAllSuppliers.Name = "btnShowAllSuppliers";

@@ -46,6 +46,7 @@ partial class frmAccountStatementReport
     private DateTimePicker dtpFrom;
     private DateTimePicker dtpTo;
     private Label lblSelectedParty;
+    private TextBox txtPartyId;
     private Button btnPickParty;
     private ComboBox cmbPartyType;
     private Label label3;
@@ -81,6 +82,7 @@ partial class frmAccountStatementReport
         cmbPartyType = new ComboBox();
         label6 = new Label();
         lblSelectedParty = new Label();
+        txtPartyId = new TextBox();
         btnPickParty = new Button();
         label3 = new Label();
         dtpFrom = new DateTimePicker();
@@ -336,6 +338,7 @@ partial class frmAccountStatementReport
         flpFilterControls.Controls.Add(cmbPartyType);
         flpFilterControls.Controls.Add(label6);
         flpFilterControls.Controls.Add(lblSelectedParty);
+        flpFilterControls.Controls.Add(txtPartyId);
         flpFilterControls.Controls.Add(btnPickParty);
         flpFilterControls.Controls.Add(label3);
         flpFilterControls.Controls.Add(dtpFrom);
@@ -392,12 +395,28 @@ partial class frmAccountStatementReport
         lblSelectedParty.BorderStyle = BorderStyle.FixedSingle;
         lblSelectedParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
         lblSelectedParty.ForeColor = Color.FromArgb(33, 37, 41);
-        lblSelectedParty.Location = new Point(669, 4);
+        lblSelectedParty.Location = new Point(729, 4);
         lblSelectedParty.Name = "lblSelectedParty";
-        lblSelectedParty.Size = new Size(300, 32);
+        lblSelectedParty.Size = new Size(240, 32);
         lblSelectedParty.TabIndex = 6;
         lblSelectedParty.Text = "— اختر طرفاً —";
         lblSelectedParty.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // txtPartyId
+        // 
+        txtPartyId.BackColor = System.Drawing.SystemColors.Control;
+        txtPartyId.BorderStyle = BorderStyle.FixedSingle;
+        txtPartyId.Enabled = false;
+        txtPartyId.Font = new Font("Tahoma", 10F);
+        txtPartyId.ForeColor = Color.FromArgb(33, 37, 41);
+        txtPartyId.Location = new Point(665, 4);
+        txtPartyId.Margin = new Padding(6, 0, 3, 0);
+        txtPartyId.Name = "txtPartyId";
+        txtPartyId.ReadOnly = true;
+        txtPartyId.Size = new Size(58, 32);
+        txtPartyId.TabIndex = 12;
+        txtPartyId.TabStop = false;
+        txtPartyId.TextAlign = HorizontalAlignment.Center;
         // 
         // btnPickParty
         // 
@@ -409,7 +428,7 @@ partial class frmAccountStatementReport
         btnPickParty.FlatStyle = FlatStyle.Flat;
         btnPickParty.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickParty.ForeColor = Color.White;
-        btnPickParty.Location = new Point(484, 7);
+        btnPickParty.Location = new Point(480, 7);
         btnPickParty.MaximumSize = new Size(0, 35);
         btnPickParty.MinimumSize = new Size(0, 35);
         btnPickParty.Name = "btnPickParty";
@@ -425,7 +444,7 @@ partial class frmAccountStatementReport
         label3.AutoSize = true;
         label3.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         label3.ForeColor = Color.FromArgb(33, 37, 41);
-        label3.Location = new Point(432, 4);
+        label3.Location = new Point(428, 4);
         label3.Name = "label3";
         label3.Size = new Size(46, 24);
         label3.TabIndex = 7;
@@ -437,7 +456,7 @@ partial class frmAccountStatementReport
         dtpFrom.BackColor = Color.White;
         dtpFrom.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpFrom.Format = DateTimePickerFormat.Short;
-        dtpFrom.Location = new Point(251, 7);
+        dtpFrom.Location = new Point(247, 7);
         dtpFrom.Name = "dtpFrom";
         dtpFrom.Size = new Size(175, 32);
         dtpFrom.TabIndex = 8;
@@ -447,7 +466,7 @@ partial class frmAccountStatementReport
         label4.AutoSize = true;
         label4.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         label4.ForeColor = Color.FromArgb(33, 37, 41);
-        label4.Location = new Point(193, 4);
+        label4.Location = new Point(189, 4);
         label4.Name = "label4";
         label4.Size = new Size(52, 24);
         label4.TabIndex = 9;
@@ -459,7 +478,7 @@ partial class frmAccountStatementReport
         dtpTo.BackColor = Color.White;
         dtpTo.Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
         dtpTo.Format = DateTimePickerFormat.Short;
-        dtpTo.Location = new Point(12, 7);
+        dtpTo.Location = new Point(8, 7);
         dtpTo.Name = "dtpTo";
         dtpTo.Size = new Size(175, 32);
         dtpTo.TabIndex = 10;

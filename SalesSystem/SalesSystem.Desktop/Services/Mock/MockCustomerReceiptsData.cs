@@ -22,7 +22,7 @@ internal static class MockCustomerReceiptsData
             Id: 1,
             ReceiptNo: 1001,
             ReceiptDate: DateTime.Today,
-            CustomerId: 1,
+            CustomerId: 2,
             CustomerName: "أحمد محمد علي",
             CashBoxId: 1,
             CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
@@ -33,7 +33,7 @@ internal static class MockCustomerReceiptsData
             Status: 2, // Posted
             StatusName: "مرحّل",
             PostedAt: DateTime.Today.AddHours(10),
-            // التخصيص على فاتورة العميل نفسه: العميل 1 → الفاتورة 1007 (المتبقي 17,500).
+            // التخصيص على فاتورة العميل نفسه: العميل 2 → الفاتورة 1007 (المتبقي 17,500).
             Applications: new List<CustomerReceiptApplicationDto>
             {
                 new(1, 1, 7, 1007, 17500m, true)
@@ -48,7 +48,7 @@ internal static class MockCustomerReceiptsData
             Id: 2,
             ReceiptNo: 1002,
             ReceiptDate: WithinThisMonth(3),
-            CustomerId: 2,
+            CustomerId: 3,
             CustomerName: "شركة النور للتجارة",
             CashBoxId: 1,
             CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
@@ -74,7 +74,7 @@ internal static class MockCustomerReceiptsData
             Id: 3,
             ReceiptNo: 1003,
             ReceiptDate: WithinThisMonth(5),
-            CustomerId: 3,
+            CustomerId: 4,
             CustomerName: "مؤسسة اليمن الحديثة",
             CashBoxId: 2,
             CashBoxName: "درج كاشير نقطة البيع 1 (الصالة)",
@@ -95,7 +95,7 @@ internal static class MockCustomerReceiptsData
             Id: 4,
             ReceiptNo: 1004,
             ReceiptDate: WithinThisMonth(4),
-            CustomerId: 4,
+            CustomerId: 5,
             CustomerName: "محمد عبدالرحمن السالمي",
             CashBoxId: 1,
             CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
@@ -117,7 +117,7 @@ internal static class MockCustomerReceiptsData
             Id: 5,
             ReceiptNo: 1005,
             ReceiptDate: WithinThisMonth(2),
-            CustomerId: 6,
+            CustomerId: 7,
             CustomerName: "محلات البدر للمواد الغذائية",
             CashBoxId: 1,
             CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",
@@ -138,7 +138,7 @@ internal static class MockCustomerReceiptsData
             Id: 6,
             ReceiptNo: 1006,
             ReceiptDate: DateTime.Today,
-            CustomerId: 4,
+            CustomerId: 5,
             CustomerName: "محمد عبدالرحمن السالمي",
             CashBoxId: 1,
             CashBoxName: "الصندوق الرئيسي (الخزينة المركزية)",

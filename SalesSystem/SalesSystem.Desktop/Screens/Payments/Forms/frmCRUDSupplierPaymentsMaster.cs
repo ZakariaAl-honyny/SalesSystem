@@ -674,7 +674,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
     }
 
     /// <summary>
-    /// يعرض المورد المختار في الحقل المقروء <c>txtSelectedSupplier</c> (معرّف + اسم).
+    /// يعرض المورد المختار في الحقل المقروء <c>txtSelectedSupplier</c> (اسم) ورقمه في <c>txtSupplierId</c> (معرّف قاعدة البيانات).
     /// المعرّف غير الموجب أو التبديل إلى مورد آخر يفرّغ الفاتورة المرتبطة — لا يبقى ربط مورد سابق.
     /// </summary>
     private void _SetSelectedSupplier(int id, string? name)
@@ -695,6 +695,7 @@ public partial class frmCRUDSupplierPaymentsMaster : Form
         }
 
         txtSelectedSupplier.Text = _selectedSupplierName;
+        txtSupplierId.Text = _selectedSupplierId > 0 ? _selectedSupplierId.ToString() : string.Empty;
     }
 
     private void _SelectCashBox(int? cashBoxId)

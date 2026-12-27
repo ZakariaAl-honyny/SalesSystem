@@ -66,6 +66,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblSupplier = new Label();
             tlpSupplierPicker = new TableLayoutPanel();
             txtSelectedSupplier = new TextBox();
+            txtSupplierId = new TextBox();
             lblWarehouse = new Label();
             pnlWarehouseDefault = new Panel();
             cmbWarehouse = new ComboBox();
@@ -731,11 +732,13 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // tlpSupplierPicker
             // 
             tlpSupplierPicker.BackColor = Color.FromArgb(170, 220, 170);
-            tlpSupplierPicker.ColumnCount = 2;
+            tlpSupplierPicker.ColumnCount = 3;
             tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 58F));
             tlpSupplierPicker.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125F));
             tlpSupplierPicker.Controls.Add(txtSelectedSupplier, 0, 0);
-            tlpSupplierPicker.Controls.Add(btnPickSupplier, 1, 0);
+            tlpSupplierPicker.Controls.Add(txtSupplierId, 1, 0);
+            tlpSupplierPicker.Controls.Add(btnPickSupplier, 2, 0);
             tlpSupplierPicker.Dock = DockStyle.Fill;
             tlpSupplierPicker.Location = new Point(1125, 39);
             tlpSupplierPicker.Margin = new Padding(0);
@@ -752,14 +755,32 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtSelectedSupplier.Dock = DockStyle.Fill;
             txtSelectedSupplier.Font = new Font("Tahoma", 10F);
             txtSelectedSupplier.ForeColor = Color.FromArgb(33, 37, 41);
-            txtSelectedSupplier.Location = new Point(127, 3);
+            txtSelectedSupplier.Location = new Point(185, 3);
             txtSelectedSupplier.Margin = new Padding(2, 3, 2, 3);
             txtSelectedSupplier.Name = "txtSelectedSupplier";
             txtSelectedSupplier.ReadOnly = true;
-            txtSelectedSupplier.Size = new Size(285, 32);
+            txtSelectedSupplier.Size = new Size(227, 32);
             txtSelectedSupplier.TabIndex = 0;
             txtSelectedSupplier.TabStop = false;
             txtSelectedSupplier.TextAlign = HorizontalAlignment.Right;
+            // 
+            // txtSupplierId
+            // 
+            txtSupplierId.BackColor = SystemColors.Control;
+            txtSupplierId.BorderStyle = BorderStyle.FixedSingle;
+            txtSupplierId.Dock = DockStyle.Fill;
+            txtSupplierId.Enabled = false;
+            txtSupplierId.Font = new Font("Tahoma", 10F);
+            txtSupplierId.ForeColor = Color.FromArgb(33, 37, 41);
+            txtSupplierId.Location = new Point(127, 3);
+            txtSupplierId.Margin = new Padding(2, 3, 2, 3);
+            txtSupplierId.Name = "txtSupplierId";
+            txtSupplierId.ReadOnly = true;
+            txtSupplierId.Size = new Size(54, 32);
+            txtSupplierId.TabIndex = 2;
+            txtSupplierId.TabStop = false;
+            txtSupplierId.TextAlign = HorizontalAlignment.Center;
+            toolTip.SetToolTip(txtSupplierId, "رقم المورد في قاعدة البيانات");
             // 
             // lblWarehouse
             // 
@@ -1531,6 +1552,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
         private System.Windows.Forms.Panel pnlContent;
         private System.Windows.Forms.TableLayoutPanel tlpSupplierPicker;
         private System.Windows.Forms.TextBox txtSelectedSupplier;
+        private System.Windows.Forms.TextBox txtSupplierId;
         private System.Windows.Forms.Button btnPickSupplier;
     }
 }

@@ -725,6 +725,7 @@ public partial class frmCustomerStatement : Form
         if (_selectedCustomer is null)
         {
             lblSelectedCustomer.Text = "— اختر عميلاً —";
+            txtCustomerId.Text = string.Empty;   // RULE-N254 — لا عميل مختار ⇒ لا رقم
             //lblCustomerInfo.Text = string.Empty;
             tooltip.SetToolTip(lblSelectedCustomer, "العميل المختار لعرض كشف حسابه");
             //tooltip.SetToolTip(lblCustomerInfo, "الرصيد الحالي والحد الائتماني للعميل المختار");
@@ -733,6 +734,7 @@ public partial class frmCustomerStatement : Form
 
         var customer = _selectedCustomer;
         lblSelectedCustomer.Text = customer.Name ?? string.Empty;
+        txtCustomerId.Text = customer.Id > 0 ? customer.Id.ToString() : string.Empty;   // RULE-N254 — رقم العميل من قاعدة البيانات
         //lblCustomerInfo.Text = $"الرصيد الحالي: {clsFormat.Money(customer.CurrentBalance)} | الحد الائتماني: {clsFormat.Money(customer.CreditLimit)}";
         tooltip.SetToolTip(lblSelectedCustomer, $"{customer.Id} - {customer.Name}");
         //tooltip.SetToolTip(lblCustomerInfo, lblCustomerInfo.Text);

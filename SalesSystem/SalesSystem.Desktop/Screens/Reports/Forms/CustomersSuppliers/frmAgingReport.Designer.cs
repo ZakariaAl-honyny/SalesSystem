@@ -43,6 +43,8 @@ partial class frmAgingReport
     private Label lblPartyType;
     private ComboBox cmbPartyType;
     private Label lblSelectedParty;
+    private TextBox txtPartyId;
+    private ToolTip tooltip;
     private Button btnPickParty;
     private Button btnShowAllParties;
     private Panel loadingPanel;
@@ -53,6 +55,7 @@ partial class frmAgingReport
 
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
         DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
@@ -73,6 +76,8 @@ partial class frmAgingReport
         lblPartyType = new Label();
         cmbPartyType = new ComboBox();
         lblSelectedParty = new Label();
+        txtPartyId = new TextBox();
+        tooltip = new ToolTip(components);
         btnPickParty = new Button();
         btnShowAllParties = new Button();
         pnlGrid = new Panel();
@@ -315,6 +320,7 @@ partial class frmAgingReport
         flpFilterControls.Controls.Add(lblPartyType);
         flpFilterControls.Controls.Add(cmbPartyType);
         flpFilterControls.Controls.Add(lblSelectedParty);
+        flpFilterControls.Controls.Add(txtPartyId);
         flpFilterControls.Controls.Add(btnPickParty);
         flpFilterControls.Controls.Add(btnShowAllParties);
         flpFilterControls.Dock = DockStyle.Fill;
@@ -363,6 +369,23 @@ partial class frmAgingReport
         lblSelectedParty.Text = "جميع العملاء";
         lblSelectedParty.TextAlign = ContentAlignment.MiddleCenter;
         // 
+        // txtPartyId
+        // 
+        txtPartyId.BackColor = System.Drawing.SystemColors.Control;
+        txtPartyId.BorderStyle = BorderStyle.FixedSingle;
+        txtPartyId.Enabled = false;
+        txtPartyId.Font = new Font("Tahoma", 10F);
+        txtPartyId.ForeColor = Color.FromArgb(33, 37, 41);
+        txtPartyId.Location = new Point(630, 4);
+        txtPartyId.Margin = new Padding(6, 2, 3, 3);
+        txtPartyId.Name = "txtPartyId";
+        txtPartyId.ReadOnly = true;
+        txtPartyId.Size = new Size(58, 32);
+        txtPartyId.TabIndex = 7;
+        txtPartyId.TabStop = false;
+        txtPartyId.TextAlign = HorizontalAlignment.Center;
+        tooltip.SetToolTip(txtPartyId, "رقم الطرف في قاعدة البيانات");
+        // 
         // btnPickParty
         // 
         btnPickParty.AutoSize = true;
@@ -373,7 +396,7 @@ partial class frmAgingReport
         btnPickParty.FlatStyle = FlatStyle.Flat;
         btnPickParty.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnPickParty.ForeColor = Color.White;
-        btnPickParty.Location = new Point(495, 7);
+        btnPickParty.Location = new Point(431, 7);
         btnPickParty.MaximumSize = new Size(0, 35);
         btnPickParty.MinimumSize = new Size(0, 35);
         btnPickParty.Name = "btnPickParty";
@@ -394,7 +417,7 @@ partial class frmAgingReport
         btnShowAllParties.FlatStyle = FlatStyle.Flat;
         btnShowAllParties.Font = new Font("Tahoma", 10F, FontStyle.Bold);
         btnShowAllParties.ForeColor = Color.FromArgb(33, 37, 41);
-        btnShowAllParties.Location = new Point(346, 7);
+        btnShowAllParties.Location = new Point(282, 7);
         btnShowAllParties.MaximumSize = new Size(0, 35);
         btnShowAllParties.MinimumSize = new Size(0, 35);
         btnShowAllParties.Name = "btnShowAllParties";

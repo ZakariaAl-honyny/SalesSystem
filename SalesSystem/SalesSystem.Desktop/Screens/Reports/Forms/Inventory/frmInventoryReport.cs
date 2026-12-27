@@ -73,7 +73,7 @@ public partial class frmInventoryReport : Form, IExportableReport
                     cmbWarehouse.Items.Add(new ComboBoxItem { Text = "جميع المستودعات", Value = null });
                     foreach (var wh in _warehouses)
                     {
-                        cmbWarehouse.Items.Add(new ComboBoxItem { Text = wh.Name, Value = wh.Id });
+                        cmbWarehouse.Items.Add(new ComboBoxItem { Text = $"{wh.Name} ({wh.Id})", Value = wh.Id });
                     }
                     cmbWarehouse.SelectedIndex = 0;
                 }
