@@ -83,6 +83,8 @@ public partial class frmDailyClosureReport : Form, IExportableReport
     private void FormatGrid()
     {
         if (dgvReport.Columns.Count == 0) return;
+        // RULE-N254 (§2.51) — «الرقم» = مفتاح الصندوق من قاعدة البيانات (CashBoxId) أول عمود من اليمين — من البيت الواحد (RULE-N169).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "CashBoxId", "الرقم");
         SetHeader("CashBoxName", "اسم الصندوق"); SetHeader("TotalIncome", "الإيرادات");
         SetHeader("TotalExpense", "المصروفات"); SetHeader("NetBalance", "الصافي");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalIncome", "TotalExpense", "NetBalance");

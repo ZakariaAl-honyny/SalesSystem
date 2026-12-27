@@ -1264,7 +1264,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dgvItems.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvItems.ColumnHeadersHeight = 45;
             dgvItems.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgvItems.Columns.AddRange(new DataGridViewColumn[] { colDelete, colBarcode, colItemCode, colProductName, colUnit, colQuantity, colUnitPrice, colDiscount, colLineTotal, colExpiry });
+            // RULE-N254 — «رقم الصنف» = ProductId أول عمود من اليمين، ثم عمود الحذف والباركود.
+            dgvItems.Columns.AddRange(new DataGridViewColumn[] { colItemCode, colDelete, colBarcode, colProductName, colUnit, colQuantity, colUnitPrice, colDiscount, colLineTotal, colExpiry });
             dgvItems.ContextMenuStrip = cmsGridContext;
             dataGridViewCellStyle56.Alignment = DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle56.BackColor = Color.White;
