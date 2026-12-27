@@ -44,7 +44,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 q => q.OrderByDescending(a => a.CreatedAt),
                 ct,
                 includeInactive,
-                "Warehouse", "Lines", "Lines.ProductUnit");
+                "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
             var dtos = adjustments.Select(a => MapToDto(a)).ToList();
             return Result<List<InventoryAdjustmentDto>>.Success(dtos);
         }
@@ -60,7 +60,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         try
         {
             var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultIgnoreFiltersAsync(
-                a => a.Id == id, ct, "Warehouse", "Lines", "Lines.ProductUnit");
+                a => a.Id == id, ct, "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
             if (adjustment == null)
                 return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -122,7 +122,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         try
         {
             var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultAsync(
-                a => a.Id == adjustmentId, ct, "Lines", "Lines.ProductUnit");
+                a => a.Id == adjustmentId, ct, "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
             if (adjustment == null)
                 return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -138,14 +138,18 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
             await _uow.SaveChangesAsync(ct);
 
             // RULE-N254: «رقم الصنف» يُمرَّر من وحدة الصنف نفسها لسطر لم تُحمَّل علاقته بعد
-            var productUnit = await _uow.ProductUnits.GetByIdAsync(request.ProductUnitId, ct);
+            var productUnit = await _uow.ProductUnits.FirstOrDefaultAsync(
+                pu => pu.Id == request.ProductUnitId, ct, "Product", "Unit");
             var productIdsByProductUnitId = productUnit is null
                 ? null
                 : new Dictionary<int, int> { [productUnit.Id] = productUnit.ProductId };
+            var productUnitNamesById = productUnit is null
+                ? null
+                : new Dictionary<int, string> { [productUnit.Id] = FormatProductUnitName(productUnit) };
 
             _logger.LogInformation("Line added to inventory adjustment {AdjustmentId}: ProductUnit {ProductUnitId}, Expected {Expected}, Actual {Actual}",
                 adjustmentId, request.ProductUnitId, request.ExpectedQuantity, request.ActualQuantity);
-            return Result<InventoryAdjustmentDto>.Success(MapToDto(adjustment, productIdsByProductUnitId));
+            return Result<InventoryAdjustmentDto>.Success(MapToDto(adjustment, productIdsByProductUnitId, productUnitNamesById));
         }
         catch (DomainException ex)
         {
@@ -162,7 +166,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
     public async Task<Result<InventoryAdjustmentDto>> PostAsync(int id, int userId, CancellationToken ct)
     {
         var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultAsync(
-            a => a.Id == id, ct, "Warehouse", "Lines", "Lines.ProductUnit");
+            a => a.Id == id, ct, "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
         if (adjustment == null)
             return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -614,7 +618,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
     private static InventoryAdjustmentDto MapToDto(
         InventoryAdjustment adjustment,
-        IReadOnlyDictionary<int, int>? productIdsByProductUnitId = null)
+        IReadOnlyDictionary<int, int>? productIdsByProductUnitId = null,
+        IReadOnlyDictionary<int, string>? productUnitNamesById = null)
     {
         return new InventoryAdjustmentDto(
             adjustment.Id,
@@ -634,7 +639,12 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 l.Id,
                 l.InventoryAdjustmentId,
                 l.ProductUnitId,
-                null,
+                l.ProductUnit is not null
+                    ? FormatProductUnitName(l.ProductUnit)
+                    : productUnitNamesById is not null
+                        && productUnitNamesById.TryGetValue(l.ProductUnitId, out var productUnitName)
+                            ? productUnitName
+                            : null,
                 l.ExpectedQuantity,
                 l.ActualQuantity,
                 l.UnitCost,
@@ -645,6 +655,9 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
             )).ToList()
         );
     }
+
+    private static string FormatProductUnitName(ProductUnit productUnit)
+        => $"{productUnit.Product?.Name} — {productUnit.Unit?.Name ?? "وحدة"}";
 
     private static string? GetAdjustmentTypeName(InventoryAdjustmentType type) => type switch
     {
