@@ -4,22 +4,22 @@
 
 | Issue ID | الشاشة | الخطورة | الحالة | اختبار الحماية |
 |---|---|---|---|---|
-| `ISS-038` | `SalesService.CancelAsync` | Blocker | `Awaiting Manual Verification` | — |
-| `ISS-039` | `SalesReturnService.CancelAsync` | Blocker | `Awaiting Manual Verification` | — |
-| `ISS-040` | `SalesService.CancelAsync` | Major | `Awaiting Manual Verification` | — |
-| `ISS-041` | `MockSalesInvoiceDesktopService.CancelAsync` | Major | `Awaiting Manual Verification` | — |
-| `ISS-042` | `frmListSales` | Major | `Awaiting Manual Verification` | — |
-| `ISS-043` | `frmAddUpdateSalesInvoice` | Major | `Awaiting Manual Verification` | — |
-| `ISS-044` | `SalesService.GetByIdAsync` | Major | `Awaiting Manual Verification` | — |
-| `ISS-045` | `SalesService.GetAllAsync + Mock` | Major | `Awaiting Manual Verification` | — |
-| `ISS-046` | `SalesService.GetAllAsync + Mock` | Major | `Awaiting Manual Verification` | — |
-| `ISS-047` | `SalesReportDto + ReportRepository + MockReportDesktopService` | Major | `Awaiting Manual Verification` | `SalesReportDtoTests` |
-| `ISS-048` | `MockSalesInvoiceDesktopService.CreateAsync + MockData` | Major | `Awaiting Manual Verification` | — |
-| `ISS-049` | `frmListSales` (`RULE-N193`) | Major | `Awaiting Manual Verification` | — |
-| `ISS-050` | `frmListSales` | Minor | `Awaiting Manual Verification` | — |
-| `ISS-051` | `frmSalesInvoiceSelection` | Minor | `Awaiting Manual Verification` | — |
-| `ISS-052` | `frmListSales` | Minor | `Awaiting Manual Verification` | — |
-| `ISS-053` | `frmAddUpdateSalesInvoice` | Minor | `Awaiting Manual Verification` | — |
+| `ISS-038` | `SalesService.CancelAsync` | Blocker | `Closed` | — |
+| `ISS-039` | `SalesReturnService.CancelAsync` | Blocker | `Closed` | — |
+| `ISS-040` | `SalesService.CancelAsync` | Major | `Closed` | — |
+| `ISS-041` | `MockSalesInvoiceDesktopService.CancelAsync` | Major | `Closed` | — |
+| `ISS-042` | `frmListSales` | Major | `Closed` | — |
+| `ISS-043` | `frmAddUpdateSalesInvoice` | Major | `Closed` | — |
+| `ISS-044` | `SalesService.GetByIdAsync` | Major | `Closed` | — |
+| `ISS-045` | `SalesService.GetAllAsync + Mock` | Major | `Closed` | — |
+| `ISS-046` | `SalesService.GetAllAsync + Mock` | Major | `Closed` | — |
+| `ISS-047` | `SalesReportDto + ReportRepository + MockReportDesktopService` | Major | `Closed` | `SalesReportDtoTests` |
+| `ISS-048` | `MockSalesInvoiceDesktopService.CreateAsync + MockData` | Major | `Closed` | — |
+| `ISS-049` | `frmListSales` (`RULE-N193`) | Major | `Closed` | — |
+| `ISS-050` | `frmListSales` | Minor | `Closed` | — |
+| `ISS-051` | `frmSalesInvoiceSelection` | Minor | `Closed` | — |
+| `ISS-052` | `frmListSales` | Minor | `Closed` | — |
+| `ISS-053` | `frmAddUpdateSalesInvoice` | Minor | `Closed` | — |
 | `ISS-054` | `frmPOS` | Minor | `Deferred` | — |
 | `ISS-055` | `frmPOS + frmAddUpdateSalesInvoice` | Minor | `Deferred` | — |
 | `ISS-056` | `MockSalesInvoiceDesktopService.GetAllAsync` | Minor | `Deferred` | — |
