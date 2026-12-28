@@ -43,8 +43,8 @@ public partial class frmProductSelection : Form
 
     public ProductDto? SelectedProduct { get; private set; }
 
-    /// <summary>RULE-N268 — حدث إرجاع الاختيار: يُطلق بالصنف المحمَّل كاملاً قبل إغلاق الحوار بـ<c>OK</c> (الخاصية <see cref="SelectedProduct"/> باقية للتوافق الرجعي).</summary>
-    public event DataBackEventHandler<ProductDto>? DataBack;
+    /// <summary>RULE-N268 — حدث إرجاع الاختيار: يُطلق بالصنف المحمَّل كاملاً ووحدته المختارة (<see cref="ProductSelectionData"/>) قبل إغلاق الحوار بـ<c>OK</c> (الخاصيتان <see cref="SelectedProduct"/> و<see cref="SelectedUnit"/> باقيتان للتوافق الرجعي).</summary>
+    public event DataBackEventHandler<ProductSelectionData>? DataBack;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ProductUnitDto? SelectedUnit { get; private set; }
@@ -783,7 +783,7 @@ public partial class frmProductSelection : Form
 
         SelectedProduct = product;
         SelectedUnit = unit;
-        DataBack?.Invoke(this, product);   // RULE-N268 — الكائن المحمَّل كاملاً قبل الإغلاق
+        DataBack?.Invoke(this, new ProductSelectionData(product, unit));   // RULE-N268 — الكائن المحمَّل كاملاً + الوحدة المختارة قبل الإغلاق
 
         DialogResult = DialogResult.OK;
         Close();

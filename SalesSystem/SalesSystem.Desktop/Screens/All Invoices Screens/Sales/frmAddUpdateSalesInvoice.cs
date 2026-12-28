@@ -1530,9 +1530,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (cmbWarehouse.SelectedValue is short wid)
             dialog.WarehouseId = wid;
 
-        // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+        // RULE-N268 — الكائن المحمَّل والوحدة المختارة (قد تكون null) يصلان عبر DataBack قبل الإغلاق فيُستهلكان بلا إعادة قراءة.
         ProductDto? picked = null;
-        dialog.DataBack += (_, value) => picked = value;
+        ProductUnitDto? pickedUnit = null;
+        dialog.DataBack += (_, d) => { picked = d.Product; pickedUnit = d.Unit; };
 
         if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
         {
@@ -1542,7 +1543,6 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         var product = picked;
-        var pickedUnit = dialog.SelectedUnit; // الوحدة المختارة في نافذة البحث (قد تكون null)
 
         // If invoked from DGV (F3 while on a DGV cell), apply product to that DGV row
         if (_dgvSearchReturnRow >= 0 && _dgvSearchReturnRow < dgvItems.Rows.Count)

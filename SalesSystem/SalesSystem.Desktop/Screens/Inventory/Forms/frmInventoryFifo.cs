@@ -314,7 +314,7 @@ public partial class frmInventoryFifo : Form
 
             // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
             ProductDto? picked = null;
-            dialog.DataBack += (_, value) => picked = value;
+            dialog.DataBack += (_, d) => picked = d.Product;
 
             if (dialog.ShowDialog(this) != DialogResult.OK || picked is not ProductDto product)
             {

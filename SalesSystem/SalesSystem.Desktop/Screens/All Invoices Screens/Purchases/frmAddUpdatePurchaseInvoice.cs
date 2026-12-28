@@ -1117,9 +1117,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         using var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
         if (_SelectedWarehouseId > 0) dialog.WarehouseId = Convert.ToInt16(_SelectedWarehouseId);
 
-        // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+        // RULE-N268 — الكائن المحمَّل والوحدة المختارة يصلان عبر DataBack قبل الإغلاق فيُستهلكان بلا إعادة قراءة.
         ProductDto? picked = null;
-        dialog.DataBack += (_, value) => picked = value;
+        ProductUnitDto? pickedUnit = null;
+        dialog.DataBack += (_, d) => { picked = d.Product; pickedUnit = d.Unit; };
 
         if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
             return Task.FromResult<PickedProduct?>(null);
@@ -1128,7 +1129,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _trackExpiryByProduct[picked.Id] = picked.TrackExpiry;
 
         return Task.FromResult<PickedProduct?>(
-            new PickedProduct(picked, dialog.SelectedUnit));
+            new PickedProduct(picked, pickedUnit));
     }
 
     // ── لوحة إدخال السطر (مدمجة في الشاشة) ─────────────────────────────────
