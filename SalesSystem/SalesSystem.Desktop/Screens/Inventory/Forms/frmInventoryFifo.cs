@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Common.Helpers;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Products.Forms;
@@ -47,6 +48,12 @@ public partial class frmInventoryFifo : Form
     /// <summary>طبقات الصنف كما أعادتها الخدمة (مرجع إعادة التحميل).</summary>
     private IReadOnlyList<InventoryBatchDto> _layers = Array.Empty<InventoryBatchDto>();
 
+    /// <summary>وحدات الصنف المختار لتفكيك الكميات هرمياً (RULE-N208) — تُجلب مرة واحدة لكل صنف مختار.</summary>
+    private IReadOnlyList<ProductUnitDto> _productUnits = Array.Empty<ProductUnitDto>();
+
+    /// <summary>هل انطبق FEFO على طبقات الصنف المختار؟ (يحدّده البيت الواحد <see cref="FefoFifoOrder"/>)</summary>
+    private bool _usesFefo;
+
     /// <summary>نص سطر «لا توجد بيانات» عندما لا يكون هناك صنف محدد.</summary>
     private const string NoProductEmptyText = "لم يتم اختيار صنف بعد — اضغط F2 لاختيار صنف";
 
@@ -82,9 +89,15 @@ public partial class frmInventoryFifo : Form
 
         // تغيير الصنف بالنقر المزدوج على الشبكة — لا عنصر جديد (RULE-N145).
         dgvLayers.CellDoubleClick += dgvLayers_CellDoubleClick;
-        dgvLayers.DataError += (_, e) => e.ThrowException = false;
+        dgvLayers.DataError += (_, e) =>
+        {
+            // RULE-N205 — لا ابتلاع صامت لخطأ الشبكة: يُسجَّل في Serilog ثم يُمنع الرمي.
+            Log.Warning(e.Exception, "DataError في شبكة طبقات FIFO/FEFO (الصف {RowIndex} · العمود {ColumnIndex}): {Context}",
+                e.RowIndex, e.ColumnIndex, e.Context);
+            e.ThrowException = false;
+        };
 
-        tooltip.SetToolTip(dgvLayers, "الطبقة الأولى هي التالية للصرف — F2 أو نقر مزدوج لتغيير الصنف");
+        tooltip.SetToolTip(dgvLayers, "الصف المميَّز (الخط العريض) هو الطبقة التالية للصرف — F2 أو نقر مزدوج لتغيير الصنف");
 
         ApplyUiTheme();
     }
@@ -94,6 +107,10 @@ public partial class frmInventoryFifo : Form
     /// <summary>عقد دفعات المخزون — مصدر طبقات الصرف الوحيد لهذه الشاشة.</summary>
     private IInventoryBatchDesktopService BatchService
         => _serviceProvider.GetRequiredService<IInventoryBatchDesktopService>();
+
+    /// <summary>عقد الأصناف — مصدر وحدات الصنف المختار لتفكيك الكميات هرمياً (RULE-N208).</summary>
+    private IProductDesktopService ProductService
+        => _serviceProvider.GetRequiredService<IProductDesktopService>();
 
     // ── الزر الأساسي لـEnter (RULE-N147 / RULE-N153) ─────────────────────
 
@@ -138,7 +155,7 @@ public partial class frmInventoryFifo : Form
             MinimumWidth = min,
             FillWeight = fill,
             ReadOnly = true,
-            // الحفاظ على ترتيب الطبقات (الأقدم أولاً ثم الإجمالي) — يمنع إعادة الترتيب بالنقر على رأس العمود
+            // الحفاظ على ترتيب الصرف (FEFO/FIFO ثم الإجمالي) — يمنع إعادة الترتيب بالنقر على رأس العمود
             SortMode = DataGridViewColumnSortMode.NotSortable,
         };
     }
@@ -159,9 +176,11 @@ public partial class frmInventoryFifo : Form
         dgvLayers.Columns.Add(_MakeColumn("ExpiryDate", "تاريخ الصلاحية", 10, 80));
         dgvLayers.Columns.Add(_MakeColumn("ExpiryStatus", "حالة الصلاحية", 8, 70));
         dgvLayers.Columns.Add(_MakeColumn("RemainingQty", "الكمية المتبقية", 10, 80));
+        // RULE-N208 — التفكيك الهرمي للكمية عبر البيت الواحد QuantityBreakdownHelper («2 كرتون و 1 حبة»).
+        dgvLayers.Columns.Add(_MakeColumn("RemainingQtyText", "الكمية المتبقية (تفكيك)", 13, 100));
         dgvLayers.Columns.Add(_MakeColumn("UnitCost", "تكلفة الوحدة", 9, 70));
         dgvLayers.Columns.Add(_MakeColumn("TotalCost", "إجمالي التكلفة", 10, 80));
-        dgvLayers.Columns.Add(_MakeColumn("DispatchPriority", "أولوية الصرف (1 = الأقدم)", 10, 80));
+        dgvLayers.Columns.Add(_MakeColumn("DispatchPriority", "أولوية الصرف (1 = الأولى)", 10, 80));
 
         // RULE-N179 — تنسيق الأعمدة من البيت الواحد (RULE-N169): كمية 3 / مبلغ 2 حسب إعدادات التنسيق الحيّة.
         GridFormatHelper.ApplyColumn(dgvLayers, "RemainingQty", GridFormatKind.Quantity);
@@ -179,6 +198,7 @@ public partial class frmInventoryFifo : Form
         table.Columns.Add("ExpiryDate", typeof(string));
         table.Columns.Add("ExpiryStatus", typeof(string));
         table.Columns.Add("RemainingQty", typeof(decimal));
+        table.Columns.Add("RemainingQtyText", typeof(string)); // RULE-N208 — التفكيك الهرمي للكمية المتبقية
         table.Columns.Add("UnitCost", typeof(decimal));
         table.Columns.Add("TotalCost", typeof(decimal));
         table.Columns.Add("DispatchPriority", typeof(int));
@@ -195,21 +215,30 @@ public partial class frmInventoryFifo : Form
         _dvLayers = new DataView(_dtLayers);
         dgvLayers.DataSource = _dvLayers;
 
-        lblTotalQtyValue.Text = clsFormat.Quantity(0m);
+        // RULE-N208 — الإجمالي بالوحدة الأساسية (صنف واحد) فيُعرض بالتفكيك الهرمي.
+        lblTotalQtyValue.Text = QuantityBreakdownHelper.Describe(_productUnits, 0m);
         lblTotalCostValue.Text = clsFormat.Money(0m);
     }
 
-    /// <summary>يملأ الشبكة من طبقات الخدمة (الترتيب بتسلسل تسجيل الدفعات = الأقدم أولاً) + صف الإجمالي.</summary>
+    /// <summary>يملأ الشبكة من طبقات الخدمة (بترتيب <see cref="FefoFifoOrder"/> — FEFO/FIFO) + صف الإجمالي.</summary>
     private void _FillLayers(IReadOnlyList<InventoryBatchDto> layers)
     {
         _dtLayers = _CreateLayerTable();
 
-        // الطبقة التالية للصرف = أقدم دفعة لم تُستهلك بالكامل (لا يُختلق إن لم توجد).
+        // الطبقة التالية للصرف = أول دفعة غير مستهلكة بترتيب الصرف المعتمد (FEFO/FIFO) — لا يُختلق إن لم توجد.
         int? nextLayerId = layers.FirstOrDefault(b => !b.IsFullyConsumed)?.Id;
 
         int priority = 1;
         foreach (var batch in layers)
         {
+            // أولوية الصرف تُرقّم الدفعات المتاحة (غير المستهلكة) فقط بترتيب FEFO/FIFO؛ المستهلكة بالكامل بلا أولوية.
+            object priorityValue = DBNull.Value;
+            if (!batch.IsFullyConsumed)
+            {
+                priorityValue = priority;
+                priority++;
+            }
+
             _dtLayers.Rows.Add(
                 batch.Id,   // RULE-N254 — «الرقم» = المفتاح الأساسي للدفعة من قاعدة البيانات (لا ترقيم وهمي)
                 string.IsNullOrWhiteSpace(batch.WarehouseName) ? "—" : batch.WarehouseName,
@@ -218,21 +247,23 @@ public partial class frmInventoryFifo : Form
                     : "—",
                 batch.ExpiryStatus,
                 batch.QuantityRemaining,
+                // RULE-N208 — التفكيك الهرمي عبر البيت الواحد (لا خوارزمية محلية).
+                QuantityBreakdownHelper.Describe(_productUnits, batch.QuantityRemaining),
                 batch.UnitCost,
                 batch.TotalValue,
-                priority,
+                priorityValue,
                 batch.Id == nextLayerId,
                 false);
-
-            priority++;
         }
 
         if (layers.Count > 0)
         {
             // صف الإجمالي محسوب من الصفوف المعروضة نفسها (لا من رقم ثابت).
+            decimal totalQty = layers.Sum(b => b.QuantityRemaining);
             _dtLayers.Rows.Add(
                 DBNull.Value, "", "", "",
-                layers.Sum(b => b.QuantityRemaining),
+                totalQty,
+                QuantityBreakdownHelper.Describe(_productUnits, totalQty),
                 DBNull.Value,
                 layers.Sum(b => b.TotalValue),
                 DBNull.Value, false, true);
@@ -247,7 +278,8 @@ public partial class frmInventoryFifo : Form
         decimal totalQty = _layers.Sum(b => b.QuantityRemaining);
         decimal totalCost = _layers.Sum(b => b.TotalValue);
 
-        lblTotalQtyValue.Text = clsFormat.Quantity(totalQty);
+        // RULE-N208 — الإجمالي صنف واحد بالوحدة الأساسية فيُعرض بالتفكيك الهرمي عبر البيت الواحد.
+        lblTotalQtyValue.Text = QuantityBreakdownHelper.Describe(_productUnits, totalQty);
         lblTotalCostValue.Text = clsFormat.Money(totalCost);
     }
 
@@ -291,7 +323,12 @@ public partial class frmInventoryFifo : Form
             _ => $"المستودع: أكثر من مستودع ({warehouses.Count})",
         };
 
-        lblNote.Text = "ملاحظة: الطبقة الأولى هي التالية للصرف — الصفوف كما أعادتها خدمة دفعات المخزون (F2 لتغيير الصنف)";
+        // شارة الأسلوب المعروض فعلاً — تحدّدها قاعدة البيت الواحد FefoFifoOrder (RULE-N210).
+        lblMethodBadge.Text = _layers.Count == 0
+            ? "FIFO / FEFO"
+            : _usesFefo ? "FEFO — الأقرب انتهاءً" : "FIFO — الأقدم أولاً";
+
+        lblNote.Text = "ملاحظة: الصفوف مرتبة بأولوية الصرف (FEFO/FIFO) — الصف المميَّز بالخط العريض هو التالية للصرف (F2 لتغيير الصنف)";
     }
 
     // ── اختيار الصنف + التحميل ─────────────────────────────────────────────────────
@@ -344,12 +381,21 @@ public partial class frmInventoryFifo : Form
 
             _product = product;
 
+            // RULE-N208 — وحدات الصنف تُجلب مرة واحدة لكل صنف مختار لتفكيك الكميات هرمياً (البيت الواحد QuantityBreakdownHelper).
+            var unitsResult = await ProductService.GetProductUnitsAsync(product.Id);
+            _productUnits = unitsResult.IsSuccess
+                ? unitsResult.Value ?? Array.Empty<ProductUnitDto>()
+                : Array.Empty<ProductUnitDto>();
+            if (!unitsResult.IsSuccess)
+                Log.Warning("تعذر تحميل وحدات الصنف {ProductId}: {Error}", product.Id, unitsResult.Error);
+
             var result = await BatchService.GetByProductAsync(product.Id);
             if (!result.IsSuccess)
             {
                 Log.Warning("تعذر تحميل طبقات الصنف {ProductId}: {Error}", product.Id, result.Error);
 
                 _layers = Array.Empty<InventoryBatchDto>();
+                _usesFefo = false;
                 _ResetLayers();
                 _UpdateProductInfo();
                 _UpdateEmptyState();
@@ -358,10 +404,15 @@ public partial class frmInventoryFifo : Form
                 return;
             }
 
-            // الترتيب: تسلسل تسجيل الدفعات (الأقدم أولاً) — لا يُضاف أي سطر من الشاشة.
-            _layers = (result.Value ?? Array.Empty<InventoryBatchDto>())
-                .OrderBy(b => b.Id)
-                .ToList();
+            // RULE-N210 + RULE-N169/N172 — ترتيب الصرف عبر البيت الواحد FefoFifoOrder.OrderForDispatch:
+            // FEFO (الأقرب انتهاءً أولاً وبلا تاريخ آخراً) إذا حملت أي دفعة تاريخاً، وإلا FIFO بـId. لا ترتيب محلي.
+            var (_, orderedLayers) = FefoFifoOrder.OrderForDispatch(
+                result.Value ?? Array.Empty<InventoryBatchDto>(),
+                b => b.ExpiryDate,
+                b => b.Id);
+            // RULE-N210 — القاعدة تُحسب من الدفعات **المتبقية** فقط (غير المستهلكة): المستهلكة بالكامل لا تُفعّل FEFO.
+            _usesFefo = FefoFifoOrder.UsesFefo(orderedLayers.Where(b => !b.IsFullyConsumed), b => b.ExpiryDate);
+            _layers = orderedLayers;
 
             _FillLayers(_layers);
             _ApplyTotals();
@@ -433,19 +484,26 @@ public partial class frmInventoryFifo : Form
         if (dgvLayers.Rows[e.RowIndex].DataBoundItem is not DataRowView drv)
             return;
 
+        var row = dgvLayers.Rows[e.RowIndex];
+
+        // RULE-N179 — إعادة وراثة النمط للصف العادي أولاً (لا يبقى نمط صف قديم عند إعادة استخدام الصفوف).
+        row.DefaultCellStyle.BackColor = Color.Empty;
+        row.DefaultCellStyle.ForeColor = Color.Empty;
+        row.DefaultCellStyle.Font = null;
+
         if (drv.Row.Field<bool>("IsTotal"))
         {
             // صف الإجمالي: خلفية الشريط وخط عريض
-            dgvLayers.Rows[e.RowIndex].DefaultCellStyle.BackColor = GreenThemeHelper.BarBackground;
-            dgvLayers.Rows[e.RowIndex].DefaultCellStyle.ForeColor = GreenThemeHelper.TextStrong;
-            dgvLayers.Rows[e.RowIndex].DefaultCellStyle.Font = _boldGridFont;
+            row.DefaultCellStyle.BackColor = GreenThemeHelper.BarBackground;
+            row.DefaultCellStyle.ForeColor = GreenThemeHelper.TextStrong;
+            row.DefaultCellStyle.Font = _boldGridFont;
         }
         else if (drv.Row.Field<bool>("IsNext"))
         {
             // الطبقة التالية للصرف: تمييز بخلفية الشبكة والنص المميّز
-            dgvLayers.Rows[e.RowIndex].DefaultCellStyle.BackColor = GreenThemeHelper.GridBackground;
-            dgvLayers.Rows[e.RowIndex].DefaultCellStyle.ForeColor = GreenThemeHelper.TextStrong;
-            dgvLayers.Rows[e.RowIndex].DefaultCellStyle.Font = _boldGridFont;
+            row.DefaultCellStyle.BackColor = GreenThemeHelper.GridBackground;
+            row.DefaultCellStyle.ForeColor = GreenThemeHelper.TextStrong;
+            row.DefaultCellStyle.Font = _boldGridFont;
         }
     }
 
