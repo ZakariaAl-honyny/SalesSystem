@@ -60,6 +60,8 @@ public class MockReportDesktopService : IReportDesktopService
     private const string DetailedLedgerError = "حدث خطأ أثناء جلب دفتر حركة المخزون التفصيلي";
     private const string ReturnsError = "حدث خطأ أثناء جلب تقرير المرتجعات";
     private const string AgingError = "حدث خطأ أثناء جلب تقرير الأعمار";
+    // G8-F2 (F2) — نفس نص رفض ReportService.GetAgingReportAsync:243 حرفياً (RULE-N167)
+    private const string UnknownPartyTypeError = "نوع الطرف غير معروف — القيم المقبولة: العملاء (Customers) أو الموردون (Suppliers)";
     private const string ThresholdDaysError = "عدد الأيام يجب أن تكون صفراً أو أكثر";
 
     // ═══════════════════════════════════════════════
@@ -657,17 +659,15 @@ public class MockReportDesktopService : IReportDesktopService
     {
         try
         {
+            // G8-F2: نفس حارس ReportService.GetAgingReportAsync:238-244 — رفض عربي صريح للنوع غير المعروف (بلا فارغ/عربي)
+            var isCustomers = string.Equals(partyType, "Customers", StringComparison.OrdinalIgnoreCase);
+            var isSuppliers = string.Equals(partyType, "Suppliers", StringComparison.OrdinalIgnoreCase);
+
+            if (!isCustomers && !isSuppliers)
+                return Task.FromResult(Result<IReadOnlyList<AgingReportDto>>.Failure(UnknownPartyTypeError));
+
             var today = DateTime.Today;
             var rows = new List<AgingReportDto>();
-
-            var isCustomers = string.IsNullOrWhiteSpace(partyType)
-                              || partyType.Equals("Customers", StringComparison.OrdinalIgnoreCase)
-                              || partyType.Equals("العملاء", StringComparison.OrdinalIgnoreCase);
-
-            // تكافؤ السلوك: النوع غير المعروف لا يُفسَّر كـ«موردين» (كان يُعيد بيانات موردين لطلب غير مفهوم)
-            // بل يُعيد قائمة فارغة بنجاح — نفس ما تفعله طبقة الأعمال/المستودع مع النوع غير المعروف.
-            var isSuppliers = string.Equals(partyType, "Suppliers", StringComparison.OrdinalIgnoreCase)
-                              || string.Equals(partyType, "الموردون", StringComparison.OrdinalIgnoreCase);
 
             if (isCustomers)
             {
@@ -677,8 +677,8 @@ public class MockReportDesktopService : IReportDesktopService
                 var postedReturns = MockReturnsData.SalesReturns.Where(r => r.Status == Posted).ToList();
                 var postedReceipts = MockCustomerReceiptsData.Receipts.Where(r => r.Status == Posted).ToList();
 
+                // G8-F2: كل العملاء بلا فلتر IsActive — الطرف المعطَّل له مستندات قديمة فيظهر في التقادم (نفس PartyBalanceCalculator:133)
                 foreach (var customer in MockData.Customers
-                             .Where(c => c.IsActive)
                              .Where(c => !partyId.HasValue || c.Id == partyId.Value))
                 {
                     var openInvoices = postedInvoices
@@ -704,8 +704,8 @@ public class MockReportDesktopService : IReportDesktopService
                 var postedReturns = MockReturnsData.PurchaseReturns.Where(r => r.Status == Posted).ToList();
                 var payments = MockSupplierPaymentsData.Payments.Where(p => p.Status == Posted).ToList();
 
+                // G8-F2: كل الموردين بلا فلتر IsActive — الطرف المعطَّل له مستندات قديمة فيظهر في التقادم (نفس PartyBalanceCalculator:172)
                 foreach (var supplier in MockSuppliersData.Suppliers
-                             .Where(s => s.IsActive)
                              .Where(s => !partyId.HasValue || s.Id == partyId.Value))
                 {
                     var openInvoices = postedInvoices

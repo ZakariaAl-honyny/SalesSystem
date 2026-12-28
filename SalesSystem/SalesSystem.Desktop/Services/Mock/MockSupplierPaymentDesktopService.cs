@@ -54,6 +54,17 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
     {
         try
         {
+            // G8-R1 — حرّاس الصندوق/طريقة الدفع قبل أي كتابة — نفس نص SupplierPaymentService.CreateAsync:39-45 حرفياً (RULE-N167)
+            if (r.CashBoxId is not int cashBoxId || cashBoxId <= 0)
+                return Task.FromResult(Result<SupplierPaymentDto>.Failure("الصندوق مطلوب."));
+
+            // الباك-إند يفحص بـAnyAsync المفلتر بـIsActive ⇒ الصندوق المعطَّل يُرفض «الصندوق غير موجود»
+            if (!MockData.CashBoxes.Any(b => b.Id == cashBoxId && b.IsActive))
+                return Task.FromResult(Result<SupplierPaymentDto>.Failure("الصندوق غير موجود"));
+
+            if ((int)r.PaymentMethod < 1 || (int)r.PaymentMethod > 4)
+                return Task.FromResult(Result<SupplierPaymentDto>.Failure("طريقة الدفع غير صالحة"));
+
             // RULE-N167 — نص الكيان حرفياً (SupplierPayment.Create).
             if (r.Amount <= 0m)
                 return Task.FromResult(Result<SupplierPaymentDto>.Failure("المبلغ يجب أن يكون أكبر من الصفر."));
@@ -87,8 +98,8 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
                     return Task.FromResult(Result<SupplierPaymentDto>.Failure("المبلغ أكبر من المتبقي في الفاتورة"));
             }
 
-            // R-1 — الصندوق إن أُرسل يجب أن يكون موجوداً في بيانات التجربة.
-            if (r.CashBoxId is int boxId && !MockData.CashBoxes.Any(b => b.Id == boxId))
+            // R-1 — الصندوق إن أُرسل يجب أن يكون موجوداً ونشطاً في بيانات التجربة (G8-R1 — المفلتر بـIsActive).
+            if (r.CashBoxId is int boxId && !MockData.CashBoxes.Any(b => b.Id == boxId && b.IsActive))
                 return Task.FromResult(Result<SupplierPaymentDto>.Failure("الصندوق غير موجود"));
 
             // D-08 — رقم السند: المطلوب من الشاشة إن أُرسل (مع منع التكرار)، وإلا التالي تلقائياً.
@@ -126,7 +137,7 @@ public class MockSupplierPaymentDesktopService : ISupplierPaymentDesktopService
                 PaymentMethod: (byte)r.PaymentMethod,
                 PaymentDate: r.PaymentDate.HasValue
                     ? DateOnly.FromDateTime(r.PaymentDate.Value)
-                    : DateOnly.FromDateTime(DateTime.UtcNow),
+                    : DateOnly.FromDateTime(DateTime.Today),
                 PurchaseInvoiceId: r.PurchaseInvoiceId,
                 Notes: r.Notes,
                 CashBoxId: r.CashBoxId,

@@ -72,7 +72,8 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
             if (customer is null)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure("العميل غير موجود"));
 
-            var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == request.CashBoxId);
+            // G8-R1 — الباك-إند يفحص بـAnyAsync المفلتر بـIsActive (CustomerReceiptService.cs:82) ⇒ المعطَّل/غير الموجود يُرفض «الصندوق غير موجود»
+            var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == request.CashBoxId && b.IsActive);
             if (cashBox is null)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(CashBoxNotFoundError));
 
@@ -145,7 +146,8 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
             if (request.CashBoxId <= 0)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(CashBoxRequiredError));
 
-            var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == request.CashBoxId);
+            // G8-R1 — الباك-إند يفحص بـAnyAsync المفلتر بـIsActive (CustomerReceiptService.cs:252,355) ⇒ المعطَّل/غير الموجود يُرفض «الصندوق غير موجود»
+            var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == request.CashBoxId && b.IsActive);
             if (cashBox is null)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(CashBoxNotFoundError));
 

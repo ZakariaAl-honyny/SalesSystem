@@ -565,8 +565,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
         if (supplierId > 0 && !MockSuppliersData.Suppliers.Any(s => s.Id == supplierId))
             return SupplierNotFoundMessage;
 
+        // G8-R1 — الباك-إند يقرأ CashBoxes.GetByIdAsync (مفلتر بـIsActive) ⇒ الصندوق المعطَّل يُرفض «الصندوق غير موجود»
         if (r.CashBoxId.HasValue && r.CashBoxId.Value > 0
-            && !MockData.CashBoxes.Any(b => b.Id == r.CashBoxId.Value))
+            && !MockData.CashBoxes.Any(b => b.Id == r.CashBoxId.Value && b.IsActive))
             return CashBoxNotFoundMessage;
 
         if (r.Items is null || r.Items.Count == 0)

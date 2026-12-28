@@ -512,13 +512,14 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return Result<CashDocumentDto>.Success(MapExpense(updated.Value));
     }
 
-    /// <summary>R-11-3 — الصندوق إلزامي وموجود (نفس رسالة الشاشة القائمة «يرجى اختيار الصندوق.»).</summary>
+    /// <summary>R-11-3 + G8-F6 — الصندوق إلزامي وموجود بنص سلسلة BLL حرفياً (ExpenseService.cs:36,40 — رسالة الشاشة تبقى للواجهة).</summary>
     private static string? ValidateExpenseCashBox(int cashBoxId)
     {
         if (cashBoxId <= 0)
-            return "يرجى اختيار الصندوق.";
+            return "الصندوق مطلوب.";
 
-        return MockData.CashBoxes.Any(b => b.Id == cashBoxId) ? null : "الصندوق غير موجود";
+        // G8-R1 — الباك-إند يفحص بـAnyAsync المفلتر بـIsActive ⇒ الصندوق المعطَّل يُرفض «الصندوق غير موجود»
+        return MockData.CashBoxes.Any(b => b.Id == cashBoxId && b.IsActive) ? null : "الصندوق غير موجود";
     }
 
     private async Task<Result> PostExpenseAsync(int id, CancellationToken ct)
@@ -1066,7 +1067,8 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (r.CashBoxId <= 0)
             return ("الصندوق مطلوب.", null, null, null);
 
-        var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == r.CashBoxId);
+        // G8-R1 — الباك-إند يفحص بـFirstOrDefaultAsync المفلتر بـIsActive (CashReversalService.cs:394) ⇒ المعطَّل يُرفض
+        var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == r.CashBoxId && b.IsActive);
         if (cashBox is null)
             return ("الصندوق غير موجود", null, null, null);
 
@@ -1110,6 +1112,11 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             if (r.Amount > invoice.Reversible)
                 return (InvoiceRemainingExceededMessage(invoice.Reversible), null, null, null);
         }
+
+        // G8-F1b نظير G8-R1 — إرسال فاتورة مرتبطة بلا تخصيص قابل للعكس = رفض صريح لا تجاهل صامت
+        // (نص CashReversalService.cs:546-548 حرفياً — RULE-N167)
+        if (invoice is null && r.ReversalInvoiceId is int requestedInvoiceId && requestedInvoiceId > 0)
+            return ("الفاتورة المرتبطة بالسند الأصلي غير صالحة للعكس.", null, null, null);
 
         return (null, source, cashBox.Name, invoice);
     }

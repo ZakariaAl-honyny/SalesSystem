@@ -22,8 +22,12 @@ public class MockExpenseDesktopService : IExpenseDesktopService
 
     // RULE-N167 — نصوص الرفض العربية في مكان واحد داخل الملف (RULE-N169).
     private const string NotFoundError = "المصروف غير موجود";
-    private const string ZeroAmountError = "المبلغ يجب أن يكون أكبر من صفر";
-    private const string NotesRequiredError = "البيان مطلوب";
+    // G8-F6 — النص حرفياً كما في BLL (Expense.cs:51,118 · بيان العملية مطلوب — قرار المالك)
+    private const string ZeroAmountError = "المبلغ يجب أن يكون أكبر من الصفر.";
+    private const string NotesRequiredError = "بيان العملية مطلوب.";
+    // G8-F6 — حارس الصندوق: نفس نص ExpenseService.CreateAsync:36,40 حرفياً (RULE-N167)
+    private const string CashBoxRequiredError = "الصندوق مطلوب.";
+    private const string CashBoxNotFoundError = "الصندوق غير موجود";
     private const string UnexpectedError = "تعذر تنفيذ العملية على المصروف. يرجى إعادة المحاولة.";
     private const string AlreadyCancelledError = "المصروف ملغي بالفعل.";
     private const string UpdateNonDraftError = "لا يمكن تعديل مصروف غير مسودة — يمكن تعديل المصروفات المسودة فقط";
@@ -51,10 +55,10 @@ public class MockExpenseDesktopService : IExpenseDesktopService
 
             if (!string.IsNullOrWhiteSpace(search))
             {
+                // G8-F6 — تكافؤ مع ExpenseService.GetAllAsync:128-130 (ExpenseNo و Notes فقط — لا CashBoxName)
                 query = query.Where(e =>
                     e.ExpenseNo.ToString().Contains(search) ||
-                    (e.Notes ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                    (e.CashBoxName ?? "").Contains(search, StringComparison.OrdinalIgnoreCase));
+                    (e.Notes ?? "").Contains(search, StringComparison.OrdinalIgnoreCase));
             }
 
             var result = query.OrderByDescending(e => e.ExpenseDate).ThenByDescending(e => e.Id).ToList().AsReadOnly();
@@ -85,7 +89,15 @@ public class MockExpenseDesktopService : IExpenseDesktopService
     {
         try
         {
-            // RULE-N167 — الرفض نفسه الذي سيرفضه الباك-إند: مبلغ صفر/سالب · بيان مفقود.
+            // RULE-N167 — الرفض نفسه الذي سيرفضه الباك-إند: صندوق مفقود/غير موجود · مبلغ صفر/سالب · بيان مفقود.
+            // G8-F6 — حارس الصندوق أولاً كما ExpenseService.CreateAsync:35-40
+            if (request.CashBoxId <= 0)
+                return Task.FromResult(Result<ExpenseDto>.Failure(CashBoxRequiredError));
+
+            // G8-R1 — الباك-إند يفحص بـAnyAsync المفلتر بـIsActive ⇒ الصندوق المعطَّل يُرفض «الصندوق غير موجود»
+            if (!MockData.CashBoxes.Any(b => b.Id == request.CashBoxId && b.IsActive))
+                return Task.FromResult(Result<ExpenseDto>.Failure(CashBoxNotFoundError));
+
             if (request.Amount <= 0m)
                 return Task.FromResult(Result<ExpenseDto>.Failure(ZeroAmountError));
 
@@ -144,15 +156,23 @@ public class MockExpenseDesktopService : IExpenseDesktopService
             if (existing is null)
                 return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
 
-            // G8-N6 — تكافؤ مع قراءة الـBLL: الملغى غير مرئي بفلتر الاستعلام فيُعامل «غير موجود»
+            // G8-R1 — الملغى يُرفض بالنص الموحّد كما ExpenseService.UpdateAsync:169-170 (RULE-N167)
             if (existing.Status == 3)
-                return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
+                return Task.FromResult(Result<ExpenseDto>.Failure(AlreadyCancelledError));
 
             // G8-N6 — نفس نص حارس الـBLL (ExpenseService.UpdateAsync — F-31)
             if (existing.Status != 1)
                 return Task.FromResult(Result<ExpenseDto>.Failure(UpdateNonDraftError));
 
-            // RULE-N167 — مبلغ صفر/سالب · بيان مفقود.
+            // RULE-N167 — صندوق مفقود/غير موجود · مبلغ صفر/سالب · بيان مفقود.
+            // G8-F6 — حارس الصندوق كما Expense.Update:115-116 + وجود الصندوق
+            if (request.CashBoxId <= 0)
+                return Task.FromResult(Result<ExpenseDto>.Failure(CashBoxRequiredError));
+
+            // G8-R1 — الباك-إند يفحص بـAnyAsync المفلتر بـIsActive ⇒ الصندوق المعطَّل يُرفض «الصندوق غير موجود»
+            if (!MockData.CashBoxes.Any(b => b.Id == request.CashBoxId && b.IsActive))
+                return Task.FromResult(Result<ExpenseDto>.Failure(CashBoxNotFoundError));
+
             if (request.Amount <= 0m)
                 return Task.FromResult(Result<ExpenseDto>.Failure(ZeroAmountError));
 
@@ -220,9 +240,9 @@ public class MockExpenseDesktopService : IExpenseDesktopService
             if (existing is null)
                 return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
 
-            // G8-N6 — الملغى غير مرئي بفلتر استعلام الـBLL فيُعامل «غير موجود»
+            // G8-R1 — الملغى يُرفض بالنص الموحّد كما ExpenseService.PostAsync:265-266 (RULE-N167)
             if (existing.Status == 3)
-                return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
+                return Task.FromResult(Result<ExpenseDto>.Failure(AlreadyCancelledError));
 
             if (existing.Status != 1)
                 return Task.FromResult(Result<ExpenseDto>.Failure(PostNonDraftError));

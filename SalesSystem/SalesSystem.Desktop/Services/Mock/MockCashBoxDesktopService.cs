@@ -43,23 +43,25 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
     }
 
     // ── تكافؤ الرفض مع الـBLL (RULE-N167): المقارنة النصية في البيت الواحد StringExtensions.SameText ──
+    // G8-R1 — الباك-إند يفحص عبر AnyAsync المفلتر بـIsActive (HasQueryFilter) ⇒ الاسم المحجوز لصندوق معطَّل يُعاد استخدامه
     private static bool _NameExists(string? name, int? exceptId)
         => !string.IsNullOrWhiteSpace(name) &&
-           MockData.CashBoxes.Any(c => c.Id != exceptId &&
+           MockData.CashBoxes.Any(c => c.IsActive && c.Id != exceptId &&
                c.Name.SameText(name));
 
     public Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest r, CancellationToken ct = default)
     {
-        // تكافؤ الرفض (RULE-N167 — F-30): نفس شرط ونص CashBoxService.CreateAsync حرفياً
+        // G8-R1 — الباك-إند هو المرجع (CashBoxService.CreateAsync:78-91 · RULE-N167):
+        // تكرار الاسم على النشط فقط أولاً، ثم الرصيد الافتتاحي، ثم اسم الصندوق المطلوب (CashBox.Create)
+        if (_NameExists(r.Name, null))
+            return Task.FromResult(Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل"));
+
         if (r.OpeningBalance > 0m)
             return Task.FromResult(Result<CashBoxDto>.Failure(
                 "لا يمكن إنشاء صندوق برصيد افتتاحي — آلية استلام الرصيد غير متوفرة حالياً"));
 
         if (string.IsNullOrWhiteSpace(r.Name))
             return Task.FromResult(Result<CashBoxDto>.Failure("اسم الصندوق مطلوب"));
-
-        if (_NameExists(r.Name, null))
-            return Task.FromResult(Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل"));
 
         var nextId = MockData.CashBoxes.Count > 0 ? MockData.CashBoxes.Max(c => c.Id) + 1 : 1;
 

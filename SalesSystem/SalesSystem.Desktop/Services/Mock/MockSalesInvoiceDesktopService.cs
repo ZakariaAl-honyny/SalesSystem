@@ -438,8 +438,9 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
         var resolvedCustomerId = ResolveCustomerId(r);
         if (!MockData.Customers.Any(c => c.Id == resolvedCustomerId))
             return CustomerNotFoundMessage;
+        // G8-R1 — الباك-إند يقرأ CashBoxes.GetByIdAsync (مفلتر بـIsActive) ⇒ الصندوق المعطَّل يُرفض «الصندوق غير موجود»
         if (r.CashBoxId.HasValue && r.CashBoxId.Value > 0
-            && !MockData.CashBoxes.Any(c => c.Id == r.CashBoxId.Value))
+            && !MockData.CashBoxes.Any(c => c.Id == r.CashBoxId.Value && c.IsActive))
             return CashBoxNotFoundMessage;
 
         if (r.Items.Any(line => line.Quantity <= 0m))
