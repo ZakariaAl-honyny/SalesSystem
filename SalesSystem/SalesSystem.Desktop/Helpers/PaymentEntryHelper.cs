@@ -125,10 +125,14 @@ public static class PaymentEntryHelper
     {
         try
         {
-            var form = serviceProvider.GetRequiredService<frmCustomerSelection>();
+            using var form = serviceProvider.GetRequiredService<frmCustomerSelection>();
             form.ConfigureForDeferredSale();
 
-            return form.ShowDialog(owner) == DialogResult.OK ? form.SelectedCustomer : null;
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة من الخدمة.
+            CustomerDto? picked = null;
+            form.DataBack += (_, customer) => picked = customer;
+
+            return form.ShowDialog(owner) == DialogResult.OK ? picked : null;
         }
         catch (Exception ex)
         {

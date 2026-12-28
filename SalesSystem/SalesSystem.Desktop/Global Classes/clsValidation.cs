@@ -25,6 +25,9 @@ namespace SalesSystem.Desktop.GlobalClasses
         /// <summary>هاتف: 7 إلى 15 رقماً مع علامة + اختيارية في البداية.</summary>
         private static readonly Regex PhoneRegex = new(@"^\+?\d{7,15}$", RegexOptions.Compiled);
 
+        /// <summary>محارف تنسيق الهاتف التي تُتجاهل قبل المطابقة: المسافات والشرطات والأقواس.</summary>
+        private static readonly Regex PhoneNoiseCharsRegex = new(@"[\s\-()]", RegexOptions.Compiled);
+
         /// <summary>أرقام فقط بلا إشارة أو فاصل.</summary>
         private static readonly Regex DigitsRegex = new(@"^\d+$", RegexOptions.Compiled);
 
@@ -50,12 +53,17 @@ namespace SalesSystem.Desktop.GlobalClasses
             return DigitsRegex.IsMatch(value.Trim());
         }
 
-        /// <summary>هل النص رقم هاتف صالح (7 إلى 15 رقماً مع <c>+</c> اختيارية)؟</summary>
+        /// <summary>
+        /// هل النص رقم هاتف صالح (7 إلى 15 رقماً مع <c>+</c> اختيارية في البداية)؟
+        /// يتسامح مع التنسيق الشائع فيُتجاهل قبل المطابقة: المسافات والشرطات والأقواس
+        /// (مثل: <c>050 123 4567</c> · <c>01-234567</c> · <c>+967 50 123 4567</c> · <c>(01) 234-567</c>).
+        /// </summary>
         public static bool IsPhone(string? value)
         {
             if (string.IsNullOrWhiteSpace(value)) return false;
 
-            return PhoneRegex.IsMatch(value.Trim());
+            string normalized = PhoneNoiseCharsRegex.Replace(value.Trim(), string.Empty);
+            return PhoneRegex.IsMatch(normalized);
         }
 
         /// <summary>هل النص قيمة عشرية موجبة (أكبر من صفر)؟ — للمبالغ والكميات.</summary>
