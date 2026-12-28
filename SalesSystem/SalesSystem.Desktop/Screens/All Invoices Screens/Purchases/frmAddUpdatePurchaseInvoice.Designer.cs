@@ -1176,7 +1176,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvItems.RowHeadersVisible = false;
             dgvItems.RowHeadersWidth = 62;
             dgvItems.RowTemplate.Height = 32;
-            dgvItems.SelectionMode = DataGridViewSelectionMode.CellSelect;
+            dgvItems.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvItems.Size = new Size(1676, 186);
             dgvItems.TabIndex = 0;
             // 
@@ -1469,6 +1469,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmAddUpdatePurchaseInvoice";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;

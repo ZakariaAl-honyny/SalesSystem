@@ -76,6 +76,12 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// <c>BarcodeResolutionDto</c> لا يحمل <c>TrackExpiry</c>.
     /// </summary>
     private readonly Dictionary<int, bool> _trackExpiryByProduct = new();
+
+    /// <summary>
+    /// أصناف فشلت قراءة «هل ينتهي؟» لها (<c>RULE-N217</c>) — حالة «غير معروفة» لا «لا ينتهي»:
+    /// يُترك حقل الانتهاء مفعّلاً ولا يُمحى تاريخ محفوظ، والخدمة تحكم بـ<c>TrackExpiry</c> الصحيح.
+    /// </summary>
+    private readonly HashSet<int> _unknownTrackExpiry = new();
     private bool _isUpdating = false;
     private bool _tafqeetAttached = false;
 
@@ -911,6 +917,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _createdReturnId = null;
         ClearReturnSource();
 
+        // مستند جديد ⇒ كاش «هل الصنف ينتهي؟» يبدأ فارغاً فلا تُقرأ قيمة قديمة إن تغيّر الصنف في شاشة أخرى
+        // (يُعاد ملؤه عبر CacheTrackExpiryAsync عند تحميل مسودة أو عند إضافة صنف).
+        _trackExpiryByProduct.Clear();
+        _unknownTrackExpiry.Clear();
+
         // D-08 — مستند جديد: حقل الرقم قابل للتعديل، ويُعرض الرقم التالي بلا استهلاك (PeekNext) عند زر «جديد» فقط.
         // فتح الشاشة أو تبديل الوضع لا يولّد رقماً: الحقل يبقى فارغاً وقابلاً للكتابة اليدوية بعد بدء المستند.
         txtInvoiceNo.Clear();
@@ -1009,10 +1020,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         // RULE-N169: الدلالة تُعلَن (مبلغ مالي) والنمط يأتي من clsFormat الحيّ عبر البيت الواحد — لا "N2" مكتوبة هنا.
         GridFormatHelper.ApplyColumns(dgvItems, GridFormatKind.Money, "ColTotal");
 
-        // RULE-N22 — شبكة عرض: لا صف إدخال، ولا تحرير، واختيار بمستوى السطر الكامل.
+        // RULE-N22 — شبكة عرض: لا صف إدخال، ولا تحرير (SelectionMode = FullRowSelect معلن في المصمّم — A-7).
         dgvItems.AllowUserToAddRows = false;
         dgvItems.ReadOnly = true;
-        dgvItems.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
 
         dgvItems.DataSource = _lines;
 
@@ -1097,11 +1107,19 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// </summary>
     private async Task CacheTrackExpiryAsync(int productId)
     {
-        if (productId <= 0 || _trackExpiryByProduct.ContainsKey(productId)) return;
+        if (productId <= 0 || _trackExpiryByProduct.ContainsKey(productId) || _unknownTrackExpiry.Contains(productId)) return;
 
         var result = await _productApi.GetByIdAsync(productId);
         if (result.IsSuccess && result.Value is not null)
+        {
             _trackExpiryByProduct[productId] = result.Value.TrackExpiry;
+            _unknownTrackExpiry.Remove(productId);
+        }
+        else
+        {
+            // فشل القراءة = «غير معروفة» لا «لا ينتهي» (A-3): لا يُعطَّل حقل الانتهاء ولا يُمحى تاريخ محفوظ.
+            _unknownTrackExpiry.Add(productId);
+        }
     }
 
     /// <summary>
@@ -1127,6 +1145,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         // RULE-N217 — المنتقي يُعيد ProductDto كاملاً ⇒ «هل الصنف ينتهي؟» يُحفظ مباشرة بلا نداء إضافي.
         _trackExpiryByProduct[picked.Id] = picked.TrackExpiry;
+        _unknownTrackExpiry.Remove(picked.Id);   // صارت القيمة معروفة — تزول حالة «غير معروفة»
 
         return Task.FromResult<PickedProduct?>(
             new PickedProduct(picked, pickedUnit));
@@ -1135,10 +1154,35 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     // ── لوحة إدخال السطر (مدمجة في الشاشة) ─────────────────────────────────
 
     /// <summary>هل الصنف مسجَّل «ينتهي؟ = نعم»؟ تاريخ الصلاحية إلزامي في فاتورة الشراء وحدها (RULE-N217).</summary>
-    private bool EntryTracksExpiryFor(int productId) =>
-        _documentMode == PurchaseDocumentMode.Purchase
-        && _trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry)
-        && tracksExpiry;
+    private bool EntryTracksExpiryFor(int productId)
+    {
+        if (_documentMode != PurchaseDocumentMode.Purchase) return false;
+        if (_trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry)) return tracksExpiry;
+
+        // A-3: فشل قراءة الصنف = «غير معروفة» ⇒ يُعامَل كـ«ينتهي» فيُترك الحقل مفعّلاً ولا يُمحى التاريخ المدخل،
+        // والخدمة (بعد C-2) تحكم بـTrackExpiry الصحيح.
+        return IsTrackExpiryUnknown(productId);
+    }
+
+    /// <summary>حالة «غير معروفة» (A-3): فشل قراءة الصنف — لا نعرف هل ينتهي أم لا.</summary>
+    private bool IsTrackExpiryUnknown(int productId)
+        => productId > 0
+           && !_trackExpiryByProduct.ContainsKey(productId)
+           && _unknownTrackExpiry.Contains(productId);
+
+    /// <summary>
+    /// تاريخ الانتهاء الذي يُكتب في السطر: المعروف «ينتهي؟ = نعم» ⇒ قيمة الحقل، «لا» ⇒ null؛
+    /// وحالة «غير معروفة» (R5c) ⇒ لا يُلفَّق تاريخ اليوم — يبقى تاريخ السطر المحفوظ إن وُجد وإلا null،
+    /// ويُترك الحكم للخدمة (<c>EffectiveExpiryDate.Resolve</c>).
+    /// </summary>
+    private DateTime? ResolveEntryExpiryDate(int productId, InvoiceLineItem? editingLine)
+    {
+        if (_trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry))
+            return tracksExpiry ? dtpExpiry.Value.Date : (DateTime?)null;
+
+        // السطر المحفوظ يُعرض تاريخه في الحقل (BeginEditEntryLine) ⇒ ما يعرضه الحقل هو تاريخ السطر المحفوظ/المعدَّل.
+        return editingLine?.ExpiryDate is not null ? dtpExpiry.Value.Date : (DateTime?)null;
+    }
 
     /// <summary>
     /// حقل «الانتهاء» ظاهر دائماً (لا يُخفى أبداً)؛ يُفعَّل تلقائياً فقط لصنف مسجَّل «ينتهي؟ = نعم»
@@ -1335,7 +1379,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             Quantity = quantity,
             UnitPrice = price,
             DiscountAmount = discount,
-            ExpiryDate = _entryTracksExpiry ? dtpExpiry.Value.Date : (DateTime?)null
+            ExpiryDate = ResolveEntryExpiryDate(productId, editingLine)
         };
 
         // ── دمج الكمية: نفس (الصنف + الوحدة) ⇒ لا سطر ثانٍ ──
@@ -1347,7 +1391,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             {
                 existing.Quantity += candidate.Quantity;
                 if (candidate.DiscountAmount > 0m) existing.DiscountAmount = candidate.DiscountAmount;
-                existing.ExpiryDate = candidate.ExpiryDate;
+                // «غير معروفة» (R5c): لا يُمحى تاريخ سطر قائم لصنف فشلت قراءته.
+                if (!IsTrackExpiryUnknown(productId)) existing.ExpiryDate = candidate.ExpiryDate;
 
                 NotifyEntryCommitted(existing);
                 return;
@@ -1440,6 +1485,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     {
         // RULE-N217 — «هل الصنف ينتهي؟» من نفس نداء الصنف الذي جلبه الـHelper (بلا نداء إضافي).
         _trackExpiryByProduct[product.Id] = product.TrackExpiry;
+        _unknownTrackExpiry.Remove(product.Id);   // صارت القيمة معروفة — تزول حالة «غير معروفة»
 
         await ApplyResolvedProductEntryAsync(
             product.Id,
@@ -2132,6 +2178,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             bool canPost = !hasReturn || returnIsDraft;
             btnPost.Visible = canPost;
             btnPost.Enabled = canPost && (_documentStarted || hasReturn);
+            // A-8: نصّ الزر يتبع وضع المستند (مرتجع شراء) فلا يظهر «إلغاء الفاتورة» لإلغاء مرتجع.
+            btnCancelInvoice.Text = "🚫 إلغاء المرتجع";
             btnCancelInvoice.Visible = btnCancelInvoice.Enabled =
                 hasReturn && _returnDoc!.Status == (byte)InvoiceStatus.Posted;
             btnPickInvoice.Visible = canEdit;
@@ -2147,6 +2195,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             btnPost.Enabled = fieldsEnabled;
             // G5 — قاعدة المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع شراء (كامل أو جزئي)،
             // والمسودة تُدار بالحفظ/الترحيل؛ فالزر لا يظهر ولا يُفعَّل في وضع الفاتورة إطلاقاً.
+            btnCancelInvoice.Text = "🚫 إلغاء الفاتورة";
             btnCancelInvoice.Visible = false;
             btnCancelInvoice.Enabled = false;
             // «اختيار فاتورة» يخصّ المرتجع وحده — مخفي في وضع الفاتورة (D-4).
@@ -2242,8 +2291,31 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// <summary>زر «إلغاء التعديل» وبند القائمة: يُلغي تحميل السطر في اللوحة ويعيد المؤشر للباركود.</summary>
     private void btnCancelLine_Click(object? sender, EventArgs e) => CancelEntryEdit();
 
-    private async void btnSaveDraft_Click(object? sender, EventArgs e) => await SaveInvoiceAsync(false);
-    private async void btnPost_Click(object? sender, EventArgs e) => await SaveInvoiceAsync(true);
+    private async void btnSaveDraft_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await SaveInvoiceAsync(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ غير متوقع في زر حفظ مسودة فاتورة المشتريات");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
+
+    private async void btnPost_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await SaveInvoiceAsync(true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ غير متوقع في زر ترحيل فاتورة المشتريات");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
 
     /// <summary>
     /// تحقق الشاشة — قسمان لا يُخلطان:
@@ -2462,7 +2534,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 items,
                 cashBoxId,
                 supplierInvoiceNo
-            );
+            )
+            {
+                // G5-F8 — «مسودة حقيقية دائماً»: زر مسودة (post=false) لا يُرحَّل تلقائياً في الخدمة.
+                SaveAsDraft = !post
+            };
 
             // فاتورة جديدة ⇒ إنشاء · فاتورة محفوظة (مسودة) ⇒ تعديل نفس السجل فلا تُنشأ نسخة ثانية.
             int? existingId = _invoice?.Id;
@@ -2479,6 +2555,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
                 // AutoPost (PurchaseAutoPost) قد يكون رحّل الفاتورة أثناء الإنشاء — نحدّث نسخة المحرر
                 // من قيمة الخدمة فلا نكرّر PostAsync على فاتورة مرحّلة (RULE-N167).
+                // ومسار المسودة (SaveAsDraft = true ⇒ post = false) لا يُرحَّل تلقائياً في الخدمة أبداً.
                 if (result.Value is not null)
                     _invoice = result.Value;
 
@@ -2520,14 +2597,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 {
                     clsDialogs.Warning("تم الحفظ كمسودة، لكن تعذر ترحيلها لأن الخدمة لم تُرجع رقم الفاتورة.");
                 }
-                else clsDialogs.Success("تم الحفظ بنجاح");
+                else clsDialogs.Success("تم حفظ المسودة بنجاح.");
 
                 _eventBus.Publish(new PurchaseInvoiceChangedMessage(invoiceId));
                 CaptureSavedSignature();   // حفظ/ترحيل ناجح — الإغلاق التالي بلا سؤال (RULE-N25)
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }
-            else clsDialogs.Error(result.Error);
+            else clsDialogs.Error(result.Error ?? "تعذر حفظ فاتورة المشتريات.");
         }
         catch (Exception ex)
         {
@@ -2546,16 +2623,24 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
     private async void btnCancelInvoice_Click(object? sender, EventArgs e)
     {
-        // TASK-018 — الإلغاء يتبع وضع المستند: المرتجع بعقده (_returnApi.CancelAsync).
-        if (_documentMode == PurchaseDocumentMode.PurchaseReturn)
+        try
         {
-            await CancelReturnAsync();
-            return;
-        }
+            // TASK-018 — الإلغاء يتبع وضع المستند: المرتجع بعقده (_returnApi.CancelAsync).
+            if (_documentMode == PurchaseDocumentMode.PurchaseReturn)
+            {
+                await CancelReturnAsync();
+                return;
+            }
 
-        // G5 — قاعدة المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع شراء كامل أو جزئي.
-        // حارس واجهة مكافئ لرفض الخدمة: لا نداء إلغاء للفاتورة أصلاً.
-        clsDialogs.Info("لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع شراء (كامل أو جزئي)");
+            // G5 — قاعدة المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع شراء كامل أو جزئي.
+            // حارس واجهة مكافئ لرفض الخدمة: لا نداء إلغاء للفاتورة أصلاً.
+            clsDialogs.Info("لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع شراء (كامل أو جزئي)");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ غير متوقع في زر إلغاء مرتجع/فاتورة المشتريات");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
     }
 
     private async void btnPrintA4_Click(object? sender, EventArgs e)
@@ -2572,7 +2657,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             var settingsRes = await _settingsApi.GetSettingsAsync();
             if (!settingsRes.IsSuccess)
             {
-                clsDialogs.Error("فشل تحميل إعدادات المتجر: " + settingsRes.Error);
+                clsDialogs.Error("فشل تحميل إعدادات المتجر: " + (settingsRes.Error ?? "خطأ غير معروف"));
                 return;
             }
 
