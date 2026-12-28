@@ -40,9 +40,9 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
                 g.Key,
                 CustomerName(g.Key, g.Select(i => i.CustomerName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
                 g.Count(),
-                Money(g.Sum(i => i.NetTotal)),
-                Money(g.Sum(i => MockCustomerReceiptsData.EffectivePaid(i))),
-                Money(g.Sum(i => MockCustomerReceiptsData.EffectiveRemaining(i)))))
+                MockInvoiceMath.Money(g.Sum(i => i.NetTotal)),
+                MockInvoiceMath.Money(g.Sum(i => MockCustomerReceiptsData.EffectivePaid(i))),
+                MockInvoiceMath.Money(g.Sum(i => MockCustomerReceiptsData.EffectiveRemaining(i)))))
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 
@@ -67,19 +67,21 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
             .Select(g =>
             {
                 var totalAmount = g.Sum(l => l.LineTotal);
-                var totalCost = g.Sum(LineCost);
-                var totalProfit = totalAmount - totalCost;
-                var profitMargin = totalAmount > 0m
-                    ? Math.Round(totalProfit / totalAmount * 100m, 2, MidpointRounding.AwayFromZero)
-                    : 0m;
+                // تكلفة السطر والهامش من البيت الواحد MockInvoiceMath (G9-F4 — RULE-N169/N172):
+                // بذور MockData.CreateInvoice تكتب UnitCost من ProductUnits.CostPrice (R-14)،
+                // والسقوط إلى CostPrice في LineCost احتياط للسطور التي تحمل UnitCost = 0.
+                var totalCost = g.Sum(MockInvoiceMath.LineCost);
+                // نظير BLL (SalesReportService:254-257): الربح يُقرَّب Money قبل حساب الهامش
+                var totalProfit = MockInvoiceMath.Money(totalAmount - totalCost);
+                var profitMargin = MockInvoiceMath.MarginPercent(sales: totalAmount, profit: totalProfit);
 
                 return new SalesByProductDto(
                     g.Key.ProductId,
                     ProductName(g.Key.ProductId, g.Select(l => l.ProductName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
                     Qty(g.Sum(l => l.Quantity)),
-                    Money(totalAmount),
-                    Money(totalCost),
-                    Money(totalProfit),
+                    MockInvoiceMath.Money(totalAmount),
+                    MockInvoiceMath.Money(totalCost),
+                    MockInvoiceMath.Money(totalProfit),
                     profitMargin)
                 {
                     ProductUnitId = g.Key.ProductUnitId,
@@ -113,7 +115,7 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
                 g.Key,
                 g.Select(r => r.Category.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? Uncategorized,
                 g.Select(r => r.InvoiceId).Distinct().Count(),
-                Money(g.Sum(r => r.Line.LineTotal))))
+                MockInvoiceMath.Money(g.Sum(r => r.Line.LineTotal))))
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 
@@ -139,9 +141,9 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
             .Select(g => new DailySalesSummaryDto(
                 g.Key,
                 g.Count(),
-                Money(g.Sum(i => i.NetTotal + i.DiscountAmount)),
-                Money(g.Sum(i => i.DiscountAmount)),
-                Money(g.Sum(i => i.NetTotal))))
+                MockInvoiceMath.Money(g.Sum(i => i.NetTotal + i.DiscountAmount)),
+                MockInvoiceMath.Money(g.Sum(i => i.DiscountAmount)),
+                MockInvoiceMath.Money(g.Sum(i => i.NetTotal))))
             .OrderBy(d => d.Date)
             .ToList();
 
@@ -200,31 +202,6 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
         var lookupName = MockLookupsData.Categories.FirstOrDefault(c => c.Id == product.CategoryId)?.Name;
         return (product.CategoryId, string.IsNullOrWhiteSpace(lookupName) ? Uncategorized : lookupName);
     }
-
-    /// <summary>
-    /// تكلفة سطر البيع = كمية السطر × UnitCost (من السطر إن كان &gt; 0).
-    /// توثيق (Minor #7): بذور سطور البيع في المحاكاة تحمل <c>UnitCost = 0</c>، وبعد سقوط جدول
-    /// <c>ProductPrices</c> (TASK-021) لا سعر مرجعي ثانٍ — فتُشتق التكلفة من <c>ProductUnits.CostPrice</c>
-    /// للوحدة المختارة (وإلا الوحدة الأساسية) — نفس القيمة التي يكتبها الإنشاء الحقيقي وفق D-01.
-    /// </summary>
-    private static decimal LineCost(SalesInvoiceLineDto line)
-    {
-        var unitCost = line.UnitCost;
-
-        if (unitCost <= 0m)
-        {
-            var unit = MockData.ProductUnits.FirstOrDefault(u => u.Id == line.ProductUnitId);
-            if (unit is not null && unit.ProductId == line.ProductId)
-                unitCost = unit.CostPrice;
-            else
-                unitCost = MockData.ProductUnits
-                    .FirstOrDefault(u => u.ProductId == line.ProductId && u.IsBaseUnit)?.CostPrice ?? 0m;
-        }
-
-        return unitCost * line.Quantity;
-    }
-
-    private static decimal Money(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     private static decimal Qty(decimal value) => Math.Round(value, 3, MidpointRounding.AwayFromZero);
 }

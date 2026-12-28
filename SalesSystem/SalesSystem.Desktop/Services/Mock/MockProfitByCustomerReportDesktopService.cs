@@ -34,14 +34,14 @@ public class MockProfitByCustomerReportDesktopService : IProfitByCustomerReportD
 
         var costByCustomer = PostedInvoices(from, to)
             .GroupBy(i => i.CustomerId)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.Items.Sum(LineCost)));
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.Items.Sum(MockInvoiceMath.LineCost)));
 
         var list = salesResult.Value
             .Select(s =>
             {
                 var totalSales = s.TotalAmount;
-                var totalCost = Money(costByCustomer.TryGetValue(s.CustomerId, out var cost) ? cost : 0m);
-                var totalProfit = Money(totalSales - totalCost);
+                var totalCost = MockInvoiceMath.Money(costByCustomer.TryGetValue(s.CustomerId, out var cost) ? cost : 0m);
+                var totalProfit = MockInvoiceMath.Money(totalSales - totalCost);
                 return new ProfitByCustomerDto(
                     s.CustomerId,
                     s.CustomerName,
@@ -49,7 +49,7 @@ public class MockProfitByCustomerReportDesktopService : IProfitByCustomerReportD
                     totalSales,
                     totalCost,
                     totalProfit,
-                    ProfitMargin(totalProfit, totalSales));
+                    MockInvoiceMath.MarginPercent(sales: totalSales, profit: totalProfit));
             })
             .OrderByDescending(d => d.TotalProfit)
             .ThenByDescending(d => d.TotalSales)
@@ -63,29 +63,6 @@ public class MockProfitByCustomerReportDesktopService : IProfitByCustomerReportD
             .Where(i => i.Status == Posted)
             .Where(i => i.InvoiceDate.Date >= from.Date && i.InvoiceDate.Date <= to.Date);
 
-    /// <summary>
-    /// تكلفة سطر البيع = الكمية × UnitCost (من السطر إن كان &gt; 0 وإلا <c>ProductUnits.CostPrice</c>
-    /// للوحدة أو الوحدة الأساسية) — نفس اشتقاق <c>MockSalesReportDesktopService.LineCost</c>
-    /// (بذور <c>MockData.CreateInvoice</c> تكتب <c>UnitCost</c> من <c>CostPrice</c> — R-14).
-    /// </summary>
-    private static decimal LineCost(SalesInvoiceLineDto line)
-    {
-        var unitCost = line.UnitCost;
-        if (unitCost <= 0m)
-        {
-            var unit = MockData.ProductUnits.FirstOrDefault(u => u.Id == line.ProductUnitId);
-            unitCost = unit is not null && unit.ProductId == line.ProductId
-                ? unit.CostPrice
-                : MockData.ProductUnits
-                    .FirstOrDefault(u => u.ProductId == line.ProductId && u.IsBaseUnit)?.CostPrice ?? 0m;
-        }
-
-        return unitCost * line.Quantity;
-    }
-
-    /// <summary>هامش الربح نسبة مئوية على مقياس 0..100 (كما GetSalesByProductAsync — يُعرض بـ GridFormatKind.Ratio).</summary>
-    private static decimal ProfitMargin(decimal profit, decimal sales)
-        => sales > 0m ? Math.Round(profit / sales * 100m, 2, MidpointRounding.AwayFromZero) : 0m;
-
-    private static decimal Money(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    // تكلفة سطر البيع والهامش وتقريب المال من البيت الواحد MockInvoiceMath (G9-F4 — RULE-N169/N172):
+    // MockInvoiceMath.LineCost و MockInvoiceMath.MarginPercent و MockInvoiceMath.Money (لا نسخة محلية).
 }

@@ -81,7 +81,7 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
             var netRevenue = Money(grossSales - salesReturnsNet);
 
             // COGS = Σ (كمية × UnitCost) لسطور الفواتير المرحّلة − Σ (كمية المرتجع × تكلفة سطر الفاتورة الأصلي)
-            var cogsSales = Money(sales.SelectMany(i => i.Items ?? Array.Empty<SalesInvoiceLineDto>()).Sum(LineCost));
+            var cogsSales = Money(sales.SelectMany(i => i.Items ?? Array.Empty<SalesInvoiceLineDto>()).Sum(MockInvoiceMath.LineCost));
             var cogsReturns = Money(salesReturns.SelectMany(SalesReturnLineCosts).Sum());
             var cogs = Money(cogsSales - cogsReturns);
 
@@ -387,19 +387,10 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
     // ═══════════════════════════════════════════════
 
     /// <summary>
-    /// تكلفة سطر بيع = كمية السطر × UnitCost (من السطر، وإلا سعر تكلفة وحدة الصنف في بيانات التجربة).
-    /// توثيق (Minor #7): بذور سطور البيع تحمل <c>UnitCost = 0</c> وسقط جدول <c>ProductPrices</c> (TASK-021)
-    /// فلا سعر مرجعي ثانٍ — السقوط إلى <c>ProductUnits.CostPrice</c> هو نفس قيمة D-01 عند الإنشاء الحقيقي.
-    /// </summary>
-    private static decimal LineCost(SalesInvoiceLineDto line)
-        => LineUnitCost(line) * line.Quantity;
-
-    private static decimal LineUnitCost(SalesInvoiceLineDto line)
-        => line.UnitCost > 0m ? line.UnitCost : UnitCostOf(line.ProductId, line.ProductUnitId);
-
-    /// <summary>
     /// تكلفة سطور مرتجع البيع = كمية كل بند × <b>تكلفة وحدة سطر الفاتورة الأصلية</b> (D-07-1):
     /// الربط بالبند الأصلي من <see cref="MockSalesReturnLineLinks"/>، وإن لم يُطابَق يُستخدم سعر تكلفة وحدة الصنف.
+    /// تكلفة سطر البيع وتكلفة الوحدة من البيت الواحد <c>MockInvoiceMath</c> (G9-F4 — RULE-N169/N172):
+    /// بذور <c>MockData.CreateInvoice</c> تكتب <c>UnitCost</c> من <c>ProductUnits.CostPrice</c> (R-14).
     /// </summary>
     private static IEnumerable<decimal> SalesReturnLineCosts(SalesReturnDto salesReturn)
     {
@@ -419,18 +410,11 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
             var originalLine = lineId > 0 ? lines.FirstOrDefault(l => l.Id == lineId) : null;
 
             var unitCost = originalLine is not null
-                ? LineUnitCost(originalLine)
-                : UnitCostOf(item.ProductId, item.ProductUnitId);
+                ? MockInvoiceMath.LineUnitCost(originalLine)
+                : MockInvoiceMath.UnitCostOf(item.ProductId, item.ProductUnitId);
 
             yield return unitCost * item.Quantity;
         }
-    }
-
-    private static decimal UnitCostOf(int productId, int productUnitId)
-    {
-        var unit = MockData.ProductUnits.FirstOrDefault(u => u.Id == productUnitId && u.ProductId == productId)
-                   ?? MockData.ProductUnits.FirstOrDefault(u => u.ProductId == productId && u.IsBaseUnit);
-        return unit?.CostPrice ?? 0m;
     }
 
     private static decimal Money(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);

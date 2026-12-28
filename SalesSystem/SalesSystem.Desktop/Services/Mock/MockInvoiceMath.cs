@@ -1,3 +1,4 @@
+using SalesSystem.DTO;
 using SalesSystem.DTO.Enums;
 
 namespace SalesSystem.Desktop.Services.Mock;
@@ -5,7 +6,8 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <summary>
 /// البيت الواحد لحساب وتحقّق الخصم/الإجمالي في محاكاة فاتورتي البيع والشراء (RULE-N167/N169/N172):
 /// تقريب المال منزلتين AwayFromZero · خصم النسبة من الإجمالي الفرعي مع تطبيع DiscountAmount إلى 0
-/// (نسبة 0 مقبولة — TASK-059) · حارس الخصم الأكبر من الإجمالي ومنع NetTotal السالب.
+/// (نسبة 0 مقبولة — TASK-059) · حارس الخصم الأكبر من الإجمالي ومنع NetTotal السالب ·
+/// تكلفة سطر البيع وهامش الربح (LineUnitCost/LineCost/MarginPercent) من نفس البيت.
 /// الرسائل العربية تطابق رسائل SalesInvoice / PurchaseInvoice / SalesInvoiceLine / PurchaseInvoiceLine.
 /// </summary>
 internal static class MockInvoiceMath
@@ -132,4 +134,38 @@ internal static class MockInvoiceMath
         error = null;
         return true;
     }
+
+    // ═══════════════════════════════════════════════
+    // تكلفة سطر البيع والهامش — بيت واحد لتقارير المحاكاة (G9-F4 · RULE-N169/N172)
+    // ═══════════════════════════════════════════════
+
+    /// <summary>
+    /// تكلفة وحدة الصنف من بذور <c>ProductUnits.CostPrice</c>: وحدة السطر إن وُجدت وطابقت الصنف،
+    /// وإلا الوحدة الأساسية للصنف (أو 0 عند الفقد).
+    /// </summary>
+    public static decimal UnitCostOf(int productId, int productUnitId)
+    {
+        var unit = MockData.ProductUnits.FirstOrDefault(u => u.Id == productUnitId && u.ProductId == productId)
+                   ?? MockData.ProductUnits.FirstOrDefault(u => u.ProductId == productId && u.IsBaseUnit);
+        return unit?.CostPrice ?? 0m;
+    }
+
+    /// <summary>
+    /// تكلفة وحدة سطر البيع = <c>UnitCost</c> من السطر إن كان &gt; 0، وإلا تكلفة وحدة الصنف
+    /// (<see cref="UnitCostOf"/>) — بذور <c>MockData.CreateInvoice</c> تكتب <c>UnitCost</c>
+    /// من <c>CostPrice</c> (R-14)، والسقوط احتياط للسطور التي تحمل 0.
+    /// </summary>
+    public static decimal LineUnitCost(SalesInvoiceLineDto line)
+        => line.UnitCost > 0m ? line.UnitCost : UnitCostOf(line.ProductId, line.ProductUnitId);
+
+    /// <summary>تكلفة سطر البيع = كمية السطر × تكلفة وحدته (نقل حرفي — بلا تغيير قيم).</summary>
+    public static decimal LineCost(SalesInvoiceLineDto line)
+        => LineUnitCost(line) * line.Quantity;
+
+    /// <summary>
+    /// هامش الربح نسبة مئوية على مقياس 0..100 (يُعرض بـ GridFormatKind.Ratio) —
+    /// ترتيب الوسائط مطابق لبيت الأعمال <c>SalesReportService.ProfitMarginPercent(totalSales, totalProfit)</c>.
+    /// </summary>
+    public static decimal MarginPercent(decimal sales, decimal profit)
+        => sales > 0m ? Math.Round(profit / sales * 100m, 2, MidpointRounding.AwayFromZero) : 0m;
 }

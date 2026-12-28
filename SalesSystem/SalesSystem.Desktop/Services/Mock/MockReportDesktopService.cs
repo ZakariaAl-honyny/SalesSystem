@@ -777,8 +777,9 @@ public class MockReportDesktopService : IReportDesktopService
     /// الأرصدة لكل صنف/مخزن: من دفعات المخزون عند وجودها (كمية = مجموع المتبقي وتكلفة = متوسط مرجّح)،
     /// وإلا من رصيد الصنف الحالي في المخزن الرئيسي بتكلفة وحدة الصنف الأساسية (<c>CostPrice</c>) —
     /// نفس F-07 في BLL بعد سقوط جدول <c>ProductPrices</c> (TASK-021) فلا سعر مرجعي ثانٍ يُقرأ.
-    /// ملاحظة (Minor #7 — توثيق فقط): بذور سطور الفواتير تحمل <c>UnitCost = 0</c>؛ تقارير التكلفة
-    /// تقرأ <c>UnitCost</c> إن كان &gt; 0 وإلا تسقط إلى <c>ProductUnits.CostPrice</c> للوحدة.
+    /// ملاحظة (G9-F4 — تصحيح توثيق): بذور <c>MockData.CreateInvoice</c> تكتب <c>UnitCost</c> من
+    /// <c>ProductUnits.CostPrice</c> (R-14)؛ وتقارير التكلفة تقرأ <c>UnitCost</c> إن كان &gt; 0
+    /// وإلا تسقط إلى <c>ProductUnits.CostPrice</c> للوحدة (احتياط) — البيت الواحد <c>MockInvoiceMath.LineCost</c>.
     /// </summary>
     private static List<StockRow> BuildStockRows()
     {
