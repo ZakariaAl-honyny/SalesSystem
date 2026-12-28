@@ -381,7 +381,7 @@ partial class frmProfitByCustomerReport
         lblContractNote.Name = "lblContractNote";
         lblContractNote.Size = new Size(796, 22);
         lblContractNote.TabIndex = 13;
-        lblContractNote.Text = "ملاحظة: الربح = إجمالي المبيعات − التكلفة (تكلفة سطور الفواتير المُرحَّلة) — هذه مرحلة محاكاة، وفي الوضع الحقيقي تُحسب التكلفة من دفعات المخزون.";
+        lblContractNote.Text = "ملاحظة: الربح = إجمالي المبيعات − التكلفة (تكلفة سطور الفواتير المُرحَّلة) — في وضع المحاكاة تُحسب التكلفة من تكلفة دليل الوحدة، وفي الوضع الحقيقي تُحسب من دفعات المخزون.";
         // 
         // pnlGrid
         // 
