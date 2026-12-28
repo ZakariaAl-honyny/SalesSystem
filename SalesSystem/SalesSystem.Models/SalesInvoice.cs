@@ -69,7 +69,8 @@ public class SalesInvoice : DocumentEntity
             InvoiceNo = invoiceNo,
             CashBoxId = cashBoxId,
             CustomerId = customerId,
-            InvoiceDate = invoiceDate ?? DateTime.UtcNow,
+            // G6-F1: تاريخ المستند افتراضياً اليوم المحلي (DateTime.Today) لا وقت UTC
+            InvoiceDate = invoiceDate ?? DateTime.Today,
             PaymentType = paymentType,
             DiscountType = discountType,
             DiscountRate = discountType == DiscountType.Percentage ? discountRate : null,

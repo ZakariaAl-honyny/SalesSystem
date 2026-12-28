@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
@@ -73,15 +74,17 @@ public class SalesService : ISalesService
     {
         // G6 — نظير G5-03: الفلتر العام (Status != Cancelled) يحجب الفاتورة الملغاة — نقرأ متجاهلاً الفلاتر
         // حتى تُقرأ الفاتورة الملغاة للعرض (ويبقى حارس التعديل يعمل على الحالة).
+        // G6-F1 (RULE-N251): "Items" فقط — الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync (المعطَّل يسقط من Include)
         var invoice = await _uow.SalesInvoices.FirstOrDefaultIgnoreFiltersAsync(
-            i => i.Id == id, ct, "Customer", "Warehouse", "Items.Product", "Items.ProductUnit.Unit");
+            i => i.Id == id, ct, "Items");
 
         if (invoice == null)
             return Result<SalesInvoiceDto>.Failure("فاتورة المبيعات غير موجودة", ErrorCodes.NotFound);
 
         // TASK-086 §16: القيمة الفعلية = PaidAmount المخزَّن (المدفوع عند الإنشاء) + تخصيصات سندات القبض المرحّلة
         var postedApplied = await CustomerReceiptApplicationCalculator.GetPostedAppliedAsync(_uow, invoice.Id, ct);
-        return Result<SalesInvoiceDto>.Success(MapToDto(invoice, postedApplied));
+        var names = await BuildNameLookupAsync(new[] { invoice }, ct);
+        return Result<SalesInvoiceDto>.Success(MapToDto(invoice, names, postedApplied));
     }
 
     public async Task<Result<PagedResult<SalesInvoiceDto>>> GetAllAsync(
@@ -105,8 +108,9 @@ public class SalesService : ISalesService
             (!customerId.HasValue || i.CustomerId == customerId.Value) &&
             (!status.HasValue || (int)i.Status == status.Value) &&
             (status.HasValue || includeInactive || i.Status != InvoiceStatus.Cancelled) &&
-            (!from.HasValue || i.InvoiceDate >= from.Value) &&
-            (!to.HasValue || i.InvoiceDate <= to.Value) &&
+            // G6-F1: المقارنة بالتاريخ فقط (InvoiceDate يحمل وقتاً — فواتير اليوم ذات الوقت كانت تُستبعد من «إلى»)
+            (!from.HasValue || i.InvoiceDate.Date >= from.Value.Date) &&
+            (!to.HasValue || i.InvoiceDate.Date <= to.Value.Date) &&
             (searchLower == null ||
              (searchId.HasValue && (i.Id == searchId.Value || i.InvoiceNo == searchId.Value)) ||
              (i.Customer != null && i.Customer.Name.ToLower().Contains(searchLower)) ||
@@ -115,7 +119,8 @@ public class SalesService : ISalesService
                  item.Product != null &&
                  item.Product.Name.ToLower().Contains(searchLower)));
 
-        var includes = new[] { "Customer", "Warehouse", "Items.Product", "Items.ProductUnit.Unit" };
+        // G6-F1 (RULE-N251): نويات الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync (صف الصفحة فقط) — لا Include لها
+        var includes = new[] { "Items" };
 
         // G6 — عند طلب الملغاة أو تضمين غير النشط يجب تجاهل الفلتر العام (Status != Cancelled) وإلا حجب النتيجة
         var ignoreQueryFilters = includeInactive || status == (int)InvoiceStatus.Cancelled;
@@ -126,8 +131,9 @@ public class SalesService : ISalesService
         // TASK-086 §16: استعلام واحد لمخصصات سندات القبض المرحّلة لكل فواتير الصفحة
         var postedAppliedByInvoice = await CustomerReceiptApplicationCalculator
             .GetPostedAppliedByInvoiceAsync(_uow, items.Select(i => i.Id).ToList(), ct);
+        var names = await BuildNameLookupAsync(items, ct);
         var dtos = items
-            .Select(i => MapToDto(i, postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m)))
+            .Select(i => MapToDto(i, names, postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m)))
             .ToList();
 
         return Result<PagedResult<SalesInvoiceDto>>.Success(PagedResult<SalesInvoiceDto>.Create(dtos, total, page, pageSize));
@@ -135,13 +141,23 @@ public class SalesService : ISalesService
 
     public async Task<Result<SalesInvoiceDto>> CreateAsync(CreateSalesInvoiceRequest request, int userId, CancellationToken ct)
     {
+        // G6-F1: فحص مبكر للأصناف قبل المعاملة — نفس نص رفض الـMock (RULE-N167)
+        // (أما حلّ الافتراضيين وفحص وجود العميل/الصندوق فيجري داخل المعاملة وقبل أي كتابة — انظر أدناه)
+        if (request.Items is null || request.Items.Count == 0)
+            return Result<SalesInvoiceDto>.Failure("لا يمكن حفظ الفاتورة بدون أصناف");
+
+        // G6-F1 — «مسودة حقيقية دائماً»: طلب الحفظ كمسودة يتخطّى الترحيل التلقائي (الإعداد AutoPostInvoices كما هو).
+        var autoPost = await _systemSettingsRepo.GetBoolAsync("AutoPostInvoices", true, ct);
+
         var createResult = await _uow.ExecuteTransactionAsync<Result<SalesInvoiceDto>>(async () =>
         {
             try
             {
                 // ── AllowDrafts setting gate ─────────────────────
+                // G6-F1: حارس المسودات يقيس «هل الناتج مسودة؟» — طلب حفظ مسودة صريح أو تعطيل الترحيل التلقائي
+                // (AllowDrafts=false + AutoPostInvoices=false يُنشئ مسودة بلا ترحيل ⇒ يُرفض).
                 var allowDrafts = await _systemSettingsRepo.GetBoolAsync("AllowDrafts", true, ct);
-                if (!allowDrafts)
+                if (!allowDrafts && (request.SaveAsDraft || !autoPost))
                 {
                     _logger.LogInformation("Draft invoices disabled via AllowDrafts setting");
                     return Result<SalesInvoiceDto>.Failure("السماح بالمسودات معطّل — يرجى الترحيل مباشرة");
@@ -154,7 +170,8 @@ public class SalesService : ISalesService
                     return Result<SalesInvoiceDto>.Failure(invoiceNoResult.Error ?? "فشل في توليد رقم الفاتورة");
 
                 var invoiceNo = invoiceNoResult.Value;
-                var duplicateInvoiceNo = await _uow.SalesInvoices.AnyAsync(i => i.InvoiceNo == invoiceNo, ct);
+                // G6-F1: الفحص بـIgnoreFilters — الفهرس الفريد يشمل الملغاة فلا يُسمح برقم فاتورة ملغاة سابقاً
+                var duplicateInvoiceNo = await _uow.SalesInvoices.AnyIgnoreFiltersAsync(i => i.InvoiceNo == invoiceNo, ct);
                 if (duplicateInvoiceNo)
                     return Result<SalesInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل");
 
@@ -184,6 +201,13 @@ public class SalesService : ISalesService
                     warehouseId = short.Parse(defaultWarehouse);
                     _logger.LogInformation("Applied DefaultWarehouse fallback: WarehouseId={WarehouseId}", warehouseId);
                 }
+
+                // G6-F1: فحص وجود العميل/الصندوق داخل المعاملة وقبل أي كتابة (نفس نمط G5 في PurchaseService)
+                if (await _uow.Customers.GetByIdAsync(customerId, ct) is null)
+                    return Result<SalesInvoiceDto>.Failure("العميل غير موجود");
+                if (request.CashBoxId.HasValue && request.CashBoxId.Value > 0
+                    && await _uow.CashBoxes.GetByIdAsync(request.CashBoxId.Value, ct) is null)
+                    return Result<SalesInvoiceDto>.Failure("الصندوق غير موجود");
 
                 // F-09-2: خصم النسبة يُحسب من النسبة وحدها — لا يُمرَّر مبلغ ثابت معها (الكيان يرفض الجمع).
                 var discountType = (DiscountType)request.DiscountType;
@@ -270,8 +294,8 @@ public class SalesService : ISalesService
             return createResult;
 
         // RULE-N213 / §2.3 — the auto-post runs its OWN transaction; never nest one inside another.
-        var autoPost = await _systemSettingsRepo.GetBoolAsync("AutoPostInvoices", true, ct);
-        if (autoPost)
+        // G6-F1 — «مسودة حقيقية دائماً»: طلب الحفظ كمسودة يتخطّى الترحيل التلقائي (الإعداد AutoPostInvoices كما هو).
+        if (!request.SaveAsDraft && autoPost)
         {
             _logger.LogInformation("Auto-posting sales invoice {Id} via AutoPostInvoices setting", createResult.Value.Id);
             var postResult = await PostAsync(createResult.Value.Id, userId, ct);
@@ -286,6 +310,10 @@ public class SalesService : ISalesService
 
     public async Task<Result<SalesInvoiceDto>> UpdateAsync(int id, UpdateSalesInvoiceRequest request, int userId, CancellationToken ct)
     {
+        // G6-F1: نفس الفحص المبكر للأصناف في CreateAsync — قبل أي قراءة/معاملة/كتابة ونفس نص رفض الـMock (RULE-N167)
+        if (request.Items is null || request.Items.Count == 0)
+            return Result<SalesInvoiceDto>.Failure("لا يمكن حفظ الفاتورة بدون أصناف");
+
         var invoice = await _uow.SalesInvoices.FirstOrDefaultAsync(
             i => i.Id == id, ct, "Items");
 
@@ -319,6 +347,14 @@ public class SalesService : ISalesService
                     var customer = await _uow.Customers.GetByIdAsync(customerId, ct);
                     if (customer == null)
                         return Result<SalesInvoiceDto>.Failure("العميل غير موجود");
+                }
+
+                // G6-F1: فحص وجود الصندوق قبل أي كتابة (نفس نمط G5 في PurchaseService.UpdateAsync)
+                if (request.CashBoxId.HasValue && request.CashBoxId.Value > 0)
+                {
+                    var cashBox = await _uow.CashBoxes.GetByIdAsync(request.CashBoxId.Value, ct);
+                    if (cashBox == null)
+                        return Result<SalesInvoiceDto>.Failure("الصندوق غير موجود");
                 }
 
                 invoice.UpdateDraftHeader(
@@ -396,11 +432,15 @@ public class SalesService : ISalesService
 
     public async Task<Result<SalesInvoiceDto>> PostAsync(int id, int userId, CancellationToken ct)
     {
-        var invoice = await _uow.SalesInvoices.FirstOrDefaultAsync(
+        // G6-F1: القراءة بـIgnoreFilters — الفلتر العام (Status != Cancelled) كان يُعيد «غير موجودة» لفاتورة ملغاة
+        var invoice = await _uow.SalesInvoices.FirstOrDefaultIgnoreFiltersAsync(
             i => i.Id == id, ct, "Items.Product", "Items.ProductUnit");
 
         if (invoice == null)
             return Result<SalesInvoiceDto>.Failure("الفاتورة غير موجودة", ErrorCodes.NotFound);
+
+        if (invoice.Status == InvoiceStatus.Cancelled)
+            return Result<SalesInvoiceDto>.Failure("الفاتورة ملغاة بالفعل", ErrorCodes.InvalidOperation);
 
         if (invoice.Status != InvoiceStatus.Draft)
         {
@@ -501,7 +541,8 @@ public class SalesService : ISalesService
         //    + متبقي الفاتورة الحالية > CreditLimit
         if (invoice.RemainingAmount > 0)
         {
-            var customer = await _uow.Customers.GetByIdAsync(invoice.CustomerId, ct);
+            // G6-F1: القراءة بـIgnoreFilters — فلتر IsActive كان يُسقط عميلاً عُطِّل بعد إنشاء الفاتورة فلا تُرحَّل أبداً
+            var customer = await _uow.Customers.FirstOrDefaultIgnoreFiltersAsync(c => c.Id == invoice.CustomerId, ct);
             if (customer == null)
                 return Result<SalesInvoiceDto>.Failure("العميل غير موجود");
 
@@ -645,7 +686,9 @@ public class SalesService : ISalesService
 
     public async Task<Result<SalesInvoiceDto>> CancelAsync(int id, int userId, CancellationToken ct)
     {
-        var invoice = await _uow.SalesInvoices.FirstOrDefaultAsync(
+        // G6-F1: القراءة بـIgnoreFilters — الفلتر العام (Status != Cancelled) كان يحجب الفاتورة الملغاة
+        // فيصير حارس «الفاتورة ملغاة بالفعل» غير قابل للبلوغ
+        var invoice = await _uow.SalesInvoices.FirstOrDefaultIgnoreFiltersAsync(
             i => i.Id == id, ct, "Items.Product", "Items.ProductUnit");
 
         if (invoice == null)
@@ -797,11 +840,13 @@ public class SalesService : ISalesService
 
                 // G6 — القراءة بعد الإلغاء عبر الفلتر العام تُعيد null ⇒ Failure داخل المعاملة فيتراجع الإلغاء (RULE-N213).
                 // نقرأ بـIgnoreQueryFilters ونعيد DTO للفاتورة الملغاة.
+                // G6-F1 (RULE-N251): "Items" فقط — الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync
                 var cancelled = await _uow.SalesInvoices.FirstOrDefaultIgnoreFiltersAsync(
-                    i => i.Id == invoice.Id, ct, "Customer", "Warehouse", "Items.Product", "Items.ProductUnit.Unit");
+                    i => i.Id == invoice.Id, ct, "Items");
                 if (cancelled == null)
                     return Result<SalesInvoiceDto>.Failure("فاتورة المبيعات غير موجودة", ErrorCodes.NotFound);
-                return Result<SalesInvoiceDto>.Success(MapToDto(cancelled));
+                var names = await BuildNameLookupAsync(new[] { cancelled }, ct);
+                return Result<SalesInvoiceDto>.Success(MapToDto(cancelled, names));
             }
             catch (DomainException ex)
             {
@@ -816,15 +861,95 @@ public class SalesService : ISalesService
         }, ct);
     }
 
-    private static SalesInvoiceDto MapToDto(SalesInvoice i, decimal postedApplied = 0m)
+    /// <summary>
+    /// G6-F1 (RULE-N251): قاموس أسماء العرض المحمَّل بـIgnoreQueryFilters — العميل/المخزن/الصندوق/الصنف/الوحدة
+    /// (كلها بفلاتر HasQueryFilter(IsActive)) + باركود وحدة الإدخال — فالمعطَّل كان يسقط من Include فيظهر «غير معروف».
+    /// </summary>
+    private sealed record SalesNameLookup(
+        Dictionary<int, string> CustomerNames,
+        Dictionary<int, string> WarehouseNames,
+        Dictionary<int, string> CashBoxNames,
+        Dictionary<int, string> ProductNames,
+        Dictionary<int, string> UnitNamesByProductUnitId,
+        Dictionary<int, string?> UnitBarcodesByProductUnitId);
+
+    /// <summary>
+    /// G6-F1 (RULE-N251): استعلام واحد لكل نوع اسم — للمعرّفات الموجودة في الصفحة/الفاتورة فقط (0 للفارغة).
+    /// وحدة الإدخال من ProductUnit←Unit في استعلام واحد (IgnoreQueryFilters يسري على الـInclude أيضاً).
+    /// </summary>
+    private async Task<SalesNameLookup> BuildNameLookupAsync(
+        IReadOnlyCollection<SalesInvoice> invoices, CancellationToken ct)
+    {
+        var customerIds = invoices.Select(i => i.CustomerId).ToHashSet();
+        var warehouseIds = invoices.Select(i => (int)i.WarehouseId).ToHashSet();
+        var cashBoxIds = invoices.Where(i => i.CashBoxId is > 0).Select(i => i.CashBoxId!.Value).ToHashSet();
+        var productIds = invoices.SelectMany(i => i.Items).Select(it => it.ProductId).ToHashSet();
+        var productUnitIds = invoices.SelectMany(i => i.Items).Select(it => it.ProductUnitId).ToHashSet();
+
+        var customerNames = customerIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Customers.ToListAsync(
+                    c => customerIds.Contains(c.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(c => c.Id, c => c.Name);
+
+        var warehouseNames = warehouseIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Warehouses.ToListAsync(
+                    w => warehouseIds.Contains(w.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(w => (int)w.Id, w => w.Name); // Warehouse.Id = new short ⇒ المفتاح int موحَّد مع الفرع الفارغ
+
+        var cashBoxNames = cashBoxIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.CashBoxes.ToListAsync(
+                    b => cashBoxIds.Contains(b.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(b => b.Id, b => b.Name);
+
+        var productNames = productIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Products.ToListAsync(
+                    p => productIds.Contains(p.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(p => p.Id, p => p.Name);
+
+        var unitNamesByProductUnitId = new Dictionary<int, string>();
+        var unitBarcodesByProductUnitId = new Dictionary<int, string?>();
+        if (productUnitIds.Count > 0)
+        {
+            var productUnits = await _uow.ProductUnits.ToListAsync(
+                pu => productUnitIds.Contains(pu.Id),
+                q => q.Include(pu => pu.Unit),
+                ct,
+                ignoreQueryFilters: true);
+            foreach (var pu in productUnits)
+            {
+                if (!string.IsNullOrWhiteSpace(pu.Unit?.Name))
+                    unitNamesByProductUnitId[pu.Id] = pu.Unit!.Name;
+                if (!string.IsNullOrWhiteSpace(pu.Barcode))
+                    unitBarcodesByProductUnitId[pu.Id] = pu.Barcode;
+            }
+        }
+
+        return new SalesNameLookup(
+            customerNames, warehouseNames, cashBoxNames, productNames,
+            unitNamesByProductUnitId, unitBarcodesByProductUnitId);
+    }
+
+    private static string NameOrUnknown(Dictionary<int, string> names, int id)
+        => names.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name)
+            ? name
+            : "غير معروف";
+
+    private static string? NameOrNull(Dictionary<int, string> names, int id)
+        => names.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name) ? name : null;
+
+    private static SalesInvoiceDto MapToDto(SalesInvoice i, SalesNameLookup names, decimal postedApplied = 0m)
     {
         return new SalesInvoiceDto(
             i.Id,
             i.InvoiceNo,
             i.CustomerId,
-            i.Customer?.Name ?? "عميل نقدي",
+            NameOrUnknown(names.CustomerNames, i.CustomerId),
             i.WarehouseId,
-            i.Warehouse?.Name ?? "غير معروف",
+            NameOrUnknown(names.WarehouseNames, i.WarehouseId),
             i.InvoiceDate,
             (byte)i.PaymentType,
             i.SubTotal,
@@ -838,11 +963,11 @@ public class SalesService : ISalesService
             i.Notes,
             (byte)i.Status,
             i.CashBoxId,
-            i.CashBox?.Name,
+            i.CashBoxId is > 0 ? NameOrUnknown(names.CashBoxNames, i.CashBoxId.Value) : null,
             i.Items.Select(it => new SalesInvoiceLineDto(
                 it.Id,
                 it.ProductId,
-                it.Product?.Name ?? "غير معروف",
+                NameOrUnknown(names.ProductNames, it.ProductId),
                 it.Quantity,
                 it.UnitPrice,
                 it.LineTotal,
@@ -853,8 +978,8 @@ public class SalesService : ISalesService
                 it.UnitCost,
                 it.ProfitAmount,
                 it.ExpiryDate,
-                it.ProductUnit?.Unit?.Name,
-                it.ProductUnit?.Barcode
+                NameOrNull(names.UnitNamesByProductUnitId, it.ProductUnitId),
+                names.UnitBarcodesByProductUnitId.GetValueOrDefault(it.ProductUnitId)
             )).ToList()
         );
     }

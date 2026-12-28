@@ -32,12 +32,15 @@ public class DirectSalesReturnService : ISalesReturnDesktopService
     {
         try
         {
-            // ملاحظة: خدمة الأعمال لا تدعم البحث النصي أو نطاق التاريخ — تُتجاهل هذه المعاملات.
+            // G6-F1: تمرير البحث النصي ونطاق التاريخ إلى خدمة الأعمال (كانت تُتجاهل في الوضع الحقيقي)
             var result = await _bll.GetAllAsync(
                 customerId: customerId,
                 page: 1,
                 pageSize: int.MaxValue,
                 includeInactive: includeInactive,
+                search: search,
+                from: from,
+                to: to,
                 ct: ct);
 
             return result.IsSuccess

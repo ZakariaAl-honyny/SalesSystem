@@ -93,7 +93,8 @@ public class SalesReturn : DocumentEntity
             SalesInvoiceId = salesInvoiceId,
             CustomerId = customerId,
             WarehouseId = warehouseId,
-            ReturnDate = returnDate ?? DateTime.UtcNow,
+            // G6-F1: تاريخ المستند افتراضياً اليوم المحلي (DateTime.Today) لا وقت UTC
+            ReturnDate = returnDate ?? DateTime.Today,
             ReturnReason = returnReason?.Trim(),
             Notes = notes,
             Status = InvoiceStatus.Draft
