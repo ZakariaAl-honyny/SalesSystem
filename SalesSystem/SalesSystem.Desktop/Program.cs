@@ -14,6 +14,7 @@ using SalesSystem.Desktop.Products.Forms;
 using SalesSystem.Desktop.Suppliers;
 using SalesSystem.Desktop.Printing;
 using SalesSystem.Desktop.Printing.Core;
+using SalesSystem.Desktop.Screens.CashDocuments.Forms;
 using SalesSystem.Desktop.Screens.CustomerReceipts.Forms;
 using SalesSystem.Desktop.Screens.Users.Forms;
 using SalesSystem.Desktop.Screens.Units.Forms;
@@ -93,6 +94,8 @@ static class Program
                         services.AddTransient<ICategoryDesktopService, MockCategoryDesktopService>();
                         services.AddTransient<ICustomerDesktopService, MockCustomerDesktopService>();
                         services.AddTransient<ICustomerReceiptDesktopService, MockCustomerReceiptDesktopService>();
+                        // TASK-084 Stage A — الشاشة العامة للسندات النقدية (محاكاة فقط · RULE-N168: لا فرع حقيقي).
+                        services.AddTransient<ICashDocumentsDesktopService, MockCashDocumentsDesktopService>();
                         services.AddTransient<IDashboardDesktopService, MockDashboardDesktopService>();
                         services.AddTransient<IDocumentSequenceDesktopService, MockDocumentSequenceDesktopService>();
                         services.AddTransient<IExpenseDesktopService, MockExpenseDesktopService>();
@@ -317,6 +320,9 @@ static class Program
 
                     // Expenses Module — F-004 (D-01/D-03): شاشة Master مدمجة بدل frmList* + frmAddUpdate*
                     services.AddTransient<frmCRUDCExpensesMaster>();
+
+                    // TASK-084 Stage A — الشاشة العامة للسندات النقدية (عميل/مورد × قبض/صرف + العكس)
+                    services.AddTransient<frmCashDocumentsMaster>();
 
                     // CustomerReceipts Module — F-004 (D-01/D-03): شاشة Master مدمجة بدل frmList* + frmAddUpdate*
                     services.AddTransient<frmCRUDCustomerReceiptsMaster>();
