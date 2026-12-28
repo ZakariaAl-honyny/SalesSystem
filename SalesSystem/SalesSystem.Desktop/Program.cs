@@ -102,6 +102,8 @@ static class Program
                         services.AddTransient<IInventoryDesktopService, MockInventoryDesktopService>();
                         services.AddTransient<IInventoryBatchDesktopService, MockInventoryBatchDesktopService>();
                         services.AddTransient<IProductDesktopService, MockProductDesktopService>();
+                        // TASK-092 Stage A — تقرير «الربح حسب العميل» (محاكاة فقط · RULE-N168: لا فرع حقيقي قبل موافقة المالك).
+                        services.AddTransient<IProfitByCustomerReportDesktopService, MockProfitByCustomerReportDesktopService>();
                         services.AddTransient<IPurchaseInvoiceDesktopService, MockPurchaseInvoiceDesktopService>();
                         services.AddTransient<IPurchaseReportDesktopService, MockPurchaseReportDesktopService>();
                         services.AddTransient<IPurchaseReturnDesktopService, MockPurchaseReturnDesktopService>();

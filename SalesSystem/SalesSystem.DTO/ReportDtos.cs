@@ -487,15 +487,16 @@ public record ProductProfitabilityDto(
     decimal ProfitMargin);
 
 /// <summary>
-/// Profit broken down by customer.
+/// Profit broken down by customer (TASK-092 — Stage A mock contract).
 /// </summary>
 public record ProfitByCustomerDto(
+    int CustomerId,
     string CustomerName,
+    int InvoiceCount,
     decimal TotalSales,
     decimal TotalCost,
-    decimal GrossProfit,
-    decimal ProfitMargin,
-    int InvoiceCount);
+    decimal TotalProfit,
+    decimal ProfitMargin);
 
 /// <summary>
 /// Combined sales/purchase returns report.

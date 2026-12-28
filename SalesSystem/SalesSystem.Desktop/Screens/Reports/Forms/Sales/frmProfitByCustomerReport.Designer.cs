@@ -43,7 +43,7 @@ partial class frmProfitByCustomerReport
     private Label label3;
     private Label label4;
 
-    // RULE-N145 — لافتة نقص حقل الربح في عقد البيانات مُعلَنة في المصمّم (عنصر دائم لا يُبنى وقت التشغيل)
+    // RULE-N145 — ملاحظة نطاق العقد مُعلَنة في المصمّم (عنصر دائم لا يُبنى وقت التشغيل) — TASK-092
     private Label lblContractNote;
 
     // RULE-N145 — طبقة التحميل مُعلَنة في المصمّم (لا تُبنى وقت التشغيل)
@@ -381,7 +381,7 @@ partial class frmProfitByCustomerReport
         lblContractNote.Name = "lblContractNote";
         lblContractNote.Size = new Size(796, 22);
         lblContractNote.TabIndex = 13;
-        lblContractNote.Text = "ملاحظة: البيانات الحالية لا تتضمن ربحاً لكل عميل — المعروض: المبيعات والمدفوع والمستحق.";
+        lblContractNote.Text = "ملاحظة: الربح = إجمالي المبيعات − التكلفة (تكلفة سطور الفواتير المُرحَّلة) — هذه مرحلة محاكاة، وفي الوضع الحقيقي تُحسب التكلفة من دفعات المخزون.";
         // 
         // pnlGrid
         // 

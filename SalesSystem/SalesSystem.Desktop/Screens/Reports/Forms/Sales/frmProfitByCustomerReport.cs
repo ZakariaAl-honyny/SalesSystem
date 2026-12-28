@@ -14,9 +14,8 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
 {
     public DataGridView GetDataGridView() => dgvReport;
 
-    // العنوان «الربح حسب العميل» مملوك لقائمة التقارير في frmMain — للقراءة فقط هنا،
-    // وعقد البيانات SalesByCustomerDto لا يحمل حقل ربح لكل عميل؛ فلا يُخترع حقل ولا ربح محلي:
-    // الشاشة تُظهر النقص في lblContractNote وتعرض المستحق (DueAmount) بصدق في شريط الإجماليات.
+    // TASK-092 — العقد الجديد IProfitByCustomerReportDesktopService (Stage A محاكاة):
+    // لكل عميل: إجمالي المبيعات · التكلفة · الربح · هامش الربح — بلا اختراع ربح محلي.
     public string GetReportName() => "الربح حسب العميل";
 
     private readonly IServiceProvider _serviceProvider;
@@ -51,7 +50,7 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<ISalesReportDesktopService>().GetSalesByCustomerAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
+            var result = await _serviceProvider.GetRequiredService<IProfitByCustomerReportDesktopService>().GetProfitByCustomerAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess && result.Value != null)
             {
                 _bindingSource.DataSource = result.Value.ToList();
@@ -67,18 +66,16 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
         }
     }
 
-    private void UpdateSummary(List<SalesByCustomerDto> list)
+    private void UpdateSummary(List<ProfitByCustomerDto> list)
     {
         lblRecordsCount.Text = clsFormat.Number(list.Count);
         if (list.Count == 0) { lblSummary.Text = "لا توجد بيانات"; return; }
 
-        // عقد البيانات SalesByCustomerDto لا يحمل حقل ربح لكل عميل، فالمعروض هو
-        // «المستحق» (DueAmount) منقولاً بصدق — لا ربحاً محسوباً بمعادلة محلية
-        // (كان الحساب الميت profit = TotalAmount - PaidAmount مرفوضاً: المستحق ليس ربحاً).
-        var sales = list.Sum(x => x.TotalAmount);
-        var due = list.Sum(x => x.DueAmount);
+        var sales = list.Sum(x => x.TotalSales);
+        var cost = list.Sum(x => x.TotalCost);
+        var profit = list.Sum(x => x.TotalProfit);
         // RULE-N179 — كل مبلغ من البيت الواحد clsFormat
-        lblSummary.Text = $"إجمالي المبيعات: {clsFormat.Money(sales)} | المستحق: {clsFormat.Money(due)}";
+        lblSummary.Text = $"إجمالي المبيعات: {clsFormat.Money(sales)} | التكلفة: {clsFormat.Money(cost)} | الربح: {clsFormat.Money(profit)}";
     }
 
     private void FormatGrid()
@@ -88,10 +85,14 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
         // RULE-N254 (§2.51 · TASK-079): مفتاح العميل يُعرض عبر البيت الواحد (RULE-N169).
         ReportUiStandardizer.ShowKeyColumn(dgvReport, "CustomerId", "رقم العميل");
 
-        SetHeader("CustomerName", "العميل"); SetHeader("TotalAmount", "المبيعات"); SetHeader("PaidAmount", "المدفوع");
-        SetHeader("DueAmount", "المستحق"); SetHeader("InvoiceCount", "عدد الفواتير");
+        SetHeader("CustomerName", "اسم العميل"); SetHeader("InvoiceCount", "عدد الفواتير");
+        SetHeader("TotalSales", "إجمالي المبيعات"); SetHeader("TotalCost", "التكلفة");
+        SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "هامش الربح");
         GridFormatHelper.ApplyColumn(dgvReport, "InvoiceCount", GridFormatKind.Number);
-        GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalAmount", "PaidAmount", "DueAmount");
+        GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalSales", "TotalCost", "TotalProfit");
+        // ProfitMargin نسبة على مقياس 0..100 (الربح ÷ المبيعات × 100) — «Ratio» لا «Money» ولا «Percent»
+        // لأن نمط النسبة في clsFormat هو "P" و.NET تضربه بـ100 مرة ثانية.
+        GridFormatHelper.ApplyColumn(dgvReport, "ProfitMargin", GridFormatKind.Ratio);
     }
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
