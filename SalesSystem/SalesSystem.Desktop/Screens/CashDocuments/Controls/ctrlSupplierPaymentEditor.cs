@@ -15,8 +15,7 @@ namespace SalesSystem.Desktop.Screens.CashDocuments.Controls;
 /// محرِّر **سند صرف المورد (T2 — مورد + صرف)** — المرحلة 2‑ب من تقسيم <c>frmCashDocumentsMaster</c>
 /// (<c>TASK-089</c> · <c>docs/design/SPLIT-cash-documents-controls.md</c> §2.4/§2.5):
 /// يملك حقول سند الصرف وحدها في مصمّمه (المورد + رقمه · فاتورة الشراء المرتبطة · المبلغ + التفقيط الحيّ ·
-/// الصندوق + «افتراضي» · طريقة الدفع · التاريخ · رقم السند (إلزامي) · البيان · الطرف الثالث الاختياري
-/// في صفّه المستقل أسفل الصندوق — <c>SupplierPaymentThirdPartyComboLocation</c> وارتفاع 344/350)،
+/// الصندوق + «افتراضي» · طريقة الدفع · التاريخ · رقم السند (إلزامي) · البيان)،
 /// وقوائمه المرجعية، ومنتقيات المورد/الفاتورة، وتحقيقه، وبيانه التلقائي
 /// (<see cref="AutoNotesHelper.SupplierPayment"/>), وبناء طلب الحفظ.
 /// <para>
@@ -62,8 +61,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
 
     // ── القوائم المرجعية ──────────────────────────────────────────────────────
     private readonly List<CashBoxDto> _cashBoxes = new();
-    private readonly List<CashThirdPartyOptionDto> _thirdPartyOptions = new();
-    private bool _suppressThirdPartyEvents;
 
     // ── حالة العنصر ───────────────────────────────────────────────────────────
     private readonly decimal _defaultAmountMaximum;
@@ -178,7 +175,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
                     || numAmount.Value > 0m
                     || !string.IsNullOrWhiteSpace(txtNotes.Text)
                     || _selectedInvoice is not null
-                    || SelectedThirdParty is not null
                     || TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today
                     || GetSelectedPaymentMethod() != 1;
@@ -206,8 +202,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
     // ── التهيئة (القوائم المرجعية) ────────────────────────────────────────────
 
     /// <summary>
-    /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>) وخيارات
-    /// «الطرف الثالث» الموحّدة (عملاء + موردون بصيغة «الاسم (الرقم)» — <c>RULE-N264</c>).
+    /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>).
     /// تُستدعى من الشل ضمن تحميل/تحديث الشاشة (نفس سلوك الشل القائم).
     /// </summary>
     public override async Task InitializeAsync(CancellationToken ct = default)
@@ -226,19 +221,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         else
         {
             clsDialogs.Error(cashBoxes.Error ?? "تعذر تحميل قائمة الصناديق.");
-        }
-
-        var thirdParty = await CashDocumentsService.GetThirdPartyOptionsAsync(ct);
-
-        if (thirdParty.IsSuccess && thirdParty.Value is not null)
-        {
-            _thirdPartyOptions.Clear();
-            _thirdPartyOptions.AddRange(thirdParty.Value);
-            BindThirdPartyOptions();
-        }
-        else
-        {
-            clsDialogs.Error(thirdParty.Error ?? "تعذر تحميل قائمة الأطراف.");
         }
     }
 
@@ -287,53 +269,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         }
     }
 
-    /// <summary>ربط قائمة «الطرف الثالث»: DisplayMember/ValueMember قبل DataSource (قاعدة WinForms).</summary>
-    private void BindThirdPartyOptions()
-    {
-        cmbThirdParty.DisplayMember = nameof(CashThirdPartyOptionDto.Display);
-        cmbThirdParty.ValueMember = nameof(CashThirdPartyOptionDto.Key);
-        cmbThirdParty.DataSource = null;
-        cmbThirdParty.DataSource = _thirdPartyOptions;
-        cmbThirdParty.SelectedIndex = -1;
-    }
-
-    /// <summary>الطرف الثالث المختار (اختياري — بلا شرط) — يُرسل ضمن الطلب إن اختير فقط.</summary>
-    private CashThirdPartyOptionDto? SelectedThirdParty =>
-        cmbThirdParty.SelectedItem as CashThirdPartyOptionDto;
-
-    /// <summary>يعكس الطرف الثالث المحفوظ إلى الكومبو؛ القيمة غير الموجودة في القائمة تُعرض بلا فقد.</summary>
-    private void SetThirdPartySelection(int? thirdPartyId, string? thirdPartyDisplay)
-    {
-        _suppressThirdPartyEvents = true;
-        try
-        {
-            if (thirdPartyId is not int tpId || tpId <= 0)
-            {
-                cmbThirdParty.SelectedIndex = -1;
-                return;
-            }
-
-            string? display = string.IsNullOrWhiteSpace(thirdPartyDisplay) ? null : thirdPartyDisplay.Trim();
-
-            var match = _thirdPartyOptions.FirstOrDefault(o => o.Id == tpId
-                && (display is null || string.Equals(o.Display, display, StringComparison.Ordinal)));
-
-            if (match is null)
-            {
-                match = new CashThirdPartyOptionDto(0, tpId, false, display ?? $"#{tpId}");
-                _thirdPartyOptions.Add(match);
-                BindThirdPartyOptions();
-            }
-
-            int index = _thirdPartyOptions.IndexOf(match);
-            cmbThirdParty.SelectedIndex = index >= 0 ? index : -1;
-        }
-        finally
-        {
-            _suppressThirdPartyEvents = false;
-        }
-    }
-
     // ── التحميل/الوضع ─────────────────────────────────────────────────────────
 
     /// <summary>
@@ -369,9 +304,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
             ApplyLinkLayout();
 
             DocumentNumberHelper.ShowStored(txtDocumentNo, document.DocumentNo);
-            SetThirdPartySelection(
-                document.ThirdPartyId is int tpId && tpId > 0 ? tpId : null,
-                document.ThirdPartyDisplay);
             dtpDate.Value = document.DocumentDate.Date;
             SetSelectedParty(document.PartyId, document.PartyName);
             SelectCashBox(document.CashBoxId);
@@ -449,7 +381,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
     private void ResetFields()
     {
         numAmount.Maximum = _defaultAmountMaximum;
-        SetThirdPartySelection(null, null);
         txtDocumentNo.Clear();
         DocumentNumberHelper.SetEditable(txtDocumentNo, false);
         dtpDate.Value = DateTime.Today;
@@ -517,9 +448,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         bool invoiceLinkActive = _editable && _linkInvoiceMode;
         btnPickInvoice.Enabled = invoiceLinkActive && _selectedPartyId > 0;
         btnClearInvoice.Enabled = invoiceLinkActive && _selectedInvoice is not null;
-
-        // «طرف ثالث (اختياري)» يتبع تفعيل المحرر فقط — بلا شرط CheckBox ولا تفعيل مشروط.
-        cmbThirdParty.Enabled = _editable;
     }
 
     /// <summary>رقم السند قابل للتعديل في «جديد/إضافة» فقط (D-08).</summary>
@@ -679,9 +607,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
             }
         }
 
-        // «طرف ثالث (اختياري)»: حقل اختياري بلا تحقق إلزامي — يُمسح أي خطأ سابق عليه فقط.
-        errorProvider.SetError(cmbThirdParty, string.Empty);
-
         return failures;
     }
 
@@ -728,8 +653,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
     /// <summary>بناء طلب حفظ T2 (مورد + صرف) — نفس حقول/قيم فرع T2 من btnSave_Click.</summary>
     public override CashDocumentSaveRequest BuildSaveRequest(int? documentId)
     {
-        var thirdParty = SelectedThirdParty;
-
         return new CashDocumentSaveRequest(
             Kind: CashDocumentKind.SupplierPayment,
             Id: documentId,
@@ -742,8 +665,8 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
             Notes: string.IsNullOrWhiteSpace(txtNotes.Text) ? null : txtNotes.Text.Trim(),
             PurchaseInvoiceId: IsLinkInvoiceMode ? _selectedInvoice?.Id : null,
             OriginalDocumentId: null,
-            ThirdPartyId: thirdParty?.Id,
-            ThirdPartyDisplay: thirdParty?.Display,
+            ThirdPartyId: null,
+            ThirdPartyDisplay: null,
             LinkedInvoiceId: null,
             ReversalInvoiceId: null);
     }
@@ -973,16 +896,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
 
         if (btnPickInvoice.Enabled)
             btnPickInvoice.Focus();
-    }
-
-    private void cmbThirdParty_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        if (_suppressThirdPartyEvents) return;
-
-        if (cmbThirdParty.SelectedItem is not null)
-            errorProvider.SetError(cmbThirdParty, string.Empty);
-
-        NotifyDirtyChanged();
     }
 
     private void cmbCashBox_SelectedIndexChanged(object? sender, EventArgs e)

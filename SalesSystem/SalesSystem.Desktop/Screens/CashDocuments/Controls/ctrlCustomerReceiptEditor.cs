@@ -15,7 +15,7 @@ namespace SalesSystem.Desktop.Screens.CashDocuments.Controls;
 /// محرِّر **سند قبض العميل (T1 — عميل + قبض)** — المرحلة 2‑أ من تقسيم <c>frmCashDocumentsMaster</c>
 /// (<c>TASK-089</c> · <c>docs/design/SPLIT-cash-documents-controls.md</c>):
 /// يملك حقول سند القبض وحدها في مصمّمه (العميل + رقمه · الفاتورة المرتبطة · المبلغ + التفقيط الحيّ ·
-/// الصندوق + «افتراضي» · طريقة الدفع · التاريخ · رقم السند · البيان · الطرف الثالث الاختياري)،
+/// الصندوق + «افتراضي» · طريقة الدفع · التاريخ · رقم السند · البيان)،
 /// وقوائمه المرجعية، ومنتقيات الطرف/الفاتورة، وتحقيقه، وبيانه التلقائي
 /// (<see cref="AutoNotesHelper.CustomerReceipt"/>), وبناء طلب الحفظ.
 /// <para>
@@ -57,8 +57,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
 
     // ── القوائم المرجعية ──────────────────────────────────────────────────────
     private readonly List<CashBoxDto> _cashBoxes = new();
-    private readonly List<CashThirdPartyOptionDto> _thirdPartyOptions = new();
-    private bool _suppressThirdPartyEvents;
 
     // ── حالة العنصر ───────────────────────────────────────────────────────────
     private readonly decimal _defaultAmountMaximum;
@@ -75,7 +73,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     private int? _loadedCashBoxId;
     private byte _loadedPaymentMethod = 1;
     private int? _loadedInvoiceId;
-    private int? _loadedThirdPartyId;
 
     private int? _addingDefaultCashBoxId;
     private int? _lastReadNumber;
@@ -174,7 +171,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
                     || numAmount.Value > 0m
                     || !string.IsNullOrWhiteSpace(txtNotes.Text)
                     || _selectedInvoice is not null
-                    || SelectedThirdParty is not null
                     || TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today
                     || GetSelectedPaymentMethod() != 1;
@@ -187,8 +183,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
                 || !string.Equals(txtNotes.Text.Trim(), _loadedNotes ?? string.Empty, StringComparison.Ordinal)
                 || TryGetSelectedId(cmbCashBox) != _loadedCashBoxId
                 || GetSelectedPaymentMethod() != _loadedPaymentMethod
-                || _selectedInvoice?.Id != _loadedInvoiceId
-                || SelectedThirdParty?.Id != _loadedThirdPartyId;
+                || _selectedInvoice?.Id != _loadedInvoiceId;
         }
     }
 
@@ -210,8 +205,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     // ── التهيئة (القوائم المرجعية) ────────────────────────────────────────────
 
     /// <summary>
-    /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>) وخيارات
-    /// «الطرف الثالث» الموحّدة (عملاء + موردون بصيغة «الاسم (الرقم)» — <c>RULE-N264</c>).
+    /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>).
     /// تُستدعى من الشل ضمن تحميل/تحديث الشاشة (نفس سلوك الشل القائم).
     /// </summary>
     public override async Task InitializeAsync(CancellationToken ct = default)
@@ -230,19 +224,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         else
         {
             clsDialogs.Error(cashBoxes.Error ?? "تعذر تحميل قائمة الصناديق.");
-        }
-
-        var thirdParty = await CashDocumentsService.GetThirdPartyOptionsAsync(ct);
-
-        if (thirdParty.IsSuccess && thirdParty.Value is not null)
-        {
-            _thirdPartyOptions.Clear();
-            _thirdPartyOptions.AddRange(thirdParty.Value);
-            BindThirdPartyOptions();
-        }
-        else
-        {
-            clsDialogs.Error(thirdParty.Error ?? "تعذر تحميل قائمة الأطراف.");
         }
     }
 
@@ -291,53 +272,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         }
     }
 
-    /// <summary>ربط قائمة «الطرف الثالث»: DisplayMember/ValueMember قبل DataSource (قاعدة WinForms).</summary>
-    private void BindThirdPartyOptions()
-    {
-        cmbThirdParty.DisplayMember = nameof(CashThirdPartyOptionDto.Display);
-        cmbThirdParty.ValueMember = nameof(CashThirdPartyOptionDto.Key);
-        cmbThirdParty.DataSource = null;
-        cmbThirdParty.DataSource = _thirdPartyOptions;
-        cmbThirdParty.SelectedIndex = -1;
-    }
-
-    /// <summary>الطرف الثالث المختار (اختياري — بلا شرط) — يُرسل ضمن الطلب إن اختير فقط.</summary>
-    private CashThirdPartyOptionDto? SelectedThirdParty =>
-        cmbThirdParty.SelectedItem as CashThirdPartyOptionDto;
-
-    /// <summary>يعكس الطرف الثالث المحفوظ إلى الكومبو؛ القيمة غير الموجودة في القائمة تُعرض بلا فقد.</summary>
-    private void SetThirdPartySelection(int? thirdPartyId, string? thirdPartyDisplay)
-    {
-        _suppressThirdPartyEvents = true;
-        try
-        {
-            if (thirdPartyId is not int tpId || tpId <= 0)
-            {
-                cmbThirdParty.SelectedIndex = -1;
-                return;
-            }
-
-            string? display = string.IsNullOrWhiteSpace(thirdPartyDisplay) ? null : thirdPartyDisplay.Trim();
-
-            var match = _thirdPartyOptions.FirstOrDefault(o => o.Id == tpId
-                && (display is null || string.Equals(o.Display, display, StringComparison.Ordinal)));
-
-            if (match is null)
-            {
-                match = new CashThirdPartyOptionDto(0, tpId, false, display ?? $"#{tpId}");
-                _thirdPartyOptions.Add(match);
-                BindThirdPartyOptions();
-            }
-
-            int index = _thirdPartyOptions.IndexOf(match);
-            cmbThirdParty.SelectedIndex = index >= 0 ? index : -1;
-        }
-        finally
-        {
-            _suppressThirdPartyEvents = false;
-        }
-    }
-
     // ── التحميل/الوضع ─────────────────────────────────────────────────────────
 
     /// <summary>
@@ -373,7 +307,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
             _loadedCashBoxId = document.CashBoxId;
             _loadedPaymentMethod = document.PaymentMethod;
             _loadedInvoiceId = document.PurchaseInvoiceId;
-            _loadedThirdPartyId = document.ThirdPartyId is int tpId && tpId > 0 ? tpId : null;
 
             // T1 — الفاتورة المرتبطة المحفوظة: أول تخصيص فعّال للسند (R-18-4 — سند ↔ فاتورة واحدة).
             int? linkedSalesInvoiceId = document.Applications?.FirstOrDefault(a => a.IsActive)?.SalesInvoiceId;
@@ -383,7 +316,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
             ApplyLinkLayout();
 
             DocumentNumberHelper.ShowStored(txtDocumentNo, document.DocumentNo);
-            SetThirdPartySelection(_loadedThirdPartyId, document.ThirdPartyDisplay);
             dtpDate.Value = document.DocumentDate.Date;
             SetSelectedParty(document.PartyId, document.PartyName);
             SelectCashBox(document.CashBoxId);
@@ -469,7 +401,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     private void ResetFields()
     {
         numAmount.Maximum = _defaultAmountMaximum;
-        SetThirdPartySelection(null, null);
         txtDocumentNo.Clear();
         DocumentNumberHelper.SetEditable(txtDocumentNo, false);
         dtpDate.Value = DateTime.Today;
@@ -537,9 +468,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         bool invoiceLinkActive = _editable && _linkInvoiceMode;
         btnPickInvoice.Enabled = invoiceLinkActive && _selectedPartyId > 0;
         btnClearInvoice.Enabled = invoiceLinkActive && _selectedInvoice is not null;
-
-        // «طرف ثالث (اختياري)» يتبع تفعيل المحرر فقط — بلا شرط CheckBox ولا تفعيل مشروط.
-        cmbThirdParty.Enabled = _editable;
     }
 
     /// <summary>رقم السند قابل للتعديل في «جديد/إضافة» فقط (D-08).</summary>
@@ -701,9 +629,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
             }
         }
 
-        // «طرف ثالث (اختياري)»: حقل اختياري بلا تحقق إلزامي — يُمسح أي خطأ سابق عليه فقط.
-        errorProvider.SetError(cmbThirdParty, string.Empty);
-
         return failures;
     }
 
@@ -737,8 +662,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     /// <summary>بناء طلب حفظ T1 (عميل + قبض) — نفس حقول/قيم فرع T1 من btnSave_Click.</summary>
     public override CashDocumentSaveRequest BuildSaveRequest(int? documentId)
     {
-        var thirdParty = SelectedThirdParty;
-
         return new CashDocumentSaveRequest(
             Kind: CashDocumentKind.CustomerReceipt,
             Id: documentId,
@@ -751,8 +674,8 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
             Notes: string.IsNullOrWhiteSpace(txtNotes.Text) ? null : txtNotes.Text.Trim(),
             PurchaseInvoiceId: null,
             OriginalDocumentId: null,
-            ThirdPartyId: thirdParty?.Id,
-            ThirdPartyDisplay: thirdParty?.Display,
+            ThirdPartyId: null,
+            ThirdPartyDisplay: null,
             LinkedInvoiceId: IsLinkInvoiceMode ? _selectedInvoice?.Id : null,
             ReversalInvoiceId: null);
     }
@@ -1049,16 +972,6 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
 
         if (btnPickInvoice.Enabled)
             btnPickInvoice.Focus();
-    }
-
-    private void cmbThirdParty_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        if (_suppressThirdPartyEvents) return;
-
-        if (cmbThirdParty.SelectedItem is not null)
-            errorProvider.SetError(cmbThirdParty, string.Empty);
-
-        NotifyDirtyChanged();
     }
 
     private void cmbCashBox_SelectedIndexChanged(object? sender, EventArgs e)

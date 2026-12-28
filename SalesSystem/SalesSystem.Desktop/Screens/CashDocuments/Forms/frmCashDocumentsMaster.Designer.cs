@@ -29,7 +29,6 @@ partial class frmCashDocumentsMaster
         colDocumentNo = new DataGridViewTextBoxColumn();
         colDate = new DataGridViewTextBoxColumn();
         colParty = new DataGridViewTextBoxColumn();
-        colThirdParty = new DataGridViewTextBoxColumn();
         colCashBox = new DataGridViewTextBoxColumn();
         colAmount = new DataGridViewTextBoxColumn();
         colPaymentMethod = new DataGridViewTextBoxColumn();
@@ -183,7 +182,7 @@ partial class frmCashDocumentsMaster
         dgvMain.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvMain.ColumnHeadersHeight = 45;
         dgvMain.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        dgvMain.Columns.AddRange(new DataGridViewColumn[] { colId, colDocumentNo, colDate, colParty, colThirdParty, colCashBox, colAmount, colPaymentMethod, colStatus, colOriginalDocumentNo, colNotes });
+        dgvMain.Columns.AddRange(new DataGridViewColumn[] { colId, colDocumentNo, colDate, colParty, colCashBox, colAmount, colPaymentMethod, colStatus, colOriginalDocumentNo, colNotes });
         dgvMain.ContextMenuStrip = cmsRows;
         dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
         dataGridViewCellStyle4.BackColor = System.Drawing.Color.White;
@@ -248,15 +247,6 @@ partial class frmCashDocumentsMaster
         colParty.MinimumWidth = 8;
         colParty.Name = "colParty";
         colParty.ReadOnly = true;
-        // 
-        // colThirdParty
-        // 
-        colThirdParty.DataPropertyName = "ThirdPartyDisplay";
-        colThirdParty.FillWeight = 16F;
-        colThirdParty.HeaderText = "طرف ثالث (اختياري)";
-        colThirdParty.MinimumWidth = 8;
-        colThirdParty.Name = "colThirdParty";
-        colThirdParty.ReadOnly = true;
         // 
         // colCashBox
         // 
@@ -1105,7 +1095,6 @@ partial class frmCashDocumentsMaster
     private System.Windows.Forms.DataGridViewTextBoxColumn colDocumentNo;
     private System.Windows.Forms.DataGridViewTextBoxColumn colDate;
     private System.Windows.Forms.DataGridViewTextBoxColumn colParty;
-    private System.Windows.Forms.DataGridViewTextBoxColumn colThirdParty;
     private System.Windows.Forms.DataGridViewTextBoxColumn colCashBox;
     private System.Windows.Forms.DataGridViewTextBoxColumn colAmount;
     private System.Windows.Forms.DataGridViewTextBoxColumn colPaymentMethod;

@@ -25,7 +25,6 @@ partial class ctrlExpenseEditor
         gbDocument = new GroupBox();
         lblExpenseNo = new Label();
         txtExpenseNo = new TextBox();
-        cmbThirdParty = new ComboBox();
         lblDate = new Label();
         dtpDate = new DateTimePicker();
         lblCashBox = new Label();
@@ -55,7 +54,6 @@ partial class ctrlExpenseEditor
         gbDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbDocument.Controls.Add(lblExpenseNo);
         gbDocument.Controls.Add(txtExpenseNo);
-        gbDocument.Controls.Add(cmbThirdParty);
         gbDocument.Controls.Add(lblDate);
         gbDocument.Controls.Add(dtpDate);
         gbDocument.Controls.Add(lblCashBox);
@@ -101,20 +99,6 @@ partial class ctrlExpenseEditor
         txtExpenseNo.TabIndex = 26;
         txtExpenseNo.TabStop = false;
         toolTip.SetToolTip(txtExpenseNo, "رقم المصروف — إلزامي، قابل للتعديل في وضع الإضافة فقط");
-        // 
-        // cmbThirdParty
-        // 
-        cmbThirdParty.BackColor = System.Drawing.Color.White;
-        cmbThirdParty.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbThirdParty.FlatStyle = FlatStyle.Flat;
-        cmbThirdParty.Font = new Font("Tahoma", 10F);
-        cmbThirdParty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        cmbThirdParty.Location = new Point(10, 54);
-        cmbThirdParty.Name = "cmbThirdParty";
-        cmbThirdParty.Size = new Size(220, 32);
-        cmbThirdParty.TabIndex = 1;
-        toolTip.SetToolTip(cmbThirdParty, "طرف ثالث مرتبط بالمستند (عملاء وموردون) — اختياري");
-        cmbThirdParty.SelectedIndexChanged += cmbThirdParty_SelectedIndexChanged;
         // 
         // lblDate
         // 
@@ -322,7 +306,6 @@ partial class ctrlExpenseEditor
     private System.Windows.Forms.GroupBox gbDocument;
     private System.Windows.Forms.Label lblExpenseNo;
     private System.Windows.Forms.TextBox txtExpenseNo;
-    private System.Windows.Forms.ComboBox cmbThirdParty;
     private System.Windows.Forms.Label lblDate;
     private System.Windows.Forms.DateTimePicker dtpDate;
     private System.Windows.Forms.Label lblCashBox;

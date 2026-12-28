@@ -455,19 +455,19 @@ public partial class frmCashDocumentsMaster : Form
     /// <summary>تحميل القوائم المرجعية لعناصر المحرّرات الأربعة عبر العقد (RULE-N169…N172).</summary>
     private async Task _LoadLookupsAsync()
     {
-        // T5 — عنصر المصروف يملك قوائمه المرجعية (صناديق + طرف ثالث) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
+        // T5 — عنصر المصروف يملك قوائمه المرجعية (صناديق) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
         if (_expenseEditor is not null)
             await _expenseEditor.InitializeAsync();
 
-        // T1 — عنصر سند القبض يملك قوائمه المرجعية (صناديق + طرف ثالث) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
+        // T1 — عنصر سند القبض يملك قوائمه المرجعية (صناديق) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
         if (_customerReceiptEditor is not null)
             await _customerReceiptEditor.InitializeAsync();
 
-        // T2 — عنصر سند صرف المورد يملك قوائمه المرجعية (صناديق + طرف ثالث) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
+        // T2 — عنصر سند صرف المورد يملك قوائمه المرجعية (صناديق) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
         if (_supplierPaymentEditor is not null)
             await _supplierPaymentEditor.InitializeAsync();
 
-        // T3/T4 — عنصرا عكس السند يملكان قوائمهما المرجعية (صناديق + طرف ثالث).
+        // T3/T4 — عنصرا عكس السند يملكان قوائمهما المرجعية (صناديق).
         if (_customerReversalEditor is not null)
             await _customerReversalEditor.InitializeAsync();
 
@@ -754,13 +754,10 @@ public partial class frmCashDocumentsMaster : Form
         cmsPost.Visible = !supplierPayment;
 
         // الشبكة: أعمدة T5 تُخفي الطرف وطريقة الدفع والمستند الأصلي، وعنوان «رقم السند» ⇒ «رقم المصروف».
-        // وعمود «طرف ثالث (اختياري)» ظاهر في التراكيب الخمس (جديد 2026-12-28 — §7/§7.1.1).
         colParty.Visible = !expense;
-        colThirdParty.Visible = true;
         colPaymentMethod.Visible = !expense;
         colOriginalDocumentNo.Visible = reversal;
         colParty.HeaderText = customer ? "العميل" : "المورد";
-        colThirdParty.HeaderText = "طرف ثالث (اختياري)";
         colDocumentNo.HeaderText = expense ? "رقم المصروف" : "رقم السند";
         colNotes.HeaderText = expense ? "البيان" : "ملاحظات";
         _ApplyColumnsOrder(expense);
@@ -797,8 +794,7 @@ public partial class frmCashDocumentsMaster : Form
     }
 
     /// <summary>
-    /// ترتيب أعمدة الشبكة (من اليمين ← اليسار) لكل تركيبة — «الرقم» = <c>Id</c> أولاً (RULE-N254)
-    /// و«طرف ثالث (اختياري)» بعد الطرف في T1–T4 وبعد الصندوق في T5 (تصميم §7.1/§7.1.1).
+    /// ترتيب أعمدة الشبكة (من اليمين ← اليسار) لكل تركيبة — «الرقم» = <c>Id</c> أولاً (RULE-N254).
     /// </summary>
     private void _ApplyColumnsOrder(bool expense)
     {
@@ -808,13 +804,12 @@ public partial class frmCashDocumentsMaster : Form
             colDocumentNo.DisplayIndex = 1;
             colDate.DisplayIndex = 2;
             colCashBox.DisplayIndex = 3;
-            colThirdParty.DisplayIndex = 4;
-            colNotes.DisplayIndex = 5;
-            colAmount.DisplayIndex = 6;
-            colStatus.DisplayIndex = 7;
-            colParty.DisplayIndex = 8;
-            colPaymentMethod.DisplayIndex = 9;
-            colOriginalDocumentNo.DisplayIndex = 10;
+            colNotes.DisplayIndex = 4;
+            colAmount.DisplayIndex = 5;
+            colStatus.DisplayIndex = 6;
+            colParty.DisplayIndex = 7;
+            colPaymentMethod.DisplayIndex = 8;
+            colOriginalDocumentNo.DisplayIndex = 9;
             return;
         }
 
@@ -822,13 +817,12 @@ public partial class frmCashDocumentsMaster : Form
         colDocumentNo.DisplayIndex = 1;
         colDate.DisplayIndex = 2;
         colParty.DisplayIndex = 3;
-        colThirdParty.DisplayIndex = 4;
-        colCashBox.DisplayIndex = 5;
-        colAmount.DisplayIndex = 6;
-        colPaymentMethod.DisplayIndex = 7;
-        colStatus.DisplayIndex = 8;
-        colOriginalDocumentNo.DisplayIndex = 9;
-        colNotes.DisplayIndex = 10;
+        colCashBox.DisplayIndex = 4;
+        colAmount.DisplayIndex = 5;
+        colPaymentMethod.DisplayIndex = 6;
+        colStatus.DisplayIndex = 7;
+        colOriginalDocumentNo.DisplayIndex = 8;
+        colNotes.DisplayIndex = 9;
     }
 
     // ── التصفية (فورية — بلا زر بحث) ──────────────────────────────────────────
@@ -924,7 +918,6 @@ public partial class frmCashDocumentsMaster : Form
             query = query.Where(d =>
                 (d.PartyName ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
                 || (d.PartyDisplay ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
-                || (d.ThirdPartyDisplay ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
                 || (d.DocumentNo ?? string.Empty).Contains(text, StringComparison.Ordinal)
                 || (d.OriginalDocumentNo ?? string.Empty).Contains(text, StringComparison.Ordinal)
                 || (d.CashBoxDisplay ?? string.Empty).Contains(text, StringComparison.OrdinalIgnoreCase)
@@ -1024,7 +1017,6 @@ public partial class frmCashDocumentsMaster : Form
                 doc.DocumentNo,
                 clsFormat.DateToDayMonthYear(doc.DocumentDate),
                 doc.PartyDisplay,
-                string.IsNullOrWhiteSpace(doc.ThirdPartyDisplay) ? "—" : doc.ThirdPartyDisplay,
                 doc.CashBoxDisplay,
                 clsFormat.Money(doc.Amount),
                 doc.PaymentMethodName,

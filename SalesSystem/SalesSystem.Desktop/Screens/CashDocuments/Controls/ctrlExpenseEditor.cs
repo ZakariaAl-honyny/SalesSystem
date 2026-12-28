@@ -35,8 +35,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
 
     // ── القوائم المرجعية ──────────────────────────────────────────────────────
     private readonly List<CashBoxDto> _cashBoxes = new();
-    private readonly List<CashThirdPartyOptionDto> _thirdPartyOptions = new();
-    private bool _suppressThirdPartyEvents;
 
     // ── حالة العنصر ───────────────────────────────────────────────────────────
     private decimal _defaultAmountMaximum;
@@ -49,7 +47,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
     private decimal _loadedAmount;
     private string? _loadedNotes;
     private int? _loadedCashBoxId;
-    private int? _loadedThirdPartyId;
     private DateTime _loadedDate;
 
     private int _suppressDirtyNotify;
@@ -125,7 +122,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
                 // وضع الإضافة/التهيئة — نفس عناصر حارس الشل الخاصة بـT5 (بلا طرف ولا فاتورة ولا أصل)
                 return numAmount.Value > 0m
                     || !string.IsNullOrWhiteSpace(txtNotes.Text)
-                    || SelectedThirdParty is not null
                     || TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today;
             }
@@ -134,8 +130,7 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
             return numAmount.Value != _loadedAmount
                 || !string.Equals(txtNotes.Text.Trim(), _loadedNotes ?? string.Empty, StringComparison.Ordinal)
                 || TryGetSelectedId(cmbCashBox) != _loadedCashBoxId
-                || dtpDate.Value.Date != _loadedDate.Date
-                || SelectedThirdParty?.Id != _loadedThirdPartyId;
+                || dtpDate.Value.Date != _loadedDate.Date;
         }
     }
 
@@ -150,8 +145,7 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
     // ── التهيئة (القوائم المرجعية) ────────────────────────────────────────────
 
     /// <summary>
-    /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>) وخيارات
-    /// «الطرف الثالث» الموحّدة (عملاء + موردون بصيغة «الاسم (الرقم)» — <c>RULE-N264</c>).
+    /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>).
     /// تُستدعى من الشل ضمن تحميل/تحديث الشاشة (مرة لكل تحميل — نفس سلوك الشل القائم).
     /// </summary>
     public override async Task InitializeAsync(CancellationToken ct = default)
@@ -170,66 +164,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
         else
         {
             clsDialogs.Error(cashBoxes.Error ?? "تعذر تحميل قائمة الصناديق.");
-        }
-
-        var thirdParty = await CashDocumentsService.GetThirdPartyOptionsAsync(ct);
-
-        if (thirdParty.IsSuccess && thirdParty.Value is not null)
-        {
-            _thirdPartyOptions.Clear();
-            _thirdPartyOptions.AddRange(thirdParty.Value);
-            BindThirdPartyOptions();
-        }
-        else
-        {
-            clsDialogs.Error(thirdParty.Error ?? "تعذر تحميل قائمة الأطراف.");
-        }
-    }
-
-    /// <summary>ربط قائمة «الطرف الثالث»: DisplayMember/ValueMember قبل DataSource (قاعدة WinForms).</summary>
-    private void BindThirdPartyOptions()
-    {
-        cmbThirdParty.DisplayMember = nameof(CashThirdPartyOptionDto.Display);
-        cmbThirdParty.ValueMember = nameof(CashThirdPartyOptionDto.Key);
-        cmbThirdParty.DataSource = null;
-        cmbThirdParty.DataSource = _thirdPartyOptions;
-        cmbThirdParty.SelectedIndex = -1;
-    }
-
-    /// <summary>الطرف الثالث المختار (اختياري — بلا شرط) — يُرسل ضمن الطلب إن اختير فقط.</summary>
-    private CashThirdPartyOptionDto? SelectedThirdParty =>
-        cmbThirdParty.SelectedItem as CashThirdPartyOptionDto;
-
-    /// <summary>يعكس الطرف الثالث المحفوظ إلى الكومبو؛ القيمة غير الموجودة في القائمة تُعرض بلا فقد.</summary>
-    private void SetThirdPartySelection(int? thirdPartyId, string? thirdPartyDisplay)
-    {
-        _suppressThirdPartyEvents = true;
-        try
-        {
-            if (thirdPartyId is not int tpId || tpId <= 0)
-            {
-                cmbThirdParty.SelectedIndex = -1;
-                return;
-            }
-
-            string? display = string.IsNullOrWhiteSpace(thirdPartyDisplay) ? null : thirdPartyDisplay.Trim();
-
-            var match = _thirdPartyOptions.FirstOrDefault(o => o.Id == tpId
-                && (display is null || string.Equals(o.Display, display, StringComparison.Ordinal)));
-
-            if (match is null)
-            {
-                match = new CashThirdPartyOptionDto(0, tpId, false, display ?? $"#{tpId}");
-                _thirdPartyOptions.Add(match);
-                BindThirdPartyOptions();
-            }
-
-            int index = _thirdPartyOptions.IndexOf(match);
-            cmbThirdParty.SelectedIndex = index >= 0 ? index : -1;
-        }
-        finally
-        {
-            _suppressThirdPartyEvents = false;
         }
     }
 
@@ -263,10 +197,8 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
             _loadedNotes = document.Notes;
             _loadedCashBoxId = document.CashBoxId;
             _loadedDate = document.DocumentDate.Date;
-            _loadedThirdPartyId = document.ThirdPartyId is int tpId && tpId > 0 ? tpId : null;
 
             DocumentNumberHelper.ShowStored(txtExpenseNo, document.DocumentNo);
-            SetThirdPartySelection(_loadedThirdPartyId, document.ThirdPartyDisplay);
             dtpDate.Value = document.DocumentDate.Date;
             SelectCashBox(document.CashBoxId);
             if (numAmount.Maximum < document.Amount)
@@ -305,7 +237,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
             _isLoadedDocument = false;
 
             numAmount.Maximum = _defaultAmountMaximum;
-            SetThirdPartySelection(null, null);
             txtExpenseNo.Clear();
             DocumentNumberHelper.SetEditable(txtExpenseNo, false);
             lblStatusValue.Text = "—";
@@ -330,7 +261,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
     private void ResetFields()
     {
         numAmount.Maximum = _defaultAmountMaximum;
-        SetThirdPartySelection(null, null);
         txtExpenseNo.Clear();
         DocumentNumberHelper.SetEditable(txtExpenseNo, false);
         lblStatusValue.Text = "—";
@@ -359,7 +289,7 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
 
     /// <summary>
     /// تفعيل/تعطيل حقول T5 (نقل فرع T5 من <c>_SetEditorEnabled</c>):
-    /// التاريخ قابل للتحرير في التعديل · المبلغ والبيان والطرف الثالث تتبع المحرر ·
+    /// التاريخ قابل للتحرير في التعديل · المبلغ والبيان تتبع المحرر ·
     /// «افتراضي» والصندوق عبر البيت الواحد <see cref="DefaultSelectionHelper"/>.
     /// </summary>
     public override void SetEditable(bool enabled)
@@ -369,7 +299,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
         txtNotes.Enabled = enabled;
         DefaultSelectionHelper.ApplyToggleEnabled(chkDefaultCashBox, cmbCashBox, enabled);
         toolTip.SetToolTip(cmbCashBox, CashBoxTooltip);
-        cmbThirdParty.Enabled = enabled;
     }
 
     /// <summary>رقم المصروف قابل للتعديل في «جديد/إضافة» فقط (D-08).</summary>
@@ -430,9 +359,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
             errorProvider.SetError(numAmount, string.Empty);
         }
 
-        // «طرف ثالث (اختياري)»: حقل اختياري بلا تحقق إلزامي — يُمسح أي خطأ سابق عليه فقط.
-        errorProvider.SetError(cmbThirdParty, string.Empty);
-
         return failures;
     }
 
@@ -466,8 +392,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
     /// <summary>بناء طلب الحفظ لـT5 (بلا طرف ولا طريقة دفع ولا فاتورة ولا مستند أصلي — R-11-9).</summary>
     public override CashDocumentSaveRequest BuildSaveRequest(int? documentId)
     {
-        var thirdParty = SelectedThirdParty;
-
         return new CashDocumentSaveRequest(
             Kind: CashDocumentKind.Expense,
             Id: documentId,
@@ -480,8 +404,8 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
             Notes: string.IsNullOrWhiteSpace(txtNotes.Text) ? null : txtNotes.Text.Trim(),
             PurchaseInvoiceId: null,
             OriginalDocumentId: null,
-            ThirdPartyId: thirdParty?.Id,
-            ThirdPartyDisplay: thirdParty?.Display,
+            ThirdPartyId: null,
+            ThirdPartyDisplay: null,
             LinkedInvoiceId: null,
             ReversalInvoiceId: null);
     }
@@ -499,16 +423,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
     }
 
     // ── أحداث الحقول ─────────────────────────────────────────────────────────
-
-    private void cmbThirdParty_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        if (_suppressThirdPartyEvents) return;
-
-        if (cmbThirdParty.SelectedItem is not null)
-            errorProvider.SetError(cmbThirdParty, string.Empty);
-
-        NotifyDirtyChanged();
-    }
 
     private void cmbCashBox_SelectedIndexChanged(object? sender, EventArgs e)
     {

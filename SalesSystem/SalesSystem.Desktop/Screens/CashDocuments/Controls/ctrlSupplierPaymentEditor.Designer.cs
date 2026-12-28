@@ -19,9 +19,8 @@ partial class ctrlSupplierPaymentEditor
     //   • RULE-N134/RULE-N140/RULE-N204: كل لون بالقيمة الحرفية نفسها التي يحملها مصمّم الشاشة
     //     وبصيغة Convert.ToInt32 — المصمّم = التشغيل.
     //   • المواضع والأحجام والخطوط والنصوص منقولة حرفياً من مصمّم الشاشة (T2) وترتيب التبويب الفعلي لـT2
-    //     بعد _ApplyFieldsLayout (RULE-N191): btnPickInvoice 1 … cmbThirdParty 10.
-    //   • صفّ «الطرف الثالث» المستقل أسفل الصندوق (SupplierPaymentThirdPartyComboLocation = 230,306)
-    //     وارتفاع gbDocument = 344 (SupplierPaymentGbDocumentHeight) كما في الشل (§2.4/§5.4).
+    //     بعد _ApplyFieldsLayout (RULE-N191).
+    //   • ارتفاع gbDocument = 344 (SupplierPaymentGbDocumentHeight) كما في الشل (§2.4/§5.4).
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
@@ -32,7 +31,6 @@ partial class ctrlSupplierPaymentEditor
         txtPartyId = new TextBox();
         txtSelectedParty = new TextBox();
         btnPickParty = new Button();
-        cmbThirdParty = new ComboBox();
         lblInvoice = new Label();
         txtSelectedInvoice = new TextBox();
         btnPickInvoice = new Button();
@@ -70,7 +68,6 @@ partial class ctrlSupplierPaymentEditor
         gbDocument.Controls.Add(lblParty);
         gbDocument.Controls.Add(lblPartyReq);
         gbDocument.Controls.Add(tlpPartyPicker);
-        gbDocument.Controls.Add(cmbThirdParty);
         gbDocument.Controls.Add(lblInvoice);
         gbDocument.Controls.Add(txtSelectedInvoice);
         gbDocument.Controls.Add(btnPickInvoice);
@@ -194,20 +191,6 @@ partial class ctrlSupplierPaymentEditor
         toolTip.SetToolTip(btnPickParty, "اختيار الطرف من قائمته بالبحث");
         btnPickParty.UseVisualStyleBackColor = false;
         btnPickParty.Click += btnPickParty_Click;
-        // 
-        // cmbThirdParty
-        // 
-        cmbThirdParty.BackColor = System.Drawing.Color.White;
-        cmbThirdParty.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbThirdParty.FlatStyle = FlatStyle.Flat;
-        cmbThirdParty.Font = new Font("Tahoma", 10F);
-        cmbThirdParty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        cmbThirdParty.Location = new Point(230, 306);
-        cmbThirdParty.Name = "cmbThirdParty";
-        cmbThirdParty.Size = new Size(310, 32);
-        cmbThirdParty.TabIndex = 10;
-        toolTip.SetToolTip(cmbThirdParty, "طرف ثالث مرتبط بالمستند (عملاء وموردون) — اختياري");
-        cmbThirdParty.SelectedIndexChanged += cmbThirdParty_SelectedIndexChanged;
         // 
         // lblInvoice
         // 
@@ -512,7 +495,6 @@ partial class ctrlSupplierPaymentEditor
     private System.Windows.Forms.TextBox txtPartyId;
     private System.Windows.Forms.TextBox txtSelectedParty;
     private System.Windows.Forms.Button btnPickParty;
-    private System.Windows.Forms.ComboBox cmbThirdParty;
     private System.Windows.Forms.Label lblInvoice;
     private System.Windows.Forms.TextBox txtSelectedInvoice;
     private System.Windows.Forms.Button btnPickInvoice;

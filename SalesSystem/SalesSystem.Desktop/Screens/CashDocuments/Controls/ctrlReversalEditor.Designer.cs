@@ -31,7 +31,6 @@ partial class ctrlReversalEditor
         txtPartyId = new TextBox();
         txtSelectedParty = new TextBox();
         btnPickParty = new Button();
-        cmbThirdParty = new ComboBox();
         lblAmount = new Label();
         lblAmountReq = new Label();
         numAmount = new NumericUpDown();
@@ -76,11 +75,10 @@ partial class ctrlReversalEditor
         // 
         // gbDocument
         // 
-        gbDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbDocument.BackColor = Color.FromArgb(170, 220, 170);
         gbDocument.Controls.Add(lblParty);
         gbDocument.Controls.Add(lblPartyReq);
         gbDocument.Controls.Add(tlpPartyPicker);
-        gbDocument.Controls.Add(cmbThirdParty);
         gbDocument.Controls.Add(lblAmount);
         gbDocument.Controls.Add(lblAmountReq);
         gbDocument.Controls.Add(numAmount);
@@ -99,7 +97,7 @@ partial class ctrlReversalEditor
         gbDocument.Controls.Add(lblNotesReq);
         gbDocument.Controls.Add(txtNotes);
         gbDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbDocument.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbDocument.ForeColor = Color.FromArgb(14, 82, 52);
         gbDocument.Location = new Point(0, 0);
         gbDocument.Name = "gbDocument";
         gbDocument.Size = new Size(1483, 304);
@@ -120,7 +118,7 @@ partial class ctrlReversalEditor
         // 
         lblPartyReq.AutoSize = true;
         lblPartyReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPartyReq.ForeColor = System.Drawing.Color.Red;
+        lblPartyReq.ForeColor = Color.Red;
         lblPartyReq.Location = new Point(1343, 24);
         lblPartyReq.Name = "lblPartyReq";
         lblPartyReq.Size = new Size(23, 24);
@@ -147,7 +145,7 @@ partial class ctrlReversalEditor
         // 
         // txtPartyId
         // 
-        txtPartyId.BackColor = System.Drawing.SystemColors.Control;
+        txtPartyId.BackColor = SystemColors.Control;
         txtPartyId.BorderStyle = BorderStyle.FixedSingle;
         txtPartyId.Dock = DockStyle.Fill;
         txtPartyId.Enabled = false;
@@ -164,11 +162,11 @@ partial class ctrlReversalEditor
         // 
         // txtSelectedParty
         // 
-        txtSelectedParty.BackColor = System.Drawing.Color.White;
+        txtSelectedParty.BackColor = Color.White;
         txtSelectedParty.BorderStyle = BorderStyle.FixedSingle;
         txtSelectedParty.Dock = DockStyle.Fill;
         txtSelectedParty.Font = new Font("Tahoma", 10F);
-        txtSelectedParty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtSelectedParty.ForeColor = Color.FromArgb(33, 37, 41);
         txtSelectedParty.Location = new Point(144, 0);
         txtSelectedParty.Margin = new Padding(0);
         txtSelectedParty.Name = "txtSelectedParty";
@@ -182,13 +180,13 @@ partial class ctrlReversalEditor
         // 
         // btnPickParty
         // 
-        btnPickParty.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickParty.BackColor = Color.FromArgb(23, 162, 184);
         btnPickParty.Cursor = Cursors.Hand;
         btnPickParty.Dock = DockStyle.Fill;
         btnPickParty.FlatAppearance.BorderSize = 0;
         btnPickParty.FlatStyle = FlatStyle.Flat;
         btnPickParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnPickParty.ForeColor = System.Drawing.Color.White;
+        btnPickParty.ForeColor = Color.White;
         btnPickParty.Location = new Point(0, 0);
         btnPickParty.Margin = new Padding(0);
         btnPickParty.Name = "btnPickParty";
@@ -199,26 +197,12 @@ partial class ctrlReversalEditor
         btnPickParty.UseVisualStyleBackColor = false;
         btnPickParty.Click += btnPickParty_Click;
         // 
-        // cmbThirdParty
-        // 
-        cmbThirdParty.BackColor = System.Drawing.Color.White;
-        cmbThirdParty.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbThirdParty.FlatStyle = FlatStyle.Flat;
-        cmbThirdParty.Font = new Font("Tahoma", 10F);
-        cmbThirdParty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        cmbThirdParty.Location = new Point(244, 12);
-        cmbThirdParty.Name = "cmbThirdParty";
-        cmbThirdParty.Size = new Size(310, 32);
-        cmbThirdParty.TabIndex = 2;
-        toolTip.SetToolTip(cmbThirdParty, "طرف ثالث مرتبط بالمستند (عملاء وموردون) — اختياري");
-        cmbThirdParty.SelectedIndexChanged += cmbThirdParty_SelectedIndexChanged;
-        // 
         // lblAmount
         // 
         lblAmount.AutoSize = true;
         lblAmount.Location = new Point(1369, 108);
         lblAmount.Name = "lblAmount";
-        lblAmount.Size = new Size(102, 24);
+        lblAmount.Size = new Size(131, 24);
         lblAmount.TabIndex = 15;
         lblAmount.Text = "مبلغ العكس:";
         // 
@@ -226,7 +210,7 @@ partial class ctrlReversalEditor
         // 
         lblAmountReq.AutoSize = true;
         lblAmountReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblAmountReq.ForeColor = System.Drawing.Color.Red;
+        lblAmountReq.ForeColor = Color.Red;
         lblAmountReq.Location = new Point(1344, 108);
         lblAmountReq.Name = "lblAmountReq";
         lblAmountReq.Size = new Size(23, 24);
@@ -235,7 +219,7 @@ partial class ctrlReversalEditor
         // 
         // numAmount
         // 
-        numAmount.BackColor = System.Drawing.Color.White;
+        numAmount.BackColor = Color.White;
         numAmount.DecimalPlaces = 2;
         numAmount.Location = new Point(1052, 134);
         numAmount.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
@@ -251,7 +235,7 @@ partial class ctrlReversalEditor
         // lblAmountValue
         // 
         lblAmountValue.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblAmountValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblAmountValue.ForeColor = Color.FromArgb(14, 82, 52);
         lblAmountValue.Location = new Point(760, 134);
         lblAmountValue.Name = "lblAmountValue";
         lblAmountValue.Size = new Size(284, 32);
@@ -272,7 +256,7 @@ partial class ctrlReversalEditor
         // 
         lblCashBoxReq.AutoSize = true;
         lblCashBoxReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblCashBoxReq.ForeColor = System.Drawing.Color.Red;
+        lblCashBoxReq.ForeColor = Color.Red;
         lblCashBoxReq.Location = new Point(610, 108);
         lblCashBoxReq.Name = "lblCashBoxReq";
         lblCashBoxReq.Size = new Size(23, 24);
@@ -281,7 +265,7 @@ partial class ctrlReversalEditor
         // 
         // cmbCashBox
         // 
-        cmbCashBox.BackColor = System.Drawing.Color.White;
+        cmbCashBox.BackColor = Color.White;
         cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbCashBox.FlatStyle = FlatStyle.Flat;
         cmbCashBox.Location = new Point(186, 134);
@@ -294,10 +278,10 @@ partial class ctrlReversalEditor
         // chkDefaultCashBox
         // 
         chkDefaultCashBox.AutoSize = true;
-        chkDefaultCashBox.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        chkDefaultCashBox.BackColor = Color.FromArgb(170, 220, 170);
         chkDefaultCashBox.Cursor = Cursors.Hand;
         chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        chkDefaultCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
         chkDefaultCashBox.Location = new Point(68, 137);
         chkDefaultCashBox.Name = "chkDefaultCashBox";
         chkDefaultCashBox.Size = new Size(112, 26);
@@ -318,7 +302,7 @@ partial class ctrlReversalEditor
         // 
         // cmbPaymentMethod
         // 
-        cmbPaymentMethod.BackColor = System.Drawing.Color.White;
+        cmbPaymentMethod.BackColor = Color.White;
         cmbPaymentMethod.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbPaymentMethod.FlatStyle = FlatStyle.Flat;
         cmbPaymentMethod.Font = new Font("Tahoma", 9F);
@@ -340,7 +324,7 @@ partial class ctrlReversalEditor
         // 
         // dtpDate
         // 
-        dtpDate.BackColor = System.Drawing.Color.White;
+        dtpDate.BackColor = Color.White;
         dtpDate.Format = DateTimePickerFormat.Short;
         dtpDate.Location = new Point(522, 200);
         dtpDate.Name = "dtpDate";
@@ -361,7 +345,7 @@ partial class ctrlReversalEditor
         // 
         // txtDocumentNo
         // 
-        txtDocumentNo.BackColor = System.Drawing.Color.White;
+        txtDocumentNo.BackColor = Color.White;
         txtDocumentNo.Location = new Point(54, 200);
         txtDocumentNo.Name = "txtDocumentNo";
         txtDocumentNo.ReadOnly = true;
@@ -383,7 +367,7 @@ partial class ctrlReversalEditor
         // 
         lblNotesReq.AutoSize = true;
         lblNotesReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblNotesReq.ForeColor = System.Drawing.Color.Red;
+        lblNotesReq.ForeColor = Color.Red;
         lblNotesReq.Location = new Point(1272, 174);
         lblNotesReq.Name = "lblNotesReq";
         lblNotesReq.Size = new Size(23, 24);
@@ -393,7 +377,7 @@ partial class ctrlReversalEditor
         // 
         // txtNotes
         // 
-        txtNotes.BackColor = System.Drawing.Color.White;
+        txtNotes.BackColor = Color.White;
         txtNotes.Location = new Point(54, 261);
         txtNotes.MaxLength = 500;
         txtNotes.Multiline = true;
@@ -406,7 +390,7 @@ partial class ctrlReversalEditor
         // 
         // gbOriginalDocument
         // 
-        gbOriginalDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbOriginalDocument.BackColor = Color.FromArgb(170, 220, 170);
         gbOriginalDocument.Controls.Add(lblOriginalDoc);
         gbOriginalDocument.Controls.Add(btnPickOriginal);
         gbOriginalDocument.Controls.Add(txtOriginalNo);
@@ -421,7 +405,7 @@ partial class ctrlReversalEditor
         gbOriginalDocument.Controls.Add(btnPickRevInvoice);
         gbOriginalDocument.Controls.Add(lblRevInvoiceCap);
         gbOriginalDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbOriginalDocument.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbOriginalDocument.ForeColor = Color.FromArgb(14, 82, 52);
         gbOriginalDocument.Location = new Point(0, 309);
         gbOriginalDocument.Name = "gbOriginalDocument";
         gbOriginalDocument.Size = new Size(1483, 150);
@@ -432,7 +416,7 @@ partial class ctrlReversalEditor
         // lblOriginalDoc
         // 
         lblOriginalDoc.AutoSize = true;
-        lblOriginalDoc.Location = new Point(1330, 22);
+        lblOriginalDoc.Location = new Point(1262, 28);
         lblOriginalDoc.Name = "lblOriginalDoc";
         lblOriginalDoc.Size = new Size(170, 24);
         lblOriginalDoc.TabIndex = 0;
@@ -442,14 +426,14 @@ partial class ctrlReversalEditor
         // 
         btnPickOriginal.AutoSize = true;
         btnPickOriginal.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnPickOriginal.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickOriginal.BackColor = Color.FromArgb(23, 162, 184);
         btnPickOriginal.Cursor = Cursors.Hand;
         btnPickOriginal.Enabled = false;
         btnPickOriginal.FlatAppearance.BorderSize = 0;
         btnPickOriginal.FlatStyle = FlatStyle.Flat;
         btnPickOriginal.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnPickOriginal.ForeColor = System.Drawing.Color.White;
-        btnPickOriginal.Location = new Point(1100, 20);
+        btnPickOriginal.ForeColor = Color.White;
+        btnPickOriginal.Location = new Point(973, 23);
         btnPickOriginal.MaximumSize = new Size(0, 35);
         btnPickOriginal.MinimumSize = new Size(0, 35);
         btnPickOriginal.Name = "btnPickOriginal";
@@ -463,11 +447,11 @@ partial class ctrlReversalEditor
         // 
         // txtOriginalNo
         // 
-        txtOriginalNo.BackColor = System.Drawing.Color.White;
+        txtOriginalNo.BackColor = Color.White;
         txtOriginalNo.BorderStyle = BorderStyle.FixedSingle;
         txtOriginalNo.Font = new Font("Tahoma", 10F);
-        txtOriginalNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        txtOriginalNo.Location = new Point(770, 20);
+        txtOriginalNo.ForeColor = Color.FromArgb(33, 37, 41);
+        txtOriginalNo.Location = new Point(643, 23);
         txtOriginalNo.Name = "txtOriginalNo";
         txtOriginalNo.ReadOnly = true;
         txtOriginalNo.Size = new Size(320, 32);
@@ -479,7 +463,7 @@ partial class ctrlReversalEditor
         // lblOriginalIdCaption
         // 
         lblOriginalIdCaption.AutoSize = true;
-        lblOriginalIdCaption.Location = new Point(700, 24);
+        lblOriginalIdCaption.Location = new Point(552, 28);
         lblOriginalIdCaption.Name = "lblOriginalIdCaption";
         lblOriginalIdCaption.Size = new Size(85, 24);
         lblOriginalIdCaption.TabIndex = 3;
@@ -487,11 +471,11 @@ partial class ctrlReversalEditor
         // 
         // txtOriginalId
         // 
-        txtOriginalId.BackColor = System.Drawing.SystemColors.Control;
+        txtOriginalId.BackColor = SystemColors.Control;
         txtOriginalId.BorderStyle = BorderStyle.FixedSingle;
         txtOriginalId.Enabled = false;
         txtOriginalId.Font = new Font("Tahoma", 10F);
-        txtOriginalId.Location = new Point(630, 20);
+        txtOriginalId.Location = new Point(482, 24);
         txtOriginalId.Name = "txtOriginalId";
         txtOriginalId.ReadOnly = true;
         txtOriginalId.Size = new Size(60, 32);
@@ -503,7 +487,7 @@ partial class ctrlReversalEditor
         // lblOriginalSummary
         // 
         lblOriginalSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblOriginalSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblOriginalSummary.ForeColor = Color.FromArgb(14, 82, 52);
         lblOriginalSummary.Location = new Point(700, 62);
         lblOriginalSummary.Name = "lblOriginalSummary";
         lblOriginalSummary.Size = new Size(760, 26);
@@ -514,7 +498,7 @@ partial class ctrlReversalEditor
         // lblOriginalCount
         // 
         lblOriginalCount.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblOriginalCount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblOriginalCount.ForeColor = Color.FromArgb(14, 82, 52);
         lblOriginalCount.Location = new Point(520, 62);
         lblOriginalCount.Name = "lblOriginalCount";
         lblOriginalCount.Size = new Size(170, 26);
@@ -525,9 +509,9 @@ partial class ctrlReversalEditor
         // lblRevInvoice
         // 
         lblRevInvoice.AutoSize = true;
-        lblRevInvoice.Location = new Point(1290, 102);
+        lblRevInvoice.Location = new Point(1254, 100);
         lblRevInvoice.Name = "lblRevInvoice";
-        lblRevInvoice.Size = new Size(175, 24);
+        lblRevInvoice.Size = new Size(204, 24);
         lblRevInvoice.TabIndex = 7;
         lblRevInvoice.Text = "الفاتورة (التخصيص):";
         lblRevInvoice.Visible = false;
@@ -536,8 +520,8 @@ partial class ctrlReversalEditor
         // 
         lblRevInvoiceReq.AutoSize = true;
         lblRevInvoiceReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblRevInvoiceReq.ForeColor = System.Drawing.Color.Red;
-        lblRevInvoiceReq.Location = new Point(1262, 102);
+        lblRevInvoiceReq.ForeColor = Color.Red;
+        lblRevInvoiceReq.Location = new Point(1225, 102);
         lblRevInvoiceReq.Name = "lblRevInvoiceReq";
         lblRevInvoiceReq.Size = new Size(23, 24);
         lblRevInvoiceReq.TabIndex = 8;
@@ -546,10 +530,10 @@ partial class ctrlReversalEditor
         // 
         // txtRevInvoice
         // 
-        txtRevInvoice.BackColor = System.Drawing.Color.White;
+        txtRevInvoice.BackColor = Color.White;
         txtRevInvoice.BorderStyle = BorderStyle.FixedSingle;
         txtRevInvoice.Font = new Font("Tahoma", 10F);
-        txtRevInvoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtRevInvoice.ForeColor = Color.FromArgb(33, 37, 41);
         txtRevInvoice.Location = new Point(400, 98);
         txtRevInvoice.Name = "txtRevInvoice";
         txtRevInvoice.PlaceholderText = "— اختر الفاتورة —";
@@ -563,11 +547,11 @@ partial class ctrlReversalEditor
         // 
         // txtRevInvoiceId
         // 
-        txtRevInvoiceId.BackColor = System.Drawing.SystemColors.Control;
+        txtRevInvoiceId.BackColor = SystemColors.Control;
         txtRevInvoiceId.BorderStyle = BorderStyle.FixedSingle;
         txtRevInvoiceId.Enabled = false;
         txtRevInvoiceId.Font = new Font("Tahoma", 10F);
-        txtRevInvoiceId.Location = new Point(330, 98);
+        txtRevInvoiceId.Location = new Point(334, 98);
         txtRevInvoiceId.Name = "txtRevInvoiceId";
         txtRevInvoiceId.ReadOnly = true;
         txtRevInvoiceId.Size = new Size(60, 32);
@@ -581,19 +565,19 @@ partial class ctrlReversalEditor
         // 
         btnPickRevInvoice.AutoSize = true;
         btnPickRevInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnPickRevInvoice.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickRevInvoice.BackColor = Color.FromArgb(23, 162, 184);
         btnPickRevInvoice.Cursor = Cursors.Hand;
         btnPickRevInvoice.Enabled = false;
         btnPickRevInvoice.FlatAppearance.BorderSize = 0;
         btnPickRevInvoice.FlatStyle = FlatStyle.Flat;
         btnPickRevInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnPickRevInvoice.ForeColor = System.Drawing.Color.White;
+        btnPickRevInvoice.ForeColor = Color.White;
         btnPickRevInvoice.Location = new Point(1020, 96);
         btnPickRevInvoice.MaximumSize = new Size(0, 35);
         btnPickRevInvoice.MinimumSize = new Size(0, 35);
         btnPickRevInvoice.Name = "btnPickRevInvoice";
         btnPickRevInvoice.Padding = new Padding(12, 0, 12, 0);
-        btnPickRevInvoice.Size = new Size(190, 35);
+        btnPickRevInvoice.Size = new Size(199, 35);
         btnPickRevInvoice.TabIndex = 11;
         btnPickRevInvoice.Text = "📄 اختيار الفاتورة";
         toolTip.SetToolTip(btnPickRevInvoice, "فواتير السند الأصلي المخصَّص عليها التي لها متبقٍّ قابل للعكس");
@@ -604,8 +588,8 @@ partial class ctrlReversalEditor
         // lblRevInvoiceCap
         // 
         lblRevInvoiceCap.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblRevInvoiceCap.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        lblRevInvoiceCap.Location = new Point(30, 102);
+        lblRevInvoiceCap.ForeColor = Color.FromArgb(14, 82, 52);
+        lblRevInvoiceCap.Location = new Point(48, 101);
         lblRevInvoiceCap.Name = "lblRevInvoiceCap";
         lblRevInvoiceCap.Size = new Size(280, 24);
         lblRevInvoiceCap.TabIndex = 12;
@@ -628,7 +612,7 @@ partial class ctrlReversalEditor
         // ctrlReversalEditor
         // 
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         Controls.Add(gbDocument);
         Controls.Add(gbOriginalDocument);
         Font = new Font("Tahoma", 10F);
@@ -653,7 +637,6 @@ partial class ctrlReversalEditor
     private System.Windows.Forms.TextBox txtPartyId;
     private System.Windows.Forms.TextBox txtSelectedParty;
     private System.Windows.Forms.Button btnPickParty;
-    private System.Windows.Forms.ComboBox cmbThirdParty;
     private System.Windows.Forms.Label lblAmount;
     private System.Windows.Forms.Label lblAmountReq;
     private System.Windows.Forms.NumericUpDown numAmount;
