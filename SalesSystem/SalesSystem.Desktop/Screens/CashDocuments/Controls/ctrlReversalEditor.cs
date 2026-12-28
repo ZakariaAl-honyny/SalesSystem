@@ -97,7 +97,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         InitializeComponent();
         _defaultAmountMaximum = numAmount.Maximum;
 
-        BindPaymentMethods();
+        DocumentTextHelper.BindPaymentMethods(cmbPaymentMethod);
 
         // RULE-N191/RULE-N193 — Enter داخل نطاق العنصر ثم يُسلِّم لزر الوضع الحالي للشل (AcceptButton).
         WireCommonKeyboard(this, () => FindForm()?.AcceptButton as Button);
@@ -179,9 +179,9 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
                     || numAmount.Value > 0m
                     || !string.IsNullOrWhiteSpace(txtNotes.Text)
                     || _original is not null
-                    || TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
+                    || ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today
-                    || GetSelectedPaymentMethod() != 1;
+                    || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != 1;
             }
 
             if (_loadedStatus != StatusDraft) return false;
@@ -189,8 +189,8 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
             // مستند محمَّل — مقارنة باللقطة المحفوظة (نفس مقارنة الشل الخاصة بـT3/T4).
             return numAmount.Value != _loadedAmount
                 || !string.Equals(txtNotes.Text.Trim(), _loadedNotes ?? string.Empty, StringComparison.Ordinal)
-                || TryGetSelectedId(cmbCashBox) != _loadedCashBoxId
-                || GetSelectedPaymentMethod() != _loadedPaymentMethod
+                || ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) != _loadedCashBoxId
+                || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != _loadedPaymentMethod
                 || _original?.OriginalId != _loadedOriginalId
                 || _revInvoice?.InvoiceId != _loadedRevInvoiceId;
         }
@@ -248,51 +248,6 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         }
     }
 
-    /// <summary>طرق الدفع من البيت الواحد <see cref="DocumentTextHelper.PaymentMethodOptions"/>.</summary>
-    private void BindPaymentMethods()
-    {
-        cmbPaymentMethod.DisplayMember = "Text";
-        cmbPaymentMethod.ValueMember = "Value";
-        cmbPaymentMethod.DataSource = DocumentTextHelper.PaymentMethodOptions
-            .Select(o => new { o.Value, o.Text })
-            .ToList();
-        cmbPaymentMethod.SelectedIndex = 0;
-    }
-
-    private void SelectPaymentMethod(byte value)
-    {
-        byte target = value == 0 ? (byte)1 : value;
-
-        cmbPaymentMethod.SelectedValue = target;
-        if (TryGetSelectedId(cmbPaymentMethod) == target) return;
-
-        for (int i = 0; i < DocumentTextHelper.PaymentMethodOptions.Count; i++)
-        {
-            if (DocumentTextHelper.PaymentMethodOptions[i].Value != target) continue;
-            if (i < cmbPaymentMethod.Items.Count) cmbPaymentMethod.SelectedIndex = i;
-            return;
-        }
-
-        if (cmbPaymentMethod.Items.Count > 0) cmbPaymentMethod.SelectedIndex = 0;
-    }
-
-    private byte GetSelectedPaymentMethod()
-    {
-        switch (cmbPaymentMethod.SelectedValue)
-        {
-            case byte b when b > 0:
-                return b;
-            case short s when s > 0 && s <= byte.MaxValue:
-                return (byte)s;
-            case int i when i > 0 && i <= byte.MaxValue:
-                return (byte)i;
-            case long l when l > 0 && l <= byte.MaxValue:
-                return (byte)l;
-            default:
-                return (byte)1;
-        }
-    }
-
     // ── التحميل/الوضع ─────────────────────────────────────────────────────────
 
     /// <summary>
@@ -337,7 +292,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
                 numAmount.Maximum = document.Amount;
             numAmount.Value = NumericInputHelper.Clamp(numAmount, document.Amount);
             SetNotesTextSilently(document.Notes ?? string.Empty);
-            SelectPaymentMethod(document.PaymentMethod);
+            DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, document.PaymentMethod);
             ClearOriginal();
 
             // المستند الأصلي (T3/T4) — نفس ترتيب فرع T3/T4 من _ApplyDocumentToEditorAsync في الشل.
@@ -432,7 +387,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
 
             ResetFields();
             DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox, fieldsEnabled: true);
-            _addingDefaultCashBoxId = TryGetSelectedId(cmbCashBox);
+            _addingDefaultCashBoxId = ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox);
             UpdateAmountValue();
             ApplyEditorEnabled();
         }
@@ -453,13 +408,13 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         numAmount.Value = 0m;
         SetNotesTextSilently(string.Empty);
         NotesAuto = true;   // إعادة الضبط/جديد: البيان تلقائي من جديد (R-19)
-        SelectPaymentMethod(1);
+        DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, 1);
         ClearOriginal();
         SetSelectedParty(0, null);
 
         // مستند جديد/إعادة ضبط: حالة «جديد» من آخر ربط عبر البيت الواحد (RULE-N169).
         DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox);
-        _addingDefaultCashBoxId = TryGetSelectedId(cmbCashBox);
+        _addingDefaultCashBoxId = ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox);
         UpdateAmountValue();
     }
 
@@ -713,9 +668,9 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
             Kind: _kind,
             Id: documentId,
             PartyId: _selectedPartyId,
-            CashBoxId: TryGetSelectedId(cmbCashBox) ?? 0,
+            CashBoxId: ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) ?? 0,
             Amount: numAmount.Value,
-            PaymentMethod: GetSelectedPaymentMethod(),
+            PaymentMethod: DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod),
             DocumentDate: dtpDate.Value.Date,
             DocumentNo: _lastReadNumber,
             Notes: string.IsNullOrWhiteSpace(txtNotes.Text) ? null : txtNotes.Text.Trim(),
@@ -1231,14 +1186,4 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         _lastDirty = dirty;
         RaiseDirtyChanged();
     }
-
-    /// <summary>معرّف العنصر المختار في قائمة منسدلة (بلا تحويل صريح قد يرمي على معرّف <c>short</c>).</summary>
-    private static int? TryGetSelectedId(ComboBox combo) => combo.SelectedValue switch
-    {
-        int id => id > 0 ? id : null,
-        short shortId => shortId > 0 ? shortId : null,
-        byte byteId => byteId > 0 ? byteId : null,
-        long longId when longId is > 0 and <= int.MaxValue => (int)longId,
-        _ => null
-    };
 }

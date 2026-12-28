@@ -122,14 +122,14 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
                 // وضع الإضافة/التهيئة — نفس عناصر حارس الشل الخاصة بـT5 (بلا طرف ولا فاتورة ولا أصل)
                 return numAmount.Value > 0m
                     || !string.IsNullOrWhiteSpace(txtNotes.Text)
-                    || TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
+                    || ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today;
             }
 
             // مستند محمَّل — مقارنة باللقطة المحفوظة (نفس مقارنة الشل الخاصة بـT5)
             return numAmount.Value != _loadedAmount
                 || !string.Equals(txtNotes.Text.Trim(), _loadedNotes ?? string.Empty, StringComparison.Ordinal)
-                || TryGetSelectedId(cmbCashBox) != _loadedCashBoxId
+                || ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) != _loadedCashBoxId
                 || dtpDate.Value.Date != _loadedDate.Date;
         }
     }
@@ -247,7 +247,7 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
 
             // مستند جديد: حالة «جديد» من آخر ربط عبر البيت الواحد (RULE-N169).
             DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox, fieldsEnabled: true);
-            _addingDefaultCashBoxId = TryGetSelectedId(cmbCashBox);
+            _addingDefaultCashBoxId = ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox);
             UpdateAmountValue();
         }
         finally
@@ -269,7 +269,7 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
         SetNotesTextSilently(string.Empty);
         NotesAuto = true;
         DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox);
-        _addingDefaultCashBoxId = TryGetSelectedId(cmbCashBox);
+        _addingDefaultCashBoxId = ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox);
         UpdateAmountValue();
     }
 
@@ -396,7 +396,7 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
             Kind: CashDocumentKind.Expense,
             Id: documentId,
             PartyId: 0,
-            CashBoxId: TryGetSelectedId(cmbCashBox) ?? 0,
+            CashBoxId: ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) ?? 0,
             Amount: numAmount.Value,
             PaymentMethod: 0,
             DocumentDate: dtpDate.Value.Date,
@@ -503,14 +503,4 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
         _lastDirty = dirty;
         RaiseDirtyChanged();
     }
-
-    /// <summary>معرّف العنصر المختار في قائمة منسدلة (بلا تحويل صريح قد يرمي على معرّف <c>short</c>).</summary>
-    private static int? TryGetSelectedId(ComboBox combo) => combo.SelectedValue switch
-    {
-        int id => id > 0 ? id : null,
-        short shortId => shortId > 0 ? shortId : null,
-        byte byteId => byteId > 0 ? byteId : null,
-        long longId when longId is > 0 and <= int.MaxValue => (int)longId,
-        _ => null
-    };
 }

@@ -14,7 +14,8 @@ namespace SalesSystem.Desktop.Helpers;
 /// <c>InvoiceStatus</c> (<c>Draft = 1</c> · <c>Posted = 2</c> · <c>Cancelled = 3</c> — <c>RULE-019</c>).
 /// </para>
 /// <para>
-/// لا رسائل ولا ألوان ولا وصول لخدمات: هذا الـHelper يُعيد نصاً فقط.
+/// يضمّ أيضاً ربط وقراءة قوائم طرق الدفع (<c>BindPaymentMethods</c> · <c>SelectPaymentMethod</c> ·
+/// <c>GetSelectedPaymentMethod</c>): نصوص عربية + ربط قوائم طرق الدفع — بلا رسائل ولا ألوان ولا وصول لخدمات.
 /// </para>
 /// </remarks>
 public static class DocumentTextHelper
@@ -88,4 +89,65 @@ public static class DocumentTextHelper
             (3, PaymentMethodText(3)),
             (4, PaymentMethodText(4))
         };
+
+    /// <summary>
+    /// تعبئة قائمة طرق الدفع من <see cref="PaymentMethodOptions"/> — البيت الواحد لربط طرق الدفع
+    /// (<c>RULE-N169</c>…<c>RULE-N172</c>): كانت <c>BindPaymentMethods</c> مكرّرة حرفياً في ثلاثة
+    /// محرّرات بمجلد <c>Screens/CashDocuments/Controls</c>.
+    /// </summary>
+    /// <param name="combo">قائمة طرق الدفع (<c>cmbPaymentMethod</c>).</param>
+    public static void BindPaymentMethods(ComboBox combo)
+    {
+        combo.DisplayMember = "Text";
+        combo.ValueMember = "Value";
+        combo.DataSource = PaymentMethodOptions
+            .Select(o => new { o.Value, o.Text })
+            .ToList();
+        combo.SelectedIndex = 0;
+    }
+
+    /// <summary>
+    /// اختيار طريقة الدفع بالقيمة مع تجاهل الاختيار المكرّر والقيمة الافتراضية (<c>0</c> ⇒ نقدي)
+    /// — منقول حرفياً من النسخ المحلّية الثلاث (متطابقة).
+    /// </summary>
+    /// <param name="combo">قائمة طرق الدفع (<c>cmbPaymentMethod</c>).</param>
+    /// <param name="value">قيمة طريقة الدفع المطلوبة (<c>0</c> تُعامَل كـ<c>1</c>).</param>
+    public static void SelectPaymentMethod(ComboBox combo, byte value)
+    {
+        byte target = value == 0 ? (byte)1 : value;
+
+        combo.SelectedValue = target;
+        if (ComboBoxSelectionHelper.TryGetSelectedId(combo) == target) return;
+
+        for (int i = 0; i < PaymentMethodOptions.Count; i++)
+        {
+            if (PaymentMethodOptions[i].Value != target) continue;
+            if (i < combo.Items.Count) combo.SelectedIndex = i;
+            return;
+        }
+
+        if (combo.Items.Count > 0) combo.SelectedIndex = 0;
+    }
+
+    /// <summary>
+    /// طريقة الدفع المختارة حاليّاً — والقيمة الافتراضية <c>1</c> (نقدي) عند غياب اختيار صالح
+    /// — منقول حرفياً من النسخ المحلّية الثلاث (متطابقة).
+    /// </summary>
+    /// <param name="combo">قائمة طرق الدفع (<c>cmbPaymentMethod</c>).</param>
+    public static byte GetSelectedPaymentMethod(ComboBox combo)
+    {
+        switch (combo.SelectedValue)
+        {
+            case byte b when b > 0:
+                return b;
+            case short s when s > 0 && s <= byte.MaxValue:
+                return (byte)s;
+            case int i when i > 0 && i <= byte.MaxValue:
+                return (byte)i;
+            case long l when l > 0 && l <= byte.MaxValue:
+                return (byte)l;
+            default:
+                return (byte)1;
+        }
+    }
 }

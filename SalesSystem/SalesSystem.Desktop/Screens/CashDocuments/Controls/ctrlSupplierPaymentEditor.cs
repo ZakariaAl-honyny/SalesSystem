@@ -84,7 +84,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         InitializeComponent();
         _defaultAmountMaximum = numAmount.Maximum;
 
-        BindPaymentMethods();
+        DocumentTextHelper.BindPaymentMethods(cmbPaymentMethod);
 
         // RULE-N191/RULE-N193 — Enter داخل نطاق العنصر ثم يُسلِّم لزر الوضع الحالي للشل (AcceptButton).
         WireCommonKeyboard(this, () => FindForm()?.AcceptButton as Button);
@@ -175,9 +175,9 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
                     || numAmount.Value > 0m
                     || !string.IsNullOrWhiteSpace(txtNotes.Text)
                     || _selectedInvoice is not null
-                    || TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
+                    || ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today
-                    || GetSelectedPaymentMethod() != 1;
+                    || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != 1;
             }
 
             // T2 لا يُعدَّل (R-1): المحمَّل يُعرض للقراءة فقط فلا «تغييرات غير محفوظة» (مقيس في الشل).
@@ -224,51 +224,6 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         }
     }
 
-    /// <summary>طرق الدفع من البيت الواحد <see cref="DocumentTextHelper.PaymentMethodOptions"/>.</summary>
-    private void BindPaymentMethods()
-    {
-        cmbPaymentMethod.DisplayMember = "Text";
-        cmbPaymentMethod.ValueMember = "Value";
-        cmbPaymentMethod.DataSource = DocumentTextHelper.PaymentMethodOptions
-            .Select(o => new { o.Value, o.Text })
-            .ToList();
-        cmbPaymentMethod.SelectedIndex = 0;
-    }
-
-    private void SelectPaymentMethod(byte value)
-    {
-        byte target = value == 0 ? (byte)1 : value;
-
-        cmbPaymentMethod.SelectedValue = target;
-        if (TryGetSelectedId(cmbPaymentMethod) == target) return;
-
-        for (int i = 0; i < DocumentTextHelper.PaymentMethodOptions.Count; i++)
-        {
-            if (DocumentTextHelper.PaymentMethodOptions[i].Value != target) continue;
-            if (i < cmbPaymentMethod.Items.Count) cmbPaymentMethod.SelectedIndex = i;
-            return;
-        }
-
-        if (cmbPaymentMethod.Items.Count > 0) cmbPaymentMethod.SelectedIndex = 0;
-    }
-
-    private byte GetSelectedPaymentMethod()
-    {
-        switch (cmbPaymentMethod.SelectedValue)
-        {
-            case byte b when b > 0:
-                return b;
-            case short s when s > 0 && s <= byte.MaxValue:
-                return (byte)s;
-            case int i when i > 0 && i <= byte.MaxValue:
-                return (byte)i;
-            case long l when l > 0 && l <= byte.MaxValue:
-                return (byte)l;
-            default:
-                return (byte)1;
-        }
-    }
-
     // ── التحميل/الوضع ─────────────────────────────────────────────────────────
 
     /// <summary>
@@ -312,7 +267,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
                 numAmount.Maximum = document.Amount;
             numAmount.Value = NumericInputHelper.Clamp(numAmount, document.Amount);
             SetNotesTextSilently(document.Notes ?? string.Empty);
-            SelectPaymentMethod(document.PaymentMethod);
+            DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, document.PaymentMethod);
 
             SetSelectedInvoice(null);
 
@@ -367,7 +322,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
 
             ResetFields();
             DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox, fieldsEnabled: true);
-            _addingDefaultCashBoxId = TryGetSelectedId(cmbCashBox);
+            _addingDefaultCashBoxId = ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox);
             UpdateAmountValue();
             ApplyEditorEnabled();
         }
@@ -388,7 +343,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         numAmount.Value = 0m;
         SetNotesTextSilently(string.Empty);
         NotesAuto = true;   // إعادة الضبط/جديد: البيان تلقائي من جديد (R-19)
-        SelectPaymentMethod(1);
+        DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, 1);
         SetSelectedInvoice(null);
 
         // R-14-3: عند فتح T2 (أو العودة إليه) يعود الافتراضي «ربط بفاتورة».
@@ -399,7 +354,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
 
         // مستند جديد/إعادة ضبط: حالة «جديد» من آخر ربط عبر البيت الواحد (RULE-N169).
         DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox);
-        _addingDefaultCashBoxId = TryGetSelectedId(cmbCashBox);
+        _addingDefaultCashBoxId = ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox);
         UpdateAmountValue();
     }
 
@@ -659,9 +614,9 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
             Kind: CashDocumentKind.SupplierPayment,
             Id: documentId,
             PartyId: _selectedPartyId,
-            CashBoxId: TryGetSelectedId(cmbCashBox) ?? 0,
+            CashBoxId: ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) ?? 0,
             Amount: numAmount.Value,
-            PaymentMethod: GetSelectedPaymentMethod(),
+            PaymentMethod: DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod),
             DocumentDate: dtpDate.Value.Date,
             DocumentNo: _lastReadNumber,
             Notes: string.IsNullOrWhiteSpace(txtNotes.Text) ? null : txtNotes.Text.Trim(),
@@ -957,14 +912,4 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         _lastDirty = dirty;
         RaiseDirtyChanged();
     }
-
-    /// <summary>معرّف العنصر المختار في قائمة منسدلة (بلا تحويل صريح قد يرمي على معرّف <c>short</c>).</summary>
-    private static int? TryGetSelectedId(ComboBox combo) => combo.SelectedValue switch
-    {
-        int id => id > 0 ? id : null,
-        short shortId => shortId > 0 ? shortId : null,
-        byte byteId => byteId > 0 ? byteId : null,
-        long longId when longId is > 0 and <= int.MaxValue => (int)longId,
-        _ => null
-    };
 }
