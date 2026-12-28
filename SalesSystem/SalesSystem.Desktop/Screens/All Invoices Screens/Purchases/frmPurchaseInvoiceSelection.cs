@@ -72,6 +72,9 @@ public partial class frmPurchaseInvoiceSelection : Form
     /// <summary>الفاتورة المختارة كاملةً (رأس + سطور) — تُقرأ من شاشة المرتجع بعد <c>DialogResult.OK</c>.</summary>
     public PurchaseInvoiceDto? SelectedInvoice { get; private set; }
 
+    /// <summary>RULE-N268 — حدث إرجاع الاختيار: يُطلق بفاتورة الشراء المحمَّلة كاملةً قبل إغلاق الحوار بـ<c>OK</c> (الخاصية <see cref="SelectedInvoice"/> باقية للتوافق الرجعي).</summary>
+    public event DataBackEventHandler<PurchaseInvoiceDto>? DataBack;
+
     private IPurchaseInvoiceDesktopService PurchaseApi =>
         _serviceProvider!.GetRequiredService<IPurchaseInvoiceDesktopService>();
 
@@ -659,6 +662,8 @@ public partial class frmPurchaseInvoiceSelection : Form
         }
 
         SelectedInvoice = _detailInvoice;
+        if (_detailInvoice is not null)
+            DataBack?.Invoke(this, _detailInvoice);   // RULE-N268 — الكائن المحمَّل كاملاً قبل الإغلاق
 
         // «آخر اختيار» خاص بوضع السداد فقط — لا يُكتب في وضع مرتجع الشراء.
         if (_supplierPaymentMode)

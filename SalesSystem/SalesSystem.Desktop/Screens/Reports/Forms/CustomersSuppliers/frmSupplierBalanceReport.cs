@@ -65,7 +65,10 @@ public partial class frmSupplierBalanceReport : Form, IExportableReport
             Cursor = Cursors.WaitCursor;
 
             using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+            SupplierDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is not SupplierDto supplier)
                 return;
 
             _selectedSupplier = supplier;

@@ -142,6 +142,8 @@ You are the WinForms Desktop specialist for the Sales Management System (N-Layer
 - **يبقى ممنوعاً:** أي أمر `git` (للمدير/`agent-maintainer` بموافقة المالك) · أي ملف في `SalesSystem.DataAccess/Migrations/**` أو `dotnet ef` · تشغيل WinForms أو قاعدة الإنتاج (`RULE-N117`/`RULE-N216`) · أي ملف خارج القائمة المغلقة · `docs/**`.
 - `RULE-N159` تُقرأ معدَّلة: **الوكيل المنفِّذ يبني ما كتبه هو فقط**، والمراجعة المستقلة تبقى لغير المنفِّذ. وهذه القاعدة تسري على أي سطر أقدم في هذا الملف يقول «الوكيل لا يبني» أو «`orchestrator` يبني» (ومنها بند TESTING POLICY أعلى الملف).
 
+- أي شاشة اختيار/منتقٍ أو مستدعٍ لها: اتبع `AGENTS.md §2.57 · RULE-N268` (حدث `DataBack` يحمل الكائن المحمَّل — بلا `GetByIdAsync` بعد الاختيار).
+
 ## Report what you see (RULE-N267 · owner decision 2026-12-27)
 
 - أي **عيب/تعارض/عائق/بطء** تلاحظه أثناء العمل — **داخل نطاقك أو خارجه** — أبلغ عنه في قسم ثابت بنهاية تقريرك: **`⚠️ مشاكل ملاحَظة`** (الملف:السطر · الشدّة Blocker/Major/Minor · الأثر · إصلاح مقترح).

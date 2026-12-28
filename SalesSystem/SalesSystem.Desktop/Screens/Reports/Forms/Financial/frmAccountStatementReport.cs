@@ -76,7 +76,10 @@ public partial class frmAccountStatementReport : Form, IExportableReport
             if (cmbPartyType.SelectedIndex == 0)
             {
                 using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
-                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+                // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+                CustomerDto? picked = null;
+                dialog.DataBack += (_, value) => picked = value;
+                if (dialog.ShowDialog(this) != DialogResult.OK || picked is not CustomerDto customer)
                     return;
 
                 _selectedPartyId = customer.Id;
@@ -85,7 +88,10 @@ public partial class frmAccountStatementReport : Form, IExportableReport
             else
             {
                 using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
-                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+                // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+                SupplierDto? picked = null;
+                dialog.DataBack += (_, value) => picked = value;
+                if (dialog.ShowDialog(this) != DialogResult.OK || picked is not SupplierDto supplier)
                     return;
 
                 _selectedPartyId = supplier.Id;

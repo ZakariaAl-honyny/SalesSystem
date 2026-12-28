@@ -311,7 +311,12 @@ public partial class frmInventoryFifo : Form
             // الرصيد الصفري فلا رسالة ولا حجب، والكميات تُعرض 0 كما هي.
             dialog.ShowWarehouseWarning = false;
             dialog.ConfirmZeroStock = false;
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is not ProductDto product)
+
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+            ProductDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is not ProductDto product)
             {
                 _UpdateEmptyState();
                 return;

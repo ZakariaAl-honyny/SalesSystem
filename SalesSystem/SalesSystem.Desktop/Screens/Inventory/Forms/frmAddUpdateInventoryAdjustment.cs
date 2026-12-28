@@ -1029,10 +1029,14 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // تسوية المخزون قد تُنشئ رصيداً — تأكيد الرصيد الصفري غير منطبق (قرار المالك 2026-12-23).
         dialog.ConfirmZeroStock = false;
 
-        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is null)
+        // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+        ProductDto? picked = null;
+        dialog.DataBack += (_, value) => picked = value;
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
             return;
 
-        await ApplyPickedProductAsync(dialog.SelectedProduct, dialog.SelectedUnit);
+        await ApplyPickedProductAsync(picked, dialog.SelectedUnit);
     }
 
     /// <summary>

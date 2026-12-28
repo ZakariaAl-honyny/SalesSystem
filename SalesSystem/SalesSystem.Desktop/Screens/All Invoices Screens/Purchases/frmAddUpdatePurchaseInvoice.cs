@@ -1117,14 +1117,18 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         using var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
         if (_SelectedWarehouseId > 0) dialog.WarehouseId = Convert.ToInt16(_SelectedWarehouseId);
 
-        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct is null)
+        // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+        ProductDto? picked = null;
+        dialog.DataBack += (_, value) => picked = value;
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
             return Task.FromResult<PickedProduct?>(null);
 
         // RULE-N217 — المنتقي يُعيد ProductDto كاملاً ⇒ «هل الصنف ينتهي؟» يُحفظ مباشرة بلا نداء إضافي.
-        _trackExpiryByProduct[dialog.SelectedProduct.Id] = dialog.SelectedProduct.TrackExpiry;
+        _trackExpiryByProduct[picked.Id] = picked.TrackExpiry;
 
         return Task.FromResult<PickedProduct?>(
-            new PickedProduct(dialog.SelectedProduct, dialog.SelectedUnit));
+            new PickedProduct(picked, dialog.SelectedUnit));
     }
 
     // ── لوحة إدخال السطر (مدمجة في الشاشة) ─────────────────────────────────
@@ -2888,7 +2892,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             Cursor = Cursors.WaitCursor;
 
             using var dialog = _serviceProvider.GetRequiredService<frmPurchaseInvoiceSelection>();
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedInvoice is not { } invoice) return;
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+            PurchaseInvoiceDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is not { } invoice) return;
 
             // (1) الرأس: المورد والمستودع من الفاتورة (التاريخ والملاحظات كما هي).
             _SetSelectedSupplier(invoice.SupplierId, invoice.SupplierName);
@@ -2961,7 +2968,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             Cursor = Cursors.WaitCursor;
 
             using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+            SupplierDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is not SupplierDto supplier)
                 return;
 
             _SetSelectedSupplier(supplier.Id, supplier.Name);

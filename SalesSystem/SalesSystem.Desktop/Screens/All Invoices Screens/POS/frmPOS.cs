@@ -1521,7 +1521,10 @@ public partial class frmPOS : Form
             Cursor = Cursors.WaitCursor;
 
             using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+            CustomerDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is not CustomerDto customer)
                 return;
 
             // اختيار عميل حقيقي ⇒ «عميل نقدي» يخرج من التحديد تحت الحارس (لا يمحو العميل المختار)

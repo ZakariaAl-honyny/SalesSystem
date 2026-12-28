@@ -586,14 +586,18 @@ public partial class frmOpeningStock : Form
         // تأكيد الرصيد الصفري غير منطبق هنا (إنشاء أول رصيد) — قرار المالك (2026-12-23).
         dialog.ConfirmZeroStock = false;
 
-        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct == null)
+        // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+        ProductDto? picked = null;
+        dialog.DataBack += (_, value) => picked = value;
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
         {
             txtBarcode.Focus();
             txtBarcode.SelectAll();
             return;
         }
 
-        await ApplyPickedProductAsync(dialog.SelectedProduct, dialog.SelectedUnit);
+        await ApplyPickedProductAsync(picked, dialog.SelectedUnit);
     }
 
     /// <summary>

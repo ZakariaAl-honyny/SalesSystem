@@ -650,7 +650,10 @@ public partial class frmAddUpdateSalesInvoice : Form
             Cursor = Cursors.WaitCursor;
 
             var dialog = _serviceProvider.GetRequiredService<frmSalesInvoiceSelection>();
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedInvoice is not { } invoice) return;
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+            SalesInvoiceDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is not { } invoice) return;
 
             _isUpdating = true;
             try
@@ -1324,7 +1327,10 @@ public partial class frmAddUpdateSalesInvoice : Form
             Cursor = Cursors.WaitCursor;
 
             using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+            CustomerDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is not CustomerDto customer)
                 return;
 
             bool wasUpdating = _isUpdating;
@@ -1523,14 +1529,19 @@ public partial class frmAddUpdateSalesInvoice : Form
         var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
         if (cmbWarehouse.SelectedValue is short wid)
             dialog.WarehouseId = wid;
-        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedProduct == null)
+
+        // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل الإغلاق فيُستهلك بلا إعادة قراءة.
+        ProductDto? picked = null;
+        dialog.DataBack += (_, value) => picked = value;
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
         {
             // If we had a DGV return position, restore focus there even if cancelled
             ReturnFocusToDgvIfPending();
             return;
         }
 
-        var product = dialog.SelectedProduct;
+        var product = picked;
         var pickedUnit = dialog.SelectedUnit; // الوحدة المختارة في نافذة البحث (قد تكون null)
 
         // If invoked from DGV (F3 while on a DGV cell), apply product to that DGV row

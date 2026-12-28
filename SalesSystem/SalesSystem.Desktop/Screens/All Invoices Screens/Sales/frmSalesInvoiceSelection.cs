@@ -37,6 +37,9 @@ public partial class frmSalesInvoiceSelection : Form
     /// <summary>الفاتورة المختارة — العقد الذي تقرأه شاشة المرتجع (لا يُغيَّر إلا من «اختيار»).</summary>
     public SalesInvoiceDto? SelectedInvoice { get; private set; }
 
+    /// <summary>RULE-N268 — حدث إرجاع الاختيار: يُطلق بفاتورة البيع المحمَّلة كاملةً قبل إغلاق الحوار بـ<c>OK</c> (الخاصية <see cref="SelectedInvoice"/> باقية للتوافق الرجعي).</summary>
+    public event DataBackEventHandler<SalesInvoiceDto>? DataBack;
+
     /// <summary>الفواتير المعروضة الآن بترتيب الخدمة (يُعرض كما وصل — لا إعادة ترتيب في الشاشة).</summary>
     private List<SalesInvoiceDto> _invoices = new();
 
@@ -602,6 +605,7 @@ public partial class frmSalesInvoiceSelection : Form
         }
 
         SelectedInvoice = invoice;
+        DataBack?.Invoke(this, invoice);   // RULE-N268 — الكائن المحمَّل كاملاً قبل الإغلاق
         DialogResult = DialogResult.OK;
         Close();
     }

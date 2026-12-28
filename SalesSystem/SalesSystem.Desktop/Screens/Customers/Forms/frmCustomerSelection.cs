@@ -31,6 +31,9 @@ public partial class frmCustomerSelection : Form
     /// <summary>العميل المختار — العقد الذي تقرأه الشاشات المستدعية (لا يُغيَّر).</summary>
     public CustomerDto? SelectedCustomer { get; private set; }
 
+    /// <summary>RULE-N268 — حدث إرجاع الاختيار: يُطلق بالعميل المحمَّل كاملاً قبل إغلاق الحوار بـ<c>OK</c> (الخاصية <see cref="SelectedCustomer"/> باقية للتوافق الرجعي).</summary>
+    public event DataBackEventHandler<CustomerDto>? DataBack;
+
     private ICustomerDesktopService Service
         => _serviceProvider!.GetRequiredService<ICustomerDesktopService>();
 
@@ -268,6 +271,7 @@ public partial class frmCustomerSelection : Form
         }
 
         SelectedCustomer = customer;
+        DataBack?.Invoke(this, customer);   // RULE-N268 — الكائن المحمَّل كاملاً قبل الإغلاق
 
         DialogResult = DialogResult.OK;
         Close();

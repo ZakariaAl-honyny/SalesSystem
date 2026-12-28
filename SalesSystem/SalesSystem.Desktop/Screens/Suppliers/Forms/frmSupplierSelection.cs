@@ -25,6 +25,9 @@ public partial class frmSupplierSelection : Form
     /// <summary>المورد المختار — العقد الذي تقرأه الشاشات المستدعية (لا يُغيَّر).</summary>
     public SupplierDto? SelectedSupplier { get; private set; }
 
+    /// <summary>RULE-N268 — حدث إرجاع الاختيار: يُطلق بالمورد المحمَّل كاملاً قبل إغلاق الحوار بـ<c>OK</c> (الخاصية <see cref="SelectedSupplier"/> باقية للتوافق الرجعي).</summary>
+    public event DataBackEventHandler<SupplierDto>? DataBack;
+
     private ISupplierDesktopService Service
         => _serviceProvider!.GetRequiredService<ISupplierDesktopService>();
 
@@ -230,6 +233,7 @@ public partial class frmSupplierSelection : Form
         }
 
         SelectedSupplier = supplier;
+        DataBack?.Invoke(this, supplier);   // RULE-N268 — الكائن المحمَّل كاملاً قبل الإغلاق
 
         DialogResult = DialogResult.OK;
         Close();
