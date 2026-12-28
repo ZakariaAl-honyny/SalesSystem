@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
@@ -46,33 +47,52 @@ public class PurchaseReturnService : IPurchaseReturnService
 
     public async Task<Result<PurchaseReturnDto>> GetByIdAsync(int id, CancellationToken ct)
     {
+        // G5-R5a (RULE-N251): أسماء المورد/المخزن/الصنف/الوحدة تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync
+        // (المعطَّل كان يسقط من Include فيظهر «غير معروف») — فلا تُحمَّل نويات الأسماء هنا.
         var pr = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
-            r => r.Id == id, ct, "Supplier", "Warehouse", "Lines.Product", "Lines.ProductUnit.Unit");
+            r => r.Id == id, ct, "Lines");
 
         if (pr == null)
             return Result<PurchaseReturnDto>.Failure("مرتجع المشتريات غير موجود", ErrorCodes.NotFound);
 
-        return Result<PurchaseReturnDto>.Success(MapToDto(pr));
+        var names = await BuildNameLookupAsync(new[] { pr! }, ct);
+        return Result<PurchaseReturnDto>.Success(MapToDto(pr, names));
     }
 
     public async Task<Result<PagedResult<PurchaseReturnDto>>> GetAllAsync(
-        int? supplierId, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default)
+        int? supplierId, int page, int pageSize, bool includeInactive = false,
+        string? search = null, DateTime? from = null, DateTime? to = null,
+        CancellationToken ct = default)
     {
+        // G5 — تكافؤ البحث/التاريخ مع MockPurchaseReturnDesktopService (RULE-N167): الرقم أو اسم المورد أو الملاحظات · نطاق ReturnDate
+        var searchTerm = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        var searchLower = searchTerm?.ToLower() ?? string.Empty;
+        DateOnly? fromDate = from.HasValue ? DateOnly.FromDateTime(from.Value) : null;
+        DateOnly? toDate = to.HasValue ? DateOnly.FromDateTime(to.Value) : null;
+
         Expression<Func<PurchaseReturn, bool>> predicate = r =>
             (includeInactive || r.Status != InvoiceStatus.Cancelled) &&
-            (!supplierId.HasValue || r.SupplierId == supplierId.Value);
+            (!supplierId.HasValue || r.SupplierId == supplierId.Value) &&
+            (!fromDate.HasValue || r.ReturnDate >= fromDate.Value) &&
+            (!toDate.HasValue || r.ReturnDate <= toDate.Value) &&
+            (searchTerm == null ||
+             r.ReturnNo.ToString().Contains(searchTerm) ||
+             (r.Supplier != null && r.Supplier.Name.ToLower().Contains(searchLower)) ||
+             (r.Notes != null && r.Notes.ToLower().Contains(searchLower)));
 
         var totalItems = includeInactive
             ? await _uow.PurchaseReturns.CountIgnoreFiltersAsync(predicate, ct)
             : await _uow.PurchaseReturns.CountAsync(predicate, ct);
+        // G5-R5a (RULE-N251): نويات الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync (صف الصفحة فقط) — لا Include لها
         var items = await _uow.PurchaseReturns.ToListAsync(
             predicate,
             q => q.OrderByDescending(r => r.ReturnDate).Skip((page - 1) * pageSize).Take(pageSize),
             ct,
             includeInactive,
-            "Supplier", "Warehouse", "Lines.Product", "Lines.ProductUnit.Unit", "Lines.PurchaseInvoiceLine.Product");
+            "Lines", "Lines.PurchaseInvoiceLine.Product");
 
-        var dtos = items.Select(MapToDto).ToList();
+        var names = await BuildNameLookupAsync(items, ct);
+        var dtos = items.Select(r => MapToDto(r, names)).ToList();
 
         return Result<PagedResult<PurchaseReturnDto>>.Success(PagedResult<PurchaseReturnDto>.Create(dtos, totalItems, page, pageSize));
     }
@@ -177,7 +197,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                     warehouseId: (short)request.WarehouseId,
                     returnDate: request.ReturnDate.HasValue
                         ? DateOnly.FromDateTime(request.ReturnDate.Value)
-                        : DateOnly.FromDateTime(DateTime.UtcNow),
+                        : DateOnly.FromDateTime(DateTime.Today),
                     purchaseInvoiceId: request.PurchaseInvoiceId,
                     discountType: discountType,
                     discountRate: request.DiscountRate,
@@ -318,20 +338,20 @@ public class PurchaseReturnService : IPurchaseReturnService
                 return Result<PurchaseReturnDto>.Failure(stockValidation.Error!);
         }
 
-        // ---- F-10-4: نسبة من المصدر مع تقريب لمنزلتين ----
-        if (pr.PurchaseInvoiceId.HasValue && pr.PurchaseInvoice != null)
-        {
-            var invoice = pr.PurchaseInvoice;
-            var ratio = invoice.SubTotal > 0 ? pr.TotalAmount / invoice.SubTotal : 0m;
-            pr.SetProportionalAmounts(
-                FinancialRounding.Money(invoice.DiscountAmount * ratio),
-                FinancialRounding.Money(invoice.OtherCharges * ratio));
-        }
-
         return await _uow.ExecuteTransactionAsync<Result<PurchaseReturnDto>>(async () =>
         {
             try
             {
+                // ---- F-10-4: نسبة من المصدر مع تقريب لمنزلتين (داخل المعاملة — فشلها يتراجع معها — RULE-N213) ----
+                if (pr.PurchaseInvoiceId.HasValue && pr.PurchaseInvoice != null)
+                {
+                    var invoice = pr.PurchaseInvoice;
+                    var ratio = invoice.SubTotal > 0 ? pr.TotalAmount / invoice.SubTotal : 0m;
+                    pr.SetProportionalAmounts(
+                        FinancialRounding.Money(invoice.DiscountAmount * ratio),
+                        FinancialRounding.Money(invoice.OtherCharges * ratio));
+                }
+
                 pr.Post();
                 await _uow.SaveChangesAsync(ct);
 
@@ -633,13 +653,14 @@ public class PurchaseReturnService : IPurchaseReturnService
 
                 // G5-01 (RULE-N213): الفلتر العام (Status != Cancelled) يحجب المرتجع الملغى بعد الحفظ،
                 // فكانت GetByIdAsync تُعيد null فيتراجع الإلغاء بالكامل. نقرأ بـIgnoreQueryFilters ونعيد DTO للمرتجع الملغى.
+                // G5-R5a (RULE-N251): "Lines" فقط — الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync
                 var cancelled = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
-                    r => r.Id == pr.Id, ct,
-                    "Supplier", "Warehouse", "Lines.Product", "Lines.ProductUnit.Unit");
+                    r => r.Id == pr.Id, ct, "Lines");
                 if (cancelled == null)
                     return Result<PurchaseReturnDto>.Failure("مرتجع المشتريات غير موجود", ErrorCodes.NotFound);
 
-                return Result<PurchaseReturnDto>.Success(MapToDto(cancelled));
+                var names = await BuildNameLookupAsync(new[] { cancelled! }, ct);
+                return Result<PurchaseReturnDto>.Success(MapToDto(cancelled, names));
             }
             catch (DomainException ex)
             {
@@ -794,19 +815,81 @@ public class PurchaseReturnService : IPurchaseReturnService
         }
     }
 
-    private static PurchaseReturnDto MapToDto(PurchaseReturn r)
+    /// <summary>
+    /// G5-R5a (RULE-N251): قاموس أسماء العرض المحمَّل بـIgnoreQueryFilters — المورد/المخزن/الصنف/الوحدة
+    /// كلها بفلاتر HasQueryFilter(IsActive) فالمعطَّل كان يسقط من Include فيظهر «غير معروف».
+    /// </summary>
+    private sealed record PurchaseReturnNameLookup(
+        Dictionary<int, string> WarehouseNames,
+        Dictionary<int, string> SupplierNames,
+        Dictionary<int, string> ProductNames,
+        Dictionary<int, string> UnitNamesByProductUnitId);
+
+    /// <summary>
+    /// G5-R5a (RULE-N251): استعلام واحد لكل نوع اسم — للمعرّفات الموجودة في الصفحة/المرتجع فقط.
+    /// وحدة الإدخال من ProductUnit←Unit في استعلام واحد (IgnoreQueryFilters يسري على الـInclude أيضاً).
+    /// </summary>
+    private async Task<PurchaseReturnNameLookup> BuildNameLookupAsync(
+        IReadOnlyCollection<PurchaseReturn> purchaseReturns, CancellationToken ct)
+    {
+        var warehouseIds = purchaseReturns.Select(r => (int)r.WarehouseId).ToHashSet();
+        var supplierIds = purchaseReturns.Select(r => r.SupplierId).ToHashSet();
+        var productIds = purchaseReturns.SelectMany(r => r.Lines).Select(l => l.ProductId).ToHashSet();
+        var productUnitIds = purchaseReturns.SelectMany(r => r.Lines).Select(l => l.ProductUnitId).ToHashSet();
+
+        var warehouseNames = warehouseIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Warehouses.ToListAsync(
+                    w => warehouseIds.Contains(w.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(w => (int)w.Id, w => w.Name); // Warehouse.Id = new short ⇒ المفتاح int موحَّد مع الفرع الفارغ
+
+        var supplierNames = supplierIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Suppliers.ToListAsync(
+                    s => supplierIds.Contains(s.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(s => s.Id, s => s.Name);
+
+        var productNames = productIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Products.ToListAsync(
+                    p => productIds.Contains(p.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(p => p.Id, p => p.Name);
+
+        var unitNamesByProductUnitId = new Dictionary<int, string>();
+        if (productUnitIds.Count > 0)
+        {
+            var productUnits = await _uow.ProductUnits.ToListAsync(
+                pu => productUnitIds.Contains(pu.Id),
+                q => q.Include(pu => pu.Unit),
+                ct,
+                ignoreQueryFilters: true);
+            foreach (var pu in productUnits)
+                if (!string.IsNullOrWhiteSpace(pu.Unit?.Name))
+                    unitNamesByProductUnitId[pu.Id] = pu.Unit!.Name;
+        }
+
+        return new PurchaseReturnNameLookup(warehouseNames, supplierNames, productNames, unitNamesByProductUnitId);
+    }
+
+    private static string NameOrUnknown(Dictionary<int, string> names, int id)
+        => names.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name) ? name : "غير معروف";
+
+    private static string? NameOrNull(Dictionary<int, string> names, int id)
+        => names.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name) ? name : null;
+
+    private static PurchaseReturnDto MapToDto(PurchaseReturn r, PurchaseReturnNameLookup names)
     {
         return new PurchaseReturnDto(
             r.Id,
             r.ReturnNo,
             r.WarehouseId,
-            r.Warehouse?.Name ?? "غير معروف",
+            NameOrUnknown(names.WarehouseNames, r.WarehouseId),
             r.SupplierId,
-            r.Supplier?.Name ?? "غير معروف",
+            NameOrUnknown(names.SupplierNames, r.SupplierId),
             r.PurchaseInvoiceId,
             r.PurchaseInvoiceId.HasValue, // LinkToInvoice = true when linked to an invoice
             r.ReturnDate,
-            0, // SubTotal removed
+            r.TotalAmount, // SubTotal — لا عمود مستقل في المرتجع؛ يطابق TotalAmount (تكافؤ الـMock — RULE-N167)
             r.TotalAmount,
             r.ReturnedDiscountAmount,
             r.ReturnedChargeAmount,
@@ -817,11 +900,12 @@ public class PurchaseReturnService : IPurchaseReturnService
             r.Lines.Select(it => new PurchaseReturnItemDto(
                 it.Id,
                 it.ProductId,
-                it.Product?.Name ?? "غير معروف",
+                NameOrUnknown(names.ProductNames, it.ProductId),
                 it.ProductUnitId,
-                it.ProductUnit?.Unit?.Name ?? null,
+                NameOrNull(names.UnitNamesByProductUnitId, it.ProductUnitId),
                 it.Quantity,
-                it.Amount,
+                // C-1: Amount إجمالي السطر (RecalculateTotals) ⇒ UnitCost = Amount ÷ Quantity بتقريب المال
+                it.Quantity > 0 ? FinancialRounding.Money(it.Amount / it.Quantity) : 0m,
                 it.Amount,
                 it.PurchaseInvoiceLineId
             )).ToList()

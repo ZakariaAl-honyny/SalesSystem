@@ -20,7 +20,15 @@ public record CreatePurchaseInvoiceRequest(
     string? AttachmentPath,
     List<CreatePurchaseInvoiceLineRequest> Items,
     int? CashBoxId = null,
-    string? SupplierInvoiceNo = null);
+    string? SupplierInvoiceNo = null)
+{
+    /// <summary>
+    /// G5-F8 (قرار المالك 2026-12-28 — «مسودة حقيقية دائماً»): عند <c>true</c> يتخطّى
+    /// <c>PurchaseService.CreateAsync</c> (والـMock) الترحيل التلقائي <c>PurchaseAutoPost</c> فيبقى المستند مسودة.
+    /// الافتراضي <c>false</c> = السلوك القديم (بلا تغيير لأي موضع بناء قائم).
+    /// </summary>
+    public bool SaveAsDraft { get; init; }
+}
 
 /// <summary>
 /// طلب إنشاء بند في فاتورة الشراء — مع دعم الخصم.

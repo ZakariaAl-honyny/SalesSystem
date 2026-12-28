@@ -32,12 +32,14 @@ public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
     {
         try
         {
-            // ملاحظة: خدمة الأعمال لا تدعم البحث النصي أو نطاق التاريخ — تُتجاهل هذه المعاملات.
             var result = await _bll.GetAllAsync(
                 supplierId: supplierId,
                 page: 1,
                 pageSize: int.MaxValue,
                 includeInactive: includeInactive,
+                search: search,
+                from: from,
+                to: to,
                 ct: ct);
 
             return result.IsSuccess

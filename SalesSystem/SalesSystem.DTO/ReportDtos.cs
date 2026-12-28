@@ -88,7 +88,14 @@ public record PurchasesByProductDto(
     int ProductId,
     string ProductName,
     decimal Quantity,
-    decimal TotalCost);
+    decimal TotalCost)
+{
+    /// <summary>G5-F9a: وحدة الإدخال لسطر الشراء — التجميع (صنف + وحدة) فلا تُخلط كميات وحدات مختلفة.</summary>
+    public int ProductUnitId { get; set; }
+
+    /// <summary>G5-F9a: اسم وحدة الإدخال من جدول Units — «غير معروف» عند الفقد.</summary>
+    public string UnitName { get; set; } = string.Empty;
+}
 
 /// <summary>
 /// Purchase trend across periods.
@@ -266,7 +273,11 @@ public record PurchaseReportDto(
     decimal TotalAmount,
     decimal PaidAmount,
     decimal DueAmount
-);
+)
+{
+    /// <summary>D-5 / RULE-N254: رقم المورد الحقيقي (PurchaseInvoices.SupplierId) — إضافة بأثر رجعي آمن (لا تكسر البناء الموضعي).</summary>
+    public int SupplierId { get; set; }
+}
 
 /// <summary>مستوى وحدة صنف (معامل التحويل + اسم الوحدة) — G4: تفكيك الكمية يُبنى في الشاشة لا في الباك-إند.</summary>
 public record ReportUnitLevelDto(decimal Factor, string Name);

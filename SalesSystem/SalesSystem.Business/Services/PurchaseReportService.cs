@@ -32,12 +32,21 @@ public class PurchaseReportService : IPurchaseReportService
             var fromDateOnly = ReportDateRange.ToDateOnly(from);
             var toDateOnly = ReportDateRange.ToDateOnly(to);
 
+            // G5-R5a (RULE-N251): المورد بفلتر HasQueryFilter(IsActive) ⇒ المعطَّل كان يسقط من Include فيظهر «غير معروف».
+            // نقرأ الفواتير (نفس فلتر الحالة والتاريخ) ثم نجلب اسم المورد بـIgnoreQueryFilters — استعلام واحد للمعرّفات المطلوبة فقط.
             var invoices = await _uow.PurchaseInvoices.ToListAsync(
                 pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= fromDateOnly && pi.InvoiceDate <= toDateOnly,
-                q => q.Include(pi => pi.Supplier),
-                ct);
+                ct: ct);
 
-            // B1/B2: القيم الفعلية = المخزَّن عند الإنشاء + تخصيصات سندات الصرف المرحّلة (استعلام واحد)
+            var neededSupplierIds = invoices.Select(pi => pi.SupplierId).ToHashSet();
+            var supplierNames = neededSupplierIds.Count == 0
+                ? new Dictionary<int, string>()
+                : (await _uow.Suppliers.ToListAsync(
+                        s => neededSupplierIds.Contains(s.Id), null, ct, ignoreQueryFilters: true))
+                    .ToDictionary(s => s.Id, s => s.Name);
+
+            // B1/B2: القيم الفعلية = المخزَّن عند الإنشاء + صافي تخصيصات سندات الصرف المرحّلة بعد العكوس المرحّلة
+            // (استعلام الفواتير أعلاه + استعلامان داخل SupplierPaymentApplicationCalculator: التخصيصات ثم العكوس)
             var postedAppliedByInvoice = await SupplierPaymentApplicationCalculator
                 .GetPostedAppliedByInvoiceAsync(_uow, invoices.Select(pi => pi.Id).ToList(), ct);
 
@@ -47,7 +56,10 @@ public class PurchaseReportService : IPurchaseReportService
                 return new
                 {
                     pi.SupplierId,
-                    SupplierName = pi.Supplier?.Name ?? "مورد",
+                    SupplierName = supplierNames.TryGetValue(pi.SupplierId, out var supplierName)
+                        && !string.IsNullOrWhiteSpace(supplierName)
+                        ? supplierName
+                        : "غير معروف",
                     pi.NetTotal,
                     PaidAmount = SupplierPaymentApplicationCalculator.EffectivePaid(pi.PaidAmount, applied),
                     RemainingAmount = SupplierPaymentApplicationCalculator.EffectiveRemaining(pi.NetTotal, pi.PaidAmount, applied)
@@ -60,9 +72,9 @@ public class PurchaseReportService : IPurchaseReportService
                     g.Key.SupplierId,
                     g.Key.SupplierName,
                     g.Count(),
-                    g.Sum(r => r.NetTotal),
-                    g.Sum(r => r.PaidAmount),
-                    g.Sum(r => r.RemainingAmount)
+                    FinancialRounding.Money(g.Sum(r => r.NetTotal)),
+                    FinancialRounding.Money(g.Sum(r => r.PaidAmount)),
+                    FinancialRounding.Money(g.Sum(r => r.RemainingAmount))
                 ))
                 .OrderByDescending(dto => dto.TotalAmount)
                 .ToList();
@@ -92,19 +104,58 @@ public class PurchaseReportService : IPurchaseReportService
                 item => item.PurchaseInvoice!.Status == InvoiceStatus.Posted
                      && item.PurchaseInvoice!.InvoiceDate >= fromDateOnly
                      && item.PurchaseInvoice!.InvoiceDate <= toDateOnly,
-                q => q.Include(item => item.PurchaseInvoice).Include(item => item.Product),
+                q => q.Include(item => item.PurchaseInvoice),
                 ct);
 
-            var grouped = invoiceItems
-                .GroupBy(item => new { item.ProductId, ProductName = item.Product != null ? item.Product.Name : "غير معروف" })
-                .Select(g => new PurchasesByProductDto(
-                    g.Key.ProductId,
-                    g.Key.ProductName,
-                    g.Sum(item => item.Quantity),
-                    g.Sum(item => item.LineTotal)
-                ))
-                .OrderByDescending(dto => dto.TotalCost)
-                .ToList();
+            var grouped = new List<PurchasesByProductDto>();
+            if (invoiceItems.Count > 0)
+            {
+                // G5-F9a: اسم الوحدة من ProductUnits→Units — الفلتر على Units فقط (ProductUnit بلا فلتر IsActive)
+                // ونقرأ Units بـIgnoreFilters حتى لا تسقط وحدة معطّلة فيظهر «غير معروف»
+                var neededProductUnitIds = invoiceItems.Select(item => item.ProductUnitId).ToHashSet();
+                var productUnits = await _uow.ProductUnits.ToListIgnoreFiltersAsync(ct);
+                var unitNames = (await _uow.Units.ToListIgnoreFiltersAsync(ct))
+                    .ToDictionary(u => u.Id, u => u.Name);
+                var unitNameByProductUnitId = productUnits
+                    .Where(pu => neededProductUnitIds.Contains(pu.Id))
+                    .ToDictionary(
+                        pu => pu.Id,
+                        pu => unitNames.TryGetValue(pu.UnitId, out var unitName) && !string.IsNullOrWhiteSpace(unitName)
+                            ? unitName
+                            : "غير معروف");
+
+                // G5-R4: اسم الصنف بـIgnoreFilters (صنف معطّل كان يسقط من Include فيظهر «غير معروف») — استعلام واحد للأصناف المطلوبة فقط
+                var neededProductIds = invoiceItems.Select(item => item.ProductId).ToHashSet();
+                var productNames = (await _uow.Products.ToListAsync(
+                        p => neededProductIds.Contains(p.Id),
+                        ignoreQueryFilters: true,
+                        ct: ct))
+                    .ToDictionary(p => p.Id, p => p.Name);
+
+                // G5-F9a: التجميع بمفتاح (ProductId + ProductUnitId) — كل سطر = صنف بوحدة إدخال واحدة (RULE-N207/N208)
+                grouped = invoiceItems
+                    .GroupBy(item => new
+                    {
+                        item.ProductId,
+                        ProductName = productNames.TryGetValue(item.ProductId, out var productName) && !string.IsNullOrWhiteSpace(productName)
+                            ? productName
+                            : "غير معروف",
+                        item.ProductUnitId,
+                        UnitName = unitNameByProductUnitId.TryGetValue(item.ProductUnitId, out var name) ? name : "غير معروف"
+                    })
+                    .Select(g => new PurchasesByProductDto(
+                        g.Key.ProductId,
+                        g.Key.ProductName,
+                        FinancialRounding.Quantity(g.Sum(item => item.Quantity)),
+                        FinancialRounding.Money(g.Sum(item => item.LineTotal))
+                    )
+                    {
+                        ProductUnitId = g.Key.ProductUnitId,
+                        UnitName = g.Key.UnitName
+                    })
+                    .OrderByDescending(dto => dto.TotalCost)
+                    .ToList();
+            }
 
             return Result<List<PurchasesByProductDto>>.Success(grouped);
         }

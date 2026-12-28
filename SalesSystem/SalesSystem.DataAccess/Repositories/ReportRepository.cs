@@ -123,7 +123,6 @@ public class ReportRepository : IReportRepository
         // عند سندات الصرف — فالقيم الفعلية = المخزَّن + تخصيصات سندات الصرف المرحّلة (SupplierPaymentApplications)
         // − العكوس المُرحَّلة المرتبطة بالفاتورة (CashReversals · عكس سند صرف مورّد · R-20-4 · TASK-084).
         var invoices = await _context.PurchaseInvoices
-            .Include(i => i.Supplier)
             .Where(i => i.Status == InvoiceStatus.Posted &&
                         i.InvoiceDate >= fromDateOnly &&
                         i.InvoiceDate <= toDateOnly &&
@@ -134,11 +133,11 @@ public class ReportRepository : IReportRepository
                 i.Id,
                 i.InvoiceNo,
                 i.InvoiceDate,
+                i.SupplierId,
                 i.SubTotal,
                 i.DiscountAmount,
                 i.NetTotal,
-                i.PaidAmount,
-                SupplierName = i.Supplier != null ? i.Supplier.Name : "غير معروف"
+                i.PaidAmount
             })
             .ToListAsync(ct);
 
@@ -146,6 +145,16 @@ public class ReportRepository : IReportRepository
             return new List<PurchaseReportDto>();
 
         var invoiceIds = invoices.Select(i => i.Id).ToList();
+
+        // G5-R5b (M-1): اسم المورد بـIgnoreQueryFilters — المورد المعطّل كان يسقط من Include فيظهر «غير معروف».
+        // استعلام واحد لأسماء الموردين الموجودين في النتيجة فقط (نفس نمط PurchaseReportService:115-121).
+        var supplierIds = invoices.Select(i => i.SupplierId).Distinct().ToList();
+        var supplierNames = await _context.Suppliers
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(s => supplierIds.Contains(s.Id))
+            .Select(s => new { s.Id, s.Name })
+            .ToDictionaryAsync(s => s.Id, s => s.Name, ct);
 
         var appliedAmounts = await _context.SupplierPaymentApplications
             .Where(a => invoiceIds.Contains(a.PurchaseInvoiceId) &&
@@ -190,17 +199,25 @@ public class ReportRepository : IReportRepository
             var effectivePaid = RoundMoney(i.PaidAmount + netApplied);
             var effectiveRemaining = Math.Max(0m, RoundMoney(i.NetTotal - effectivePaid));
 
+            var supplierName = supplierNames.TryGetValue(i.SupplierId, out var foundSupplierName)
+                && !string.IsNullOrWhiteSpace(foundSupplierName)
+                    ? foundSupplierName
+                    : "غير معروف";
+
             return new PurchaseReportDto(
                 i.InvoiceDate.ToDateTime(TimeOnly.MinValue),
                 i.Id,
                 i.InvoiceNo,
-                i.SupplierName,
+                supplierName,
                 i.SubTotal,
                 i.DiscountAmount,
                 i.NetTotal,
                 effectivePaid,
                 effectiveRemaining
-            );
+            )
+            {
+                SupplierId = i.SupplierId
+            };
         }).ToList();
     }
 

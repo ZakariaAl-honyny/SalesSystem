@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Helpers;
 using SalesSystem.Business.Interfaces;
@@ -22,9 +23,7 @@ public class PurchaseService : IPurchaseService
 {
     private readonly IUnitOfWork _uow;
     private readonly IInventoryService _inventoryService;
-    private readonly IStoreSettingsService _settingsService;
     private readonly IUpdateProductPricingService _pricingService;
-    private readonly ICashBoxService _cashBoxService;
     private readonly IDocumentSequenceService _documentSequenceService;
     private readonly IFifoAllocationService _fifoAllocationService;
     private readonly ISystemSettingsRepository _systemSettingsRepo;
@@ -33,9 +32,7 @@ public class PurchaseService : IPurchaseService
     public PurchaseService(
         IUnitOfWork uow,
         IInventoryService inventoryService,
-        IStoreSettingsService settingsService,
         IUpdateProductPricingService pricingService,
-        ICashBoxService cashBoxService,
         IDocumentSequenceService documentSequenceService,
         IFifoAllocationService fifoAllocationService,
         ISystemSettingsRepository systemSettingsRepo,
@@ -43,9 +40,7 @@ public class PurchaseService : IPurchaseService
     {
         _uow = uow;
         _inventoryService = inventoryService;
-        _settingsService = settingsService;
         _pricingService = pricingService;
-        _cashBoxService = cashBoxService;
         _documentSequenceService = documentSequenceService;
         _fifoAllocationService = fifoAllocationService;
         _systemSettingsRepo = systemSettingsRepo;
@@ -56,16 +51,18 @@ public class PurchaseService : IPurchaseService
     {
         // G5-03: الفلتر العام (Status != Cancelled) يحجب الفاتورة الملغاة — نقرأ متجاهلاً الفلاتر
         // حتى تُقرأ الفاتورة الملغاة للعرض (ويبقى حارس التعديل يعمل على الحالة).
+        // G5-R5a (RULE-N251): أسماء المورد/المخزن/الصنف/الوحدة تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync
+        // (المعطَّل كان يسقط من Include فيظهر «غير معروف») — فلا تُحمَّل نويات الأسماء هنا.
         var invoice = await _uow.PurchaseInvoices.FirstOrDefaultIgnoreFiltersAsync(
-            i => i.Id == id, ct,
-            "Supplier", "Warehouse", "Items.Product", "Items.ProductUnit.Unit");
+            i => i.Id == id, ct, "Items");
 
         if (invoice == null)
             return Result<PurchaseInvoiceDto>.Failure("فاتورة المشتريات غير موجودة", ErrorCodes.NotFound);
 
         // B1/B2: القيمة الفعلية = PaidAmount المخزَّن (المدفوع عند الإنشاء) + تخصيصات سندات الصرف المرحّلة
         var postedApplied = await SupplierPaymentApplicationCalculator.GetPostedAppliedAsync(_uow, invoice.Id, ct);
-        return Result<PurchaseInvoiceDto>.Success(MapToDto(invoice, postedApplied));
+        var names = await BuildNameLookupAsync(new[] { invoice! }, ct);
+        return Result<PurchaseInvoiceDto>.Success(MapToDto(invoice, names, postedApplied));
     }
 
     public async Task<Result<PagedResult<PurchaseInvoiceDto>>> GetAllAsync(
@@ -96,7 +93,8 @@ public class PurchaseService : IPurchaseService
                  item.Product != null &&
                  item.Product.Name.ToLower().Contains(searchLower)));
 
-        var includes = new[] { "Supplier", "Warehouse", "Items.Product", "Items.ProductUnit.Unit" };
+        // G5-R5a (RULE-N251): نويات الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync (صف الصفحة فقط) — لا Include لها
+        var includes = new[] { "Items" };
 
         // G5-03: عند طلب الملغاة أو تضمين غير النشط يجب تجاهل الفلتر العام (Status != Cancelled) وإلا حجب النتيجة
         var ignoreQueryFilters = includeInactive || status == (int)InvoiceStatus.Cancelled;
@@ -107,8 +105,9 @@ public class PurchaseService : IPurchaseService
         // B1/B2: استعلام واحد لمخصصات السندات المرحّلة لكل فواتير الصفحة
         var postedAppliedByInvoice = await SupplierPaymentApplicationCalculator
             .GetPostedAppliedByInvoiceAsync(_uow, items.Select(i => i.Id).ToList(), ct);
+        var names = await BuildNameLookupAsync(items, ct);
         var dtos = items
-            .Select(i => MapToDto(i, postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m)))
+            .Select(i => MapToDto(i, names, postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m)))
             .ToList();
 
         return Result<PagedResult<PurchaseInvoiceDto>>.Success(PagedResult<PurchaseInvoiceDto>.Create(dtos, total, page, pageSize));
@@ -116,6 +115,11 @@ public class PurchaseService : IPurchaseService
 
     public async Task<Result<PurchaseInvoiceDto>> CreateAsync(CreatePurchaseInvoiceRequest request, int userId, CancellationToken ct)
     {
+        // G5: فحص مبكر للأصناف قبل المعاملة — نفس نص رفض الـMock (RULE-N167)
+        // (أما حلّ الافتراضيين وفحص وجود المورد/الصندوق فيجري داخل المعاملة وقبل أي كتابة — انظر أدناه)
+        if (request.Items is null || request.Items.Count == 0)
+            return Result<PurchaseInvoiceDto>.Failure("لا يمكن حفظ الفاتورة بدون أصناف");
+
         var createResult = await _uow.ExecuteTransactionAsync<Result<PurchaseInvoiceDto>>(async () =>
         {
             try
@@ -136,22 +140,16 @@ public class PurchaseService : IPurchaseService
 
                 var invoiceDate = request.InvoiceDate.HasValue ? DateOnly.FromDateTime(request.InvoiceDate.Value) : DateOnly.FromDateTime(DateTime.Today);
 
-                // Apply DefaultWarehouse fallback when WarehouseId is not provided
-                var warehouseId = request.WarehouseId;
-                if (warehouseId <= 0)
-                {
-                    var defaultWarehouse = await _systemSettingsRepo.GetStringAsync("DefaultWarehouse", "1", ct) ?? "1";
-                    warehouseId = short.Parse(defaultWarehouse);
-                    _logger.LogInformation("Applied DefaultWarehouse fallback: WarehouseId={WarehouseId}", warehouseId);
-                }
+                // G5: حلّ الافتراضيين (المستودع المطلوب · المورد النقدي) + التحقق من وجود المورد/الصندوق قبل أي كتابة
+                var (supplierId, warehouseId) = await ResolvePurchaseDefaultsAsync(
+                    request.SupplierId, request.WarehouseId, (PaymentType)request.PaymentType, ct);
 
-                // Auto-assign default cash supplier if none specified
-                var supplierId = request.SupplierId;
-                if (supplierId <= 0 && (PaymentType)request.PaymentType == PaymentType.Cash)
-                {
-                    supplierId = await _systemSettingsRepo.GetIntAsync("DefaultCashSupplierId", 1, ct);
-                    _logger.LogInformation("Auto-assigned DefaultCashSupplierId={SupplierId} for cash purchase", supplierId);
-                }
+                if (supplierId > 0 && await _uow.Suppliers.GetByIdAsync(supplierId, ct) is null)
+                    return Result<PurchaseInvoiceDto>.Failure("المورد غير موجود");
+                if (request.CashBoxId.HasValue && request.CashBoxId.Value > 0
+                    && await _uow.CashBoxes.GetByIdAsync(request.CashBoxId.Value, ct) is null)
+                    return Result<PurchaseInvoiceDto>.Failure("الصندوق غير موجود");
+
                 // F-08-2: تمرير نوع الخصم ونسبته والمرفق — وF-09-2: خصم النسبة بلا مبلغ ثابت معه.
                 var discountType = request.DiscountType.HasValue
                     ? (DiscountType)request.DiscountType.Value
@@ -229,8 +227,9 @@ public class PurchaseService : IPurchaseService
             return createResult;
 
         // RULE-N213 / §2.3 — the auto-post runs its OWN transaction; never nest one inside another.
+        // G5-F8 — «مسودة حقيقية دائماً»: طلب الحفظ كمسودة يتخطّى الترحيل التلقائي (الإعداد PurchaseAutoPost كما هو).
         var autoPost = await _systemSettingsRepo.GetBoolAsync("PurchaseAutoPost", true, ct);
-        if (autoPost)
+        if (!request.SaveAsDraft && autoPost)
         {
             _logger.LogInformation("Auto-posting purchase invoice {Id} via PurchaseAutoPost setting", createResult.Value.Id);
             var postResult = await PostAsync(createResult.Value.Id, userId, ct);
@@ -268,6 +267,10 @@ public class PurchaseService : IPurchaseService
 
     public async Task<Result<PurchaseInvoiceDto>> UpdateAsync(int id, UpdatePurchaseInvoiceRequest request, int userId, CancellationToken ct)
     {
+        // G5-R5a: نفس الفحص المبكر للأصناف في CreateAsync — قبل أي قراءة/معاملة/كتابة ونفس نص رفض الـMock (RULE-N167)
+        if (request.Items is null || request.Items.Count == 0)
+            return Result<PurchaseInvoiceDto>.Failure("لا يمكن حفظ الفاتورة بدون أصناف");
+
         var invoice = await _uow.PurchaseInvoices.FirstOrDefaultAsync(
             i => i.Id == id, ct, "Items");
 
@@ -287,12 +290,8 @@ public class PurchaseService : IPurchaseService
                     : invoice.PaymentType;
 
                 // Minor #7: حلّ المورد الافتراضي للنقدي + التحقق من وجود المورد (بنفس نمط CreateAsync/تحديث البيع)
-                var supplierId = request.SupplierId;
-                if (supplierId <= 0 && finalType == PaymentType.Cash)
-                {
-                    supplierId = await _systemSettingsRepo.GetIntAsync("DefaultCashSupplierId", 1, ct);
-                    _logger.LogInformation("Auto-assigned DefaultCashSupplierId={SupplierId} for cash purchase", supplierId);
-                }
+                var (supplierId, warehouseId) = await ResolvePurchaseDefaultsAsync(
+                    request.SupplierId, request.WarehouseId, finalType, ct);
                 if (supplierId > 0)
                 {
                     var supplier = await _uow.Suppliers.GetByIdAsync(supplierId, ct);
@@ -314,7 +313,7 @@ public class PurchaseService : IPurchaseService
                 // TASK-070: حفظ رأس المسودة كاملاً (المورد · المستودع · التاريخ · نوع الدفع · الصندوق · رقم فاتورة المورد · المرفق · الملاحظات)
                 invoice.UpdateDraftHeader(
                     supplierId,
-                    (short)request.WarehouseId,
+                    (short)warehouseId,
                     request.InvoiceDate.HasValue ? DateOnly.FromDateTime(request.InvoiceDate.Value) : invoice.InvoiceDate,
                     finalType,
                     cashBoxId,
@@ -420,7 +419,8 @@ public class PurchaseService : IPurchaseService
                 for (int i = 0; i < itemsList.Count; i++)
                 {
                     var line = itemsList[i];
-                    var lineProduct = line.Product ?? await _uow.Products.GetByIdAsync(line.ProductId, ct);
+                    // G5: القراءة بـIgnoreFilters (نفس نمط PurchaseReturnService.ResolveLineExpiryAsync) حتى لا يُسقط الفلتر صنفاً معطّلاً فيُقرأ TrackExpiry = false صامتاً
+                    var lineProduct = line.Product ?? await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == line.ProductId, ct);
                     if (lineProduct is { TrackExpiry: true } && line.ExpiryDate == null)
                     {
                         _logger.LogWarning(
@@ -544,29 +544,22 @@ public class PurchaseService : IPurchaseService
                     var item = itemsList[i];
                     if (item.Product == null) continue;
 
-                    try
-                    {
-                        var baseUnit = item.Product.GetBaseUnit();
-                        var result = await _pricingService.UpdateFromPurchaseAsync(
-                            new UpdatePricingRequest(
-                                ProductUnitId: baseUnit.Id,
-                                NewPurchaseCost: lineBaseCosts[i],
-                                NewQuantityPurchased: lineBaseQuantities[i],
-                                NewSalesPrice: null,
-                                InvoiceId: invoice.Id,
-                                ChangedBy: userId
-                            ), ct);
+                    // G5: الخدمة تُعيد Result ولا ترمي — الفشل يُعالج كـResult طبيعي بلا catch محلي (RULE-N205)
+                    var baseUnit = item.Product.GetBaseUnit();
+                    var result = await _pricingService.UpdateFromPurchaseAsync(
+                        new UpdatePricingRequest(
+                            ProductUnitId: baseUnit.Id,
+                            NewPurchaseCost: lineBaseCosts[i],
+                            NewQuantityPurchased: lineBaseQuantities[i],
+                            NewSalesPrice: null,
+                            InvoiceId: invoice.Id,
+                            ChangedBy: userId
+                        ), ct);
 
-                        if (!result.IsSuccess)
-                        {
-                            _logger.LogWarning("فشل تحديث تكلفة المنتج {ProductId} من الفاتورة {Id}: {Error}",
-                                item.ProductId, invoice.Id, result.Error);
-                        }
-                    }
-                    catch (Exception ex)
+                    if (!result.IsSuccess)
                     {
-                        _logger.LogWarning(ex, "فشل تحديث التكلفة للمنتج {ProductId} من الفاتورة {Id}",
-                            item.ProductId, invoice.Id);
+                        _logger.LogWarning("فشل تحديث تكلفة المنتج {ProductId} من الفاتورة {Id}: {Error}",
+                            item.ProductId, invoice.Id, result.Error);
                     }
                 }
 
@@ -621,7 +614,9 @@ public class PurchaseService : IPurchaseService
 
     public async Task<Result<PurchaseInvoiceDto>> CancelAsync(int id, int userId, CancellationToken ct)
     {
-        var invoice = await _uow.PurchaseInvoices.FirstOrDefaultAsync(
+        // G5: القراءة بـIgnoreFilters (نفس نمط PurchaseReturnService.CancelAsync) حتى لا يُسقط الفلتر العام (Status != Cancelled)
+        // الفاتورة الملغاة فيموت فحص «ملغاة بالفعل» ويُرفض التعديل/الإلغاء برسالة خاطئة
+        var invoice = await _uow.PurchaseInvoices.FirstOrDefaultIgnoreFiltersAsync(
             i => i.Id == id, ct, "Items.Product", "Items.ProductUnit");
 
         if (invoice == null)
@@ -759,13 +754,14 @@ public class PurchaseService : IPurchaseService
                 // Major #3: القراءة بعد الإلغاء عبر الفلتر العام تُعيد null لأن Status == Cancelled
                 // فيُعيد Failure داخل المعاملة فيتراجع كل الإلغاء (RULE-N213).
                 // نقرأ بـIgnoreQueryFilters ونعيد DTO للفاتورة الملغاة.
+                // G5-R5a (RULE-N251): "Items" فقط — الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync
                 var cancelled = await _uow.PurchaseInvoices.FirstOrDefaultIgnoreFiltersAsync(
-                    i => i.Id == invoice.Id, ct,
-                    "Supplier", "Warehouse", "Items.Product", "Items.ProductUnit.Unit");
+                    i => i.Id == invoice.Id, ct, "Items");
                 if (cancelled == null)
                     return Result<PurchaseInvoiceDto>.Failure("فاتورة المشتريات غير موجودة", ErrorCodes.NotFound);
 
-                return Result<PurchaseInvoiceDto>.Success(MapToDto(cancelled, postedApplied: 0m));
+                var names = await BuildNameLookupAsync(new[] { cancelled! }, ct);
+                return Result<PurchaseInvoiceDto>.Success(MapToDto(cancelled, names, postedApplied: 0m));
             }
             catch (DomainException ex)
             {
@@ -781,6 +777,31 @@ public class PurchaseService : IPurchaseService
     }
 
     /// <summary>
+    /// G5: البيت الواحد لحلّ الافتراضيين في CreateAsync/UpdateAsync —
+    /// المورد النقدي الافتراضي (DefaultCashSupplierId) والمستودع الافتراضي (DefaultWarehouse).
+    /// short.TryParse بقيمة رجوع آمنة (1) حتى لا يرمي إعداد تالف.
+    /// </summary>
+    private async Task<(int SupplierId, int WarehouseId)> ResolvePurchaseDefaultsAsync(
+        int supplierId, int warehouseId, PaymentType paymentType, CancellationToken ct)
+    {
+        if (warehouseId <= 0)
+        {
+            var defaultWarehouse = await _systemSettingsRepo.GetStringAsync("DefaultWarehouse", "1", ct) ?? "1";
+            warehouseId = short.TryParse(defaultWarehouse, out var parsed) && parsed > 0 ? parsed : 1;
+            _logger.LogInformation("Applied DefaultWarehouse fallback: WarehouseId={WarehouseId}", warehouseId);
+        }
+
+        // Auto-assign default cash supplier if none specified
+        if (supplierId <= 0 && paymentType == PaymentType.Cash)
+        {
+            supplierId = await _systemSettingsRepo.GetIntAsync("DefaultCashSupplierId", 1, ct);
+            _logger.LogInformation("Auto-assigned DefaultCashSupplierId={SupplierId} for cash purchase", supplierId);
+        }
+
+        return (supplierId, warehouseId);
+    }
+
+    /// <summary>
     /// G5-05 (RULE-N217): خريطة «هل الصنف ينتهي؟» لمعرّفات أصناف الطلب — تُقرأ مرة واحدة لكل صنف.
     /// </summary>
     private async Task<Dictionary<int, bool>> GetTrackExpiryMapAsync(
@@ -789,21 +810,83 @@ public class PurchaseService : IPurchaseService
         var map = new Dictionary<int, bool>();
         foreach (var productId in productIds.Where(id => id > 0).Distinct())
         {
-            var product = await _uow.Products.GetByIdAsync(productId, ct);
+            // G5: القراءة بـIgnoreFilters (نفس نمط PurchaseReturnService.ResolveLineExpiryAsync — RULE-N217)
+            var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == productId, ct);
             map[productId] = product?.TrackExpiry == true;
         }
         return map;
     }
 
-    private PurchaseInvoiceDto MapToDto(PurchaseInvoice i, decimal postedApplied = 0m)
+    /// <summary>
+    /// G5-R5a (RULE-N251): قاموس أسماء العرض المحمَّل بـIgnoreQueryFilters — المورد/المخزن/الصنف/الوحدة
+    /// كلها بفلاتر HasQueryFilter(IsActive) فالمعطَّل كان يسقط من Include فيظهر «غير معروف».
+    /// </summary>
+    private sealed record PurchaseNameLookup(
+        Dictionary<int, string> SupplierNames,
+        Dictionary<int, string> WarehouseNames,
+        Dictionary<int, string> ProductNames,
+        Dictionary<int, string> UnitNamesByProductUnitId);
+
+    /// <summary>
+    /// G5-R5a (RULE-N251): استعلام واحد لكل نوع اسم — للمعرّفات الموجودة في الصفحة/الفاتورة فقط.
+    /// وحدة الإدخال من ProductUnit←Unit في استعلام واحد (IgnoreQueryFilters يسري على الـInclude أيضاً).
+    /// </summary>
+    private async Task<PurchaseNameLookup> BuildNameLookupAsync(
+        IReadOnlyCollection<PurchaseInvoice> invoices, CancellationToken ct)
+    {
+        var supplierIds = invoices.Select(i => i.SupplierId).ToHashSet();
+        var warehouseIds = invoices.Select(i => (int)i.WarehouseId).ToHashSet();
+        var productIds = invoices.SelectMany(i => i.Items).Select(it => it.ProductId).ToHashSet();
+        var productUnitIds = invoices.SelectMany(i => i.Items).Select(it => it.ProductUnitId).ToHashSet();
+
+        var supplierNames = supplierIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Suppliers.ToListAsync(
+                    s => supplierIds.Contains(s.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(s => s.Id, s => s.Name);
+
+        var warehouseNames = warehouseIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Warehouses.ToListAsync(
+                    w => warehouseIds.Contains(w.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(w => (int)w.Id, w => w.Name); // Warehouse.Id = new short ⇒ المفتاح int موحَّد مع الفرع الفارغ
+
+        var productNames = productIds.Count == 0
+            ? new Dictionary<int, string>()
+            : (await _uow.Products.ToListAsync(
+                    p => productIds.Contains(p.Id), null, ct, ignoreQueryFilters: true))
+                .ToDictionary(p => p.Id, p => p.Name);
+
+        var unitNamesByProductUnitId = new Dictionary<int, string>();
+        if (productUnitIds.Count > 0)
+        {
+            var productUnits = await _uow.ProductUnits.ToListAsync(
+                pu => productUnitIds.Contains(pu.Id),
+                q => q.Include(pu => pu.Unit),
+                ct,
+                ignoreQueryFilters: true);
+            foreach (var pu in productUnits)
+                if (!string.IsNullOrWhiteSpace(pu.Unit?.Name))
+                    unitNamesByProductUnitId[pu.Id] = pu.Unit!.Name;
+        }
+
+        return new PurchaseNameLookup(supplierNames, warehouseNames, productNames, unitNamesByProductUnitId);
+    }
+
+    private static string NameOrUnknown(Dictionary<int, string> names, int id)
+        => names.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name)
+            ? name
+            : "غير معروف";
+
+    private PurchaseInvoiceDto MapToDto(PurchaseInvoice i, PurchaseNameLookup names, decimal postedApplied = 0m)
     {
         return new PurchaseInvoiceDto(
             i.Id,
             i.InvoiceNo,
             i.SupplierId,
-            i.Supplier?.Name ?? "غير معروف",
+            NameOrUnknown(names.SupplierNames, i.SupplierId),
             i.WarehouseId,
-            i.Warehouse?.Name ?? "غير معروف",
+            NameOrUnknown(names.WarehouseNames, i.WarehouseId),
             i.InvoiceDate,
             (byte)i.PaymentType,
             i.SubTotal,
@@ -822,9 +905,9 @@ public class PurchaseService : IPurchaseService
             i.Items.Select(it => new PurchaseInvoiceLineDto(
                 it.Id,
                 it.ProductId,
-                it.Product?.Name ?? "غير معروف",
+                NameOrUnknown(names.ProductNames, it.ProductId),
                 it.ProductUnitId,
-                it.ProductUnit?.Unit?.Name ?? "غير معروف",
+                NameOrUnknown(names.UnitNamesByProductUnitId, it.ProductUnitId),
                 it.Quantity,
                 it.UnitPrice,
                 it.LineTotal,
