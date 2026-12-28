@@ -20,17 +20,19 @@ public class UserAuthRulesTests
     }
 
     [Fact]
-    public void ResetPassword_SetsMustChangePasswordAndClearsAttempts()
+    public void ResetPassword_SetsMustChangePasswordClearsAttemptsAndUnlocks()
     {
         var user = User.CreateWithPassword("cashier", "old-hash", mustChangePassword: false);
-        user.RecordLoginAttempt(success: false);
-        user.RecordLoginAttempt(success: false);
+        for (int i = 0; i < User.MaxFailedAttemptsBeforePermanentLock; i++)
+            user.RecordLoginAttempt(success: false);
+        Assert.True(user.IsLocked);
 
         user.ResetPassword("default-hash");
 
         Assert.Equal("default-hash", user.PasswordHash);
         Assert.True(user.MustChangePassword);
         Assert.Equal(0, user.LoginAttempts);
+        Assert.False(user.IsLocked);
     }
 
     [Fact]
@@ -47,20 +49,22 @@ public class UserAuthRulesTests
     }
 
     [Fact]
-    public void RecordLoginAttempt_LocksAccountAfterTwentyFiveFailures()
+    public void RecordLoginAttempt_LocksAccountAfterFiveFailures()
     {
+        Assert.Equal(5, User.MaxFailedAttemptsBeforePermanentLock);
+
         var user = User.CreateWithPassword("owner", "hash", mustChangePassword: false);
 
-        for (int i = 0; i < User.MaxFailedAttemptsBeforePermanentLock - 1; i++)
+        for (int i = 0; i < 4; i++)
             user.RecordLoginAttempt(success: false);
 
         Assert.False(user.IsLocked);
-        Assert.Equal(User.MaxFailedAttemptsBeforePermanentLock - 1, user.LoginAttempts);
+        Assert.Equal(4, user.LoginAttempts);
 
         user.RecordLoginAttempt(success: false);
 
         Assert.True(user.IsLocked);
-        Assert.Equal(User.MaxFailedAttemptsBeforePermanentLock, user.LoginAttempts);
+        Assert.Equal(5, user.LoginAttempts);
     }
 
     [Fact]

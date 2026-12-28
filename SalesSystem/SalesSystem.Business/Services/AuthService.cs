@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
@@ -36,8 +34,8 @@ public class AuthService : IAuthService
         {
             _logger.LogInformation("Login attempt for user: {UserName}", request.UserName);
 
-            // 1. Find user
-            var user = await _uow.Users.FirstOrDefaultAsync(
+            // 1. Find user (ignore query filters so an inactive account is reported as «الحساب معطل»)
+            var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(
                 u => u.UserName.ToLower() == request.UserName.ToLower().Trim(), ct);
 
             if (user == null)
@@ -79,10 +77,19 @@ public class AuthService : IAuthService
                 await _auditLogService.LogAsync(user.Id, "LoginFailed", "User", user.Id,
                     $"محاولة دخول فاشلة — المحاولة {user.LoginAttempts}", null, ct, autoSave: false);
                 await _uow.SaveChangesAsync(ct);
+
+                // المحاولة الخامسة تُقفل الحساب — تُعاد رسالة الإقفال نفسها بدل «بيانات الاعتماد غير صالحة».
+                if (user.IsLocked)
+                {
+                    _logger.LogWarning("Login failed: User {UserName} account locked after {LoginAttempts} failed attempts",
+                        request.UserName, user.LoginAttempts);
+                    return Result<LoginResponse>.Failure("الحساب مقفول — يرجى الاتصال بالمسؤول", ErrorCodes.AccountLocked);
+                }
+
                 return Result<LoginResponse>.Failure("بيانات الاعتماد غير صالحة", ErrorCodes.Unauthorized);
             }
 
-            // 7. Check if password change is required
+            // 6. Check if password change is required
             if (user.MustChangePassword)
             {
                 _logger.LogInformation("Login requires password change for user: {UserName}", request.UserName);
@@ -101,7 +108,7 @@ public class AuthService : IAuthService
                     IsPasswordless: string.IsNullOrWhiteSpace(user.PasswordHash)));
             }
 
-            // 8. Generate local session token (2-Tier, in-process)
+            // 7. Generate local session token (2-Tier, in-process)
             string sessionToken = Guid.NewGuid().ToString("N");
             var sessionExpiresAt = DateTime.UtcNow.AddHours(8);
 
@@ -109,10 +116,10 @@ public class AuthService : IAuthService
             await _auditLogService.LogAsync(user.Id, "LoginSuccess", "User", user.Id,
                 "تسجيل دخول ناجح", null, ct, autoSave: false);
 
-            // 9. Persist all changes (user session + audit log) atomically
+            // 8. Persist all changes (user session + audit log) atomically
             await _uow.SaveChangesAsync(ct);
 
-            // 10. Return success
+            // 9. Return success
             return Result<LoginResponse>.Success(new LoginResponse(
                 user.Id, user.UserName, IsAdmin: true,
                 sessionToken, sessionExpiresAt, MustChangePassword: false));
@@ -178,11 +185,5 @@ public class AuthService : IAuthService
             _logger.LogError(ex, "Error changing password for user {UserId}", userId);
             return Result.Failure("حدث خطأ أثناء تغيير كلمة المرور.");
         }
-    }
-
-    private static string HashToken(string token)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(token));
-        return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 }

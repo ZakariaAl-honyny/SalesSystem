@@ -107,8 +107,15 @@ public class User : ActivatableEntity
     }
 
     /// <summary>
+    /// كلمة المرور الافتراضية للمستخدمين الجدد ولإعادة التعيين الإدارية — قرار المالك 2026-12-28.
+    /// القيمة لا تُطبع نصّاً في أي رسالة للمستخدم.
+    /// </summary>
+    public const string DefaultPassword = "1";
+
+    /// <summary>
     /// Resets the password to a new hash (admin-initiated reset).
-    /// Sets MustChangePassword = true to force the user to change on next login.
+    /// Sets MustChangePassword = true to force the user to change on next login,
+    /// clears failed attempts and unlocks the account.
     /// </summary>
     public void ResetPassword(string newPasswordHash)
     {
@@ -117,17 +124,18 @@ public class User : ActivatableEntity
         PasswordHash = newPasswordHash;
         MustChangePassword = true;
         LoginAttempts = 0;
+        IsLocked = false;
         UpdateTimestamp();
     }
 
     /// <summary>
-    /// إجمالي المحاولات الخاطئة قبل الإقفال الدائم (5 مراحل × 5 محاولات: 30ث، 1د، 5د، 10د، ثم إقفال دائم).
+    /// إجمالي المحاولات الخاطئة قبل الإقفال الدائم (قرار المالك 2026-12-28 — RULE-N37): خمس محاولات ثم إقفال دائم.
     /// </summary>
-    public const int MaxFailedAttemptsBeforePermanentLock = 25;
+    public const int MaxFailedAttemptsBeforePermanentLock = 5;
 
     /// <summary>
     /// Records a login attempt. On success, resets attempts and updates LastLoginAt.
-    /// On failure, increments attempts and permanently locks the account after 25 failures (5 stages × 5 attempts).
+    /// On failure, increments attempts and permanently locks the account on the fifth failure.
     /// </summary>
     public void RecordLoginAttempt(bool success)
     {

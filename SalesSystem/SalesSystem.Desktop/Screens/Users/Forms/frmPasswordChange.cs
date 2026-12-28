@@ -8,15 +8,11 @@ using SalesSystem.DTO.Requests;
 namespace SalesSystem.Desktop.Screens.Users.Forms;
 
 /// <summary>
-/// شاشة تغيير/إعادة تعيين كلمة المرور — تُفتح نمطياً (RULE-N09).
+/// شاشة تغيير كلمة المرور — تُفتح نمطياً (RULE-N09).
 /// <para>
-/// الحالة الافتراضية **خدمة ذاتية**: صفّ «كلمة المرور الحالية» ظاهر وإلزامي، والمستخدم يُقرأ من
-/// <see cref="ISessionService"/> — فلا تُغيَّر كلمة المرور بلا إثبات الحالية، ولا يُرسَل
-/// <c>userId = 0</c> أبداً (يُرفض محلياً برسالة عربية).
-/// </para>
-/// <para>
-/// الاستثناء الموثّق: إعادة التعيين الإدارية عبر <see cref="_SetUpdateMode"/> — المدير لا يعرف
-/// كلمة مرور غيره، فيُخفى الصفّ وتُعاد الصفوف المتبقية بلا فجوة.
+/// وضع **الخدمة الذاتية**: صفّ «كلمة المرور الحالية» ظاهر وإلزامي، والمستخدم يُقرأ من
+/// <see cref="ISessionService"/> (أو يُمرَّر معرّفه من شاشة الدخول عند <c>MustChangePassword</c>) —
+/// فلا تُغيَّر كلمة المرور بلا إثبات الحالية، ولا يُرسَل <c>userId = 0</c> أبداً (يُرفض محلياً برسالة عربية).
 /// </para>
 /// لا تحتوي أي منطق تشفير: تُمرّر الطلب إلى <see cref="IAuthDesktopService"/> وحدها (RULE-N06).
 /// </summary>
@@ -29,7 +25,6 @@ public partial class frmPasswordChange : Form
     private const string MismatchMessage = "كلمة المرور غير متطابقة";
     private const string SamePasswordMessage = "كلمة المرور الجديدة يجب أن تختلف عن الحالية";
     private const string UnknownUserMessage = "تعذر تحديد المستخدم الحالي. يرجى إعادة تسجيل الدخول.";
-    private const string UnknownTargetUserMessage = "تعذر تحديد المستخدم المطلوب تغيير كلمة مروره. يرجى إعادة المحاولة.";
     private const string ValidationSummaryMessage = "يرجى تصحيح الحقول المعلَّمة.";
     private const string SaveFailedMessage = "تعذر تغيير كلمة المرور. يرجى إعادة المحاولة.";
 
@@ -42,23 +37,14 @@ public partial class frmPasswordChange : Form
 
     private readonly IServiceProvider _serviceProvider;
 
-    // ── مواضع المصمّم الأصلية للصفوف — تُلتقط مرة واحدة (لا أرقام تخطيط مكرّرة في المنطق) ──
-    private Point _newPasswordOrigin;
-    private Point _newPasswordLabelOrigin;
-    private Point _confirmPasswordOrigin;
-    private Point _confirmPasswordLabelOrigin;
-    private int _groupHeight;
-    private int _errorTop;
-
     private int _UserId;
-    private bool _isSelfService = true;   // الافتراضي: خدمة ذاتية — كلمة المرور الحالية مطلوبة
+    private bool _isSelfService = true;   // الخدمة الذاتية وحدها (وضع الإعادة الإدارية أُزيل) — كلمة المرور الحالية مطلوبة
     private bool _isBusy;                 // حارس إعادة الدخول أثناء الحفظ
 
     public frmPasswordChange(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
         InitializeComponent();
-        _CaptureDesignerLayout();
 
         // الحالة الافتراضية = خدمة ذاتية، والمستخدم من الجلسة — فلا يبقى _UserId = 0 ولا يُغيَّر
         // شيء بلا إدخال كلمة المرور الحالية (العيب: كان الفتح من frmMain يترك الشاشة بلا وضع).
@@ -187,16 +173,12 @@ public partial class frmPasswordChange : Form
     {
         if (_isBusy) return;
 
-        // حارس الهوية: لا يُرسَل userId = 0 أبداً — في **الوضعين** (كان الحارس على الخدمة الذاتية
-        // وحدها، فكانت الإعادة الإدارية تُرسل userId = 0 فتنتهي الشاشة إلى طريق مسدود بلا رسالة).
+        // حارس الهوية: لا يُرسَل userId = 0 أبداً.
         if (_UserId <= 0)
         {
-            var identityMessage = _isSelfService ? UnknownUserMessage : UnknownTargetUserMessage;
-            var identityField = _isSelfService ? txtCurrentPassword : txtNewPassword;
-
-            ShowError(identityMessage);
-            _Reject(identityField, identityMessage);
-            identityField.Focus();
+            ShowError(UnknownUserMessage);
+            _Reject(txtCurrentPassword, UnknownUserMessage);
+            txtCurrentPassword.Focus();
             return;
         }
 
@@ -232,7 +214,12 @@ public partial class frmPasswordChange : Form
 
             if (result.IsSuccess)
             {
-                clsDialogs.Success("تم تغيير كلمة المرور بنجاح.");
+                // نجاح واحد فقط في التغيير الإلزامي: صندوق frmLogin (يتضمّن تنبيه إعادة الدخول بكلمة المرور
+                // الجديدة) هو المعروض — فلا نكرّره هنا. أما الخدمة الذاتية من frmMain (جلسة قائمة ⇒ Current != null)
+                // فتبقى رسالة النجاح هذه معروضة لأنها الوحيدة في ذلك المسار.
+                if (SessionService.Current is not null)
+                    clsDialogs.Success("تم تغيير كلمة المرور بنجاح.");
+
                 DialogResult = DialogResult.OK;
                 Close();
                 return;
@@ -246,9 +233,8 @@ public partial class frmPasswordChange : Form
             // بسبب خطأ في الحقل الأول — رفض مضلِّل وفقدان لما كتبه.
             string error = string.IsNullOrWhiteSpace(result.Error) ? SaveFailedMessage : result.Error;
 
-            var rejectField = _isSelfService && txtCurrentPassword.Visible
-                ? txtCurrentPassword
-                : txtNewPassword;
+            // الخدمة الذاتية وحدها: الحقل المسؤول دائماً هو «كلمة المرور الحالية» (لا وضع إعادة إدارية يخفي صفه).
+            var rejectField = txtCurrentPassword;
 
             ShowError(error);
             _Reject(rejectField, error);
@@ -277,34 +263,6 @@ public partial class frmPasswordChange : Form
     // ── أوضاع الفتح ───────────────────────────────────────────────────────────
 
     /// <summary>
-    /// إعادة تعيين إدارية من دليل المستخدمين: تُخفى كلمة المرور الحالية (المدير لا يعرفها —
-    /// استثناء موثّق) وتُعاد الصفوف المتبقية إلى أعلى بلا فجوة تخطيط.
-    /// <para>
-    /// الهدف هو المستخدم الحالي نفسه ⇒ الخدمة تعامل الطلب كخدمة ذاتية وتُلزم كلمة المرور الحالية،
-    /// فإخفاء صفّها يجعل الشاشة طريقاً مسدوداً — يُفتح الوضع الذاتي بدلاً منه.
-    /// والهدف غير الصالح (<paramref name="userId"/> ≤ 0) يبقى في الوضع الإداري بهوية 0 فيرفضه حارس
-    /// الحفظ برسالة عربية، بدل إرسال <c>userId = 0</c> إلى الخدمة أو تحويل الطلب إلى تغيير كلمة مرور
-    /// المستخدم الحالي (كتابة على الحساب الخطأ).
-    /// </para>
-    /// </summary>
-    public void _SetUpdateMode(int userId)
-    {
-        if (userId > 0 && userId == (SessionService.Current?.UserId ?? 0))
-        {
-            _SetSelfServiceMode(userId);
-            return;
-        }
-
-        _isSelfService = false;
-        _UserId = Math.Max(userId, 0);
-        lblMode.Text = "إعادة تعيين كلمة المرور";
-        Text = "إعادة تعيين كلمة المرور";
-
-        _SetCurrentPasswordRowVisible(false);
-        _ResetInputs();
-    }
-
-    /// <summary>
     /// وضع الخدمة الذاتية (فتح من شاشة الدخول عند <c>MustChangePassword</c>، أو الحالة الافتراضية
     /// عند الفتح من <c>frmMain</c>): صفّ كلمة المرور الحالية ظاهر وإلزامي.
     /// </summary>
@@ -315,46 +273,12 @@ public partial class frmPasswordChange : Form
         lblMode.Text = "تغيير كلمة المرور";
         Text = "تغيير كلمة المرور";
 
-        _SetCurrentPasswordRowVisible(true);
+        // الخدمة الذاتية وحدها (حُذف وضع الإعادة الإدارية الذي كان يُخفي الصف الأول): الصف ظاهر دائماً.
+        lblHint.Visible = true;
+        lblCurrentPassword.Visible = true;
+        txtCurrentPassword.Visible = true;
+
         _ResetInputs();
-    }
-
-    // ── تخطيط صف كلمة المرور الحالية ──────────────────────────────────────────
-
-    /// <summary>
-    /// يلتقط مواضع المصمّم مرة واحدة، فتُستعاد الصفوف بدقة بلا تكرار أرقام التخطيط في المنطق
-    /// (وإن تغيّر المصمّم تبعها الكود — RULE-N134).
-    /// </summary>
-    private void _CaptureDesignerLayout()
-    {
-        _newPasswordOrigin = txtNewPassword.Location;
-        _newPasswordLabelOrigin = lblNewPassword.Location;
-        _confirmPasswordOrigin = txtConfirmPassword.Location;
-        _confirmPasswordLabelOrigin = lblConfirmPassword.Location;
-        _groupHeight = gbPassword.Height;
-        _errorTop = lblError.Top;
-    }
-
-    /// <summary>
-    /// إظهار/إخفاء الصف الأول (كلمة المرور الحالية + التلميح) ونقل الصفّين المتبقيين لأعلى عند
-    /// الإخفاء، مع تقصير صندوق المجموعة وتقريب رسالة الخطأ — فلا تبقى فجوة مكان الصف المخفي.
-    /// </summary>
-    private void _SetCurrentPasswordRowVisible(bool visible)
-    {
-        lblHint.Visible = visible;
-        lblCurrentPassword.Visible = visible;
-        txtCurrentPassword.Visible = visible;
-
-        // فرق صفّين متتاليين مقروء من المصمّم (58 بكسل) — لا رقم مكرّر هنا.
-        int rowGap = _confirmPasswordOrigin.Y - _newPasswordOrigin.Y;
-        int shift = visible ? 0 : -rowGap;
-
-        txtNewPassword.Top = _newPasswordOrigin.Y + shift;
-        lblNewPassword.Top = _newPasswordLabelOrigin.Y + shift;
-        txtConfirmPassword.Top = _confirmPasswordOrigin.Y + shift;
-        lblConfirmPassword.Top = _confirmPasswordLabelOrigin.Y + shift;
-        gbPassword.Height = _groupHeight + shift;
-        lblError.Top = _errorTop + shift;
     }
 
     /// <summary>تفريغ الحقول ومسح كل آثار الخطأ (يُستهلك عند تغيير الوضع) — RULE-N183 مع errorProvider.Clear.</summary>
@@ -368,14 +292,8 @@ public partial class frmPasswordChange : Form
         HideError();
     }
 
-    /// <summary>أول حقل ظاهر يُركَّز عليه (الحالية في الخدمة الذاتية، والجديدة في الإعادة الإدارية).</summary>
-    private void _FocusFirstField()
-    {
-        if (_isSelfService && txtCurrentPassword.Visible)
-            txtCurrentPassword.Focus();
-        else
-            txtNewPassword.Focus();
-    }
+    /// <summary>أول حقل ظاهر يُركَّز عليه: كلمة المرور الحالية (الخدمة الذاتية وحدها).</summary>
+    private void _FocusFirstField() => txtCurrentPassword.Focus();
 
     // ── التحميل والثيم ─────────────────────────────────────────────────────────
 

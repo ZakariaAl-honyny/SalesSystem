@@ -6,29 +6,33 @@ using SalesSystem.DTO;
 using SalesSystem.DTO.Requests;
 using SalesSystem.DTO.Responses;
 using SalesSystem.Models;
+using SalesSystem.Common;
 using SalesSystem.Common.Exceptions;
 namespace SalesSystem.Business.Services;
 
 public class UserService : IUserService
 {
-    /// <summary>
-    /// Default password assigned to new users and used for admin-initiated resets.
-    /// </summary>
-    private const string DefaultPassword = "1";
-
     private readonly IUnitOfWork _uow;
     private readonly IAuditLogService _auditLogService;
     private readonly ILogger<UserService> _logger;
+    private readonly ICurrentUserProvider? _currentUser;
 
     public UserService(
         IUnitOfWork uow,
         IAuditLogService auditLogService,
-        ILogger<UserService> logger)
+        ILogger<UserService> logger,
+        ICurrentUserProvider? currentUser = null)
     {
         _uow = uow;
         _auditLogService = auditLogService;
         _logger = logger;
+        _currentUser = currentUser;
     }
+
+    private int CurrentUserId => _currentUser?.UserId ?? 0;
+
+    private async Task<bool> IsLastActiveUserAsync(int userId, CancellationToken ct)
+        => await _uow.Users.CountIgnoreFiltersAsync(u => u.IsActive && u.Id != userId, ct) == 0;
 
     public async Task<Result<UserDto>> GetByIdAsync(int id, CancellationToken ct)
     {
@@ -81,7 +85,7 @@ public class UserService : IUserService
             }
 
             // 2. Hash the provided password or fall back to the default password.
-            string passwordToHash = string.IsNullOrWhiteSpace(request.Password) ? DefaultPassword : request.Password;
+            string passwordToHash = string.IsNullOrWhiteSpace(request.Password) ? User.DefaultPassword : request.Password;
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(passwordToHash, workFactor: 12);
 
             // 3. Create user
@@ -118,6 +122,15 @@ public class UserService : IUserService
             if (user == null)
                 return Result<UserDto>.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
+            // حارس التعطيل: لا يُعطَّل المستخدم الحالي ولا آخر مستخدم نشط في النظام.
+            if (request.IsActive == false)
+            {
+                if (id == CurrentUserId)
+                    return Result<UserDto>.Failure("لا يمكن تعطيل حساب المستخدم الحالي", ErrorCodes.Forbidden);
+                if (user.IsActive && await IsLastActiveUserAsync(id, ct))
+                    return Result<UserDto>.Failure("لا يمكن تعطيل آخر مستخدم نشط في النظام", ErrorCodes.Forbidden);
+            }
+
             // Update user
             user.Update();
 
@@ -135,7 +148,11 @@ public class UserService : IUserService
                 else user.Deactivate();
             }
 
-            // Update password if provided
+            // Update password if provided — إعادة تعيين إدارية، مسار (1): كلمة مرور يكتبها المسؤول هنا.
+            // User.ChangePassword يصفّر MustChangePassword (لا يُطلب تغييرها عند أول دخول) ويصفّر المحاولات الفاشلة.
+            // يفرق عن ResetPasswordAsync — المسار (2) الإعادة إلى كلمة المرور الافتراضية: User.ResetPassword يرفع
+            // MustChangePassword=true (إلزام التغيير عند أول دخول) ويفتح الحساب المقفل ويصفّر المحاولات.
+            // توضيح فرق المسارين فقط — لا تغيير سلوك (RULE-N222).
             if (!string.IsNullOrWhiteSpace(request.Password))
             {
                 string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12);
@@ -166,6 +183,12 @@ public class UserService : IUserService
             var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
             if (user == null)
                 return Result.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
+
+            // حارس الحذف/التعطيل: لا يُحذف المستخدم الحالي ولا آخر مستخدم نشط في النظام.
+            if (id == CurrentUserId)
+                return Result.Failure("لا يمكن حذف حساب المستخدم الحالي", ErrorCodes.Forbidden);
+            if (user.IsActive && await IsLastActiveUserAsync(id, ct))
+                return Result.Failure("لا يمكن حذف آخر مستخدم نشط في النظام", ErrorCodes.Forbidden);
 
             await _uow.Users.SoftDeleteAsync(id, ct);
             await _uow.SaveChangesAsync(ct);
@@ -223,7 +246,7 @@ public class UserService : IUserService
             if (user == null)
                 return Result<ResetPasswordResponse>.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
-            string defaultPasswordHash = BCrypt.Net.BCrypt.HashPassword(DefaultPassword, workFactor: 12);
+            string defaultPasswordHash = BCrypt.Net.BCrypt.HashPassword(User.DefaultPassword, workFactor: 12);
             user.ResetPassword(defaultPasswordHash);
             await _uow.SaveChangesAsync(ct);
 
@@ -232,7 +255,7 @@ public class UserService : IUserService
                 $"تم إعادة تعيين كلمة المرور للمستخدم {user.UserName} إلى الافتراضية من قبل المسؤول", null, ct);
 
             return Result<ResetPasswordResponse>.Success(new ResetPasswordResponse(
-                user.Id, $"تم إعادة تعيين كلمة المرور إلى {DefaultPassword}"));
+                user.Id, "أُعيدت كلمة المرور إلى الافتراضية — يجب تغييرها عند أول دخول"));
         }
         catch (Exception ex)
         {

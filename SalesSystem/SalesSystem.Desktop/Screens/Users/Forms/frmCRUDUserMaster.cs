@@ -20,6 +20,8 @@ public partial class frmCRUDUserMaster : Form
     private readonly IServiceProvider _serviceProvider;
 
     private IUserDesktopService UserService => _serviceProvider.GetRequiredService<IUserDesktopService>();
+    private ISessionService SessionService => _serviceProvider.GetRequiredService<ISessionService>();
+    private int CurrentUserId => SessionService.Current?.UserId ?? 0;
 
     // ── State ────────────────────────────────────────────────────────────────
     private readonly Dictionary<int, UserDto> _usersById = new();
@@ -220,7 +222,8 @@ public partial class frmCRUDUserMaster : Form
 
             if (result.IsSuccess && result.Value != null)
             {
-                // لا تُفرَّغ الذاكرة إلا عند نجاح التحميل — فشل التحميل يترك الاختيار والمحرّر على حالهما.
+                // لا تُفرَّغ الذاكرة ولا يُستبدل العرض إلا عند نجاح التحميل — فشل التحميل يترك الاختيار
+                // والمحرّر والشبكة على حالهم (لا تُسند شبكة فارغة).
                 _usersById.Clear();
 
                 foreach (var u in result.Value)
@@ -235,6 +238,12 @@ public partial class frmCRUDUserMaster : Form
                         u.CreatedByUserName ?? "",
                         u.UpdatedByUserName ?? "");
                 }
+
+                _usersTable = table;
+                _usersView = new DataView(_usersTable);
+                dgvUsers.DataSource = _usersView;
+                _ApplyGridHeaders();
+                _ApplyFilter();   // يشمل تلوين الأسطر + شريط الملخص (RULE-N61)
             }
             else
             {
@@ -245,14 +254,6 @@ public partial class frmCRUDUserMaster : Form
         {
             Log.Error(ex, "خطأ أثناء تحميل قائمة المستخدمين");
             clsDialogs.Error("تعذر تحميل قائمة المستخدمين. يرجى إعادة المحاولة.");
-        }
-        finally
-        {
-            _usersTable = table;
-            _usersView = new DataView(_usersTable);
-            dgvUsers.DataSource = _usersView;
-            _ApplyGridHeaders();
-            _ApplyFilter();   // يشمل تلوين الأسطر + شريط الملخص (RULE-N61)
         }
     }
 
@@ -546,6 +547,13 @@ public partial class frmCRUDUserMaster : Form
         // «يجب تغيير كلمة المرور» للقراءة فقط في كل الأوضاع.
         chkMustChangePassword.Enabled = false;
 
+        // في وضع الإضافة يُنشأ المستخدم نشطاً وبلا قفل — فتُعطَّل خانة «نشط/مقفل» (قيمتهما الافتراضية).
+        if (_mode == EntryMode.Adding)
+        {
+            chkIsLocked.Enabled = false;
+            chkIsActive.Enabled = false;
+        }
+
         // آلة حالة الأزرار (RULE-N43): «جديد/حفظ» في الإضافة، «تعديل» عند وجود سجل محدد،
         // و«تعطيل» للسجل **النشط** فقط (RULE-N92: لا يُعطَّل سجل معطّل أصلاً).
         btnNew.Enabled = true;
@@ -705,6 +713,13 @@ public partial class frmCRUDUserMaster : Form
             return;
         }
 
+        // حارس تعطيل المستخدم الحالي: لا يُسمح بإلغاء «حساب نشط» لنفسه.
+        if (edit && _editId == CurrentUserId && !chkIsActive.Checked)
+        {
+            clsDialogs.Warning("لا يمكن تعطيل حساب المستخدم الحالي.");
+            return;
+        }
+
         // رسالة تأكيد قبل التعديل (مثل رسالة تأكيد الحذف).
         if (edit)
         {
@@ -754,14 +769,12 @@ public partial class frmCRUDUserMaster : Form
                 result = await UserService.CreateAsync(request);
             }
 
-            // TODO: إعادة تعيين كلمة المرور (IUserDesktopService.ResetPasswordAsync) غير منفذة في هذه الشاشة.
-
             if (result.IsSuccess && result.Value != null)
             {
                 string successMessage = edit
                     ? "تم تعديل المستخدم بنجاح."
                     : password is null
-                        ? "تمت إضافة المستخدم بنجاح. كلمة المرور الافتراضية: 1 (يجب تغييرها عند أول دخول)."
+                        ? "تمت إضافة المستخدم بنجاح. كلمة المرور الافتراضية — يجب تغييرها عند أول دخول."
                         : "تمت إضافة المستخدم بنجاح.";
                 clsDialogs.Success(successMessage);
 
@@ -783,7 +796,8 @@ public partial class frmCRUDUserMaster : Form
             }
             else
             {
-                clsDialogs.Error($"لم يتم حفظ المستخدم.\n{result.Error}");
+                string saveError = string.IsNullOrWhiteSpace(result.Error) ? "تعذر حفظ المستخدم." : result.Error!;
+                clsDialogs.Warning($"لم يتم حفظ المستخدم.\n{saveError}");
             }
         }
         catch (Exception ex)
@@ -807,6 +821,13 @@ public partial class frmCRUDUserMaster : Form
         if (_editId is not int id)
         {
             clsDialogs.Warning("يرجى اختيار مستخدم من القائمة أولاً.");
+            return;
+        }
+
+        // حارس حذف المستخدم الحالي: لا يُعطَّل/يُحذف حساب المستخدم الجالس على الجلسة.
+        if (id == CurrentUserId)
+        {
+            clsDialogs.Warning("لا يمكن حذف حساب المستخدم الحالي.");
             return;
         }
 
@@ -835,7 +856,8 @@ public partial class frmCRUDUserMaster : Form
             }
             else
             {
-                clsDialogs.Error($"لم يتم تعطيل المستخدم.\n{result.Error}");
+                string deleteError = string.IsNullOrWhiteSpace(result.Error) ? "تعذر تعطيل المستخدم." : result.Error!;
+                clsDialogs.Warning($"لم يتم تعطيل المستخدم.\n{deleteError}");
             }
         }
         catch (Exception ex)
@@ -862,7 +884,7 @@ public partial class frmCRUDUserMaster : Form
             return;
         }
 
-        if (!clsDialogs.Confirm($"هل تريد إعادة تعيين كلمة مرور المستخدم \"{user.UserName}\" إلى الافتراضية (1)؟\nسيُطلب منه تغييرها تلقائياً عند أول تسجيل دخول."))
+        if (!clsDialogs.Confirm($"هل تريد إعادة تعيين كلمة مرور المستخدم \"{user.UserName}\" إلى الافتراضية؟\nسيُطلب منه تغييرها تلقائياً عند أول تسجيل دخول."))
             return;
 
         Cursor = Cursors.WaitCursor;
@@ -880,11 +902,11 @@ public partial class frmCRUDUserMaster : Form
                 _mode = EntryMode.Editing;
                 _FillForm(id);
                 _SelectGridRow(id);
-                clsDialogs.Success(result.Value?.Message ?? "تمت إعادة تعيين كلمة المرور إلى الافتراضية (1). يجب تغييرها عند أول دخول.");
+                clsDialogs.Success(result.Value?.Message ?? "أُعيدت كلمة المرور إلى الافتراضية — يجب تغييرها عند أول دخول.");
             }
             else
             {
-                clsDialogs.Error(result.Error ?? "تعذر إعادة تعيين كلمة المرور.");
+                clsDialogs.Warning(result.Error ?? "تعذر إعادة تعيين كلمة المرور.");
             }
         }
         catch (Exception ex)
@@ -902,7 +924,7 @@ public partial class frmCRUDUserMaster : Form
 
     /// <summary>
     /// إعادة تنشيط المستخدم المعطَّل (RULE-N90…RULE-N94): الزر مفعّل فقط على سجل غير نشط،
-    /// والتنفيذ داخل الخدمة (BLL) داخل معاملة، ويُلغى قفل الحساب مع إعادة التنشيط.
+    /// والتنفيذ داخل الخدمة (BLL) بحفظ واحد، ويُلغى قفل الحساب مع إعادة التنشيط.
     /// </summary>
     private async void btnReactivate_Click(object? sender, EventArgs e)
     {
@@ -960,7 +982,8 @@ public partial class frmCRUDUserMaster : Form
             {
                 Log.Warning("تعذر إعادة تنشيط المستخدم {UserId}. السبب: {Error}", id, result.Error);
 
-                clsDialogs.Error($"تعذر إعادة تنشيط المستخدم.\n{result.Error}");
+                string reactivateError = string.IsNullOrWhiteSpace(result.Error) ? "تعذر إعادة تنشيط المستخدم." : result.Error!;
+                clsDialogs.Warning($"تعذر إعادة تنشيط المستخدم.\n{reactivateError}");
             }
         }
         catch (Exception ex)
