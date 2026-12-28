@@ -55,14 +55,12 @@ public static class ExcelTemplateStyleHelper
     public static string DateFormat
         => ExportHelper.ResolveDateNumberFormat(clsFormat.DateDayMonthYearPattern, DefaultExcelDateFormat);
 
-    // قالب مضغوط (ISS-015): كل أعمدة القالبين بعرض ثابت 14 وحدة (Min = Max = 14) فيظهر نص المثال
+    // قالب مضغوط (ISS-015): كل أعمدة القالبين بعرض ثابت 14 وحدة فيظهر نص المثال
     // الكامل («مثال — عدّل الاسم قبل الاستيراد») على سطرين داخل ارتفاع 34 بلا قصّ.
     // حساب العرض: أقصى مجموع — قالب الأصناف (14 عموداً): 14×14 = 196 وحدة ≈ 196×7 + 14×5 = 1442px عند 100%
     // ← ≈1226px عند الزوم 85% (داخل ~1300px المتاح على شاشة 1366 بعد خصم إطار النافذة) — بلا تمرير أفقي.
     // وقالب الأرصدة الافتتاحية (12 عموداً): 12×14 = 168 وحدة ≈ 168×7 + 12×5 = 1236px عند 100% ← ≈1051px عند 85%.
     private const double MinColumnWidth = 14;
-    private const double MaxColumnWidth = 14;
-    private const double ColumnWidthPadding = 2;
 
     // ── الألوان من ثيم النظام فقط (RULE-N54 · RULE-N54a) ───────────────────
     // تُقرأ **حيّة** عند كل تنزيل قالب من إعدادات «ألوان النظام» (ThemePalette) —
@@ -174,8 +172,9 @@ public static class ExcelTemplateStyleHelper
     }
 
     /// <summary>
-    /// يكتب صف رأس الأعمدة أخضرَ بنص أبيض عريض وحدود خضراء فاتحة وارتفاع مناسب، يضبط عروض الأعمدة
-    /// من أطوال الرؤوس، ويُجمّد كل الصفوف من أول الورقة حتى صف الرأس (فيبقى الرأس ظاهراً عند التمرير).
+    /// يكتب صف رأس الأعمدة أخضرَ بنص أبيض عريض وحدود خضراء فاتحة وارتفاع مناسب، ويضبط لكل عمود عرضاً
+    /// ثابتاً مضغوطاً <c>MinColumnWidth</c> (ISS-015)، ويُجمّد كل الصفوف من أول الورقة حتى صف الرأس
+    /// (فيبقى الرأس ظاهراً عند التمرير).
     /// </summary>
     /// <param name="sheet">الورقة الهدف.</param>
     /// <param name="rowNumber">رقم صف الرأس (1-based).</param>
@@ -193,8 +192,7 @@ public static class ExcelTemplateStyleHelper
             string header = headers[i] ?? string.Empty;
 
             sheet.Cell(rowNumber, columnNumber).Value = header;
-            sheet.Column(columnNumber).Width =
-                Math.Clamp(header.Length + ColumnWidthPadding, MinColumnWidth, MaxColumnWidth);
+            sheet.Column(columnNumber).Width = MinColumnWidth;
         }
 
         var range = sheet.Range(rowNumber, 1, rowNumber, headers.Count);
@@ -344,7 +342,7 @@ public static class ExcelTemplateStyleHelper
         WriteHeaderRow(sheet, 2,
             new[] { "العمود", "إلزامي؟", "القيم المتاحة / الصيغة المقبولة", "مثال صحيح", "أخطاء تُرفض" });
 
-        // عروض الأعمدة بعد صف الرؤوس (الرأس يضبط عرضاً مبدئياً من طول العنوان).
+        // عروض الأعمدة بعد صف الرؤوس — تتجاوز العرض الثابت المضغوط MinColumnWidth لأن هذه ورقة دليل.
         double[] columnWidths = { 18, 11, 34, 18, 30 };
         for (int i = 0; i < columnWidths.Length; i++)
             sheet.Column(i + 1).Width = columnWidths[i];
@@ -442,12 +440,19 @@ public static class ExcelTemplateStyleHelper
     /// <param name="firstRow">أول صف في النطاق (1-based).</param>
     /// <param name="lastRow">آخر صف في النطاق (شامل).</param>
     /// <param name="columnNumber">رقم العمود (1-based).</param>
-    public static void ApplyYesNoListValidation(IXLWorksheet sheet, int firstRow, int lastRow, int columnNumber)
+    /// <param name="inputTitle">عنوان رسالة الإدخال (افتراضياً «الصنف ينتهي؟» — قالب الأصناف).</param>
+    public static void ApplyYesNoListValidation(
+        IXLWorksheet sheet,
+        int firstRow,
+        int lastRow,
+        int columnNumber,
+        string inputTitle = "الصنف ينتهي؟")
     {
         ArgumentNullException.ThrowIfNull(sheet);
         if (columnNumber < 1 || lastRow < firstRow) return;
 
         var dv = sheet.Range(firstRow, columnNumber, lastRow, columnNumber).CreateDataValidation();
+        dv.IgnoreBlanks = true;
         dv.List("\"نعم,لا\"");
         dv.InCellDropdown = true;
         dv.ShowErrorMessage = true;
@@ -455,7 +460,7 @@ public static class ExcelTemplateStyleHelper
         dv.ErrorTitle = "قيمة غير صالحة";
         dv.ErrorMessage = "اختر «نعم» أو «لا» فقط من القائمة المنسدلة.";
         dv.ShowInputMessage = true;
-        dv.InputTitle = "الصنف ينتهي؟";
+        dv.InputTitle = inputTitle;
         dv.InputMessage = "اختر نعم أو لا من القائمة.";
     }
 

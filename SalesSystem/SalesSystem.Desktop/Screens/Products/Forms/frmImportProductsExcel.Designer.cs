@@ -43,6 +43,23 @@ partial class frmImportProductsExcel
         btnToggleFilters = new Button();
         gbPreview = new GroupBox();
         dgvPreview = new DataGridView();
+        colStatus = new DataGridViewTextBoxColumn();
+        colRowNo = new DataGridViewTextBoxColumn();
+        colName = new DataGridViewTextBoxColumn();
+        colCategory = new DataGridViewTextBoxColumn();
+        colUnit = new DataGridViewTextBoxColumn();
+        colBarcode = new DataGridViewTextBoxColumn();
+        colCost = new DataGridViewTextBoxColumn();
+        colSalePrice = new DataGridViewTextBoxColumn();
+        colWholesalePrice = new DataGridViewTextBoxColumn();
+        colMaxDiscount = new DataGridViewTextBoxColumn();
+        colReorderLevel = new DataGridViewTextBoxColumn();
+        colTrackExpiry = new DataGridViewTextBoxColumn();
+        colExpiryAlertDays = new DataGridViewTextBoxColumn();
+        colLocation = new DataGridViewTextBoxColumn();
+        colForeignName = new DataGridViewTextBoxColumn();
+        colDescription = new DataGridViewTextBoxColumn();
+        colMessage = new DataGridViewTextBoxColumn();
         cmsRows = new ContextMenuStrip(components);
         tsmiCopyCellValue = new ToolStripMenuItem();
         tsmiGenerateMissingBarcode = new ToolStripMenuItem();
@@ -459,6 +476,177 @@ partial class frmImportProductsExcel
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvPreview.Size = new Size(1107, 172);
         dgvPreview.TabIndex = 0;
+        dgvPreview.Columns.AddRange(new DataGridViewColumn[] { colStatus, colRowNo, colName, colCategory, colUnit, colBarcode, colCost, colSalePrice, colWholesalePrice, colMaxDiscount, colReorderLevel, colTrackExpiry, colExpiryAlertDays, colLocation, colForeignName, colDescription, colMessage });
+        // 
+        // colStatus
+        // 
+        colStatus.DataPropertyName = "Status";
+        colStatus.FillWeight = 8F;
+        colStatus.HeaderText = "الحالة";
+        colStatus.MinimumWidth = 90;
+        colStatus.Name = "colStatus";
+        colStatus.ReadOnly = true;
+        colStatus.Width = 90;
+        // 
+        // colRowNo
+        // 
+        colRowNo.DataPropertyName = "RowNo";
+        colRowNo.FillWeight = 6F;
+        colRowNo.HeaderText = "رقم الصف";
+        colRowNo.MinimumWidth = 70;
+        colRowNo.Name = "colRowNo";
+        colRowNo.ReadOnly = true;
+        colRowNo.Width = 70;
+        // 
+        // colName
+        // 
+        colName.DataPropertyName = "Name";
+        colName.FillWeight = 20F;
+        colName.HeaderText = "اسم الصنف";
+        colName.MinimumWidth = 160;
+        colName.Name = "colName";
+        colName.ReadOnly = true;
+        colName.Width = 160;
+        // 
+        // colCategory
+        // 
+        colCategory.DataPropertyName = "Category";
+        colCategory.FillWeight = 10F;
+        colCategory.HeaderText = "التصنيف";
+        colCategory.MinimumWidth = 100;
+        colCategory.Name = "colCategory";
+        colCategory.ReadOnly = true;
+        colCategory.Width = 100;
+        // 
+        // colUnit
+        // 
+        colUnit.DataPropertyName = "Unit";
+        colUnit.FillWeight = 8F;
+        colUnit.HeaderText = "الوحدة";
+        colUnit.MinimumWidth = 80;
+        colUnit.Name = "colUnit";
+        colUnit.ReadOnly = true;
+        colUnit.Width = 80;
+        // 
+        // colBarcode
+        // 
+        colBarcode.DataPropertyName = "Barcode";
+        colBarcode.FillWeight = 12F;
+        colBarcode.HeaderText = "الباركود";
+        colBarcode.MinimumWidth = 110;
+        colBarcode.Name = "colBarcode";
+        colBarcode.ReadOnly = true;
+        colBarcode.Width = 110;
+        // 
+        // colCost
+        // 
+        colCost.DataPropertyName = "Cost";
+        colCost.FillWeight = 8F;
+        colCost.HeaderText = "التكلفة";
+        colCost.MinimumWidth = 80;
+        colCost.Name = "colCost";
+        colCost.ReadOnly = true;
+        colCost.Width = 80;
+        // 
+        // colSalePrice
+        // 
+        colSalePrice.DataPropertyName = "SalePrice";
+        colSalePrice.FillWeight = 8F;
+        colSalePrice.HeaderText = "سعر البيع";
+        colSalePrice.MinimumWidth = 80;
+        colSalePrice.Name = "colSalePrice";
+        colSalePrice.ReadOnly = true;
+        colSalePrice.Width = 80;
+        // 
+        // colWholesalePrice
+        // 
+        colWholesalePrice.DataPropertyName = "WholesalePrice";
+        colWholesalePrice.FillWeight = 8F;
+        colWholesalePrice.HeaderText = "سعر الجملة";
+        colWholesalePrice.MinimumWidth = 80;
+        colWholesalePrice.Name = "colWholesalePrice";
+        colWholesalePrice.ReadOnly = true;
+        colWholesalePrice.Width = 80;
+        // 
+        // colMaxDiscount
+        // 
+        colMaxDiscount.DataPropertyName = "MaxDiscount";
+        colMaxDiscount.FillWeight = 8F;
+        colMaxDiscount.HeaderText = "أقصى خصم";
+        colMaxDiscount.MinimumWidth = 80;
+        colMaxDiscount.Name = "colMaxDiscount";
+        colMaxDiscount.ReadOnly = true;
+        colMaxDiscount.Width = 80;
+        // 
+        // colReorderLevel
+        // 
+        colReorderLevel.DataPropertyName = "ReorderLevel";
+        colReorderLevel.FillWeight = 8F;
+        colReorderLevel.HeaderText = "حد إعادة الطلب";
+        colReorderLevel.MinimumWidth = 90;
+        colReorderLevel.Name = "colReorderLevel";
+        colReorderLevel.ReadOnly = true;
+        colReorderLevel.Width = 90;
+        // 
+        // colTrackExpiry
+        // 
+        colTrackExpiry.DataPropertyName = "TrackExpiry";
+        colTrackExpiry.FillWeight = 7F;
+        colTrackExpiry.HeaderText = "الصنف ينتهي؟";
+        colTrackExpiry.MinimumWidth = 85;
+        colTrackExpiry.Name = "colTrackExpiry";
+        colTrackExpiry.ReadOnly = true;
+        colTrackExpiry.Width = 85;
+        // 
+        // colExpiryAlertDays
+        // 
+        colExpiryAlertDays.DataPropertyName = "ExpiryAlertDays";
+        colExpiryAlertDays.FillWeight = 9F;
+        colExpiryAlertDays.HeaderText = "نقطة التنبيه بالانتهاء";
+        colExpiryAlertDays.MinimumWidth = 110;
+        colExpiryAlertDays.Name = "colExpiryAlertDays";
+        colExpiryAlertDays.ReadOnly = true;
+        colExpiryAlertDays.Width = 110;
+        // 
+        // colLocation
+        // 
+        colLocation.DataPropertyName = "Location";
+        colLocation.FillWeight = 9F;
+        colLocation.HeaderText = "العنوان بالمخزن";
+        colLocation.MinimumWidth = 100;
+        colLocation.Name = "colLocation";
+        colLocation.ReadOnly = true;
+        colLocation.Width = 100;
+        // 
+        // colForeignName
+        // 
+        colForeignName.DataPropertyName = "ForeignName";
+        colForeignName.FillWeight = 10F;
+        colForeignName.HeaderText = "الاسم الأجنبي";
+        colForeignName.MinimumWidth = 110;
+        colForeignName.Name = "colForeignName";
+        colForeignName.ReadOnly = true;
+        colForeignName.Width = 110;
+        // 
+        // colDescription
+        // 
+        colDescription.DataPropertyName = "Description";
+        colDescription.FillWeight = 14F;
+        colDescription.HeaderText = "الوصف";
+        colDescription.MinimumWidth = 140;
+        colDescription.Name = "colDescription";
+        colDescription.ReadOnly = true;
+        colDescription.Width = 140;
+        // 
+        // colMessage
+        // 
+        colMessage.DataPropertyName = "Message";
+        colMessage.FillWeight = 16F;
+        colMessage.HeaderText = "ملاحظات";
+        colMessage.MinimumWidth = 150;
+        colMessage.Name = "colMessage";
+        colMessage.ReadOnly = true;
+        colMessage.Width = 150;
         // 
         // cmsRows
         // 

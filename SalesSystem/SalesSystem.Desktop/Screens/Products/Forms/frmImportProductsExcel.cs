@@ -134,28 +134,7 @@ public partial class frmImportProductsExcel : Form
     private const string ExampleDescription = "صف مثال — انسخ الصف وعدّل الاسم والبيانات قبل الاستيراد؛ يُستبعد تلقائياً ما دام لم يُعدَّل";
     private const string FallbackCategoryName = "عام";
     private const string FallbackUnitName = "قطعة";
-
-    /// <summary>
-    /// ثابت قيم صف المثال (14 قيمة بترتيب <see cref="TemplateHeaders"/>) — أي صف بيانات يطابقها
-    /// كاملاً (بعد التطبيع) يُتجاهل بصمت فلا يُستورد المثال. أي تعديل في أي قيمة يجعله صفاً عادياً.
-    /// </summary>
-    private static readonly (string Field, string Value)[] TemplateExampleValues =
-    {
-        ("Name", ExampleProductName),
-        ("Category", FallbackCategoryName),
-        ("Unit", FallbackUnitName),
-        ("Barcode", string.Empty),
-        ("Cost", "100"),
-        ("SalePrice", "150"),
-        ("WholesalePrice", "140"),
-        ("MaxDiscount", "5"),
-        ("ReorderLevel", "10"),
-        ("TrackExpiry", "لا"),
-        ("ExpiryAlertDays", "30"),
-        ("Location", "رف A1"),
-        ("ForeignName", "Sample Product"),
-        ("Description", ExampleDescription)
-    };
+    private const string GeneratedBarcodeMessage = "تم توليد باركود للوحدة الأساسية";
 
     /// <summary>منشئ التصميم — يستخدمه مصمم Visual Studio فقط (بلا خدمات DI).</summary>
     private frmImportProductsExcel()
@@ -587,8 +566,7 @@ public partial class frmImportProductsExcel : Form
             ? ExcelCellReadHelper.NormalizeForCompare(ws.Cell(exampleRowNo, descriptionCol))
             : string.Empty;
 
-        if (!string.Equals(nameValue, ExampleProductName, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(descriptionValue, ExampleDescription, StringComparison.OrdinalIgnoreCase))
+        if (!_LooksLikeExampleRow(nameValue, descriptionValue))
         {
             return null;
         }
@@ -607,9 +585,9 @@ public partial class frmImportProductsExcel : Form
     }
 
     /// <summary>
-    /// هل هذا الصف نسخة مطابقة لصف المثال؟ تطابق كامل مُطبَّع لكل الأعمدة المعروفة في الملف:
-    /// (1) مع صف المثال المقروء من أعلى الرؤوس في نفس الملف، أو (2) مع ثابت قيم صف المثال الـ14.
-    /// أي تعديل في أي قيمة يجعل الصف عادياً فيُتحقق منه ويُستورد.
+    /// هل هذا الصف نسخة مطابقة لصف المثال؟ (1) تطابق كامل مُطبَّع مع صف المثال المقروء من أعلى الرؤوس
+    /// في نفس الملف، أو (2) حمل اسم صف المثال أو وصفه بالثوابت (مثل فرع التوقيع) — فلا يُشترط تطابق
+    /// التصنيف/الوحدة لأن صف المثال يحمل أول تصنيف/وحدة نشطين لا الثابتين الاحتياطيين.
     /// </summary>
     private static bool _IsExampleRow(
         IXLWorksheet ws,
@@ -636,17 +614,21 @@ public partial class frmImportProductsExcel : Form
             if (matchesFileExample) return true;
         }
 
-        // (2) مطابقة كاملة مع ثابت قيم صف المثال (لكل حقل معروف في الملف).
-        foreach (var (field, exampleValue) in TemplateExampleValues)
-        {
-            if (!columnMap.TryGetValue(field, out int col)) continue;
+        // (2) هوية صف المثال بالثوابت: اسم المثال أو وصفه (مثل فرع التوقيع أعلاه).
+        string rowName = columnMap.TryGetValue("Name", out int rowNameCol)
+            ? ExcelCellReadHelper.NormalizeForCompare(ws.Cell(rowNo, rowNameCol))
+            : string.Empty;
+        string rowDescription = columnMap.TryGetValue("Description", out int rowDescriptionCol)
+            ? ExcelCellReadHelper.NormalizeForCompare(ws.Cell(rowNo, rowDescriptionCol))
+            : string.Empty;
 
-            string actual = ExcelCellReadHelper.NormalizeForCompare(ws.Cell(rowNo, col));
-            if (!string.Equals(actual, exampleValue, StringComparison.OrdinalIgnoreCase)) return false;
-        }
-
-        return true;
+        return _LooksLikeExampleRow(rowName, rowDescription);
     }
+
+    /// <summary>هل يحمل الزوج (الاسم · الوصف) بصمة صف المثال بالثوابت؟ — المكان الواحد للحكم في الموضعين.</summary>
+    private static bool _LooksLikeExampleRow(string? name, string? description)
+        => string.Equals(name, ExampleProductName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(description, ExampleDescription, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>الرؤوس الإلزامية لملف الأصناف (مفتاح الحقل ← التسمية العربية) — تُمرَّر لبيت خريطة الرؤوس.</summary>
     private static readonly (string Field, string Label)[] RequiredHeaders =
@@ -671,6 +653,13 @@ public partial class frmImportProductsExcel : Form
         string foreignName = ExcelCellReadHelper.ReadText(Cell("ForeignName"));
         string description = ExcelCellReadHelper.ReadText(Cell("Description"));
 
+        // حدود أطوال الحقول (ProductConfiguration/ProductUnitConfiguration) — الصف الأطول يُرفض برسالة واضحة.
+        if (name.Length > 200) parseErrors.Add("اسم الصنف أطول من الحد المسموح (200 حرف)");
+        if (description.Length > 500) parseErrors.Add("الملاحظات أطول من الحد المسموح (500 حرف)");
+        if (foreignName.Length > 200) parseErrors.Add("الاسم الأجنبي أطول من الحد المسموح (200 حرف)");
+        if (location.Length > 100) parseErrors.Add("العنوان في المخزن أطول من الحد المسموح (100 حرف)");
+        if (barcode.Length > 50) parseErrors.Add("باركود الوحدة الأساسية أطول من الحد المسموح (50 حرف)");
+
         decimal? cost = ExcelCellReadHelper.ReadDecimal(Cell("Cost"), "سعر التكلفة", parseErrors);
         if (cost < 0m) parseErrors.Add("قيمة سالبة في عمود «سعر التكلفة»");
 
@@ -690,9 +679,11 @@ public partial class frmImportProductsExcel : Form
         if (expiryAlertValue < 0m) parseErrors.Add("قيمة سالبة في عمود «نقطة التنبيه بالانتهاء»");
 
         short? expiryAlertDays = null;
-        if (expiryAlertValue is > 0m)
+        if (expiryAlertValue is >= 0m)
         {
-            if (expiryAlertValue > short.MaxValue)
+            if (expiryAlertValue.Value != decimal.Truncate(expiryAlertValue.Value))
+                parseErrors.Add("نقطة التنبيه بالانتهاء يجب أن تكون عدداً صحيحاً");
+            else if (expiryAlertValue > short.MaxValue)
                 parseErrors.Add("قيمة «نقطة التنبيه بالانتهاء» أكبر من الحد المسموح");
             else
                 expiryAlertDays = (short)expiryAlertValue.Value;
@@ -727,6 +718,14 @@ public partial class frmImportProductsExcel : Form
     }
 
     // ── تحقق صف المعاينة (بيت واحد يُستهلك عند القراءة وعند إعادة التحقق) ─────────
+
+    /// <summary>يحلّ التصنيف بالاسم (بلا حساسية لحالة الأحرف) من دليل التصنيفات — مصدر واحد لحكم التصنيف.</summary>
+    private CategoryDto? _ResolveCategory(string? name)
+        => _categories.FirstOrDefault(c => c.Name.SameText(name));
+
+    /// <summary>يحلّ الوحدة بالاسم أو الرمز (بلا حساسية لحالة الأحرف) من دليل الوحدات — مصدر واحد لحكم الوحدة.</summary>
+    private UnitDto? _ResolveUnit(string? name)
+        => _units.FirstOrDefault(u => u.Name.SameText(name) || (u.Symbol ?? string.Empty).SameText(name));
 
     /// <summary>
     /// يضع حالة الصف وسببه: أخطاء القراءة، الاسم (مطلوب · مكرر في الملف · موجود بالنظام)،
@@ -773,7 +772,7 @@ public partial class frmImportProductsExcel : Form
         {
             status = "خطأ"; message = "التصنيف مفقود — اكتب اسم تصنيف مسجل في عمود «التصنيف»";
         }
-        else if (!_categories.Any(c => c.Name.SameText(categoryName)))
+        else if (_ResolveCategory(categoryName) is null)
         {
             status = "خطأ"; message = $"التصنيف «{categoryName}» غير مسجل في دليل التصنيفات";
         }
@@ -781,9 +780,16 @@ public partial class frmImportProductsExcel : Form
         {
             status = "خطأ"; message = "الوحدة مفقودة — اكتب اسم وحدة مسجلة في عمود «الوحدة الأساسية»";
         }
-        else if (!_units.Any(u => u.Name.SameText(unitName) || (u.Symbol ?? string.Empty).SameText(unitName)))
+        else if (_ResolveUnit(unitName) is null)
         {
             status = "خطأ"; message = $"الوحدة «{unitName}» غير مسجلة في دليل الوحدات";
+        }
+
+        // الصف الذي يبقى «مقبولاً» لا تُمحى منه ملاحظة «تم توليد باركود…»؛ وعند الرفض تأخذ الرسالة سبب الرفض.
+        if (status == "مقبول" &&
+            string.Equals(ExcelCellReadHelper.TextOf(dr, "Message"), GeneratedBarcodeMessage, StringComparison.OrdinalIgnoreCase))
+        {
+            message = GeneratedBarcodeMessage;
         }
 
         dr["Status"] = status;
@@ -1026,7 +1032,7 @@ public partial class frmImportProductsExcel : Form
                 // إعادة التحقق من نفس البيت: الصف الذي كان مرفوضاً لسبب آخر لا يُقبل لمجرد توليد باركود له.
                 _ValidatePreviewRow(row);
                 if (row["IsValid"] is true)
-                    row["Message"] = "تم توليد باركود للوحدة الأساسية";
+                    row["Message"] = GeneratedBarcodeMessage;
             }
 
             if (failedRows > 0)
@@ -1062,6 +1068,17 @@ public partial class frmImportProductsExcel : Form
         bool closeAfterSuccess = false;
         try
         {
+            // إعادة قراءة الدلائل قبل الاعتماد: قد يكون أُنشئ تصنيف/وحدة بعد اختيار الملف فلا يُرفض الصف بلا سبب.
+            if (!await _LoadLookupsAsync())
+            {
+                clsDialogs.Error("تعذر تحميل دليل التصنيفات والوحدات والأصناف، فلا يمكن اعتماد الأصناف الآن. يرجى إعادة المحاولة.");
+                return;
+            }
+
+            // إعادة التحقق بعد تحديث الدلائل حتى تُقبل الصفوف التي كان سبب رفضها تصنيفاً/وحدة أُنشئت لاحقاً.
+            foreach (DataRow row in _dtPreview.Rows)
+                _ValidatePreviewRow(row);
+
             // مسار «الاعتماد»: نفس حكم الباركود من البيت الواحد قبل أي إنشاء.
             await _ValidateBarcodesAsync();
             _ApplyGridColors();
@@ -1109,7 +1126,7 @@ public partial class frmImportProductsExcel : Form
                 string? description = _NullableTextOf(r, "Description");
 
                 // (1) التصنيف يُحلّ بالاسم من الدليل.
-                var category = _categories.FirstOrDefault(c => c.Name.SameText(categoryName));
+                var category = _ResolveCategory(categoryName);
                 if (category is null)
                 {
                     ExcelCellReadHelper.RejectPreviewRow(r, $"التصنيف «{categoryName}» غير مسجل في دليل التصنيفات");
@@ -1118,11 +1135,20 @@ public partial class frmImportProductsExcel : Form
                 }
 
                 // (2) الوحدة تُحلّ بالاسم أو الرمز من الدليل.
-                var unit = _units.FirstOrDefault(u => u.Name.SameText(unitName) || (u.Symbol ?? string.Empty).SameText(unitName));
+                var unit = _ResolveUnit(unitName);
                 if (unit is null)
                 {
                     ExcelCellReadHelper.RejectPreviewRow(r, $"الوحدة «{unitName}» غير مسجلة في دليل الوحدات");
                     refusals.Add($"الصنف «{name}»: الوحدة «{unitName}» غير مسجلة");
+                    continue;
+                }
+
+                // معرّف الوحدة يُرسل short في طلب الوحدة — تجاوز الحد يُرفض قبل إنشاء الصنف (لا صنف بلا وحدة).
+                if (unit.Id > short.MaxValue)
+                {
+                    const string unitIdMessage = "معرّف الوحدة أكبر من الحد المسموح في النظام";
+                    ExcelCellReadHelper.RejectPreviewRow(r, unitIdMessage);
+                    refusals.Add($"الصنف «{name}»: {unitIdMessage}");
                     continue;
                 }
 
@@ -1227,8 +1253,15 @@ public partial class frmImportProductsExcel : Form
             if (skippedCount > 0)
                 message.AppendLine($"{clsFormat.Number(skippedCount)} صفاً لم يُرسل لأنه غير صالح (سبب الرفض في عمود «ملاحظات»).");
 
+            bool cleanSuccess = skippedCount == 0
+                && refusals.Count == 0
+                && incompleteCount == 0
+                && successCount > 0;
+
             bool anyCreated = successCount > 0 || incompleteCount > 0;
-            if (anyCreated)
+            if (cleanSuccess)
+                clsDialogs.Success(message.ToString().TrimEnd(), "نتيجة الاستيراد");
+            else if (anyCreated)
                 clsDialogs.Info(message.ToString().TrimEnd(), "نتيجة الاستيراد");
             else
                 clsDialogs.Warning(message.ToString().TrimEnd(), "تعذر الاستيراد");
@@ -1240,11 +1273,6 @@ public partial class frmImportProductsExcel : Form
             if (anyCreated)
             {
                 _serviceProvider.GetRequiredService<IEventBus>().Publish(new ProductChangedMessage(0));
-
-                bool cleanSuccess = skippedCount == 0
-                    && refusals.Count == 0
-                    && incompleteCount == 0
-                    && successCount > 0;
 
                 // الإغلاق فقط عند استيراد نظيف تماماً؛ وإلا تبقى الشاشة ليرى المستخدم أسباب الرفض سطراً بسطر.
                 // يُرفع العلم هنا ثم يُغلق **بعد** finally حيث خُفّض الانشغال — وإلا ألغى حارس FormClosing الإغلاق.
