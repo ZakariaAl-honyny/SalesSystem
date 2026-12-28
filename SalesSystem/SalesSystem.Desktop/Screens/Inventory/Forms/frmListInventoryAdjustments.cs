@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Common.Enums;
 using SalesSystem.DTO.Responses;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.GlobalClasses;
@@ -20,13 +21,17 @@ public partial class frmListInventoryAdjustments : Form
     private DataView _displayView = new();
     private InventoryAdjustmentDto? _selectedAdjustment;
 
-    // ── حالة التسوية كما يخزّنها العمود الخفي «Status» (نفس اصطلاح المستندات: 1 مسودة · 2 مرحّل · 3 ملغى) ──
+    // ── حالة التسوية كما يخزّنها العمود الخفي «Status» — ثوابت من تعداد InventoryCountStatus بدل الأرقام (G7-F5) ──
     private const string StatusColumn = "Status";
-    private const byte AdjustmentDraft = 1;
-    private const byte AdjustmentPosted = 2;
+    private const byte AdjustmentDraft = (byte)InventoryCountStatus.Draft;
+    private const byte AdjustmentPosted = (byte)InventoryCountStatus.Posted;
+    private const byte AdjustmentCancelled = (byte)InventoryCountStatus.Cancelled;
 
     // يبدأ true حتى لا تنطلق تصفية من داخل المنشئ قبل اكتمال تهيئة أدوات التصفية.
     private bool _isInitializing = true;
+
+    // G7-F5: حارس انشغال حول await (تحميل · ترحيل · إلغاء) — يمنع النداء المزدوج/المتداخل.
+    private bool _isBusy;
 
     /// <summary>RULE-N148: المدى الزمني الافتراضي وقت الإنشاء («هذا الشهر») — يعيده «مسح التصفية» و«تحديث».</summary>
     private readonly DateTime _defaultFrom;
@@ -53,17 +58,24 @@ public partial class frmListInventoryAdjustments : Form
         KeyboardHelper.WireArrowNavigation(this);
 
         // RULE-N43 — الأزرار المعطّلة تظهر رمادية باهتة (ومسح التصفية معطّل ما لم توجد تصفية نشطة).
-        KeyboardHelper.WireButtonDisabledVisual(btnAdd, btnView, btnPost, btnCancelAdjustment, btnRefresh, btnClearFilters);
+        KeyboardHelper.WireButtonDisabledVisual(btnAdd, btnView, btnPost, btnCancelAdjustment, btnCancelDraft, btnRefresh, btnClearFilters);
 
-        // RULE-N47 — F2 جديد · F3 عرض · F4 ترحيل · F5 تحديث · Delete إلغاء · Esc مسح/خروج.
+        // RULE-N47 — F2 جديد · F3 عرض · F4 ترحيل · F5 تحديث · Delete إلغاء (مسودة/مرحّل حسب حالة السطر) · Esc مسح/خروج.
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnAdd.PerformClick()),
             (Keys.F3, () => { if (btnView.Enabled) btnView.PerformClick(); }),
             (Keys.F4, () => { if (btnPost.Enabled) btnPost.PerformClick(); }),
-            (Keys.F5, _ReloadForm),
+            (Keys.F5, () => btnRefresh.PerformClick()),
             (Keys.Delete, () =>
             {
-                if (dgvAdjustments.ContainsFocus)
+                if (!dgvAdjustments.ContainsFocus)
+                    return;
+
+                // G7-F5: Delete يوجّه للإجراء المناسب لحالة السطر — إلغاء المسودة أو إلغاء الترحيل.
+                byte status = _SelectedRowStatus();
+                if (status == AdjustmentDraft)
+                    _CancelDraft();
+                else if (status == AdjustmentPosted)
                     _CancelAdjustment();
             }),
             (Keys.Escape, _GlobalEscape));
@@ -92,6 +104,7 @@ public partial class frmListInventoryAdjustments : Form
         toolTip1.SetToolTip(btnAdd, "تسوية مخزون جديدة (F2)");
         toolTip1.SetToolTip(btnView, "عرض تفاصيل التسوية المحددة (F3)");
         toolTip1.SetToolTip(btnPost, "ترحيل التسوية المحددة (مسودة فقط) (F4)");
+        toolTip1.SetToolTip(btnCancelDraft, "إلغاء التسوية المسودة المحددة بلا عكس مخزون (Delete)");
         toolTip1.SetToolTip(btnCancelAdjustment, "إلغاء ترحيل التسوية المحددة — المرحّلة فقط (Delete)");
         toolTip1.SetToolTip(btnRefresh, "تحديث القائمة من الخدمة (F5)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة");
@@ -103,7 +116,7 @@ public partial class frmListInventoryAdjustments : Form
         toolTip1.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");
         toolTip1.SetToolTip(btnRange30, "آخر 30 يوماً");
         toolTip1.SetToolTip(chkOnlyCancelled, "إظهار التسويات الملغاة فقط");
-        toolTip1.SetToolTip(chkIncludeCancelled, "تحميل التسويات الملغاة من الخدمة أيضاً");
+        toolTip1.SetToolTip(chkIncludeCancelled, "إظهار التسويات الملغاة ضمن القائمة (تُمسح مع «مسح التصفية»)");
     }
 
     /// <summary>الثيم الأخضر (RULE-N50…RULE-N54) — الترتيب إلزامي.</summary>
@@ -161,21 +174,33 @@ public partial class frmListInventoryAdjustments : Form
     /// <summary>RULE-N25/N26: معالج async void مع try/catch و WaitCursor واستعادته في finally.</summary>
     private async void _RefreshList()
     {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
         Cursor = dgvAdjustments.Cursor = Cursors.WaitCursor;
         btnRefresh.Enabled = false;
 
         try
         {
-            _adjustmentsTable = _CreateTable();
-            _adjustmentsView = new DataView(_adjustmentsTable);
+            // G7-F5: تُحمَّل الملغاة دائماً من الخدمة (includeInactive: true) وتُصفّى في الذاكرة —
+            // الخدمة تستبعد الملغاة افتراضياً (Status == 3) فكانت «الملغاة فقط» تُعيد صفراً دائماً.
+            var result = await DesktopService.GetAllAsync(includeInactive: true);
 
-            var result = await DesktopService.GetAllAsync(includeInactive: chkIncludeCancelled.Checked);
+            if (!result.IsSuccess)
+            {
+                // G7-F5: لا تُفرِغ الشبكة عند الفشل — تُترك البيانات المعروضة سابقاً كما هي.
+                clsDialogs.Error(result.Error ?? "حدث خطأ في تحميل قائمة التسويات");
+                return;
+            }
 
-            if (result.IsSuccess && result.Value is { Count: > 0 })
+            var table = _CreateTable();
+
+            if (result.Value is { Count: > 0 })
             {
                 foreach (var a in result.Value)
                 {
-                    _adjustmentsTable.Rows.Add(
+                    table.Rows.Add(
                         a.Id,
                         a.AdjustmentNo,
                         a.WarehouseName ?? "",
@@ -189,11 +214,9 @@ public partial class frmListInventoryAdjustments : Form
                         a.Status);
                 }
             }
-            else if (!result.IsSuccess)
-            {
-                clsDialogs.Error(result.Error ?? "حدث خطأ في تحميل قائمة التسويات");
-            }
 
+            _adjustmentsTable = table;
+            _adjustmentsView = new DataView(_adjustmentsTable);
             dgvAdjustments.DataSource = _adjustmentsView;
             _ApplyFilter();
         }
@@ -204,6 +227,7 @@ public partial class frmListInventoryAdjustments : Form
         }
         finally
         {
+            _isBusy = false;
             if (!IsDisposed)
             {
                 btnRefresh.Enabled = true;
@@ -224,7 +248,7 @@ public partial class frmListInventoryAdjustments : Form
         table.Columns.Add("Reason", typeof(string));
         table.Columns.Add("CreatedAt", typeof(DateTime)); // يُعرض بالصيغة الحيّة (GridFormatHelper.DateLong)
         table.Columns.Add("CreatedAtKey", typeof(string)); // "yyyy-MM-dd HH:mm" — مفتاح النطاق الزمني القابل للمقارنة
-        table.Columns.Add("Status", typeof(int));         // 1 مسودة · 2 مرحّل · 3 ملغى (لا يُعرض)
+        table.Columns.Add("Status", typeof(int));         // InventoryCountStatus: مسودة · مرحّل · ملغى (لا يُعرض)
         return table;
     }
 
@@ -247,16 +271,17 @@ public partial class frmListInventoryAdjustments : Form
 
         var parts = new List<string>();
 
-        // 1) الحالة — 1 مسودة · 2 مرحّل · 3 ملغى (القيم الحقيقية لهذا الكيان).
+        // 1) الحالة (G7-F5): «الملغاة فقط» تتقدّم على قائمة الحالة؛ ثم الحالة المختارة؛
+        //    وإلا فإن لم يُطلب «عرض الملغاة» تُخفى الملغاة من العرض المحلي.
         byte? status = _GetStatusFilterValue();
-        if (status.HasValue)
-            parts.Add(RowFilterHelper.EqualsNumber("Status", status.Value));
-
-        // 2) «الملغاة فقط» — يحتاج عمود الحالة الموجود أصلاً.
         if (chkOnlyCancelled.Checked)
-            parts.Add("Status = 3");
+            parts.Add(RowFilterHelper.EqualsNumber(StatusColumn, AdjustmentCancelled));
+        else if (status.HasValue)
+            parts.Add(RowFilterHelper.EqualsNumber(StatusColumn, status.Value));
+        else if (!chkIncludeCancelled.Checked)
+            parts.Add($"Status <> {((byte)AdjustmentCancelled).ToString(CultureInfo.InvariantCulture)}");
 
-        // 3) النطاق الزمني على تاريخ الإنشاء (نطاق معكوس = يُبادَل طرفاه داخل الأداة).
+        // 2) النطاق الزمني على تاريخ الإنشاء (نطاق معكوس = يُبادَل طرفاه داخل الأداة).
         //    عمود "CreatedAtKey" النصي هو مفتاح المقارنة، وعمود "CreatedAt" يُعرض بالصيغة الحيّة فقط.
         parts.Add(RowFilterHelper.DateRangeText("CreatedAtKey", dtpFrom.Value, dtpTo.Value, exclusiveEnd: true));
 
@@ -275,7 +300,7 @@ public partial class frmListInventoryAdjustments : Form
             Serilog.Log.Error(ex, "تعذر تطبيق تصفية تسويات المخزون — أُبقيت التصفية السابقة كما هي");
         }
 
-        // 4) البحث المباشر (G7-M3 · RULE-N59/N60): بلا حقل اختيار — رقم التسوية · المستودع · السبب ·
+        // 3) البحث المباشر (G7-M3 · RULE-N59/N60): بلا حقل اختيار — رقم التسوية · المستودع · السبب ·
         //    الحالة · الرقم، بمقارنة OrdinalIgnoreCase وبلا DataView.RowFilter لإدخال المستخدم.
         _displayView = _BuildSearchView(txtFilterValue.Text.Trim());
 
@@ -360,7 +385,8 @@ public partial class frmListInventoryAdjustments : Form
         if (cbStatus.SelectedIndex <= 0)
             return null;
 
-        return (byte)cbStatus.SelectedIndex;   // 1 مسودة · 2 مرحّل · 3 ملغى
+        // فهرس القائمة = قيمة InventoryCountStatus (1 مسودة · 2 مرحّل · 3 ملغى) — RULE-N60.
+        return (byte)cbStatus.SelectedIndex;
     }
 
     /// <summary>RULE-N61: شريط الملخص — المعروض من الكل + عدّاد كل حالة.</summary>
@@ -372,9 +398,9 @@ public partial class frmListInventoryAdjustments : Form
         {
             switch (Convert.ToInt32(row["Status"]))
             {
-                case 1: draft++; break;
-                case 2: posted++; break;
-                case 3: cancelled++; break;
+                case AdjustmentDraft: draft++; break;
+                case AdjustmentPosted: posted++; break;
+                case AdjustmentCancelled: cancelled++; break;
             }
         }
 
@@ -401,18 +427,20 @@ public partial class frmListInventoryAdjustments : Form
         byte status = hasSelection ? _SelectedRowStatus() : (byte)0;
 
         btnView.Enabled = hasSelection;
-        btnPost.Enabled = status == AdjustmentDraft;              // الترحيل: المسودة فقط
-        btnCancelAdjustment.Enabled = status == AdjustmentPosted; // الإلغاء: المرحّل فقط
+        btnPost.Enabled = status == AdjustmentDraft;                   // الترحيل: المسودة فقط
+        btnCancelDraft.Enabled = status == AdjustmentDraft;            // إلغاء المسودة: المسودة فقط (G7-F5)
+        btnCancelAdjustment.Enabled = status == AdjustmentPosted;      // إلغاء الترحيل: المرحّل فقط
 
         // قائمة السياق تنفّذ نفس الإجراءات ⇒ تخضع لنفس آلة الحالة (لا ترحيل/إلغاء من سطر غير مطابق).
         tsmiView.Enabled = btnView.Enabled;
         tsmiPost.Enabled = btnPost.Enabled;
+        tsmiCancelDraft.Enabled = btnCancelDraft.Enabled;
         tsmiCancel.Enabled = btnCancelAdjustment.Enabled;
     }
 
     /// <summary>
-    /// حالة السطر المحدد من العمود الخفي <c>Status</c> (1 مسودة · 2 مرحّل · 3 ملغى) —
-    /// قراءة محلية بلا نداء خدمة، فتتحدث الأزرار فور تغيير التحديد.
+    /// حالة السطر المحدد من العمود الخفي <c>Status</c> (<see cref="InventoryCountStatus"/>:
+    /// مسودة · مرحّل · ملغى) — قراءة محلية بلا نداء خدمة، فتتحدث الأزرار فور تغيير التحديد.
     /// </summary>
     private byte _SelectedRowStatus()
     {
@@ -513,12 +541,15 @@ public partial class frmListInventoryAdjustments : Form
 
     private async void _PostAdjustment()
     {
+        if (_isBusy || dgvAdjustments.SelectedRows.Count == 0)
+            return;
+
+        var reload = false;
+        _isBusy = true;
+        Cursor = Cursors.WaitCursor;
+
         try
         {
-            if (dgvAdjustments.SelectedRows.Count == 0)
-                return;
-
-            Cursor = Cursors.WaitCursor;
             await _SelectAdjustmentAsync();
 
             if (_selectedAdjustment is null)
@@ -540,11 +571,15 @@ public partial class frmListInventoryAdjustments : Form
             var result = await DesktopService.PostAsync(_selectedAdjustment.Id);
 
             if (result.IsSuccess)
+            {
                 clsDialogs.Success("تم ترحيل تسوية المخزون بنجاح");
+                reload = true;
+            }
             else
-                clsDialogs.Error($"خطأ في الترحيل: {result.Error}");
-
-            _ReloadForm();
+            {
+                // G7-F5: رفض عمل BLL رسالة تحذير عربية (لا «خطأ» تقني) — Error يبقى للاستثناء.
+                clsDialogs.Warning(result.Error ?? "تعذر ترحيل تسوية المخزون. يرجى المحاولة مرة أخرى.");
+            }
         }
         catch (Exception ex)
         {
@@ -553,19 +588,26 @@ public partial class frmListInventoryAdjustments : Form
         }
         finally
         {
+            _isBusy = false;
             if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
+
+        if (reload && !IsDisposed)
+            _ReloadForm();
     }
 
     private async void _CancelAdjustment()
     {
+        if (_isBusy || dgvAdjustments.SelectedRows.Count == 0)
+            return;
+
+        var reload = false;
+        _isBusy = true;
+        Cursor = Cursors.WaitCursor;
+
         try
         {
-            if (dgvAdjustments.SelectedRows.Count == 0)
-                return;
-
-            Cursor = Cursors.WaitCursor;
             await _SelectAdjustmentAsync();
 
             if (_selectedAdjustment is null)
@@ -587,11 +629,15 @@ public partial class frmListInventoryAdjustments : Form
             var result = await DesktopService.CancelAsync(_selectedAdjustment.Id);
 
             if (result.IsSuccess)
+            {
                 clsDialogs.Success("تم إلغاء تسوية المخزون بنجاح");
+                reload = true;
+            }
             else
-                clsDialogs.Error($"خطأ في الإلغاء: {result.Error}");
-
-            _ReloadForm();
+            {
+                // G7-F5: رفض عمل BLL رسالة تحذير عربية (لا «خطأ» تقني) — Error يبقى للاستثناء.
+                clsDialogs.Warning(result.Error ?? "تعذر إلغاء تسوية المخزون. يرجى المحاولة مرة أخرى.");
+            }
         }
         catch (Exception ex)
         {
@@ -600,9 +646,74 @@ public partial class frmListInventoryAdjustments : Form
         }
         finally
         {
+            _isBusy = false;
             if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
+
+        if (reload && !IsDisposed)
+            _ReloadForm();
+    }
+
+    /// <summary>
+    /// G7-F5 (قرار المالك 2026-12-28): «إلغاء المسودة» — للمسودة فقط (<see cref="AdjustmentDraft"/>).
+    /// <c>InventoryAdjustmentService.CancelAsync</c> يدعمها أصلاً (تعكس المخزون فقط إذا كانت مُرحَّلة).
+    /// </summary>
+    private async void _CancelDraft()
+    {
+        if (_isBusy || dgvAdjustments.SelectedRows.Count == 0)
+            return;
+
+        var reload = false;
+        _isBusy = true;
+        Cursor = Cursors.WaitCursor;
+
+        try
+        {
+            await _SelectAdjustmentAsync();
+
+            if (_selectedAdjustment is null)
+            {
+                clsDialogs.Warning("تعذر قراءة التسوية المحددة. يرجى تحديث القائمة والمحاولة مرة أخرى.");
+                return;
+            }
+
+            // حارس واجهة مكافئ لرفض الخدمة: الإلغاء للمسودة فقط من هذا الإجراء (المرحّلة لها «إلغاء الترحيل»).
+            if (_selectedAdjustment.Status != AdjustmentDraft)
+            {
+                clsDialogs.Warning("لا يمكن إلغاء المسودة: هذا الإجراء متاح للتسويات المسودة فقط.");
+                return;
+            }
+
+            if (!clsDialogs.Confirm($"هل أنت متأكد من إلغاء المسودة رقم {_selectedAdjustment.AdjustmentNo}؟ لا يمكن التراجع عن هذا الإجراء."))
+                return;
+
+            var result = await DesktopService.CancelAsync(_selectedAdjustment.Id);
+
+            if (result.IsSuccess)
+            {
+                clsDialogs.Success("تم إلغاء المسودة بنجاح");
+                reload = true;
+            }
+            else
+            {
+                clsDialogs.Warning(result.Error ?? "تعذر إلغاء المسودة. يرجى المحاولة مرة أخرى.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل إلغاء مسودة تسوية المخزون {AdjustmentId} من شاشة القائمة", _selectedAdjustment?.Id);
+            clsDialogs.Error("تعذر إلغاء المسودة. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            _isBusy = false;
+            if (!IsDisposed)
+                Cursor = Cursors.Default;
+        }
+
+        if (reload && !IsDisposed)
+            _ReloadForm();
     }
 
     // ── Form Events ────────────────────────────────────────────────────────────────
@@ -612,8 +723,7 @@ public partial class frmListInventoryAdjustments : Form
         _isInitializing = true;
         try
         {
-            _ClearFilterInputs();               // التصفية تبدأ على القيم الافتراضية (RULE-N148)
-            chkIncludeCancelled.Checked = false; // نطاق التحميل الافتراضي (بلا الملغاة)
+            _ClearFilterInputs();   // التصفية تبدأ على القيم الافتراضية — بما فيها «عرض الملغاة» (RULE-N148)
         }
         finally
         {
@@ -649,6 +759,11 @@ public partial class frmListInventoryAdjustments : Form
         _CancelAdjustment();
     }
 
+    private void btnCancelDraft_Click(object sender, EventArgs e)
+    {
+        _CancelDraft();
+    }
+
     private void btnRefresh_Click(object sender, EventArgs e)
     {
         _FullRefresh();
@@ -669,8 +784,7 @@ public partial class frmListInventoryAdjustments : Form
         _isInitializing = true;
         try
         {
-            _ClearFilterInputs();               // أدوات التصفية تعود للافتراضي
-            chkIncludeCancelled.Checked = false; // نطاق التحميل يعود للافتراضي
+            _ClearFilterInputs();   // أدوات التصفية تعود للافتراضي — بما فيها «عرض الملغاة»
         }
         finally
         {
@@ -723,6 +837,10 @@ public partial class frmListInventoryAdjustments : Form
         if (_isInitializing)
             return;
 
+        // G7-F5: «الملغاة فقط» تتقدّم على «الحالة» بصمت ⇒ تُعطَّل قائمة الحالة ما دامت مفعّلة وتُعاد عند الإلغاء.
+        cbStatus.Enabled = !chkOnlyCancelled.Checked;
+
+        // الملغاة تُحمَّل دائماً من الخدمة (includeInactive: true) ⇒ التصفية في الذاكرة بلا إعادة تحميل.
         _ApplyFilter();
     }
 
@@ -731,7 +849,8 @@ public partial class frmListInventoryAdjustments : Form
         if (_isInitializing)
             return;
 
-        _ReloadForm();
+        // G7-F5: «عرض الملغاة» صار أداة تصفية في الذاكرة (الملغاة تُحمَّل دائماً) — يُمسح مع «مسح التصفية».
+        _ApplyFilter();
     }
 
     private void btnRangeToday_Click(object sender, EventArgs e)
@@ -804,8 +923,8 @@ public partial class frmListInventoryAdjustments : Form
 
     /// <summary>
     /// تفريغ أدوات التصفية وحدها (بلا تطبيق ولا تحميل) — تُستهلك من «مسح التصفية» و«تحديث» (RULE-N148).
-    /// ملاحظة: «عرض الملغاة» ليس أداة تصفية بل نطاق تحميل من الخدمة (معالجه يُعيد التحميل)،
-    /// فلا يُعاد ضبطه هنا حتى لا يُمسح بالزر ما لا يستطيع الزر إعادة تحميله بلا خدمة.
+    /// G7-F5: «عرض الملغاة» صار أداة تصفية في الذاكرة (الملغاة تُحمَّل دائماً) ⇒ يُعاد ضبطه هنا
+    /// ويدخل في حالة زر «مسح التصفية».
     /// </summary>
     private void _ClearFilterInputs()
     {
@@ -815,7 +934,9 @@ public partial class frmListInventoryAdjustments : Form
         {
             txtFilterValue.Clear();                 // البحث المباشر يُمسح كاملاً (G7-M3)
             cbStatus.SelectedIndex = 0;             // «الكل»
+            cbStatus.Enabled = true;                // G7-F5: تُعاد قائمة الحالة مفعّلة بعد تفريغ «الملغاة فقط»
             chkOnlyCancelled.Checked = false;       // «الملغاة فقط»
+            chkIncludeCancelled.Checked = false;    // «عرض الملغاة» (G7-F5)
             dtpFrom.Value = _defaultFrom;           // النطاق الافتراضي (هذا الشهر)
             dtpTo.Value = _defaultTo;
         }
@@ -854,6 +975,7 @@ public partial class frmListInventoryAdjustments : Form
         btnClearFilters.Enabled =
             cbStatus.SelectedIndex > 0
             || chkOnlyCancelled.Checked
+            || chkIncludeCancelled.Checked
             || !string.IsNullOrWhiteSpace(txtFilterValue.Text)
             || dtpFrom.Value.Date != _defaultFrom.Date
             || dtpTo.Value.Date != _defaultTo.Date;
@@ -872,19 +994,18 @@ public partial class frmListInventoryAdjustments : Form
         _ViewDetails();
     }
 
-    private void ShowContextMenu(MouseEventArgs e)
+    private void dgvAdjustments_CellMouseDown(object sender, DataGridViewCellMouseEventArgs e)
     {
-        if (e.Button != MouseButtons.Right) return;
-        var hit = dgvAdjustments.HitTest(e.X, e.Y);
-        if (hit.RowIndex < 0) return;
-        dgvAdjustments.ClearSelection();
-        dgvAdjustments.Rows[hit.RowIndex].Selected = true;
-        contextMenuStrip.Show(dgvAdjustments, e.Location);
+        // RULE-N23 (G7-F5): النقر الأيمن يحدّد سطر التسوية أولاً حتى تعمل بنود قائمة السياق عليه.
+        if (e.Button != MouseButtons.Right || e.RowIndex < 0)
+            return;
+
+        dgvAdjustments.CurrentCell = dgvAdjustments.Rows[e.RowIndex].Cells[e.ColumnIndex >= 0 ? e.ColumnIndex : 0];
     }
 
-    private void dgvAdjustments_MouseDown(object sender, MouseEventArgs e)
+    private void contextMenuStrip_Opening(object sender, System.ComponentModel.CancelEventArgs e)
     {
-        ShowContextMenu(e);
+        _UpdateButtonsState();
     }
 
     private void tsmiView_Click(object sender, EventArgs e)
@@ -897,13 +1018,13 @@ public partial class frmListInventoryAdjustments : Form
         _PostAdjustment();
     }
 
+    private void tsmiCancelDraft_Click(object sender, EventArgs e)
+    {
+        _CancelDraft();
+    }
+
     private void tsmiCancel_Click(object sender, EventArgs e)
     {
         _CancelAdjustment();
-    }
-
-    private void gbFilter_Enter(object sender, EventArgs e)
-    {
-
     }
 }

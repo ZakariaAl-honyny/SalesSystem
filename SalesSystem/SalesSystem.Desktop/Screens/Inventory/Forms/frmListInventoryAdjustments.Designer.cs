@@ -21,6 +21,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             contextMenuStrip = new ContextMenuStrip(components);
             tsmiView = new ToolStripMenuItem();
             tsmiPost = new ToolStripMenuItem();
+            tsmiCancelDraft = new ToolStripMenuItem();
             tsmiCancel = new ToolStripMenuItem();
             dgvAdjustments = new DataGridView();
             pnlHeader = new Panel();
@@ -30,6 +31,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnAdd = new Button();
             btnView = new Button();
             btnPost = new Button();
+            btnCancelDraft = new Button();
             btnCancelAdjustment = new Button();
             btnRefresh = new Button();
             btnClose = new Button();
@@ -74,10 +76,11 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             contextMenuStrip.Font = new Font("Tahoma", 10F);
             contextMenuStrip.ImageScalingSize = new Size(24, 24);
-            contextMenuStrip.Items.AddRange(new ToolStripItem[] { tsmiView, tsmiPost, tsmiCancel });
+            contextMenuStrip.Items.AddRange(new ToolStripItem[] { tsmiView, tsmiPost, tsmiCancelDraft, tsmiCancel });
             contextMenuStrip.Name = "contextMenuStrip";
             contextMenuStrip.RightToLeft = RightToLeft.Yes;
-            contextMenuStrip.Size = new Size(229, 94);
+            contextMenuStrip.Size = new Size(229, 124);
+            contextMenuStrip.Opening += contextMenuStrip_Opening;
             // 
             // tsmiView
             // 
@@ -93,11 +96,18 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             tsmiPost.Text = "📤 ترحيل";
             tsmiPost.Click += tsmiPost_Click;
             // 
+            // tsmiCancelDraft
+            // 
+            tsmiCancelDraft.Name = "tsmiCancelDraft";
+            tsmiCancelDraft.Size = new Size(228, 30);
+            tsmiCancelDraft.Text = "🚫 إلغاء المسودة";
+            tsmiCancelDraft.Click += tsmiCancelDraft_Click;
+            // 
             // tsmiCancel
             // 
             tsmiCancel.Name = "tsmiCancel";
             tsmiCancel.Size = new Size(228, 30);
-            tsmiCancel.Text = "✖ إلغاء";
+            tsmiCancel.Text = "↩️ إلغاء الترحيل";
             tsmiCancel.Click += tsmiCancel_Click;
             // 
             // dgvAdjustments
@@ -144,8 +154,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             dgvAdjustments.TabIndex = 0;
             dgvAdjustments.TabStop = false;
             dgvAdjustments.CellDoubleClick += dgvAdjustments_CellDoubleClick;
+            dgvAdjustments.CellMouseDown += dgvAdjustments_CellMouseDown;
             dgvAdjustments.SelectionChanged += dgvAdjustments_SelectionChanged;
-            dgvAdjustments.MouseDown += dgvAdjustments_MouseDown;
             // 
             // pnlHeader
             // 
@@ -195,6 +205,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             flpToolbar.Controls.Add(btnAdd);
             flpToolbar.Controls.Add(btnView);
             flpToolbar.Controls.Add(btnPost);
+            flpToolbar.Controls.Add(btnCancelDraft);
             flpToolbar.Controls.Add(btnCancelAdjustment);
             flpToolbar.Controls.Add(btnRefresh);
             flpToolbar.Controls.Add(btnClose);
@@ -266,6 +277,26 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnPost.Text = "📤 ترحيل";
             btnPost.UseVisualStyleBackColor = false;
             btnPost.Click += btnPost_Click;
+            // 
+            // btnCancelDraft
+            // 
+            btnCancelDraft.AutoSize = true;
+            btnCancelDraft.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            btnCancelDraft.BackColor = Color.FromArgb(255, 193, 7);
+            btnCancelDraft.FlatStyle = FlatStyle.Flat;
+            btnCancelDraft.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            btnCancelDraft.ForeColor = Color.FromArgb(30, 41, 59);
+            btnCancelDraft.Location = new Point(869, 0);
+            btnCancelDraft.Margin = new Padding(4, 0, 4, 0);
+            btnCancelDraft.MaximumSize = new Size(0, 35);
+            btnCancelDraft.MinimumSize = new Size(0, 35);
+            btnCancelDraft.Name = "btnCancelDraft";
+            btnCancelDraft.Padding = new Padding(12, 0, 12, 0);
+            btnCancelDraft.Size = new Size(168, 35);
+            btnCancelDraft.TabIndex = 6;
+            btnCancelDraft.Text = "🚫 إلغاء المسودة";
+            btnCancelDraft.UseVisualStyleBackColor = false;
+            btnCancelDraft.Click += btnCancelDraft_Click;
             // 
             // btnCancelAdjustment
             // 
@@ -367,7 +398,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             gbFilter.TabIndex = 0;
             gbFilter.TabStop = false;
             gbFilter.Text = "بحث وتصفية";
-            gbFilter.Enter += gbFilter_Enter;
             // 
             // txtFilterValue
             // 
@@ -645,7 +675,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblRecordsCount.Location = new Point(1455, 25);
             lblRecordsCount.Margin = new Padding(0);
             lblRecordsCount.Name = "lblRecordsCount";
-            lblRecordsCount.Size = new Size(21, 22);
+            lblRecordsCount.Size = new Size(65, 22);
             lblRecordsCount.TabIndex = 1;
             lblRecordsCount.Text = "0";
             lblRecordsCount.TextAlign = ContentAlignment.MiddleCenter;
@@ -697,6 +727,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 12F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmListInventoryAdjustments";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
@@ -726,6 +758,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private ContextMenuStrip contextMenuStrip;
         private ToolStripMenuItem tsmiView;
         private ToolStripMenuItem tsmiPost;
+        private ToolStripMenuItem tsmiCancelDraft;
         private ToolStripMenuItem tsmiCancel;
         private DataGridView dgvAdjustments;
         private Panel pnlHeader;
@@ -734,6 +767,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
         private FlowLayoutPanel flpToolbar;
         private Button btnRefresh;
         private Button btnCancelAdjustment;
+        private Button btnCancelDraft;
         private Button btnPost;
         private Button btnView;
         private Button btnAdd;

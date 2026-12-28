@@ -5,6 +5,7 @@ using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Screens.Sales.Forms;
 using SalesSystem.Desktop.Screens.Purchases.Forms;
+using InvoiceStatus = SalesSystem.Common.Enums.InvoiceStatus;
 
 namespace SalesSystem.Desktop.Screens.Returns.Forms;
 
@@ -23,6 +24,11 @@ public partial class frmListReturns : Form
     /// <summary>عنصر قائمة الحالة: قيمة رقمية (byte?) + نص عربي — لا ربط بالـ SelectedIndex.</summary>
     /// <remarks>نفس نمط <c>frmListSales</c> (<c>RULE-N60</c>: التصفية بالقيمة لا بالنص العربي).</remarks>
     private sealed record StatusOption(byte? Value, string Text);
+
+    // حالات المرتجع (RULE-019) — ثوابت من تعداد InvoiceStatus بدل الأرقام الصريحة (G7-F5).
+    private const byte DraftStatus = (byte)InvoiceStatus.Draft;
+    private const byte PostedStatus = (byte)InvoiceStatus.Posted;
+    private const byte CancelledStatus = (byte)InvoiceStatus.Cancelled;
 
     private static Color FocusColor => ThemePalette.DefaultFor(ThemePalette.SelectionRowColor);
 
@@ -108,12 +114,7 @@ public partial class frmListReturns : Form
         GreenThemeHelper.ApplyGrid(dgvSales);
         GreenThemeHelper.ApplyGrid(dgvPurchases);
 
-        // خط عمود الحالة يُضبط مرة واحدة على العمود — لا يُنشأ Font داخل CellFormatting.
-        if (dgvSales.Columns.Contains(colSalesStatus.Name))
-            colSalesStatus.DefaultCellStyle.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-
-        if (dgvPurchases.Columns.Contains(colPurchaseStatus.Name))
-            colPurchaseStatus.DefaultCellStyle.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        // خط عمود الحالة (Bold) مُعلَن في المصمّم — «المصمّم = التشغيل» (RULE-N134/N140).
 
         // RULE-N22/RULE-N52: السلوك تعلنه الشاشة — ApplyGrid لا يلمس هذه الخصائص.
         dgvSales.ReadOnly = true;
@@ -230,6 +231,7 @@ public partial class frmListReturns : Form
         if (cbStatus.Items.Count > 0)
             cbStatus.SelectedIndex = 0;        // «الكل»
         chkOnlyCancelled.Checked = false;
+        cbStatus.Enabled = true;               // G7-F5: تُعاد قائمة الحالة مفعّلة بعد تفريغ «الملغاة فقط».
         dtpFrom.Value = _defaultFrom;
         dtpTo.Value = _defaultTo;
     }
@@ -386,19 +388,18 @@ public partial class frmListReturns : Form
                 return date >= fromDate && date <= toDate;
             });
 
-        // (2) الحالة — بالقيمة الرقمية للعنصر المختار لا بنص عربي (RULE-N60).
+        // (2) «الملغاة فقط» (RULE-N58) و«الحالة» — بالقيمة الرقمية لا بنص عربي (RULE-N60).
+        //     «الملغاة فقط» تتقدّم على «الحالة» بصمت (قائمة الحالة تُعطَّل ما دامت مفعّلة — كما frmListPurchases).
         byte? status = cbStatus.SelectedValue as byte?;
-        if (status.HasValue)
+        if (chkOnlyCancelled.Checked)
+        {
+            sales = sales.Where(r => r.Status == CancelledStatus);
+            purchases = purchases.Where(r => r.Status == CancelledStatus);
+        }
+        else if (status.HasValue)
         {
             sales = sales.Where(r => r.Status == status.Value);
             purchases = purchases.Where(r => r.Status == status.Value);
-        }
-
-        // (3) «الملغاة فقط» (RULE-N58).
-        if (chkOnlyCancelled.Checked)
-        {
-            sales = sales.Where(r => r.Status == 3);
-            purchases = purchases.Where(r => r.Status == 3);
         }
 
         // (4) البحث المباشر الموحّد — بحث واحد في الحقول المعروضة بلا قائمة اختيار لنوع التصفية (G7-M3 · L-29 ·
@@ -461,9 +462,9 @@ public partial class frmListReturns : Form
             // تلوين خفيف للسطر حسب الحالة — ويُصفَّر صراحةً حتى لا يبقى لون سطر سابق.
             row.DefaultCellStyle.BackColor = r.Status switch
             {
-                3 => GreenThemeHelper.StatusDangerBack,      // ملغي
-                1 => GreenThemeHelper.StatusWarningBack,     // مسودة
-                _ => Color.Empty                             // مُرحَّل/سليم
+                CancelledStatus => GreenThemeHelper.StatusDangerBack,      // ملغي
+                DraftStatus => GreenThemeHelper.StatusWarningBack,         // مسودة
+                _ => Color.Empty                                           // مُرحَّل/سليم
             };
         }
 
@@ -498,8 +499,8 @@ public partial class frmListReturns : Form
 
             row.DefaultCellStyle.BackColor = r.Status switch
             {
-                3 => GreenThemeHelper.StatusDangerBack,
-                1 => GreenThemeHelper.StatusWarningBack,
+                CancelledStatus => GreenThemeHelper.StatusDangerBack,
+                DraftStatus => GreenThemeHelper.StatusWarningBack,
                 _ => Color.Empty
             };
         }
@@ -544,6 +545,9 @@ public partial class frmListReturns : Form
         btnView.Enabled = _IsSalesTabActive()
             ? _GetSelectedSalesReturn() != null
             : _GetSelectedPurchaseReturn() != null;
+
+        // G7-F5 — بنود قائمة السياق تخضع لنفس آلة حالة الأزرار (لا نقر صامت على بند معطّل).
+        tsmiOpen.Enabled = btnView.Enabled;
     }
 
     /// <summary>RULE-N61 — عدد المعروض + «المعروض من الإجمالي» + إجمالي كل نوع (<c>clsFormat.Money</c>).</summary>
@@ -583,9 +587,9 @@ public partial class frmListReturns : Form
     /// <summary>لون نص الحالة — بالحالة الرقمية لا بنص عربي (RULE-N019 / RULE-N171).</summary>
     private static Color? _StatusForeColor(byte? status) => status switch
     {
-        1 => GreenThemeHelper.StatusInfo,      // مسودة
-        2 => GreenThemeHelper.StatusSuccess,   // مرحل
-        3 => GreenThemeHelper.StatusDanger,    // ملغي
+        DraftStatus => GreenThemeHelper.StatusInfo,         // مسودة
+        PostedStatus => GreenThemeHelper.StatusSuccess,     // مرحل
+        CancelledStatus => GreenThemeHelper.StatusDanger,   // ملغي
         _ => null
     };
 
@@ -670,6 +674,7 @@ public partial class frmListReturns : Form
             dtpFrom.Value = _defaultFrom;
             dtpTo.Value = _defaultTo;
             cbStatus.SelectedIndex = 0;
+            cbStatus.Enabled = true;
             txtFilterValue.Clear();
         }
         finally
@@ -744,6 +749,9 @@ public partial class frmListReturns : Form
         if (_isInitializing)
             return;
 
+        // G7-F5: «الملغاة فقط» تتقدّم على «الحالة» بصمت ⇒ تُعطَّل قائمة الحالة ما دامت مفعّلة وتُعاد عند الإلغاء.
+        cbStatus.Enabled = !chkOnlyCancelled.Checked;
+
         _ApplyFilters();
     }
 
@@ -785,6 +793,24 @@ public partial class frmListReturns : Form
     {
         if (_GetSelectedPurchaseReturn() != null)
             btnView.PerformClick();
+    }
+
+    private void dgvSales_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        // RULE-N23: النقر الأيمن يحدّد سطر المرتجع أولاً حتى تعمل بنود قائمة السياق عليه.
+        if (e.Button != MouseButtons.Right || e.RowIndex < 0)
+            return;
+
+        dgvSales.CurrentCell = dgvSales.Rows[e.RowIndex].Cells[e.ColumnIndex >= 0 ? e.ColumnIndex : 0];
+    }
+
+    private void dgvPurchases_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        // RULE-N23: النقر الأيمن يحدّد سطر المرتجع أولاً حتى تعمل بنود قائمة السياق عليه.
+        if (e.Button != MouseButtons.Right || e.RowIndex < 0)
+            return;
+
+        dgvPurchases.CurrentCell = dgvPurchases.Rows[e.RowIndex].Cells[e.ColumnIndex >= 0 ? e.ColumnIndex : 0];
     }
 
     private void dgvSales_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)

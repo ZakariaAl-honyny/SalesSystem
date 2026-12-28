@@ -23,6 +23,8 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle9 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle10 = new DataGridViewCellStyle();
             pnlHeader = new Panel();
             lblMode = new Label();
             gbToolbar = new GroupBox();
@@ -787,6 +789,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dgvSales.TabIndex = 0;
             dgvSales.TabStop = false;
             dgvSales.CellFormatting += dgvSales_CellFormatting;
+            dgvSales.CellMouseDown += dgvSales_CellMouseDown;
             dgvSales.SelectionChanged += dgvSales_SelectionChanged;
             dgvSales.DoubleClick += dgvSales_DoubleClick;
             // 
@@ -839,6 +842,8 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             // 
             // colSalesStatus
             // 
+            dataGridViewCellStyle9.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            colSalesStatus.DefaultCellStyle = dataGridViewCellStyle9;
             colSalesStatus.FillWeight = 13F;
             colSalesStatus.HeaderText = "الحالة";
             colSalesStatus.MinimumWidth = 90;
@@ -949,6 +954,7 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             dgvPurchases.TabIndex = 0;
             dgvPurchases.TabStop = false;
             dgvPurchases.CellFormatting += dgvPurchases_CellFormatting;
+            dgvPurchases.CellMouseDown += dgvPurchases_CellMouseDown;
             dgvPurchases.SelectionChanged += dgvPurchases_SelectionChanged;
             dgvPurchases.DoubleClick += dgvPurchases_DoubleClick;
             // 
@@ -1001,6 +1007,8 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             // 
             // colPurchaseStatus
             // 
+            dataGridViewCellStyle10.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+            colPurchaseStatus.DefaultCellStyle = dataGridViewCellStyle10;
             colPurchaseStatus.FillWeight = 13F;
             colPurchaseStatus.HeaderText = "الحالة";
             colPurchaseStatus.MinimumWidth = 90;
@@ -1050,7 +1058,9 @@ namespace SalesSystem.Desktop.Screens.Returns.Forms
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
+            MaximizeBox = true;
             MinimumSize = new Size(1200, 700);
+            MinimizeBox = true;
             Name = "frmListReturns";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
