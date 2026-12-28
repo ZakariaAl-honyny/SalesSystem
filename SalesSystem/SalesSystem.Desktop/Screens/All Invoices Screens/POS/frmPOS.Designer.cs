@@ -593,7 +593,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpPayment.Size = new Size(1357, 46);
             flpPayment.TabIndex = 0;
             flpPayment.WrapContents = false;
-            flpPayment.Paint += flpPayment_Paint;
             // 
             // flpCustomer
             // 
@@ -652,7 +651,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             txtSelectedCustomer.TabIndex = 1;
             txtSelectedCustomer.TextAlign = HorizontalAlignment.Center;
             toolTip.SetToolTip(txtSelectedCustomer, "العميل المختار — البيع النقدي بلا اختيار يُسجَّل على «عميل نقدي» تلقائياً");
-            txtSelectedCustomer.TextChanged += txtSelectedCustomer_TextChanged;
             // 
             // txtCustomerId
             // 
@@ -780,7 +778,6 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             flpCashBox.Size = new Size(331, 38);
             flpCashBox.TabIndex = 2;
             flpCashBox.WrapContents = false;
-            flpCashBox.Paint += flpCashBox_Paint;
             // 
             // lblCashBoxCaption
             // 
@@ -1237,7 +1234,9 @@ namespace SalesSystem.Desktop.Screens.POS.Forms
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
+            MaximizeBox = true;
             MinimumSize = new Size(1024, 800);
+            MinimizeBox = true;
             Name = "frmPOS";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;

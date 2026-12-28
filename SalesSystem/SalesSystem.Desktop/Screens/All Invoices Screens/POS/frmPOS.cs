@@ -48,6 +48,16 @@ public partial class frmPOS : Form
     /// <summary>كاش وحدات البيع لكل صنف (تُجلب مرة واحدة لكل صنف).</summary>
     private readonly Dictionary<int, List<ProductUnitDto>> _unitsCache = new();
 
+    // ── تاريخ انتهاء السطر (RULE-N217 / RULE-N235 — ISS-054) ──────────────
+    /// <summary>كاش «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لكل معرّف صنف — يُقرأ مرة واحدة.</summary>
+    private readonly Dictionary<int, bool> _trackExpiryByProduct = new();
+
+    /// <summary>أصناف تعذّرت قراءة «هل الصنف ينتهي؟» لها: «غير معروفة» لا «لا ينتهي» (نمط المحرر A-3).</summary>
+    private readonly HashSet<int> _unknownTrackExpiry = new();
+
+    /// <summary>كاش أقرب تاريخ انتهاء ساري لكل (مستودع، صنف) — لا استعلام لكل سطر.</summary>
+    private readonly Dictionary<(int WarehouseId, int ProductId), DateOnly?> _nearestExpiryCache = new();
+
     private bool _inlineGridEditingEnabled = true;   // السماح بالتحرير المباشر داخل dgvCart (مثل شاشة المبيعات)
     private CartLine? _gridEditLine;     // السطر الجاري تحرير خليته (snapshot)
     private decimal _gridEditQuantity;
@@ -112,6 +122,13 @@ public partial class frmPOS : Form
         // (والمعرّف الحقيقي يُقرأ من الإعدادات عند التحميل ثم يُسند عبر _ApplyDefaultCashCustomer).
         _ApplyDefaultCashCustomer();
 
+        // ISS-068 — لا إغلاق (X/Alt+F4) أثناء انتظار الخدمة (_isBusy): يُلغى الإغلاق صامتاً قبل حوار
+        // UnsavedChangesHelper — ترتيب الاشتراك مقصود: الحارس يُشترك قبل Attach، وAttach يعود فوراً عند e.Cancel.
+        FormClosing += (_, e) =>
+        {
+            if (_isBusy) e.Cancel = true;
+        };
+
         // حارس الإغلاق — البيت الواحد (RULE-N169…RULE-N172): تأكيد فقدان سلة غير محفوظة عند X/Esc/زر الإغلاق
         UnsavedChangesHelper.Attach(this, () => _cart.Count > 0,
             "توجد سلة غير محفوظة — سيتم فقدانها عند إغلاق الشاشة. هل تريد المتابعة؟");
@@ -169,6 +186,7 @@ public partial class frmPOS : Form
     private ICashBoxDesktopService CashBoxApi => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
     private IEventBus EventBus => _serviceProvider.GetRequiredService<IEventBus>();
     private IDocumentSequenceDesktopService DocumentSequenceApi => _serviceProvider.GetRequiredService<IDocumentSequenceDesktopService>();
+    private IInventoryBatchDesktopService InventoryBatchApi => _serviceProvider.GetRequiredService<IInventoryBatchDesktopService>();
 
     /// <summary>
     /// ينشر تحديث «تغيّرت فاتورة بيع» بعد نجاح الترحيل. الفشل في النشر (خطأ في مستمع لوحة التحكم)
@@ -337,6 +355,9 @@ public partial class frmPOS : Form
         _allProducts.Clear();
         _allProducts.AddRange(result.Value.Where(p => p.IsActive));
         _unitsCache.Clear();
+        _trackExpiryByProduct.Clear();
+        _unknownTrackExpiry.Clear();
+        _nearestExpiryCache.Clear();
 
         BuildCategoryFilter();
         RenderProductCards();
@@ -633,6 +654,13 @@ public partial class frmPOS : Form
                    ?? units.FirstOrDefault(u => u.IsBaseUnit)
                    ?? units[0];
 
+        // «هل الصنف ينتهي؟» من الكائن المحمّل نفسه — كاش لكل صنف (RULE-N217 · ISS-054)
+        if (product.Id > 0)
+        {
+            _trackExpiryByProduct[product.Id] = product.TrackExpiry;
+            _unknownTrackExpiry.Remove(product.Id);
+        }
+
         CartLine line;
 
         var existing = _cart.FirstOrDefault(l => l.ProductId == product.Id && l.ProductUnitId == unit.Id);
@@ -691,6 +719,115 @@ public partial class frmPOS : Form
     }
 
     // ═════════════════════════════════════════════════════════════════
+    //  تاريخ انتهاء السطر (RULE-N217 / RULE-N235 — ISS-054)
+    // ═════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// تاريخ انتهاء السطر لكل صنف في السلة (RULE-N217 / RULE-N235 — ISS-054):
+    /// «ينتهي؟ = نعم» ⇒ أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار وإلا <see cref="DateTime.Today"/>؛
+    /// «لا» ⇒ null؛ وحالة «غير معروفة» (فشل قراءة «هل الصنف ينتهي؟») ⇒ null بلا تلفيق تاريخ اليوم (نمط المحرر A-3).
+    /// </summary>
+    private async Task<Dictionary<int, DateTime?>> ResolveExpiryDatesForCartAsync(int warehouseId)
+    {
+        var result = new Dictionary<int, DateTime?>();
+
+        foreach (var productId in _cart.Select(l => l.ProductId).Distinct())
+        {
+            bool? tracksExpiry = await ResolveTrackExpiryAsync(productId);
+            if (tracksExpiry != true)
+            {
+                result[productId] = null;
+                continue;
+            }
+
+            DateOnly? nearest = await GetNearestExpiryDateAsync(productId, warehouseId);
+            result[productId] = nearest.HasValue
+                ? nearest.Value.ToDateTime(TimeOnly.MinValue)
+                : DateTime.Today;
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// «هل الصنف ينتهي؟» من الكاش (يُملأ من <c>ProductDto.TrackExpiry</c> عند الإضافة)، وإن غاب يُقرأ
+    /// مرة واحدة من <see cref="ProductApi"/>؛ فشل القراءة = «غير معروفة» (<c>null</c>) لا «لا ينتهي»
+    /// — نمط المحرر A-3 فلا يُلفَّق تاريخ اليوم لصنف مجهول.
+    /// </summary>
+    private async Task<bool?> ResolveTrackExpiryAsync(int productId)
+    {
+        if (productId <= 0) return null;
+        if (_trackExpiryByProduct.TryGetValue(productId, out bool cached)) return cached;
+        if (_unknownTrackExpiry.Contains(productId)) return null;
+
+        try
+        {
+            var result = await ProductApi.GetByIdAsync(productId);
+            if (result.IsSuccess && result.Value is not null)
+            {
+                _trackExpiryByProduct[productId] = result.Value.TrackExpiry;
+                _unknownTrackExpiry.Remove(productId);
+                return result.Value.TrackExpiry;
+            }
+
+            Log.Warning("تعذر قراءة «هل الصنف ينتهي؟» للصنف {ProductId}: {Error}", productId, result.Error);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "تعذر قراءة «هل الصنف ينتهي؟» للصنف {ProductId}", productId);
+        }
+
+        _unknownTrackExpiry.Add(productId);
+        return null;
+    }
+
+    /// <summary>
+    /// أقرب تاريخ انتهاء ساري لدفعات الصنف ذات رصيد متبقٍ في المستودع المختار (نظير محرر البيع،
+    /// <c>RULE-N217</c>) — كاش لكل (مستودع، صنف) فلا استعلام لكل سطر. النداء الفاشل يُسجَّل تحذيراً
+    /// ويعيد <c>null</c> دون تخزينه في الكاش (كي تُعاد المحاولة ولا يُثبَّت فشل عابر).
+    /// </summary>
+    private async Task<DateOnly?> GetNearestExpiryDateAsync(int productId, int warehouseId)
+    {
+        if (productId <= 0 || warehouseId <= 0) return null;
+
+        var key = (warehouseId, productId);
+        if (_nearestExpiryCache.TryGetValue(key, out var cached)) return cached;
+
+        DateOnly? nearest = null;
+        try
+        {
+            var result = await InventoryBatchApi.GetByProductAsync(productId, warehouseId);
+            if (!result.IsSuccess || result.Value is null)
+            {
+                Log.Warning("تعذر جلب دفعات الصنف {ProductId} من المستودع {WarehouseId}: {Error}",
+                    productId, warehouseId, result.Error);
+                return null;
+            }
+
+            DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+            foreach (var batch in result.Value)
+            {
+                if (batch.WarehouseId != warehouseId) continue;
+                if (batch.QuantityRemaining <= 0m) continue;
+                if (!batch.ExpiryDate.HasValue) continue;
+
+                DateOnly expiry = batch.ExpiryDate.Value;
+                if (expiry < today) continue;                       // منتهي — لا يُحتسب
+
+                if (nearest is null || expiry < nearest.Value) nearest = expiry;
+            }
+
+            _nearestExpiryCache[key] = nearest;
+            return nearest;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "تعذر جلب أقرب تاريخ انتهاء للصنف {ProductId}", productId);
+            return null;
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════
     //  السلة والمجاميع
     // ═════════════════════════════════════════════════════════════════
 
@@ -732,8 +869,10 @@ public partial class frmPOS : Form
             lblTafqit.Text = netTotal > 0m ? ArabicNumberToWords.ToWords(netTotal) : "—";
 
             // البيع النقدي: المدفوع يُزامَن مع الصافي ما لم يُعدّله المستخدم يدوياً
+            // ISS-054/M1 — الإسناد بقيمة مقرَّبة منزلتين بنفس نمط الكيان (AwayFromZero) كي لا تُرفض
+            // عملية نقدية سليمة عند مقارنة ValidatePaymentAmount بالإجمالي المقرَّب (فرق منزلة ثالثة).
             if (rbtnCash.Checked && _autoPaid)
-                numPaid.Value = Clamp(netTotal, numPaid);
+                numPaid.Value = Clamp(Math.Round(netTotal, 2, MidpointRounding.AwayFromZero), numPaid);
 
             decimal paid = numPaid.Value;
             decimal remaining = netTotal - paid;
@@ -827,6 +966,7 @@ public partial class frmPOS : Form
         try
         {
             _cart.Clear();
+            _nearestExpiryCache.Clear();   // بيع جديد/بعد الترحيل: تغيّرت الدفعات فلا يُعتمد كاش قديم
             _gridEditLine = null;
             _lastAddedInfo = null;
             _draftChangedSinceSave = false;
@@ -901,6 +1041,8 @@ public partial class frmPOS : Form
         btnRemoveLine.Enabled = hasSelectedLine && !_isBusy;
         btnPickCustomer.Enabled = !_isBusy && !chkCashCustomer.Checked;      // لا يُفتح منتقي العميل أثناء الحفظ ولا مع «عميل نقدي»
         chkCashCustomer.Enabled = !_isBusy && !requiresParty;                // «عميل نقدي» لا يُقبل مع بيع آجل/مختلط (RULE-N167)
+        cbWarehouse.Enabled = !_isBusy;                                      // لا تغيير للمخزن/الصندوق أثناء الحفظ (المستودع المُرسَل يُحسم للانتهاء)
+        cbCashBox.Enabled = !_isBusy;
 
         // حالة السماح بالتحرير داخل الشبكة تتزامن مع _isBusy (وتعطيل الزر أثناء الحفظ)
         ApplyGridEditState();
@@ -1444,7 +1586,9 @@ public partial class frmPOS : Form
 
             case DtoPaymentType.Mixed:
                 _autoPaid = false;
-                if (numPaid.Value <= 0m || numPaid.Value >= netTotal)
+                // نفس تقريب الإجمالي المستخدم في التحقق عند الحفظ (M1 — AwayFromZero)
+                decimal roundedNetTotal = Math.Round(netTotal, 2, MidpointRounding.AwayFromZero);
+                if (numPaid.Value <= 0m || numPaid.Value >= roundedNetTotal)
                     numPaid.Value = Clamp(0m, numPaid);
                 numPaid.Enabled = true;
                 break;
@@ -1454,6 +1598,7 @@ public partial class frmPOS : Form
     private void Lookup_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (IsUpdating) return;
+        if (_isBusy) return;                      // حفظ جارٍ — لا تغيير للمخزن/الصندوق المُرسَلين
         MarkDraftChanged();                       // المخزن/الصندوق تغيّرا بعد حفظ مسودة
         UpdateInvoiceInfoLabel();
     }
@@ -1766,6 +1911,10 @@ public partial class frmPOS : Form
             Cursor = Cursors.WaitCursor;
             UpdateButtonState();
 
+            // RULE-N235 / ISS-054 — تاريخ انتهاء السطر لكل صنف في السلة: «ينتهي؟ = نعم» ⇒ أقرب تاريخ
+            // انتهاء ساري من دفعاته في المستودع المختار وإلا اليوم؛ «لا» ⇒ null؛ «غير معروفة» ⇒ null.
+            var expiryByProduct = await ResolveExpiryDatesForCartAsync(warehouseId);
+
             var items = _cart.Select(line => new CreateSalesInvoiceLineRequest(
                 ProductId: line.ProductId,
                 Quantity: line.Quantity,
@@ -1773,7 +1922,7 @@ public partial class frmPOS : Form
                 ProductUnitId: line.ProductUnitId,
                 DiscountType: DtoDiscountType.Amount,
                 DiscountRate: line.Discount,
-                ExpiryDate: null)).ToList();
+                ExpiryDate: expiryByProduct.TryGetValue(line.ProductId, out var expiryDate) ? expiryDate : null)).ToList();
 
             var request = new CreateSalesInvoiceRequest(
                 WarehouseId: warehouseId,
@@ -1844,9 +1993,12 @@ public partial class frmPOS : Form
         }
         finally
         {
-            Cursor = Cursors.Default;
             _isBusy = false;
-            UpdateButtonState();
+            if (!IsDisposed)
+            {
+                Cursor = Cursors.Default;
+                UpdateButtonState();
+            }
         }
     }
 
@@ -2116,27 +2268,15 @@ public partial class frmPOS : Form
             OnPropertyChanged(nameof(LineTotal));
         }
 
-        /// <summary>إجمالي السطر: (الكمية × السعر) − الخصم.</summary>
-        public decimal LineTotal => LineGross - Discount;
+        /// <summary>
+        /// إجمالي السطر: (الكمية × السعر) − الخصم — يُقرَّب منزلتين بنفس نمط الكيان
+        /// <c>SalesInvoiceLine.RecalculateLineTotal</c> (تقريب AwayFromZero) فتتطابق المجاميع مع الباك-إند.
+        /// </summary>
+        public decimal LineTotal => Math.Round(LineGross - Discount, 2, MidpointRounding.AwayFromZero);
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
         private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private void flpPayment_Paint(object sender, PaintEventArgs e)
-    {
-
-    }
-
-    private void flpCashBox_Paint(object sender, PaintEventArgs e)
-    {
-
-    }
-
-    private void txtSelectedCustomer_TextChanged(object sender, EventArgs e)
-    {
-
     }
 }
