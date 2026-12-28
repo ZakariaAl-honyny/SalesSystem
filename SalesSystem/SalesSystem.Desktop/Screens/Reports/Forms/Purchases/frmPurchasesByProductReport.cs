@@ -26,10 +26,10 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
         dgvReport.DataSource = _bindingSource;
         dtpTo.Value = DateTime.Today;
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
-        ReportUiStandardizer.ApplyForm(this);
-        ReportUiStandardizer.ApplyReferenceLook(this);
         // R5c — العدّاد = عدد الصفوف (صنف × وحدة) بينما الملخص «عدد المنتجات» = أصناف مميزة ⇒ توضيح التسمية.
         label1.Text = "عدد الصفوف (صنف × وحدة):";
+        ReportUiStandardizer.ApplyForm(this);
+        ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
     private async void frmPurchasesByProductReport_Load(object sender, EventArgs e)
@@ -123,7 +123,7 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
         try
         {
             using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"مشتريات_حسب_المنتج_{DateTime.Now:yyyyMMdd}.xlsx" };
-            if (dlg.ShowDialog() == DialogResult.OK)
+            if (dlg.ShowDialog(this) == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "المشتريات حسب المنتج", dlg.FileName);
                 clsDialogs.Success("تم تصدير التقرير بنجاح");

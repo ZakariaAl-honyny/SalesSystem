@@ -87,7 +87,7 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
 
         SetHeader("CustomerName", "اسم العميل"); SetHeader("InvoiceCount", "عدد الفواتير");
         SetHeader("TotalSales", "إجمالي المبيعات"); SetHeader("TotalCost", "التكلفة");
-        SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "هامش الربح");
+        SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "هامش الربح %");
         GridFormatHelper.ApplyColumn(dgvReport, "InvoiceCount", GridFormatKind.Number);
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalSales", "TotalCost", "TotalProfit");
         // ProfitMargin نسبة على مقياس 0..100 (الربح ÷ المبيعات × 100) — «Ratio» لا «Money» ولا «Percent»
@@ -102,8 +102,8 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
         {
-            var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"ربح_حسب_العميل_{DateTime.Now:yyyyMMdd}.xlsx" };
-            if (dlg.ShowDialog() == DialogResult.OK)
+            using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"ربح_حسب_العميل_{DateTime.Now:yyyyMMdd}.xlsx" };
+            if (dlg.ShowDialog(this) == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "الربح حسب العميل", dlg.FileName);
                 clsDialogs.Success("تم تصدير التقرير بنجاح");
