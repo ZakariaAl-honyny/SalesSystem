@@ -582,7 +582,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblLinesCount.Size = new Size(23, 24);
             lblLinesCount.TabIndex = 1;
             lblLinesCount.Text = "0";
-            lblLinesCount.Click += lblLinesCount_Click;
             // 
             // lblTotalsDiffTitle
             // 
@@ -997,6 +996,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmAddUpdateInventoryAdjustment";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;

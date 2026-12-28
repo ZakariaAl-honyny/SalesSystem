@@ -77,8 +77,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// </summary>
     private const decimal DefaultEntryQuantity = 1m;
 
-    /// <summary>نص القيمة الافتراضية لحقول الكمية بمنسّق <see cref="clsFormat.Quantity"/> الحيّ (لا نص خام في الشاشة).</summary>
-    private static string DefaultEntryQuantityText => clsFormat.Quantity(DefaultEntryQuantity);
+    /// <summary>نص القيمة الافتراضية لحقول الكمية بمنسّق الإدخال ثلاثي المنازل <c>0.###</c> الحيّ (لا تقريب ولا أصفار زائدة).</summary>
+    private static string DefaultEntryQuantityText => PriceOptionHelper.FormatPrice(DefaultEntryQuantity);
 
     private readonly IServiceProvider _serviceProvider;
     private int? _adjustmentId;
@@ -97,9 +97,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// </summary>
     private bool _documentStarted;
 
+    /// <summary>R2: حالة «مسودة» من تعداد <see cref="InventoryCountStatus"/> بدل الرقم السحري 1 (RULE-019) — نفس نمط شاشة القائمة.</summary>
+    private const byte DraftStatus = (byte)InventoryCountStatus.Draft;
+
     /// <summary>اسم حالة المستند كما ورد من الخدمة (مسودة · مرحّل · ملغي) — يُعرض في <c>lblMode</c> (RULE-N44).</summary>
-    /// <remarks>RULE-N171/N172: نص المسودة من البيت الواحد <see cref="DocumentTextHelper.StatusText(byte)"/> (1 = Draft).</remarks>
-    private string _statusName = DocumentTextHelper.StatusText(1);
+    /// <remarks>RULE-N171/N172: نص المسودة من البيت الواحد <see cref="DocumentTextHelper.StatusText(byte)"/> (<see cref="DraftStatus"/>).</remarks>
+    private string _statusName = DocumentTextHelper.StatusText(DraftStatus);
 
     /// <summary>الوحدة المختارة من منتقي الأصناف — التكلفة تُملأ من سعرها وتُستهلك عند «إضافة صنف».</summary>
     private ProductUnitDto? _pickedUnit;
@@ -193,6 +196,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // RULE-N147 — Enter = الزر الأساسي: «حفظ مسودة» قبل وجود مسودة و«ترحيل» بعدها.
         KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
         AcceptButton = _PrimaryActionButton();
+
+        // RULE-N153 — Enter داخل شبكة البنود لا يُرحِّل/يحفظ المستند أبداً: إعادة تقييم الزر الافتراضي عند دخول
+        // الشبكة والخروج منها (نمط frmOpeningStock) لأن _PrimaryActionButton تُعيد null داخل الشبكة.
+        dgvLines.Enter += (_, _) => AcceptButton = _PrimaryActionButton();
+        dgvLines.Leave += (_, _) => AcceptButton = _PrimaryActionButton();
 
         // RULE-N97 — التفقيط الحيّ على حقول المبالغ والكميات المُدخَلة يدوياً (الكمية المتوقعة/الفعلية/تكلفة الوحدة).
         LiveTafqeetHelper.Attach(liveTip,
@@ -290,7 +298,21 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         lblMode.Text = "تعديل تسوية مخزون";
 
         if (IsHandleCreated)
-            _ = _LoadAdjustmentDataAsync();
+            _ = _LoadAdjustmentDataSafelyAsync();
+    }
+
+    /// <summary>غلاف آمن لنداء التحميل غير المنتظَر — يمسك الاستثناء فلا يصبح غير مُلاحَظ (RULE-N205).</summary>
+    private async Task _LoadAdjustmentDataSafelyAsync()
+    {
+        try
+        {
+            await _LoadAdjustmentDataAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر تحميل بيانات تسوية المخزون");
+            clsDialogs.Error("تعذر تحميل بيانات التسوية. يرجى إعادة المحاولة.");
+        }
     }
 
     // ── Grid Setup ─────────────────────────────────────────────────────────────────
@@ -417,7 +439,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         if (!result.IsSuccess || result.Value is null)
         {
-            clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التسوية");
+            clsDialogs.Warning(result.Error ?? "تعذر تحميل بيانات التسوية");
             return false;
         }
 
@@ -432,19 +454,18 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             // Populate header fields
             DocumentNumberHelper.ShowStored(txtAdjustmentNo, adj.AdjustmentNo);
 
-            // الاختيار بالمفتاح لا بالنص: القائمة مُقيَّدة (DropDownList) فلا يعمل إسناد Text فيها.
+            // الاختيار بالمفتاح لا بالنص: القائمة مُقيَّدة (DropDownList) فلا يعمل إسناد Text فيها،
+            // والقائمة تحمل المخازن كاملة في المستند المحفوظ (includeInactive) فيُختار مخزن المستند حتى لو كان معطَّلاً.
             // مستند محفوظ: مربع «افتراضي» غير محدد (فلا يبقى القفل على الافتراضي) ثم يُختار مخزن المستند المحفوظ.
             chkDefaultWarehouse.Checked = false;
             cmbWarehouse.SelectedValue = adj.WarehouseId;
-            if (cmbWarehouse.SelectedIndex < 0 && !string.IsNullOrEmpty(adj.WarehouseName))
-                cmbWarehouse.Text = adj.WarehouseName;
 
             // القيمة المخزّنة (byte) تُحدِّد الزر المطابق — لا يُشتق الحكم من نص الزر (RULE-N60).
             _SelectAdjustmentType(adj.AdjustmentType);
 
             txtReason.Text = adj.Reason ?? "";
-            _isDraft = adj.Status == 1;
-            _statusName = string.IsNullOrWhiteSpace(adj.StatusName) ? DocumentTextHelper.StatusText(1) : adj.StatusName!;   // 1 = Draft (RULE-019)
+            _isDraft = adj.Status == DraftStatus;
+            _statusName = string.IsNullOrWhiteSpace(adj.StatusName) ? DocumentTextHelper.StatusText(DraftStatus) : adj.StatusName!;   // DraftStatus = Draft (RULE-019)
 
             // Load lines
             _CreateLinesTable();
@@ -471,7 +492,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _notesAuto = !string.IsNullOrWhiteSpace(adj.Reason)
                 && string.Equals(adj.Reason.Trim(), _BuildAutoNote(), StringComparison.Ordinal);
 
-            _EnsureQuantityDefaults();   // قرار المالك 2026-12-27 — حقول الكمية لا تبقى فارغة على مستند محمول
+            _ResetEntry();   // لوحة الإدخال تُصفَّر عند كل تحميل/إعادة تحميل فلا تبقى أثر صنف سابق
             _UpdateTotals();
             _ApplyDocumentState();   // RULE-N43/N44 — حالة الأزرار والحقول تتبع حالة المستند (مسودة/غيرها)
 
@@ -487,21 +508,28 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     private async Task _LoadWarehousesAsync()
     {
-        var result = await WarehouseService.GetAllAsync();
+        // مستند محفوظ قد يكون مخزنه معطَّلاً الآن ⇒ تُقرأ القائمة كاملة (includeInactive) ليُختار مخزن المستند بمعرّفه،
+        // أما المستند الجديد فيبقى على النشط فقط (القرار 2026-12-27 · RULE-N264).
+        bool isSavedDocument = _adjustmentId is not null;
+        var result = await WarehouseService.GetAllAsync(includeInactive: isSavedDocument);
 
         if (result.IsSuccess && result.Value is { Count: > 0 })
         {
+            var warehouses = isSavedDocument
+                ? result.Value.ToList()
+                : result.Value.Where(w => w.IsActive).ToList();
+
             // RULE-N169/N172 — البيت الواحد: عرض «الاسم (الرقم) — افتراضي» + ربط مربع «افتراضي»
             // (تحديد وقفل القائمة على الافتراضي في المستند الجديد فقط). الاختيار في مستند محفوظ
             // تضبطه شاشة التحميل (_LoadAdjustmentDataAsync) من مخزن المستند نفسه.
             await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
                 _serviceProvider, chkDefaultWarehouse, cmbWarehouse,
-                result.Value.Where(w => w.IsActive).ToList(), isNewDocument: _adjustmentId is null);
+                warehouses, isNewDocument: !isSavedDocument);
             return;
         }
 
         // فشل صامت كان يُترك المستخدم أمام قائمة فارغة بلا سبب — الرسالة العربية من الخدمة تُعرض الآن.
-        clsDialogs.Error(result.Error ?? "تعذر تحميل قائمة المستودعات");
+        clsDialogs.Warning(result.Error ?? "تعذر تحميل قائمة المستودعات");
     }
 
     /// <summary>
@@ -972,7 +1000,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _documentStarted = true;   // بدء المستند فعلياً — هنا فقط تُفتح الحقول ويُحمَّل الرقم التالي
             _adjustmentId = null;
             _isDraft = false;
-            _statusName = DocumentTextHelper.StatusText(1);   // 1 = Draft (RULE-019)
+            _statusName = DocumentTextHelper.StatusText(DraftStatus);   // DraftStatus = Draft (RULE-019)
 
             // تفريغ البنود والرأس — نفس منطق التهيئة القائم.
             _CreateLinesTable();
@@ -1084,7 +1112,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _BindEntryUnits(units, unit);                       // قائمة الوحدات + الافتراضي (بلا إطلاق معالج التغيير)
             _ApplyPickedUnit(unit);                             // الوحدة + نص العرض + رقم الصنف + باركود الوحدة (FU12 — لا يُفرَّغ الباركود بعده)
 
-            txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
+            txtEntryUnitCost.Text = PriceOptionHelper.FormatPrice(unit.CostPrice);
             await _FillExpectedQuantityAsync(product.Id, unit);   // RULE-N225 — «المتوقع» = الرصيد المسجّل في المخزن المختار
             _SetExpiryChoice(false);                             // RULE-N217 — يبدأ «لا» لكل صنف جديد (لا يبقى «نعم» من صنف سابق)
             dtpExpiry.Value = DateTime.Today;                   // RULE-N217 — لا يورث تاريخ صنف/سطر سابق
@@ -1154,7 +1182,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         try
         {
             _ApplyPickedUnit(unit);
-            txtEntryUnitCost.Text = clsFormat.Money(unit.CostPrice);
+            txtEntryUnitCost.Text = PriceOptionHelper.FormatPrice(unit.CostPrice);
             await _FillExpectedQuantityAsync(unit.ProductId, unit);
             _ApplyExpiryFieldState();
         }
@@ -1175,8 +1203,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     private async Task _FillExpectedQuantityAsync(int productId, ProductUnitDto unit)
     {
         // قرار المالك 2026-12-27: حقول الكمية لا تُترك فارغة أبداً — صفر محايد حتى يُقرأ الرصيد (يُستبدل أدناه).
-        txtEntryExpected.Text = clsFormat.Quantity(0m);
-        txtEntryActual.Text = clsFormat.Quantity(0m);
+        // الكتابة بمنسّق الإدخال 0.### (ثلاث منازل — RULE-002) فلا يُقرَّب الرصيد المخزَّن decimal(18,3) عند الحفظ.
+        txtEntryExpected.Text = PriceOptionHelper.FormatPrice(0m);
+        txtEntryActual.Text = PriceOptionHelper.FormatPrice(0m);
         _UpdateEntryDiffPreview();
 
         if (cmbWarehouse.SelectedValue is not short warehouseId || warehouseId <= 0) return;
@@ -1192,7 +1221,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         decimal baseQuantity = result.Value.FirstOrDefault(s => s.ProductId == productId)?.Quantity ?? 0m;
         decimal factor = unit.ConversionFactor > 0m ? unit.ConversionFactor : 1m;
 
-        string expectedText = clsFormat.Quantity(baseQuantity / factor);
+        string expectedText = PriceOptionHelper.FormatPrice(baseQuantity / factor);
         txtEntryExpected.Text = expectedText;
 
         // RULE-N206/N225 — سلامة المخزون: «الفعلية» تبدأ مساوية لـ«المتوقعة» (فرق صفري مقصود لا يُنشئ حركة)،
@@ -1275,6 +1304,17 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             errorProvider.SetError(txtEntryUnitCost, costMessage);
             clsInputFeedback.ShowRejectTooltip(txtEntryUnitCost, costMessage, toolTip1);
             clsDialogs.Warning(costMessage);
+            txtEntryUnitCost.Focus();
+            return;
+        }
+
+        if (unitCost < 0m)
+        {
+            const string negativeCostMessage = "تكلفة الوحدة لا يمكن أن تكون سالبة";
+
+            errorProvider.SetError(txtEntryUnitCost, negativeCostMessage);
+            clsInputFeedback.ShowRejectTooltip(txtEntryUnitCost, negativeCostMessage, toolTip1);
+            clsDialogs.Warning(negativeCostMessage);
             txtEntryUnitCost.Focus();
             return;
         }
@@ -1439,7 +1479,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             if (cmbWarehouse.SelectedValue is not short warehouseId || warehouseId <= 0
                 || SelectedAdjustmentType is not byte adjustmentType)
             {
-                clsDialogs.Error("بيانات رأس التسوية غير مكتملة — يرجى اختيار المستودع ونوع التسوية.");
+                clsDialogs.Warning("بيانات رأس التسوية غير مكتملة — يرجى اختيار المستودع ونوع التسوية.");
                 _ApplyDocumentState();
                 return false;
             }
@@ -1463,14 +1503,14 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
             if (!created.IsSuccess || created.Value is null)
             {
-                clsDialogs.Error(created.Error ?? "تعذر حفظ مسودة التسوية.");
+                clsDialogs.Warning(created.Error ?? "تعذر حفظ مسودة التسوية.");
                 return false;
             }
 
             _adjustmentId = created.Value.Id;
             _documentStarted = true;   // المستند أنشئ فعلياً (المسودة المحفوظة مُبتدأة وقابلة للتعديل)
             _isDraft = true;
-            _statusName = DocumentTextHelper.StatusText(1);   // 1 = Draft (RULE-019)
+            _statusName = DocumentTextHelper.StatusText(DraftStatus);   // DraftStatus = Draft (RULE-019)
             headerCreatedNow = true;
             DocumentNumberHelper.ShowStored(txtAdjustmentNo, created.Value.AdjustmentNo);
         }
@@ -1486,9 +1526,24 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             {
                 _adjustmentId = null;
                 _isDraft = false;
+                // R2: الرأس اليتيم أُلغي فعلاً ⇒ تُصفَّر معرّفات البنود على الصفوف أيضاً، وإلا بقيت LineId > 0
+                // فيتخطّاها _FlushPendingLinesAsync في الحفظ التالي ويُنشأ رأس جديد ببنود ناقصة صامتة.
+                foreach (DataRow orphanRow in _linesTable.Rows)
+                    if (orphanRow.RowState != DataRowState.Deleted)
+                        orphanRow["LineId"] = 0;
                 txtAdjustmentNo.Clear();
                 DocumentNumberHelper.SetEditable(txtAdjustmentNo, true);
                 _ = DocumentNumberHelper.LoadNextAsync(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
+            }
+            else
+            {
+                // فشل جزئي/كلي في حفظ البنود وهناك مستند باقٍ في الخدمة ⇒ إعادة تحميل لمزامنة معرّفات البنود
+                // فلا يبقى صف محفوظ بـ LineId=0 فيُرسل ثانية عند الحفظ التالي (RULE-N167 — سلامة المخزون).
+                // R2: إعادة التحميل تُستبدل بها البنود من الخدمة ⇒ السطور المعلّقة غير المحفوظة تُسقط — يُبلَّغ المستخدم صراحةً.
+                bool hadPendingLines = _HasPendingLines();
+                bool reloadedDraft = await _LoadAdjustmentDataAsync();
+                if (reloadedDraft && hadPendingLines)
+                    clsDialogs.Warning("تمت إعادة تحميل بنود المسودة المحفوظة — السطور غير المحفوظة أُسقطت، أعد إدخالها.");
             }
 
             _ApplyDocumentState();
@@ -1504,7 +1559,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         if (showSuccess && reloaded)
             clsDialogs.Success("تم حفظ مسودة التسوية بنجاح");
 
-        return true;
+        // فشل إعادة التحميل ⇒ لا يُعلن الحفظ ناجحاً (المستند قد لا تكون معرّفات بنوده متزامنة).
+        return reloaded;
     }
 
     /// <summary>يُرسل السطور المعلّقة (<c>LineId = 0</c>) إلى الخدمة، ويُظهر رسالة الرفض العربية عند أول فشل.</summary>
@@ -1539,9 +1595,16 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
             if (!result.IsSuccess)
             {
-                clsDialogs.Error(result.Error ?? "تعذر إضافة صنف إلى التسوية.");
+                clsDialogs.Warning(result.Error ?? "تعذر إضافة صنف إلى التسوية.");
                 return false;
             }
+
+            // اكتب معرّف البند من استجابة الخدمة على الصف فور نجاحه — فلا يُعاد إرسال السطر الناجح
+            // إذا فشل سطر لاحق ثم أُعيد الحفظ (RULE-N167 — رصيد/دفعة مضاعفة).
+            var addedLine = result.Value?.Lines?
+                .LastOrDefault(l => l.ProductUnitId == request.ProductUnitId && l.Id > 0);
+            if (addedLine is not null)
+                row["LineId"] = addedLine.Id;
         }
 
         return true;
@@ -1576,7 +1639,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             }
             else
             {
-                clsDialogs.Error(result.Error ?? "تعذر ترحيل التسوية.");
+                clsDialogs.Warning(result.Error ?? "تعذر ترحيل التسوية.");
             }
         }
         catch (Exception ex)
@@ -1773,9 +1836,4 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     private void miRefresh_Click(object sender, EventArgs e)
         => _Reload();
-
-    private void lblLinesCount_Click(object sender, EventArgs e)
-    {
-
-    }
 }
