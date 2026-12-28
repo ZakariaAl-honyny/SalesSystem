@@ -85,7 +85,6 @@ partial class frmCashBoxSummaryReport
         flpToolbar.SuspendLayout();
         gbFilter.SuspendLayout();
         flpFilterControls.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)dtpAsOfDate).BeginInit();
         pnlGrid.SuspendLayout();
         gbGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvReport).BeginInit();
@@ -510,7 +509,6 @@ partial class frmCashBoxSummaryReport
         gbFilter.ResumeLayout(false);
         flpFilterControls.ResumeLayout(false);
         flpFilterControls.PerformLayout();
-        ((System.ComponentModel.ISupportInitialize)dtpAsOfDate).EndInit();
         pnlGrid.ResumeLayout(false);
         gbGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvReport).EndInit();

@@ -117,8 +117,6 @@ partial class frmCashReversalsReport
         pnlFilters.SuspendLayout();
         gbFilter.SuspendLayout();
         flpFilterControls.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)dtpFrom).BeginInit();
-        ((System.ComponentModel.ISupportInitialize)dtpTo).BeginInit();
         pnlGrid.SuspendLayout();
         gbGrid.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvReport).BeginInit();
@@ -739,8 +737,6 @@ partial class frmCashReversalsReport
         gbFilter.ResumeLayout(false);
         flpFilterControls.ResumeLayout(false);
         flpFilterControls.PerformLayout();
-        ((System.ComponentModel.ISupportInitialize)dtpFrom).EndInit();
-        ((System.ComponentModel.ISupportInitialize)dtpTo).EndInit();
         pnlGrid.ResumeLayout(false);
         gbGrid.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvReport).EndInit();
