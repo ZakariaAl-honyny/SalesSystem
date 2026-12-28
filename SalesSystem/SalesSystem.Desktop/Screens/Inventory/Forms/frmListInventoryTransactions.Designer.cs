@@ -296,7 +296,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             cbMovementType.FlatStyle = FlatStyle.Flat;
             cbMovementType.Font = new Font("Tahoma", 9F);
             cbMovementType.FormattingEnabled = true;
-            cbMovementType.Items.AddRange(new object[] { "الكل", "مشتريات", "مرتجع مشتريات", "مبيعات", "مرتجع مبيعات", "تحويل خارج", "تحويل داخل", "جرد", "تسوية", "تلف", "رصيد افتتاحي", "صرف داخلي", "استلام داخلي" });
+            cbMovementType.Items.AddRange(new object[] { "الكل", "مشتريات", "مرتجع مشتريات", "مبيعات", "مرتجع مبيعات", "تحويل خارج", "تحويل داخل", "جرد", "تسوية", "تلف", "رصيد افتتاحي", "صرف داخلي", "إيراد داخلي" });
             cbMovementType.Location = new Point(1119, 61);
             cbMovementType.Margin = new Padding(0);
             cbMovementType.Name = "cbMovementType";
