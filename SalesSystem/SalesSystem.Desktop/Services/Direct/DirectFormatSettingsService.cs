@@ -9,8 +9,9 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// غلاف مباشر لخدمة إعدادات التنسيق — ينادي <see cref="BizInterfaces.IStoreSettingsService"/> داخل نفس العملية.
 /// <para>
 /// يُخزّن كل إعداد تحت المفتاح <c>"UI.Format." + clsFormat.Key</c> في جدول <c>SystemSettings</c>،
-/// ويُعيد بناء القاموس الحيّ من <see cref="clsFormat.Definitions"/> عند القراءة (القيمة المحفوظة إن وُجدت،
-/// وإلا الافتراضي من التعريف). لا يحتوي على أي منطق أعمال — يتحقّق عبر <see cref="clsFormat.ValidateAll"/>
+/// ويُعيد بناء القاموس الحيّ من <see cref="clsFormat.Definitions"/> عند القراءة: القيمة المحفوظة إن وُجدت
+/// وكانت صالحة عبر <see cref="clsFormat.Validate"/>، وإلا الافتراضي من التعريف (فشل آمن إلى الافتراضي).
+/// لا يحتوي على أي منطق أعمال — يتحقّق عبر <see cref="clsFormat.ValidateAll"/>
 /// ويطبّق عبر <see cref="clsFormat.TryApplyAll"/> في البيت الواحد فقط (<c>RULE-N11</c>/<c>RULE-N112</c>).
 /// </para>
 /// </summary>
@@ -45,11 +46,18 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
             foreach (var definition in clsFormat.Definitions)
             {
                 string storageKey = KeyPrefix + definition.Key;
+                string value = definition.DefaultValue;
 
-                values[definition.Key] = persisted.TryGetValue(storageKey, out var saved)
-                    && !string.IsNullOrWhiteSpace(saved)
-                        ? saved
-                        : definition.DefaultValue;
+                if (persisted.TryGetValue(storageKey, out var saved) && !string.IsNullOrWhiteSpace(saved))
+                {
+                    string candidate = saved.Trim();
+
+                    // تحقق القيمة المخزّنة بقاعدة البيت الواحد — قيمة قديمة/تالفة تفشل إلى الافتراضي
+                    if (clsFormat.Validate(definition.Key, candidate) is null)
+                        value = candidate;
+                }
+
+                values[definition.Key] = value;
             }
 
             return Result<FormatSettings>.Success(new FormatSettings(values));

@@ -57,6 +57,12 @@ public partial class frmFormatingSetting : Form
     /// <summary>يمنع تكرار الحفظ/الاستعادة من نقرة ثانية أو <c>Enter</c> أثناء تنفيذ العملية (RULE-N25).</summary>
     private bool _isBusy;
 
+    /// <summary>
+    /// صحيح بعد فشل تحميل الإعدادات (بما فيه فشل تحديث F5 على مسودّة قديمة): يمنع تفعيل «حفظ وتطبيق»
+    /// ويُبقي رسالة فشل التحميل في مؤشر الوضع حتى ينجح تحميل جديد.
+    /// </summary>
+    private bool _loadFailed;
+
     /// <summary>منشئ التصميم — يستخدمه مصمم Visual Studio فقط (بدون خدمات DI).</summary>
     private frmFormatingSetting()
     {
@@ -208,6 +214,7 @@ public partial class frmFormatingSetting : Form
                 return;
             }
 
+            _loadFailed = false;
             _baseline.Clear();
             _draft.Clear();
 
@@ -246,8 +253,8 @@ public partial class frmFormatingSetting : Form
     /// </summary>
     private void _ShowLoadFailure(string message)
     {
-        btnSave.Enabled = false;
-        lblMode.Text = ModeLoadFailed;
+        _loadFailed = true;
+        _ApplyState();
         clsDialogs.Error(message);
     }
 
@@ -473,14 +480,20 @@ public partial class frmFormatingSetting : Form
     /// </summary>
     private void _ApplyState()
     {
-        string? error = clsFormat.ValidateAll(_draft);
+        // بعد فشل التحميل لا مسودّة موثوقة: لا رسالة تحقق على قيم قديمة/ناقصة، والرسالة القائمة هي فشل التحميل.
+        string? error = _loadFailed ? null : clsFormat.ValidateAll(_draft);
         int changed = _ChangedCount();
 
         lblValidation.Text = error ?? string.Empty;
 
-        btnSave.Enabled = error is null && changed > 0;
+        // _loadFailed يسود على أي تعديل لاحق: لا يُفعَّل «حفظ وتطبيق» بعد فشل تحميل (وخصوصاً فشل F5 على مسودّة قديمة).
+        // و!_isBusy يمنع الضغط المزدوج أثناء العملية الجارية (RULE-N43).
+        btnSave.Enabled = !_isBusy && !_loadFailed && error is null && changed > 0;
+        btnReset.Enabled = !_isBusy;
 
-        lblMode.Text = changed == 0 ? ModeSaved : $"{ModeDirty} ({changed})";
+        lblMode.Text = _loadFailed
+            ? ModeLoadFailed
+            : changed == 0 ? ModeSaved : $"{ModeDirty} ({changed})";
         lblSummary.Text = $"عدد الإعدادات: {clsFormat.Definitions.Count} · المعدّلة: {changed}";
 
         AcceptButton = _PrimaryActionButton();
@@ -496,16 +509,18 @@ public partial class frmFormatingSetting : Form
 
     private async void btnSave_Click(object? sender, EventArgs e)
     {
-        if (_isBusy) return;
+        if (_isBusy || _loadFailed) return;
 
         // لا شيء لحفظه: لا نداء خدمة ولا رسالة «تم الحفظ» على مسودّة مطابقة للمحفوظ (RULE-N43).
         if (_ChangedCount() == 0) return;
 
         Cursor = Cursors.WaitCursor;
+        string? rejectMessage = null; // رفض الخدمة: تبقى رسالته في الشاشة بعد _ApplyState في finally
         try
         {
             _isBusy = true;
             _SetEditorsEnabled(false); // لا تعديل للمسودّة بين الإرسال وإعادة القراءة (RULE-N25)
+            _ApplyState();             // تعطيل أزرار العملية أثناء التنفيذ (RULE-N43)
 
             // نسخة مستقلة من المسودّة — لا يُلمس _draft بعد الإرسال.
             var batch = new Dictionary<string, string>(_draft, StringComparer.Ordinal);
@@ -516,6 +531,7 @@ public partial class frmFormatingSetting : Form
             {
                 // رفض الخدمة (RULE-N167): لا حالة جزئية — الرسالة العربية في الشاشة وفي صندوق.
                 string message = result.Error ?? "تعذر حفظ إعدادات التنسيق.";
+                rejectMessage = message;
                 lblValidation.Text = message;
                 clsDialogs.Warning(message, "لم يتم الحفظ");
                 return;
@@ -523,6 +539,9 @@ public partial class frmFormatingSetting : Form
 
             // النجاح فقط: إعادة القراءة من المخزن (المصدر الوحيد للحقيقة).
             await _LoadAsync();
+
+            // فشل إعادة القراءة بعد نجاح الخدمة: ظهرت رسالة الخطأ — لا رسالة نجاح فوقها.
+            if (_loadFailed) return;
 
             clsDialogs.Success(
                 "تم حفظ إعدادات التنسيق وتطبيقها. ستظهر القيم الجديدة في الشاشات عند تحديث بياناتها (F5) — بلا حاجة لإعادة تشغيل التطبيق.",
@@ -537,6 +556,8 @@ public partial class frmFormatingSetting : Form
         {
             _SetEditorsEnabled(true);
             _isBusy = false;
+            _ApplyState();
+            if (rejectMessage is not null) lblValidation.Text = rejectMessage; // لا يُمحى رفض الخدمة من الشاشة
             Cursor = Cursors.Default;
         }
     }
@@ -555,6 +576,7 @@ public partial class frmFormatingSetting : Form
         {
             _isBusy = true;
             _SetEditorsEnabled(false);
+            _ApplyState();             // تعطيل أزرار العملية أثناء التنفيذ (RULE-N43)
 
             var result = await DesktopService.ResetToDefaultsAsync();
 
@@ -565,6 +587,9 @@ public partial class frmFormatingSetting : Form
             }
 
             await _LoadAsync();
+
+            // فشل إعادة القراءة بعد نجاح الخدمة: ظهرت رسالة الخطأ — لا رسالة نجاح فوقها.
+            if (_loadFailed) return;
 
             clsDialogs.Success("تمت استعادة إعدادات التنسيق الافتراضية.", "تمت الاستعادة");
         }
@@ -577,6 +602,7 @@ public partial class frmFormatingSetting : Form
         {
             _SetEditorsEnabled(true);
             _isBusy = false;
+            _ApplyState();
             Cursor = Cursors.Default;
         }
     }

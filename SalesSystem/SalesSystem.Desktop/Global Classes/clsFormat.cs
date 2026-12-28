@@ -309,11 +309,11 @@ namespace SalesSystem.Desktop.GlobalClasses
         public static string DateToLong(DateTime dt, IReadOnlyDictionary<string, string>? values = null)
             => _FormatDate(dt, DateLongPattern, values);
 
-        /// <summary>مبلغ مالي بمنازل المبالغ الحيّة (<c>decimal(18,2)</c> افتراضاً).</summary>
+        /// <summary>مبلغ مالي بمنازل المبالغ الحيّة (التخزين <c>decimal(18,2)</c> — العرض الافتراضي 0 منازل).</summary>
         public static string Money(decimal value, IReadOnlyDictionary<string, string>? values = null)
             => _FormatNumber(value, MoneyDecimals, string.Empty, values);
 
-        /// <summary>كمية بمنازل الكميات الحيّة (<c>decimal(18,3)</c> افتراضاً).</summary>
+        /// <summary>كمية بمنازل الكميات الحيّة (التخزين <c>decimal(18,3)</c> — العرض الافتراضي منزلة واحدة).</summary>
         public static string Quantity(decimal value, IReadOnlyDictionary<string, string>? values = null)
             => _FormatNumber(value, QuantityDecimals, string.Empty, values);
 
@@ -321,25 +321,25 @@ namespace SalesSystem.Desktop.GlobalClasses
         public static string Number(decimal value, IReadOnlyDictionary<string, string>? values = null)
             => _FormatNumber(value, NumberDecimals, string.Empty, values);
 
-        /// <summary>نسبة مئوية بمنازل النسب الحيّة متبوعة بعلامة <c>%</c>.</summary>
+        /// <summary>نسبة مئوية بمنازل النسب الحيّة متبوعة بعلامة <c>%</c> (صفر منازل افتراضاً).</summary>
         public static string Percent(decimal value, IReadOnlyDictionary<string, string>? values = null)
             => _FormatNumber(value, PercentDecimals, "%", values);
 
         // ── الأنماط الحيّة (نمط عرض لا نص جاهز — للشبكات والتقارير) ──
         // تُقرأ من نفس المفاتيح الحيّة ومن نفس الدالة _Decimals التي تتكفّل بالمدى من التعريفات،
-        // فلا تُكرَّر قيمة 2 أو 3 ولا يُعاد تنفيذ التقييد هنا (RULE-N169/RULE-N171).
+        // فلا تُكرَّر أي قيمة افتراضية ولا يُعاد تنفيذ التقييد هنا (RULE-N169/RULE-N171).
         // خصائص معبَّرة (لا static readonly) حتى تلتقط القيمة الحيّة بعد أي حفظ لإعدادات التنسيق.
 
-        /// <summary>نمط منازل المبالغ الحيّة (<c>"N2"</c> افتراضاً).</summary>
+        /// <summary>نمط منازل المبالغ الحيّة (<c>"N0"</c> افتراضاً — منازل المبالغ الافتراضية 0).</summary>
         public static string MoneyPattern => "N" + _Decimals(MoneyDecimals, null).ToString(CultureInfo.InvariantCulture);
 
-        /// <summary>نمط منازل الكميات الحيّة (<c>"N3"</c> افتراضاً).</summary>
+        /// <summary>نمط منازل الكميات الحيّة (<c>"N1"</c> افتراضاً — منازل الكميات الافتراضية 1).</summary>
         public static string QuantityPattern => "N" + _Decimals(QuantityDecimals, null).ToString(CultureInfo.InvariantCulture);
 
         /// <summary>نمط منازل الأعداد الحيّة (<c>"N0"</c> افتراضاً).</summary>
         public static string NumberPattern => "N" + _Decimals(NumberDecimals, null).ToString(CultureInfo.InvariantCulture);
 
-        /// <summary>نمط منازل النسب الحيّة مع علامة <c>%</c> (<c>"P2"</c> افتراضاً).</summary>
+        /// <summary>نمط منازل النسب الحيّة مع علامة <c>%</c> (<c>"P0"</c> افتراضاً — منازل النسب الافتراضية 0).</summary>
         public static string PercentPattern => "P" + _Decimals(PercentDecimals, null).ToString(CultureInfo.InvariantCulture);
 
         /// <summary>نمط معامل النسبة (<c>"N2"</c> دائماً — من <see cref="RatioDecimals"/> وحده).</summary>

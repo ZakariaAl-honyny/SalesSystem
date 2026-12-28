@@ -59,9 +59,17 @@ public partial class frmChangeSystemColorsSettings : Form
     private static readonly Font SuggestionFont = new("Tahoma", 8F, FontStyle.Bold);
 
     /// <summary>منشئ التصميم — يستخدمه مصمم Visual Studio فقط (بدون خدمات DI).</summary>
+    /// <summary>نص تلميح «حفظ وتطبيق» الأصلي (يُسجَّل من المصمّم فلا يُكرَّر نصّه هنا).</summary>
+    private string _saveHint = string.Empty;
+
+    /// <summary>نص تلميح الأسفل الأصلي (يُستعاد عند زوال سبب الرفض).</summary>
+    private string _footerHintText = string.Empty;
+
     private frmChangeSystemColorsSettings()
     {
         InitializeComponent();
+        _saveHint = toolTip.GetToolTip(btnSave) ?? string.Empty;
+        _footerHintText = lblFooterHint.Text ?? string.Empty;
         _BindPreviewSamples();
     }
 
@@ -235,7 +243,7 @@ public partial class frmChangeSystemColorsSettings : Form
         }
     }
 
-    /// <summary>صيغة <c>cbGroup</c>: «كل المجموعات» + المجموعات الخمس من التعريفات.</summary>
+    /// <summary>صيغة <c>cbGroup</c>: «كل المجموعات» + المجموعات الست من التعريفات.</summary>
     private void _BindGroupFilter()
     {
         _isBinding = true;
@@ -877,6 +885,9 @@ public partial class frmChangeSystemColorsSettings : Form
     {
         if (_isBusy) return;
 
+        // إعادة فحص التحقق قبل الحفظ: مسودّة مرفوضة (تباين ضعيف/قيمة غير صالحة) لا تُحفظ (RULE-N43 · RULE-N167).
+        if (_DraftValidationError() is not null) return;
+
         // لا شيء لحفظه: لا نداء خدمة ولا رسالة «تم الحفظ» بلا تعريفات أو بمسودّة مطابقة للمحفوظ (RULE-N43).
         if (_definitions.Count == 0 || !_HasUnsavedChanges()) return;
 
@@ -1023,7 +1034,11 @@ public partial class frmChangeSystemColorsSettings : Form
         bool hasSelection = _FindDefinition(_selectedKey) is not null;
         bool hasDefinitions = _definitions.Count > 0;
 
-        btnSave.Enabled = !_isBusy && hasDefinitions && hasChanges;
+        // RULE-N43 + RULE-N169: تحقق واحد عبر البيت الواحد ThemePalette.ValidateAll على لقطة الـhex الحالية —
+        // لا يُفعَّل «حفظ وتطبيق» ومسودّة الألوان فيها رفض (تباين ضعيف أو قيمة غير صالحة)، وتظهر رسالة الرفض.
+        string? validationError = hasDefinitions ? _DraftValidationError() : null;
+
+        btnSave.Enabled = !_isBusy && hasDefinitions && hasChanges && validationError is null;
         btnReset.Enabled = !_isBusy && hasDefinitions;
         btnRefresh.Enabled = !_isBusy;
         btnClose.Enabled = true;
@@ -1032,7 +1047,24 @@ public partial class frmChangeSystemColorsSettings : Form
 
         lblMode.Text = hasChanges ? $"{Title} — تغييرات غير محفوظة" : Title;
 
+        lblFooterHint.Text = validationError ?? _footerHintText;
+        toolTip.SetToolTip(btnSave, validationError ?? _saveHint);
+
         AcceptButton = _PrimaryActionButton();
+    }
+
+    /// <summary>
+    /// يتحقق من مسودّة الألوان الحالية عبر <see cref="ThemePalette.ValidateAll"/> وحده
+    /// (RULE-N169…RULE-N172 — لا قاعدة ولا رسالة رفض ثانية في الشاشة). يُعيد رسالة الرفض أو <c>null</c>.
+    /// </summary>
+    private string? _DraftValidationError()
+    {
+        var colors = new Dictionary<string, string>(_definitions.Count, StringComparer.Ordinal);
+
+        foreach (var definition in _definitions)
+            colors[definition.Key] = ThemePalette.ToHex(_Color(definition.Key));
+
+        return ThemePalette.ValidateAll(colors);
     }
 
     /// <summary>RULE-N153: Enter داخل الشبكة لا يحفظ أبداً.</summary>
