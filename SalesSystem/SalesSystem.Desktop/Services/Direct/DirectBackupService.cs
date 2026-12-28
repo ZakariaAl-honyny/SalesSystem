@@ -23,6 +23,10 @@ public class DirectBackupService : IBackupDesktopService
             // Null folder path lets the BLL use its configured default backup directory.
             return await _bll.CreateBackupAsync(null, ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "DirectBackupService.CreateBackupAsync failed");
@@ -35,6 +39,10 @@ public class DirectBackupService : IBackupDesktopService
         try
         {
             return await _bll.GetBackupListAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -50,8 +58,12 @@ public class DirectBackupService : IBackupDesktopService
 
         try
         {
-            // BLL expects a full file path; the UI supplies the file name from the backup folder listing.
+            // The BLL resolves a bare file name against its configured backup folder and also accepts a full path.
             return await _bll.RestoreBackupAsync(fileName, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {

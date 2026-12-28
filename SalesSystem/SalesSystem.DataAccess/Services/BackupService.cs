@@ -47,7 +47,7 @@ public sealed class BackupService : IBackupService
             folderPath ??= _defaultBackupFolder;
             if (!Directory.Exists(folderPath)) Directory.CreateDirectory(folderPath);
 
-            var fileName = $"{_databaseName}_{DateTime.Now:yyyyMMdd_HHmmss}.bak";
+            var fileName = $"{_databaseName}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.bak";
             var filePath = Path.Combine(folderPath, fileName);
 
             var connectionString = ConnectionString;
@@ -60,7 +60,6 @@ public sealed class BackupService : IBackupService
                 WITH FORMAT,
                      MEDIANAME = 'SalesSystemBackup',
                      NAME = 'Full Database Backup - {DateTime.Now:yyyy-MM-dd HH:mm}',
-                     COMPRESSION,
                      STATS = 10;
                 """;
 
@@ -87,13 +86,20 @@ public sealed class BackupService : IBackupService
             if (string.IsNullOrWhiteSpace(filePath))
                 return Result.Failure("ملف النسخة الاحتياطية غير موجود");
 
+            // اسم مجرّد ⇒ يُحلّ داخل مجلد النسخ الافتراضي؛ والمسار الكامل يبقى كما هو ثم يمرّ بالحارس أدناه.
+            var candidate = Path.IsPathRooted(filePath)
+                ? filePath
+                : Path.Combine(_defaultBackupFolder, Path.GetFileName(filePath));
             var fullBackupFolder = Path.GetFullPath(_defaultBackupFolder);
             if (!fullBackupFolder.EndsWith(Path.DirectorySeparatorChar))
                 fullBackupFolder += Path.DirectorySeparatorChar;
-            var fullFilePath = Path.GetFullPath(filePath);
+            var fullFilePath = Path.GetFullPath(candidate);
             if (!fullFilePath.StartsWith(fullBackupFolder, StringComparison.OrdinalIgnoreCase)
                 || !fullFilePath.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
                 return Result.Failure("مسار النسخة الاحتياطية غير مسموح به.");
+
+            if (!Path.GetFileName(fullFilePath).StartsWith(_databaseName + "_", StringComparison.OrdinalIgnoreCase))
+                return Result.Failure($"ملف النسخة الاحتياطية لا يخص قاعدة البيانات «{_databaseName}».");
 
             if (!File.Exists(fullFilePath))
                 return Result.Failure("ملف النسخة الاحتياطية غير موجود");
@@ -131,19 +137,33 @@ public sealed class BackupService : IBackupService
             }
 
             var multiUserSql = $"ALTER DATABASE [{_databaseName}] SET MULTI_USER;";
-            await using (var cmd3 = new SqlCommand(multiUserSql, connection))
+            try
             {
+                await using var cmd3 = new SqlCommand(multiUserSql, connection);
                 await cmd3.ExecuteNonQueryAsync(ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Database restored from {FilePath} but setting MULTI_USER failed", filePath);
+                return Result.Failure(
+                    "تمت استعادة النسخة الاحتياطية بنجاح، لكن تعذّر إعادة قاعدة البيانات إلى وضع MULTI_USER. " +
+                    "أعد تشغيل التطبيق أو افتحه مجدداً، وإن استمرت المشكلة نفّذ الأمر: " +
+                    $"ALTER DATABASE [{_databaseName}] SET MULTI_USER;");
             }
 
             _logger.LogInformation("Database restored successfully from {FilePath}", filePath);
             return Result.Success();
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await TrySetMultiUserAsync(CancellationToken.None);
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error restoring database");
 
-            await TrySetMultiUserAsync(ct);
+            await TrySetMultiUserAsync(CancellationToken.None);
 
             return Result.Failure("حدث خطأ أثناء استعادة النسخة الاحتياطية");
         }
