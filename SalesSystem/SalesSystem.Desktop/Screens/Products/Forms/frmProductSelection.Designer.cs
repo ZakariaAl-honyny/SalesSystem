@@ -141,7 +141,6 @@ namespace SalesSystem.Desktop.Products.Forms
             tooltip.SetToolTip(txtSearch, "بحث فوري بالاسم أو التصنيف — F5 لتحديث القائمة");
             txtSearch.TextChanged += txtSearch_TextChanged;
             txtSearch.KeyDown += txtSearch_KeyDown;
-            txtSearch.KeyPress += txtSearch_KeyPress;
             // 
             // btnClearFilters
             // 

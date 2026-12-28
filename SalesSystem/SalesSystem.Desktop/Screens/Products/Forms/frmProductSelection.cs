@@ -38,6 +38,7 @@ public partial class frmProductSelection : Form
     private readonly Dictionary<int, ProductDto> _productsById = new();
 
     private bool _loadingProducts;
+    private bool _loadingProductsBusy;
     private bool _unitsLoadFailed;
     private int _unitsProductId;
 
@@ -197,10 +198,13 @@ public partial class frmProductSelection : Form
     // ── تحميل المنتجات + أرصدة المخزن ──────────────────────────────────────
     private async void _LoadProducts()
     {
+        // حارس إعادة دخول: ضغطتا F5 سريعتان لا تُطلقان تحميلين متوازيين — يُصفَّر دائماً في finally.
+        if (_loadingProductsBusy) return;
+        _loadingProductsBusy = true;
         _loadingProducts = true;
-        Cursor = dgvProducts.Cursor = Cursors.WaitCursor;
         try
         {
+            Cursor = dgvProducts.Cursor = Cursors.WaitCursor;
             await _LoadStockAsync();
 
             var result = await ServiceProvider.GetRequiredService<IProductDesktopService>().GetAllAsync();
@@ -262,6 +266,7 @@ public partial class frmProductSelection : Form
         finally
         {
             _loadingProducts = false;
+            _loadingProductsBusy = false;
             Cursor = dgvProducts.Cursor = Cursors.Default;
         }
     }
@@ -287,6 +292,7 @@ public partial class frmProductSelection : Form
 
         if (!result.IsSuccess)
         {
+            _stockByProduct.Clear();
             Log.Error("تعذر تحميل أرصدة المخزن {WarehouseId}: {Error}", WarehouseId, result.Error);
             clsDialogs.Warning("تعذر تحميل أرصدة المخزن. قد تظهر الكميات المتاحة غير محدّثة.");
         }
@@ -392,6 +398,9 @@ public partial class frmProductSelection : Form
 
             var result = await ServiceProvider.GetRequiredService<IProductDesktopService>()
                 .GetProductUnitsAsync(productId);
+
+            // سباق: تغيّر الصنف المحدد أثناء انتظار الاستجابة ⇒ تُهمل النتيجة القديمة بلا كتابة.
+            if (_CurrentProductId() != productId) return;
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -581,22 +590,6 @@ public partial class frmProductSelection : Form
 
         txtSearch.Clear();   // TextChanged ⇒ _ApplyFilter (تصفية فورية بلا تحميل)
         txtSearch.Focus();
-    }
-
-    private async void txtSearch_KeyPress(object sender, KeyPressEventArgs e)
-    {
-        if (e.KeyChar != (char)Keys.Enter) return;
-
-        e.Handled = true;
-        try
-        {
-            await _AdvanceToUnitsAsync();
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "خطأ أثناء الانتقال إلى وحدات المنتج");
-            clsDialogs.Error("حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.");
-        }
     }
 
     private async void txtSearch_KeyDown(object sender, KeyEventArgs e)
