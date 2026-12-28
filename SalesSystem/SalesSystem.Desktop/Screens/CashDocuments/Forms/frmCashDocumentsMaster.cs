@@ -56,6 +56,9 @@ public partial class frmCashDocumentsMaster : Form
     // TASK-089 (المرحلة 2-أ — T1) — عنصر محرّر سند قبض العميل (Ctrl) يُحلّ من DI — RULE-N02/N03/N67.
     private readonly ctrlCustomerReceiptEditor? _customerReceiptEditor;
 
+    // TASK-089 (المرحلة 2-ب — T2) — عنصر محرّر سند صرف المورد (Ctrl) يُحلّ من DI — RULE-N02/N03/N67.
+    private readonly ctrlSupplierPaymentEditor? _supplierPaymentEditor;
+
     // ── الخدمات عبر خصائص مطبوعة النوع (RULE-N03/RULE-N04) ────────────────────
     private ICashDocumentsDesktopService CashDocumentsService => _serviceProvider.GetRequiredService<ICashDocumentsDesktopService>();
     private ICashBoxDesktopService CashBoxService => _serviceProvider.GetRequiredService<ICashBoxDesktopService>();
@@ -235,10 +238,12 @@ public partial class frmCashDocumentsMaster : Form
     /// <summary>رقم المستند الظاهر لرسائل T5 — من عنصر المصروف لا من حقل الشل المخفي.</summary>
     private string ExpenseNumberText => _expenseEditor?.DocumentNumberText ?? txtExpenseNo.Text;
 
-    /// <summary>رقم السند الظاهر لرسائل T1–T4 — من عنصر سند القبض لـT1 ومن حقل الشل لغيرها.</summary>
+    /// <summary>رقم السند الظاهر لرسائل T1–T4 — من عنصر سند القبض لـT1 ومن عنصر سند الصرف لـT2 ومن حقل الشل لغيرها.</summary>
     private string DocumentNumberText => IsCustomerReceipt && _customerReceiptEditor is not null
         ? _customerReceiptEditor.DocumentNumberText
-        : txtDocumentNo.Text;
+        : IsSupplierPayment && _supplierPaymentEditor is not null
+            ? _supplierPaymentEditor.DocumentNumberText
+            : txtDocumentNo.Text;
 
     /// <summary>المبلغ الفعّال لرسائل T1 — من عنصر سند القبض، ولغيرها من حقل الشل.</summary>
     private decimal ActiveAmountValue => IsCustomerReceipt && _customerReceiptEditor is not null
@@ -305,6 +310,12 @@ public partial class frmCashDocumentsMaster : Form
         _customerReceiptEditor = _serviceProvider.GetRequiredService<ctrlCustomerReceiptEditor>();
         _customerReceiptEditor.Attach(_serviceProvider);
         _customerReceiptEditor.PartyChanged += (_, _) => { if (IsCustomerReceipt) _ApplyFilter(); };
+
+        // TASK-089 (المرحلة 2-ب — T2) — عنصر سند صرف المورد يُحلّ من DI ويُوصَل بالخدمات؛ تغيّر الطرف
+        // يُعيد ترشيح الشبكة بالطرف المختار (معتمد س-2) — الشبكة ملك الشل.
+        _supplierPaymentEditor = _serviceProvider.GetRequiredService<ctrlSupplierPaymentEditor>();
+        _supplierPaymentEditor.Attach(_serviceProvider);
+        _supplierPaymentEditor.PartyChanged += (_, _) => { if (IsSupplierPayment) _ApplyFilter(); };
 
         // تصفية افتراضية = هذا الشهر حتى اليوم (RULE-N59) — تُبنى قبل توصيل معالجات القيم.
         _defaultFrom = _StartOfCurrentMonth();
@@ -379,6 +390,12 @@ public partial class frmCashDocumentsMaster : Form
         pnlFields.Controls.Add(_customerReceiptEditor);
         _customerReceiptEditor.Visible = IsCustomerReceipt;
         if (IsCustomerReceipt) _customerReceiptEditor.BringToFront();
+
+        // TASK-089 (المرحلة 2-ب — T2) — عنصر سند صرف المورد داخل حاوية pnlFields (Dock=Fill) ويظهر فقط في T2.
+        _supplierPaymentEditor.Dock = DockStyle.Fill;
+        pnlFields.Controls.Add(_supplierPaymentEditor);
+        _supplierPaymentEditor.Visible = IsSupplierPayment;
+        if (IsSupplierPayment) _supplierPaymentEditor.BringToFront();
     }
 
     // ── نقاط الدخول من القائمة (RULE-N132/N133) ─────────────────────────────────
@@ -590,6 +607,10 @@ public partial class frmCashDocumentsMaster : Form
         // T1 — عنصر سند القبض يملك قوائمه المرجعية (صناديق + طرف ثالث) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
         if (_customerReceiptEditor is not null)
             await _customerReceiptEditor.InitializeAsync();
+
+        // T2 — عنصر سند صرف المورد يملك قوائمه المرجعية (صناديق + طرف ثالث) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
+        if (_supplierPaymentEditor is not null)
+            await _supplierPaymentEditor.InitializeAsync();
     }
 
     /// <summary>ربط قائمة «الطرف الثالث»: DisplayMember/ValueMember قبل DataSource (قاعدة WinForms).</summary>
@@ -980,7 +1001,7 @@ public partial class frmCashDocumentsMaster : Form
         // TASK-089 (Pilot T5 + المرحلة 2-أ T1) — في T5 يُخفى صندوق حقول الشل ويُظهر عنصر المصروف،
         // وفي T1 يُخفى صندوق حقول الشل ويُظهر عنصر سند القبض في نفس الحاوية (RULE-N134/N140 — نفس
         // المواضع الحرفية في مصمّم العنصر)؛ T2–T4 بلا تغيير.
-        gbDocument.Visible = !expense && !IsCustomerReceipt;
+        gbDocument.Visible = !expense && !IsCustomerReceipt && !IsSupplierPayment;
         if (_customerReceiptEditor is not null)
         {
             _customerReceiptEditor.Visible = IsCustomerReceipt;
@@ -988,6 +1009,15 @@ public partial class frmCashDocumentsMaster : Form
             {
                 _customerReceiptEditor.BringToFront();
                 _customerReceiptEditor.SetLinkMode(rbLinkInvoice.Checked);
+            }
+        }
+        if (_supplierPaymentEditor is not null)
+        {
+            _supplierPaymentEditor.Visible = IsSupplierPayment;
+            if (IsSupplierPayment)
+            {
+                _supplierPaymentEditor.BringToFront();
+                _supplierPaymentEditor.SetLinkMode(rbLinkInvoice.Checked);
             }
         }
         if (_expenseEditor is not null)
@@ -1254,7 +1284,9 @@ public partial class frmCashDocumentsMaster : Form
         // وفي T1 الطرف المختار يحمله عنصر سند القبض عبر العقد (RULE-N169…N172).
         int partyFilterId = IsCustomerReceipt && _customerReceiptEditor is not null
             ? _customerReceiptEditor.PartyId
-            : _selectedPartyId;
+            : IsSupplierPayment && _supplierPaymentEditor is not null
+                ? _supplierPaymentEditor.PartyId
+                : _selectedPartyId;
         if (!IsExpense && partyFilterId > 0)
             query = query.Where(d => d.PartyId == partyFilterId);
 
@@ -1468,6 +1500,7 @@ public partial class frmCashDocumentsMaster : Form
         {
             if (IsExpense) _expenseEditor?.FocusFirstField();
             else if (IsCustomerReceipt) _customerReceiptEditor?.FocusFirstField();
+            else if (IsSupplierPayment) _supplierPaymentEditor?.FocusFirstField();
             else numAmount.Focus();
         }
         else if (btnEdit.Enabled) btnEdit.Focus();
@@ -1496,6 +1529,13 @@ public partial class frmCashDocumentsMaster : Form
         if (IsCustomerReceipt)
         {
             await _ApplyCustomerReceiptDocumentAsync(doc);
+            return;
+        }
+
+        // TASK-089 (المرحلة 2-ب — T2): حقول سند صرف المورد وربط فاتورة الشراء في عنصره عبر العقد (RULE-N169…N172).
+        if (IsSupplierPayment && _supplierPaymentEditor is not null)
+        {
+            await _ApplySupplierPaymentDocumentAsync(doc);
             return;
         }
 
@@ -1690,6 +1730,29 @@ public partial class frmCashDocumentsMaster : Form
 
         _mode = EntryMode.Editing;
         var loadTask = _customerReceiptEditor!.LoadDocumentAsync(doc);
+        _ApplyModeState();   // تعطيل المحرر قبل أي انتظار
+        await loadTask;
+    }
+
+    /// <summary>
+    /// تحميل مستند T2 في عنصره: حالة الشل (المعرّف/الحالة/الوضع) + نوع الربط في الـradio + حقول العنصر
+    /// وربط فاتورة الشراء المحفوظة (كما كان فرع T2 في <see cref="_ApplyDocumentToEditorAsync"/>).
+    /// </summary>
+    private async Task _ApplySupplierPaymentDocumentAsync(CashDocumentDto doc)
+    {
+        errorProvider.Clear();
+        RequiredFieldHelper.Clear(this);
+
+        _editId = doc.Id;
+        _loadedStatus = doc.Status;
+        _loadedStatusName = doc.StatusName ?? DocumentTextHelper.StatusText(doc.Status);
+        _expenseEditLocked = false;
+
+        // نوع الربط المحفوظ في T2 (مقفل في التعديل/العرض — §9.2): مربوط إن وُجد ربط، وإلا «مبلغ مفتوح».
+        _SetLinkMode(doc.PurchaseInvoiceId is not null);
+
+        _mode = EntryMode.Editing;
+        var loadTask = _supplierPaymentEditor!.LoadDocumentAsync(doc);
         _ApplyModeState();   // تعطيل المحرر قبل أي انتظار
         await loadTask;
     }
@@ -2291,6 +2354,9 @@ public partial class frmCashDocumentsMaster : Form
         // T1 — العنصر يبلَّغ بنوع الربط (إظهار/إخفاء صف الفاتورة + علامة البيان) — الـradio ملك الشل (§2.6).
         if (IsCustomerReceipt) _customerReceiptEditor?.SetLinkMode(rbLinkInvoice.Checked);
 
+        // T2 — العنصر يبلَّغ بنوع الربط (إظهار/إخفاء صف الفاتورة + علامة البيان) — الـradio ملك الشل (§2.6).
+        if (IsSupplierPayment) _supplierPaymentEditor?.SetLinkMode(rbLinkInvoice.Checked);
+
         errorProvider.SetError(btnPickInvoice, string.Empty);
         _ApplyLinkLayout();
         _ApplyModeState();
@@ -2414,6 +2480,7 @@ public partial class frmCashDocumentsMaster : Form
             RequiredFieldHelper.Clear(this);
             if (IsExpense) _expenseEditor?.ClearValidation();
             if (IsCustomerReceipt) _customerReceiptEditor?.ClearValidation();
+            if (IsSupplierPayment) _supplierPaymentEditor?.ClearValidation();
         }
 
         // مجموعتا الـradio: مفعّلتان في العرض/الإضافة، ومقفلتان على تركيبة المستند المحمَّل.
@@ -2438,6 +2505,8 @@ public partial class frmCashDocumentsMaster : Form
             _expenseEditor?.SetNumberEditable(_mode == EntryMode.Adding);
         else if (IsCustomerReceipt)
             _customerReceiptEditor?.SetNumberEditable(_mode == EntryMode.Adding);
+        else if (IsSupplierPayment)
+            _supplierPaymentEditor?.SetNumberEditable(_mode == EntryMode.Adding);
         else
             DocumentNumberHelper.SetEditable(_NumberBox, _mode == EntryMode.Adding);
 
@@ -2481,6 +2550,13 @@ public partial class frmCashDocumentsMaster : Form
         if (IsCustomerReceipt)
         {
             _customerReceiptEditor?.SetEditable(enabled);
+            return;
+        }
+
+        // TASK-089 (المرحلة 2-ب — T2) — تفعيل حقول سند صرف المورد (بقفل الطرف عند الربط/التعديل) يملكه عنصره.
+        if (IsSupplierPayment)
+        {
+            _supplierPaymentEditor?.SetEditable(enabled);
             return;
         }
 
@@ -2589,6 +2665,9 @@ public partial class frmCashDocumentsMaster : Form
         // TASK-089 (المرحلة 2-أ — T1) — إعادة ضبط عنصر سند القبض عبر العقد (ينفّذها متزامنةً).
         if (IsCustomerReceipt) _ = _customerReceiptEditor?.LoadDocumentAsync(null);
 
+        // TASK-089 (المرحلة 2-ب — T2) — إعادة ضبط عنصر سند صرف المورد عبر العقد (ينفّذها متزامنةً).
+        if (IsSupplierPayment) _ = _supplierPaymentEditor?.LoadDocumentAsync(null);
+
         _editId = null;
         _mode = EntryMode.Browsing;
         _loadedStatus = StatusDraft;
@@ -2625,6 +2704,7 @@ public partial class frmCashDocumentsMaster : Form
         // R-14-3: عند فتح T1/T2 (أو العودة إليهما) يعود الافتراضي «ربط بفاتورة».
         _SetLinkMode(true);
         if (IsCustomerReceipt) _customerReceiptEditor?.SetLinkMode(true);
+        if (IsSupplierPayment) _supplierPaymentEditor?.SetLinkMode(true);
 
         _SetSelectedParty(0, null);
 
@@ -2648,6 +2728,8 @@ public partial class frmCashDocumentsMaster : Form
         if (IsExpense) _expenseEditor?.ResetNew();
         // T1 — تفريغ/افتراضيات عنصر سند القبض يملكها العنصر (RULE-N150).
         if (IsCustomerReceipt) _customerReceiptEditor?.ResetNew();
+        // T2 — تفريغ/افتراضيات عنصر سند صرف المورد يملكها العنصر (RULE-N150).
+        if (IsSupplierPayment) _supplierPaymentEditor?.ResetNew();
         DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox, fieldsEnabled: true);
         _addingDefaultCashBoxId = _TryGetSelectedId(cmbCashBox);
         _ApplyModeState();
@@ -2673,6 +2755,10 @@ public partial class frmCashDocumentsMaster : Form
             else if (IsCustomerReceipt)
             {
                 _customerReceiptEditor?.FocusFirstField();
+            }
+            else if (IsSupplierPayment)
+            {
+                _supplierPaymentEditor?.FocusFirstField();
             }
             else
             {
@@ -2706,6 +2792,14 @@ public partial class frmCashDocumentsMaster : Form
         {
             if (_customerReceiptEditor is not null)
                 await _customerReceiptEditor.LoadNextNumberAsync();
+            return;
+        }
+
+        // T2 — رقم السند حقل في عنصر سند صرف المورد (RULE-N169…N172).
+        if (IsSupplierPayment)
+        {
+            if (_supplierPaymentEditor is not null)
+                await _supplierPaymentEditor.LoadNextNumberAsync();
             return;
         }
 
@@ -2822,7 +2916,7 @@ public partial class frmCashDocumentsMaster : Form
         if (!_ValidateEditor()) return;
 
         int shellCashBoxId = 0;
-        if (!IsExpense && !IsCustomerReceipt)
+        if (!IsExpense && !IsCustomerReceipt && !IsSupplierPayment)
         {
             if (_TryGetSelectedId(cmbCashBox) is not int cashBoxId) return;
             shellCashBoxId = cashBoxId;
@@ -2837,12 +2931,14 @@ public partial class frmCashDocumentsMaster : Form
                 "تأكيد التعديل"))
             return;
 
-        // تأكيد الصرف (T2): الحفظ يُرحّل السند فوراً (R-1).
+        // تأكيد الصرف (T2): الحفظ يُرحّل السند فوراً (R-1) — القيم من عنصر سند الصرف عبر العقد (RULE-N169…N172).
         if (IsSupplierPayment)
         {
-            string confirmMessage = _selectedInvoice is null
-                ? $"هل أنت متأكد من حفظ وترحيل سند صرف بمبلغ {clsFormat.Money(numAmount.Value)} للمورد «{_selectedPartyName}»؟"
-                : $"هل أنت متأكد من حفظ وترحيل سند صرف بمبلغ {clsFormat.Money(numAmount.Value)} للمورد «{_selectedPartyName}» مرتبط بفاتورة الشراء رقم {_selectedInvoice.InvoiceNo}؟";
+            var supplierPaymentEditor = _supplierPaymentEditor!;
+            string? linkedInvoiceNo = supplierPaymentEditor.LinkedInvoiceNo;
+            string confirmMessage = string.IsNullOrWhiteSpace(linkedInvoiceNo)
+                ? $"هل أنت متأكد من حفظ وترحيل سند صرف بمبلغ {clsFormat.Money(supplierPaymentEditor.Amount)} للمورد «{supplierPaymentEditor.PartyDisplay}»؟"
+                : $"هل أنت متأكد من حفظ وترحيل سند صرف بمبلغ {clsFormat.Money(supplierPaymentEditor.Amount)} للمورد «{supplierPaymentEditor.PartyDisplay}» مرتبط بفاتورة الشراء رقم {linkedInvoiceNo}؟";
 
             if (!clsDialogs.Confirm(confirmMessage, "تأكيد حفظ سند الصرف"))
                 return;
@@ -2860,6 +2956,8 @@ public partial class frmCashDocumentsMaster : Form
                 ? _expenseEditor!.BuildSaveRequest(_editId)
                 : IsCustomerReceipt
                 ? _customerReceiptEditor!.BuildSaveRequest(_editId)
+                : IsSupplierPayment
+                ? _supplierPaymentEditor!.BuildSaveRequest(_editId)
                 : new CashDocumentSaveRequest(
                     Kind: _kind,
                     Id: _editId,
@@ -2932,6 +3030,10 @@ public partial class frmCashDocumentsMaster : Form
         if (IsCustomerReceipt)
             return _customerReceiptEditor!.TryReadDocumentNumber(isNew, out enteredNo);
 
+        // T2 — رقم السند في عنصر سند صرف المورد (نفس الرسائل والتحقق — RULE-N169…N172).
+        if (IsSupplierPayment)
+            return _supplierPaymentEditor!.TryReadDocumentNumber(isNew, out enteredNo);
+
         enteredNo = null;
         TextBox numberBox = _NumberBox;
 
@@ -2984,6 +3086,14 @@ public partial class frmCashDocumentsMaster : Form
         if (IsCustomerReceipt)
         {
             var failures = _customerReceiptEditor!.Validate();
+            return failures.Count == 0;
+        }
+
+        // T2 — التحقق كله في عنصر سند صرف المورد عبر العقد (RULE-N169…N172): الصندوق · البيان (مفتوح) ·
+        // المورد · المبلغ > صفر · الفاتورة المرتبطة وسقفها.
+        if (IsSupplierPayment && _supplierPaymentEditor is not null)
+        {
+            var failures = _supplierPaymentEditor.Validate();
             return failures.Count == 0;
         }
 
@@ -3445,6 +3555,10 @@ public partial class frmCashDocumentsMaster : Form
         if (IsCustomerReceipt)
             return _customerReceiptEditor is not null && _customerReceiptEditor.IsDirty;
 
+        // T2 — حارس «بيانات غير محفوظة» لسند صرف المورد يقرأ IsDirty من عنصره (RULE-N169…N172).
+        if (IsSupplierPayment)
+            return _supplierPaymentEditor is not null && _supplierPaymentEditor.IsDirty;
+
         if (_mode == EntryMode.Adding)
         {
             return _selectedPartyId > 0
@@ -3485,6 +3599,11 @@ public partial class frmCashDocumentsMaster : Form
     };
 
     private void gbFilter_Enter(object sender, EventArgs e)
+    {
+
+    }
+
+    private void gbDocument_Enter(object sender, EventArgs e)
     {
 
     }
