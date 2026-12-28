@@ -54,6 +54,13 @@ public partial class frmPurchaseInvoiceSelection : Form
     private CancellationTokenSource? _listCts;
     private CancellationTokenSource? _detailCts;
 
+    // B-10: مهلة قصيرة قبل استدعاء الخدمة مع كل حرف (يُحرَّر المؤقّت مع components في Dispose).
+    private const int SearchDebounceMilliseconds = 280;
+    private System.Windows.Forms.Timer? _searchDebounceTimer;
+
+    // B-10: لا تتكرّر نافذة الخطأ لنفس السبب مع كل ضغطة حرف.
+    private string? _lastListError;
+
     private IServiceProvider? _serviceProvider;
 
     /// <summary>الفاتورة الكاملة (بالسطور) بعد <c>GetByIdAsync</c> — هي ما يُعاد للمستدعي.</summary>
@@ -85,6 +92,11 @@ public partial class frmPurchaseInvoiceSelection : Form
         _defaultTo = DateTime.Today;
 
         InitializeComponent();
+
+        // B-10: مؤقّت مهلة البحث — يُسجَّل في components فيُحرَّر مع النموذج بلا تسريب.
+        _searchDebounceTimer = new System.Windows.Forms.Timer(components) { Interval = SearchDebounceMilliseconds };
+        _searchDebounceTimer.Tick += _SearchDebounceTimer_Tick;
+
         _InitializeKeyboard();
         _LoadStatusOptions();
     }
@@ -216,6 +228,9 @@ public partial class frmPurchaseInvoiceSelection : Form
         if (_isInitializing || _serviceProvider is null)
             return;
 
+        // B-10: أي قراءة مباشرة (زر/فلتر آخر) تُلغي مهلة البحث المعلّقة فلا تتكرر القراءة.
+        _searchDebounceTimer?.Stop();
+
         DateTime from = dtpFrom.Value.Date;
         DateTime to = dtpTo.Value.Date;
 
@@ -256,10 +271,11 @@ public partial class frmPurchaseInvoiceSelection : Form
                     loaded = loaded.Where(i => i.SupplierId == _supplierFilterId).ToList();
 
                 succeeded = true;
+                _lastListError = null;
             }
             else
             {
-                clsDialogs.Error(result.Error ?? "تعذر تحميل فواتير الشراء. يرجى إعادة المحاولة.");
+                _ShowListErrorOnce(result.Error ?? "تعذر تحميل فواتير الشراء. يرجى إعادة المحاولة.");
             }
         }
         catch (OperationCanceledException)
@@ -272,7 +288,7 @@ public partial class frmPurchaseInvoiceSelection : Form
 
             if (!ct.IsCancellationRequested)
             {
-                clsDialogs.Error("تعذر تحميل فواتير الشراء. يرجى إعادة المحاولة.");
+                _ShowListErrorOnce("تعذر تحميل فواتير الشراء. يرجى إعادة المحاولة.");
             }
             return;
         }
@@ -287,6 +303,23 @@ public partial class frmPurchaseInvoiceSelection : Form
 
         _invoices = loaded;
         _PopulateInvoicesGrid();
+    }
+
+    /// <summary>B-10: نافذة خطأ واحدة لكل سبب — لا تتكرر مع كل ضغطة حرف.</summary>
+    private void _ShowListErrorOnce(string message)
+    {
+        if (string.Equals(_lastListError, message, StringComparison.Ordinal))
+            return;
+
+        _lastListError = message;
+        clsDialogs.Error(message);
+    }
+
+    /// <summary>B-10: انتهاء مهلة البحث — قراءة واحدة بعد توقف الكتابة.</summary>
+    private void _SearchDebounceTimer_Tick(object? sender, EventArgs e)
+    {
+        _searchDebounceTimer?.Stop();
+        _RefreshInvoicesList();
     }
 
     private void _PopulateInvoicesGrid()
@@ -560,6 +593,7 @@ public partial class frmPurchaseInvoiceSelection : Form
         }
 
         _UpdateClearFiltersState();
+        _lastListError = null;   // مسح التصفية إجراء مستخدم صريح ⇒ يُسمح بعرض الخطأ القائم مرة أخرى
         _RefreshInvoicesList();
     }
 
@@ -661,19 +695,29 @@ public partial class frmPurchaseInvoiceSelection : Form
             }
         }
 
-        SelectedInvoice = _detailInvoice;
-        if (_detailInvoice is not null)
-            DataBack?.Invoke(this, _detailInvoice);   // RULE-N268 — الكائن المحمَّل كاملاً قبل الإغلاق
-
-        // «آخر اختيار» خاص بوضع السداد فقط — لا يُكتب في وضع مرتجع الشراء.
-        if (_supplierPaymentMode)
+        // B-9: استثناء مشترك في معالج الاستقبال لا يُسقط التطبيق (RULE-N25).
+        try
         {
-            _lastSelectedInvoiceId = invoice.Id;
-            _lastSelectedInvoiceSupplierId = _supplierFilterId;
-        }
+            SelectedInvoice = _detailInvoice;
+            if (_detailInvoice is not null)
+                DataBack?.Invoke(this, _detailInvoice);   // RULE-N268 — الكائن المحمَّل كاملاً قبل الإغلاق
 
-        DialogResult = DialogResult.OK;
-        Close();
+            // «آخر اختيار» خاص بوضع السداد فقط — لا يُكتب في وضع مرتجع الشراء.
+            if (_supplierPaymentMode)
+            {
+                _lastSelectedInvoiceId = invoice.Id;
+                _lastSelectedInvoiceSupplierId = _supplierFilterId;
+            }
+
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل إرجاع فاتورة الشراء المختارة {InvoiceId} إلى الشاشة الطالبة", invoice.Id);
+            if (!IsDisposed)
+                clsDialogs.Error("تعذر إرجاع الفاتورة المحددة إلى الشاشة الطالبة. يرجى إعادة المحاولة.");
+        }
     }
 
     /// <summary>
@@ -755,6 +799,7 @@ public partial class frmPurchaseInvoiceSelection : Form
         _selectedInvoiceId = null;
         _ClearDetails();
         _UpdateClearFiltersState();
+        _lastListError = null;   // تحديث صريح بطلب المستخدم ⇒ يُسمح بعرض الخطأ مرة أخرى إن تكرر
         _RefreshInvoicesList();
     }
 
@@ -772,7 +817,16 @@ public partial class frmPurchaseInvoiceSelection : Form
             return;
 
         _UpdateClearFiltersState();
-        _RefreshInvoicesList();
+
+        // B-10: مهلة قصيرة بدل نداء الخادم مع كل حرف (تُعاد من أولها مع كل ضغطة).
+        if (_searchDebounceTimer is null)
+        {
+            _RefreshInvoicesList();
+            return;
+        }
+
+        _searchDebounceTimer.Stop();
+        _searchDebounceTimer.Start();
     }
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
@@ -847,6 +901,12 @@ public partial class frmPurchaseInvoiceSelection : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        if (_searchDebounceTimer is not null)
+        {
+            _searchDebounceTimer.Stop();
+            _searchDebounceTimer.Tick -= _SearchDebounceTimer_Tick;
+        }
+
         _listCts?.Cancel();
         _listCts?.Dispose();
         _listCts = null;

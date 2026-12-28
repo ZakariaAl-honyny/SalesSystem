@@ -242,7 +242,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClearFilters.Padding = new Padding(12, 0, 12, 0);
             btnClearFilters.TabIndex = 8;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
-            tooltip.SetToolTip(btnClearFilters, "مسح التصفية فقط — لا يعيد تحميل بيانات الشاشة ولا يغيّر الفاتورة المحددة");
+            tooltip.SetToolTip(btnClearFilters, "مسح التصفية وإعادة عرض القائمة بالمعايير الافتراضية");
             btnClearFilters.UseVisualStyleBackColor = false;
             btnClearFilters.Click += btnClearFilters_Click;
             // 
