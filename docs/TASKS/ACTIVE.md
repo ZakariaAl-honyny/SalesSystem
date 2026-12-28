@@ -8,7 +8,7 @@
 
 | المؤشر | المسار |
 |---|---|
-| المهمة الكبيرة الجارية | `G8` — الصندوق والسندات: `TASK-084`…`TASK-089` مغلقة (`closed`) 2026-12-28 بعد نجاح اختبار المالك اليدوي — `G8` معتمدة على المحاكاة والوضع الحقيقي بانتظار ترحيل المالك (`RULE-N216`) · العمل التالي: `TASK-090` (`open` — الحجز انفكّ) · سجل الوحدة: `docs/QUALITY/MODULES/G8-CASHBOX-RECEIPTS-PAYMENTS/` (خارج نطاق EMP-008) · آخر سجل مُؤرشف في `docs/TASKS/ARCHIVE/`: `docs/TASKS/ARCHIVE/TASK-083-content-width-follows-form.md` (2026-12-24) |
+| المهمة الكبيرة الجارية | `G9` — التقارير التحليلية والمالية وجاهزية الإصدار: `docs/TASKS/TASK-091-g9-reports-analytical-financial-release.md` (`open` — مسجَّلة ولم تبدأ) · `G8` مغلقة (`Owner Approved` — اختبار المالك اليدوي ✅ 2026-12-28 · كومِت الإغلاق `01a8d6b`) و`TASK-084`…`TASK-089` مغلقة · `TASK-090` (`open` — الحجز انفكّ · المرحلة (أ) من G9 — يُنفَّذ أولاً) · `G9` على المحاكاة والوضع الحقيقي بانتظار ترحيل المالك (`RULE-N216`) · سجل الوحدة: `docs/QUALITY/MODULES/G9-REPORTS-AND-RELEASE/` (خارج نطاق EMP-008) · آخر سجل مُؤرشف في `docs/TASKS/ARCHIVE/`: `docs/TASKS/ARCHIVE/TASK-083-content-width-follows-form.md` (2026-12-24) |
 
 ## برنامج الفحص المُجزَّأ — الشريحة الحالية
 
