@@ -90,6 +90,7 @@ public partial class frmProfitByCustomerReport : Form, IExportableReport
 
         SetHeader("CustomerName", "العميل"); SetHeader("TotalAmount", "المبيعات"); SetHeader("PaidAmount", "المدفوع");
         SetHeader("DueAmount", "المستحق"); SetHeader("InvoiceCount", "عدد الفواتير");
+        GridFormatHelper.ApplyColumn(dgvReport, "InvoiceCount", GridFormatKind.Number);
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalAmount", "PaidAmount", "DueAmount");
     }
 

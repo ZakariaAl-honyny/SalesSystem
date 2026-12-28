@@ -110,12 +110,12 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private Task ExportToExcelAsync()
     {
         if (_bindingSource.DataSource is not List<IncomeStatementDto> data || data.Count == 0)
         {
             clsDialogs.Warning("لا توجد بيانات للتصدير");
-            return;
+            return Task.CompletedTask;
         }
 
         try
@@ -137,6 +137,8 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
             Log.Error(ex, "خطأ في تصدير قائمة الدخل");
             clsDialogs.Error("حدث خطأ أثناء التصدير.");
         }
+
+        return Task.CompletedTask;
     }
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);

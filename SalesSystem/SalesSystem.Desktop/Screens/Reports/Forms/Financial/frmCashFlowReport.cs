@@ -31,7 +31,6 @@ public partial class frmCashFlowReport : Form, IExportableReport
         InitializeComponent();
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
-        dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
 
@@ -144,7 +143,7 @@ public partial class frmCashFlowReport : Form, IExportableReport
                 UpdateSummary(result.Value, allItems.Count);
                 FormatGrid();
             }
-            else { clsDialogs.Error(result.Error!); }
+            else { clsDialogs.Error(result.Error ?? "تعذر تحميل تقرير التدفقات النقدية"); }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل تقرير التدفقات النقدية"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
         finally { ShowLoading(false); }

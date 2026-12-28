@@ -74,9 +74,10 @@ public partial class frmSalesByCategoryReport : Form, IExportableReport
         if (dgvReport.Columns.Count == 0) return;
 
         // RULE-N254 (§2.51 · TASK-079): مفتاح التصنيف يُعرض عبر البيت الواحد (RULE-N169).
-        ReportUiStandardizer.ShowKeyColumn(dgvReport, "CategoryId", "رقم المجموعة");
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "CategoryId", "رقم التصنيف");
         SetHeader("CategoryName", "التصنيف"); SetHeader("InvoiceCount", "عدد الفواتير"); SetHeader("TotalAmount", "الإجمالي");
 
+        GridFormatHelper.ApplyColumn(dgvReport, "InvoiceCount", GridFormatKind.Number);
         GridFormatHelper.ApplyColumn(dgvReport, "TotalAmount", GridFormatKind.Money);
     }
 

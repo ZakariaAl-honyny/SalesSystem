@@ -414,6 +414,7 @@ partial class frmCashFlowReport
         dgvReport.RowHeadersVisible = false;
         dgvReport.RowHeadersWidth = 62;
         dgvReport.RowTemplate.Height = 32;
+        dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvReport.Size = new Size(1168, 261);
         dgvReport.TabIndex = 7;
         dgvReport.TabStop = false;

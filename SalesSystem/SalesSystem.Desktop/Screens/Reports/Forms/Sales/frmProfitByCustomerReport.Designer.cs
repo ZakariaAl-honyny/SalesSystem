@@ -563,6 +563,8 @@ partial class frmProfitByCustomerReport
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmProfitByCustomerReport";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
