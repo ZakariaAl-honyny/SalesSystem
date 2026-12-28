@@ -579,9 +579,9 @@ public partial class frmCRUDCProductMaster : Form
 
     /// <summary>
     /// إنشاء الوحدة الأساسية (الرئيسية) لصنف جديد مع سعر بيعها.
-    /// أي تعثر هنا لا يُفشل حفظ الصنف — يُسجَّل الخطأ فقط.
+    /// أي تعثر هنا لا يُفشل حفظ الصنف — يُسجَّل الخطأ ويُعاد <c>false</c> ليكفّ المستدعي عن إعلان «النجاح».
     /// </summary>
-    private async Task _CreateMainUnitAsync(int productId, int unitId)
+    private async Task<bool> _CreateMainUnitAsync(int productId, int unitId)
     {
         try
         {
@@ -620,8 +620,10 @@ public partial class frmCRUDCProductMaster : Form
                 // الرسالة تقول الحقيقة: الصنف محفوظ، لكن سعر البيع/سعر الجملة/التكلفة/الخصم المُدخل لم يُحفظ.
                 clsDialogs.Warning(
                     $"تم حفظ الصنف، لكن تعذر إنشاء وحدته الرئيسية فلم يُحفظ سعر البيع/سعر الجملة/التكلفة/الخصم المُدخل.\n{addUnit.Error}\nأعد إدخالها من زر «الوحدات والأسعار».");
-                return;
+                return false;
             }
+
+            return true;
         }
         catch (Exception ex)
         {
@@ -630,6 +632,7 @@ public partial class frmCRUDCProductMaster : Form
             // نفس تنبيه فرع فشل الخدمة: الصنف محفوظ، لكن سعر البيع/سعر الجملة/التكلفة/الخصم المُدخل لم يُحفظ.
             clsDialogs.Warning(
                 "تم حفظ الصنف، لكن تعذر إنشاء وحدته الرئيسية فلم يُحفظ سعر البيع/سعر الجملة/التكلفة/الخصم المُدخل.\nأعد إدخالها من زر «الوحدات والأسعار».");
+            return false;
         }
     }
 
@@ -638,8 +641,10 @@ public partial class frmCRUDCProductMaster : Form
     /// عبر <c>UpdateProductUnitAsync</c>.
     /// الباركود يُرسل إلى الوحدة وحدها لأنه يعيش على <c>ProductUnits.Barcode</c> فقط
     /// (لا يوجد عمود باركود على الصنف)، فيبقى مصدره الواحد هو الوحدة.
+    /// أي تعثر هنا (خدمة أو استثناء أو غياب وحدة أساسية) لا يُفشل حفظ الصنف — يُسجَّل الخطأ ويُنبَّه المستخدم
+    /// ويُعاد <c>false</c> ليكفّ المستدعي عن إعلان «النجاح» (نفس دلالة <see cref="_CreateMainUnitAsync"/>).
     /// </summary>
-    private async Task _SaveMainUnitPricesAsync(int productId, string? barcode)
+    private async Task<bool> _SaveMainUnitPricesAsync(int productId, string? barcode)
     {
         // الوحدة الرئيسية تُحدَّد صراحةً — لا ارتداد إلى أول وحدة في القائمة:
         // الارتداد كان يكتب الباركود/السعر/التكلفة/الخصم على وحدة **مشتقة** صامتاً عند غياب وحدة أساسية.
@@ -650,7 +655,7 @@ public partial class frmCRUDCProductMaster : Form
             Log.Error("تعذر حفظ أسعار الوحدة الرئيسية للصنف {ProductId}: لا وحدة أساسية للصنف", productId);
             clsDialogs.Warning(
                 "تم حفظ بيانات الصنف، لكن لا توجد وحدة أساسية له فلم يُحفظ باركود/سعر البيع/سعر الجملة/التكلفة/الخصم للوحدة الرئيسية.\nافتح «الوحدات والأسعار» واضبط الوحدة الأساسية ثم أعد إدخالها.");
-            return;
+            return false;
         }
 
         try
@@ -674,35 +679,38 @@ public partial class frmCRUDCProductMaster : Form
                 Log.Error("تعذر حفظ أسعار الوحدة الرئيسية للصنف {ProductId}. السبب: {Error}",
                     productId, result.Error);
                 clsDialogs.Warning($"تم حفظ بيانات الصنف، لكن تعذر حفظ باركود/سعر البيع/سعر الجملة/التكلفة/الخصم للوحدة الرئيسية.\n{result.Error}");
+                return false;
             }
-            else
+
+            // قراءة مرتدة (RULE-N196): لا يُعلن حفظ الباركود إلا إذا أعادته خدمة الوحدة كما أُرسل.
+            string requested = barcode?.Trim() ?? string.Empty;
+            string stored = result.Value?.Barcode?.Trim() ?? string.Empty;
+
+            if (!string.Equals(requested, stored, StringComparison.Ordinal))
             {
-                // قراءة مرتدة (RULE-N196): لا يُعلن حفظ الباركود إلا إذا أعادته خدمة الوحدة كما أُرسل.
-                string requested = barcode?.Trim() ?? string.Empty;
-                string stored = result.Value?.Barcode?.Trim() ?? string.Empty;
+                string requestedText = requested.Length == 0 ? "فارغ" : requested;
+                string storedText = stored.Length == 0 ? "فارغ" : stored;
 
-                if (!string.Equals(requested, stored, StringComparison.Ordinal))
-                {
-                    string requestedText = requested.Length == 0 ? "فارغ" : requested;
-                    string storedText = stored.Length == 0 ? "فارغ" : stored;
+                Log.Warning("باركود الوحدة الرئيسية لم يُحفظ للصنف {ProductId}: أُرسل «{Requested}» وعاد من الخدمة «{Stored}»",
+                    productId, requestedText, storedText);
 
-                    Log.Warning("باركود الوحدة الرئيسية لم يُحفظ للصنف {ProductId}: أُرسل «{Requested}» وعاد من الخدمة «{Stored}»",
-                        productId, requestedText, storedText);
-
-                    clsDialogs.Warning(
-                        "تم حفظ بيانات الصنف وسعر البيع وسعر الجملة والتكلفة والخصم المسموح به،\n" +
-                        "لكن باركود الوحدة الرئيسية لم يُحفظ في خدمة الوحدات.\n\n" +
-                        $"المُرسل من الشاشة: «{requestedText}»\n" +
-                        $"المحفوظ فعلياً: «{storedText}»\n\n" +
-                        "أعد إدخال الباركود من زر «الوحدات والأسعار».",
-                        "تنبيه: باركود الوحدة الرئيسية لم يُحفظ");
-                }
+                clsDialogs.Warning(
+                    "تم حفظ بيانات الصنف وسعر البيع وسعر الجملة والتكلفة والخصم المسموح به،\n" +
+                    "لكن باركود الوحدة الرئيسية لم يُحفظ في خدمة الوحدات.\n\n" +
+                    $"المُرسل من الشاشة: «{requestedText}»\n" +
+                    $"المحفوظ فعلياً: «{storedText}»\n\n" +
+                    "أعد إدخال الباركود من زر «الوحدات والأسعار».",
+                    "تنبيه: باركود الوحدة الرئيسية لم يُحفظ");
+                return false;
             }
+
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "خطأ أثناء حفظ أسعار الوحدة الرئيسية للصنف {ProductId}", productId);
             clsDialogs.Warning("تم حفظ بيانات الصنف، لكن تعذر حفظ باركود/سعر البيع/سعر الجملة/التكلفة/الخصم للوحدة الرئيسية.");
+            return false;
         }
     }
 
@@ -892,7 +900,7 @@ public partial class frmCRUDCProductMaster : Form
 
     /// <summary>
     /// تفاعل بصري (L-16): حقل «نقطة التنبيه بالانتهاء» يُفعَّل فقط عندما يكون المحرر مفعّلاً
-    /// و«الصنف ينتهي؟» = «نعم»، ويُعطَّل بلون رمادي واضح عند «لا».
+    /// و«الصنف ينتهي؟» = «نعم»؛ ومظهر التعطيل يملكه <c>WireDisabledVisuals</c> (RULE-N154) فلا لون محلي.
     /// </summary>
     private void _UpdateExpiryAlertState(bool? editorEnabled = null)
     {
@@ -900,7 +908,6 @@ public partial class frmCRUDCProductMaster : Form
         bool canEditAlert = isEditorEnabled && IsTrackExpirySelected;
 
         numExpiryAlertDays.Enabled = canEditAlert;
-        numExpiryAlertDays.BackColor = canEditAlert ? Color.White : SystemColors.Control;
 
         if (!IsTrackExpirySelected && numExpiryAlertDays.Value != 0)
             numExpiryAlertDays.Value = 0;
@@ -1015,10 +1022,32 @@ public partial class frmCRUDCProductMaster : Form
     private void btnClose_Click(object? sender, EventArgs e) => Close();
 
     /// <summary>زر الإضافة: يُضيف صنفاً جديداً دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveProductAsync(edit: false);
+    private async void btnSave_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _SaveProductAsync(edit: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء حفظ الصنف");
+            clsDialogs.Error("حدث خطأ أثناء الحفظ. يرجى إعادة المحاولة.");
+        }
+    }
 
     /// <summary>زر التعديل: يُحدّث الصنف المحدد فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveProductAsync(edit: true);
+    private async void btnEdit_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _SaveProductAsync(edit: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء حفظ الصنف");
+            clsDialogs.Error("حدث خطأ أثناء الحفظ. يرجى إعادة المحاولة.");
+        }
+    }
 
     /// <summary>
     /// حفظ الصنف: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
@@ -1075,19 +1104,25 @@ public partial class frmCRUDCProductMaster : Form
                 : txtMainUnitBarcode.Text.Trim();
 
             Result<ProductDto> result;
+            bool unitSaveFailed = false;
 
             if (edit)
             {
                 int id = _editId!.Value;
 
+                // لا افتراض صامت بحالة التنشيط: غياب السجل من الكاش يُجهض الحفظ برسالة عربية.
+                if (!_productsById.TryGetValue(id, out var current))
+                {
+                    clsDialogs.Warning("تعذر العثور على بيانات الصنف. يرجى تحديث القائمة.");
+                    return;
+                }
+
                 // الحفاظ على حالة التنشيط الحالية للصنف أثناء التعديل (RULE-N90/N92):
                 // صنف معطّل لا يُعاد تنشيطه صامتاً بفعل الحفظ — إعادة التنشيط بزرها فقط.
-                bool isActive = _productsById.TryGetValue(id, out var current)
-                    ? current.IsActive
-                    : true;
+                bool isActive = current.IsActive;
 
                 // الحفاظ على مسار صورة الصنف القائم (إن وُجد سجل محمَّل) بدل محوه صامتاً بتعديل حقول أخرى.
-                string? imagePath = current?.ImagePath;
+                string? imagePath = current.ImagePath;
 
                 var request = new UpdateProductRequest(
                     name,
@@ -1106,7 +1141,7 @@ public partial class frmCRUDCProductMaster : Form
                 // إعادة إرسال أسعار الوحدة الرئيسية كما هي معروضة في الشاشة
                 // (الباركود · سعر البيع · التكلفة · الخصم المسموح به) حتى لا تُصفَّر عند كل حفظ.
                 if (result.IsSuccess)
-                    await _SaveMainUnitPricesAsync(id, barcode);
+                    unitSaveFailed = !await _SaveMainUnitPricesAsync(id, barcode);
             }
             else
             {
@@ -1130,14 +1165,16 @@ public partial class frmCRUDCProductMaster : Form
 
                 // إنشاء الوحدة الأساسية للصنف الجديد مع سعر بيعها (لا يُفشل الحفظ عند تعثره).
                 if (result.IsSuccess && result.Value != null && mainUnitId is int unitId)
-                    await _CreateMainUnitAsync(result.Value.Id, unitId);
+                    unitSaveFailed = !await _CreateMainUnitAsync(result.Value.Id, unitId);
             }
 
             if (result.IsSuccess && result.Value != null)
             {
                 EventBus.Publish(new ProductChangedMessage(result.Value.Id));
 
-                clsDialogs.Success(edit ? "تم تعديل الصنف بنجاح." : "تمت إضافة الصنف بنجاح.");
+                // لا «نجاح» بعد تحذير فشل حفظ الوحدة الرئيسية/أسعارها — التحذير وحده كافٍ حينها.
+                if (!unitSaveFailed)
+                    clsDialogs.Success(edit ? "تم تعديل الصنف بنجاح." : "تمت إضافة الصنف بنجاح.");
 
                 // بعد الحفظ الناجح (إضافة أو تعديل): يصبح السجل محفوظاً ومحدداً → وضع التعديل،
                 // ثم تحديث القائمة وإعادة تعبئة الحقول من البيانات المحفوظة (تحديث تلقائي بعد الحفظ).
@@ -1446,20 +1483,26 @@ public partial class frmCRUDCProductMaster : Form
                     var currentBaseUnit = _productUnits.FirstOrDefault(u => u.IsBaseUnit);
                     if (currentBaseUnit is not null && currentBaseUnit.UnitId != res.UnitId)
                     {
-                        // إعادة اختيار الوحدة مالك الباركود للعرض فقط، ومع حارس الربط حتى لا تُستبدل
-                        // حقول السعر/التكلفة/الخصم بأسعار وحدة أخرى غير التي يُحفظ عليها.
+                        // الباركود يُرسل إلى الوحدة الأساسية عند الحفظ — نعيد حقل الواجهة إلى باركودها
+                        // بدل إبقاء باركود وحدة مشتقة (فيرفضه الحفظ/يفشل تحديث الأسعار).
+                        txtMainUnitBarcode.Text = currentBaseUnit.Barcode ?? string.Empty;
+
+                        // إعادة الكومبو إلى الوحدة الأساسية صاحبة الباركود/الأسعار (مع حارس الربط حتى
+                        // لا تُستبدل حقول السعر/التكلفة/الخصم) — وإبلاغ المستخدم حتى لا يبقى عرض مختلط.
                         _isBindingMainUnit = true;
                         try
                         {
-                            cmbMainUnit.SelectedValue = res.UnitId;
+                            cmbMainUnit.SelectedValue = currentBaseUnit.UnitId;
                         }
                         finally
                         {
                             _isBindingMainUnit = false;
                         }
+
+                        clsDialogs.Info("هذا الباركود يخص وحدة أخرى من هذا الصنف. الحقل يعرض باركود الوحدة الأساسية (أو فارغاً إن لم يكن لها باركود).");
                     }
 
-                    // الحقل يحتفظ بما كُتب، ويبقى التركيز فيه لإكمال الإدخال.
+                    // يبقى التركيز في الحقل لإكمال الإدخال (وعند وحدة مشتقة يحتوي باركود الوحدة الأساسية).
                     txtMainUnitBarcode.Focus();
                     return;
                 }

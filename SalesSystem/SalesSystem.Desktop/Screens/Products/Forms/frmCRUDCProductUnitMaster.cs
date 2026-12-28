@@ -333,7 +333,7 @@ public partial class frmCRUDCProductUnitMaster : Form
         {
             column.HeaderText = column.DataPropertyName switch
             {
-                "Id" => "رقم الوحدة",
+                "Id" => "الرقم",
                 "UnitName" => "الوحدة",
                 "Barcode" => "الباركود",
                 "ConversionFactor" => "معامل التحويل",
@@ -346,6 +346,14 @@ public partial class frmCRUDCProductUnitMaster : Form
                 "UpdatedByUserName" => "آخر تعديل",
                 _ => column.HeaderText
             };
+
+            // RULE-N254: عمود «الرقم» = المفتاح الأساسي من قاعدة البيانات — عرض ثابت 65 وتوسيط.
+            if (column.DataPropertyName == "Id")
+            {
+                column.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+                column.Width = 65;
+                column.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            }
         }
     }
 
@@ -544,40 +552,49 @@ public partial class frmCRUDCProductUnitMaster : Form
         if (!_unitsById.TryGetValue(productUnitId, out var unit))
             return;
 
-        _editId = unit.Id;
-        _mode = EntryMode.Editing;   // RULE-N151: اختيار سجل من الشبكة = وضع التعديل
-
-        // وحدة السجل قد تكون معطّلة فلا تظهر في قائمة الإضافة (النشط فقط) — نُحمّل القائمة كاملة عند التعديل.
-        if (!cmbUnit.Items.OfType<UnitDto>().Any(u => u.Id == unit.UnitId))
-            await _LoadUnitLookupAsync(includeInactive: true);
-
-        _isBinding = true;
+        // RULE-N222: تستعيد المؤشر السابق لا الافتراضي — لأن الدالة تُستدعى من داخل حفظ ما زال في WaitCursor.
+        var prevCursor = Cursor;
+        Cursor = Cursors.WaitCursor;
         try
         {
-            cmbUnit.SelectedValue = unit.UnitId;
+            _editId = unit.Id;
+            _mode = EntryMode.Editing;   // RULE-N151: اختيار سجل من الشبكة = وضع التعديل
 
-            // الوحدة قد تكون غير موجودة في القائمة (معطّلة) — لا نُغيّر التحديد عندها
-            if (cmbUnit.SelectedValue is not int selectedUnitId || selectedUnitId != unit.UnitId)
-                cmbUnit.SelectedIndex = -1;
+            // وحدة السجل قد تكون معطّلة فلا تظهر في قائمة الإضافة (النشط فقط) — نُحمّل القائمة كاملة عند التعديل.
+            if (!cmbUnit.Items.OfType<UnitDto>().Any(u => u.Id == unit.UnitId))
+                await _LoadUnitLookupAsync(includeInactive: true);
 
-            txtBarcode.Text = unit.Barcode ?? "";
-            numFactor.Value = NumericInputHelper.Clamp(numFactor, unit.ConversionFactor);
-            numSalePrice.Value = NumericInputHelper.Clamp(numSalePrice, unit.SalePrice);
-            numWholesalePrice.Value = NumericInputHelper.Clamp(numWholesalePrice, unit.WholesalePrice);
-            numCostPrice.Value = NumericInputHelper.Clamp(numCostPrice, unit.CostPrice);
-            numMaxDiscount.Value = NumericInputHelper.Clamp(numMaxDiscount, unit.MaxDiscountAmount);
+            _isBinding = true;
+            try
+            {
+                cmbUnit.SelectedValue = unit.UnitId;
+
+                // الوحدة قد تكون غير موجودة في القائمة (معطّلة) — لا نُغيّر التحديد عندها
+                if (cmbUnit.SelectedValue is not int selectedUnitId || selectedUnitId != unit.UnitId)
+                    cmbUnit.SelectedIndex = -1;
+
+                txtBarcode.Text = unit.Barcode ?? "";
+                numFactor.Value = NumericInputHelper.Clamp(numFactor, unit.ConversionFactor);
+                numSalePrice.Value = NumericInputHelper.Clamp(numSalePrice, unit.SalePrice);
+                numWholesalePrice.Value = NumericInputHelper.Clamp(numWholesalePrice, unit.WholesalePrice);
+                numCostPrice.Value = NumericInputHelper.Clamp(numCostPrice, unit.CostPrice);
+                numMaxDiscount.Value = NumericInputHelper.Clamp(numMaxDiscount, unit.MaxDiscountAmount);
+            }
+            finally
+            {
+                _isBinding = false;
+            }
+
+            errorProvider.Clear();
+            RequiredFieldHelper.Clear(this);   // RULE-N183: مسح علامات «مطلوب» مع مسح أيقونة الخطأ
+
+            // بعد تعبئة الحقول: تفعيلها + ضبط الأزرار + تحديث شريط الوضع (آلة حالة واحدة).
+            _ApplyModeState();
         }
         finally
         {
-            _isBinding = false;
+            Cursor = prevCursor;
         }
-
-        errorProvider.Clear();
-        RequiredFieldHelper.Clear(this);   // RULE-N183: مسح علامات «مطلوب» مع مسح أيقونة الخطأ
-
-        // بعد تعبئة الحقول: تفعيلها + ضبط الأزرار + تحديث شريط الوضع (آلة حالة واحدة).
-        _ApplyModeState();
-        return;
     }
 
     // ── Actions state (RULE-N43 / RULE-N44 / RULE-N150) ───────────────────────
@@ -827,10 +844,32 @@ public partial class frmCRUDCProductUnitMaster : Form
     }
 
     /// <summary>زر الإضافة: يُضيف وحدة جديدة دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: false);
+    private async void btnSave_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _SaveAsync(edit: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء حفظ وحدة الصنف");
+            clsDialogs.Error("حدث خطأ أثناء الحفظ. يرجى إعادة المحاولة.");
+        }
+    }
 
     /// <summary>زر التعديل: يُحدّث الوحدة المحددة فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: true);
+    private async void btnEdit_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _SaveAsync(edit: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء حفظ وحدة الصنف");
+            clsDialogs.Error("حدث خطأ أثناء الحفظ. يرجى إعادة المحاولة.");
+        }
+    }
 
     /// <summary>
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
