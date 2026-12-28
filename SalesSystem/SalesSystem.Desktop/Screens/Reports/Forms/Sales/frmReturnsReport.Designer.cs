@@ -39,6 +39,7 @@ partial class frmReturnsReport
     private Label lblRecordsCount;
     private Label lblSummary;
     private Panel loadingPanel;
+    private Label ll;
     private DateTimePicker dtpFrom;
     private DateTimePicker dtpTo;
     private Label label3;
@@ -93,6 +94,7 @@ partial class frmReturnsReport
         lblRecordsCount = new Label();
         lblSummary = new Label();
         loadingPanel = new Panel();
+        ll = new Label();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         pnlReportRoot.SuspendLayout();
@@ -109,6 +111,7 @@ partial class frmReturnsReport
         pnlSummary.SuspendLayout();
         gbSummary.SuspendLayout();
         flpSummary.SuspendLayout();
+        loadingPanel.SuspendLayout();
         SuspendLayout();
         // 
         // tlpRoot
@@ -627,12 +630,24 @@ partial class frmReturnsReport
         // loadingPanel
         // 
         loadingPanel.BackColor = Color.FromArgb(100, 255, 255, 255);
+        loadingPanel.Controls.Add(ll);
         loadingPanel.Dock = DockStyle.Fill;
         loadingPanel.Location = new Point(0, 0);
         loadingPanel.Name = "loadingPanel";
         loadingPanel.Size = new Size(1054, 738);
         loadingPanel.TabIndex = 35;
         loadingPanel.Visible = false;
+        // 
+        // ll
+        // 
+        ll.AutoSize = true;
+        ll.Font = new Font("Tahoma", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        ll.ForeColor = Color.FromArgb(33, 37, 41);
+        ll.Location = new Point(443, 354);
+        ll.Name = "ll";
+        ll.Size = new Size(168, 29);
+        ll.TabIndex = 0;
+        ll.Text = "جارٍ التحميل...";
         // 
         // frmReturnsReport
         // 
@@ -644,6 +659,8 @@ partial class frmReturnsReport
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmReturnsReport";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -669,6 +686,8 @@ partial class frmReturnsReport
         gbSummary.ResumeLayout(false);
         flpSummary.ResumeLayout(false);
         flpSummary.PerformLayout();
+        loadingPanel.ResumeLayout(false);
+        loadingPanel.PerformLayout();
         ResumeLayout(false);
     }
 

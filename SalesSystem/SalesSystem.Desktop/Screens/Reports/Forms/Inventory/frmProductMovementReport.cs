@@ -29,6 +29,9 @@ public partial class frmProductMovementReport : Form, IExportableReport
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        // نطاق التاريخ الافتراضي (آخر شهر) يُضبط هنا لا بقيم مصمّم مجمّدة (RULE-N196).
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
@@ -36,14 +39,28 @@ public partial class frmProductMovementReport : Form, IExportableReport
     private void btnClose_Click(object sender, EventArgs e)
         => Close();
 
-    private void btnRefresh_Click(object? sender, EventArgs e)
+    private async void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث تقرير حركة المنتج");
+        }
     }
 
-    private void btnExport_Click(object? sender, EventArgs e)
+    private async void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        try
+        {
+            await ExportToExcelAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تصدير تقرير حركة المنتج");
+        }
     }
 
     /// <summary>
@@ -116,7 +133,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
             ShowLoading(true);
             // نهاية اليوم شاملة: ReportRepository.GetProductMovementsReportAsync يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير (المحاكاة تقارن التاريخ <= to.Date فلا تتأثر).
             var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetMovementsAsync(productId, null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
-            if (result.IsSuccess)
+            if (result.IsSuccess && result.Value is not null)
             {
                 // نوع الحركة يُعرض عربياً دائماً (RULE-N28): ما يصل عربياً (بيانات التجربة) يبقى كما هو،
                 // واسم التعداد الإنجليزي القادم من طبقة البيانات يُترجم عبر خريطة واحدة في هذه الشاشة.
@@ -137,7 +154,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
             }
             else
             {
-                clsDialogs.Error(result.Error ?? "حدث خطأ");
+                clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التقرير.");
             }
         }
         catch (Exception ex)
@@ -252,7 +269,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
                 if (dgvReport.Rows[i].DataBoundItem is ProductMovementReportDto item)
                     dgvReport.Rows[i].Cells["colBefore"].Value = item.QuantityAfter - item.QuantityChange;
 
-            var dialog = new SaveFileDialog
+            using var dialog = new SaveFileDialog
             {
                 Filter = "Excel Files (*.xlsx)|*.xlsx",
                 FileName = $"حركة_منتج_{DateTime.Now:yyyyMMdd}.xlsx"

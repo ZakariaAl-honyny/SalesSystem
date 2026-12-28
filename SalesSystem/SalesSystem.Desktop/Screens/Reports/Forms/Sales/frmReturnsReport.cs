@@ -31,13 +31,36 @@ public partial class frmReturnsReport : Form, IExportableReport
         dgvReport.AllowUserToAddRows = false;
         dtpTo.Value = DateTime.Today;
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
+        // نوع المرتجع: القيمة الافتراضية «الكل» (0) + تغيير النوع يعيد تحميل التقرير فوراً.
+        cmbReturnType.SelectedIndex = 0;
+        cmbReturnType.SelectedIndexChanged += cmbReturnType_SelectedIndexChanged;
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
     private async void frmReturnsReport_Load(object sender, EventArgs e)
     {
-        await LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تحميل تقرير المرتجعات");
+        }
+    }
+
+    private async void cmbReturnType_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث تقرير المرتجعات بعد تغيير نوع المرتجع");
+        }
     }
 
     private async Task LoadReportAsync()
@@ -62,7 +85,7 @@ public partial class frmReturnsReport : Form, IExportableReport
                 UpdateSummary(list);
                 FormatGrid();
             }
-            else { clsDialogs.Error(result.Error!); }
+            else { clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التقرير."); }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل تقرير المرتجعات"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
         finally { ShowLoading(false); }
@@ -101,7 +124,7 @@ public partial class frmReturnsReport : Form, IExportableReport
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
         {
-            var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"تقرير_المرتجعات_{DateTime.Now:yyyyMMdd}.xlsx" };
+            using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"تقرير_المرتجعات_{DateTime.Now:yyyyMMdd}.xlsx" };
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "تقرير المرتجعات", dlg.FileName);
@@ -153,13 +176,20 @@ public partial class frmReturnsReport : Form, IExportableReport
     }
 
     /// <summary>«عرض الكل» — يلغي تصفية الصنف ويعيد تحميل التقرير لكل الأصناف.</summary>
-    private void btnShowAllProducts_Click(object? sender, EventArgs e)
+    private async void btnShowAllProducts_Click(object? sender, EventArgs e)
     {
         if (_selectedProduct is null) return;
 
         _selectedProduct = null;
         _UpdateProductDisplay();
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث تقرير المرتجعات بعد عرض جميع الأصناف");
+        }
     }
 
     /// <summary>يعرض الصنف المختار في التسمية المقروءة — «جميع الأصناف» عند عدم الاختيار.</summary>
@@ -172,14 +202,28 @@ public partial class frmReturnsReport : Form, IExportableReport
                 : _selectedProduct.Name;
     }
 
-    private void btnRefresh_Click(object? sender, EventArgs e)
+    private async void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث تقرير المرتجعات");
+        }
     }
 
-    private void btnExport_Click(object? sender, EventArgs e)
+    private async void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        try
+        {
+            await ExportToExcelAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تصدير تقرير المرتجعات");
+        }
     }
 
     private void btnClose_Click(object sender, EventArgs e)

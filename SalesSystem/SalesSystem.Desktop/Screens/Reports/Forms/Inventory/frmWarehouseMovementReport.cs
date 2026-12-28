@@ -43,8 +43,16 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
 
     private async void frmWarehouseMovementReport_Load(object sender, EventArgs e)
     {
-        await LoadWarehousesAsync();
-        await LoadReportAsync();
+        try
+        {
+            await LoadWarehousesAsync();
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            // الدوال الداخلية تلتقط أخطاءها وتعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تحميل تقرير حركات المستودع");
+        }
     }
 
     private async Task LoadWarehousesAsync()
@@ -83,10 +91,17 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         }
     }
 
-    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    private async void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressWarehouseReload) return;
-        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث تقرير حركات المستودع بعد تغيير المستودع");
+        }
     }
 
     private int? GetSelectedWarehouseId()
@@ -126,7 +141,7 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
                 UpdateSummary(list);
                 FormatGrid();
             }
-            else { clsDialogs.Error(result.Error!); }
+            else { clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التقرير."); }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل حركات المستودع"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
         finally { ShowLoading(false); }
@@ -161,7 +176,7 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
         {
-            var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"حركات_المستودع_{DateTime.Now:yyyyMMdd}.xlsx" };
+            using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"حركات_المستودع_{DateTime.Now:yyyyMMdd}.xlsx" };
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "حركات المستودع", dlg.FileName);
@@ -173,14 +188,28 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);
 
-    private void btnRefresh_Click(object? sender, EventArgs e)
+    private async void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث تقرير حركات المستودع");
+        }
     }
 
-    private void btnExport_Click(object? sender, EventArgs e)
+    private async void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        try
+        {
+            await ExportToExcelAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تصدير تقرير حركات المستودع");
+        }
     }
 
     private void btnClose_Click(object sender, EventArgs e)

@@ -41,8 +41,16 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
 
     private async void frmDetailedStockLedgerReport_Load(object sender, EventArgs e)
     {
-        await LoadWarehousesAsync();
-        await LoadReportAsync();
+        try
+        {
+            await LoadWarehousesAsync();
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            // الدوال الداخلية تلتقط أخطاءها وتعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تحميل دفتر الأستاذ التفصيلي للمخزون");
+        }
     }
 
     private async Task LoadWarehousesAsync()
@@ -81,10 +89,17 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
         }
     }
 
-    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    private async void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressWarehouseReload) return;
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث دفتر الأستاذ التفصيلي بعد تغيير المستودع");
+        }
     }
 
     private int? GetSelectedWarehouseId()
@@ -135,11 +150,18 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
         }
     }
 
-    private void btnShowAllProducts_Click(object? sender, EventArgs e)
+    private async void btnShowAllProducts_Click(object? sender, EventArgs e)
     {
         _selectedProduct = null;
         _UpdateProductDisplay();
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث دفتر الأستاذ التفصيلي بعد عرض جميع الأصناف");
+        }
     }
 
     private void _UpdateProductDisplay()
@@ -172,7 +194,7 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
                 UpdateSummary(list);
                 FormatGrid();
             }
-            else { clsDialogs.Error(result.Error!); }
+            else { clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التقرير."); }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل دفتر الأستاذ التفصيلي"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
         finally { ShowLoading(false); }
@@ -192,7 +214,8 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
         // RULE-N254 (§2.51) — «رقم الصنف» و«رقم المرجع» مفتاحا قاعدة البيانات: أول عمودين من اليمين (RULE-N169).
         ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف", 0);
         ReportUiStandardizer.ShowKeyColumn(dgvReport, "ReferenceId", "رقم المرجع", 1);
-        SetHeader("Date", "التاريخ"); SetHeader("ReferenceNo", "رقم المرجع"); SetHeader("ReferenceType", "نوع المرجع");
+        // ProductName حقل F3 الجديد (يكتمل اسم الصنف في دفتر الأستاذ) — إن غاب العمود يتجاهله SetHeader بصمت.
+        SetHeader("Date", "التاريخ"); SetHeader("ProductName", "اسم الصنف"); SetHeader("ReferenceNo", "رقم حركة المخزون"); SetHeader("ReferenceType", "نوع المرجع");
         SetHeader("MovementType", "نوع الحركة"); SetHeader("QuantityBefore", "قبل"); SetHeader("QuantityChange", "التغيير");
         SetHeader("QuantityAfter", "بعد"); SetHeader("UnitCost", "التكلفة"); SetHeader("TotalCost", "الإجمالي"); SetHeader("CreatedBy", "أنشأه");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "QuantityBefore", "QuantityChange", "QuantityAfter");
@@ -207,7 +230,7 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
         {
-            var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"دفتر_الأستاذ_المخزون_{DateTime.Now:yyyyMMdd}.xlsx" };
+            using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"دفتر_الأستاذ_المخزون_{DateTime.Now:yyyyMMdd}.xlsx" };
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "دفتر الأستاذ التفصيلي", dlg.FileName);
@@ -219,14 +242,28 @@ public partial class frmDetailedStockLedgerReport : Form, IExportableReport
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);
 
-    private void btnRefresh_Click(object? sender, EventArgs e)
+    private async void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث دفتر الأستاذ التفصيلي");
+        }
     }
 
-    private void btnExport_Click(object? sender, EventArgs e)
+    private async void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        try
+        {
+            await ExportToExcelAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تصدير دفتر الأستاذ التفصيلي");
+        }
     }
 
     private void btnClose_Click(object sender, EventArgs e)

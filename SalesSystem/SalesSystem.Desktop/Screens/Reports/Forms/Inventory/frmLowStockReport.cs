@@ -45,8 +45,16 @@ public partial class frmLowStockReport : Form, IExportableReport
     protected override async void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        await LoadWarehousesAsync();
-        await LoadReportAsync();
+        try
+        {
+            await LoadWarehousesAsync();
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            // الدوال الداخلية تلتقط أخطاءها وتعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تحميل تقرير التنبيهات للمخزون المنخفض");
+        }
     }
 
     private async Task LoadWarehousesAsync()
@@ -85,10 +93,17 @@ public partial class frmLowStockReport : Form, IExportableReport
         }
     }
 
-    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    private async void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressWarehouseReload) return;
-        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث تقرير المخزون المنخفض بعد تغيير المستودع");
+        }
     }
 
     private int? GetSelectedWarehouseId()
@@ -108,9 +123,29 @@ public partial class frmLowStockReport : Form, IExportableReport
 
     private void btnClose_Click(object sender, EventArgs e) => Close();
 
-    private void btnRefresh_Click(object? sender, EventArgs e) => _ = LoadReportAsync();
+    private async void btnRefresh_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحديث تقرير المخزون المنخفض");
+        }
+    }
 
-    private void btnExport_Click(object? sender, EventArgs e) => _ = ExportToExcelAsync();
+    private async void btnExport_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await ExportToExcelAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تصدير تقرير المخزون المنخفض");
+        }
+    }
 
     private async Task LoadReportAsync()
     {
@@ -128,7 +163,7 @@ public partial class frmLowStockReport : Form, IExportableReport
             }
             else
             {
-                clsDialogs.Error(result.Error!);
+                clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التقرير.");
             }
         }
         catch (Exception ex)
@@ -147,12 +182,13 @@ public partial class frmLowStockReport : Form, IExportableReport
         lblRecordsCount.Text = clsFormat.Number(list.Count);
         if (list.Count == 0)
         {
-            lblSummary.Text = "جميع الأصناف فوق الحد الأدنى للمخزون";
+            lblSummary.Text = "جميع الأصناف أعلى من الحد الأدنى للمخزون";
             return;
         }
 
+        // الاستعلام يعتمد الشرط Quantity <= ReorderLevel (ReportRepository:311) — النص يطابقه.
         var totalQty = list.Sum(x => x.Quantity);
-        lblSummary.Text = $"عدد الأصناف أقل من الحد الأدنى: {clsFormat.Number(list.Count)} | إجمالي الكمية: {clsFormat.Quantity(totalQty)}";
+        lblSummary.Text = $"عدد الأصناف أقل من أو تساوي الحد الأدنى: {clsFormat.Number(list.Count)} | إجمالي الكمية: {clsFormat.Quantity(totalQty)}";
     }
 
     private void FormatGrid()
@@ -172,7 +208,7 @@ public partial class frmLowStockReport : Form, IExportableReport
 
         SetHeader("ProductName", "اسم المنتج");
         SetHeader("CategoryName", "التصنيف");
-        SetHeader("UnitName", "الوحدة");
+        // UnitName عمود متوافق مكرّر لـ RetailUnitName ومخفي أعلاه — حُذف تسميته الميتة.
         SetHeader("WarehouseName", "المستودع");
         SetHeader("Quantity", "الكمية الحالية");
         SetHeader("ReorderLevel", "الحد الأدنى");
@@ -201,7 +237,7 @@ public partial class frmLowStockReport : Form, IExportableReport
 
         try
         {
-            var dialog = new SaveFileDialog
+            using var dialog = new SaveFileDialog
             {
                 Filter = "Excel Files (*.xlsx)|*.xlsx",
                 FileName = $"تنبيه_المخزون_المنخفض_{DateTime.Now:yyyyMMdd}.xlsx"

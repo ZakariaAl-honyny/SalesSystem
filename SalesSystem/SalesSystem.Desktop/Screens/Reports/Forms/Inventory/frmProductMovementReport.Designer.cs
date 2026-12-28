@@ -390,7 +390,6 @@ partial class frmProductMovementReport
         dtpFrom.Name = "dtpFrom";
         dtpFrom.Size = new Size(176, 32);
         dtpFrom.TabIndex = 6;
-        dtpFrom.Value = new DateTime(2026, 11, 24, 10, 25, 52, 462);
         // 
         // lblTo
         // 
@@ -413,7 +412,6 @@ partial class frmProductMovementReport
         dtpTo.Name = "dtpTo";
         dtpTo.Size = new Size(176, 32);
         dtpTo.TabIndex = 8;
-        dtpTo.Value = new DateTime(2026, 12, 24, 10, 25, 52, 470);
         // 
         // pnlGrid
         // 
@@ -625,6 +623,8 @@ partial class frmProductMovementReport
         pnlReportNav.RightToLeft = RightToLeft.Yes;
         pnlReportNav.Size = new Size(1200, 58);
         pnlReportNav.TabIndex = 32;
+        // ISS-126 — شريط تنقل التقارير مؤجَّل بقرار المالك 2026-12-28 (RULE-N78/N78a): مخفيّ بلا مسّ التخطيط
+        pnlReportNav.Visible = false;
         // 
         // flpReportNav
         // 
@@ -680,6 +680,8 @@ partial class frmProductMovementReport
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmProductMovementReport";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
