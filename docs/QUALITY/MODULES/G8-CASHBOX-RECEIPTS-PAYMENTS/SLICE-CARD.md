@@ -1,6 +1,6 @@
 # G8 — الصناديق والمصروفات وسندات القبض والصرف
 
-- **الترتيب:** 8 من 9 · **الاعتمادية:** G3, G5, G6 · **الحالة:** `awaiting-owner`
+- **الترتيب:** 8 من 9 · **الاعتمادية:** G3, G5, G6 · **الحالة:** `Owner Approved` (اعتماد المالك 2026-12-28 — التفاصيل النهائية في قسم «الإغلاق النهائي — 2026-12-28» أسفل)
 - **الشاشات الفعلية (6 + 5 تقارير):** `frmCRUDCashBoxMaster`, `frmListCashBoxTransactions`, `frmCRUDCExpensesMaster`, `frmCRUDCustomerReceiptsMaster`, `frmCRUDSupplierPaymentsMaster`, `frmCustomerStatement`
 - **التقارير الأساسية:** `frmCashBoxSummaryReport`, `frmDailyClosureReport`, `frmCustomerBalanceReport`, `frmSupplierBalanceReport`, `frmAgingReport`
 - **الحالة المقيسة (2026-12-27 — `master @ 8020030` + التغييرات في الشجرة):**
@@ -21,35 +21,37 @@
 ## حالات الاختبار المرتبطة (`TC-G8-*`)
 | Test ID | الوصف | النوع | الحالة |
 |---|---|---|---|
-| `TC-G8-001` | سند قبض عميل + تخصيص + أثر الرصيد والصندوق + الإلغاء | Unit (جزئي) + Integration + Manual | الآلي: **جزئي** — `16` اختبار وحدة جديدة (`G8ReturnNetAmountTests` 6 · `G8DocumentStateRulesTests` 10) ضمن **`132/132`** (116 + 16) · اليدوي: **بانتظار المالك** (`Not Run`) |
-| `TC-G8-002` | سند صرف مورد + تخصيص + أثر الرصيد والصندوق + الإلغاء | Unit (جزئي) + Integration + Manual | الآلي: **جزئي** — نفس الـ16 اختبار وحدة ضمن **`132/132`** · اليدوي: **بانتظار المالك** (`Not Run`) |
-| `TC-G8-003` | المصروفات وحركات الصندوق والإقفال اليومي وأرصدة العملاء/الموردين | Manual | **بانتظار المالك** (`Not Run`) |
+| `TC-G8-001` | سند قبض عميل + تخصيص + أثر الرصيد والصندوق + الإلغاء | Unit (جزئي) + Integration + Manual | الآلي: **جزئي** — `16` اختبار وحدة جديدة (`G8ReturnNetAmountTests` 6 · `G8DocumentStateRulesTests` 10) ضمن **`173/173`** · اليدوي: ✅ **اعتماد المالك 2026-12-28** |
+| `TC-G8-002` | سند صرف مورد + تخصيص + أثر الرصيد والصندوق + الإلغاء | Unit (جزئي) + Integration + Manual | الآلي: **جزئي** — نفس الـ16 اختبار وحدة ضمن **`173/173`** · اليدوي: ✅ **اعتماد المالك 2026-12-28** |
+| `TC-G8-003` | المصروفات وحركات الصندوق والإقفال اليومي وأرصدة العملاء/الموردين | Manual | ✅ **اعتماد المالك 2026-12-28** (`MANUAL-CHECKLIST.md` — 23 خطوة) |
+
+> **ملاحظة مؤرخة (2026-12-28):** عمود «الحالة» أعلاه مُحدَّث للنهائي — كان الآلي `132/132` واليدوي «بانتظار المالك» (`Not Run`) قبل اكتمال الإغلاق (التاريخ محفوظ في قسم «تحديث 2026-12-28» أدناه).
 
 ## العيوب المرتبطة (`ISS-*`)
 *(مرجع `docs/QUALITY/ISSUES-REGISTER.md` — التفاصيل الكاملة هناك)*
 
 | Issue ID | الشاشة / الملف | الخطورة | الحالة | الخطاف |
 |---|---|---|---|---|
-| `ISS-095` | `ExpenseService.CancelAsync` | Blocker | `Fixed` · بانتظار اختبار المالك | `IgnoreQueryFilters` بعد الحفظ + تراجع المعاملة عند `Result.Failure` (`RULE-N213` / `L-24`) |
-| `ISS-096` | `ExpenseService.GetByIdAsync`/`DeleteAsync` + `Expense` | Major | `Fixed` · بانتظار اختبار المالك | قراءة الملغى + حارس الإلغاء المزدوج في الكيان |
-| `ISS-097` | عقد المصروفات (BLL/Desktop/Mock) | Major | `Fixed` · بانتظار اختبار المالك | إضافة `includeInactive` عبر الطبقات |
-| `ISS-098` | `cbFilterBy` في 5 شاشات | Major | `Fixed` · بانتظار اختبار المالك | حذف `cbFilterBy` + بحث مباشر (`L-07`/`L-21`) |
-| `ISS-099` | بذور Mock | Major | `Fixed` · بانتظار اختبار المالك | تصحيح `CashBoxId` والأسماء لهوية الدليل (`L-26`/`L-33` · `RULE-N264`) |
-| `ISS-100` | حرّاس مبكرة | Major | `Fixed` · بانتظار اختبار المالك | رسائل «ملغي/معطّل بالفعل» |
-| `ISS-101` | مفاتيح الطرف | Major | `Fixed` · بانتظار اختبار المالك | توحيد `PartyId` |
-| `ISS-102` | `frmCRUDCustomerReceiptsMaster.Designer.cs` | Major | `Fixed` · بانتظار اختبار المالك | صندوق واحد «بيانات سند القبض» + `0..7` (الخيار أ) |
-| `ISS-103` | `txtCode` | Minor | `Fixed` · بانتظار اختبار المالك | `Enabled = false` + `SystemColors.Control` (`L-05`) |
-| `ISS-104` | `frmListCashBoxTransactions` | Major | `Fixed` · بانتظار اختبار المالك | المصدر الموحّد + الرصيد على المجموعة الكاملة (`G8-N2`) |
-| `ISS-105` | `frmListCashBoxTransactions.cs` | Minor | `Fixed` · بانتظار اختبار المالك | راية تهيئة + تحديث الملخص |
-| `ISS-106` | نصوص المصروف/السند | Minor | `Fixed` · بانتظار اختبار المالك | نص صحيح + خيار غير مضلّل |
-| `ISS-107` | تقارير G8 | Minor | `Fixed` · بانتظار اختبار المالك | «الرقم» = المعرّف (`L-26` / `RULE-N254`) |
-| `ISS-108` | Mock↔BLL | Minor | `Fixed` · بانتظار اختبار المالك | توحيد الحرّاس/النصوص (`RULE-N167`) |
-| `ISS-109` | كشف العميل | Major | `Fixed` · بانتظار اختبار المالك | صافي المرتجع (`SalesReturnNetAmount`) بدل `TotalAmount` |
-| `ISS-110` | `frmCRUDCExpensesMaster` (التصفية) | Major | `Fixed` · بانتظار اختبار المالك | `PreviewKeyDown` — `Enter` يصفّي لا ينفّذ الزر (`RULE-N193`) |
-| `ISS-111` | `frmAgingReport` | Minor | `Fixed` · بانتظار اختبار المالك | نص رسالة عربي افتراضي |
-| `ISS-112` | `frmCRUDCExpensesMaster` (review) | Major | `Fixed` — بُني 0 Errors · 132/132 مُعاد تشغيلها بعد الموجة 5ب · بانتظار اختبار المالك | استهلاك `includeInactive` في التحميل والفلترة |
-| `ISS-113` | `frmCRUDCExpensesMaster.Designer.cs` (review) | Minor | `Fixed` — بُني 0 Errors · 132/132 مُعاد تشغيلها بعد الموجة 5ب · بانتظار اختبار المالك | نقل `btnClearFilters` إلى `gbFilter` + تصحيح `Top` |
-| `ISS-114` | `Expense.cs` + `CustomerReceipt.cs` (review) | Minor | `Fixed` — بُني 0 Errors · 132/132 مُعاد تشغيلها بعد الموجة 5ب · بانتظار اختبار المالك | تحديث تعليقَي `Cancel()` (`RULE-N263`) |
+| `ISS-095` | `ExpenseService.CancelAsync` | Blocker | `Closed` · ✅ اعتماد المالك 2026-12-28 | `IgnoreQueryFilters` بعد الحفظ + تراجع المعاملة عند `Result.Failure` (`RULE-N213` / `L-24`) |
+| `ISS-096` | `ExpenseService.GetByIdAsync`/`DeleteAsync` + `Expense` | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | قراءة الملغى + حارس الإلغاء المزدوج في الكيان |
+| `ISS-097` | عقد المصروفات (BLL/Desktop/Mock) | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | إضافة `includeInactive` عبر الطبقات |
+| `ISS-098` | `cbFilterBy` في 5 شاشات | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | حذف `cbFilterBy` + بحث مباشر (`L-07`/`L-21`) |
+| `ISS-099` | بذور Mock | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | تصحيح `CashBoxId` والأسماء لهوية الدليل (`L-26`/`L-33` · `RULE-N264`) |
+| `ISS-100` | حرّاس مبكرة | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | رسائل «ملغي/معطّل بالفعل» |
+| `ISS-101` | مفاتيح الطرف | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | توحيد `PartyId` |
+| `ISS-102` | `frmCRUDCustomerReceiptsMaster.Designer.cs` | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | صندوق واحد «بيانات سند القبض» + `0..7` (الخيار أ) |
+| `ISS-103` | `txtCode` | Minor | `Closed` · ✅ اعتماد المالك 2026-12-28 | `Enabled = false` + `SystemColors.Control` (`L-05`) |
+| `ISS-104` | `frmListCashBoxTransactions` | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | المصدر الموحّد + الرصيد على المجموعة الكاملة (`G8-N2`) |
+| `ISS-105` | `frmListCashBoxTransactions.cs` | Minor | `Closed` · ✅ اعتماد المالك 2026-12-28 | راية تهيئة + تحديث الملخص |
+| `ISS-106` | نصوص المصروف/السند | Minor | `Closed` · ✅ اعتماد المالك 2026-12-28 | نص صحيح + خيار غير مضلّل |
+| `ISS-107` | تقارير G8 | Minor | `Closed` · ✅ اعتماد المالك 2026-12-28 | «الرقم» = المعرّف (`L-26` / `RULE-N254`) |
+| `ISS-108` | Mock↔BLL | Minor | `Closed` · ✅ اعتماد المالك 2026-12-28 | توحيد الحرّاس/النصوص (`RULE-N167`) |
+| `ISS-109` | كشف العميل | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | صافي المرتجع (`SalesReturnNetAmount`) بدل `TotalAmount` |
+| `ISS-110` | `frmCRUDCExpensesMaster` (التصفية) | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | `PreviewKeyDown` — `Enter` يصفّي لا ينفّذ الزر (`RULE-N193`) |
+| `ISS-111` | `frmAgingReport` | Minor | `Closed` · ✅ اعتماد المالك 2026-12-28 | نص رسالة عربي افتراضي |
+| `ISS-112` | `frmCRUDCExpensesMaster` (review) | Major | `Closed` · ✅ اعتماد المالك 2026-12-28 | استهلاك `includeInactive` في التحميل والفلترة |
+| `ISS-113` | `frmCRUDCExpensesMaster.Designer.cs` (review) | Minor | `Closed` · ✅ اعتماد المالك 2026-12-28 | نقل `btnClearFilters` إلى `gbFilter` + تصحيح `Top` |
+| `ISS-114` | `Expense.cs` + `CustomerReceipt.cs` (review) | Minor | `Closed` · ✅ اعتماد المالك 2026-12-28 | تحديث تعليقَي `Cancel()` (`RULE-N263`) |
 | `ISS-115` | `frmCustomerStatement` + `PartyBalanceCalculator` | Minor | `Deferred` | عقد كشف واحد بدل 3 عقود `GetAllAsync` |
 | `ISS-116` | `ReportNavigationHelper` | Minor | `Deferred` | مذكور في التوثيق وغير موجود في `Desktop/Helpers/` |
 | `ISS-117` | 3 شاشات (`frmCRUDWarehouseMaster` · `frmBackup` · `frmCRUDCProductUnitMaster`) | Minor | `Deferred` | ثغرة `PreviewKeyDown` (`RULE-N193`) |
@@ -61,13 +63,15 @@
 | `ISS-123` | `frmCRUDCExpensesMaster` | Minor | `Deferred` | مقام عدّاد «من X» يبقى شاملاً للملغي المحمَّل بعد العودة من «الملغاة فقط» إلى العرض الافتراضي (بصري فقط — «المعروض» صحيح) |
 | `ISS-124` | `frmListCashBoxTransactions` | Minor | `Deferred` | `gbFilter` مزدحم بعد نقل `btnClearFilters` إليه (حقل البحث 730→620) — قد يظهر `Placeholder` الطويل مقتطعاً |
 
-## بوابة الإغلاق
-- [x] `dotnet build` — **`0 Errors`** بعد الموجة 5ب (`103` تحذيراً قائماً سابقاً)
-- [x] اختبارات آلية — **`132/132` ناجحة** (`116` + `16` جديدة) — مُعاد تشغيلها بعد الموجة 5ب
-- [ ] `code-reviewer` — الحكم الحالي `0 Blocker · 1 Major · 4 Minor` (Security `0/0/0`) · الـMajor (`ISS-112`) `Fixed` — بُني `0 Errors` · `132/132` مُعاد تشغيلها بعد الموجة 5ب — بانتظار المراجعة التفاضلية/اختبار المالك
-- [ ] اختبار المالك اليدوي (`MANUAL-CHECKLIST.md` — 9 خطوات) — **لم يُنفَّذ بعد** ⇒ الحالة **`awaiting-owner`**
-- [ ] العيوب المفتوحة `0` — `20` مُصلَح بانتظار اختبار المالك (`ISS-095`…`ISS-114`) · `10` مؤجَّل (`ISS-115`…`ISS-124` `Deferred`)
-- [ ] رفع — **بانتظار موافقة المالك** (`RULE-N232`/`RULE-N244`) · الشريحة التالية: **`TASK-084`** (المستند العاكس باتجاهين)
+## بوابة الإغلاق — محدَّثة نهائياً (2026-12-28 · `Owner Approved`)
+- [x] `dotnet build` — **`0 Errors`** (`102` تحذيراً قائماً) عند `master @ 801d149` (والسابق: `0 Errors` بعد الموجة 5ب — `103` تحذيراً قائماً)
+- [x] اختبارات آلية — **`173/173` ناجحة** (والسابق: `132/132` بعد الموجة 5ب)
+- [x] `code-reviewer` — `0 Blocker · 1 Major (مُؤجَّل إلى TASK‑090 بقرار المالك 2026-12-28) · 4 Minor (أُصلحت)` · Security Pass `0/0/0`
+- [x] اختبار المالك اليدوي (`MANUAL-CHECKLIST.md` — 23 خطوة) — ✅ **اعتماد المالك 2026-12-28** — نصّه: «قمت بالاختبار اليدوي، كل شيء تمام»
+- [x] العيوب المفتوحة `0` — `20` مغلق (`ISS-095`…`ISS-114` `Closed` · ✅ اعتماد المالك 2026-12-28 · `Closed In: REL-001-MVP`) · `10` مؤجَّل (`ISS-115`…`ISS-124` `Deferred` · لا تُغلق)
+- [x] رفع — على `origin/master` حتى **`master @ 801d149`** (الرفع التالي: بعد سؤال المالك — `RULE-N232`/`RULE-N244`) · الشريحة التالية: **`TASK-084`** (المستند العاكس باتجاهين) · ثم `TASK-090`
+
+> **ملاحظة مؤرخة (2026-12-28):** البوابة الأصلية (قبل اعتماد المالك) كانت: بناء `0 Errors` بعد الموجة 5ب · اختبارات `132/132` · مراجعة `0 Blocker · 1 Major (ISS-112) · 4 Minor` · اختبار المالك «لم يُنفَّذ» · `awaiting-owner` — التاريخ محفوظ في قسم «تحديث 2026-12-28» أدناه.
 
 ---
 
@@ -79,3 +83,23 @@
 - اختبار المالك اليدوي: **لم يُنفَّذ بعد** — القائمة الحالية **23 خطوة** في `MANUAL-CHECKLIST.md` (محدَّثة 2026-12-28).
 - الوضع الحقيقي: بانتظار **ترحيل المالك** (`CashReversals` + 6 أعمدة NULL — `RULE‑N216`).
 - الحالة تبقى **`awaiting-owner`** حتى نتيجة المالك + اعتماد الرفع.
+
+---
+
+## الإغلاق النهائي — 2026-12-28 (`Owner Approved`)
+
+- **الحالة:** ✅ **`Owner Approved`** — اعتماد المالك 2026-12-28 بعد إكمال الاختبار اليدوي (`23/23` خطوة)، نصّه الحرفي: «قمت بالاختبار اليدوي، كل شيء تمام».
+- **الحالة المقيسة (2026-12-28 — نهائية):**
+  - **النسخة:** `master @ 801d149`.
+  - **البناء:** `dotnet build` ⇒ **`0 Errors`** (`102` تحذيراً قائماً).
+  - **الاختبارات الآلية:** **`173/173` ناجحة**.
+  - **المراجعة المستقلة (`code-reviewer`):** **`0 Blocker · 1 Major · 4 Minor`** · **Security Pass `0/0/0`** — الـMajor (`RULE‑N172` — ازدواج الدوال المكرّرة في عناصر `CashDocuments/Controls`) **مُؤجَّل إلى `TASK‑090`** بقرار المالك 2026-12-28 («شريحة تالية مستقلة») · الـ4 Minor **أُصلحت**.
+  - **اختبار المالك اليدوي:** ✅ **اعتماد المالك 2026-12-28** — `MANUAL-CHECKLIST.md` (23 خطوة).
+- **تغييرات نهائية بعد كتابة القائمة/البطاقة (تعكسها الوثائق — مؤرخة 2026-12-28):**
+  - **حُذف «الطرف الثالث»:** `cmbThirdParty` أُزيل من العناصر الأربعة (`ctrlExpenseEditor` · `ctrlCustomerReceiptEditor` · `ctrlSupplierPaymentEditor` · `ctrlReversalEditor`) وعمود `colThirdParty` أُزيل من شبكة `frmCashDocumentsMaster` (صارت 10 أعمدة، «الرقم» `colId` أولاً من اليمين) — الحقول تُرسل `null`؛ بقي `cmbCashBox` و`cmbPaymentMethod` (كومِت `4defda3`).
+  - **أُضيف `txtInvoiceId`:** في `ctrlCustomerReceiptEditor` (T1) و`ctrlSupplierPaymentEditor` (T2) بجوار حقل الفاتورة المرتبطة — خانة ID رمادية قراءة‑فقط بنمط `txtPartyId` (كومِت `6fee50a`) + إصلاح `_loadedInvoiceId` في T1.
+  - **بذور المحاكاة:** 8 فواتير بيع مُرحَّلة (Id `8..15`) + 4 شراء (Id `5..8`).
+- **الكومِتات الرئيسية:** `8020030` (حالة G8 بعد الموجة 5ب) · `f8c614b` (حفظ قبل تقسيم الشاشة) · `1936947` · `2b74043` · `7caf12b` (`TASK‑089` — العناصر الأربعة + تنظيف الشل) · `4defda3` (حذف الطرف الثالث) · `6fee50a` (`txtInvoiceId` + إصلاح `_loadedInvoiceId`) · **`master @ 801d149`** عند الاعتماد.
+- **العيوب:** المفتوحة `0` — `20` مغلق (`ISS-095`…`ISS-114` · `Closed` · `Closed In: REL-001-MVP`) · `10` مؤجَّل (`ISS-115`…`ISS-124` · `Deferred`).
+- **ملاحظة الترحيل المتبقية على المالك (`RULE‑N216`):** الوضع الحقيقي **لا يعمل قبل تطبيق المالك للترحيل** (`CashReversals` + 6 أعمدة NULL) — الاعتماد الحالي على المحاكاة (`UseMockData = true`).
+- **التالي:** `TASK‑084` (المستند العاكس باتجاهين) · `TASK‑090` (استخراج الدوال المكرّرة — الـMajor المؤجَّل).
