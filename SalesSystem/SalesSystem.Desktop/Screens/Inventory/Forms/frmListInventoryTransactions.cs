@@ -1,5 +1,4 @@
 using System.Data;
-using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.GlobalClasses;
@@ -35,6 +34,10 @@ public partial class frmListInventoryTransactions : Form
     // حارس بسيط ضد التنفيذ المزدوج لعرض التفاصيل (نقر مزدوج + قائمة سياق أثناء الانتظار).
     private bool _isViewingDetails;
 
+    // M5: حارس إعادة دخول التحميل — تغيير النطاق الزمني أثناء تحميل جارٍ يُؤجَّل لنداء واحد بعده.
+    private bool _isLoading;
+    private bool _pendingReload;
+
     /// <summary>
     /// حجم الصفحة المقروءة من عقد الحركات: العقد يقرأ صفحة واحدة (بلا تصفّح صفحات)، فبلوغ هذا الحد
     /// يعني احتمال وجود حركات أقدم غير محمَّلة — يُعلَن في شريط الملخص بدل عرض ناقص صامت.
@@ -54,7 +57,8 @@ public partial class frmListInventoryTransactions : Form
         _defaultTo = today;
 
         // RULE-N40…N46 — تنقل وتحديد وتظليل وأسهم RTL.
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/N193: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter (نمط frmListSales).
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
         KeyboardHelper.WireArrowNavigation(this);
@@ -73,7 +77,9 @@ public partial class frmListInventoryTransactions : Form
 
         FormClosing += (s, e) =>
         {
-            try { _loadCts.Cancel(); } catch { /* تجاهل */ }
+            // الإلغاء قد يرمي ObjectDisposedException إن أُتلف المصدر للتوّ — التقاط مُضيَّق بلا ابتلاع صامت (RULE-N205).
+            try { _loadCts.Cancel(); }
+            catch (ObjectDisposedException) { }
         };
         FormClosed += (s, e) => _loadCts.Dispose();
 
@@ -85,8 +91,19 @@ public partial class frmListInventoryTransactions : Form
     private IInventoryDesktopService DesktopService
         => _serviceProvider.GetRequiredService<IInventoryDesktopService>();
 
-    /// <summary>RULE-N147: الزر الأساسي للشاشة — «تحديث» (لا زر «جديد» ولا آلة حالة إدخال في شاشة القائمة).</summary>
-    private Button? _PrimaryActionButton() => btnRefresh;
+    /// <summary>
+    /// RULE-N147: الزر الأساسي للشاشة — «تحديث» (لا زر «جديد» ولا آلة حالة إدخال في شاشة القائمة).
+    /// <para>
+    /// m-2 (RULE-N153، نمط <c>frmListCashBoxTransactions</c>): يُعيد <c>null</c> عندما يكون المؤشر
+    /// داخل الشبكة — Enter هناك يعمل داخل الشبكة نفسها، فلا يُنفَّذ «تحديث» فيمحو تصفية المستخدم.
+    /// </para>
+    /// </summary>
+    private Button? _PrimaryActionButton()
+    {
+        if (dgvTransactions.ContainsFocus) return null;
+
+        return btnRefresh;
+    }
 
 
     /// <summary>تلميحات الأزرار مع اختصاراتها (RULE-N47).</summary>
@@ -99,9 +116,9 @@ public partial class frmListInventoryTransactions : Form
         toolTip1.SetToolTip(btnRange30, "آخر 30 يوماً");
         toolTip1.SetToolTip(txtFilterValue, "بحث مباشر بالصنف أو المستودع أو النوع أو المرجع أو البيان");
         toolTip1.SetToolTip(cbMovementType, "نوع الحركة — الكل أو نوع محدد");
-        toolTip1.SetToolTip(rbAll, "إظهار كل الحركات (الوارد والصادر)");
-        toolTip1.SetToolTip(rbOnlyIn, "إظهار الحركات الواردة فقط (كمية موجبة)");
-        toolTip1.SetToolTip(rbOnlyOut, "إظهار الحركات الصادرة فقط (كمية سالبة)");
+        toolTip1.SetToolTip(rbAll, "إظهار كل الحركات (الوارد والصادر والجرد والتسوية)");
+        toolTip1.SetToolTip(rbOnlyIn, "إظهار الحركات الواردة فقط (حسب نوع الحركة؛ الجرد والتسوية محايدان)");
+        toolTip1.SetToolTip(rbOnlyOut, "إظهار الحركات الصادرة فقط (حسب نوع الحركة؛ الجرد والتسوية محايدان)");
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -156,10 +173,28 @@ public partial class frmListInventoryTransactions : Form
                 break;
 
             case "Quantity" when e.Value is decimal quantity:
-                e.Value = clsFormat.Quantity(quantity);
+                e.Value = _FormatQuantityCell(e.RowIndex, quantity);
                 e.FormattingApplied = true;
                 break;
         }
+    }
+
+    /// <summary>
+    /// M9: خلية الكمية — مجموع موقّع مع اسم الوحدة (كل السطور بوحدة واحدة)، أو «متعدد الوحدات (N سطر)»
+    /// عند اختلاف <c>ProductUnitId</c> (لا تُجمع وحدات مختلفة)، أو «—» عند غياب السطور.
+    /// </summary>
+    private string _FormatQuantityCell(int rowIndex, decimal quantity)
+    {
+        if (dgvTransactions.Rows[rowIndex].DataBoundItem is not DataRowView row)
+            return clsFormat.Quantity(quantity);
+
+        if ((row["QuantityNote"] as string) is { Length: > 0 } note)
+            return note;
+
+        string unitName = row["QuantityUnitName"] as string ?? string.Empty;
+        string formatted = clsFormat.Quantity(quantity);
+
+        return unitName.Length > 0 ? $"{formatted} ({unitName})" : formatted;
     }
 
     private void _SetupGridColumns()
@@ -203,24 +238,41 @@ public partial class frmListInventoryTransactions : Form
             table.Columns.Add("Id", typeof(int));
             table.Columns.Add("TransactionNo", typeof(string));
             table.Columns.Add("MovementType", typeof(byte));
+            table.Columns.Add("MovementDirection", typeof(int));
             table.Columns.Add("MovementTypeDisplay", typeof(string));
             table.Columns.Add("WarehouseName", typeof(string));
             table.Columns.Add("Products", typeof(string));
             table.Columns.Add("ReferenceNo", typeof(string));
             table.Columns.Add("CreatedAt", typeof(DateTime));
-            table.Columns.Add("CreatedDate", typeof(string));
             table.Columns.Add("Quantity", typeof(decimal));
+            table.Columns.Add("QuantityUnitName", typeof(string));
+            table.Columns.Add("QuantityNote", typeof(string));
             table.Columns.Add("Notes", typeof(string));
 
-            var result = await DesktopService.GetMovementsAsync(pageSize: PageSize, ct: _loadCts.Token);
+            // M5: نطاق التاريخ يُطبَّق في الخدمة (from/to) — لا تكرار للتصفية الزمنية محلياً.
+            DateTime from = dtpFrom.Value.Date;
+            DateTime to = dtpTo.Value.Date;
 
-            if (result.IsSuccess && result.Value is { Count: > 0 })
+            var result = await DesktopService.GetMovementsAsync(
+                from: from,
+                to: to,
+                pageSize: PageSize,
+                ct: _loadCts.Token);
+
+            // m-4: عند فشل التحميل تُعرض الرسالة وتبقى البيانات السابقة كما هي (بلا استبدالها بجدول فارغ).
+            if (!result.IsSuccess)
             {
-                // بلوغ سقف الصفحة يعني احتمال وجود حركات أقدم لم تُقرأ — يُعلَن في الملخص ولا يُخفى.
+                clsDialogs.Error(result.Error ?? "حدث خطأ في تحميل قائمة الحركات");
+                return;
+            }
+
+            if (result.Value is { Count: > 0 })
+            {
+                // بلوغ سقف الصفحة يعني احتمال وجود حركات أقدم ضمن النطاق لم تُقرأ — يُعلَن في الملخص ولا يُخفى.
                 if (result.Value.Count >= PageSize)
                 {
                     _pageSizeNotice =
-                        $" — تنبيه: تُعرض أحدث {clsFormat.Number(PageSize)} حركة فقط؛ ضيّق النطاق الزمني لرؤية ما قبلها";
+                        $" — تنبيه: تُعرض أحدث {clsFormat.Number(PageSize)} حركة ضمن النطاق الزمني المحدد فقط؛ اختر نطاقاً أقدم لرؤية ما قبلها";
 
                     Serilog.Log.Warning(
                         "حركات المخزون: بلغت الصفحة سقفها ({PageSize}) — قد توجد حركات أقدم غير محمَّلة",
@@ -229,23 +281,27 @@ public partial class frmListInventoryTransactions : Form
 
                 foreach (var t in result.Value)
                 {
+                    // M9: لا تُجمع وحدات مختلفة — الاتجاه من نوع الحركة (7/8 محايدان دائماً)، والمجموع فقط لوحدة واحدة.
+                    bool singleUnit = _TryGetSignedQuantity(t, out decimal signedQuantity);
+                    decimal quantity = singleUnit ? signedQuantity : 0m;
+
+                    var direction = InventoryMovementHelper.DirectionOf(t.MovementType);
+
                     table.Rows.Add(
                         t.Id,
                         t.TransactionNo,
                         t.MovementType,
+                        (int)direction,
                         t.MovementTypeDisplay,
                         t.WarehouseName ?? "",
                         _ProductsOf(t),
                         t.ReferenceId?.ToString() ?? "",
                         t.CreatedAt,
-                        t.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        _SignedQuantity(t),
+                        quantity,
+                        singleUnit ? _UnitNameOf(t) : "",
+                        _QuantityNote(t, singleUnit),
                         t.Notes ?? "");
                 }
-            }
-            else if (!result.IsSuccess)
-            {
-                clsDialogs.Error(result.Error ?? "حدث خطأ في تحميل قائمة الحركات");
             }
 
             _transactionsTable = table;
@@ -274,14 +330,45 @@ public partial class frmListInventoryTransactions : Form
         }
     }
 
-    private async Task _ReloadFormAsync()
-    {
-        _SetupGridColumns();
-        await _RefreshListAsync();
+    private Task _ReloadFormAsync() => _RequestReloadAsync(rebuildColumns: true);
 
-        // إعادة ضبط الاختيار بعد كل تحميل (RULE-N148: «تحديث» يُرجع الاختيار للافتراضي).
-        if (!IsDisposed)
-            dgvTransactions.ClearSelection();
+    /// <summary>
+    /// M5: حارس إعادة الدخول — تغيير النطاق الزمني أثناء تحميل جارٍ لا يُطلق نداءً متوازياً،
+    /// بل يرفع <c>_pendingReload</c> فيُعاد التحميل مرة واحدة بعده بأحدث قيم الأدوات.
+    /// </summary>
+    private async Task _RequestReloadAsync(bool rebuildColumns = false)
+    {
+        if (_isLoading)
+        {
+            _pendingReload = true;
+            return;
+        }
+
+        _isLoading = true;
+        try
+        {
+            do
+            {
+                _pendingReload = false;
+
+                if (rebuildColumns)
+                {
+                    _SetupGridColumns();
+                    rebuildColumns = false;
+                }
+
+                await _RefreshListAsync();
+
+                // إعادة ضبط الاختيار بعد كل تحميل (RULE-N148: «تحديث» يُرجع الاختيار للافتراضي).
+                if (!IsDisposed)
+                    dgvTransactions.ClearSelection();
+            }
+            while (_pendingReload && !IsDisposed);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     /// <summary>أسماء الأصناف في الحركة (من سطور المستند) — تُستخدم في التصفية والبيان.</summary>
@@ -307,28 +394,53 @@ public partial class frmListInventoryTransactions : Form
     }
 
     /// <summary>
-    /// الكمية الموقّعة للحركة: سالبة للصادر (2 مرتجع مشتريات · 3 مبيعات · 5 تحويل خارج · 9 تلف · 11 صرف داخلي)،
-    /// موجبة للوارد (1 مشتريات · 4 مرتجع مبيعات · 6 تحويل داخل · 10 رصيد افتتاحي · 12 استلام داخلي)،
-    /// والجرد/التسوية تُحفظ إشارتها كما هي.
+    /// M9: المجموع الموقّع لحركة — يُحسب **فقط** إذا كانت كل سطور الحركة بنفس <c>ProductUnitId</c>
+    /// (لا تُجمع كميات بوحدات مختلفة)، والإشارة من نوع الحركة (وارد موجب · صادر سالب).
+    /// والجرد/التسوية (7/8) محايدان دائماً ⇒ الكمية مجموع بلا إشارة (كمية السطر مطلقة في الوضع
+    /// الحقيقي فلا إشارة في DTO القائمة — M-1). الاتجاه نفسه من البيت الواحد <see cref="InventoryMovementHelper"/>.
     /// </summary>
-    private static decimal _SignedQuantity(InventoryTransactionDto t)
+    private static bool _TryGetSignedQuantity(InventoryTransactionDto t, out decimal signedQuantity)
     {
-        decimal quantity = 0m;
+        signedQuantity = 0m;
 
-        if (t.Lines is { Count: > 0 })
+        if (t.Lines is not { Count: > 0 })
+            return false;
+
+        int firstUnitId = t.Lines[0].ProductUnitId;
+        decimal total = 0m;
+
+        foreach (var line in t.Lines)
         {
-            foreach (var line in t.Lines)
-                quantity += line.Quantity;
+            if (line.ProductUnitId != firstUnitId)
+                return false;
+
+            total += line.Quantity;
         }
 
-        bool outgoing = t.MovementType is 2 or 3 or 5 or 9 or 11;
+        signedQuantity = InventoryMovementHelper.DirectionOf(t.MovementType) switch
+        {
+            InventoryMovementDirection.Incoming => Math.Abs(total),
+            InventoryMovementDirection.Outgoing => -Math.Abs(total),
+            _ => total,
+        };
 
-        if (outgoing)
-            return -Math.Abs(quantity);
+        return true;
+    }
 
-        bool incoming = t.MovementType is 1 or 4 or 6 or 10 or 12;
+    /// <summary>اسم الصنف/الوحدة لعرض الكمية — من <c>ProductUnitName</c> (صار غير فارغ بعد إصلاح الباك-إند).</summary>
+    private static string _UnitNameOf(InventoryTransactionDto t)
+        => t.Lines is { Count: > 0 } ? t.Lines[0].ProductUnitName ?? string.Empty : string.Empty;
 
-        return incoming ? Math.Abs(quantity) : quantity;
+    /// <summary>
+    /// M9: نص بديل لخلية الكمية — «—» عند غياب السطور، و«متعدد الوحدات (N سطر)» عند اختلاف
+    /// <c>ProductUnitId</c> بين السطور (لا يُجمع ولا تُعرض كمية واحدة).
+    /// </summary>
+    private static string _QuantityNote(InventoryTransactionDto t, bool singleUnit)
+    {
+        if (t.Lines is not { Count: > 0 })
+            return "—";
+
+        return singleUnit ? string.Empty : $"متعدد الوحدات ({clsFormat.Number(t.Lines.Count)} سطر)";
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -336,33 +448,30 @@ public partial class frmListInventoryTransactions : Form
     // ═════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// التصفية الفورية على <see cref="DataView.RowFilter"/>: النطاق الزمني + نوع الحركة + الوارد/الصادر
-    /// + نص التصفية على الحقل المختار. لا يوجد زر بحث (RULE-N59)، والمقارنة بـ SelectedIndex لا بالنص (RULE-N60).
+    /// التصفية الفورية على <see cref="DataView.RowFilter"/>: نوع الحركة + الاتجاه (وارد/صادر من نوع الحركة — M9)
+    /// + نص التصفية على الحقل المختار. النطاق الزمني يُصفّى في الخدمة (M5) فلا تكرار محلي.
+    /// لا يوجد زر بحث (RULE-N59)، والمقارنة بـ SelectedIndex لا بالنص (RULE-N60).
     /// </summary>
     private void _ApplyFilter()
     {
         if (_isInitializing)
             return;
 
-        // 1) النطاق الزمني — نطاق معكوس = يُبادَل طرفاه داخل الأداة، وصيغة yyyy-MM-dd ثابتة (بلا ثقافة الجهاز).
-        var conditions = new List<string>
-        {
-            RowFilterHelper.DateRangeText("CreatedDate", dtpFrom.Value, dtpTo.Value),
-        };
+        var conditions = new List<string>();
 
-        // 2) نوع الحركة — SelectedIndex 1..12 = قيمة MovementType الرقمية.
+        // 1) نوع الحركة — SelectedIndex 1..12 = قيمة MovementType الرقمية.
         int movementType = cbMovementType.SelectedIndex;
 
         if (movementType > 0)
             conditions.Add(RowFilterHelper.EqualsNumber("MovementType", movementType));
 
-        // 3) الوارد/الصادر — حسب إشارة الكمية (حصر متبادل: «الكل» / «الوارد فقط» / «الصادر فقط»).
+        // 2) الوارد/الصادر — حسب اتجاه الحركة المشتق من نوعها (M9: لا من إشارة الكمية؛ 7/8 محايدان فلا يظهران هنا).
         if (rbOnlyIn.Checked)
-            conditions.Add("Quantity > 0");
+            conditions.Add(RowFilterHelper.EqualsNumber("MovementDirection", (int)InventoryMovementDirection.Incoming));
         else if (rbOnlyOut.Checked)
-            conditions.Add("Quantity < 0");
+            conditions.Add(RowFilterHelper.EqualsNumber("MovementDirection", (int)InventoryMovementDirection.Outgoing));
 
-        // 4) البحث المباشر يشمل الصنف والمستودع ونوع الحركة ورقم المرجع والبيان (RULE-N60 / L-07).
+        // 3) البحث المباشر يشمل الصنف والمستودع ونوع الحركة ورقم المرجع والبيان (RULE-N60 / L-07).
         string text = txtFilterValue.Text.Trim();
         if (text.Length > 0)
         {
@@ -388,27 +497,33 @@ public partial class frmListInventoryTransactions : Form
         _UpdateClearFiltersState();   // RULE-N148: حالة زر «مسح التصفية» بعد كل تطبيق
     }
 
-    /// <summary>RULE-N61: شريط الملخص — المعروض من الكل + كميات الوارد والصادر (3 منازل).</summary>
+    /// <summary>
+    /// RULE-N61 / M9: شريط الملخص — المعروض من الكل + عدد **حركات** الوارد والصادر والمحايد (جرد/تسوية)
+    /// (الاتجاه من نوع الحركة لا من جمع كميات بوحدات مختلفة، و7/8 محايدان دائماً — M-1).
+    /// </summary>
     private void _UpdateSummary()
     {
         int shown = 0;
-        decimal inQuantity = 0m;
-        decimal outQuantity = 0m;
+        int incomingCount = 0;
+        int outgoingCount = 0;
+        int neutralCount = 0;
 
         foreach (DataRowView row in _transactionsView)
         {
             shown++;
 
-            decimal quantity = row["Quantity"] is decimal value ? value : 0m;
+            int direction = row["MovementDirection"] is int value ? value : 0;
 
-            if (quantity > 0m)
-                inQuantity += quantity;
-            else if (quantity < 0m)
-                outQuantity += -quantity;
+            if (direction == (int)InventoryMovementDirection.Incoming)
+                incomingCount++;
+            else if (direction == (int)InventoryMovementDirection.Outgoing)
+                outgoingCount++;
+            else
+                neutralCount++;   // M-1: الجرد/التسوية محايدان دائماً — يُعدّان صراحةً فلا يضيعان من التفصيل
         }
 
         lblSummary.Text =
-            $"المعروض: {clsFormat.Number(shown)} من {clsFormat.Number(_transactionsTable.Rows.Count)} — وارد: {clsFormat.Quantity(inQuantity)} · صادر: {clsFormat.Quantity(outQuantity)}" +
+            $"المعروض: {clsFormat.Number(shown)} من {clsFormat.Number(_transactionsTable.Rows.Count)} — وارد: {clsFormat.Number(incomingCount)} حركة · صادر: {clsFormat.Number(outgoingCount)} حركة · محايد: {clsFormat.Number(neutralCount)} حركة" +
             _pageSizeNotice;   // نطاق تحميل ناقص يُعلَن ولا يُخفى
 
         lblRecordsCount.Text = clsFormat.Number(shown);
@@ -421,8 +536,12 @@ public partial class frmListInventoryTransactions : Form
             lblEmpty.BringToFront();
     }
 
-    private void _SetDateRange(DateTime from, DateTime to)
+    /// <summary>M5: ضبط النطاق الزمني من أزرار النطاق السريع ثم إعادة التحميل من الخدمة (لا تصفية محلية وحدها).</summary>
+    private async Task _SetDateRangeAsync(DateTime from, DateTime to)
     {
+        // m-3: ترميم القيمة السابقة لحارس التهيئة (كما في _ClearFilterInputs) بدل تصفيره مطلقاً.
+        bool wasInitializing = _isInitializing;
+
         _isInitializing = true;
         try
         {
@@ -431,26 +550,22 @@ public partial class frmListInventoryTransactions : Form
         }
         finally
         {
-            _isInitializing = false;
+            _isInitializing = wasInitializing;
         }
 
-        _ApplyFilter();
+        await _RequestDateReloadAsync();
     }
 
-    /// <summary>«هذا الشهر» = النطاق الافتراضي (من أول الشهر الحالي حتى اليوم) — زر النطاق السريع.</summary>
-    private void _SetDateRangeThisMonth()
-        => _SetDateRange(_defaultFrom, _defaultTo);
-
     /// <summary>
-    /// «مسح التصفية» — يمسح **أدوات التصفية فقط** ويعيد الشبكة إلى وضعها الافتراضي،
-    /// بلا إعادة تحميل (RULE-N148)، ويُعيد التركيز إلى حقل التصفية.
+    /// «مسح التصفية» — يمسح أدوات التصفية ويعيد الشبكة إلى النطاق الافتراضي، ويُعيد التركيز إلى حقل التصفية.
+    /// M5: النطاق الزمني يُطبَّق في الخدمة ⇒ إعادة التحميل لازمة بعد إعادته للافتراضي (نمط frmListSales).
     /// </summary>
     private void btnClearFilters_Click(object sender, EventArgs e)
         => _ClearAllFilters();
 
     /// <summary>
     /// تفريغ أدوات التصفية وحدها إلى الوضع الافتراضي (بلا تطبيق ولا إعادة تحميل) — RULE-N148.
-    /// تُستهلك من «مسح التصفية» و«تحديث» وعند فتح الشاشة.
+    /// تُستهلك من «مسح التصفية» (ثم إعادة تحميل M5) و«تحديث» وعند فتح الشاشة.
     /// </summary>
     private void _ClearFilterInputs()
     {
@@ -472,12 +587,25 @@ public partial class frmListInventoryTransactions : Form
         }
     }
 
-    /// <summary>RULE-N148: يمسح أدوات التصفية ثم يعيد تطبيق التصفية الافتراضية على المحمَّل (بلا تحميل).</summary>
-    private void _ClearAllFilters()
+    /// <summary>
+    /// RULE-N148 / M5: يمسح أدوات التصفية ثم يعيد التحميل بالنطاق الافتراضي (النطاق الزمني في الخدمة)،
+    /// ويعيد التركيز إلى حقل التصفية.
+    /// </summary>
+    private async void _ClearAllFilters()
     {
-        _ClearFilterInputs();
-        _ApplyFilter();
-        txtFilterValue.Focus();
+        try
+        {
+            _ClearFilterInputs();
+            await _RequestReloadAsync();
+
+            if (!IsDisposed)
+                txtFilterValue.Focus();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل مسح تصفية حركات المخزون");
+            clsDialogs.Error("تعذر تحديث قائمة الحركات. يرجى إعادة المحاولة.");
+        }
     }
 
     /// <summary>RULE-N43/RULE-N148: زر «مسح التصفية» مفعّل فقط عند وجود تصفية تختلف عن الوضع الافتراضي.</summary>
@@ -515,7 +643,7 @@ public partial class frmListInventoryTransactions : Form
 
         try
         {
-            var result = await DesktopService.GetInventoryTransactionByIdAsync(id);
+            var result = await DesktopService.GetInventoryTransactionByIdAsync(id, _loadCts.Token);
 
             if (!result.IsSuccess || result.Value is null)
             {
@@ -525,6 +653,7 @@ public partial class frmListInventoryTransactions : Form
 
             var tx = result.Value;
             var details = new System.Text.StringBuilder();
+            details.AppendLine($"الرقم: {tx.Id}");
             details.AppendLine($"رقم الحركة: {tx.TransactionNo}");
             details.AppendLine($"النوع: {tx.MovementTypeDisplay}");
             details.AppendLine($"المستودع: {tx.WarehouseName ?? "-"}");
@@ -565,15 +694,11 @@ public partial class frmListInventoryTransactions : Form
 
     private async void frmListInventoryTransactions_Load(object sender, EventArgs e)
     {
+        // الشاشة تفتح على الوضع الافتراضي لأدوات التصفية (RULE-N148) — بلا لفّ كتلة متزامنة في catch (RULE-N205).
         _isInitializing = true;
         try
         {
-            // الشاشة تفتح على الوضع الافتراضي لأدوات التصفية (RULE-N148).
             _ClearFilterInputs();
-        }
-        catch (Exception ex)
-        {
-            Serilog.Log.Error(ex, "فشل تهيئة أدوات تصفية حركات المخزون");
         }
         finally
         {
@@ -595,7 +720,8 @@ public partial class frmListInventoryTransactions : Form
 
     /// <summary>
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة (RULE-N148): أدوات التصفية إلى الافتراضي
-    /// ← الشبكة من الخدمة ← الملخص والاختيار. «مسح التصفية» وحده يمسح التصفية بلا إعادة تحميل.
+    /// ← الشبكة من الخدمة (بالنطاق الزمني الافتراضي — M5) ← الملخص والاختيار.
+    /// «مسح التصفية» يمسح أدوات التصفية ثم يعيد التحميل بالنطاق الافتراضي أيضاً (لأن النطاق في الخدمة).
     /// </summary>
     private async void btnRefresh_Click(object sender, EventArgs e)
     {
@@ -619,15 +745,6 @@ public partial class frmListInventoryTransactions : Form
         _ApplyFilter();
     }
 
-    private void txtFilterValue_KeyPress(object sender, KeyPressEventArgs e)
-    {
-        if (e.KeyChar == (char)Keys.Enter)
-        {
-            e.Handled = true;
-            _ApplyFilter();
-        }
-    }
-
     private void cbMovementType_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
@@ -635,18 +752,33 @@ public partial class frmListInventoryTransactions : Form
         _ApplyFilter();
     }
 
-    private void dtpFrom_ValueChanged(object sender, EventArgs e)
+    // M5: النطاق الزمني جزء من نداء الخدمة ⇒ تغييره يعيد التحميل (نداء جديد) لا تصفية محلية وحدها.
+    private async void dtpFrom_ValueChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
 
-        _ApplyFilter();
+        await _RequestDateReloadAsync();
     }
 
-    private void dtpTo_ValueChanged(object sender, EventArgs e)
+    private async void dtpTo_ValueChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
 
-        _ApplyFilter();
+        await _RequestDateReloadAsync();
+    }
+
+    /// <summary>M5: إعادة تحميل بعد تغيير النطاق الزمني — بحدّ try/catch عند الحد (RULE-N25).</summary>
+    private async Task _RequestDateReloadAsync()
+    {
+        try
+        {
+            await _RequestReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل إعادة تحميل حركات المخزون بعد تغيير النطاق الزمني");
+            clsDialogs.Error("تعذر تحميل حركات المخزون. يرجى إعادة المحاولة.");
+        }
     }
 
     private void _MovementFilter_CheckedChanged(object sender, EventArgs e)
@@ -656,14 +788,45 @@ public partial class frmListInventoryTransactions : Form
         _ApplyFilter();
     }
 
-    private void btnRangeToday_Click(object sender, EventArgs e)
-        => _SetDateRange(DateTime.Today, DateTime.Today);
+    // m-3: معالجو أزرار النطاق async void — لكل منهم حدّ try/catch خاص (RULE-N25).
+    private async void btnRangeToday_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            await _SetDateRangeAsync(DateTime.Today, DateTime.Today);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل تطبيق نطاق «اليوم» في حركات المخزون");
+            clsDialogs.Error("تعذر تحديث قائمة الحركات. يرجى إعادة المحاولة.");
+        }
+    }
 
-    private void btnRangeMonth_Click(object sender, EventArgs e)
-        => _SetDateRangeThisMonth();
+    private async void btnRangeMonth_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            await _SetDateRangeAsync(_defaultFrom, _defaultTo);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل تطبيق نطاق «هذا الشهر» في حركات المخزون");
+            clsDialogs.Error("تعذر تحديث قائمة الحركات. يرجى إعادة المحاولة.");
+        }
+    }
 
-    private void btnRange30_Click(object sender, EventArgs e)
-        => _SetDateRange(DateTime.Today.AddDays(-29), DateTime.Today);
+    private async void btnRange30_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            await _SetDateRangeAsync(DateTime.Today.AddDays(-29), DateTime.Today);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "فشل تطبيق نطاق «آخر 30 يوماً» في حركات المخزون");
+            clsDialogs.Error("تعذر تحديث قائمة الحركات. يرجى إعادة المحاولة.");
+        }
+    }
 
     private void dgvTransactions_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
     {
@@ -687,9 +850,4 @@ public partial class frmListInventoryTransactions : Form
     }
 
     private void tsmiView_Click(object sender, EventArgs e) { _ViewDetails(); }
-
-    private void lblRecordsCount_Click(object sender, EventArgs e)
-    {
-
-    }
 }

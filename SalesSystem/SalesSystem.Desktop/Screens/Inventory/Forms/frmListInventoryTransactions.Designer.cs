@@ -276,7 +276,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtFilterValue.Size = new Size(319, 29);
             txtFilterValue.TabIndex = 2;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
-            txtFilterValue.KeyPress += txtFilterValue_KeyPress;
             // 
             // label1
             // 
@@ -485,7 +484,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             btnClearFilters.Size = new Size(204, 35);
             btnClearFilters.TabIndex = 21;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
-            toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
+            toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية وإرجاع النطاق الافتراضي (Esc)");
             btnClearFilters.UseVisualStyleBackColor = false;
             btnClearFilters.Click += btnClearFilters_Click;
             // 
@@ -564,7 +563,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblSummary.Padding = new Padding(8, 0, 8, 0);
             lblSummary.Size = new Size(1452, 33);
             lblSummary.TabIndex = 0;
-            lblSummary.Text = "المعروض: 0 من 0 — وارد: 0.000 · صادر: 0.000";
+            lblSummary.Text = "المعروض: 0 من 0 — وارد: 0 حركة · صادر: 0 حركة · محايد: 0 حركة";
             lblSummary.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // lblRecordsCount
