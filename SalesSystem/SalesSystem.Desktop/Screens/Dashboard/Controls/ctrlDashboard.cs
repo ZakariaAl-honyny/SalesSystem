@@ -57,10 +57,12 @@ public partial class ctrlDashboard : UserControl
     // فلو مُرّر كـ lambda داخلية لجُمع بالـ GC وتوقّف التحديث الحيّ بلا أي رسالة.
     private readonly Action<SaleInvoiceChangedMessage> _onSaleInvoiceChanged;
     private readonly Action<PurchaseInvoiceChangedMessage> _onPurchaseInvoiceChanged;
+    private readonly Action<PurchaseReturnChangedMessage> _onPurchaseReturnChanged;
     private readonly Action<StockChangedMessage> _onStockChanged;
 
     private IDisposable? _subSaleInvoice;
     private IDisposable? _subPurchaseInvoice;
+    private IDisposable? _subPurchaseReturn;
     private IDisposable? _subStock;
 
     private Form? _hostForm;
@@ -88,6 +90,7 @@ public partial class ctrlDashboard : UserControl
         _serviceProvider = null!;
         _onSaleInvoiceChanged = _ => { };
         _onPurchaseInvoiceChanged = _ => { };
+        _onPurchaseReturnChanged = _ => { };
         _onStockChanged = _ => { };
         InitializeComponent();
         RightToLeft = RightToLeft.Yes;
@@ -101,6 +104,7 @@ public partial class ctrlDashboard : UserControl
         // مراجع قوية للمعالجات (انظر تعليق الحقول) — تُنشأ مرة واحدة لكل مكوّن
         _onSaleInvoiceChanged = _ => ScheduleRefresh();
         _onPurchaseInvoiceChanged = _ => ScheduleRefresh();
+        _onPurchaseReturnChanged = _ => ScheduleRefresh();
         _onStockChanged = _ => ScheduleRefresh();
 
         InitializeComponent();
@@ -493,6 +497,7 @@ public partial class ctrlDashboard : UserControl
             // نمرّر الحقول لا lambda داخلية: الناقل يحفظ المعالج بمرجع ضعيف
             _subSaleInvoice = bus.Subscribe<SaleInvoiceChangedMessage>(_onSaleInvoiceChanged);
             _subPurchaseInvoice = bus.Subscribe<PurchaseInvoiceChangedMessage>(_onPurchaseInvoiceChanged);
+            _subPurchaseReturn = bus.Subscribe<PurchaseReturnChangedMessage>(_onPurchaseReturnChanged);
             _subStock = bus.Subscribe<StockChangedMessage>(_onStockChanged);
             _subscribed = true;
         }
@@ -609,9 +614,11 @@ public partial class ctrlDashboard : UserControl
 
             _subSaleInvoice?.Dispose();
             _subPurchaseInvoice?.Dispose();
+            _subPurchaseReturn?.Dispose();
             _subStock?.Dispose();
             _subSaleInvoice = null;
             _subPurchaseInvoice = null;
+            _subPurchaseReturn = null;
             _subStock = null;
             _subscribed = false;
 
