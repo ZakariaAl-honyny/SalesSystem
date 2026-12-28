@@ -14,6 +14,8 @@ public partial class frmInventoryReport : Form, IExportableReport
     public DataGridView GetDataGridView() => dgvReport;
     public string GetReportName() => "تقرير المخزون";
 
+    private const string BreakdownColumnName = "StockBreakdown";
+
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
@@ -36,13 +38,23 @@ public partial class frmInventoryReport : Form, IExportableReport
         // RULE-N59 — تصفية المستودع فورية: اختيار المستودع يعيد تحميل التقرير.
         cmbWarehouse.SelectedIndexChanged += cmbWarehouse_SelectedIndexChanged;
 
-        this.Load += async (s, e) =>
+        this.Load += frmInventoryReport_Load;
+        ReportUiStandardizer.ApplyForm(this);
+        ReportUiStandardizer.ApplyReferenceLook(this);
+    }
+
+    private async void frmInventoryReport_Load(object? sender, EventArgs e)
+    {
+        try
         {
             await LoadWarehousesAsync();
             await LoadReportAsync();
-        };
-        ReportUiStandardizer.ApplyForm(this);
-        ReportUiStandardizer.ApplyReferenceLook(this);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحميل شاشة تقرير المخزون");
+            clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل الشاشة.");
+        }
     }
 
     private void btnClose_Click(object sender, EventArgs e)
@@ -102,16 +114,16 @@ public partial class frmInventoryReport : Form, IExportableReport
             int? warehouseId = GetSelectedWarehouseId();
             var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetStockReportAsync(warehouseId);
 
-            if (result.IsSuccess)
+            if (result.IsSuccess && result.Value != null)
             {
-                var list = result.Value!.ToList();
+                var list = result.Value.ToList();
                 _bindingSource.DataSource = list;
                 UpdateSummary(list);
                 FormatGrid();
             }
             else
             {
-                clsDialogs.Error(result.Error!);
+                clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التقرير.");
             }
         }
         catch (Exception ex)
@@ -156,10 +168,11 @@ public partial class frmInventoryReport : Form, IExportableReport
             return;
         }
 
-        var totalQty = list.Sum(x => x.CurrentStock);
+        // لا يُجمع CurrentStock عبر أصناف بوحدات مختلفة — العدد المعروض = عدد الأصناف (ProductId) لا عدد السطور.
+        var productCount = list.Select(x => x.ProductId).Distinct().Count();
         var lowStockCount = list.Count(x => x.CurrentStock < x.ReorderLevel);
 
-        lblSummary.Text = $"عدد الأصناف: {clsFormat.Number(list.Count)} | إجمالي الكمية: {clsFormat.Quantity(totalQty)} | أقل من الحد الأدنى: {clsFormat.Number(lowStockCount)}";
+        lblSummary.Text = $"عدد الأصناف: {clsFormat.Number(productCount)} | أقل من الحد الأدنى: {clsFormat.Number(lowStockCount)}";
     }
 
     private void FormatGrid()
@@ -169,21 +182,24 @@ public partial class frmInventoryReport : Form, IExportableReport
         // أعمدة داخلية وفارغة لا تُعرض: «كود المنتج» يعيده الـDTO بقيمة null دائماً
         // (RULE-N28 — لا يظهر للمستخدم عمود إنجليزي ولا عمود فارغ بلا معنى).
         // RULE-N254: «رقم الصنف» = ProductId من قاعدة البيانات يُعرض أولاً عبر ShowKeyColumn.
-        var hides = new[] { "ProductCode" };
+        // عمودا UnitLevels/BaseUnitName تقنيان للتفكيك الهرمي (RULE-N208) فلا يُعرضان كعمودين خامّين.
+        var hides = new[] { "ProductCode", "UnitLevels", "BaseUnitName" };
         foreach (var h in hides)
         {
             if (dgvReport.Columns.Contains(h)) dgvReport.Columns[h].Visible = false;
         }
 
-        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف");
+        // RULE-N254 (§2.51) — «رقم الصنف» و«رقم المخزن» مفتاحا قاعدة البيانات أول اليمين — بنمط شقيق frmStockBalanceReport.
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف", 0);
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "WarehouseId", "رقم المخزن", 1);
 
         SetHeader("ProductName", "اسم المنتج");
         SetHeader("CategoryName", "التصنيف");
         SetHeader("UnitName", "الوحدة");
         SetHeader("WarehouseName", "المستودع");
-        SetHeader("CurrentStock", "الكمية");
+        SetHeader("CurrentStock", "الكمية الأساسية");
         SetHeader("ReorderLevel", "الحد الأدنى");
-        SetHeader("PurchasePrice", "سعر الشراء");
+        SetHeader("PurchasePrice", "التكلفة");
         SetHeader("TotalValue", "قيمة المخزون");
 
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "CurrentStock", "ReorderLevel");
@@ -191,6 +207,60 @@ public partial class frmInventoryReport : Form, IExportableReport
 
         // الكمية أقل من الحد الأدنى تُلوَّن حمراء — من البيت الواحد بدل معالج تلوين محلي (RULE-N169).
         GridFormatHelper.ApplyBalanceColouring(dgvReport, "CurrentStock", "ReorderLevel");
+
+        BindBreakdownColumn();
+    }
+
+    /// <summary>
+    /// RULE-N208 — عمود «الكمية» نصّي بالتفكيك الهرمي عبر <see cref="QuantityBreakdownHelper"/> وحده
+    /// (لا خوارزمية محلية — RULE-N172). عمود غير مرتبط (Unbound) تُكتب قيمته في <c>Cell.Value</c>
+    /// فيُصدَّره <c>ExportHelper</c> كما يُعرض (يقرأ Value لا FormattedValue)، ويبقى <c>CurrentStock</c>
+    /// الرقمي للتنسيق والتلوين والعدّ الداخلي بلا مساس.
+    /// </summary>
+    private void BindBreakdownColumn()
+    {
+        if (!dgvReport.Columns.Contains("CurrentStock")) return;
+
+        var qtyColumn = dgvReport.Columns["CurrentStock"];
+        if (qtyColumn is null) return;
+
+        bool isNew = !dgvReport.Columns.Contains(BreakdownColumnName);
+        DataGridViewColumn breakdown;
+        if (isNew)
+        {
+            breakdown = new DataGridViewTextBoxColumn
+            {
+                Name = BreakdownColumnName,
+                HeaderText = "الكمية",
+                ReadOnly = true,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            };
+            dgvReport.Columns.Add(breakdown);
+        }
+        else
+        {
+            breakdown = dgvReport.Columns[BreakdownColumnName]!;
+            breakdown.HeaderText = "الكمية";
+        }
+
+        // M-1: موضع «الكمية» يُضبط في كل استدعاء (لا في isNew وحده) — بعد إعادة توليد الأعمدة
+        // يعود العمود اليدوي ملاصقاً لـ«الكمية الأساسية» فلا ينزاح ترتيبه بين أول تحميل وما بعده.
+        if (qtyColumn.DisplayIndex >= 0)
+        {
+            if (breakdown.DisplayIndex > qtyColumn.DisplayIndex)
+                breakdown.DisplayIndex = qtyColumn.DisplayIndex;
+            else if (breakdown.DisplayIndex < qtyColumn.DisplayIndex - 1)
+                breakdown.DisplayIndex = qtyColumn.DisplayIndex - 1;
+        }
+
+        foreach (DataGridViewRow row in dgvReport.Rows)
+        {
+            if (row.DataBoundItem is not StockReportDto item) continue;
+            row.Cells[BreakdownColumnName].Value = QuantityBreakdownHelper.Describe(
+                item.CurrentStock,
+                item.BaseUnitName,
+                item.UnitLevels?.Select(l => new QuantityBreakdownLevel(l.Factor, l.Name)));
+        }
     }
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
@@ -205,7 +275,7 @@ public partial class frmInventoryReport : Form, IExportableReport
 
         try
         {
-            var dialog = new SaveFileDialog
+            using var dialog = new SaveFileDialog
             {
                 Filter = "Excel Files (*.xlsx)|*.xlsx",
                 FileName = $"تقرير_المخزون_{DateTime.Now:yyyyMMdd}.xlsx"
