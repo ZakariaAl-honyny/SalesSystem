@@ -67,6 +67,9 @@ public partial class ctrlDashboard : UserControl
     private bool _subscribed;
     private bool _isRefreshing;
     private bool _refreshPending;
+    // حارس صندوق الخطأ: يمنع تكرار الصندوق في التحديث التلقائي ما دامت الحالة الفاشلة نفسها
+    // (يُصفَّر عند نجاح التحميل أو عند طلب تحديث يدوي بـF5/الزر — RULE-N267)
+    private bool _errorDialogShown;
     private System.Windows.Forms.Timer? _refreshTimer;
 
     /// <summary>يُلغى عند تفريغ المكوّن فيوقف أي تحميل جارٍ بدل أن يكتب في عناصر مُنتهية.</summary>
@@ -133,7 +136,8 @@ public partial class ctrlDashboard : UserControl
 
     /// <summary>
     /// يحمّل ملخص لوحة المعلومات ويعرضه. لا يرمي استثناءً أبداً:
-    /// فشل التحديث غير حرج ويُسجَّل كتحذير، وتظهر حالة «لا توجد بيانات» بدل خطأ (RULE-N29).
+    /// الفشل التقني يُعرض برسالة خطأ عربية واحدة (BLL يسجّل مرة واحدة — O-008)
+    /// ثم تظهر حالة «لا توجد بيانات» بدل أرقام قديمة (RULE-N29).
     /// </summary>
     public async Task RefreshAsync()
     {
@@ -169,9 +173,22 @@ public partial class ctrlDashboard : UserControl
                 return;
             }
 
-            if (!result.IsSuccess || result.Value is null)
+            if (!result.IsSuccess)
             {
-                Log.Warning("لوحة المعلومات: تعذر تحميل الملخص — {Error}", result.Error);
+                // BLL يسجّل الخطأ مرة واحدة (O-008) — هنا نُظهره للمستخدم مرة واحدة فقط
+                // لكل حالة فشل متصلة؛ التحديث التلقائي اللاحق يكتفي بحالة «لا توجد بيانات»
+                if (!_errorDialogShown)
+                {
+                    _errorDialogShown = true;
+                    clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات اللوحة");
+                }
+                ShowEmptyState();
+                return;
+            }
+
+            if (result.Value is null)
+            {
+                Log.Warning("لوحة المعلومات: استجابة ناجحة بلا بيانات من خدمة الملخص");
                 ShowEmptyState();
                 return;
             }
@@ -184,9 +201,25 @@ public partial class ctrlDashboard : UserControl
         }
         catch (Exception ex)
         {
-            // فشل غير حرج: نُسجّل تحذيراً ونعرض «لا توجد بيانات» بدل نافذة خطأ
-            Log.Warning(ex, "لوحة المعلومات: فشل تحديث الأرقام — ستُعاد المحاولة عند الحدث التالي");
-            if (!IsDisposed && !Disposing) ShowEmptyState();
+            // فشل تقني: clsDialogs.Error يسجّل مرة واحدة (O-008) ثم حالة «لا توجد بيانات»
+            if (!IsDisposed && !Disposing)
+            {
+                if (!_errorDialogShown)
+                {
+                    _errorDialogShown = true;
+                    clsDialogs.Error(ex, "تعذر تحديث أرقام لوحة المعلومات");
+                }
+                else
+                {
+                    // الصندوق عُرض للحالة الفاشلة نفسها — نسجّل مرة واحدة بلا صندوق جديد
+                    Log.Error(ex, "تعذر تحديث أرقام لوحة المعلومات");
+                }
+                ShowEmptyState();
+            }
+            else
+            {
+                Log.Error(ex, "تعذر تحديث أرقام لوحة المعلومات");
+            }
         }
         finally
         {
@@ -212,6 +245,8 @@ public partial class ctrlDashboard : UserControl
 
     private void ApplySummary(DashboardSummaryDto s)
     {
+        _errorDialogShown = false; // نجاح التحميل يعيد تسليح صندوق الخطأ لأي فشل لاحق
+
         // المبالغ والأعداد من البيت الواحد فقط (RULE-N169): clsFormat.Money للمال (RULE-001)
         // وclsFormat.Number للعدادات — لا صيغة رقمية مكرّرة ولا ToString() داخل الشاشة.
         cardSalesValue.Text = clsFormat.Money(s.TotalSalesToday);
@@ -367,6 +402,8 @@ public partial class ctrlDashboard : UserControl
 
     private async void btnRefresh_Click(object? sender, EventArgs e)
     {
+        _errorDialogShown = false; // طلب يدوي (F5/الزر) — يُعيد تسليح صندوق الخطأ
+
         try
         {
             await RefreshAsync();
@@ -375,7 +412,7 @@ public partial class ctrlDashboard : UserControl
         {
             // RefreshAsync لا يرمي، لكن نلتزم بقاعدة async void (RULE-N25)
             Log.Error(ex, "لوحة المعلومات: تعذر تنفيذ التحديث اليدوي");
-            clsDialogs.Warning("تعذر تحديث أرقام اللوحة. حاول مرة أخرى.");
+            clsDialogs.Error("تعذر تحديث أرقام اللوحة. حاول مرة أخرى.");
         }
     }
 
