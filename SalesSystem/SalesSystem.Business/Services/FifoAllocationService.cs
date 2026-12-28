@@ -101,13 +101,13 @@ public class FifoAllocationService : IFifoAllocationService
             return Result<List<InventoryBatchAllocation>>.Failure(
                 "الكمية المطلوبة يجب أن تكون أكبر من الصفر");
 
-        // Validate product exists
-        var product = await _uow.Products.GetByIdAsync(productId, ct);
+        // Validate product exists — G7-F1 (بند 9): IgnoreFilters حتى لا يفشل الخصم لصنف عُطِّل
+        var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == productId, ct);
         if (product == null)
             return Result<List<InventoryBatchAllocation>>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
-        // Validate warehouse exists
-        var warehouse = await _uow.Warehouses.GetByIdAsync(warehouseId, ct);
+        // Validate warehouse exists — G7-F1 (بند 9): IgnoreFilters حتى لا يفشل الخصم لمخزن عُطِّل
+        var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(w => w.Id == warehouseId, ct);
         if (warehouse == null)
             return Result<List<InventoryBatchAllocation>>.Failure("المستودع غير موجود", ErrorCodes.NotFound);
 
