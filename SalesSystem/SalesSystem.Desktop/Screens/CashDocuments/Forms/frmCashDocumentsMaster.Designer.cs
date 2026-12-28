@@ -207,6 +207,7 @@ partial class frmCashDocumentsMaster
         dgvMain.TabIndex = 0;
         dgvMain.CellClick += dgvMain_CellClick;
         dgvMain.CellDoubleClick += dgvMain_CellDoubleClick;
+        dgvMain.CellMouseDown += dgvMain_CellMouseDown;
         // 
         // colId
         // 
@@ -229,6 +230,7 @@ partial class frmCashDocumentsMaster
         colDocumentNo.MinimumWidth = 8;
         colDocumentNo.Name = "colDocumentNo";
         colDocumentNo.ReadOnly = true;
+        colDocumentNo.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colDate
         // 
@@ -238,6 +240,7 @@ partial class frmCashDocumentsMaster
         colDate.MinimumWidth = 8;
         colDate.Name = "colDate";
         colDate.ReadOnly = true;
+        colDate.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colParty
         // 
@@ -247,6 +250,7 @@ partial class frmCashDocumentsMaster
         colParty.MinimumWidth = 8;
         colParty.Name = "colParty";
         colParty.ReadOnly = true;
+        colParty.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colCashBox
         // 
@@ -256,6 +260,7 @@ partial class frmCashDocumentsMaster
         colCashBox.MinimumWidth = 8;
         colCashBox.Name = "colCashBox";
         colCashBox.ReadOnly = true;
+        colCashBox.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colAmount
         // 
@@ -265,6 +270,7 @@ partial class frmCashDocumentsMaster
         colAmount.MinimumWidth = 8;
         colAmount.Name = "colAmount";
         colAmount.ReadOnly = true;
+        colAmount.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colPaymentMethod
         // 
@@ -274,6 +280,7 @@ partial class frmCashDocumentsMaster
         colPaymentMethod.MinimumWidth = 8;
         colPaymentMethod.Name = "colPaymentMethod";
         colPaymentMethod.ReadOnly = true;
+        colPaymentMethod.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colStatus
         // 
@@ -283,6 +290,7 @@ partial class frmCashDocumentsMaster
         colStatus.MinimumWidth = 8;
         colStatus.Name = "colStatus";
         colStatus.ReadOnly = true;
+        colStatus.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // colOriginalDocumentNo
         // 
@@ -292,6 +300,7 @@ partial class frmCashDocumentsMaster
         colOriginalDocumentNo.MinimumWidth = 8;
         colOriginalDocumentNo.Name = "colOriginalDocumentNo";
         colOriginalDocumentNo.ReadOnly = true;
+        colOriginalDocumentNo.SortMode = DataGridViewColumnSortMode.NotSortable;
         colOriginalDocumentNo.Visible = false;
         // 
         // colNotes
@@ -302,6 +311,7 @@ partial class frmCashDocumentsMaster
         colNotes.MinimumWidth = 8;
         colNotes.Name = "colNotes";
         colNotes.ReadOnly = true;
+        colNotes.SortMode = DataGridViewColumnSortMode.NotSortable;
         // 
         // cmsRows
         // 
