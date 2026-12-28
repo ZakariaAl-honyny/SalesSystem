@@ -549,7 +549,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             // 
             dgvBatches.AllowUserToAddRows = false;
             dgvBatches.AllowUserToDeleteRows = false;
-            dgvBatches.AllowUserToOrderColumns = true;
+            dgvBatches.AllowUserToOrderColumns = false;
             dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
             dgvBatches.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
             dgvBatches.BackgroundColor = Color.FromArgb(220, 240, 220);

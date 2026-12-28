@@ -509,6 +509,7 @@ partial class frmImportOpeningStockExcel
         dgvPreview.RowHeadersWidth = 62;
         dgvPreview.RowTemplate.Height = 32;
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        dgvPreview.ShowCellToolTips = true;
         dgvPreview.Size = new Size(1199, 212);
         dgvPreview.TabIndex = 0;
         dgvPreview.Columns.AddRange(new DataGridViewColumn[] { colRowNo, colProductId, colStatus, colName, colCategory, colUnit, colFactor, colQty, colBaseQty, colUnitCost, colLineTotal, colExpiryDate, colCurrentStock, colMessage });
@@ -533,7 +534,7 @@ partial class frmImportOpeningStockExcel
         colProductId.MinimumWidth = 65;
         colProductId.Name = "colProductId";
         colProductId.ReadOnly = true;
-        colProductId.Width = 70;
+        colProductId.Width = 68;
         // 
         // colStatus
         // 
@@ -543,17 +544,17 @@ partial class frmImportOpeningStockExcel
         colStatus.MinimumWidth = 55;
         colStatus.Name = "colStatus";
         colStatus.ReadOnly = true;
-        colStatus.Width = 60;
+        colStatus.Width = 58;
         // 
         // colName
         // 
         colName.DataPropertyName = "Name";
-        colName.FillWeight = 13F;
+        colName.FillWeight = 11F;
         colName.HeaderText = "اسم الصنف";
         colName.MinimumWidth = 80;
         colName.Name = "colName";
         colName.ReadOnly = true;
-        colName.Width = 130;
+        colName.Width = 108;
         // 
         // colCategory
         // 
@@ -573,7 +574,7 @@ partial class frmImportOpeningStockExcel
         colUnit.MinimumWidth = 55;
         colUnit.Name = "colUnit";
         colUnit.ReadOnly = true;
-        colUnit.Width = 60;
+        colUnit.Width = 58;
         // 
         // colFactor
         // 
@@ -583,7 +584,7 @@ partial class frmImportOpeningStockExcel
         colFactor.MinimumWidth = 95;
         colFactor.Name = "colFactor";
         colFactor.ReadOnly = true;
-        colFactor.Width = 98;
+        colFactor.Width = 97;
         // 
         // colQty
         // 
@@ -593,7 +594,7 @@ partial class frmImportOpeningStockExcel
         colQty.MinimumWidth = 115;
         colQty.Name = "colQty";
         colQty.ReadOnly = true;
-        colQty.Width = 118;
+        colQty.Width = 117;
         // 
         // colBaseQty
         // 
@@ -633,7 +634,7 @@ partial class frmImportOpeningStockExcel
         colExpiryDate.MinimumWidth = 95;
         colExpiryDate.Name = "colExpiryDate";
         colExpiryDate.ReadOnly = true;
-        colExpiryDate.Width = 98;
+        colExpiryDate.Width = 97;
         // 
         // colCurrentStock
         // 
@@ -648,12 +649,12 @@ partial class frmImportOpeningStockExcel
         // colMessage
         // 
         colMessage.DataPropertyName = "Message";
-        colMessage.FillWeight = 11F;
+        colMessage.FillWeight = 14F;
         colMessage.HeaderText = "الملاحظة";
         colMessage.MinimumWidth = 60;
         colMessage.Name = "colMessage";
         colMessage.ReadOnly = true;
-        colMessage.Width = 105;
+        colMessage.Width = 136;
         // 
         // cmsRows
         // 

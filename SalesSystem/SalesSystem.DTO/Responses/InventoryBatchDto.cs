@@ -22,6 +22,6 @@ public record InventoryBatchDto(
 {
     public decimal TotalValue => QuantityRemaining * UnitCost;
     public bool IsFullyConsumed => QuantityRemaining <= 0.0001m;
-    public bool IsExpired => ExpiryDate.HasValue && ExpiryDate.Value <= DateOnly.FromDateTime(DateTime.UtcNow);
+    public bool IsExpired => ExpiryDate.HasValue && ExpiryDate.Value <= DateOnly.FromDateTime(DateTime.Today);
     public string ExpiryStatus => IsExpired ? "منتهي" : "ساري";
 }

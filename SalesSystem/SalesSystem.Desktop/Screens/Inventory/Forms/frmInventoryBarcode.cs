@@ -218,7 +218,7 @@ public partial class frmInventoryBarcode : Form
             return;
         }
 
-        var header = $"{FormTitle} — {_selectedProduct.Name}";
+        var header = $"{FormTitle} — {_selectedProduct.Name} ({_selectedProduct.Id})";
 
         if (_resolution is not null && !string.IsNullOrWhiteSpace(_resolution.UnitName))
             header += $" — الوحدة: {_resolution.UnitName} (معامل التحويل: {_UnitFactorText(_resolution)})";
@@ -375,7 +375,7 @@ public partial class frmInventoryBarcode : Form
             // لا خدمة طباعة في هذه النسخة — رسالة صريحة بدل ادّعاء نجاح الطباعة.
             clsDialogs.Info(
                 "معاينة الملصق جاهزة، لكن الطباعة الفعلية لم تُوصَّل بعد (لا توجد خدمة طباعة في هذه النسخة).\r\n" +
-                $"الصنف: {product.Name}\r\n" +
+                $"الصنف: {product.Name} ({product.Id})\r\n" +
                 $"الباركود: {_labelBarcode}\r\n" +
                 unitLine +
                 $"عدد الملصقات: {count} | حجم الملصق: {sizeName}");

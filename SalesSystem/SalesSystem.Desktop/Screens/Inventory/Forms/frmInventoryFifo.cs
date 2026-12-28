@@ -217,6 +217,7 @@ public partial class frmInventoryFifo : Form
 
         // RULE-N208 — الإجمالي بالوحدة الأساسية (صنف واحد) فيُعرض بالتفكيك الهرمي.
         lblTotalQtyValue.Text = QuantityBreakdownHelper.Describe(_productUnits, 0m);
+        tooltip.SetToolTip(lblTotalQtyValue, lblTotalQtyValue.Text); // النص الكامل عند اقتطاعه (AutoEllipsis)
         lblTotalCostValue.Text = clsFormat.Money(0m);
     }
 
@@ -280,6 +281,7 @@ public partial class frmInventoryFifo : Form
 
         // RULE-N208 — الإجمالي صنف واحد بالوحدة الأساسية فيُعرض بالتفكيك الهرمي عبر البيت الواحد.
         lblTotalQtyValue.Text = QuantityBreakdownHelper.Describe(_productUnits, totalQty);
+        tooltip.SetToolTip(lblTotalQtyValue, lblTotalQtyValue.Text); // النص الكامل عند اقتطاعه (AutoEllipsis)
         lblTotalCostValue.Text = clsFormat.Money(totalCost);
     }
 

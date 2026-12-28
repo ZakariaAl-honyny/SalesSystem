@@ -75,6 +75,11 @@ public partial class frmListInventoryTransactions : Form
         KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
         AcceptButton = _PrimaryActionButton();
 
+        // RULE-N153 — Enter داخل الشبكة لا ينقر «تحديث»: يُفرَّغ AcceptButton عند دخول الشبكة
+        // ويُعاد عند مغادرتها (نفس نمط frmListInventoryBatches؛ والحكم نفسه في _PrimaryActionButton).
+        dgvTransactions.Enter += (_, _) => AcceptButton = null;
+        dgvTransactions.Leave += (_, _) => AcceptButton = btnRefresh;
+
         FormClosing += (s, e) =>
         {
             // الإلغاء قد يرمي ObjectDisposedException إن أُتلف المصدر للتوّ — التقاط مُضيَّق بلا ابتلاع صامت (RULE-N205).

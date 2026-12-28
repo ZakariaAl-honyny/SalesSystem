@@ -110,7 +110,7 @@ partial class frmInventoryFifo
         dgvLayers.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvLayers.Size = new Size(1157, 323);
         dgvLayers.TabIndex = 0;
-        tooltip.SetToolTip(dgvLayers, "الطبقة الأولى هي التالية للصرف");
+        tooltip.SetToolTip(dgvLayers, "الصف المميَّز (الخط العريض) هو الطبقة التالية للصرف — F2 أو نقر مزدوج لتغيير الصنف");
         dgvLayers.CellFormatting += dgvLayers_CellFormatting;
         dgvLayers.RowPrePaint += dgvLayers_RowPrePaint;
         // 
@@ -386,6 +386,7 @@ partial class frmInventoryFifo
         // 
         // lblTotalQtyValue
         // 
+        lblTotalQtyValue.AutoEllipsis = true;
         lblTotalQtyValue.Dock = DockStyle.Fill;
         lblTotalQtyValue.Font = new Font("Tahoma", 12F, FontStyle.Bold);
         lblTotalQtyValue.ForeColor = Color.FromArgb(33, 37, 41);
@@ -394,7 +395,7 @@ partial class frmInventoryFifo
         lblTotalQtyValue.Name = "lblTotalQtyValue";
         lblTotalQtyValue.Size = new Size(214, 38);
         lblTotalQtyValue.TabIndex = 1;
-        lblTotalQtyValue.Text = "0.000";
+        lblTotalQtyValue.Text = "0";
         lblTotalQtyValue.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // lblTotalCostCaption
@@ -434,7 +435,7 @@ partial class frmInventoryFifo
         lblNote.Name = "lblNote";
         lblNote.Size = new Size(1139, 29);
         lblNote.TabIndex = 5;
-        lblNote.Text = "ملاحظة: يُصرف الأقدم أولاً (أو الأقرب صلاحية عند تفعيل FEFO)";
+        lblNote.Text = "ملاحظة: الصفوف مرتبة بأولوية الصرف (FEFO/FIFO) — الصف المميَّز بالخط العريض هو التالية للصرف (F2 لتغيير الصنف)";
         lblNote.TextAlign = ContentAlignment.MiddleCenter;
         // 
         // tlpRoot

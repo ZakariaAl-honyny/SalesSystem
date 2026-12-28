@@ -257,6 +257,8 @@ public partial class frmListInventoryBatches : Form
 
     private void _SetupGridColumns()
     {
+        // RULE-N254 — منع سحب الأعمدة يُبقي «رقم» (Id) أول عمود من اليمين دائماً.
+        dgvBatches.AllowUserToOrderColumns = false;
         dgvBatches.Columns.Clear();
 
         // RULE-N254 — العمود الأول من اليمين «رقم» = المفتاح الأساسي للدفعة من قاعدة البيانات
@@ -359,7 +361,11 @@ public partial class frmListInventoryBatches : Form
                 if (result.IsSuccess && result.Value is not null)
                     allBatches.AddRange(result.Value);
                 else if (!result.IsSuccess)
+                {
                     clsDialogs.Error(result.Error ?? "تعذر تحميل دفعات الصنف المحدد.");
+                    // عند فشل الصنف المختار لا تُستبدل الشبكة بجدول فارغ — يبقى المعروض كما هو (الـfinally يُعيد _isLoading والمؤشر).
+                    return;
+                }
             }
             else
             {

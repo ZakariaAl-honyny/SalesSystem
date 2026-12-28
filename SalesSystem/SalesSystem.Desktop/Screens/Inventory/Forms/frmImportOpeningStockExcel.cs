@@ -298,6 +298,17 @@ public partial class frmImportOpeningStockExcel : Form
         // RULE-N147 — الزر الأساسي يتبع التركيز: فرع «شبكة المعاينة في التركيز ⇒ لا إجراء أساسي».
         dgvPreview.Enter += (_, _) => _SyncPrimaryAction();
         dgvPreview.Leave += (_, _) => _SyncPrimaryAction();
+
+        // تلميح «الملاحظة»: رسائل الرفض أطول من عمود الشبكة فتُقصّ — التلميح يعرض النص الكامل ولخلية «الملاحظة» وحدها.
+        dgvPreview.CellToolTipTextNeeded += dgvPreview_CellToolTipTextNeeded;
+    }
+
+    /// <summary>يعرض نص خلية «الملاحظة» كاملاً في التلميح (ولخلية «الملاحظة» فقط — بقية الخلايا على سلوكها التلقائي).</summary>
+    private void dgvPreview_CellToolTipTextNeeded(object? sender, DataGridViewCellToolTipTextNeededEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+        if (dgvPreview.Columns[e.ColumnIndex].Name != "colMessage") return;
+        e.ToolTipText = dgvPreview.Rows[e.RowIndex].Cells[e.ColumnIndex].Value?.ToString() ?? string.Empty;
     }
 
     // ── التحميل ────────────────────────────────────────────────────────────────
