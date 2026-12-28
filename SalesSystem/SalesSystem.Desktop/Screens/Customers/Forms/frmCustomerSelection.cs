@@ -18,6 +18,7 @@ public partial class frmCustomerSelection : Form
 
     private DataTable? _customersTable;
     private DataView? _customersView;
+    private bool _loadingBusy;   // حارس إعادة الدخول على التحميل (F5/Load/قائمة السياق)
 
     // TASK-069: وضع «اختيار عميل للبيع الآجل أو المختلط» — يُفعَّل عبر ConfigureForDeferredSale قبل ShowDialog.
     private bool _deferredSaleMode;
@@ -121,11 +122,12 @@ public partial class frmCustomerSelection : Form
 
     private async void _LoadCustomers()
     {
-        if (_serviceProvider is null) return;
+        if (_serviceProvider is null || _loadingBusy) return;
+        _loadingBusy = true;
 
-        Cursor = dgvCustomers.Cursor = Cursors.WaitCursor;
         try
         {
+            Cursor = dgvCustomers.Cursor = Cursors.WaitCursor;
             var result = await Service.GetAllAsync();
 
             if (!result.IsSuccess || result.Value is null)
@@ -143,6 +145,13 @@ public partial class frmCustomerSelection : Form
                 customers = customers.Where(c => !PaymentEntryHelper.IsCashCustomerName(c.Name));
 
             _customers.AddRange(customers);
+
+            // تحرير الجداول السابقة قبل إعادة البناء: DataSource أولاً ثم العرض ثم الجدول.
+            dgvCustomers.DataSource = null;
+            _customersView?.Dispose();
+            _customersView = null;
+            _customersTable?.Dispose();
+            _customersTable = null;
 
             _customersTable = new DataTable();
             _customersTable.Columns.Add("Id", typeof(int)).Caption = "رقم العميل";
@@ -171,6 +180,7 @@ public partial class frmCustomerSelection : Form
         }
         finally
         {
+            _loadingBusy = false;
             Cursor = dgvCustomers.Cursor = Cursors.Default;
             _UpdateButtonsState();
         }

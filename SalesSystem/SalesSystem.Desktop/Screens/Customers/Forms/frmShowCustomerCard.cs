@@ -126,6 +126,16 @@ public partial class frmShowCustomerCard : Form
 
         try
         {
+            // RULE-N133: تُفحص النافذة المفتوحة **قبل** إنشاء نسخة جديدة — فلا تتسرّب نسخة حديثة.
+            var existing = Application.OpenForms.OfType<frmCRUDCustomerMaster>().FirstOrDefault();
+            if (existing is { IsDisposed: false })
+            {
+                existing.Activate();
+                existing.BringToFront();
+                Close();
+                return;
+            }
+
             var master = _serviceProvider.GetRequiredService<frmCRUDCustomerMaster>();
             clsGlobal._OpenForm(master);
             Close();

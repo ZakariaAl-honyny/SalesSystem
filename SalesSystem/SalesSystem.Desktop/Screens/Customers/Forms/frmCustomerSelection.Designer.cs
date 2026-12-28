@@ -60,12 +60,12 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             btnSelect.AutoSize = true;
             btnSelect.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            btnSelect.BackColor = Color.FromArgb(25, 135, 84);
+            btnSelect.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
             btnSelect.Cursor = Cursors.Hand;
             btnSelect.FlatAppearance.BorderSize = 0;
             btnSelect.FlatStyle = FlatStyle.Flat;
             btnSelect.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnSelect.ForeColor = Color.White;
+            btnSelect.ForeColor = System.Drawing.Color.White;
             btnSelect.Location = new Point(792, 4);
             btnSelect.Margin = new Padding(6, 4, 6, 4);
             btnSelect.MaximumSize = new Size(0, 35);
@@ -82,13 +82,13 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             btnCancel.AutoSize = true;
             btnCancel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            btnCancel.BackColor = Color.FromArgb(108, 117, 125);
+            btnCancel.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
             btnCancel.Cursor = Cursors.Hand;
             btnCancel.DialogResult = DialogResult.Cancel;
             btnCancel.FlatAppearance.BorderSize = 0;
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnCancel.ForeColor = Color.White;
+            btnCancel.ForeColor = System.Drawing.Color.White;
             btnCancel.Location = new Point(662, 4);
             btnCancel.Margin = new Padding(6, 4, 6, 4);
             btnCancel.MaximumSize = new Size(0, 35);
@@ -103,7 +103,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // txtSearch
             // 
-            txtSearch.BackColor = Color.White;
+            txtSearch.BackColor = System.Drawing.Color.White;
             txtSearch.BorderStyle = BorderStyle.FixedSingle;
             txtSearch.Font = new Font("Tahoma", 10F);
             txtSearch.Location = new Point(272, 36);
@@ -119,13 +119,13 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             btnClearFilters.AutoSize = true;
             btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
+            btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
             btnClearFilters.Cursor = Cursors.Hand;
             btnClearFilters.Enabled = false;
             btnClearFilters.FlatAppearance.BorderSize = 0;
             btnClearFilters.FlatStyle = FlatStyle.Flat;
             btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnClearFilters.ForeColor = Color.White;
+            btnClearFilters.ForeColor = System.Drawing.Color.White;
             btnClearFilters.Location = new Point(64, 36);
             btnClearFilters.Margin = new Padding(0);
             btnClearFilters.MaximumSize = new Size(0, 35);
@@ -143,35 +143,35 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             dgvCustomers.AllowUserToAddRows = false;
             dgvCustomers.AllowUserToDeleteRows = false;
             dgvCustomers.AllowUserToResizeRows = false;
-            dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+            dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
             dgvCustomers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
             dgvCustomers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvCustomers.BackgroundColor = Color.FromArgb(220, 240, 220);
+            dgvCustomers.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
             dgvCustomers.BorderStyle = BorderStyle.None;
             dgvCustomers.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvCustomers.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+            dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
             dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            dataGridViewCellStyle2.ForeColor = Color.White;
-            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-            dataGridViewCellStyle2.SelectionForeColor = Color.White;
+            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
             dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
             dgvCustomers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             dgvCustomers.ColumnHeadersHeight = 45;
             dgvCustomers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvCustomers.ContextMenuStrip = cmsRows;
             dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = Color.White;
+            dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
             dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
-            dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
-            dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
-            dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
+            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
             dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
             dgvCustomers.DefaultCellStyle = dataGridViewCellStyle3;
             dgvCustomers.Dock = DockStyle.Fill;
             dgvCustomers.EnableHeadersVisualStyles = false;
-            dgvCustomers.GridColor = Color.FromArgb(205, 225, 205);
+            dgvCustomers.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
             dgvCustomers.Location = new Point(0, 10);
             dgvCustomers.Margin = new Padding(0);
             dgvCustomers.MultiSelect = false;
@@ -219,10 +219,10 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // lblMode
             // 
-            lblMode.BackColor = Color.FromArgb(14, 165, 103);
+            lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
             lblMode.Dock = DockStyle.Top;
             lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-            lblMode.ForeColor = Color.White;
+            lblMode.ForeColor = System.Drawing.Color.White;
             lblMode.Location = new Point(0, 0);
             lblMode.Margin = new Padding(0);
             lblMode.Name = "lblMode";
@@ -233,11 +233,11 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // gbToolbar
             // 
-            gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             gbToolbar.Controls.Add(flpToolbar);
             gbToolbar.Dock = DockStyle.Top;
             gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+            gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
             gbToolbar.Location = new Point(0, 46);
             gbToolbar.Margin = new Padding(0);
             gbToolbar.Name = "gbToolbar";
@@ -249,7 +249,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // flpToolbar
             // 
-            flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
+            flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             flpToolbar.Controls.Add(btnSelect);
             flpToolbar.Controls.Add(btnCancel);
             flpToolbar.Dock = DockStyle.Fill;
@@ -263,7 +263,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // pnlFilters
             // 
-            pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
+            pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlFilters.Controls.Add(gbFilter);
             pnlFilters.Controls.Add(btnToggleFilters);
             pnlFilters.Dock = DockStyle.Top;
@@ -276,7 +276,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // gbFilter
             // 
-            gbFilter.BackColor = Color.FromArgb(170, 220, 170);
+            gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             gbFilter.Controls.Add(lblSearch);
             gbFilter.Controls.Add(txtSearch);
             gbFilter.Controls.Add(btnClearFilters);
@@ -296,7 +296,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             lblSearch.AutoSize = true;
             lblSearch.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblSearch.ForeColor = Color.FromArgb(14, 82, 52);
+            lblSearch.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
             lblSearch.Location = new Point(678, 40);
             lblSearch.Margin = new Padding(0);
             lblSearch.Name = "lblSearch";
@@ -306,14 +306,14 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // btnToggleFilters
             // 
-            btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
+            btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
             btnToggleFilters.Cursor = Cursors.Hand;
             btnToggleFilters.Dock = DockStyle.Left;
-            btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
-            btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
+            btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+            btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
             btnToggleFilters.FlatStyle = FlatStyle.Flat;
             btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
+            btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
             btnToggleFilters.Location = new Point(6, 4);
             btnToggleFilters.Name = "btnToggleFilters";
             btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
@@ -324,7 +324,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // pnlSummary
             // 
-            pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
+            pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlSummary.Controls.Add(flpSummary);
             pnlSummary.Dock = DockStyle.Bottom;
             pnlSummary.Location = new Point(0, 596);
@@ -335,7 +335,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // flpSummary
             // 
-            flpSummary.BackColor = Color.FromArgb(170, 220, 170);
+            flpSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             flpSummary.Controls.Add(lblRecordsCount);
             flpSummary.Dock = DockStyle.Fill;
             flpSummary.Location = new Point(0, 0);
@@ -350,7 +350,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             lblRecordsCount.AutoSize = true;
             lblRecordsCount.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            lblRecordsCount.ForeColor = Color.FromArgb(14, 82, 52);
+            lblRecordsCount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
             lblRecordsCount.Location = new Point(821, 8);
             lblRecordsCount.Margin = new Padding(4, 0, 4, 0);
             lblRecordsCount.Name = "lblRecordsCount";
@@ -360,7 +360,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // pnlFooter
             // 
-            pnlFooter.BackColor = Color.FromArgb(170, 220, 170);
+            pnlFooter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlFooter.Controls.Add(lblHint);
             pnlFooter.Dock = DockStyle.Bottom;
             pnlFooter.Location = new Point(0, 642);
@@ -374,7 +374,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             lblHint.Dock = DockStyle.Fill;
             lblHint.Font = new Font("Tahoma", 9F);
-            lblHint.ForeColor = Color.FromArgb(33, 37, 41);
+            lblHint.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
             lblHint.Location = new Point(10, 0);
             lblHint.Margin = new Padding(0);
             lblHint.Name = "lblHint";
@@ -385,7 +385,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // pnlGrid
             // 
-            pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
+            pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlGrid.Controls.Add(dgvCustomers);
             pnlGrid.Controls.Add(lblNoData);
             pnlGrid.Dock = DockStyle.Fill;
@@ -398,10 +398,10 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // lblNoData
             // 
-            lblNoData.BackColor = Color.FromArgb(245, 252, 245);
+            lblNoData.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
             lblNoData.Dock = DockStyle.Fill;
             lblNoData.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-            lblNoData.ForeColor = Color.FromArgb(33, 37, 41);
+            lblNoData.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
             lblNoData.Location = new Point(0, 10);
             lblNoData.Margin = new Padding(0);
             lblNoData.Name = "lblNoData";
@@ -413,7 +413,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // tlpRoot
             // 
-            tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+            tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             tlpRoot.ColumnCount = 3;
             tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
             tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -430,7 +430,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             // pnlContent
             // 
-            pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+            pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             pnlContent.Controls.Add(pnlGrid);
             pnlContent.Controls.Add(pnlSummary);
             pnlContent.Controls.Add(pnlFooter);
@@ -448,12 +448,14 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
             // 
             AcceptButton = btnSelect;
             AutoScaleMode = AutoScaleMode.None;
-            BackColor = Color.FromArgb(170, 220, 170);
+            BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
             CancelButton = btnCancel;
             ClientSize = new Size(940, 700);
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             MinimumSize = new Size(940, 700);
             Name = "frmCustomerSelection";
             RightToLeft = RightToLeft.Yes;
@@ -487,10 +489,6 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms
         private System.Windows.Forms.ToolStripMenuItem cmsSelect;
         private System.Windows.Forms.ToolStripSeparator cmsSeparator;
         private System.Windows.Forms.ToolStripMenuItem cmsRefresh;
-        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn1;
-        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn2;
-        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn3;
-        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn4;
         private Label lblMode;
         private Label lblSearch;
         private Label lblRecordsCount;

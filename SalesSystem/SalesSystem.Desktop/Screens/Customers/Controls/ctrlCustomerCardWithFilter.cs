@@ -49,6 +49,12 @@ public partial class ctrlCustomerCardWithFilter : UserControl
     /// <summary>تحميل بطاقة جارٍ — يمنع تداخل تحميلين على البطاقة نفسها.</summary>
     private bool _isSearching;
 
+    /// <summary>آخر معرّف طُلب أثناء تحميل جارٍ — يُنفَّذ بعد اكتماله (آخر طلب يفوز).</summary>
+    private int? _pendingCustomerId;
+
+    /// <summary>رمز الإلغاء المرافق للطلب المعلَّق (يُمرَّر إلى الاستدعاء المؤجَّل — لا يُسقط).</summary>
+    private CancellationToken _pendingCt;
+
     /// <summary>منع إعادة الدخول: نضبط الاختيار برمجياً فلا يجب أن يُطلق تحميلاً.</summary>
     private bool _syncingCombo;
 
@@ -127,9 +133,15 @@ public partial class ctrlCustomerCardWithFilter : UserControl
             return;
         }
 
-        if (_isSearching) return;
+        if (_isSearching)
+        {
+            _pendingCustomerId = id;
+            _pendingCt = ct;
+            return;
+        }
 
         _isSearching = true;
+        _pendingCustomerId = null;
         try
         {
             await _EnsureListAsync(ct);   // تملك مؤشر الانتظار الخاص بها
@@ -154,6 +166,15 @@ public partial class ctrlCustomerCardWithFilter : UserControl
         {
             _isSearching = false;
             Cursor = Cursors.Default;
+
+            // آخر طلب أثناء التحميل الجاري يُنفَّذ بعده (لا يُهمَل الطلب الثاني).
+            if (_pendingCustomerId is int pendingId)
+            {
+                var pendingCt = _pendingCt;
+                _pendingCustomerId = null;
+                _pendingCt = default;
+                _ = LoadCustomerAsync(pendingId, pendingCt);
+            }
         }
     }
 
@@ -333,7 +354,8 @@ public partial class ctrlCustomerCardWithFilter : UserControl
     }
 
     /// <summary>
-    /// نص الاقتراح: «الاسم — الهاتف» وينحدر بنظافة عند غياب أحدهما (ولا يظهر «— —» أبداً).
+    /// نص الاقتراح: «الاسم (الرقم) — الهاتف» (RULE-N264) وينحدر بنظافة عند غياب أحدهما
+    /// (ولا يظهر «— —» أبداً).
     /// </summary>
     private static string _BuildDisplay(CustomerDto customer)
     {
@@ -341,10 +363,10 @@ public partial class ctrlCustomerCardWithFilter : UserControl
         string phone = customer.Phone?.Trim() ?? string.Empty;
 
         if (name.Length == 0 && phone.Length == 0) return "عميل #" + customer.Id;
-        if (phone.Length == 0) return name;
-        if (name.Length == 0) return phone;
+        if (name.Length == 0) return $"عميل #{customer.Id} — {phone}";
+        if (phone.Length == 0) return $"{name} ({customer.Id})";
 
-        return $"{name} — {phone}";
+        return $"{name} ({customer.Id}) — {phone}";
     }
 
     // ── المعالجات ─────────────────────────────────────────────────────────────
@@ -352,7 +374,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
     /// <summary>اختيار اقتراح = تحميل فوري للبطاقة (بلا زر بحث) — والمزامنة البرمجية لا تُعيد الدخول.</summary>
     private void cbCustomer_SelectedIndexChanged(object? sender, EventArgs e)
     {
-        if (_syncingCombo || _isSearching) return;
+        if (_syncingCombo) return;
         if (cbCustomer.SelectedItem is not CustomerPick pick) return;
 
         // حدّ الخطأ موجود داخل LoadCustomerAsync (RULE-N205) ⇒ لا حارس ثانٍ هنا.
@@ -376,11 +398,12 @@ public partial class ctrlCustomerCardWithFilter : UserControl
     /// <summary>«تحديث القائمة»: يُفرّغ القائمة ويُعيد تحميلها ويُعيد تحديد العميل الحالي إن بقي.</summary>
     private async void btnReload_Click(object? sender, EventArgs e)
     {
+        if (_isSearching) return;
         if (!_EnsureAttached()) return;
 
         try
         {
-            int? currentId = (cbCustomer.SelectedItem as CustomerPick)?.Id;
+            int? currentId = (cbCustomer.SelectedItem as CustomerPick)?.Id ?? ctrlCustomerCard1.CustomerId;
 
             _listLoaded = false;
             _BindCombo(null);
@@ -393,8 +416,17 @@ public partial class ctrlCustomerCardWithFilter : UserControl
 
             _BindCombo(currentId);
 
+            if (currentId is not int id) return;
+
             // السجل السابق لم يعد في القائمة (حُذف) ⇒ لا تُترك بطاقة معلّقة على سجل غير موجود.
-            if (currentId is int id && !_pickById.ContainsKey(id)) _ClearSelection(null);
+            if (!_pickById.ContainsKey(id))
+            {
+                _ClearSelection(null);
+                return;
+            }
+
+            // إعادة تحميل البطاقة نفسها حتى تظهر تعديلات السجل (الاسم/الهاتف) بعد تحديث القائمة.
+            await LoadCustomerAsync(id);
         }
         catch (Exception ex)
         {
@@ -410,6 +442,15 @@ public partial class ctrlCustomerCardWithFilter : UserControl
 
         try
         {
+            // RULE-N133: تُفحص النافذة المفتوحة **قبل** إنشاء نسخة جديدة — فلا تتسرّب نسخة حديثة.
+            var existing = Application.OpenForms.OfType<frmCRUDCustomerMaster>().FirstOrDefault();
+            if (existing is { IsDisposed: false })
+            {
+                existing.Activate();
+                existing.BringToFront();
+                return;
+            }
+
             var master = _serviceProvider!.GetRequiredService<frmCRUDCustomerMaster>();
             clsGlobal._OpenForm(master);
         }
@@ -484,7 +525,8 @@ public partial class ctrlCustomerCardWithFilter : UserControl
 
         ctrlCustomerCard1.LoadData(customer);
 
-        if (FilterEnabled) CustomerSelected?.Invoke(this, customer);
+        // سجل سيتجاوَزه طلب معلَّق (B) ⇒ لا نُبلّغ الحاضن بـ A؛ الإبلاغ لآخر اختيار بعد اكتماله.
+        if (FilterEnabled && _pendingCustomerId is null) CustomerSelected?.Invoke(this, customer);
     }
 
     /// <summary>يُصفّر البطاقة ويُبلّغ الحاضن بالتصفير (حتى يُعطّل زر «اختيار» في المنتقي).</summary>
@@ -505,7 +547,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
 
         if (!string.IsNullOrWhiteSpace(message)) clsDialogs.Warning(message);
 
-        if (FilterEnabled) CustomerSelected?.Invoke(this, null);
+        if (FilterEnabled && _pendingCustomerId is null) CustomerSelected?.Invoke(this, null);
     }
 
     // ── عناصر داخلية ──────────────────────────────────────────────────────────
