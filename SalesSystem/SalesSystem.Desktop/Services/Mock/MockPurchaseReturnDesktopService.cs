@@ -26,6 +26,15 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
     private const string OverPurchasedError = "كمية الإرجاع أكبر من الكمية المشتراة";
     private const string OriginalInvoiceNotPostedError =
         "لا يمكن إنشاء مرتجع على فاتورة شراء غير مرحّلة — يجب أن تكون الفاتورة الأصلية مرحّلة";
+    // G7-F2 (Major #2/Major #5) — نصوص PurchaseReturnService.CreateAsync/PostAsync حرفياً (RULE-N167)
+    private const string OriginalInvoiceNotFoundError = "الفاتورة الأصلية غير موجودة";
+    private const string CancelledOriginalInvoiceMessage = "الفاتورة الأصلية ملغاة — لا يمكن إنشاء مرتجع عليها";
+    private const string CancelledOriginalInvoicePostMessage = "الفاتورة الأصلية ملغاة — لا يمكن ترحيل مرتجع عليها";
+    private const string NonPostedOriginalInvoicePostError =
+        "لا يمكن ترحيل مرتجع على فاتورة شراء أصلية غير مرحّلة — يجب ترحيل الفاتورة الأصلية أولاً";
+    private const string SupplierMismatchMessage = "المورد المرسل لا يطابق مورد الفاتورة الأصلية";
+    private const string CancelledReturnPostMessage = "مرتجع المشتريات ملغى بالفعل — لا يمكن ترحيله";
+    private const string CancelledReturnCancelMessage = "مرتجع المشتريات ملغي بالفعل";
 
     /// <summary>نص واحد مشترك لأي رفض بسبب نقص المخزون (بيت الأثر الواحد — RULE-N169).</summary>
     private const string InsufficientStockMessage = MockStockLedger.ShortageMessage;
@@ -90,12 +99,23 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
     {
         try
         {
-            // RULE-N167 — الفاتورة الأصلية (عند الربط بها) يجب أن تكون مرحّلة — نفس رفض PurchaseReturnService.CreateAsync.
+            // RULE-N167 — الفاتورة الأصلية (عند الربط بها): موجودة · غير ملغاة · مرحّلة — نفس رفض PurchaseReturnService.CreateAsync.
+            // G7-F2 (Major #2/Major #5) — نظير PurchaseReturnService.CreateAsync:126-138
             if (r.PurchaseInvoiceId is int linkedInvoiceId)
             {
                 var originalInvoice = MockPurchasesData.Purchases.FirstOrDefault(p => p.Id == linkedInvoiceId);
-                if (originalInvoice is not null && originalInvoice.Status != (byte)InvoiceStatus.Posted)
+                if (originalInvoice is null)
+                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(OriginalInvoiceNotFoundError));
+
+                if (originalInvoice.Status == (byte)InvoiceStatus.Cancelled)
+                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(CancelledOriginalInvoiceMessage));
+
+                if (originalInvoice.Status != (byte)InvoiceStatus.Posted)
                     return Task.FromResult(Result<PurchaseReturnDto>.Failure(OriginalInvoiceNotPostedError));
+
+                // G7-F2 (Major #5): المورد يُشتق من الفاتورة الأصلية — ورفض طلباً بمورد مختلف (أثر رصيد المورد)
+                if (r.SupplierId > 0 && r.SupplierId != originalInvoice.SupplierId)
+                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(SupplierMismatchMessage));
             }
 
             // RULE-N167 — الرفض نفسه الذي سيرفضه الباك-إند: كمية صفر/سالبة · إرجاع أكبر من المشترى.
@@ -193,11 +213,30 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure(NotFoundError));
 
-            if (existing.Status == 2)
-                return Task.FromResult(Result.Failure("المرتجع مرحّل بالفعل"));
-
+            // G7-F2 (Major #2) — نظير PurchaseReturnService.PostAsync:266-273: الملغى أولاً ثم «المسودة فقط»
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure("لا يمكن ترحيل مرتجع ملغي"));
+                return Task.FromResult(Result.Failure(CancelledReturnPostMessage));
+
+            if (existing.Status != 1)
+                return Task.FromResult(Result.Failure("يمكن فقط ترحيل المرتجعات المسودة"));
+
+            if (existing.Items.Count == 0)
+                return Task.FromResult(Result.Failure("لا يمكن ترحيل مرتجع بدون أصناف"));
+
+            // G7-F2 (Major #2) — نظير PurchaseReturnService.PostAsync:276-289: الفاتورة الأصلية تُقرأ بلا فلتر
+            if (existing.PurchaseInvoiceId is int originalInvoiceId)
+            {
+                var originalInvoice = MockPurchasesData.Purchases.FirstOrDefault(p => p.Id == originalInvoiceId);
+                if (originalInvoice is null)
+                    return Task.FromResult(Result.Failure(OriginalInvoiceNotFoundError));
+
+                if (originalInvoice.Status == (byte)InvoiceStatus.Cancelled)
+                    return Task.FromResult(Result.Failure(CancelledOriginalInvoicePostMessage));
+
+                // S-2 (Major #3) — لا يُرحَّل مرتجع على فاتورة شراء أصلية غير مرحّلة
+                if (originalInvoice.Status != (byte)InvoiceStatus.Posted)
+                    return Task.FromResult(Result.Failure(NonPostedOriginalInvoicePostError));
+            }
 
             // RULE-N167 + RULE-N217 — نفس حارس BLL: صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في سطر فاتورة
             // الشراء الأصلية (أو مرتجع مستقل بلا فاتورة) يُرفض ترحيله بنص الرفض الحرفي قبل أي كتابة.
@@ -236,12 +275,14 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure(NotFoundError));
 
+            // G7-F2 — نظير PurchaseReturnService.CancelAsync:516 (لفظ «ملغي» للشراء)
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure("المرتجع ملغي بالفعل"));
+                return Task.FromResult(Result.Failure(CancelledReturnCancelMessage));
 
-            // RULE-N167 + RULE-N217 — الحارس نفسه في الإلغاء: استعادة دفعة المرتجع المرحّل تتطلّب
-            // تاريخ انتهاء سطر فاتورة الشراء الأصلية — قبل أي كتابة.
-            if (!_TryValidateReturnExpiry(existing, out var expiryError))
+            // RULE-N167 + RULE-N217 — الحارس نفسه في الإلغاء (مطابق لـ PurchaseReturnService.CancelAsync:557-568):
+            // استعادة دفعة المرتجع المرحّل تتطلّب تاريخ انتهاء سطر فاتورة الشراء الأصلية — للمرحّل (Status = 2) فقط؛
+            // المسودة لم تُخرج شيئاً فلا يُشترط تاريخها (تماماً كما MockSalesReturnDesktopService.cs:280).
+            if (existing.Status == 2 && !_TryValidateReturnExpiry(existing, out var expiryError))
                 return Task.FromResult(Result.Failure(expiryError));
 
             var index = MockReturnsData.PurchaseReturns.IndexOf(existing);

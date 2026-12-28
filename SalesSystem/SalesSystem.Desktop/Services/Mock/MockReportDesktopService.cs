@@ -38,13 +38,14 @@ public class MockReportDesktopService : IReportDesktopService
     private const string SalesReturnMovement = "مرتجع مبيعات";
     private const string PurchaseReturnMovement = "مرتجع مشتريات";
     private const string AdjustmentMovement = "تسوية";
-    private const string TransferOutMovement = "تحويل صادر";
-    private const string TransferInMovement = "تحويل وارد";
+    // G7-R1 (RULE-N167): النصوص حرفياً كـ ReportRepository.GetInventoryTransactionTypeArabic:1417-1423
+    private const string TransferOutMovement = "تحويل خارج";
+    private const string TransferInMovement = "تحويل داخل";
     private const string CountMovement = "جرد";
-    private const string DamageMovement = "تالف";
+    private const string DamageMovement = "تلف";
     private const string OpeningBalanceMovement = "رصيد افتتاحي";
     private const string InternalIssueMovement = "صرف داخلي";
-    private const string InternalReceiptMovement = "استلام داخلي";
+    private const string InternalReceiptMovement = "إيراد داخلي";
 
     private const string SalesError = "حدث خطأ أثناء جلب تقرير المبيعات";
     private const string PurchasesError = "حدث خطأ أثناء جلب تقرير المشتريات";
@@ -320,8 +321,12 @@ public class MockReportDesktopService : IReportDesktopService
                 .Where(x => !productId.HasValue || x.Movement.ProductId == productId.Value)
                 .Where(x => !from.HasValue || x.Movement.Date >= from.Value.Date)
                 .Where(x => !to.HasValue || x.Movement.Date <= to.Value.Date)
-                .OrderBy(x => x.Movement.Date)
-                .ThenBy(x => x.Movement.ReferenceNo, StringComparer.Ordinal)
+                // G7-R1b (RULE-N167): نظير ReportRepository.GetProductMovementsReportAsync:661-664 —
+                // العرض تنازلي بالتاريخ، والتعادل يبقى على ترتيب السلسلة الأصلي تصاعدياً (OrderByDescending مستقر):
+                // CreatedAt ← TransactionId ← LineId (لا بنص ReferenceNo العربي)
+                .OrderByDescending(x => x.Movement.Date)
+                .ThenBy(x => x.Movement.TransactionId)
+                .ThenBy(x => x.Movement.LineId)
                 .Select(x => new ProductMovementReportDto(
                     Date: x.Movement.Date,
                     WarehouseName: x.Movement.WarehouseName,
@@ -394,8 +399,11 @@ public class MockReportDesktopService : IReportDesktopService
     // 8) المنتجات منتهية الصلاحية
     // ═══════════════════════════════════════════════
     /// <summary>
-    /// فرق موثَّق (Minor #9 — لا تغيير): المحاكاة تُعيد سطراً لكل <b>دفعة</b> منتهية (QuantityRemaining &gt; 0)،
-    /// بينما BLL يجمع لكل <b>صنف</b> سطراً واحداً بأقدم صلاحية ومجموع رصيد المخازن — نفس شرط F-33 مطبَّق هنا.
+    /// G7-F3 (قرار المالك 2026-12-28 — «سطر لكل دفعة منتهية بمستودعها») — نظير
+    /// <c>ReportService.GetExpiredProductsReportAsync</c>: سطر لكل <b>دفعة</b> منتهية (QuantityRemaining &gt; 0)
+    /// بمستودعها: <c>WarehouseName</c> حقيقي (لا null) · <c>CurrentStock</c> = QuantityRemaining للدفعة ·
+    /// <c>DaysExpired</c> بإشارة دلالية (موجب منتهي · 0 اليوم · سالب ينتهي خلال |N| يوماً) ·
+    /// و<c>WarehouseId</c> (<c>short</c>) و<c>BatchId</c> (<c>int</c>) من الدفعة نفسها (RULE-N254).
     /// </summary>
     public Task<Result<IReadOnlyList<ExpiredProductDto>>> GetExpiredProductsAsync(
         int thresholdDays = 0, CancellationToken ct = default)
@@ -415,17 +423,21 @@ public class MockReportDesktopService : IReportDesktopService
                 .Where(b => b.QuantityRemaining > 0m)
                 .Where(b => b.ExpiryDate!.Value.ToDateTime(TimeOnly.MinValue).Date <= limit)
                 .OrderBy(b => b.ExpiryDate)
+                .ThenBy(b => b.Id)
                 .Select(b =>
                 {
                     var expiry = b.ExpiryDate!.Value.ToDateTime(TimeOnly.MinValue).Date;
+                    var warehouseName = MockData.Warehouses.FirstOrDefault(w => w.Id == b.WarehouseId)?.Name;
                     return new ExpiredProductDto(
                         ProductId: b.ProductId,
                         ProductName: ProductNameOf(b.ProductId, b.ProductName),
                         CategoryName: CategoryNameOf(b.ProductId),
-                        WarehouseName: b.WarehouseName,
+                        WarehouseName: string.IsNullOrWhiteSpace(warehouseName) ? "غير معروف" : warehouseName,
                         CurrentStock: Qty(b.QuantityRemaining),
                         ExpirationDate: expiry,
-                        DaysExpired: (today - expiry).Days);
+                        DaysExpired: (today - expiry).Days,
+                        WarehouseId: b.WarehouseId,
+                        BatchId: b.Id);
                 })
                 .ToList();
 
@@ -525,11 +537,16 @@ public class MockReportDesktopService : IReportDesktopService
                 .Where(x => !from.HasValue || x.Movement.Date >= from.Value.Date)
                 .Where(x => !to.HasValue || x.Movement.Date <= to.Value.Date)
                 .OrderBy(x => x.Movement.Date)
-                .ThenBy(x => x.Movement.ReferenceNo, StringComparer.Ordinal)
+                // G7-R1 (RULE-N167): نظير ReportRepository.GetDetailedStockLedgerAsync:855-857 — التعادل بالترتيب
+                // CreatedAt ← TransactionId ← LineId (لا بنص ReferenceNo العربي الذي تغيّرت دلالته)
+                .ThenBy(x => x.Movement.TransactionId)
+                .ThenBy(x => x.Movement.LineId)
                 .Select(x => new DetailedStockLedgerDto(
                     Date: x.Movement.Date,
-                    ReferenceNo: x.Movement.ReferenceNo,
-                    ReferenceType: x.Movement.ReferenceType,
+                    // G7-F3 — نظير ReportRepository.GetDetailedStockLedgerAsync:910: رقم الحركة هو ReferenceNo
+                    ReferenceNo: x.Movement.TransactionNo,
+                    // G7-F3 — نظير ReportRepository.GetDetailedStockLedgerAsync:912-913: نص عربي مع السقوط لنوع الحركة العربي
+                    ReferenceType: x.Movement.ReferenceType ?? x.Movement.MovementType,
                     MovementType: x.Movement.MovementType,
                     QuantityBefore: Qty(x.QuantityBefore),
                     QuantityChange: Qty(x.Movement.QuantityChange),
@@ -538,7 +555,9 @@ public class MockReportDesktopService : IReportDesktopService
                     TotalCost: x.Movement.TotalCost,
                     CreatedBy: x.Movement.CreatedBy,
                     ProductId: x.Movement.ProductId,
-                    ReferenceId: x.Movement.ReferenceId ?? 0))
+                    ReferenceId: x.Movement.ReferenceId ?? 0,
+                    // G7-F3 / E-M5 — اسم الصنف (Hidden/عمود «اسم الصنف» في الشاشة)
+                    ProductName: x.Movement.ProductName))
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<DetailedStockLedgerDto>>.Success(rows));
@@ -738,6 +757,9 @@ public class MockReportDesktopService : IReportDesktopService
         int WarehouseId,
         string WarehouseName,
         string MovementType,
+        int TransactionId,
+        int LineId,
+        string TransactionNo,
         string ReferenceNo,
         string? ReferenceType,
         int? ReferenceId,
@@ -834,17 +856,22 @@ public class MockReportDesktopService : IReportDesktopService
                 var factor = BaseFactorOf(line.ProductUnitId);
                 var baseQuantity = line.Quantity * factor;
 
+                var movementTypeName = MovementTypeNameOf(type);
+                var referenceTypeName = ReferenceTypeNameOf(transaction.ReferenceType);
+
                 movements.Add(new StockMovement(
                     Date: transaction.CreatedAt.Date,
                     ProductId: unit.ProductId,
                     ProductName: ProductNameOf(unit.ProductId, line.ProductUnitName),
                     WarehouseId: transaction.WarehouseId,
                     WarehouseName: transaction.WarehouseName ?? WarehouseNameOf(transaction.WarehouseId),
-                    MovementType: MovementTypeNameOf(type),
-                    ReferenceNo: transaction.ReferenceId.HasValue
-                        ? transaction.ReferenceId.Value.ToString(CultureInfo.InvariantCulture)
-                        : transaction.TransactionNo,
-                    ReferenceType: ReferenceTypeNameOf(transaction.ReferenceType),
+                    MovementType: movementTypeName,
+                    TransactionId: transaction.Id,
+                    LineId: line.Id,
+                    TransactionNo: transaction.TransactionNo,
+                    // G7-F3 — نظير ReportRepository.GetProductMovementsReportAsync:653: «<النص العربي> #<ReferenceId>»
+                    ReferenceNo: $"{referenceTypeName ?? movementTypeName} #{transaction.ReferenceId?.ToString(CultureInfo.InvariantCulture)}",
+                    ReferenceType: referenceTypeName,
                     ReferenceId: transaction.ReferenceId,
                     QuantityChange: MockStockLedger.SignedChangeOf(baseQuantity, type),
                     UnitCost: Money(line.UnitCost / factor),
@@ -853,9 +880,11 @@ public class MockReportDesktopService : IReportDesktopService
             }
         }
 
+        // G7-R1: نفس ترتيب BLL — CreatedAt ← TransactionId ← LineId (ترتيب حساب الرصيد الجاري)
         return movements
             .OrderBy(m => m.Date)
-            .ThenBy(m => m.ReferenceNo, StringComparer.Ordinal)
+            .ThenBy(m => m.TransactionId)
+            .ThenBy(m => m.LineId)
             .ToList();
     }
 
@@ -876,16 +905,19 @@ public class MockReportDesktopService : IReportDesktopService
         _ => AdjustmentMovement
     };
 
-    /// <summary>اسم نوع المستند المرجعي المحفوظ في الحركة (نفس ألفاظ التقارير القائمة).</summary>
+    /// <summary>
+    /// G7-F3 (RULE-N28) — النص العربي لنوع المستند المرجعي المحفوظ في الحركة، حرفياً كـ
+    /// <c>ReportRepository.GetInventoryReferenceTypeArabic</c>:1432-1443 (كانت إنجليزية).
+    /// </summary>
     private static string? ReferenceTypeNameOf(byte? referenceType) => referenceType switch
     {
-        (byte)RefType.PurchaseInvoice => "PurchaseInvoice",
-        (byte)RefType.SalesInvoice => "SalesInvoice",
-        (byte)RefType.PurchaseReturn => "PurchaseReturn",
-        (byte)RefType.SalesReturn => "SalesReturn",
-        (byte)RefType.Transfer => "Transfer",
-        (byte)RefType.Count => "Count",
-        (byte)RefType.Adjustment => "InventoryAdjustment",
+        (byte)RefType.PurchaseInvoice => "فاتورة شراء",
+        (byte)RefType.SalesInvoice => "فاتورة بيع",
+        (byte)RefType.PurchaseReturn => "مرتجع شراء",
+        (byte)RefType.SalesReturn => "مرتجع بيع",
+        (byte)RefType.Transfer => "تحويل",
+        (byte)RefType.Count => "جرد",
+        (byte)RefType.Adjustment => "تسوية",
         _ => null
     };
 

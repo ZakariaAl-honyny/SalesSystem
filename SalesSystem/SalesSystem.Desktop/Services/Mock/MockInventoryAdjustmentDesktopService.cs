@@ -58,7 +58,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
     {
         var adj = MockInventoryData.Adjustments.FirstOrDefault(a => a.Id == id);
         return adj is null
-            ? Task.FromResult(Result<InventoryAdjustmentDto>.Failure("تسوية المخزون غير موجودة"))
+            ? Task.FromResult(Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة"))
             : Task.FromResult(Result<InventoryAdjustmentDto>.Success(adj));
     }
 
@@ -89,7 +89,14 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
                 adjNo = nextNumber.ToString(CultureInfo.InvariantCulture);
             }
 
+            // G7-F1 (بند 7) — نظير InventoryAdjustmentService.CreateAsync:99 نوع التسوية معرَّف في التعداد
+            if (!Enum.IsDefined(typeof(SalesSystem.Common.Enums.InventoryAdjustmentType), request.AdjustmentType))
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("نوع التسوية غير صالح"));
+
+            // G7-F1 (بند 7) — نظير InventoryAdjustmentService.CreateAsync:105 وجود المخزن قبل الحفظ
             var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == request.WarehouseId);
+            if (warehouse is null)
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("المخزن غير موجود"));
 
             string adjTypeName = request.AdjustmentType switch
             {
@@ -133,7 +140,11 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
         {
             var existing = MockInventoryData.Adjustments.FirstOrDefault(a => a.Id == id);
             if (existing is null)
-                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("تسوية المخزون غير موجودة"));
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة"));
+
+            // G7-F1 (بند 1) — نظير InventoryAdjustmentService.PostAsync:203 التسوية الملغاة لا تُرحَّل
+            if (existing.Status == 3)
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("التسوية ملغاة — لا يمكن ترحيلها"));
 
             if (existing.Status != 1)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("فقط التسويات المسودة يمكن ترحيلها"));
@@ -220,7 +231,7 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
         {
             var existing = MockInventoryData.Adjustments.FirstOrDefault(a => a.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure("تسوية المخزون غير موجودة"));
+                return Task.FromResult(Result.Failure("التسوية غير موجودة"));
 
             if (existing.Status == 3)
                 return Task.FromResult(Result.Failure("التسوية ملغاة بالفعل"));
@@ -297,7 +308,11 @@ public class MockInventoryAdjustmentDesktopService : IInventoryAdjustmentDesktop
         {
             var existing = MockInventoryData.Adjustments.FirstOrDefault(a => a.Id == id);
             if (existing is null)
-                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("تسوية المخزون غير موجودة"));
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة"));
+
+            // G7-F1 (بند 1) — نظير InventoryAdjustmentService.AddLineAsync:153 لا سطر لتسوية ملغاة
+            if (existing.Status == 3)
+                return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("لا يمكن إضافة سطر لتسوية ملغاة"));
 
             if (existing.Status != 1)
                 return Task.FromResult(Result<InventoryAdjustmentDto>.Failure("لا يمكن إضافة أصناف لتسوية غير مسودة"));

@@ -196,10 +196,22 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
             if (existing.Status == 3)
                 return Task.FromResult(Result.Failure("مرتجع المبيعات ملغى بالفعل — لا يمكن ترحيله"));
 
-            // G6-F1 — نظير SalesReturnService.PostCoreAsync:218-219: الفاتورة الأصلية الملغاة تُقرأ بلا فلتر فيُرفض الترحيل
-            if (existing.SalesInvoiceId is int originalInvoiceId
-                && MockData.Invoices.Any(i => i.Id == originalInvoiceId && i.Status == 3))
-                return Task.FromResult(Result.Failure(CancelledOriginalInvoiceMessage));
+            // G6-F1 — نظير SalesReturnService.PostCoreAsync:231-239: الفاتورة الأصلية تُقرأ بلا فلتر
+            // (غير موجودة · ملغاة · غير مرحّلة) فيُرفض الترحيل بالنص الحرفي
+            if (existing.SalesInvoiceId is int originalInvoiceId)
+            {
+                var originalInvoice = MockData.Invoices.FirstOrDefault(i => i.Id == originalInvoiceId);
+                if (originalInvoice is null)
+                    return Task.FromResult(Result.Failure("فاتورة المبيعات الأصلية غير موجودة"));
+
+                if (originalInvoice.Status == 3)
+                    return Task.FromResult(Result.Failure(CancelledOriginalInvoiceMessage));
+
+                // S-2 (Major #3) — نظير SalesReturnService.PostCoreAsync:246-249
+                if (originalInvoice.Status != 2)
+                    return Task.FromResult(Result.Failure(
+                        "لا يمكن ترحيل مرتجع على فاتورة بيع أصلية غير مرحّلة — يجب ترحيل الفاتورة الأصلية أولاً"));
+            }
 
             // RULE-N167 + RULE-N217 — نفس حارس BLL: صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في سطر الفاتورة
             // الأصلية يُرفض ترحيله بنص الرفض الحرفي قبل أي كتابة على المخزون.
@@ -331,6 +343,11 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
         // تكافؤ الرفض مع SalesReturnService.CreateAsync: لا مرتجع على فاتورة أصلية غير مرحّلة (RULE-N167)
         if (invoice.Status != 2)
             return "لا يمكن إنشاء مرتجع على فاتورة بيع غير مرحّلة — يجب أن تكون الفاتورة الأصلية مرحّلة";
+
+        // G7-F2 (Major #5) — نظير SalesReturnService.CreateAsync:127-128: الطرف يُشتق من الفاتورة الأصلية
+        // ويُرفض طلباً بعميل مختلف (أثر رصيد العميل)
+        if (r.CustomerId is > 0 && r.CustomerId.Value != invoice.CustomerId)
+            return "العميل المرسل لا يطابق عميل الفاتورة الأصلية";
 
         // العميل يُشتق من الفاتورة الأصلية إن وصل null/0 (الخدمة: customerId <= 0 ⇒ invoice.CustomerId)
         customerId = r.CustomerId.GetValueOrDefault();
