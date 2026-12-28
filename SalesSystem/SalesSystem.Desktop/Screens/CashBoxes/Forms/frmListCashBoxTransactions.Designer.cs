@@ -18,6 +18,7 @@ partial class frmCashBoxTransactions
         DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
         pnlHeader = new Panel();
         lblMode = new Label();
         gbToolbar = new GroupBox();
@@ -48,6 +49,14 @@ partial class frmCashBoxTransactions
         lblRecordsCount = new Label();
         pnlGrid = new Panel();
         dgvTransactions = new DataGridView();
+        colDocId = new DataGridViewTextBoxColumn();
+        colDocNo = new DataGridViewTextBoxColumn();
+        colType = new DataGridViewTextBoxColumn();
+        colAmount = new DataGridViewTextBoxColumn();
+        colRunningBalance = new DataGridViewTextBoxColumn();
+        colDescription = new DataGridViewTextBoxColumn();
+        colStatusName = new DataGridViewTextBoxColumn();
+        colMovementDate = new DataGridViewTextBoxColumn();
         cmsTransactions = new ContextMenuStrip(components);
         tsmiOpenDocument = new ToolStripMenuItem();
         tsSep1 = new ToolStripSeparator();
@@ -256,7 +265,6 @@ partial class frmCashBoxTransactions
         chkDefaultCashBox.Text = "افتراضي";
         toolTip1.SetToolTip(chkDefaultCashBox, "استخدام الصندوق الافتراضي المحفوظ في إعدادات النظام");
         chkDefaultCashBox.UseVisualStyleBackColor = false;
-        chkDefaultCashBox.CheckedChanged += chkDefaultCashBox_CheckedChanged;
         // 
         // txtFilterValue
         // 
@@ -540,6 +548,7 @@ partial class frmCashBoxTransactions
         dgvTransactions.AllowUserToResizeRows = false;
         dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
         dgvTransactions.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+        dgvTransactions.AutoGenerateColumns = false;
         dgvTransactions.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvTransactions.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvTransactions.BorderStyle = BorderStyle.None;
@@ -550,6 +559,7 @@ partial class frmCashBoxTransactions
         dataGridViewCellStyle5.SelectionForeColor = Color.White;
         dgvTransactions.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
         dgvTransactions.ColumnHeadersHeight = 45;
+        dgvTransactions.Columns.AddRange(new DataGridViewColumn[] { colDocId, colDocNo, colType, colAmount, colRunningBalance, colDescription, colStatusName, colMovementDate });
         dgvTransactions.ContextMenuStrip = cmsTransactions;
         dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
         dataGridViewCellStyle6.BackColor = Color.White;
@@ -574,6 +584,80 @@ partial class frmCashBoxTransactions
         dgvTransactions.Size = new Size(1308, 372);
         dgvTransactions.TabIndex = 0;
         dgvTransactions.KeyDown += dgvTransactions_KeyDown;
+        // 
+        // colDocId
+        // 
+        dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        colDocId.DefaultCellStyle = dataGridViewCellStyle7;
+        colDocId.DataPropertyName = "DocId";
+        colDocId.FillWeight = 6F;
+        colDocId.HeaderText = "الرقم";
+        colDocId.MinimumWidth = 55;
+        colDocId.Name = "colDocId";
+        colDocId.ReadOnly = true;
+        // 
+        // colDocNo
+        // 
+        colDocNo.DataPropertyName = "DocNo";
+        colDocNo.FillWeight = 8F;
+        colDocNo.HeaderText = "رقم المستند";
+        colDocNo.MinimumWidth = 100;
+        colDocNo.Name = "colDocNo";
+        colDocNo.ReadOnly = true;
+        // 
+        // colType
+        // 
+        colType.DataPropertyName = "Type";
+        colType.FillWeight = 10F;
+        colType.HeaderText = "النوع";
+        colType.MinimumWidth = 120;
+        colType.Name = "colType";
+        colType.ReadOnly = true;
+        // 
+        // colAmount
+        // 
+        colAmount.DataPropertyName = "Amount";
+        colAmount.FillWeight = 9F;
+        colAmount.HeaderText = "المبلغ";
+        colAmount.MinimumWidth = 100;
+        colAmount.Name = "colAmount";
+        colAmount.ReadOnly = true;
+        // 
+        // colRunningBalance
+        // 
+        colRunningBalance.DataPropertyName = "RunningBalance";
+        colRunningBalance.FillWeight = 9F;
+        colRunningBalance.HeaderText = "الرصيد الجاري";
+        colRunningBalance.MinimumWidth = 110;
+        colRunningBalance.Name = "colRunningBalance";
+        colRunningBalance.ReadOnly = true;
+        // 
+        // colDescription
+        // 
+        colDescription.DataPropertyName = "Description";
+        colDescription.FillWeight = 20F;
+        colDescription.HeaderText = "البيان";
+        colDescription.MinimumWidth = 200;
+        colDescription.Name = "colDescription";
+        colDescription.ReadOnly = true;
+        // 
+        // colStatusName
+        // 
+        colStatusName.DataPropertyName = "StatusName";
+        colStatusName.FillWeight = 7F;
+        colStatusName.HeaderText = "الحالة";
+        colStatusName.MinimumWidth = 90;
+        colStatusName.Name = "colStatusName";
+        colStatusName.ReadOnly = true;
+        // 
+        // colMovementDate
+        // 
+        colMovementDate.DataPropertyName = "MovementDate";
+        colMovementDate.FillWeight = 9F;
+        colMovementDate.HeaderText = "التاريخ";
+        colMovementDate.MinimumWidth = 110;
+        colMovementDate.Name = "colMovementDate";
+        colMovementDate.ReadOnly = true;
         // 
         // cmsTransactions
         // 
@@ -760,6 +844,14 @@ partial class frmCashBoxTransactions
     private Label lblRecordsCount;
     private Panel pnlGrid;
     private DataGridView dgvTransactions;
+    private DataGridViewTextBoxColumn colDocId;
+    private DataGridViewTextBoxColumn colDocNo;
+    private DataGridViewTextBoxColumn colType;
+    private DataGridViewTextBoxColumn colAmount;
+    private DataGridViewTextBoxColumn colRunningBalance;
+    private DataGridViewTextBoxColumn colDescription;
+    private DataGridViewTextBoxColumn colStatusName;
+    private DataGridViewTextBoxColumn colMovementDate;
     private ContextMenuStrip cmsTransactions;
     private ToolStripMenuItem tsmiOpenDocument;
     private ToolStripMenuItem tsmiExport;

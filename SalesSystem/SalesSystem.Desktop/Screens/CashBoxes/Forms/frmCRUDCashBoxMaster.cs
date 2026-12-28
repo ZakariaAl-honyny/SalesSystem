@@ -713,7 +713,7 @@ public partial class frmCRUDCashBoxMaster : Form
             }
             else
             {
-                clsDialogs.Error($"لم يتم حفظ الصندوق.\n{result.Error}");
+                clsDialogs.Warning($"لم يتم حفظ الصندوق.\n{result.Error}");
             }
         }
         catch (Exception ex)
@@ -764,7 +764,7 @@ public partial class frmCRUDCashBoxMaster : Form
             }
             else
             {
-                clsDialogs.Error($"لم يتم تعطيل الصندوق.\n{result.Error}");
+                clsDialogs.Warning($"لم يتم تعطيل الصندوق.\n{result.Error}");
             }
         }
         catch (Exception ex)
@@ -844,7 +844,7 @@ public partial class frmCRUDCashBoxMaster : Form
             {
                 Log.Warning("تعذر إعادة تنشيط الصندوق {CashBoxId}. السبب: {Error}", id, result.Error);
 
-                clsDialogs.Error($"تعذر إعادة تنشيط الصندوق.\n{result.Error}");
+                clsDialogs.Warning($"تعذر إعادة تنشيط الصندوق.\n{result.Error}");
             }
         }
         catch (Exception ex)

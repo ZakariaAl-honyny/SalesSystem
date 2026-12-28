@@ -8,6 +8,7 @@ using SalesSystem.Desktop.Screens.Purchases.Forms;
 using SalesSystem.Desktop.Screens.Sales.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Responses;
+using InvoiceStatus = SalesSystem.Common.Enums.InvoiceStatus;
 
 namespace SalesSystem.Desktop.Screens.CashBoxes.Forms;
 
@@ -35,6 +36,9 @@ public partial class frmCashBoxTransactions : Form
     private const int DirectionIn = 1;
     private const int DirectionOut = -1;
 
+    /// <summary>حالة الملغاة من تعداد InvoiceStatus (RULE-019) — لا رقم سحري في شروط التصفية.</summary>
+    private const byte CancelledStatus = (byte)InvoiceStatus.Cancelled;
+
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>جدول الحركات الموحّد — مصدر التصفية والعرض (الرصيد الجاري محسوب قبل التصفية).</summary>
@@ -45,6 +49,9 @@ public partial class frmCashBoxTransactions : Form
 
     /// <summary>يمنع التصفية الفورية أثناء التهيئة الأولية (RULE-N59).</summary>
     private bool _isInitializing = true;
+
+    /// <summary>حارس تحميل واحد: يمنع نداءين متوازيين للصناديق أو الحركات.</summary>
+    private bool _isBusy;
 
     private List<CashBoxDto> _cashBoxes = new();
 
@@ -97,6 +104,11 @@ public partial class frmCashBoxTransactions : Form
         // (RULE-N153): الشبكة مكان إدخال سريع/تنفيذ سطرها، فلا تُنفَّذ فيها أزرار الشاشة.
         KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
         AcceptButton = _PrimaryActionButton();
+
+        // RULE-N153 — Enter داخل الشبكة لا ينقر «تحديث» بل يفتح المستند المحدد:
+        // يُفرَّغ AcceptButton عند دخول الشبكة ويُعاد عند مغادرتها (نمط frmListInventoryTransactions).
+        dgvTransactions.Enter += (_, _) => AcceptButton = null;
+        dgvTransactions.Leave += (_, _) => AcceptButton = _PrimaryActionButton();
 
         // RULE-N63 — يتبنّى زر btnToggleFilters المُعلَن في المصمّم ويوصّل F9 والحالة المحفوظة.
         FilterPanelHelper.Attach(this, _serviceProvider);
@@ -187,43 +199,27 @@ public partial class frmCashBoxTransactions : Form
 
     // ── الشبكة ─────────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// الأعمدة معلنة في المصمّم (RULE-N145 · «الرقم» = DocId أولاً — RULE-N254)؛ وهنا تُطبَّق
+    /// صيغ العرض الحيّة من البيت الواحد <see cref="clsFormat"/> فقط (RULE-N169/N172).
+    /// </summary>
     private void _SetupGridColumns()
     {
         dgvTransactions.AutoGenerateColumns = false;
-        dgvTransactions.Columns.Clear();
 
-        // RULE-N254: «الرقم» أول عمود من اليمين = مفتاح قاعدة البيانات (DocumentId)
-        // — لا ترقيم مشتق من ترتيب الصف.
-        _AddColumn("DocId", "الرقم", 55, 6, alignment: DataGridViewContentAlignment.MiddleCenter);
-        _AddColumn("DocNo", "رقم المستند", 100, 8);
-        _AddColumn("Type", "النوع", 120, 10);
-        _AddColumn("Amount", "المبلغ", 100, 9, clsFormat.MoneyPattern);
-        _AddColumn("RunningBalance", "الرصيد الجاري", 110, 9, clsFormat.MoneyPattern);
-        _AddColumn("Description", "البيان", 200, 20);
-        _AddColumn("StatusName", "الحالة", 90, 7);
-        _AddColumn("MovementDate", "التاريخ", 110, 9, clsFormat.Get(clsFormat.DateShortPattern));
-    }
-
-    private void _AddColumn(string property, string header, int minWidth, int fillWeight, string? format = null,
-        DataGridViewContentAlignment? alignment = null)
-    {
-        var column = new DataGridViewTextBoxColumn
+        foreach (DataGridViewColumn column in dgvTransactions.Columns)
         {
-            Name = property,
-            HeaderText = header,
-            DataPropertyName = property,
-            MinimumWidth = minWidth,
-            FillWeight = fillWeight,
-            ReadOnly = true,
-        };
-
-        if (format is not null)
-            column.DefaultCellStyle.Format = format;
-
-        if (alignment is not null)
-            column.DefaultCellStyle.Alignment = alignment.Value;
-
-        dgvTransactions.Columns.Add(column);
+            switch (column.DataPropertyName)
+            {
+                case "Amount":
+                case "RunningBalance":
+                    column.DefaultCellStyle.Format = clsFormat.MoneyPattern;
+                    break;
+                case "MovementDate":
+                    column.DefaultCellStyle.Format = clsFormat.Get(clsFormat.DateShortPattern);
+                    break;
+            }
+        }
     }
 
     // ── التحميل ────────────────────────────────────────────────────────────────
@@ -250,7 +246,13 @@ public partial class frmCashBoxTransactions : Form
 
     private async Task _LoadCashBoxesAsync()
     {
+        if (_isBusy) return;
+        _isBusy = true;
         Cursor = Cursors.WaitCursor;
+
+        int cashBoxIdToLoad = 0;
+        bool emptyState = false;
+
         try
         {
             // الصندوق المعروض يُحفظ قبل إعادة بناء القائمة ليعود بعد التحديث (RULE-N148).
@@ -280,13 +282,13 @@ public partial class frmCashBoxTransactions : Form
                 }
 
                 if (cmbCashBox.SelectedValue is int cashBoxId && cashBoxId > 0)
-                    await _LoadMovementsAsync(cashBoxId);
+                    cashBoxIdToLoad = cashBoxId;
                 else
-                    _ShowEmptyState();
+                    emptyState = true;
             }
             else
             {
-                _ShowEmptyState();
+                emptyState = true;
                 clsDialogs.Error(result.Error ?? "فشل في تحميل قائمة الصناديق.");
             }
         }
@@ -297,8 +299,15 @@ public partial class frmCashBoxTransactions : Form
         }
         finally
         {
+            _isBusy = false;
             if (!IsDisposed) Cursor = Cursors.Default;
         }
+
+        // تحميل الحركات مرة واحدة بعد تحرير الحارس (يمنع النداء المتوازي مع حدث تبديل الصندوق).
+        if (cashBoxIdToLoad > 0)
+            await _LoadMovementsAsync(cashBoxIdToLoad);
+        else if (emptyState)
+            _ShowEmptyState();
     }
 
     /// <summary>
@@ -309,6 +318,8 @@ public partial class frmCashBoxTransactions : Form
     /// </summary>
     private async Task _LoadMovementsAsync(int cashBoxId)
     {
+        if (_isBusy) return;
+        _isBusy = true;
         Cursor = Cursors.WaitCursor;
         btnRefresh.Enabled = false;
 
@@ -354,7 +365,7 @@ public partial class frmCashBoxTransactions : Form
                     DocumentTextHelper.StatusText(movement.Status),
                     movement.Date,
                     true,
-                    movement.Status == 3,
+                    movement.Status == CancelledStatus,
                     _DocumentSortSequence(movement.DocumentKind, movement.DocumentId));
             }
 
@@ -370,6 +381,7 @@ public partial class frmCashBoxTransactions : Form
         }
         finally
         {
+            _isBusy = false;
             if (!IsDisposed)
             {
                 btnRefresh.Enabled = true;
@@ -430,10 +442,10 @@ public partial class frmCashBoxTransactions : Form
 
         DateTime from = dtpFrom.Value.Date;
         DateTime to = dtpTo.Value.Date;
-        if (from > to) (from, to) = (to, from);
 
-        conditions.Add($"MovementDate >= #{from:MM/dd/yyyy}#");
-        conditions.Add($"MovementDate < #{to.AddDays(1):MM/dd/yyyy}#");
+        // RULE-N169: النطاق الزمني عبر البيت الواحد RowFilterHelper (يهمل الوقت ويبادل الطرفين
+        // وينسّق التاريخ بثقافة ثابتة — لا صيغة عرض محلية تعتمد ثقافة الجهاز).
+        conditions.Add(RowFilterHelper.DateRange("MovementDate", from, to));
 
         if (cbStatus.SelectedIndex > 0)
             conditions.Add($"Status = {cbStatus.SelectedIndex}");
@@ -442,7 +454,7 @@ public partial class frmCashBoxTransactions : Form
             conditions.Add("IsCancelled = true");
 
         // الحركات الملغاة تُستثنى عادةً من «النشط»: عند طلب الملغاة لا نُسقطها بشرط النشاط.
-        bool requestingCancelled = chkOnlyCancelled.Checked || cbStatus.SelectedIndex == 3;
+        bool requestingCancelled = chkOnlyCancelled.Checked || cbStatus.SelectedIndex == CancelledStatus;
         if (!chkShowInactive.Checked && !requestingCancelled)
             conditions.Add("IsActive = true");
 
@@ -760,9 +772,11 @@ public partial class frmCashBoxTransactions : Form
     {
         if (e.KeyCode != Keys.Enter || e.Modifiers != Keys.None) return;
 
-        _OpenSelectedDocument();
+        // G8-R2 (Minor #4) — إعلان استهلاك المفتاح قبل الفتح حتى لا يتسرّب Enter لأي معالج آخر.
         e.Handled = true;
         e.SuppressKeyPress = true;
+
+        _OpenSelectedDocument();
     }
 
     /// <summary>
@@ -955,10 +969,5 @@ public partial class frmCashBoxTransactions : Form
         {
             if (!IsDisposed) Cursor = Cursors.Default;
         }
-    }
-
-    private void chkDefaultCashBox_CheckedChanged(object sender, EventArgs e)
-    {
-
     }
 }
