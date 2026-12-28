@@ -32,26 +32,49 @@ public class SalesReportService : ISalesReportService
             var fromDate = ReportDateRange.StartDate(from);
             var toExclusive = ReportDateRange.EndExclusive(to);
 
+            // G6-F2 (M2) · القيد المعلن: لا تخصم هذه المبيعات مرتجعات البيع (نفس قيد GetProfitByCustomerAsync).
+            // العميل بفلتر HasQueryFilter(IsActive) ⇒ المعطَّل كان يسقط من Include فيظهر «عميل نقدي»/«غير معروف».
+            // نقرأ الفواتير (نفس فلتر الحالة والتاريخ) ثم نجلب أسماء العملاء بـIgnoreQueryFilters — معرّفات النتيجة فقط.
             var invoices = await _uow.SalesInvoices.ToListAsync(
                 si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
-                q => q.Include(si => si.Customer),
-                ct);
+                ct: ct);
+
+            var neededCustomerIds = invoices.Select(si => si.CustomerId).ToHashSet();
+            var customerNames = neededCustomerIds.Count == 0
+                ? new Dictionary<int, string>()
+                : (await _uow.Customers.ToListAsync(
+                        c => neededCustomerIds.Contains(c.Id), null, ct, ignoreQueryFilters: true))
+                    .ToDictionary(c => c.Id, c => c.Name);
 
             // TASK-086 §16: المدفوع/المتبقي الفعليان = المخزَّن + تخصيصات سندات القبض المرحّلة (نظير المشتريات).
             var postedAppliedByInvoice = await CustomerReceiptApplicationCalculator
                 .GetPostedAppliedByInvoiceAsync(_uow, invoices.Select(si => si.Id).ToList(), ct);
 
-            var grouped = invoices
-                .GroupBy(si => new { si.CustomerId, CustomerName = si.Customer?.Name ?? "عميل نقدي" })
+            var rows = invoices.Select(si =>
+            {
+                var applied = postedAppliedByInvoice.GetValueOrDefault(si.Id, 0m);
+                return new
+                {
+                    si.CustomerId,
+                    CustomerName = customerNames.TryGetValue(si.CustomerId, out var customerName)
+                        && !string.IsNullOrWhiteSpace(customerName)
+                        ? customerName
+                        : "غير معروف",
+                    si.NetTotal,
+                    PaidAmount = CustomerReceiptApplicationCalculator.EffectivePaid(si.PaidAmount, applied),
+                    RemainingAmount = CustomerReceiptApplicationCalculator.EffectiveRemaining(si.NetTotal, si.PaidAmount, applied)
+                };
+            }).ToList();
+
+            var grouped = rows
+                .GroupBy(r => new { r.CustomerId, r.CustomerName })
                 .Select(g => new SalesByCustomerDto(
                     g.Key.CustomerId,
                     g.Key.CustomerName,
                     g.Count(),
-                    g.Sum(si => si.NetTotal),
-                    g.Sum(si => CustomerReceiptApplicationCalculator.EffectivePaid(
-                        si.PaidAmount, postedAppliedByInvoice.GetValueOrDefault(si.Id, 0m))),
-                    g.Sum(si => CustomerReceiptApplicationCalculator.EffectiveRemaining(
-                        si.NetTotal, si.PaidAmount, postedAppliedByInvoice.GetValueOrDefault(si.Id, 0m)))
+                    FinancialRounding.Money(g.Sum(r => r.NetTotal)),
+                    FinancialRounding.Money(g.Sum(r => r.PaidAmount)),
+                    FinancialRounding.Money(g.Sum(r => r.RemainingAmount))
                 ))
                 .OrderByDescending(dto => dto.TotalAmount)
                 .ToList();
@@ -79,10 +102,17 @@ public class SalesReportService : ISalesReportService
             var fromDate = ReportDateRange.StartDate(from);
             var toExclusive = ReportDateRange.EndExclusive(to);
 
+            // G6-F2 (M2): اسم العميل بـIgnoreQueryFilters — المعطَّل كان يسقط من Include فيظهر «عميل نقدي»/«غير معروف».
             var invoices = await _uow.SalesInvoices.ToListAsync(
                 si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
-                q => q.Include(si => si.Customer),
-                ct);
+                ct: ct);
+
+            var neededCustomerIds = invoices.Select(si => si.CustomerId).ToHashSet();
+            var customerNames = neededCustomerIds.Count == 0
+                ? new Dictionary<int, string>()
+                : (await _uow.Customers.ToListAsync(
+                        c => neededCustomerIds.Contains(c.Id), null, ct, ignoreQueryFilters: true))
+                    .ToDictionary(c => c.Id, c => c.Name);
 
             // التكلفة = Σ(الكمية × UnitCost) لسطور فواتير نفس المجموعة — UnitCost يكتبه SalesService.PostAsync
             // من متوسط تكلفة الدفعات المسحوبة (RULE-N211). استعلام السطور بمعرّفات الفواتير كما GetSalesTrendsAsync.
@@ -100,13 +130,23 @@ public class SalesReportService : ISalesReportService
                         g => g.Sum(item => item.Quantity * item.UnitCost));
             }
 
-            var grouped = invoices
-                .GroupBy(si => new { si.CustomerId, CustomerName = si.Customer?.Name ?? "عميل نقدي" })
+            var rows = invoices.Select(si => new
+            {
+                si.CustomerId,
+                CustomerName = customerNames.TryGetValue(si.CustomerId, out var customerName)
+                    && !string.IsNullOrWhiteSpace(customerName)
+                    ? customerName
+                    : "غير معروف",
+                si.NetTotal,
+                Cost = costByInvoice.GetValueOrDefault(si.Id, 0m)
+            }).ToList();
+
+            var grouped = rows
+                .GroupBy(r => new { r.CustomerId, r.CustomerName })
                 .Select(g =>
                 {
-                    var totalSales = FinancialRounding.Money(g.Sum(si => si.NetTotal));
-                    var totalCost = FinancialRounding.Money(
-                        g.Sum(si => costByInvoice.GetValueOrDefault(si.Id, 0m)));
+                    var totalSales = FinancialRounding.Money(g.Sum(r => r.NetTotal));
+                    var totalCost = FinancialRounding.Money(g.Sum(r => r.Cost));
                     var totalProfit = FinancialRounding.Money(totalSales - totalCost);
 
                     return new ProfitByCustomerDto(
@@ -152,37 +192,78 @@ public class SalesReportService : ISalesReportService
             var fromDate = ReportDateRange.StartDate(from);
             var toExclusive = ReportDateRange.EndExclusive(to);
 
+            // G6-F2 (M2/M3) · القيد المعلن: لا تخصم هذه المبيعات مرتجعات البيع (نفس قيد GetProfitByCustomerAsync) — بلا تغيير سلوك.
             var invoiceItems = await _uow.SalesInvoiceLines.ToListAsync(
                 item => item.SalesInvoice!.Status == InvoiceStatus.Posted
                      && item.SalesInvoice!.InvoiceDate >= fromDate
                      && item.SalesInvoice!.InvoiceDate < toExclusive,
-                q => q.Include(item => item.SalesInvoice!).Include(item => item.Product),
+                q => q.Include(item => item.SalesInvoice!),
                 ct);
 
-            var grouped = invoiceItems
-                .GroupBy(item => new { item.ProductId, ProductName = item.Product != null ? item.Product.Name : "غير معروف" })
-                .AsEnumerable()
-                .Select(g =>
-                {
-                    var totalAmount = FinancialRounding.Money(g.Sum(item => item.LineTotal));
-                    // F-17/F-18 (D-01): التكلفة من سطور الفواتير المرحّلة (الكمية × UnitCost) والربح = الإجمالي − التكلفة
-                    var totalCost = FinancialRounding.Money(g.Sum(item => item.Quantity * item.UnitCost));
-                    var totalProfit = FinancialRounding.Money(totalAmount - totalCost);
-                    var quantity = g.Sum(item => item.Quantity);
-                    var profitMargin = ProfitMarginPercent(totalAmount, totalProfit);
+            var grouped = new List<SalesByProductDto>();
+            if (invoiceItems.Count > 0)
+            {
+                // G6-F2 (M2): اسم الوحدة من ProductUnits→Units — الفلتر على Units فقط (ProductUnit بلا فلتر IsActive)
+                // ونقرأ Units بـIgnoreFilters حتى لا تسقط وحدة معطّلة فيظهر «غير معروف» (نمط PurchaseReportService:113-125).
+                var neededProductUnitIds = invoiceItems.Select(item => item.ProductUnitId).ToHashSet();
+                var productUnits = await _uow.ProductUnits.ToListIgnoreFiltersAsync(ct);
+                var unitNames = (await _uow.Units.ToListIgnoreFiltersAsync(ct))
+                    .ToDictionary(u => u.Id, u => u.Name);
+                var unitNameByProductUnitId = productUnits
+                    .Where(pu => neededProductUnitIds.Contains(pu.Id))
+                    .ToDictionary(
+                        pu => pu.Id,
+                        pu => unitNames.TryGetValue(pu.UnitId, out var unitName) && !string.IsNullOrWhiteSpace(unitName)
+                            ? unitName
+                            : "غير معروف");
 
-                    return new SalesByProductDto(
-                        g.Key.ProductId,
-                        g.Key.ProductName,
-                        quantity,
-                        totalAmount,
-                        totalCost,
-                        totalProfit,
-                        profitMargin
-                    );
-                })
-                .OrderByDescending(dto => dto.TotalAmount)
-                .ToList();
+                // G6-F2 (M2): اسم الصنف بـIgnoreFilters (صنف معطّل كان يسقط من Include فيظهر «غير معروف») — استعلام واحد للأصناف المطلوبة فقط
+                var neededProductIds = invoiceItems.Select(item => item.ProductId).ToHashSet();
+                var productNames = (await _uow.Products.ToListAsync(
+                        p => neededProductIds.Contains(p.Id),
+                        ignoreQueryFilters: true,
+                        ct: ct))
+                    .ToDictionary(p => p.Id, p => p.Name);
+
+                // G6-F2 (M3 — قرار المالك في G5 «تجميع بالصنف + الوحدة»): التجميع بمفتاح (ProductId + ProductUnitId)
+                // فلا تُخلط كميات وحدات إدخال مختلفة (RULE-N207/N208).
+                grouped = invoiceItems
+                    .GroupBy(item => new
+                    {
+                        item.ProductId,
+                        ProductName = productNames.TryGetValue(item.ProductId, out var productName) && !string.IsNullOrWhiteSpace(productName)
+                            ? productName
+                            : "غير معروف",
+                        item.ProductUnitId,
+                        UnitName = unitNameByProductUnitId.TryGetValue(item.ProductUnitId, out var name) ? name : "غير معروف"
+                    })
+                    .AsEnumerable()
+                    .Select(g =>
+                    {
+                        var totalAmount = FinancialRounding.Money(g.Sum(item => item.LineTotal));
+                        // F-17/F-18 (D-01): التكلفة من سطور الفواتير المرحّلة (الكمية × UnitCost) والربح = الإجمالي − التكلفة
+                        var totalCost = FinancialRounding.Money(g.Sum(item => item.Quantity * item.UnitCost));
+                        var totalProfit = FinancialRounding.Money(totalAmount - totalCost);
+                        var quantity = FinancialRounding.Quantity(g.Sum(item => item.Quantity));
+                        var profitMargin = ProfitMarginPercent(totalAmount, totalProfit);
+
+                        return new SalesByProductDto(
+                            g.Key.ProductId,
+                            g.Key.ProductName,
+                            quantity,
+                            totalAmount,
+                            totalCost,
+                            totalProfit,
+                            profitMargin
+                        )
+                        {
+                            ProductUnitId = g.Key.ProductUnitId,
+                            UnitName = g.Key.UnitName
+                        };
+                    })
+                    .OrderByDescending(dto => dto.TotalAmount)
+                    .ToList();
+            }
 
             return Result<List<SalesByProductDto>>.Success(grouped);
         }

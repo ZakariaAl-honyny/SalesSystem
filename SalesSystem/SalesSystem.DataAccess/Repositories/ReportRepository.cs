@@ -31,7 +31,6 @@ public class ReportRepository : IReportRepository
         // نفس دلالة CustomerReceiptApplicationCalculator.EffectivePaid/EffectiveRemaining في Business (لا يمكن لـDataAccess استدعاؤه)
         // ونظير GetPurchasesReportAsync في هذا المستودع (تخصيصات سندات الصرف المرحّلة وعكوسها).
         var invoices = await _context.SalesInvoices
-            .Include(i => i.Customer)
             .Where(i => i.Status == InvoiceStatus.Posted &&
                         i.InvoiceDate >= startDate &&
                         i.InvoiceDate < endExclusive &&
@@ -42,11 +41,11 @@ public class ReportRepository : IReportRepository
                 i.Id,
                 i.InvoiceNo,          // G6-M8: رقم الفاتورة الحقيقي (RULE-N254) — لا Id
                 i.InvoiceDate,
+                i.CustomerId,
                 i.SubTotal,
                 i.DiscountAmount,
                 i.NetTotal,
-                i.PaidAmount,
-                CustomerName = i.Customer != null ? i.Customer.Name : "عميل نقدي"
+                i.PaidAmount
             })
             .ToListAsync(ct);
 
@@ -54,6 +53,16 @@ public class ReportRepository : IReportRepository
             return new List<SalesReportDto>();
 
         var invoiceIds = invoices.Select(i => i.Id).ToList();
+
+        // G6-F2 (M1): اسم العميل بـIgnoreQueryFilters — العميل المعطّل كان يسقط من Include فيظهر «عميل نقدي».
+        // استعلام واحد لأسماء العملاء الموجودين في النتيجة فقط (نفس نمط GetPurchasesReportAsync:149-157).
+        var customerIds = invoices.Select(i => i.CustomerId).Distinct().ToList();
+        var customerNames = await _context.Customers
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(c => customerIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Name })
+            .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
 
         var appliedAmounts = await _context.CustomerReceiptApplications
             .Where(a => invoiceIds.Contains(a.SalesInvoiceId) &&
@@ -98,17 +107,25 @@ public class ReportRepository : IReportRepository
             var effectivePaid = RoundMoney(i.PaidAmount + netApplied);
             var effectiveRemaining = Math.Max(0m, RoundMoney(i.NetTotal - effectivePaid));
 
+            var customerName = customerNames.TryGetValue(i.CustomerId, out var foundCustomerName)
+                && !string.IsNullOrWhiteSpace(foundCustomerName)
+                    ? foundCustomerName
+                    : "غير معروف";
+
             return new SalesReportDto(
                 i.InvoiceDate,
                 i.Id,
                 i.InvoiceNo,
-                i.CustomerName,
+                customerName,
                 i.SubTotal,
                 i.DiscountAmount,
                 i.NetTotal,
                 effectivePaid,
                 effectiveRemaining
-            );
+            )
+            {
+                CustomerId = i.CustomerId
+            };
         }).ToList();
     }
 

@@ -27,7 +27,14 @@ public record SalesByProductDto(
     decimal TotalAmount,
     decimal TotalCost,
     decimal TotalProfit,
-    decimal ProfitMargin);
+    decimal ProfitMargin)
+{
+    /// <summary>G6-F2: وحدة الإدخال لسطر البيع — التجميع (صنف + وحدة) فلا تُخلط كميات وحدات مختلفة.</summary>
+    public int ProductUnitId { get; set; }
+
+    /// <summary>G6-F2: اسم وحدة الإدخال من جدول Units — «غير معروف» عند الفقد.</summary>
+    public string UnitName { get; set; } = string.Empty;
+}
 
 /// <summary>
 /// Sales grouped by product category.
@@ -261,7 +268,11 @@ public record SalesReportDto(
     decimal TotalAmount,
     decimal PaidAmount,
     decimal DueAmount
-);
+)
+{
+    /// <summary>G6-F2 (RULE-N254): رقم العميل الحقيقي (SalesInvoices.CustomerId) — نظير PurchaseReportDto.SupplierId.</summary>
+    public int CustomerId { get; set; }
+}
 
 public record PurchaseReportDto(
     DateTime InvoiceDate,
