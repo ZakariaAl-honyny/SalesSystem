@@ -356,7 +356,7 @@ public partial class frmOpeningStock : Form
             decimal quantity = ExcelCellReadHelper.DecimalOf(row, "Quantity");
             decimal factor = ExcelCellReadHelper.DecimalOf(row, "Factor");
             decimal unitCost = ExcelCellReadHelper.DecimalOf(row, "UnitCost");
-            decimal baseQuantity = quantity * factor;
+            decimal baseQuantity = Math.Round(quantity * factor, 3, MidpointRounding.AwayFromZero);   // مطابقة ProductUnit.ToBaseUnitQuantity (RULE-N207)
             decimal lineTotal = quantity * unitCost;
 
             row["BaseQuantity"] = baseQuantity;
@@ -577,28 +577,31 @@ public partial class frmOpeningStock : Form
     {
         if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
 
-        var dialog = ServiceProvider.GetRequiredService<frmProductSelection>();
-
-        // المتاح الحقيقي للمخزن المختار — يُمرَّر لقراءة الأرصدة فقط، والقرار النهائي عند الترحيل.
-        if (cmbWarehouse.SelectedValue is short warehouseId && warehouseId > 0)
-            dialog.WarehouseId = warehouseId;
-
-        // تأكيد الرصيد الصفري غير منطبق هنا (إنشاء أول رصيد) — قرار المالك (2026-12-23).
-        dialog.ConfirmZeroStock = false;
-
         // RULE-N268 — الكائن المحمَّل والوحدة المختارة يصلان عبر DataBack قبل الإغلاق فيُستهلكان بلا إعادة قراءة.
         ProductDto? picked = null;
         ProductUnitDto? pickedUnit = null;
-        dialog.DataBack += (_, d) => { picked = d.Product; pickedUnit = d.Unit; };
 
-        if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
+        // `using` محصور بحوار المنتقي فقط؛ تطبيق الصنف المختار يجري بعده (لا حاجة للاحتفاظ بالحوار مفتوحاً).
+        using (var dialog = ServiceProvider.GetRequiredService<frmProductSelection>())
         {
-            txtBarcode.Focus();
-            txtBarcode.SelectAll();
-            return;
+            // المتاح الحقيقي للمخزن المختار — يُمرَّر لقراءة الأرصدة فقط، والقرار النهائي عند الترحيل.
+            if (cmbWarehouse.SelectedValue is short warehouseId && warehouseId > 0)
+                dialog.WarehouseId = warehouseId;
+
+            // تأكيد الرصيد الصفري غير منطبق هنا (إنشاء أول رصيد) — قرار المالك (2026-12-23).
+            dialog.ConfirmZeroStock = false;
+
+            dialog.DataBack += (_, d) => { picked = d.Product; pickedUnit = d.Unit; };
+
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
+            {
+                txtBarcode.Focus();
+                txtBarcode.SelectAll();
+                return;
+            }
         }
 
-        await ApplyPickedProductAsync(picked, pickedUnit);
+        await ApplyPickedProductAsync(picked!, pickedUnit);
     }
 
     /// <summary>
@@ -1465,7 +1468,9 @@ public partial class frmOpeningStock : Form
 
         try
         {
-            // نوع القراءة فقط (WarehouseDto.Id = short) — حكم «فارغ» يملكه RequiredFieldHelper وحده (RULE-N172).
+            // حكم «فارغ» والتحذير والتركيز في البيت الواحد (RULE-N172) — لا نسخة محلية.
+            if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
+            // نوع القراءة فقط (WarehouseDto.Id = short) — بعد نجاح الحرس أعلاه.
             if (cmbWarehouse.SelectedValue is not short warehouseId) return;
 
             if (!await _ValidateNoExistingStockAsync(warehouseId)) return;
@@ -1572,10 +1577,5 @@ public partial class frmOpeningStock : Form
             // D4 — المؤشر على الباركود بعد الترحيل؛ يُركَّز بعد إعادة تفعيل الحقول (كانت معطّلة أثناء الحفظ).
             if (resetToNewDocument) txtBarcode.Focus();
         }
-    }
-
-    private void dgvLines_CellContentClick(object sender, DataGridViewCellEventArgs e)
-    {
-
     }
 }

@@ -47,6 +47,9 @@ public partial class frmImportOpeningStockExcel : Form
     private readonly Dictionary<int, decimal> _currentStockByProduct = new();
     private int _cachedStockWarehouseId = -1;
 
+    /// <summary>اسم المخزن المكتوب في صف عنوان ملف Excel المستورد (لتنبيه اختلاف المخزن قبل الترحيل).</summary>
+    private string? _fileWarehouseName;
+
     /// <summary>حارس إعادة الدخول أثناء العمليات غير المتزامنة (RULE-N25).</summary>
     private bool _isBusy;
 
@@ -286,7 +289,7 @@ public partial class frmImportOpeningStockExcel : Form
         _dtPreview.Columns.Add("ExpiryDate", typeof(DateTime));
         _dtPreview.Columns.Add("CurrentStock", typeof(decimal));
         _dtPreview.Columns.Add("Message", typeof(string));
-        _dtPreview.Columns.Add("ProductId", typeof(int));        // داخلي — لا عمود في الشبكة
+        _dtPreview.Columns.Add("ProductId", typeof(int));        // يُعرض في الشبكة بعمود «رقم الصنف» (colProductId المُعلَن في المصمّم)
         _dtPreview.Columns.Add("ProductUnitId", typeof(int));    // داخلي — لا عمود في الشبكة
         _dtPreview.Columns.Add("IsValid", typeof(bool));
 
@@ -914,6 +917,7 @@ public partial class frmImportOpeningStockExcel : Form
     private void _ClearPreview(bool clearPath)
     {
         _dtPreview.Clear();
+        _fileWarehouseName = null;
         if (clearPath) txtFilePath.Clear();
 
         errorProvider.Clear();
@@ -932,6 +936,7 @@ public partial class frmImportOpeningStockExcel : Form
     private async Task<bool> _ProcessExcelFileAsync(string filePath)
     {
         _dtPreview.Clear();
+        _fileWarehouseName = null;
 
         using var wb = new XLWorkbook(filePath);
         var ws = wb.Worksheet(1);
@@ -986,6 +991,7 @@ public partial class frmImportOpeningStockExcel : Form
         }
 
         var map = columnMap;
+        _fileWarehouseName = _TryReadFileWarehouseName(ws, headerRowNo, lastCol);
 
         // (2) قراءة صفوف البيانات بعد صف الرؤوس.
         foreach (var row in usedRows.Where(r => r.RowNumber() > headerRowNo))
@@ -1093,7 +1099,7 @@ public partial class frmImportOpeningStockExcel : Form
                 }
             }
 
-            decimal baseQuantity = qtyValue * factor;
+            decimal baseQuantity = Math.Round(qtyValue * factor, 3, MidpointRounding.AwayFromZero);
             decimal lineTotal = qtyValue * (unitCost ?? 0m);
 
             var dr = _dtPreview.NewRow();
@@ -1143,6 +1149,37 @@ public partial class frmImportOpeningStockExcel : Form
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// استخراج اسم المخزن من صف عنوان القالب في الصفوف أعلى الرؤوس («المخزن: {الاسم} · …»).
+    /// يُرجع <c>null</c> إن لم يوجد عنوان بهذا الشكل (ملف بلا عنوان أو معدَّل) — بلا تخمين.
+    /// </summary>
+    private static string? _TryReadFileWarehouseName(IXLWorksheet ws, int headerRowNo, int lastCol)
+    {
+        const string marker = "المخزن:";
+
+        for (int rowNo = 1; rowNo < headerRowNo; rowNo++)
+        {
+            for (int colNo = 1; colNo <= lastCol; colNo++)
+            {
+                var cell = ws.Cell(rowNo, colNo);
+                if (cell.IsEmpty()) continue;
+
+                string text = ExcelCellReadHelper.ReadText(cell);
+                int markerIndex = text.IndexOf(marker, StringComparison.Ordinal);
+                if (markerIndex < 0) continue;
+
+                string after = text[(markerIndex + marker.Length)..];
+                int delimiter = after.IndexOf('·');
+                if (delimiter >= 0) after = after[..delimiter];
+
+                string name = after.Trim();
+                if (name.Length > 0) return name;
+            }
+        }
+
+        return null;
     }
 
     // ── قراءة الرؤوس والخلايا ──────────────────────────────────────────────────
@@ -1296,6 +1333,20 @@ public partial class frmImportOpeningStockExcel : Form
                     $"أصبح لبعض الأصناف رصيد حالي في المخزن ({names}{more}) — أعد استيراد الملف بعد تحديث التصفية.",
                     "رصيد حالي");
                 return;
+            }
+
+            // تنبيه تأكيدي (غير مانع): اسم المخزن المكتوب في عنوان القالب يختلف عن المخزن المختار.
+            string? fileWarehouseName = _fileWarehouseName;
+            if (!string.IsNullOrWhiteSpace(fileWarehouseName) &&
+                !string.Equals(fileWarehouseName.Trim(), warehouseName.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                Cursor = Cursors.Default;
+                bool proceedWithMismatch = clsDialogs.Confirm(
+                    $"اسم المخزن المكتوب في قالب Excel («{fileWarehouseName}») يختلف عن المخزن المختار («{warehouseName}»).\n" +
+                    $"سيتم ترحيل الأرصدة الافتتاحية إلى المخزن المختار: {warehouseName}.\nهل تريد المتابعة؟",
+                    "تنبيه — اسم المخزن في الملف لا يطابق المخزن المختار");
+                Cursor = Cursors.WaitCursor;
+                if (!proceedWithMismatch) return;
             }
 
             decimal totalBaseQuantity = validRows.Sum(r => ExcelCellReadHelper.DecimalOf(r, "BaseQty"));
@@ -1497,10 +1548,5 @@ public partial class frmImportOpeningStockExcel : Form
             expiryColumn.DefaultCellStyle.NullValue = "—";
 
         GreenThemeHelper.Apply(this); // ← الأخير دائماً (RULE-N50)
-    }
-
-    private void gbFilter_Enter(object sender, EventArgs e)
-    {
-
     }
 }

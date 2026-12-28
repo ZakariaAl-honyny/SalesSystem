@@ -21,6 +21,7 @@ partial class frmImportOpeningStockExcel
         DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+        DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
         lblMode = new Label();
         gbToolbar = new GroupBox();
         flpToolbar = new FlowLayoutPanel();
@@ -56,6 +57,7 @@ partial class frmImportOpeningStockExcel
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         colRowNo = new DataGridViewTextBoxColumn();
+        colProductId = new DataGridViewTextBoxColumn();
         colStatus = new DataGridViewTextBoxColumn();
         colName = new DataGridViewTextBoxColumn();
         colCategory = new DataGridViewTextBoxColumn();
@@ -291,7 +293,6 @@ partial class frmImportOpeningStockExcel
         gbFilter.TabIndex = 0;
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
-        gbFilter.Enter += gbFilter_Enter;
         // 
         // lblWarehouseReq
         // 
@@ -510,77 +511,89 @@ partial class frmImportOpeningStockExcel
         dgvPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvPreview.Size = new Size(1199, 212);
         dgvPreview.TabIndex = 0;
-        dgvPreview.Columns.AddRange(new DataGridViewColumn[] { colRowNo, colStatus, colName, colCategory, colUnit, colFactor, colQty, colBaseQty, colUnitCost, colLineTotal, colExpiryDate, colCurrentStock, colMessage });
+        dgvPreview.Columns.AddRange(new DataGridViewColumn[] { colRowNo, colProductId, colStatus, colName, colCategory, colUnit, colFactor, colQty, colBaseQty, colUnitCost, colLineTotal, colExpiryDate, colCurrentStock, colMessage });
         // 
         // colRowNo
         // 
         colRowNo.DataPropertyName = "RowNo";
         colRowNo.FillWeight = 6F;
         colRowNo.HeaderText = "رقم الصف";
-        colRowNo.MinimumWidth = 70;
+        colRowNo.MinimumWidth = 60;
         colRowNo.Name = "colRowNo";
         colRowNo.ReadOnly = true;
-        colRowNo.Width = 70;
+        colRowNo.Width = 60;
+        // 
+        // colProductId
+        // 
+        colProductId.DataPropertyName = "ProductId";
+        dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        colProductId.DefaultCellStyle = dataGridViewCellStyle4;
+        colProductId.FillWeight = 7F;
+        colProductId.HeaderText = "رقم الصنف";
+        colProductId.MinimumWidth = 65;
+        colProductId.Name = "colProductId";
+        colProductId.ReadOnly = true;
+        colProductId.Width = 70;
         // 
         // colStatus
         // 
         colStatus.DataPropertyName = "Status";
-        colStatus.FillWeight = 8F;
+        colStatus.FillWeight = 6F;
         colStatus.HeaderText = "الحالة";
-        colStatus.MinimumWidth = 90;
+        colStatus.MinimumWidth = 55;
         colStatus.Name = "colStatus";
         colStatus.ReadOnly = true;
-        colStatus.Width = 90;
+        colStatus.Width = 60;
         // 
         // colName
         // 
         colName.DataPropertyName = "Name";
-        colName.FillWeight = 20F;
+        colName.FillWeight = 13F;
         colName.HeaderText = "اسم الصنف";
-        colName.MinimumWidth = 160;
+        colName.MinimumWidth = 80;
         colName.Name = "colName";
         colName.ReadOnly = true;
-        colName.Width = 160;
+        colName.Width = 130;
         // 
         // colCategory
         // 
         colCategory.DataPropertyName = "Category";
-        colCategory.FillWeight = 10F;
+        colCategory.FillWeight = 6F;
         colCategory.HeaderText = "التصنيف";
-        colCategory.MinimumWidth = 100;
+        colCategory.MinimumWidth = 60;
         colCategory.Name = "colCategory";
         colCategory.ReadOnly = true;
-        colCategory.Width = 100;
+        colCategory.Width = 60;
         // 
         // colUnit
         // 
         colUnit.DataPropertyName = "Unit";
-        colUnit.FillWeight = 8F;
+        colUnit.FillWeight = 6F;
         colUnit.HeaderText = "الوحدة";
-        colUnit.MinimumWidth = 80;
+        colUnit.MinimumWidth = 55;
         colUnit.Name = "colUnit";
         colUnit.ReadOnly = true;
-        colUnit.Width = 80;
+        colUnit.Width = 60;
         // 
         // colFactor
         // 
         colFactor.DataPropertyName = "Factor";
-        colFactor.FillWeight = 8F;
+        colFactor.FillWeight = 10F;
         colFactor.HeaderText = "معامل التحويل";
-        colFactor.MinimumWidth = 85;
+        colFactor.MinimumWidth = 95;
         colFactor.Name = "colFactor";
         colFactor.ReadOnly = true;
-        colFactor.Width = 85;
+        colFactor.Width = 98;
         // 
         // colQty
         // 
         colQty.DataPropertyName = "Qty";
-        colQty.FillWeight = 9F;
+        colQty.FillWeight = 12F;
         colQty.HeaderText = "الكمية الافتتاحية";
-        colQty.MinimumWidth = 95;
+        colQty.MinimumWidth = 115;
         colQty.Name = "colQty";
         colQty.ReadOnly = true;
-        colQty.Width = 95;
+        colQty.Width = 118;
         // 
         // colBaseQty
         // 
@@ -597,50 +610,50 @@ partial class frmImportOpeningStockExcel
         colUnitCost.DataPropertyName = "UnitCost";
         colUnitCost.FillWeight = 9F;
         colUnitCost.HeaderText = "تكلفة الوحدة";
-        colUnitCost.MinimumWidth = 95;
+        colUnitCost.MinimumWidth = 90;
         colUnitCost.Name = "colUnitCost";
         colUnitCost.ReadOnly = true;
-        colUnitCost.Width = 95;
+        colUnitCost.Width = 90;
         // 
         // colLineTotal
         // 
         colLineTotal.DataPropertyName = "LineTotal";
-        colLineTotal.FillWeight = 10F;
+        colLineTotal.FillWeight = 6F;
         colLineTotal.HeaderText = "الإجمالي";
-        colLineTotal.MinimumWidth = 95;
+        colLineTotal.MinimumWidth = 60;
         colLineTotal.Name = "colLineTotal";
         colLineTotal.ReadOnly = true;
-        colLineTotal.Width = 95;
+        colLineTotal.Width = 60;
         // 
         // colExpiryDate
         // 
         colExpiryDate.DataPropertyName = "ExpiryDate";
         colExpiryDate.FillWeight = 10F;
         colExpiryDate.HeaderText = "تاريخ الانتهاء";
-        colExpiryDate.MinimumWidth = 100;
+        colExpiryDate.MinimumWidth = 95;
         colExpiryDate.Name = "colExpiryDate";
         colExpiryDate.ReadOnly = true;
-        colExpiryDate.Width = 100;
+        colExpiryDate.Width = 98;
         // 
         // colCurrentStock
         // 
         colCurrentStock.DataPropertyName = "CurrentStock";
         colCurrentStock.FillWeight = 9F;
         colCurrentStock.HeaderText = "الرصيد الحالي";
-        colCurrentStock.MinimumWidth = 95;
+        colCurrentStock.MinimumWidth = 90;
         colCurrentStock.Name = "colCurrentStock";
         colCurrentStock.ReadOnly = true;
-        colCurrentStock.Width = 95;
+        colCurrentStock.Width = 90;
         // 
         // colMessage
         // 
         colMessage.DataPropertyName = "Message";
-        colMessage.FillWeight = 18F;
+        colMessage.FillWeight = 11F;
         colMessage.HeaderText = "الملاحظة";
-        colMessage.MinimumWidth = 150;
+        colMessage.MinimumWidth = 60;
         colMessage.Name = "colMessage";
         colMessage.ReadOnly = true;
-        colMessage.Width = 150;
+        colMessage.Width = 105;
         // 
         // cmsRows
         // 
@@ -793,6 +806,7 @@ partial class frmImportOpeningStockExcel
     private DataGridView dgvPreview;
     private DataGridViewTextBoxColumn colStatus;
     private DataGridViewTextBoxColumn colRowNo;
+    private DataGridViewTextBoxColumn colProductId;
     private DataGridViewTextBoxColumn colName;
     private DataGridViewTextBoxColumn colCategory;
     private DataGridViewTextBoxColumn colUnit;
