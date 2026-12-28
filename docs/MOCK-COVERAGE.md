@@ -4,6 +4,7 @@
 > **مالك التصديق:** وكيل `mock-qa` (سجل `.opencode/agents/mock-qa.md`) — **قراءة فقط**: يفحص ويُصدر الحكم، ولا يعدّل ملفاً ولا يبني ولا يُشغّل التطبيق.
 > **مالك التحديث:** الـOrchestrator مع الموجة التي تغيّر أي `Mock*DesktopService` أو أي تسجيل في فرع Mock داخل `Program.cs`.
 > **النسخة:** 2.0 — 2026-11-18 — تنظيف سجل المحاسبة: أُزيل صفّا العقدين المحاسبيين وقسم «إزالة الوحدة المحاسبية» وفجواته `ف-AC-*` (الكود غير موجود في المستودع منذ 2026-11-17) · وإعادة قياس الأعداد: **31 عقد بيانات · 31 `Mock*DesktopService` · 31 تسجيلاً في فرع Mock · 29 في فرع Direct** (عقدان Mock-only by design) — قياس 2026-11-18.
+> **قياس محدَّث (2026-12-28 — `TASK-092` · `IProfitByCustomerReportDesktopService`):** **36** واجهة `I*` في `Services/Interfaces/` · **32 عقد بيانات** (+4 عقود تحتية: `IEventBus` · `ISessionService` · `INavigationService` · `INotificationService`) · **32** `Mock*DesktopService` · **32** تسجيلاً في فرع Mock · **31** في فرع Direct (العقد الجديد بلا فرع حقيقي — Stage A · `RULE-N177`) — التفصيل في §3 و§8.
 
 ---
 
@@ -51,7 +52,7 @@ dotnet build .\SalesSystem.slnx
 
 ---
 
-## 3) مصفوفة التغطية — العقود (31 عقد بيانات)
+## 3) مصفوفة التغطية — العقود (32 عقد بيانات)
 
 > **قاعدة العدّ:** «عدد الرفض» = كل نداءات `.Failure(` داخل ملف الـMock (قراءة فعلية `Select-String`/regex، 2026-11-14). العمود الأخير يذكر ما ينقص لبلوغ تكافؤ `RULE-N167` — والفجوة تُغلق في الـMock فقط، بلا باك-إند (`RULE-N176`).
 
@@ -88,10 +89,11 @@ dotnet build .\SalesSystem.slnx
 | 31 | `IUnitDesktopService` | Units | `MockUnitDesktopService` (6) | `MockLookupsData` | فرع Mock | `مؤهل للمراجعة` | — |
 | 32 | `IUserDesktopService` | Users | `MockUserDesktopService` (7) | `MockSecurityData` | فرع Mock | `مؤهل جزئياً — تكافؤ الرفض ناقص` | لا رفض «اسم مستخدم مطلوب» في `CreateAsync`/`UpdateAsync`، و`Password` يتجاهله الـMock ⇒ كلمة المرور المكتوبة في `frmUserMaster` لا تعمل في الدخول (ف-6) |
 | 33 | `IWarehouseDesktopService` | Warehouses / Inventory | `MockWarehouseDesktopService` (13) | `MockData` | فرع Mock | `مؤهل للمراجعة` | — (تدقيق `mock-qa` 2026-11-15: تكرار الاسم مرفوض في `Create`/`Update` + حماية التعطيل) |
+| 34 | `IProfitByCustomerReportDesktopService` | Reports / Sales (`frmProfitByCustomerReport`) | `MockProfitByCustomerReportDesktopService` (1 — قراءة) | `MockData.Invoices` (15 فاتورة: 11 مُرحَّلة · 3 مسودات · 1 ملغاة — 7 عملاء · تواريخ نسبية `Today-10`…`Today`) + `MockData.ProductUnits.CostPrice` (`R-14`) عبر `MockSalesReportDesktopService.GetSalesByCustomerAsync` | فرع Mock — `Program.cs:106` (Stage A · لا فرع Direct) | `مؤهل للمراجعة` | — (شهادة `mock-qa` 2026-12-28 — `TASK-092` Stage A: المبيعات/عدد الفواتير/الأسماء تُستهلك من `MockSalesReportDesktopService.GetSalesByCustomerAsync` (بيت واحد للتجميع والتصفية الزمنية — `RULE-N169`) · التكلفة = مجموع (كمية سطر البيع × التكلفة من السطر أو `ProductUnits.CostPrice`) لسطور الفواتير المُرحَّلة خلال النطاق · الربح = إجمالي المبيعات − التكلفة · الهامش = الربح ÷ المبيعات × 100 (مقياس 0..100) · رفض عربي واحد: نطاق معكوس («تاريخ البداية يجب أن يكون قبل تاريخ النهاية») + حارس `clsValidation.IsDateRangeValid` في الشاشة · **الباك-إند مقفل**: لا فرع Direct ولا `Business/**` ولا `RULE-N211` قبل موافقة مكتوبة على Stage B — `RULE-N166`/`RULE-N177`) |
 
-**الخلاصة (قياس 2026-11-18):** **35** واجهة `I*` في `Services/Interfaces/` · منها **31 عقد بيانات** (المستثنى 4 عقود تحتية: `IEventBus` · `ISessionService` · `INavigationService` · `INotificationService`) · **31** عقداً له `Mock*DesktopService` — **31 ملفاً** في `Services/Mock/` يطابقها · **31** مسجَّلاً داخل `if (appSettings.UseMockData)` · **29** في فرع `Direct` (عقدان Mock-only by design) · **44** ملفاً في `Services/Mock/` = **31** `Mock*DesktopService` + `MockAuthService` (غير قابل للحل في وضع التجربة — مرشَّح للحذف) + **11** `Mock*Data.cs` + `MockData.cs`.
+**الخلاصة (قياس 2026-12-28 — بعد إضافة `IProfitByCustomerReportDesktopService` · `TASK-092`):** **36** واجهة `I*` في `Services/Interfaces/` · منها **32 عقد بيانات** (المستثنى 4 عقود تحتية: `IEventBus` · `ISessionService` · `INavigationService` · `INotificationService`) · **32** عقداً له `Mock*DesktopService` — **32 ملفاً** في `Services/Mock/` يطابقها · **32** مسجَّلاً داخل `if (appSettings.UseMockData)` · **31** في فرع `Direct` (عقد واحد Mock-only by design — `IEmployeeDesktopService` · والعقد الجديد `IProfitByCustomerReportDesktopService` بلا فرع حقيقي — Stage A · `RULE-N177`) · **48** ملفاً في `Services/Mock/` = **32** `Mock*DesktopService` + `MockAuthService` (غير قابل للحل في وضع التجربة — مرشَّح للحذف) + **11** `Mock*Data.cs` + `MockData.cs` + **3** مساعدات محاكاة (`MockStockLedger` · `MockSalesReturnLineLinks` · `MockInvoiceMath`).
 
-> **الحكم الإجمالي للسجل: `مؤهل جزئياً — تكافؤ الرفض ناقص`** — **19** عقداً `مؤهل للمراجعة` و**12** `مؤهل جزئياً` و**0** `غير مؤهل`. لم يبقَ عقد يمنع مراجعة المالك (بوابة 0c)، لكن **الباك-إند مقفل لكل الوحدات** لسببين: نقص التكافؤ في 12 عقداً، و**سجل الموافقات المكتوبة الفارغ** (§7) — `RULE-N177`.
+> **الحكم الإجمالي للسجل: `مؤهل جزئياً — تكافؤ الرفض ناقص`** — **20** عقداً `مؤهل للمراجعة` و**12** `مؤهل جزئياً` و**0** `غير مؤهل`. لم يبقَ عقد يمنع مراجعة المالك (بوابة 0c)، لكن **الباك-إند مقفل لكل الوحدات** لسببين: نقص التكافؤ في 12 عقداً، و**سجل الموافقات المكتوبة الفارغ** (§7) — `RULE-N177`.
 
 ---
 
@@ -113,7 +115,7 @@ dotnet build .\SalesSystem.slnx
 | POS | 1 | `frmPOS` | `IProductDesktopService` · `ISalesInvoiceDesktopService` · `ICustomerDesktopService` · `IWarehouseDesktopService` · `ICashBoxDesktopService` | ⚠️ جزئي — تكافؤ الرفض |
 | Products | 4 | `frmCRUDCProductMaster` · `frmProductUnitMaster` · `frmProductSelection` · `frmImportProductsExcel` | `IProductDesktopService` | ⚠️ جزئي — تكرار الباركود |
 | Purchases | 9 — **الحيّة منها 2** | `frmListPurchases` · `frmPurchaseInvoice` · **+ 7 نماذج ميتة** (`frmPurchaseItem` · `frmPurchaseItemInfo` · `frmPurchaseCurrency` · `frmPurchaseDiscount` · `frmPurchaseOtherDetails` · `frmPurchaseInvoicePrint` · `frmSupplierStatement` — تدقيق `D-03`: صفر مستدعٍ، مرجع `Program.cs` فقط) | `IPurchaseInvoiceDesktopService` · `ISupplierDesktopService` | ⚠️ جزئي — كمية `0` · مدفوع > إجمالي |
-| Reports | 31 | 31 تقريراً في ستة مجلدات تصنيفية (`Sales/` · `Purchases/` · `Inventory/` · `Financial/` · `CustomersSuppliers/` · `CashBox/`) | خمسة عقود تقارير | ✅ مؤهل (قراءة فقط) |
+| Reports | 31 | 31 تقريراً في ستة مجلدات تصنيفية (`Sales/` · `Purchases/` · `Inventory/` · `Financial/` · `CustomersSuppliers/` · `CashBox/`) | ستة عقود تقارير (منها `IProfitByCustomerReportDesktopService` — `TASK-092` 2026-12-28) | ✅ مؤهل (قراءة فقط) |
 | Returns | 2 | `frmListReturns` + المحرّران الموحّدان (`frmAddUpdateSalesInvoice` بوضع «مرتجع بيع» — `TASK-017` · `frmAddUpdatePurchaseInvoice` بوضع «مرتجع شراء» — `TASK-018`) — `frmSalesReturn` و`frmPurchaseReturn` حُذفتا | `ISalesReturnDesktopService` · `IPurchaseReturnDesktopService` | ⚠️ جزئي — تكافؤ الرفض |
 | Sales | 2 | `frmListSales` · `frmAddUpdateSalesInvoice` | `ISalesInvoiceDesktopService` | ⚠️ جزئي — كمية `0` · مدفوع > إجمالي |
 | Settings | 2 | `frmChangeSystemColorsSettings` · `frmFormatingSetting` | `IThemeColorDesktopService` · `IFormatSettingsDesktopService` | ✅ مؤهل (المرحلة أ) |
@@ -203,6 +205,7 @@ dotnet build .\SalesSystem.slnx
 > **الموافقة لا تفتح إلا وحدتها:** بقية الوحدات تبقى مقفلة الباك-إند (`RULE-N177`/`RULE-N178`)، وتُقيَّد كل موافقة هنا بالشكل: `التاريخ · الوحدة · نص المالك الحرفي · ما راجعه`.
 
 **ملاحظات القفل:**
+- **ملاحظة (2026-12-28 — `TASK-092` · `IProfitByCustomerReportDesktopService`):** العقد الجديد **مجمَّد الباك-إند** — لا `Business/**` · لا `DataAccess/**` · لا `Models/**` · لا `Services/Direct/**` · لا فرع DI حقيقي · ولا إصلاح `RULE-N211` — قبل **موافقة مالك مكتوبة مؤرَّخة** على Stage B (`RULE-N166`/`RULE-N177`). `MockProfitByCustomerReportDesktopService` مسجَّل في فرع `if (appSettings.UseMockData)` فقط (`Program.cs:106`). حكم `mock-qa` (2026-12-28): `مؤهل للمراجعة` (بوابة 0c) · وموافقة المالك 2026-12-28 («أ) عقد ربح حقيقي») كانت على **فتح `TASK-092`** لا على Stage B · و`ISS-125` يبقى `In Progress` حتى اختبار المالك والموافقة المكتوبة.
 - القفل **لا يُعيد فتح وحدة مغلقة** ولا يُلغي عملاً مكتملاً؛ يحكم **التغيير التالي** على وحدتها (`RULE-N178`).
 - **لا وحدة مجمَّدة تغطيةً بعد 2026-11-14:** ف-1 وف-2 مغلقتان و**0** عقد `غير مؤهل` ⇒ كل الشاشات قابلة لمراجعة المالك (بوابة 0c). **والباك-إند مقفل لبقية الوحدات**؛ سجل الموافقات المكتوبة صار يحمل صفوفاً (آخرها `TASK-081` — 2026-12-24 لنطاق سندات صرف الموردين/المشتريات المذكور فيه فقط) — وما لم يُذكر فيه يبقى مقفلاً — ويُضاف شرط إغلاق ف-6 (أو قبول مكتوب بالنقص) قبل رفع `IUserDesktopService` إلى `مؤهل للمراجعة`.
 - صف `IAuthDesktopService` في §3 حكمه الآن **`مؤهل للمراجعة`** (كان `غير مؤهل`) — ولا يُقلب الحكم إلا بتدقيق `mock-qa`؛ بوابة 0c وقفل الباك-إند يقرآن المفردات الثلاث فقط (`RULE-N175`).
@@ -212,6 +215,8 @@ dotnet build .\SalesSystem.slnx
 ---
 
 ## 8) بروتوكول التحديث
+
+**تحديث 2026-12-28 (`TASK-092` — تصديق `mock-qa` لعقد «الربح حسب العميل» — Stage A):** إضافة `IProfitByCustomerReportDesktopService` (`Services/Interfaces/` — جديد) ⇒ `MockProfitByCustomerReportDesktopService` يطبّق نفس الواجهة، مسجَّل في فرع `if (appSettings.UseMockData)` فقط (`Program.cs:106`) — **لا فرع Direct** (Stage A — الباك-إند مقفل `RULE-N177` حتى موافقة مكتوبة على Stage B). حكم `mock-qa`: `مؤهل للمراجعة` — لا فجوات مانعة. المصدر: `MockData.Invoices` (15 فاتورة: 11 مُرحَّلة · 3 مسودات · 1 ملغاة — 7 عملاء · تواريخ نسبية `Today-10`…`Today`) + `MockData.ProductUnits.CostPrice` (`R-14`) عبر `MockSalesReportDesktopService.GetSalesByCustomerAsync` · رفض عربي واحد (نطاق معكوس) + حارس `clsValidation` في الشاشة. الأعداد بعد الإضافة: **36** واجهة `I*` في `Services/Interfaces/` · **32** عقد بيانات (+4 عقود تحتية) · **32** `Mock*DesktopService` · **32** مسجَّلاً في فرع Mock · **31** في فرع Direct. و`ISS-125` يبقى `In Progress` (الملاحظة في `docs/QUALITY/ISSUES-REGISTER.md`).
 
 **تحديث 2026-12-24 (`TASK-081` — تصديق `mock-qa` لوحدة سندات صرف الموردين):** `ISupplierPaymentDesktopService` ⇒ `مؤهل للمراجعة` (ف-4 مغلقة) · القيم الفعلية للمدفوع/المتبقي تُحسب من سندات الصرف المرحّلة المرتبطة عبر `MockSupplierPaymentsData` · الإلغاء يحوّل الحالة ويُبقي `PurchaseInvoiceId` ولا يمسّ الفاتورة · ف-4-ب مغلقة بحارسَي الإلغاء في `MockPurchaseInvoiceDesktopService` · التقرير العام وتقرير المشتريات يعرضان القيم الفعلية · الباك-إند مُرخَّص بهذه المهمة بموافقة المالك المكتوبة في §7 — ولا يُفتح لغيره.
 
