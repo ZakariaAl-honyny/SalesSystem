@@ -168,8 +168,15 @@ public partial class frmPurchaseInvoiceSelection : Form
         KeyboardHelper.WireFocusHighlight(this, FocusColor);   // RULE-N46 + RULE-N54b — لون الحقل النشط حيّاً
         KeyboardHelper.WireArrowNavigation(this);              // RULE-N45
         KeyboardHelper.WireButtonDisabledVisual(btnSelect, btnViewInvoice, btnClearFilters);   // RULE-N43
+        // RULE-N47/N148: F5 تحديث — نفس زر «تحديث» (RESET كامل: التصفية ← التحديد ← القائمة ← السطور).
         KeyboardHelper.WireGlobalShortcuts(this,               // RULE-N47 — Esc يملكه CancelButton
-            (Keys.F5, _RefreshInvoicesList));
+            (Keys.F5, () => btnRefresh.PerformClick()));
+
+        // RULE-N147/N193 (RULE-N251 — نقل صنف G6-F4 من شقيقة المبيعات frmSalesInvoiceSelection):
+        // Enter = الزر الأساسي للشاشة («اختيار»)، وAcceptButton يُسند صراحةً لأن WireEnterAsTab يُعلن
+        // Enter مفتاح إدخال على حقول gbFilter فلا يبتلعه AcceptButton باختيار فاتورة غير مقصودة.
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
+        AcceptButton = _PrimaryActionButton();
 
         KeyboardHelper.WireSearchToGrid(txtSearch, dgvInvoices);
     }

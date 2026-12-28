@@ -496,7 +496,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             btnClearFilters.Size = new Size(204, 35);
             btnClearFilters.TabIndex = 15;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
-            toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
+            toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية والعودة إلى النطاق الافتراضي (Esc)");
             btnClearFilters.UseVisualStyleBackColor = false;
             btnClearFilters.Click += btnClearFilters_Click;
             // 
