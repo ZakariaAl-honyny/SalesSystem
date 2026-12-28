@@ -29,7 +29,6 @@ public partial class frmAddUpdateSalesInvoice : Form
     // ── Data ─────────────────────────────────────────────────────────
     private SalesInvoiceDto? _invoice;
     private BindingList<InvoiceLineItem> _lines = new();
-    private List<ProductDto> _allProducts = new();
     private Dictionary<int, List<ProductUnitDto>> _productUnitsCache = new();
     private List<CashBoxDto> _cashBoxes = new();
     private bool _isUpdating;
@@ -41,13 +40,26 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     // ── تاريخ انتهاء السطر — يُقرأ تلقائياً من «هل الصنف ينتهي؟» المحفوظ في بيانات الصنف (RULE-N217) ──
     /// <summary>
-    /// كاش «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لكل معرّف صنف — يُقرأ مرة واحدة عند الحاجة،
-    /// وفشل القراءة لا يكسر الشاشة (لا يُخزَّن في الكاش ويُفترض false مع تسجيل تحذير).
+    /// كاش «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لكل معرّف صنف — يُقرأ مرة واحدة عند الحاجة.
+    /// فشل القراءة لا يُسجَّل «لا ينتهي» بل حالة «غير معروفة» في <see cref="_unknownTrackExpiry"/> (A-3).
     /// </summary>
     private readonly Dictionary<int, bool> _trackExpiryByProduct = new();
 
+    /// <summary>حالة «هل الصنف ينتهي؟ غير معروفة» (A-3): فشل قراءة الصنف — يُترك حقل الانتهاء مفعّلاً والحكم للخدمة.</summary>
+    private readonly HashSet<int> _unknownTrackExpiry = new();
+
     /// <summary>هل صنف لوحة الإدخال الحالي مسجَّل «ينتهي؟ = نعم»؟</summary>
     private bool _entryTracksExpiry;
+
+    /// <summary>
+    /// هل لمس المستخدم منتقي تاريخ الانتهاء يدوياً في السطر الحالي؟ يُرفع في
+    /// <see cref="dtpLineExpiry_ValueChanged"/> ويُصفَّر عند بدء سطر/تعديل سطر (تعبئة برمجية) —
+    /// في حالة «ينتهي؟ غير معروفة» (A-3) تُقدَّم قيمة المستخدم على تاريخ السطر المحفوظ.
+    /// </summary>
+    private bool _expiryDateTouched;
+
+    /// <summary>حارس «حفظ جارٍ» (G6-F3 M3): يمنع تكرار الحفظ عبر F12 / Ctrl+S / Ctrl+Enter خلال الـawait.</summary>
+    private bool _isSaving;
 
     // ── رصيد المستودع الحالي بالوحدات الأساسية (productId → qty) ──
     private readonly Dictionary<int, decimal> _warehouseStockBase = new();
@@ -259,6 +271,13 @@ public partial class frmAddUpdateSalesInvoice : Form
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
             ?.SetValue(dgvItems, true, null);
 
+        // ISS-068 — لا إغلاق (X/Alt+F4) أثناء الحفظ (_isSaving): يُلغى الإغلاق صامتاً قبل حوار
+        // UnsavedChangesHelper — ترتيب الاشتراك مقصود (الحارس قبل Attach، وAttach يعود فوراً عند e.Cancel).
+        FormClosing += (_, e) =>
+        {
+            if (_isSaving) e.Cancel = true;
+        };
+
         // RULE-N25 — حارس الإغلاق مع بيانات غير محفوظة (البيت الواحد: UnsavedChangesHelper).
         UnsavedChangesHelper.Attach(this, HasUnsavedChanges);
     }
@@ -281,6 +300,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         cmbUnitPrice.KeyDown += cmbUnitPrice_KeyDown;
         txtLineDiscount.KeyDown += txtLineDiscount_KeyDown;
         dtpLineExpiry.KeyDown += dtpLineExpiry_KeyDown;
+        dtpLineExpiry.ValueChanged += dtpLineExpiry_ValueChanged;   // A-3 — تتبّع لمسة المستخدم على التاريخ
 
         // Live recalc
         txtQuantity.TextChanged += RecalculateLineTotal;
@@ -820,13 +840,6 @@ public partial class frmAddUpdateSalesInvoice : Form
                 Log.Warning("تعذر تحميل قائمة الصناديق: {Error}", cashBoxRes.Error);
             }
 
-            // Products (for barcode lookup)
-            var productRes = await _productApi.GetAllAsync(null, null, includeInactive: false);
-            if (productRes.IsSuccess && productRes.Value != null)
-            {
-                _allProducts = productRes.Value.ToList();
-            }
-
             // تغيير المستودع ⇒ إعادة قراءة أرصدة المستودع الجديد
             // (إلغاء الاشتراك أولاً حتى لا يتكرر عند إعادة تحميل القوائم من زر "تحديث بيانات الأصناف")
             cmbWarehouse.SelectedIndexChanged -= cmbWarehouse_SelectedIndexChanged;
@@ -1224,6 +1237,11 @@ public partial class frmAddUpdateSalesInvoice : Form
         _warehouseStockForWarehouseId = -1;
         _warehouseStockBase.Clear();
 
+        // مستند جديد ⇒ كاش «هل الصنف ينتهي؟» يبدأ فارغاً (تناظراً مع شاشة المشتريات) فلا تُقرأ قيمة
+        // قديمة أو حالة «غير معروفة» سابقة (يُعاد ملؤه عند اختيار صنف أو تحميل مسودة).
+        _trackExpiryByProduct.Clear();
+        _unknownTrackExpiry.Clear();
+
         bool isReturn = _documentMode == SalesDocumentMode.SaleReturn;
 
         // مرتجع جديد: لا مستند مُنشأ ولا معرّف محفوظ ولا مرجع فاتورة سابقة (يبدأ من الصفر)
@@ -1324,6 +1342,9 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         try
         {
+            // G6-F3 M4 — في وضع المرتجع العميل يُشتق من الفاتورة الأصلية فلا اختيار يدوي (الزر معطّل أيضاً في UpdateUIState).
+            if (_documentMode == SalesDocumentMode.SaleReturn) return;
+
             Cursor = Cursors.WaitCursor;
 
             using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
@@ -1500,9 +1521,11 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             // «هل الصنف ينتهي؟» من بيانات الصنف المحفوظة — يفعّل حقل التاريخ تلقائياً بلا سؤال (RULE-N217)
             _trackExpiryByProduct[product.Id] = product.TrackExpiry;
-            _entryTracksExpiry = product.TrackExpiry;
+            _unknownTrackExpiry.Remove(product.Id);   // صارت القيمة معروفة — تزول حالة «غير معروفة»
+            _entryTracksExpiry = _documentMode == SalesDocumentMode.Sale && product.TrackExpiry;
             dtpLineExpiry.Enabled = _entryTracksExpiry;
             dtpLineExpiry.Value = DateTime.Today;
+            _expiryDateTouched = false;   // A-3 — تعبئة برمجية عند اختيار الصنف لا لمسة مستخدم
 
             // عرض المتاح في المخزون للوحدة المختارة
             _ = RefreshAvailableStockAsync();
@@ -1519,6 +1542,9 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     private async Task OpenProductSelectionPopupAsync()
     {
+        // G6-F3 Minor 5 — لا يُفتح منتقي الأصناف في وضع العرض ولا على مستند مقفل/غير قابل للتحرير (F3 لا يُنتج شيئاً حينها).
+        if (!_documentStarted || !IsEditable) return;
+
         // الحارس الثاني (TASK-075): لا يُفتح منتقي الأصناف بلا مخزن محدد — إشعار عربي + تركيز على المستودع
         // عبر البيت الواحد DefaultSelectionHelper. يغطي زر اختيار الصنف و F3 والباركود غير المسجّل.
         if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
@@ -1732,6 +1758,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
+    /// <summary>A-3 — لمسة المستخدم على تاريخ الانتهاء: التعبئة البرمجية تُصفَّر بعد الإسناد فلا تُعدّ لمسة.</summary>
+    private void dtpLineExpiry_ValueChanged(object? sender, EventArgs e)
+        => _expiryDateTouched = true;
+
     // ═════════════════════════════════════════════════════════════════
     //  ENTRY PANEL — RECALC / ADD / UPDATE / CANCEL
     // ═════════════════════════════════════════════════════════════════
@@ -1888,54 +1918,40 @@ public partial class frmAddUpdateSalesInvoice : Form
             short warehouseIdBefore = cmbWarehouse.SelectedValue is short savedWarehouseId ? savedWarehouseId : (short)0;
             int cashBoxIdBefore = cmbCashBox.SelectedValue is int savedCashBoxId ? savedCashBoxId : 0;
 
-            await LoadLookups();                 // إعادة تحميل العملاء/المستودعات/الصناديق/الأصناف
+            await LoadLookups();                 // إعادة تحميل المستودعات والصناديق
 
             // إعادة تطبيق اختيارات الفاتورة المفتوحة بعد إعادة تحميل القوائم (مسودة قيد التعديل)
             // (العميل المختار في _selectedCustomerId/_selectedCustomerName فلا يتأثر بإعادة تحميل القوائم)
             if (_invoice != null)
             {
-                try
-                {
-                    // فاتورة محفوظة: يُلغى قفل «افتراضي» أولاً فيبقى الكومبو مفعّلاً على قيم المستند
-                    chkDefaultWarehouse.Checked = false;
-                    if (cmbWarehouse.DataSource != null && _invoice.WarehouseId > 0)
-                        cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
-                    chkDefaultCashBox.Checked = false;
-                    if (cmbCashBox.DataSource != null && _invoice.CashBoxId is int cbId && cbId > 0)
-                        cmbCashBox.SelectedValue = cbId;
-                }
-                catch (Exception ex)
-                {
-                    Log.Warning(ex, "تعذر إعادة تطبيق اختيارات الفاتورة بعد تحديث القوائم");
-                }
+                // فاتورة محفوظة: يُلغى قفل «افتراضي» أولاً فيبقى الكومبو مفعّلاً على قيم المستند
+                chkDefaultWarehouse.Checked = false;
+                if (cmbWarehouse.DataSource != null && _invoice.WarehouseId > 0)
+                    cmbWarehouse.SelectedValue = Convert.ToInt16(_invoice.WarehouseId);
+                chkDefaultCashBox.Checked = false;
+                if (cmbCashBox.DataSource != null && _invoice.CashBoxId is int cbId && cbId > 0)
+                    cmbCashBox.SelectedValue = cbId;
             }
             else
             {
                 // فاتورة جديدة: إن لم يكن «افتراضي» مقفلاً قبل التحديث تُعاد اختيارات المستخدم كما كانت
                 // (بما فيها «بلا اختيار»)؛ وإن كان مقفلاً يبقى ما ضبطه الربط (الافتراضي المحفوظ).
-                try
+                if (!wasDefaultLocked)
                 {
-                    if (!wasDefaultLocked)
-                    {
-                        chkDefaultWarehouse.Checked = false;   // يُبقي الكومبو مفعّلاً
-                        if (warehouseIdBefore > 0)
-                            cmbWarehouse.SelectedValue = Convert.ToInt16(warehouseIdBefore);
-                        else
-                            cmbWarehouse.SelectedIndex = -1;
-                    }
-
-                    if (!wasCashBoxDefaultLocked)
-                    {
-                        chkDefaultCashBox.Checked = false;     // يُبقي الكومبو مفعّلاً
-                        if (cashBoxIdBefore > 0)
-                            cmbCashBox.SelectedValue = cashBoxIdBefore;
-                        else
-                            cmbCashBox.SelectedIndex = -1;
-                    }
+                    chkDefaultWarehouse.Checked = false;   // يُبقي الكومبو مفعّلاً
+                    if (warehouseIdBefore > 0)
+                        cmbWarehouse.SelectedValue = Convert.ToInt16(warehouseIdBefore);
+                    else
+                        cmbWarehouse.SelectedIndex = -1;
                 }
-                catch (Exception ex)
+
+                if (!wasCashBoxDefaultLocked)
                 {
-                    Log.Warning(ex, "تعذر إعادة تطبيق اختيارات المستخدم بعد تحديث القوائم");
+                    chkDefaultCashBox.Checked = false;     // يُبقي الكومبو مفعّلاً
+                    if (cashBoxIdBefore > 0)
+                        cmbCashBox.SelectedValue = cashBoxIdBefore;
+                    else
+                        cmbCashBox.SelectedIndex = -1;
                 }
             }
 
@@ -1978,7 +1994,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         string barcode = LineBarcodeFor(cmbUnit.SelectedItem as ProductUnitDto);
         string productName = lblProductName.Text;
         string unitName = cmbUnit.Text;
-        DateTime? lineExpiry = _entryTracksExpiry ? dtpLineExpiry.Value.Date : (DateTime?)null;
+        var editingLine = _editingLineKey.HasValue
+            ? _lines.FirstOrDefault(l => l.LineKey == _editingLineKey.Value)
+            : null;
+        DateTime? lineExpiry = ResolveEntryExpiryDate(productId, editingLine);
 
         // خصم السطر لا يتجاوز قيمة السطر (الكمية × السعر) — نفس تقييد شبكة الأصناف.
         // بدونه يُعرض إجمالي السطر مقصوصاً عند الصفر بينما يُرسل إجمالي سالب (شاشة ≠ محفوظ).
@@ -2010,7 +2029,9 @@ public partial class frmAddUpdateSalesInvoice : Form
                 // الخصم لا يتجاوز قيمة السطر بعد الدمج (الكمية المدمجة × السعر)
                 if (lineDiscount > 0m)
                     existingRow.DiscountAmount = Math.Min(lineDiscount, Math.Max(0m, newQty * existingRow.UnitPrice));
-                existingRow.ExpiryDate = lineExpiry;
+                // A-3: «غير معروفة» ⇒ لا يُمحى تاريخ سطر قائم؛ ووضع المرتجع: التاريخ من سطر الفاتورة الأصلية لا من الشاشة.
+                if (_documentMode == SalesDocumentMode.Sale && !IsTrackExpiryUnknown(productId))
+                    existingRow.ExpiryDate = lineExpiry;
                 ResetEntryState();
                 CalculateTotals();
                 txtBarcode.Focus();
@@ -2042,7 +2063,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 row.Quantity = quantity;
                 row.UnitPrice = unitPrice;
                 row.DiscountAmount = lineDiscount;
-                row.ExpiryDate = lineExpiry;
+                if (_documentMode == SalesDocumentMode.Sale) row.ExpiryDate = lineExpiry;
             }
         }
         else
@@ -2122,6 +2143,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         _entryTracksExpiry = false;
         dtpLineExpiry.Value = DateTime.Today;
         dtpLineExpiry.Enabled = false;
+        _expiryDateTouched = false;   // A-3 — تعبئة برمجية (سطر جديد/تصفير) لا لمسة مستخدم
 
         // إلغاء أي استعلام مخزون جارٍ + إعادة ضبط نص المتاح
         _stockLookupToken++;
@@ -2316,12 +2338,24 @@ public partial class frmAddUpdateSalesInvoice : Form
         line.UnitPrice = chosenUnit is { SalePrice: > 0m } ? chosenUnit.SalePrice : 0m;   // السعر الحالي للوحدة المختارة
         if (line.Quantity <= 0) line.Quantity = 1m;
 
-        // أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار — لصنف «ينتهي؟ = نعم» فقط (RULE-N217)
-        _trackExpiryByProduct[product.Id] = product.TrackExpiry;
-        DateOnly? nearestExpiryForProduct = product.TrackExpiry
-            ? await GetNearestExpiryDateAsync(product.Id)
-            : null;
-        line.ExpiryDate = nearestExpiryForProduct?.ToDateTime(TimeOnly.MinValue);
+        if (_documentMode == SalesDocumentMode.SaleReturn)
+        {
+            // G6-F3 M4 — وضع المرتجع: تاريخ الانتهاء يُؤخذ من سطر الفاتورة الأصلية ولا يُملأ من الشاشة.
+            line.ExpiryDate = null;
+        }
+        else
+        {
+            // أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار — لصنف «ينتهي؟ = نعم» فقط (RULE-N217)
+            _trackExpiryByProduct[product.Id] = product.TrackExpiry;
+            _unknownTrackExpiry.Remove(product.Id);   // صارت القيمة معروفة — تزول حالة «غير معروفة»
+            DateOnly? nearestExpiryForProduct = product.TrackExpiry
+                ? await GetNearestExpiryDateAsync(product.Id)
+                : null;
+            // RULE-N235 — صنف «ينتهي؟ = نعم» بلا دفعة سارية بتاريخ ⇒ اليوم (كما مسارَي الإدخال الآخرَين).
+            line.ExpiryDate = product.TrackExpiry
+                ? (nearestExpiryForProduct?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today)
+                : (DateTime?)null;
+        }
 
         // Set combo cell data source AND selected value (متزامن من الكاش المحمَّل)
         if (rowIndex < dgvItems.Rows.Count)
@@ -2822,10 +2856,12 @@ public partial class frmAddUpdateSalesInvoice : Form
                 setRetailPrice: false, savedPrice: row.UnitPrice);   // يحدّد القيمة المطابقة دون تغيير السعر المحفوظ
             txtLineDiscount.Text = row.DiscountAmount.ToString("G");
 
-            // تاريخ انتهاء السطر — من بيانات الصنف المحفوظة: الحقل مفعّل تلقائياً فقط لصنف «ينتهي؟ = نعم»
-            _entryTracksExpiry = await CacheTrackExpiryAsync(productId);
-            dtpLineExpiry.Enabled = _entryTracksExpiry;
+            // تاريخ انتهاء السطر — كاش «هل الصنف ينتهي؟» مرة واحدة (A-3: فشل القراءة = «غير معروفة» فلا يُعطَّل الحقل ولا يُمحى التاريخ)
+            await CacheTrackExpiryAsync(productId);
             dtpLineExpiry.Value = row.ExpiryDate ?? DateTime.Today;
+            _entryTracksExpiry = EntryTracksExpiryFor(productId);
+            dtpLineExpiry.Enabled = _entryTracksExpiry && _documentMode == SalesDocumentMode.Sale;
+            _expiryDateTouched = false;   // A-3 — بدء تعديل سطر محفوظ: القيمة المحفوظة لا لمسة مستخدم بعد
 
             RecalculateLineTotal(null, null);
 
@@ -3031,7 +3067,13 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// </summary>
     private bool ConfirmDiscardUnsavedLines()
     {
-        if (!_lines.Any(l => l.ProductId > 0)) return true;
+        // G6-F3 Minor 10 — الحكم موحّد مع حارس الإغلاق HasUnsavedChanges: سطور محفوظة في الشبكة
+        // أو صنف محمَّل نصفياً/باركود في لوحة الإدخال لم يُضَف بعد.
+        bool hasPendingEntry = _editingLineKey.HasValue
+            || cmbUnit.Tag != null
+            || !string.IsNullOrWhiteSpace(txtBarcode.Text);
+
+        if (!_lines.Any(l => l.ProductId > 0) && !hasPendingEntry) return true;
 
         return clsDialogs.Confirm(_documentMode == SalesDocumentMode.SaleReturn
             ? "هل تريد بدء مرتجع جديد؟ سيتم فقدان البيانات غير المحفوظة."
@@ -3148,30 +3190,25 @@ public partial class frmAddUpdateSalesInvoice : Form
     }
 
     /// <summary>
-    /// يحفظ «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لمعرّف صنف مرة واحدة — لا نداء متكرر.
-    /// فشل القراءة لا يكسر الشاشة: لا يُخزَّن في الكاش ويُسجَّل تحذير (والافتراض false).
+    /// يحفظ «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لمعرّف صنف **مرة واحدة** — لا نداء متكرّر ولا
+    /// <c>Task.WhenAll</c>. فشل القراءة لا يكسر الشاشة **ولا يُسجَّل «لا ينتهي»**: يُسجَّل في
+    /// <see cref="_unknownTrackExpiry"/> (A-3) فلا يُعطَّل حقل الانتهاء ولا يُمحى تاريخ محفوظ.
     /// </summary>
-    private async Task<bool> CacheTrackExpiryAsync(int productId)
+    private async Task CacheTrackExpiryAsync(int productId)
     {
-        if (productId <= 0) return false;
-        if (_trackExpiryByProduct.TryGetValue(productId, out bool cached)) return cached;
+        if (productId <= 0 || _trackExpiryByProduct.ContainsKey(productId) || _unknownTrackExpiry.Contains(productId)) return;
 
-        try
+        var result = await _productApi.GetByIdAsync(productId, default);
+        if (result.IsSuccess && result.Value is not null)
         {
-            var result = await _productApi.GetByIdAsync(productId, default);
-            if (!result.IsSuccess || result.Value is null)
-            {
-                Log.Warning("تعذر قراءة «هل الصنف ينتهي؟» للصنف {ProductId}: {Error}", productId, result.Error);
-                return false;
-            }
-
             _trackExpiryByProduct[productId] = result.Value.TrackExpiry;
-            return result.Value.TrackExpiry;
+            _unknownTrackExpiry.Remove(productId);
         }
-        catch (Exception ex)
+        else
         {
-            Log.Warning(ex, "تعذر قراءة «هل الصنف ينتهي؟» للصنف {ProductId}", productId);
-            return false;
+            Log.Warning("تعذر قراءة «هل الصنف ينتهي؟» للصنف {ProductId}: {Error}", productId, result.Error);
+            // فشل القراءة = «غير معروفة» لا «لا ينتهي» (A-3): لا يُعطَّل حقل الانتهاء ولا يُمحى تاريخ محفوظ.
+            _unknownTrackExpiry.Add(productId);
         }
     }
 
@@ -3180,6 +3217,40 @@ public partial class frmAddUpdateSalesInvoice : Form
         => productId > 0
         && _trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry)
         && tracksExpiry;
+
+    /// <summary>حالة «غير معروفة» (A-3): فشل قراءة الصنف — لا نعرف هل ينتهي أم لا.</summary>
+    private bool IsTrackExpiryUnknown(int productId)
+        => productId > 0
+           && !_trackExpiryByProduct.ContainsKey(productId)
+           && _unknownTrackExpiry.Contains(productId);
+
+    /// <summary>
+    /// هل يُفعَّل حقل الانتهاء للصنف؟ المعروف «ينتهي؟ = نعم» أو «غير معروفة» (A-3) ⇒ true،
+    /// فيبقى الحقل مفعّلاً ولا يُمحى تاريخ مدخل والحكم للخدمة.
+    /// </summary>
+    private bool EntryTracksExpiryFor(int productId)
+    {
+        if (_trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry)) return tracksExpiry;
+        return IsTrackExpiryUnknown(productId);
+    }
+
+    /// <summary>
+    /// تاريخ الانتهاء الذي يُكتب في السطر: المعروف «ينتهي؟ = نعم» ⇒ قيمة الحقل، «لا» ⇒ null؛
+    /// وحالة «غير معروفة» (A-3) ⇒ لا يُلفَّق تاريخ اليوم — يبقى تاريخ السطر المحفوظ إن وُجد وإلا null
+    /// والحكم للخدمة. وفي وضع المرتجع لا يُكتب تاريخ من الشاشة (المصدر الوحيد سطر الفاتورة الأصلية).
+    /// </summary>
+    private DateTime? ResolveEntryExpiryDate(int productId, InvoiceLineItem? editingLine)
+    {
+        if (_documentMode == SalesDocumentMode.SaleReturn) return null;
+
+        if (_trackExpiryByProduct.TryGetValue(productId, out bool tracksExpiry))
+            return tracksExpiry ? dtpLineExpiry.Value.Date : (DateTime?)null;
+
+        // «غير معروفة» (A-3): لمسة المستخدم على الحقل تُقدَّم على التاريخ المحفوظ؛ وإن لم يلمسه
+        // يبقى تاريخ السطر المحفوظ (أو null) — بلا تلفيق تاريخ اليوم.
+        if (_expiryDateTouched) return dtpLineExpiry.Value.Date;
+        return editingLine?.ExpiryDate;
+    }
 
     /// <summary>
     /// تعبئة حقل «تاريخ الانتهاء» تلقائياً للسطر الجديد فقط (لا يمسّ تاريخ سطر محفوظ أثناء التعديل)،
@@ -3194,19 +3265,29 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         // «هل الصنف ينتهي؟» من الكاش (يُملأ عند اختيار الصنف) — صنف لا ينتهي لا يُعبَّأ له تاريخ أبداً
         bool tracksExpiry = TrackExpiryFor(productId);
-        _entryTracksExpiry = tracksExpiry;
+        bool unknownTrackExpiry = IsTrackExpiryUnknown(productId);
+        _entryTracksExpiry = EntryTracksExpiryFor(productId) && _documentMode == SalesDocumentMode.Sale;
+
+        if (unknownTrackExpiry)
+        {
+            // A-3: «غير معروفة» ⇒ يُترك الحقل مفعّلاً بلا لفق تاريخ «اليوم» ولا محو تاريخ سطر محفوظ، والحكم للخدمة.
+            dtpLineExpiry.Enabled = _entryTracksExpiry;
+            return;
+        }
 
         if (tracksExpiry)
         {
-            dtpLineExpiry.Enabled = true;
+            dtpLineExpiry.Enabled = _entryTracksExpiry;
             dtpLineExpiry.Value = nearestExpiry.HasValue
                 ? nearestExpiry.Value.ToDateTime(TimeOnly.MinValue)
                 : DateTime.Today;
+            _expiryDateTouched = false;   // تعبئة تلقائية لا لمسة مستخدم
         }
         else
         {
             dtpLineExpiry.Enabled = false;
             dtpLineExpiry.Value = DateTime.Today;
+            _expiryDateTouched = false;   // تعبئة تلقائية لا لمسة مستخدم
         }
     }
 
@@ -3554,11 +3635,28 @@ public partial class frmAddUpdateSalesInvoice : Form
         CalculateTotals();
     }
 
+    /// <summary>إعلام بقية الشاشات بتغيّر مخزون أصناف الفاتورة بعد الترحيل (تناظراً مع شاشة المشتريات).</summary>
+    private void PublishStockChangedForLines()
+    {
+        try
+        {
+            foreach (var productId in _lines.Where(l => l.ProductId > 0).Select(l => l.ProductId).Distinct())
+                EventBus.Publish(new StockChangedMessage(productId));
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "تعذر نشر حدث تغيير المخزون لأصناف فاتورة البيع");
+        }
+    }
+
     private async Task SaveInvoiceAsync(bool post)
     {
         // حارس «وضع العرض» (RULE-N149): Ctrl+Enter / Ctrl+S / F12 تستدعي الدالة مباشرة رغم تعطيل الزرّين —
         // فلا حفظ لمستند لم يبدأه المستخدم بزر «فاتورة جديدة» ولا لمستند محفوظ لم يُربط.
         if (!_documentStarted) return;
+
+        // G6-F3 M3 — حارس «حفظ جارٍ»: لا تُنفَّذ F12 / Ctrl+S / Ctrl+Enter مرتين خلال الحفظ فتتكرر الفاتورة/الرقم التسلسلي.
+        if (_isSaving) return;
 
         // TASK-017 — الشاشة نفسها لمستندين: وضع المرتجع يذهب إلى مساره الخاص ولا يلمس مسار الفاتورة.
         if (_documentMode == SalesDocumentMode.SaleReturn)
@@ -3616,6 +3714,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         btnSaveDraft.Enabled = btnPost.Enabled = false;
+        _isSaving = true;
         try
         {
             Cursor = Cursors.WaitCursor;
@@ -3685,7 +3784,12 @@ public partial class frmAddUpdateSalesInvoice : Form
                 Notes: notes,
                 Items: items,
                 DiscountType: discountType,
-                DiscountRate: requestDiscountRate);
+                DiscountRate: requestDiscountRate)
+            {
+                // G6-F3 M1 — «مسودة حقيقية دائماً» (قرار المالك 2026-12-28): زر المسودة (post=false)
+                // لا يُرحَّل تلقائياً في الخدمة؛ والترحيل بزر الترحيل (post=true).
+                SaveAsDraft = !post
+            };
 
             if (isUpdate)
             {
@@ -3720,6 +3824,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 if (alreadyPosted)
                 {
                     clsDialogs.Success(isUpdate ? "تم تعديل وترحيل الفاتورة بنجاح" : "تم إنشاء وترحيل الفاتورة بنجاح");
+                    PublishStockChangedForLines();   // Minor 12 — تناظراً مع المشتريات
                 }
                 else
                 {
@@ -3747,16 +3852,14 @@ public partial class frmAddUpdateSalesInvoice : Form
                         }
 
                         clsDialogs.Success(isUpdate ? "تم تعديل وترحيل الفاتورة بنجاح" : "تم إنشاء وترحيل الفاتورة بنجاح");
+                        PublishStockChangedForLines();   // Minor 12 — تناظراً مع المشتريات
                     }
                 }
             }
             else
             {
-                // AutoPostInvoices قد تُرحّل الفاتورة أثناء CreateAsync — الرسالة تعكس الحالة الفعلية
-                bool autoPosted = _invoice != null && _invoice.Status == (byte)InvoiceStatus.Posted;
-                clsDialogs.Success(isUpdate
-                    ? (autoPosted ? "تم تعديل وترحيل الفاتورة بنجاح" : "تم تعديل الفاتورة بنجاح")
-                    : (autoPosted ? "تم حفظ الفاتورة وترحيلها بنجاح" : "تم الحفظ كمسودة بنجاح"));
+                // G6-F3 M1 — SaveAsDraft = true ⇒ مسودة حقيقية بلا ترحيل تلقائي في الخدمة
+                clsDialogs.Success("تم حفظ المسودة بنجاح.");
             }
 
             // Update UI — stay open for further editing
@@ -3774,8 +3877,13 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
         finally
         {
-            btnSaveDraft.Enabled = btnPost.Enabled = true;
-            _SyncAcceptButton();   // RULE-N147 — يُعاد ربط Enter بالزر الأساسي بعد انتهاء الحفظ
+            _isSaving = false;
+            // G6-F4 — لا تمكين أعمى للزرّين: الحالة تُحسب من UpdateUIState (قفل/وضع مرتجع/فحص IsDisposed).
+            if (!IsDisposed)
+            {
+                UpdateUIState();
+                _SyncAcceptButton();   // RULE-N147 — يُعاد ربط Enter بالزر الأساسي بعد انتهاء الحفظ
+            }
             Cursor = Cursors.Default;
         }
     }
@@ -3871,6 +3979,9 @@ public partial class frmAddUpdateSalesInvoice : Form
         // حارس «وضع العرض» (RULE-N149): لا حفظ/ترحيل قبل بدء المرتجع بزر «فاتورة جديدة» أو تحميل مستند محفوظ.
         if (!_documentStarted) return;
 
+        // G6-F3 M3 — حارس «حفظ جارٍ»: لا يُنفَّذ الحفظ/الترحيل مرتين خلال الـawait (F12 · Ctrl+S · Ctrl+Enter).
+        if (_isSaving) return;
+
         // ثبّت أي تحرير خلية جارٍ قبل التحقق (CellEndEdit متزامن الآن)
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.EndEdit();
 
@@ -3921,6 +4032,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         btnSaveDraft.Enabled = btnPost.Enabled = false;
+        _isSaving = true;
         try
         {
             Cursor = Cursors.WaitCursor;
@@ -4022,6 +4134,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
         finally
         {
+            _isSaving = false;
             Cursor = Cursors.Default;
 
             // الحفظ الناجح يغلق النموذج ويُدمّره — لا تُلمس عناصره بعد الإغلاق.
@@ -4233,6 +4346,8 @@ public partial class frmAddUpdateSalesInvoice : Form
             btnSaveDraft.Visible = canEdit;
             btnPost.Visible = _returnDoc == null || _returnDoc.Status == (byte)InvoiceStatus.Draft;
             btnCancelInvoice.Visible = btnCancelInvoice.Enabled = _returnDoc?.Status == (byte)InvoiceStatus.Posted;
+            // G6-F3 Minor 6 — نصّ الزر يتبع وضع المستند فلا يظهر «إلغاء الفاتورة» لإلغاء مرتجع (نظير شاشة المشتريات).
+            btnCancelInvoice.Text = "🚫 إلغاء المرتجع";
         }
         else
         {
@@ -4242,11 +4357,37 @@ public partial class frmAddUpdateSalesInvoice : Form
             // (يقابل G5 في frmAddUpdatePurchaseInvoice).
             btnCancelInvoice.Visible = false;
             btnCancelInvoice.Enabled = false;
+            btnCancelInvoice.Text = "🚫 إلغاء الفاتورة";
         }
 
+        // G6-F3 M4 (قرار المالك 2026-12-28) — وضع المرتجع: تاريخ الانتهاء يُؤخذ من سطر الفاتورة الأصلية وحده،
+        // والعميل يُشتق من الفاتورة الأصلية؛ فيُخفى عمود الانتهاء وحقله ويُعطَّل زر اختيار العميل (بلا اختيار يدوي).
+        colExpiry.Visible = !isReturn;
+        dtpLineExpiry.Visible = !isReturn;
+        lblLineExpiryLabel.Visible = !isReturn;
+        if (isReturn)
+        {
+            dtpLineExpiry.Enabled = false;
+            tooltip.SetToolTip(dtpLineExpiry, "في مرتجع البيع: تاريخ الانتهاء يُؤخذ من سطر الفاتورة الأصلية");
+        }
+        else
+        {
+            dtpLineExpiry.Enabled = _entryTracksExpiry;
+            tooltip.SetToolTip(dtpLineExpiry, "تاريخ انتهاء صلاحية السطر — يُفعَّل تلقائياً للصنف المسجّل «ينتهي؟ = نعم»");
+        }
+
+        btnPickCustomer.Enabled = fieldsEnabled && !isReturn;
+        txtSelectedCustomer.Enabled = !isReturn;
+        tooltip.SetToolTip(btnPickCustomer, isReturn
+            ? "العميل يُشتق من الفاتورة الأصلية"
+            : "اختيار العميل من قائمة العملاء بالبحث");
+
         // زرّا الحفظ يظهران معطّلين قبل بدء المستند وعند القفل (RULE-N43) — ويُبقيان كذلك لظهورهما بلا فتح الحقول.
-        btnSaveDraft.Enabled = fieldsEnabled;
-        btnPost.Enabled = fieldsEnabled;
+        // G6-F3b — مسودة مرتجع محفوظة (Status = Draft): زر «ترحيل» يبقى مفعّلاً لإعادة محاولة ترحيلها
+        // (الحقول تبقى معطّلة — المسودة المحفوظة لا تُعدَّل — والمسار `SaveReturnAsync` يبني المستند من `_returnDoc.Id`).
+        bool returnDraftPostable = isReturn && _returnDoc is { Status: (byte)InvoiceStatus.Draft };
+        btnSaveDraft.Enabled = fieldsEnabled && !_isSaving;
+        btnPost.Enabled = (fieldsEnabled || returnDraftPostable) && !_isSaving;
 
         // زر «اختيار فاتورة» يخصّ المرتجع وحده (TASK-017): يظهر في وضع المرتجع
         // ويُفعّل ما دام المرتجع قابلاً للتحرير — فلا يُعبَّأ مرتجع محفوظ/مقفل.

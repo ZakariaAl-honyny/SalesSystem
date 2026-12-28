@@ -1642,6 +1642,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             Controls.Add(tlpRoot);
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = true;
+            MinimizeBox = true;
             Name = "frmAddUpdateSalesInvoice";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
