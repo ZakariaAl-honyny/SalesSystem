@@ -9,36 +9,91 @@ namespace SalesSystem.DataAccess;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(SalesDbContext db, ILogger? logger = null)
+    public static async Task SeedAsync(SalesDbContext db, ILogger? logger = null, CancellationToken ct = default)
     {
-        await NormalizeLegacyPaymentTypesAsync(db, logger);
+        await NormalizeLegacyPaymentTypesAsync(db, logger, ct);
 
-        if (!await db.Set<ProductCategory>().AnyAsync())
+        if (!await db.Set<ProductCategory>().AnyAsync(ct))
         {
-            var generalCategory = ProductCategory.Create("عام", description: "التصنيف الافتراضي لجميع المنتجات");
-            db.Set<ProductCategory>().Add(generalCategory);
-            logger?.LogInformation("Seeded default product category 'عام'.");
+            db.Set<ProductCategory>().AddRange(
+                ProductCategory.Create("عام", description: "التصنيف الافتراضي لجميع المنتجات"),
+                ProductCategory.Create("مواد غذائية"),
+                ProductCategory.Create("مشروبات"),
+                ProductCategory.Create("منظفات")
+            );
+            logger?.LogInformation("Seeded default product category 'عام' and 3 base categories.");
         }
 
-        if (!await db.Customers.AnyAsync())
+        // RULE-N264 — معرّفات الافتراضيات تُقرأ من الكيان المُنشأ فعلاً بعد الحفظ (لا "1" حرفياً)
+        var defaultCashCustomerId = 1;
+        if (!await db.Customers.AnyAsync(ct))
         {
-            db.Customers.Add(Customer.Create(
+            var defaultCustomer = Customer.Create(
                 name: "عميل نقدي"
-            ));
-            await db.SaveChangesAsync();
+            );
+            db.Customers.Add(defaultCustomer);
+            await db.SaveChangesAsync(ct);
+            defaultCashCustomerId = defaultCustomer.Id;
             logger?.LogInformation("Seeded default customer.");
         }
-
-        if (!await db.Suppliers.AnyAsync())
+        else
         {
-            db.Suppliers.Add(Supplier.Create(
-                name: "المورد الافتراضي في النظام"
-            ));
-            await db.SaveChangesAsync();
-            logger?.LogInformation("Seeded default supplier.");
+            // قاعدة غير فارغة — أول معرّف حقيقي قائم بدل الثابت "1"
+            defaultCashCustomerId = await db.Customers.OrderBy(c => c.Id).Select(c => c.Id).FirstAsync(ct);
         }
 
-        if (!await db.SystemSettings.AnyAsync())
+        var defaultCashSupplierId = 1;
+        if (!await db.Suppliers.AnyAsync(ct))
+        {
+            var defaultSupplier = Supplier.Create(
+                name: "المورد الافتراضي في النظام"
+            );
+            db.Suppliers.Add(defaultSupplier);
+            await db.SaveChangesAsync(ct);
+            defaultCashSupplierId = defaultSupplier.Id;
+            logger?.LogInformation("Seeded default supplier.");
+        }
+        else
+        {
+            defaultCashSupplierId = await db.Suppliers.OrderBy(s => s.Id).Select(s => s.Id).FirstAsync(ct);
+        }
+
+        // ─── Default CashBox ────────
+        var defaultCashBoxId = 1;
+        if (!await db.CashBoxes.AnyAsync(ct))
+        {
+            var defaultCashBox = CashBox.Create(
+                name: "الصندوق الرئيسي",
+                description: "الصندوق النقدي الافتراضي للمنشأة"
+            );
+            db.CashBoxes.Add(defaultCashBox);
+            await db.SaveChangesAsync(ct);
+            defaultCashBoxId = defaultCashBox.Id;
+            logger?.LogInformation("Seeded default CashBox 'الصندوق الرئيسي'.");
+        }
+        else
+        {
+            defaultCashBoxId = await db.CashBoxes.OrderBy(c => c.Id).Select(c => c.Id).FirstAsync(ct);
+        }
+
+        // ─── Default Warehouse (must be before early return) ────────
+        var defaultWarehouseId = 1;
+        if (!await db.Warehouses.AnyAsync(ct))
+        {
+            var defaultWarehouse = Warehouse.Create(
+                name: "المخزن الرئيسي"
+            );
+            db.Warehouses.Add(defaultWarehouse);
+            await db.SaveChangesAsync(ct);
+            defaultWarehouseId = defaultWarehouse.Id;
+            logger?.LogInformation("Seeded default Warehouse 'المخزن الرئيسي'.");
+        }
+        else
+        {
+            defaultWarehouseId = await db.Warehouses.OrderBy(w => w.Id).Select(w => w.Id).FirstAsync(ct);
+        }
+
+        if (!await db.SystemSettings.AnyAsync(ct))
         {
             var settings = new List<SystemSetting>
             {
@@ -50,9 +105,9 @@ public static class DbSeeder
                 SystemSetting.Create("ShowProfitInInvoice", "true", settingType: 4, category: "Sales", displayName: "إظهار الربح", description: "إظهار هامش الربح في شاشة البيع"),
                 SystemSetting.Create("PreventBelowRetailPrice", "false", settingType: 4, category: "Sales", displayName: "منع البيع أقل من السعر", description: "منع البيع بسعر أقل من السعر الرسمي"),
                 SystemSetting.Create("AllowBelowCostSale", "true", settingType: 4, category: "Sales", displayName: "البيع أقل من التكلفة", description: "السماح بالبيع بسعر أقل من التكلفة مع تحذير"),
-                SystemSetting.Create("DefaultCashCustomerId", "1", settingType: 2, category: "Sales", displayName: "العميل النقدي", description: "العميل الافتراضي لمبيعات النقد"),
+                SystemSetting.Create("DefaultCashCustomerId", defaultCashCustomerId.ToString(), settingType: 2, category: "Sales", displayName: "العميل النقدي", description: "العميل الافتراضي لمبيعات النقد"),
                 SystemSetting.Create("PurchaseAutoPost", "true", settingType: 4, category: "Purchases", displayName: "ترحيل المشتريات تلقائياً", description: "ترحيل فاتورة الشراء مباشرة عند الحفظ"),
-                SystemSetting.Create("DefaultCashSupplierId", "1", settingType: 2, category: "Purchases", displayName: "المورد النقدي", description: "المورد الافتراضي لمشتريات النقد"),
+                SystemSetting.Create("DefaultCashSupplierId", defaultCashSupplierId.ToString(), settingType: 2, category: "Purchases", displayName: "المورد النقدي", description: "المورد الافتراضي لمشتريات النقد"),
 
                 SystemSetting.Create("AutoGenerateBarcode", "true", settingType: 4, category: "Barcode", displayName: "توليد باركود تلقائي", description: "توليد باركود تلقائي للمنتجات الجديدة"),
 
@@ -69,8 +124,8 @@ public static class DbSeeder
                 SystemSetting.Create("CreditLimitAlert", "true", settingType: 4, category: "Notifications", displayName: "تنبيه الحد الائتماني", description: "تفعيل التنبيه عند تجاوز الحد الائتماني للعميل"),
                 // ─── New Settings (v4.10.7+) ─────────────────────────────
                 // Inventory
-                SystemSetting.Create("DefaultWarehouse", "1", settingType: 2, category: "Inventory", displayName: "المخزن الافتراضي", description: "معرف المخزن الافتراضي للمعاملات"),
-                SystemSetting.Create("DefaultCashBox", "1", settingType: 2, category: "CashBox", displayName: "الصندوق الافتراضي", description: "معرف الصندوق الافتراضي للمعاملات"),
+                SystemSetting.Create("DefaultWarehouse", defaultWarehouseId.ToString(), settingType: 2, category: "Inventory", displayName: "المخزن الافتراضي", description: "معرف المخزن الافتراضي للمعاملات"),
+                SystemSetting.Create("DefaultCashBox", defaultCashBoxId.ToString(), settingType: 2, category: "CashBox", displayName: "الصندوق الافتراضي", description: "معرف الصندوق الافتراضي للمعاملات"),
                 // Sales
                 SystemSetting.Create("AutoPrintAfterPosting", "false", settingType: 4, category: "Sales", displayName: "طباعة تلقائية بعد الترحيل", description: "طباعة الفاتورة تلقائياً بعد الترحيل"),
                 // Purchases
@@ -92,10 +147,12 @@ public static class DbSeeder
                 SystemSetting.Create("AllowNegativeCash", "false", settingType: 4, category: "CashBox", displayName: "السماح بالرصيد السالب للصندوق", description: "السماح بجعل رصيد الصندوق النقدي أقل من صفر"),
             };
             db.SystemSettings.AddRange(settings);
+            // حفظ فوري — لا تُترك الإعدادات معلّقة في المتتبِّع فيضيعها أي return لاحق على قاعدة غير فارغة
+            await db.SaveChangesAsync(ct);
             logger?.LogInformation("Seeded {Count} SystemSettings key-value pairs.", settings.Count);
         }
 
-        if (!await db.Set<SystemSetting>().AnyAsync(s => s.SettingKey == "Store.Name"))
+        if (!await db.Set<SystemSetting>().AnyAsync(s => s.SettingKey == "Store.Name", ct))
         {
             var storeSettings = new List<SystemSetting>
             {
@@ -109,45 +166,14 @@ public static class DbSeeder
                 SystemSetting.Create("Store.SignaturePath", "", settingType: 1, category: "Store"),
             };
             db.Set<SystemSetting>().AddRange(storeSettings);
+            // حفظ فوري — نفس السبب: لا تُفقد إعدادات المتجر على قاعدة غير فارغة
+            await db.SaveChangesAsync(ct);
             logger?.LogInformation("Seeded Store settings into SystemSettings.");
         }
 
-        // ─── Default CashBox ────────
-        if (!await db.CashBoxes.AnyAsync())
-        {
-            var defaultCashBox = CashBox.Create(
-                name: "الصندوق الرئيسي",
-                description: "الصندوق النقدي الافتراضي للمنشأة"
-            );
-            db.CashBoxes.Add(defaultCashBox);
-            await db.SaveChangesAsync();
-            logger?.LogInformation("Seeded default CashBox 'الصندوق الرئيسي'.");
-        }
+        // ProductCategories — التصنيفات الأربعة (عام + الثلاثة) تُزرع في الكتلة الأولى أعلى الملف
 
-        // ─── Default Warehouse (must be before early return) ────────
-        if (!await db.Warehouses.AnyAsync())
-        {
-            var defaultWarehouse = Warehouse.Create(
-                name: "المخزن الرئيسي"
-            );
-            db.Warehouses.Add(defaultWarehouse);
-            await db.SaveChangesAsync();
-            logger?.LogInformation("Seeded default Warehouse 'المخزن الرئيسي'.");
-        }
-
-        // ─── ProductCategories ──────────────────────────────────────
-        if (!await db.ProductCategories.AnyAsync())
-        {
-            db.ProductCategories.AddRange(
-                ProductCategory.Create("مواد غذائية"),
-                ProductCategory.Create("مشروبات"),
-                ProductCategory.Create("منظفات")
-            );
-            await db.SaveChangesAsync();
-            logger?.LogInformation("Seeded 3 product categories.");
-        }
-
-        if (await db.Users.AnyAsync())
+        if (await db.Users.AnyAsync(ct))
         {
             logger?.LogInformation("Database already seeded. Skipping...");
             return;
@@ -160,7 +186,7 @@ public static class DbSeeder
             mustChangePassword: true
         );
         db.Users.Add(adminUser);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(ct);
         logger?.LogInformation("Created admin user 'admin'.");
 
         var unitPiece = Unit.Create(name: "حبة", symbol: "pcs", isSystem: false);
@@ -171,7 +197,7 @@ public static class DbSeeder
         var unitBox = Unit.Create(name: "علبة", symbol: "box", isSystem: false);
         var unitGram = Unit.Create(name: "جرام", symbol: "g", isSystem: false);
         db.Units.AddRange(unitPiece, unitKg, unitLiter, unitMeter, unitCarton, unitBox, unitGram);
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(ct);
         logger?.LogInformation("Seeded {Count} base units of measure.", 7);
 
         // D-08 — المفاتيح الموحّدة من البيت الواحد SalesSystem.Common.DocumentSequenceKeys (D-08):
@@ -181,7 +207,7 @@ public static class DbSeeder
 
         var productsWithoutUnits = await db.Products
             .Where(p => !db.ProductUnits.Any(pu => pu.ProductId == p.Id))
-            .ToListAsync();
+            .ToListAsync(ct);
 
         foreach (var product in productsWithoutUnits)
         {
@@ -193,7 +219,7 @@ public static class DbSeeder
         if (productsWithoutUnits.Any())
             logger?.LogInformation("Seeded base ProductUnits for {Count} products", productsWithoutUnits.Count);
 
-        await db.SaveChangesAsync();
+        await db.SaveChangesAsync(ct);
 
         logger?.LogInformation("Seed data completed successfully.");
     }
@@ -267,28 +293,28 @@ public static class DbSeeder
     /// تُصحَّح إلى Mixed (3) إن كان المدفوع جزئياً، أو إلى Cash (1) إن كان كاملاً.
     /// idempotent: التشغيل التالي لا يجد صفوفاً — بلا Migration وبلا تغيير هيكل (موافقة المالك §8).
     /// </summary>
-    private static async Task NormalizeLegacyPaymentTypesAsync(SalesDbContext db, ILogger? logger)
+    private static async Task NormalizeLegacyPaymentTypesAsync(SalesDbContext db, ILogger? logger, CancellationToken ct = default)
     {
         // TASK-070 (review Minor #10) — المعالجة الأربع في معاملة واحدة حتى لا يترك فشلٌ في المنتصف تطبيعاً جزئياً
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         var salesToMixed = await db.SalesInvoices.IgnoreQueryFilters()
             .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount < i.NetTotal)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed));
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed), ct);
 
         var salesToCash = await db.SalesInvoices.IgnoreQueryFilters()
             .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount >= i.NetTotal)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash));
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash), ct);
 
         var purchasesToMixed = await db.PurchaseInvoices.IgnoreQueryFilters()
             .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount < i.NetTotal)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed));
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed), ct);
 
         var purchasesToCash = await db.PurchaseInvoices.IgnoreQueryFilters()
             .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount >= i.NetTotal)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash));
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash), ct);
 
-        await transaction.CommitAsync();
+        await transaction.CommitAsync(ct);
 
         var fixedToMixed = salesToMixed + purchasesToMixed;
         var fixedToCash = salesToCash + purchasesToCash;

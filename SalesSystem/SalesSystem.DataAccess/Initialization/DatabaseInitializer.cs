@@ -37,7 +37,7 @@ public sealed class DatabaseInitializer : IApplicationInitializer
 
             await _db.Database.MigrateAsync(ct);
 
-            await DbSeeder.SeedAsync(_db, _logger);
+            await DbSeeder.SeedAsync(_db, _logger, ct);
 
             // D-08 — مزامنة NextNumber مع أقصى رقم موجود في كل جدول مستندات (idempotent · رفع فقط · في كل إقلاع)
             await DbSeeder.SyncDocumentSequencesAsync(_db, _logger, ct);

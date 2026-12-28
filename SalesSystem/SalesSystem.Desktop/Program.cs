@@ -429,7 +429,11 @@ static class Program
                     var formatService = prefScope.ServiceProvider.GetRequiredService<IFormatSettingsDesktopService>();
                     var formatResult = formatService.GetAsync().GetAwaiter().GetResult();
                     if (formatResult.IsSuccess && formatResult.Value is not null)
-                        clsFormat.TryApplyAll(formatResult.Value.Values);
+                    {
+                        var formatApplyError = clsFormat.TryApplyAll(formatResult.Value.Values);
+                        if (formatApplyError is not null)
+                            Log.Error("Failed to apply persisted format settings; continuing with defaults: {Error}", formatApplyError);
+                    }
                 }
                 catch (Exception ex)
                 {
