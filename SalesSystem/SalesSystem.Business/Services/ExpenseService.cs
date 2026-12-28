@@ -56,7 +56,8 @@ public class ExpenseService : IExpenseService
                     return Result<ExpenseDto>.Failure(seqResult.Error ?? "فشل في توليد رقم المصروف");
                 var expenseNo = seqResult.Value;
 
-                var duplicateNo = await _uow.Expenses.AnyAsync(e => e.ExpenseNo == expenseNo, ct);
+                // G6-F1: الفحص بـIgnoreFilters — الفهرس الفريد يشمل الملغاة فلا يُسمح برقم مصروف ملغى سابقاً
+                var duplicateNo = await _uow.Expenses.AnyIgnoreFiltersAsync(e => e.ExpenseNo == expenseNo, ct);
                 if (duplicateNo)
                     return Result<ExpenseDto>.Failure("رقم المصروف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 

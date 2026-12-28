@@ -86,7 +86,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     return Result<InventoryAdjustmentDto>.Failure(seqResult.Error!);
                 var adjustmentNo = seqResult.Value.ToString(CultureInfo.InvariantCulture);
 
-                var duplicateNo = await _uow.InventoryAdjustments.AnyAsync(
+                // G6-F1: الفحص بـIgnoreFilters — الفهرس الفريد يشمل الملغاة فلا يُسمح برقم تسوية ملغاة سابقاً
+                var duplicateNo = await _uow.InventoryAdjustments.AnyIgnoreFiltersAsync(
                     a => a.AdjustmentNo == adjustmentNo, ct);
                 if (duplicateNo)
                     return Result<InventoryAdjustmentDto>.Failure("رقم التسوية مستخدم بالفعل");

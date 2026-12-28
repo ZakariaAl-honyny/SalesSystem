@@ -132,7 +132,8 @@ public class PurchaseService : IPurchaseService
                     return Result<PurchaseInvoiceDto>.Failure(invoiceNoResult.Error ?? "فشل في توليد رقم الفاتورة");
                 }
                 var invoiceNo = invoiceNoResult.Value;
-                var duplicateInvoiceNo = await _uow.PurchaseInvoices.AnyAsync(i => i.InvoiceNo == invoiceNo, ct);
+                // G6-F1: الفحص بـIgnoreFilters — الفهرس الفريد يشمل الملغاة فلا يُسمح برقم فاتورة ملغاة سابقاً
+                var duplicateInvoiceNo = await _uow.PurchaseInvoices.AnyIgnoreFiltersAsync(i => i.InvoiceNo == invoiceNo, ct);
                 if (duplicateInvoiceNo)
                 {
                     return Result<PurchaseInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل");

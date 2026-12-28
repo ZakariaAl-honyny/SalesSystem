@@ -182,7 +182,8 @@ public class PurchaseReturnService : IPurchaseReturnService
                     return Result<PurchaseReturnDto>.Failure(returnNoResult.Error!);
 
                 var returnNo = returnNoResult.Value;
-                var duplicateReturnNo = await _uow.PurchaseReturns.AnyAsync(r => r.ReturnNo == returnNo, ct);
+                // G6-F1: الفحص بـIgnoreFilters — الفهرس الفريد يشمل الملغاة فلا يُسمح برقم مرتجع ملغى سابقاً
+                var duplicateReturnNo = await _uow.PurchaseReturns.AnyIgnoreFiltersAsync(r => r.ReturnNo == returnNo, ct);
                 if (duplicateReturnNo)
                     return Result<PurchaseReturnDto>.Failure("رقم المرتجع مستخدم بالفعل");
 
