@@ -316,11 +316,13 @@ partial class frmProductProfitabilityReport
         flpFilterControls.Controls.Add(label4);
         flpFilterControls.Controls.Add(dtpTo);
         flpFilterControls.Dock = DockStyle.Fill;
+        flpFilterControls.FlowDirection = FlowDirection.LeftToRight;
         flpFilterControls.Location = new Point(8, 33);
         flpFilterControls.Name = "flpFilterControls";
         flpFilterControls.Padding = new Padding(0, 4, 0, 0);
         flpFilterControls.Size = new Size(1184, 79);
         flpFilterControls.TabIndex = 0;
+        flpFilterControls.WrapContents = true;
         // 
         // label3
         // 
@@ -546,6 +548,8 @@ partial class frmProductProfitabilityReport
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmProductProfitabilityReport";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;

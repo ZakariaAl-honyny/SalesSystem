@@ -33,7 +33,18 @@ public partial class frmSalesReport : Form, IExportableReport
         dtpTo.Value = DateTime.Today;
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
 
-        this.Load += async (s, e) => await LoadReportAsync();
+        this.Load += async (s, e) =>
+        {
+            try
+            {
+                await LoadReportAsync();
+            }
+            catch (Exception ex)
+            {
+                // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+                Log.Error(ex, "خطأ في تحميل تقرير المبيعات");
+            }
+        };
 
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
@@ -42,14 +53,30 @@ public partial class frmSalesReport : Form, IExportableReport
     private void btnClose_Click(object sender, EventArgs e)
         => Close();
 
-    private void btnRefresh_Click(object? sender, EventArgs e)
+    private async void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تحديث تقرير المبيعات");
+        }
     }
 
-    private void btnExport_Click(object? sender, EventArgs e)
+    private async void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        try
+        {
+            await ExportToExcelAsync();
+        }
+        catch (Exception ex)
+        {
+            // ExportToExcelAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تصدير تقرير المبيعات");
+        }
     }
 
     private async Task LoadReportAsync()
@@ -76,7 +103,7 @@ public partial class frmSalesReport : Form, IExportableReport
             }
             else
             {
-                clsDialogs.Error(result.Error!);
+                clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التقرير.");
             }
         }
         catch (Exception ex)
@@ -120,12 +147,21 @@ public partial class frmSalesReport : Form, IExportableReport
         }
 
         ReportUiStandardizer.ShowKeyColumn(dgvReport, "Id", "الرقم");
+        // G6-F6 (RULE-N254): «رقم العميل» = CustomerId عمود مفتاح حقيقي يُعرض بجانب «العميل» — نظير «رقم المورد» في frmPurchasesReport (D-5).
+        ReportUiStandardizer.ShowKeyColumn(dgvReport, "CustomerId", "رقم العميل");
         SetHeader("InvoiceNo", "رقم الفاتورة");
         SetHeader("InvoiceDate", "التاريخ");
         SetHeader("CustomerName", "العميل");
         SetHeader("TotalAmount", "الإجمالي");
         SetHeader("PaidAmount", "المدفوع");
         SetHeader("DueAmount", "المتبقي");
+
+        // G6-F6 / D-5 — ترتيب ثابت للأعمدة الظاهرة بعد كل ربط (0 = أول اليمين في RTL).
+        var order = new[] { "Id", "InvoiceNo", "CustomerId", "InvoiceDate", "CustomerName", "TotalAmount", "PaidAmount", "DueAmount" };
+        for (int i = 0; i < order.Length; i++)
+        {
+            if (dgvReport.Columns.Contains(order[i])) dgvReport.Columns[order[i]].DisplayIndex = i;
+        }
 
         foreach (var col in new[] { "TotalAmount", "PaidAmount", "DueAmount" })
         {
@@ -152,7 +188,7 @@ public partial class frmSalesReport : Form, IExportableReport
 
         try
         {
-            var dialog = new SaveFileDialog
+            using var dialog = new SaveFileDialog
             {
                 Filter = "Excel Files (*.xlsx)|*.xlsx",
                 FileName = $"تقرير_المبيعات_{DateTime.Now:yyyyMMdd}.xlsx"

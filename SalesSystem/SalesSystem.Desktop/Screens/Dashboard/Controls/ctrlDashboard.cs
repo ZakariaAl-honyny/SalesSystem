@@ -56,11 +56,13 @@ public partial class ctrlDashboard : UserControl
     // معالجات الحدث في حقول صريحة: ناقل الأحداث يحفظ المعالج بمرجع ضعيف (WeakReference)،
     // فلو مُرّر كـ lambda داخلية لجُمع بالـ GC وتوقّف التحديث الحيّ بلا أي رسالة.
     private readonly Action<SaleInvoiceChangedMessage> _onSaleInvoiceChanged;
+    private readonly Action<SalesReturnChangedMessage> _onSalesReturnChanged;
     private readonly Action<PurchaseInvoiceChangedMessage> _onPurchaseInvoiceChanged;
     private readonly Action<PurchaseReturnChangedMessage> _onPurchaseReturnChanged;
     private readonly Action<StockChangedMessage> _onStockChanged;
 
     private IDisposable? _subSaleInvoice;
+    private IDisposable? _subSalesReturn;
     private IDisposable? _subPurchaseInvoice;
     private IDisposable? _subPurchaseReturn;
     private IDisposable? _subStock;
@@ -89,6 +91,7 @@ public partial class ctrlDashboard : UserControl
     {
         _serviceProvider = null!;
         _onSaleInvoiceChanged = _ => { };
+        _onSalesReturnChanged = _ => { };
         _onPurchaseInvoiceChanged = _ => { };
         _onPurchaseReturnChanged = _ => { };
         _onStockChanged = _ => { };
@@ -103,6 +106,7 @@ public partial class ctrlDashboard : UserControl
 
         // مراجع قوية للمعالجات (انظر تعليق الحقول) — تُنشأ مرة واحدة لكل مكوّن
         _onSaleInvoiceChanged = _ => ScheduleRefresh();
+        _onSalesReturnChanged = _ => ScheduleRefresh();
         _onPurchaseInvoiceChanged = _ => ScheduleRefresh();
         _onPurchaseReturnChanged = _ => ScheduleRefresh();
         _onStockChanged = _ => ScheduleRefresh();
@@ -496,6 +500,8 @@ public partial class ctrlDashboard : UserControl
             var bus = EventBus;
             // نمرّر الحقول لا lambda داخلية: الناقل يحفظ المعالج بمرجع ضعيف
             _subSaleInvoice = bus.Subscribe<SaleInvoiceChangedMessage>(_onSaleInvoiceChanged);
+            // G6-F6 — مرتجع البيع يغيّر صافي المبيعات المعروض في اللوحة فنُعيد جدولة التحديث (نظير PurchaseReturnChangedMessage).
+            _subSalesReturn = bus.Subscribe<SalesReturnChangedMessage>(_onSalesReturnChanged);
             _subPurchaseInvoice = bus.Subscribe<PurchaseInvoiceChangedMessage>(_onPurchaseInvoiceChanged);
             _subPurchaseReturn = bus.Subscribe<PurchaseReturnChangedMessage>(_onPurchaseReturnChanged);
             _subStock = bus.Subscribe<StockChangedMessage>(_onStockChanged);
@@ -613,10 +619,12 @@ public partial class ctrlDashboard : UserControl
             }
 
             _subSaleInvoice?.Dispose();
+            _subSalesReturn?.Dispose();
             _subPurchaseInvoice?.Dispose();
             _subPurchaseReturn?.Dispose();
             _subStock?.Dispose();
             _subSaleInvoice = null;
+            _subSalesReturn = null;
             _subPurchaseInvoice = null;
             _subPurchaseReturn = null;
             _subStock = null;

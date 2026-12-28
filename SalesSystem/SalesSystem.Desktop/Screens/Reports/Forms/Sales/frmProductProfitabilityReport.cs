@@ -30,9 +30,17 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private void frmProductProfitabilityReport_Load(object sender, EventArgs e)
+    private async void frmProductProfitabilityReport_Load(object sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تحميل أرباح الأصناف");
+        }
     }
 
     private async Task LoadReportAsync()
@@ -50,11 +58,15 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
             var result = await _serviceProvider.GetRequiredService<ISalesReportDesktopService>().GetSalesByProductAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess && result.Value != null)
             {
-                _bindingSource.DataSource = result.Value.ToList();
-                UpdateSummary(result.Value.ToList());
+                var list = result.Value.ToList();      // قائمة واحدة للشبكة والملخص معاً (RULE-N61)
+                _bindingSource.DataSource = list;
+                UpdateSummary(list);
                 FormatGrid();
             }
-            else { clsDialogs.Error(result.Error!); }
+            else
+            {
+                clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات التقرير.");
+            }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تحميل أرباح الأصناف"); clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير."); }
         finally {
@@ -79,8 +91,19 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
         // RULE-N254 (§2.51 · TASK-079): مفتاح الصنف يُعرض عبر البيت الواحد (RULE-N169).
         ReportUiStandardizer.ShowKeyColumn(dgvReport, "ProductId", "رقم الصنف");
 
-        SetHeader("ProductName", "المنتج"); SetHeader("Quantity", "الكمية"); SetHeader("TotalAmount", "المبيعات");
+        SetHeader("ProductName", "المنتج"); SetHeader("Quantity", "الكمية");
+        // G6-F6 / G5-F9b (D-1) — التجميع بالصنف + الوحدة: «الوحدة» من عقد التقرير (UnitName) + «رقم الوحدة» (ProductUnitId) للربط.
+        SetHeader("UnitName", "الوحدة"); SetHeader("ProductUnitId", "رقم الوحدة");
+        SetHeader("TotalAmount", "المبيعات");
         SetHeader("TotalCost", "التكلفة"); SetHeader("TotalProfit", "الربح"); SetHeader("ProfitMargin", "نسبة الربح");
+
+        // ترتيب الأعمدة ثابت بعد كل ربط (AutoGenerateColumns = true يعيد توليد الأعمدة مع كل إسناد مصدر؛ 0 = أول اليمين في RTL).
+        var order = new[] { "ProductId", "ProductName", "Quantity", "UnitName", "ProductUnitId", "TotalAmount", "TotalCost", "TotalProfit", "ProfitMargin" };
+        for (int i = 0; i < order.Length; i++)
+        {
+            if (dgvReport.Columns.Contains(order[i])) dgvReport.Columns[order[i]].DisplayIndex = i;
+        }
+
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity, "Quantity");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "TotalAmount", "TotalCost", "TotalProfit");
         // ProfitMargin نسبة على مقياس 0..100 (الربح ÷ المبيعات × 100) — «Ratio» لا «Money» ولا «Percent»
@@ -95,7 +118,7 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
         {
-            var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"أرباح_الأصناف_{DateTime.Now:yyyyMMdd}.xlsx" };
+            using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"أرباح_الأصناف_{DateTime.Now:yyyyMMdd}.xlsx" };
             if (dlg.ShowDialog() == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "أرباح الأصناف", dlg.FileName);
@@ -107,14 +130,30 @@ public partial class frmProductProfitabilityReport : Form, IExportableReport
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);
 
-    private void btnRefresh_Click(object? sender, EventArgs e)
+    private async void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تحديث أرباح الأصناف");
+        }
     }
 
-    private void btnExport_Click(object? sender, EventArgs e)
+    private async void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        try
+        {
+            await ExportToExcelAsync();
+        }
+        catch (Exception ex)
+        {
+            // ExportToExcelAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            Log.Error(ex, "خطأ في تصدير أرباح الأصناف");
+        }
     }
 
     private void btnClose_Click(object sender, EventArgs e)
