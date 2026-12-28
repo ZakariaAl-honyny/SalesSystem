@@ -240,11 +240,10 @@ public class ReportRepository : IReportRepository
 
     public async Task<IEnumerable<StockReportDto>> GetStockReportAsync(int? warehouseId, CancellationToken ct)
     {
+        // G7-F3 (RULE-N251): لا Include على ملاحة مفلترة (Product/Warehouse بفلتر IsActive) —
+        // تُقرأ الصفوف ثم تُقرأ الأسماء/التصنيفات بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا سقوط صامت لمعطّل).
         var query = _context.WarehouseStocks
             .AsNoTracking()
-            .Include(s => s.Product)
-                .ThenInclude(p => p!.ProductCategory)
-            .Include(s => s.Warehouse)
             .AsQueryable();
 
         if (warehouseId.HasValue)
@@ -253,74 +252,113 @@ public class ReportRepository : IReportRepository
         }
 
         var stocks = await query
-            .OrderBy(s => s.Warehouse!.Name)
-            .ThenBy(s => s.Product!.Name)
+            .Select(s => new { s.ProductId, s.WarehouseId, s.Quantity })
             .ToListAsync(ct);
 
         if (stocks.Count == 0)
             return new List<StockReportDto>();
 
         var productIds = stocks.Select(s => s.ProductId).Distinct().ToList();
+        var warehouseIds = stocks.Select(s => s.WarehouseId).Distinct().ToList();
+
+        var productsById = await GetProductLookupsAsync(productIds, ct);
+        var categoryNames = await GetCategoryNamesAsync(
+            productsById.Values.Select(p => p.CategoryId).Distinct().ToList(), ct);
+        var warehouseNames = await GetWarehouseNamesAsync(warehouseIds, ct);
+
         var unitsByProduct = await GetProductUnitsAsync(productIds, ct);
         var batchValues = await GetWeightedBatchValuesAsync(productIds, ct);
 
-        return stocks.Select(s =>
-        {
-            var product = s.Product;
-            var baseUnit = FindBaseUnit(unitsByProduct, s.ProductId);
-
-            // F-07: التكلفة والقيمة من متوسط مرجّح لدفعات المخزون المتبقية (بالوحدة الأساسية)، وإلا سعر تكلفة الوحدة الأساسية
-            decimal cost;
-            decimal totalValue;
-            if (batchValues.TryGetValue((s.ProductId, s.WarehouseId), out var batchValue))
+        return stocks
+            .Select(s =>
             {
-                cost = batchValue.UnitCost;
-                totalValue = batchValue.TotalValue;
-            }
-            else
-            {
-                cost = RoundMoney(baseUnit?.CostPrice ?? 0m);
-                totalValue = RoundMoney(s.Quantity * cost);
-            }
+                productsById.TryGetValue(s.ProductId, out var product);
+                var baseUnit = FindBaseUnit(unitsByProduct, s.ProductId);
+                var categoryName = product != null
+                                   && categoryNames.TryGetValue(product.CategoryId, out var foundCategory)
+                    ? foundCategory
+                    : null;
 
-            return new StockReportDto(
-                ProductId: s.ProductId,
-                ProductName: product?.Name ?? "-",
-                CategoryName: product?.ProductCategory?.Name ?? "غير مصنف",
-                UnitName: string.IsNullOrWhiteSpace(baseUnit?.UnitName) ? "-" : baseUnit!.UnitName!,
-                WarehouseName: s.Warehouse?.Name ?? "-",
-                CurrentStock: s.Quantity,
-                ReorderLevel: product?.ReorderLevel ?? 0m,
-                PurchasePrice: cost,
-                TotalValue: totalValue,
-                // G4: رقم المستودع + مستويات وحدات الصنف + اسم الوحدة الأساسية (التفكيك يُبنى في الشاشة)
-                WarehouseId: s.WarehouseId,
-                UnitLevels: BuildUnitLevels(unitsByProduct, s.ProductId),
-                BaseUnitName: baseUnit?.UnitName
-            );
-        }).ToList();
+                // F-07: التكلفة والقيمة من متوسط مرجّح لدفعات المخزون المتبقية (بالوحدة الأساسية)، وإلا سعر تكلفة الوحدة الأساسية
+                decimal cost;
+                decimal totalValue;
+                if (batchValues.TryGetValue((s.ProductId, s.WarehouseId), out var batchValue))
+                {
+                    cost = batchValue.UnitCost;
+                    totalValue = batchValue.TotalValue;
+                }
+                else
+                {
+                    cost = RoundMoney(baseUnit?.CostPrice ?? 0m);
+                    totalValue = RoundMoney(s.Quantity * cost);
+                }
+
+                return new StockReportDto(
+                    ProductId: s.ProductId,
+                    ProductName: UnknownIfBlank(product?.Name),
+                    CategoryName: UnknownIfBlank(categoryName, "غير مصنف"),
+                    UnitName: string.IsNullOrWhiteSpace(baseUnit?.UnitName) ? "-" : baseUnit!.UnitName!,
+                    WarehouseName: UnknownIfBlank(warehouseNames.GetValueOrDefault(s.WarehouseId)),
+                    CurrentStock: s.Quantity,
+                    ReorderLevel: product?.ReorderLevel ?? 0m,
+                    PurchasePrice: cost,
+                    TotalValue: totalValue,
+                    // G4: رقم المستودع + مستويات وحدات الصنف + اسم الوحدة الأساسية (التفكيك يُبنى في الشاشة)
+                    WarehouseId: s.WarehouseId,
+                    UnitLevels: BuildUnitLevels(unitsByProduct, s.ProductId),
+                    BaseUnitName: baseUnit?.UnitName
+                );
+            })
+            .OrderBy(r => r.WarehouseName)
+            .ThenBy(r => r.ProductName)
+            .ToList();
     }
 
     public async Task<IEnumerable<LowStockReportDto>> GetLowStockReportAsync(int? warehouseId, CancellationToken ct)
     {
-        var stocks = await _context.WarehouseStocks
+        // G7-F3 (RULE-N251): شرط Quantity <= Product.ReorderLevel كان على وصلة مفلترة (Product.IsActive)
+        // فيُسقط الأصناف المعطّلة صامتاً — صار صريحاً بعد قراءة ReorderLevel عبر IgnoreQueryFilters.
+        // ملاحظة: هذا يوسّع التقرير ليشمل الصنف المعطّل إن تحقق شرط النقص (مقصود — لا استبعاد صامت).
+        var query = _context.WarehouseStocks
             .AsNoTracking()
-            .Include(s => s.Product)
-                .ThenInclude(p => p!.ProductCategory)
-            .Include(s => s.Warehouse)
-            .Where(s => s.Quantity <= s.Product!.ReorderLevel && s.Product.ReorderLevel > 0 && (!warehouseId.HasValue || s.WarehouseId == warehouseId.Value))
+            .AsQueryable();
+
+        if (warehouseId.HasValue)
+            query = query.Where(s => s.WarehouseId == warehouseId.Value);
+
+        var allStocks = await query
+            .Select(s => new { s.ProductId, s.WarehouseId, s.Quantity })
             .ToListAsync(ct);
+
+        if (allStocks.Count == 0)
+            return new List<LowStockReportDto>();
+
+        var productIds = allStocks.Select(s => s.ProductId).Distinct().ToList();
+        var productsById = await GetProductLookupsAsync(productIds, ct);
+        var categoryNames = await GetCategoryNamesAsync(
+            productsById.Values.Select(p => p.CategoryId).Distinct().ToList(), ct);
+        var warehouseNames = await GetWarehouseNamesAsync(
+            allStocks.Select(s => s.WarehouseId).Distinct().ToList(), ct);
+
+        var stocks = allStocks
+            .Where(s => productsById.TryGetValue(s.ProductId, out var lookupProduct)
+                        && lookupProduct.ReorderLevel > 0m
+                        && s.Quantity <= lookupProduct.ReorderLevel)
+            .ToList();
 
         if (stocks.Count == 0)
             return new List<LowStockReportDto>();
 
-        var productIds = stocks.Select(s => s.ProductId).Distinct().ToList();
-        var unitsByProduct = await GetProductUnitsAsync(productIds, ct);
+        var lowProductIds = stocks.Select(s => s.ProductId).Distinct().ToList();
+        var unitsByProduct = await GetProductUnitsAsync(lowProductIds, ct);
 
         return stocks.Select(s =>
         {
-            var product = s.Product!;
+            var product = productsById[s.ProductId];
             var deficit = product.ReorderLevel - s.Quantity;
+            var categoryName = categoryNames.TryGetValue(product.CategoryId, out var foundCategory)
+                ? foundCategory
+                : null;
 
             // F-07 (RULE-N208): تفكيك النقص من **أكبر** وحدة مشتقة (Factor > 1) إلى الوحدة الأساسية،
             // والباقي بالوحدة الأساسية — والسقوط للوحدة الأساسية (Factor = 1) عند عدم وجود وحدة مشتقة
@@ -337,9 +375,9 @@ public class ReportRepository : IReportRepository
 
             return new LowStockReportDto(
                 ProductId: s.ProductId,
-                ProductName: product.Name,
-                CategoryName: product.ProductCategory?.Name ?? "غير مصنف",
-                WarehouseName: s.Warehouse?.Name ?? "-",
+                ProductName: UnknownIfBlank(product.Name),
+                CategoryName: UnknownIfBlank(categoryName, "غير مصنف"),
+                WarehouseName: UnknownIfBlank(warehouseNames.GetValueOrDefault(s.WarehouseId)),
                 CurrentRetailQty: s.Quantity,
                 ReorderLevelRetailQty: product.ReorderLevel,
                 DeficitRetailQty: deficit,
@@ -568,13 +606,17 @@ public class ReportRepository : IReportRepository
                 ProductId = tl.ProductUnit!.ProductId,
                 ProductUnitId = tl.ProductUnitId,
                 Factor = tl.ProductUnit!.Factor,
-                WarehouseName = tl.InventoryTransaction.Warehouse!.Name,
+                // G7-F3 (RULE-N251): اسم المستودع لا يُقرأ من الملاحة المفلترة — يُقرأ بالمعرّف عبر IgnoreQueryFilters أدناه
+                WarehouseId = tl.InventoryTransaction.WarehouseId,
                 MovementType = tl.InventoryTransaction.MovementType,
                 ReferenceType = tl.InventoryTransaction.ReferenceType,
                 ReferenceId = tl.InventoryTransaction.ReferenceId,
                 tl.Quantity
             })
             .ToListAsync(ct);
+
+        var warehouseNames = await GetWarehouseNamesAsync(
+            rawData.Select(x => x.WarehouseId).Distinct().ToList(), ct);
 
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
@@ -606,9 +648,9 @@ public class ReportRepository : IReportRepository
 
             rows.Add((item.CreatedAt, new ProductMovementReportDto(
                 Date: item.CreatedAt,
-                WarehouseName: item.WarehouseName,
-                MovementType: item.MovementType.ToString(),
-                ReferenceNo: $"{item.ReferenceType} #{item.ReferenceId}",
+                WarehouseName: UnknownIfBlank(warehouseNames.GetValueOrDefault(item.WarehouseId)),
+                MovementType: GetInventoryTransactionTypeArabic(item.MovementType),
+                ReferenceNo: $"{GetInventoryReferenceTypeArabic(item.ReferenceType) ?? GetInventoryTransactionTypeArabic(item.MovementType)} #{item.ReferenceId}",
                 QuantityChange: quantityChange,
                 QuantityAfter: runningBalance,
                 ProductId: item.ProductId,
@@ -626,68 +668,76 @@ public class ReportRepository : IReportRepository
     {
         _logger.LogInformation("Fetching stock balance report for warehouse: {WarehouseId}", warehouseId);
 
+        // G7-F3 (RULE-N251): لا Include على ملاحة مفلترة (Product/Warehouse/ProductCategory) —
+        // تُقرأ الصفوف ثم تُقرأ الأسماء/التصنيفات بمفاتيح المعرّفات عبر IgnoreQueryFilters.
         var query = _context.WarehouseStocks
             .AsNoTracking()
-            .Include(ws => ws.Product)
-                .ThenInclude(p => p!.ProductCategory)
-            .Include(ws => ws.Product)
-                .ThenInclude(p => p!.Units)
-            .Include(ws => ws.Warehouse)
             .AsQueryable();
 
         if (warehouseId.HasValue)
             query = query.Where(ws => ws.WarehouseId == warehouseId.Value);
 
         var stocks = await query
-            .OrderBy(ws => ws.Warehouse!.Name)
-            .ThenBy(ws => ws.Product!.Name)
+            .Select(ws => new { ws.ProductId, ws.WarehouseId, ws.Quantity })
             .ToListAsync(ct);
 
         if (stocks.Count == 0)
             return new List<StockBalanceReportDto>();
 
         var productIds = stocks.Select(ws => ws.ProductId).Distinct().ToList();
+        var productsById = await GetProductLookupsAsync(productIds, ct);
+        var categoryNames = await GetCategoryNamesAsync(
+            productsById.Values.Select(p => p.CategoryId).Distinct().ToList(), ct);
+        var warehouseNames = await GetWarehouseNamesAsync(
+            stocks.Select(ws => ws.WarehouseId).Distinct().ToList(), ct);
+
         var batchValues = await GetWeightedBatchValuesAsync(productIds, ct);
-        // G4: وحدات الأصناف مع أسماء الوحدات (Product.Units المحمَّلة لا تحمل Unit.Name)
+        // G4: وحدات الأصناف مع أسماء الوحدات (تُقرأ من ProductUnits لا من ملاحة مفلترة)
         var unitsByProduct = await GetProductUnitsAsync(productIds, ct);
 
-        return stocks.Select(ws =>
-        {
-            var product = ws.Product;
-            var baseUnit = FindBaseUnit(unitsByProduct, ws.ProductId);
-            var baseUnitCost = product?.Units.FirstOrDefault(u => u.IsBaseUnit)?.CostPrice
-                            ?? product?.Units.FirstOrDefault()?.CostPrice
-                            ?? 0m;
-
-            // F-07: التكلفة والقيمة من متوسط مرجّح لدفعات المخزون المتبقية، وإلا سعر تكلفة الوحدة الأساسية
-            decimal cost;
-            decimal totalValue;
-            if (batchValues.TryGetValue((ws.ProductId, ws.WarehouseId), out var batchValue))
+        return stocks
+            .Select(ws =>
             {
-                cost = batchValue.UnitCost;
-                totalValue = batchValue.TotalValue;
-            }
-            else
-            {
-                cost = RoundMoney(baseUnitCost);
-                totalValue = RoundMoney(ws.Quantity * cost);
-            }
+                productsById.TryGetValue(ws.ProductId, out var product);
+                var baseUnit = FindBaseUnit(unitsByProduct, ws.ProductId);
+                var baseUnitCost = baseUnit?.CostPrice ?? 0m;
+                var categoryName = product != null
+                                   && categoryNames.TryGetValue(product.CategoryId, out var foundCategory)
+                    ? foundCategory
+                    : null;
 
-            return new StockBalanceReportDto(
-                ProductId: ws.ProductId,
-                ProductName: product?.Name ?? "-",
-                CategoryName: product?.ProductCategory?.Name,
-                WarehouseId: ws.WarehouseId,
-                WarehouseName: ws.Warehouse?.Name ?? "-",
-                CurrentStock: ws.Quantity,
-                ReorderLevel: product?.ReorderLevel ?? 0m,
-                Cost: cost,
-                TotalValue: totalValue,
-                // G4: مستويات وحدات الصنف + اسم الوحدة الأساسية (التفكيك يُبنى في الشاشة)
-                UnitLevels: BuildUnitLevels(unitsByProduct, ws.ProductId),
-                BaseUnitName: baseUnit?.UnitName
-            );
-        }).ToList();
+                // F-07: التكلفة والقيمة من متوسط مرجّح لدفعات المخزون المتبقية، وإلا سعر تكلفة الوحدة الأساسية
+                decimal cost;
+                decimal totalValue;
+                if (batchValues.TryGetValue((ws.ProductId, ws.WarehouseId), out var batchValue))
+                {
+                    cost = batchValue.UnitCost;
+                    totalValue = batchValue.TotalValue;
+                }
+                else
+                {
+                    cost = RoundMoney(baseUnitCost);
+                    totalValue = RoundMoney(ws.Quantity * cost);
+                }
+
+                return new StockBalanceReportDto(
+                    ProductId: ws.ProductId,
+                    ProductName: UnknownIfBlank(product?.Name),
+                    CategoryName: categoryName,
+                    WarehouseId: ws.WarehouseId,
+                    WarehouseName: UnknownIfBlank(warehouseNames.GetValueOrDefault(ws.WarehouseId)),
+                    CurrentStock: ws.Quantity,
+                    ReorderLevel: product?.ReorderLevel ?? 0m,
+                    Cost: cost,
+                    TotalValue: totalValue,
+                    // G4: مستويات وحدات الصنف + اسم الوحدة الأساسية (التفكيك يُبنى في الشاشة)
+                    UnitLevels: BuildUnitLevels(unitsByProduct, ws.ProductId),
+                    BaseUnitName: baseUnit?.UnitName
+                );
+            })
+            .OrderBy(r => r.WarehouseName)
+            .ThenBy(r => r.ProductName)
+            .ToList();
     }
 
     public async Task<List<WarehouseMovementReportDto>> GetWarehouseMovementsAsync(
@@ -716,8 +766,8 @@ public class ReportRepository : IReportRepository
                 ProductId = tl.ProductUnit!.ProductId,
                 ProductUnitId = tl.ProductUnitId,
                 Factor = tl.ProductUnit!.Factor,
-                ProductName = tl.ProductUnit.Product.Name,
-                WarehouseName = tl.InventoryTransaction.Warehouse!.Name,
+                // G7-F3 (RULE-N251): الأسماء تُقرأ بمفاتيح المعرّفات عبر IgnoreQueryFilters أدناه
+                // (لا ملاحة Product/Warehouse مفلترة بـIsActive)
                 MovementType = tl.InventoryTransaction.MovementType,
                 tl.Quantity,
                 ReferenceType = tl.InventoryTransaction.ReferenceType,
@@ -725,6 +775,11 @@ public class ReportRepository : IReportRepository
                 WarehouseId = tl.InventoryTransaction.WarehouseId
             })
             .ToListAsync(ct);
+
+        var productLookups = await GetProductLookupsAsync(
+            items.Select(x => x.ProductId).Distinct().ToList(), ct);
+        var warehouseNames = await GetWarehouseNamesAsync(
+            items.Select(x => x.WarehouseId).Distinct().ToList(), ct);
 
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
@@ -759,13 +814,13 @@ public class ReportRepository : IReportRepository
             rows.Add((im.CreatedAt, new WarehouseMovementReportDto(
                 Date: im.CreatedAt,
                 ProductId: im.ProductId,
-                ProductName: im.ProductName,
-                WarehouseName: im.WarehouseName,
+                ProductName: UnknownIfBlank(productLookups.GetValueOrDefault(im.ProductId)?.Name),
+                WarehouseName: UnknownIfBlank(warehouseNames.GetValueOrDefault(im.WarehouseId)),
                 MovementType: GetInventoryTransactionTypeArabic(im.MovementType),
                 QuantityChange: change,
                 QuantityBefore: before,
                 QuantityAfter: after,
-                ReferenceType: im.ReferenceType?.ToString(),
+                ReferenceType: GetInventoryReferenceTypeArabic(im.ReferenceType),
                 ReferenceId: im.ReferenceId
             )));
         }
@@ -819,6 +874,10 @@ public class ReportRepository : IReportRepository
             })
             .ToListAsync(ct);
 
+        // G7-F3 / E-M5: اسم الصنف يُقرأ بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا ملاحة مفلترة — RULE-N251)
+        var productLookups = await GetProductLookupsAsync(
+            rawData.Select(r => r.ProductId).Distinct().ToList(), ct);
+
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
 
@@ -849,7 +908,9 @@ public class ReportRepository : IReportRepository
             if (toExclusive.HasValue && r.CreatedAt >= toExclusive.Value) continue;
 
             var refNo = r.TransactionNo.ToString();
-            var refType = r.ReferenceType?.ToString() ?? r.MovementType.ToString();
+            // G7-F3: نص عربي لنوع المرجع (لا ToString الإنجليزية) مع السقوط لنوع الحركة العربي
+            var refType = GetInventoryReferenceTypeArabic(r.ReferenceType)
+                          ?? GetInventoryTransactionTypeArabic(r.MovementType);
             var unitCost = RoundMoney(r.UnitCost / factor);
             var totalCost = RoundMoney(r.Quantity * r.UnitCost);
 
@@ -865,7 +926,8 @@ public class ReportRepository : IReportRepository
                 totalCost,
                 r.CreatedByUserName,
                 r.ProductId,
-                r.ReferenceId ?? 0
+                r.ReferenceId ?? 0,
+                UnknownIfBlank(productLookups.GetValueOrDefault(r.ProductId)?.Name)
             ));
         }
 
@@ -886,11 +948,9 @@ public class ReportRepository : IReportRepository
         // Sales returns (unless filtering to Purchases only)
         if (string.IsNullOrEmpty(returnType) || returnType == "Sales")
         {
+            // G7-F3 (RULE-N251): أُزيلت Include على Customer/Product (ملاحات مفلترة بـIsActive) —
+            // تُقرأ الأسماء بمفاتيح المعرّفات عبر IgnoreQueryFilters أدناه فلا يسقط عميل/صنف معطّل.
             var salesQuery = _context.SalesReturnLines
-                .Include(srl => srl.SalesReturn)
-                    .ThenInclude(sr => sr!.Customer)
-                .Include(srl => srl.SalesInvoiceLine)
-                    .ThenInclude(sil => sil.Product)
                 .Where(srl => srl.SalesReturn!.Status == InvoiceStatus.Posted)
                 .AsQueryable();
 
@@ -915,9 +975,7 @@ public class ReportRepository : IReportRepository
                     ReturnNo = srl.SalesReturn!.ReturnNo,
                     srl.SalesReturn.ReturnDate,
                     CustomerId = srl.SalesReturn.CustomerId,
-                    CustomerName = srl.SalesReturn.Customer != null ? srl.SalesReturn.Customer.Name : null,
                     ProductId = srl.SalesInvoiceLine!.ProductId,
-                    ProductName = srl.SalesInvoiceLine!.Product!.Name,
                     srl.Quantity,
                     Factor = srl.SalesInvoiceLine!.ProductUnit!.Factor,
                     srl.Amount,
@@ -926,19 +984,35 @@ public class ReportRepository : IReportRepository
                 })
                 .ToListAsync(ct);
 
+            var salesCustomerIds = salesData.Select(s => s.CustomerId).Distinct().ToList();
+            var salesCustomerNames = salesCustomerIds.Count == 0
+                ? new Dictionary<int, string>()
+                : await _context.Customers
+                    .AsNoTracking()
+                    .IgnoreQueryFilters()
+                    .Where(c => salesCustomerIds.Contains(c.Id))
+                    .Select(c => new { c.Id, c.Name })
+                    .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+
+            var salesProductLookups = await GetProductLookupsAsync(
+                salesData.Select(s => s.ProductId).Distinct().ToList(), ct);
+
             // RULE-N207: الكمية المعروضة بوحدة الأساس (Quantity × Factor) — التحويل في الذاكرة
             foreach (var s in salesData)
             {
                 var factor = s.Factor > 0m ? s.Factor : 1m;
+                salesCustomerNames.TryGetValue(s.CustomerId, out var customerName);
+                salesProductLookups.TryGetValue(s.ProductId, out var product);
+
                 result.Add(new ReturnsReportDto(
                     s.ReturnNo.ToString(),
                     s.ReturnDate,
                     "مبيعات",
-                    s.CustomerName,
-                    s.ProductName,
+                    UnknownIfBlank(customerName),
+                    UnknownIfBlank(product?.Name),
                     RoundQuantity(s.Quantity * factor),
                     s.Amount,
-                    s.ReturnReason ?? s.Notes,
+                    string.IsNullOrWhiteSpace(s.ReturnReason) ? s.Notes : s.ReturnReason,
                     "مرحل", // الاستعلام مقيد بـ Status == Posted — لا فرع «مسودة»
                     ReturnId: s.ReturnId,
                     PartyId: s.CustomerId,
@@ -950,11 +1024,9 @@ public class ReportRepository : IReportRepository
         // Purchase returns (unless filtering to Sales only)
         if (string.IsNullOrEmpty(returnType) || returnType == "Purchases")
         {
+            // G7-F3 (RULE-N251): أُزيلت Include على Supplier/Product (ملاحات مفلترة بـIsActive) —
+            // تُقرأ الأسماء بمفاتيح المعرّفات عبر IgnoreQueryFilters أدناه فلا يسقط مورّد/صنف معطّل.
             var purchaseQuery = _context.PurchaseReturnLines
-                .Include(prl => prl.PurchaseReturn)
-                    .ThenInclude(pr => pr!.Supplier)
-                .Include(prl => prl.PurchaseInvoiceLine)
-                    .ThenInclude(pil => pil.Product)
                 .Where(prl => prl.PurchaseReturn!.Status == InvoiceStatus.Posted)
                 .AsQueryable();
 
@@ -979,9 +1051,7 @@ public class ReportRepository : IReportRepository
                     ReturnNo = prl.PurchaseReturn!.ReturnNo,
                     prl.PurchaseReturn.ReturnDate,
                     SupplierId = prl.PurchaseReturn.SupplierId,
-                    SupplierName = prl.PurchaseReturn.Supplier.Name,
                     ProductId = prl.PurchaseInvoiceLine!.ProductId,
-                    ProductName = prl.PurchaseInvoiceLine!.Product!.Name,
                     prl.Quantity,
                     Factor = prl.ProductUnit!.Factor,
                     prl.Amount,
@@ -989,16 +1059,32 @@ public class ReportRepository : IReportRepository
                 })
                 .ToListAsync(ct);
 
+            var purchaseSupplierIds = purchaseData.Select(p => p.SupplierId).Distinct().ToList();
+            var purchaseSupplierNames = purchaseSupplierIds.Count == 0
+                ? new Dictionary<int, string>()
+                : await _context.Suppliers
+                    .AsNoTracking()
+                    .IgnoreQueryFilters()
+                    .Where(s => purchaseSupplierIds.Contains(s.Id))
+                    .Select(s => new { s.Id, s.Name })
+                    .ToDictionaryAsync(s => s.Id, s => s.Name, ct);
+
+            var purchaseProductLookups = await GetProductLookupsAsync(
+                purchaseData.Select(p => p.ProductId).Distinct().ToList(), ct);
+
             // RULE-N207: الكمية المعروضة بوحدة الأساس (Quantity × Factor) — التحويل في الذاكرة
             foreach (var p in purchaseData)
             {
                 var factor = p.Factor > 0m ? p.Factor : 1m;
+                purchaseSupplierNames.TryGetValue(p.SupplierId, out var supplierName);
+                purchaseProductLookups.TryGetValue(p.ProductId, out var product);
+
                 result.Add(new ReturnsReportDto(
                     p.ReturnNo.ToString(),
                     p.ReturnDate.ToDateTime(TimeOnly.MinValue),
                     "مشتريات",
-                    p.SupplierName,
-                    p.ProductName,
+                    UnknownIfBlank(supplierName),
+                    UnknownIfBlank(product?.Name),
                     RoundQuantity(p.Quantity * factor),
                     p.Amount,
                     p.Notes,
@@ -1059,20 +1145,37 @@ public class ReportRepository : IReportRepository
         if (productIds.Count == 0)
             return new Dictionary<int, List<ProductUnitInfo>>();
 
+        // G7-R1 (RULE-N251): لا Include/ملاحة على Unit (مفلترة بـIsActive) — وحدتها المعطَّلة كانت تُرجع
+        // Unit.Name = null فتظهر «-» في تقارير المخزون؛ الأسماء تُقرأ بمفاتيح المعرّفات عبر IgnoreQueryFilters.
         var units = await _context.ProductUnits
             .AsNoTracking()
             .Where(pu => productIds.Contains(pu.ProductId))
-            .Select(pu => new ProductUnitInfo(
+            .Select(pu => new
+            {
                 pu.ProductId,
                 pu.Factor,
                 pu.IsBaseUnit,
                 pu.CostPrice,
-                pu.Unit.Name))
+                pu.UnitId
+            })
             .ToListAsync(ct);
+
+        if (units.Count == 0)
+            return new Dictionary<int, List<ProductUnitInfo>>();
+
+        var unitIds = units.Select(u => u.UnitId).Distinct().ToList();
+        var unitNames = await GetUnitNamesAsync(unitIds, ct);
 
         return units
             .GroupBy(u => u.ProductId)
-            .ToDictionary(g => g.Key, g => g.ToList());
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(u => new ProductUnitInfo(
+                    u.ProductId,
+                    u.Factor,
+                    u.IsBaseUnit,
+                    u.CostPrice,
+                    unitNames.GetValueOrDefault(u.UnitId))).ToList());
     }
 
     private static ProductUnitInfo? FindBaseUnit(
@@ -1254,6 +1357,91 @@ public class ReportRepository : IReportRepository
         return signs;
     }
 
+    // ─────────────────────────────────────────────────────────────────────
+    // G7-F3 (RULE-N251): قراءة الأسماء بـIgnoreQueryFilters بمفاتيح المعرّفات — بيوت واحدة
+    // ─────────────────────────────────────────────────────────────────────
+
+    /// <summary>بديل عربي موحّد للفقد الحقيقي (سجل مفقود فعلاً لا سجل معطّل مستبعد بفلتر).</summary>
+    private static string UnknownIfBlank(string? value, string fallback = "غير معروف")
+        => string.IsNullOrWhiteSpace(value) ? fallback : value!;
+
+    private sealed record ProductLookup(string Name, int CategoryId, decimal ReorderLevel);
+
+    /// <summary>
+    /// G7-F3 (RULE-N251): قراءة الأصناف بمفاتيح المعرّفات عبر IgnoreQueryFilters
+    /// (لا سقوط صامت لصنف معطّل عند قراءة الاسم/التصنيف/حد إعادة الطلب).
+    /// </summary>
+    private async Task<Dictionary<int, ProductLookup>> GetProductLookupsAsync(
+        IReadOnlyCollection<int> productIds, CancellationToken ct)
+    {
+        if (productIds.Count == 0)
+            return new Dictionary<int, ProductLookup>();
+
+        var ids = productIds.Distinct().ToList();
+
+        var rows = await _context.Products
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.Name, p.CategoryId, p.ReorderLevel })
+            .ToListAsync(ct);
+
+        return rows.ToDictionary(
+            p => p.Id,
+            p => new ProductLookup(p.Name, p.CategoryId, p.ReorderLevel));
+    }
+
+    /// <summary>أسماء المستودعات بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا سقوط صامت لمستودع معطّل).</summary>
+    private async Task<Dictionary<short, string>> GetWarehouseNamesAsync(
+        IReadOnlyCollection<short> warehouseIds, CancellationToken ct)
+    {
+        if (warehouseIds.Count == 0)
+            return new Dictionary<short, string>();
+
+        var ids = warehouseIds.Distinct().ToList();
+
+        return await _context.Warehouses
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(w => ids.Contains(w.Id))
+            .Select(w => new { w.Id, w.Name })
+            .ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+    }
+
+    /// <summary>أسماء الوحدات بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا سقوط صامت لوحدة معطّلة).</summary>
+    private async Task<Dictionary<short, string>> GetUnitNamesAsync(
+        IReadOnlyCollection<short> unitIds, CancellationToken ct)
+    {
+        if (unitIds.Count == 0)
+            return new Dictionary<short, string>();
+
+        var ids = unitIds.Distinct().ToList();
+
+        return await _context.Units
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new { u.Id, u.Name })
+            .ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+    }
+
+    /// <summary>أسماء التصنيفات بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا سقوط صامت لتصنيف معطّل).</summary>
+    private async Task<Dictionary<int, string>> GetCategoryNamesAsync(
+        IReadOnlyCollection<int> categoryIds, CancellationToken ct)
+    {
+        if (categoryIds.Count == 0)
+            return new Dictionary<int, string>();
+
+        var ids = categoryIds.Distinct().ToList();
+
+        return await _context.ProductCategories
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(c => ids.Contains(c.Id))
+            .Select(c => new { c.Id, c.Name })
+            .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+    }
+
     private static string GetInventoryTransactionTypeArabic(InventoryTransactionType type) => type switch
     {
         InventoryTransactionType.Purchase => "مشتريات",
@@ -1269,6 +1457,23 @@ public class ReportRepository : IReportRepository
         InventoryTransactionType.InternalReceipt => "إيراد داخلي",
         InventoryTransactionType.Count => "جرد",
         _ => type.ToString()
+    };
+
+    /// <summary>
+    /// G7-F3 (RULE-N28/169): النص العربي لنوع المرجع المخزني — البيت الواحد داخل المستودع
+    /// (كانت تُعرض ReferenceType.ToString() الإنجليزية في ثلاثة تقارير عربية).
+    /// </summary>
+    private static string? GetInventoryReferenceTypeArabic(InventoryReferenceType? type) => type switch
+    {
+        InventoryReferenceType.PurchaseInvoice => "فاتورة شراء",
+        InventoryReferenceType.SalesInvoice => "فاتورة بيع",
+        InventoryReferenceType.PurchaseReturn => "مرتجع شراء",
+        InventoryReferenceType.SalesReturn => "مرتجع بيع",
+        InventoryReferenceType.Transfer => "تحويل",
+        InventoryReferenceType.Count => "جرد",
+        InventoryReferenceType.Adjustment => "تسوية",
+        null => null,
+        _ => type.Value.ToString()
     };
 
     public async Task<DashboardSummaryDto> GetDashboardSummaryAsync(CancellationToken ct)
@@ -1296,8 +1501,25 @@ public class ReportRepository : IReportRepository
             .Where(i => i.Status == InvoiceStatus.Posted && i.InvoiceDate >= monthStartDateOnly && i.InvoiceDate < tomorrowDateOnly)
             .SumAsync(i => i.NetTotal, ct);
 
-        var lowStockCount = await _context.WarehouseStocks
-            .CountAsync(s => s.Quantity <= s.Product!.ReorderLevel && s.Product.ReorderLevel > 0, ct);
+        // G7-F3 (RULE-N251): كان العدّ على وصلة Product المفلترة (IsActive) فيُسقط الأصناف المعطّلة صامتاً —
+        // صار صريحاً بعد قراءة ReorderLevel عبر IgnoreQueryFilters (نفس دلالة تقرير النواقص بعد الإصلاح).
+        var stockProbe = await _context.WarehouseStocks
+            .AsNoTracking()
+            .Select(s => new { s.ProductId, s.Quantity })
+            .ToListAsync(ct);
+        var stockProductIds = stockProbe.Select(s => s.ProductId).Distinct().ToList();
+        var reorderByProduct = stockProductIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : await _context.Products
+                .AsNoTracking()
+                .IgnoreQueryFilters()
+                .Where(p => stockProductIds.Contains(p.Id))
+                .Select(p => new { p.Id, p.ReorderLevel })
+                .ToDictionaryAsync(p => p.Id, p => p.ReorderLevel, ct);
+        var lowStockCount = stockProbe.Count(s =>
+            reorderByProduct.TryGetValue(s.ProductId, out var reorderLevel)
+            && reorderLevel > 0m
+            && s.Quantity <= reorderLevel);
 
         var activeCustomersCount = await _context.Customers
             .CountAsync(c => c.IsActive, ct);

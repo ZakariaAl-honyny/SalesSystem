@@ -261,43 +261,70 @@ public class ReportService : IReportService
 
             // Phase 25: ExpirationDate moved from Product to InventoryBatch.ExpiryDate
             // F-33: الدفعات المستهلكة (QuantityRemaining = 0) لا تُعدّ منتهية — الشرط QuantityRemaining > 0
-            var productIds = await _uow.InventoryBatches.ToListAsync(
+            // G7-F3 (قرار المالك 2026-12-28 — «سطر لكل دفعة منتهية بمستودعها»): سطر لكل دفعة (لا تجميع بالصنف).
+            var batches = await _uow.InventoryBatches.ToListAsync(
                 b => b.ExpiryDate.HasValue && b.ExpiryDate.Value <= cutoffDate && b.QuantityRemaining > 0,
                 null, ct, false);
 
-            var distinctProductIds = productIds.Select(b => b.ProductId).Distinct().ToList();
+            if (batches.Count == 0)
+            {
+                _logger.LogInformation("Found 0 expired/expiring batches within {ThresholdDays} days", thresholdDays);
+                return Result<IEnumerable<ExpiredProductDto>>.Success(new List<ExpiredProductDto>());
+            }
 
+            batches = batches
+                .OrderBy(b => b.ExpiryDate)
+                .ThenBy(b => b.Id)
+                .ToList();
+
+            var distinctProductIds = batches.Select(b => b.ProductId).Distinct().ToList();
+            var distinctWarehouseIds = batches.Select(b => b.WarehouseId).Distinct().ToList();
+
+            // G7-F3 (RULE-N251): الأصناف/التصنيفات/المستودعات بـignoreQueryFilters: true
+            // حتى لا يسقط صنف أو مستودع معطّل من التقرير صامتاً.
             var products = await _uow.Products.ToListAsync(
                 p => distinctProductIds.Contains(p.Id),
-                null, ct, false,
-                includePaths: new[] { "ProductCategory" });
+                null, ct, true);
 
-            // Get earliest expiry per product
-            var productEarliestExpiry = productIds
-                .GroupBy(b => b.ProductId)
-                .ToDictionary(g => g.Key, g => g.Min(b => b.ExpiryDate!.Value));
+            var productsById = products.ToDictionary(p => p.Id);
 
-            // Fetch real stock quantities for expired products
-            var stocks = await _uow.WarehouseStocks.ToListAsync(
-                ws => distinctProductIds.Contains(ws.ProductId),
-                null, ct, false, "Warehouse");
-            var stockByProduct = stocks
-                .GroupBy(ws => ws.ProductId)
-                .ToDictionary(g => g.Key, g => g.Sum(ws => ws.Quantity));
+            var categoryIds = products.Select(p => p.CategoryId).Distinct().ToList();
+            var categoryNames = categoryIds.Count == 0
+                ? new Dictionary<int, string>()
+                : (await _uow.ProductCategories.ToListAsync(
+                        c => categoryIds.Contains(c.Id),
+                        null, ct, true))
+                    .ToDictionary(c => c.Id, c => c.Name);
 
-            var dtos = products.Select(p =>
+            var warehouseNames = distinctWarehouseIds.Count == 0
+                ? new Dictionary<short, string>()
+                : (await _uow.Warehouses.ToListAsync(
+                        w => distinctWarehouseIds.Contains(w.Id),
+                        null, ct, true))
+                    .ToDictionary(w => w.Id, w => w.Name);
+
+            var today = DateTime.Today;
+            var dtos = batches.Select(b =>
             {
-                stockByProduct.TryGetValue(p.Id, out var totalStock);
-                var expiryDate = productEarliestExpiry.GetValueOrDefault(p.Id, DateOnly.FromDateTime(DateTime.Today));
-                var expiryDateTime = expiryDate.ToDateTime(TimeOnly.MinValue);
+                productsById.TryGetValue(b.ProductId, out var product);
+                var expiryDateTime = b.ExpiryDate!.Value.ToDateTime(TimeOnly.MinValue);
+                warehouseNames.TryGetValue(b.WarehouseId, out var warehouseName);
+                var categoryName = product != null
+                                   && categoryNames.TryGetValue(product.CategoryId, out var foundCategory)
+                    ? foundCategory
+                    : null;
+
                 return new ExpiredProductDto(
-                    p.Id,
-                    p.Name,
-                    p.ProductCategory?.Name,
-                    null,
-                    totalStock,
-                    expiryDateTime,
-                    (DateTime.Today - expiryDateTime).Days
+                    ProductId: b.ProductId,
+                    ProductName: string.IsNullOrWhiteSpace(product?.Name) ? "غير معروف" : product!.Name,
+                    CategoryName: categoryName,
+                    WarehouseName: string.IsNullOrWhiteSpace(warehouseName) ? "غير معروف" : warehouseName,
+                    CurrentStock: b.QuantityRemaining, // كمية الدفعة المتبقية (لا مجموع رصيد الصنف)
+                    ExpirationDate: expiryDateTime,
+                    // موجب = منتهي منذ N يوماً · 0 = ينتهي اليوم · سالب = لم ينتهِ بعد (ينتهي خلال |N| يوماً)
+                    DaysExpired: (today - expiryDateTime).Days,
+                    WarehouseId: b.WarehouseId,
+                    BatchId: b.Id
                 );
             }).ToList();
 

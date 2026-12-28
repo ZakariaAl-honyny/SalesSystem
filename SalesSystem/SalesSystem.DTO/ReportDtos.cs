@@ -370,6 +370,16 @@ public record ProductMovementReportDto(
     int ReferenceId = 0
 );
 
+/// <summary>
+/// سطر تقرير «المنتجات المنتهية/قريبة الانتهاء» — G7-F3 (قرار المالك 2026-12-28):
+/// سطر لكل <b>دفعة</b> منتهية بمستودعها (لا تجميع بالصنف).
+/// <para>
+/// <b>CurrentStock</b> = <c>InventoryBatches.QuantityRemaining</c> للدفعة بعينها (لا مجموع رصيد الصنف).<br/>
+/// <b>WarehouseName</b> = اسم المستودع الحقيقي للدفعة (يُقرأ بـIgnoreQueryFilters — ليس null).<br/>
+/// <b>DaysExpired</b> إشارته دلالية: موجب = منتهي منذ N يوماً · 0 = ينتهي اليوم (لم ينتهِ بعد) ·
+/// سالب = لم ينتهِ بعد وينتهي خلال |N| يوماً (قريب من الانتهاء).
+/// </para>
+/// </summary>
 public record ExpiredProductDto(
     int ProductId,
     string ProductName,
@@ -377,7 +387,10 @@ public record ExpiredProductDto(
     string? WarehouseName,
     decimal CurrentStock,
     DateTime ExpirationDate,
-    int DaysExpired);
+    int DaysExpired,
+    // G7-F3 — أُضيفت في آخر الوسائط بقيم افتراضية آمنة (RULE-N254: عرض رقم المستودع/الدفعة)
+    short WarehouseId = 0,
+    int BatchId = 0);
 
 public record StockBalanceReportDto(
     int ProductId,
@@ -504,7 +517,9 @@ public record DetailedStockLedgerDto(
     decimal TotalCost,
     string? CreatedBy,
     int ProductId = 0,
-    int ReferenceId = 0);
+    int ReferenceId = 0,
+    // G7-F3 / E-M5 — اسم الصنف (يُقرأ بـIgnoreQueryFilters) ليعرضه عمود «اسم الصنف» في الشاشة
+    string? ProductName = null);
 
 /// <summary>
 /// Product profitability — sales revenue vs COGS per product.
