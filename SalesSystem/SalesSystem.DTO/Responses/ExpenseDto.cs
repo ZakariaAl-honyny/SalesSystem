@@ -12,5 +12,7 @@ public record ExpenseDto(
     string? StatusName,
     bool IsActive,
     string? CreatedByUserName = null,
-    string? UpdatedByUserName = null
+    string? UpdatedByUserName = null,
+    int? ThirdPartyId = null,
+    byte? ThirdPartyKind = null
 );

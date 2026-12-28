@@ -107,6 +107,7 @@ namespace SalesSystem.Desktop.Screens
             msReportCashBox = new ToolStripMenuItem();
             msReportCashBoxSummary = new ToolStripMenuItem();
             msReportDailyClosure = new ToolStripMenuItem();
+            msReportCashReversals = new ToolStripMenuItem();
             // ── الإعدادات ────────────────────────────────────────────────────────────────────────────
             msSettings = new ToolStripMenuItem();
             msbtnSystemColors = new ToolStripMenuItem();
@@ -730,7 +731,8 @@ namespace SalesSystem.Desktop.Screens
             // 
             msReportCashBox.DropDownItems.AddRange(new ToolStripItem[] {
                 msReportCashBoxSummary,
-                msReportDailyClosure
+                msReportDailyClosure,
+                msReportCashReversals
             });
             msReportCashBox.Name = "msReportCashBox";
             msReportCashBox.Size = new Size(300, 38);
@@ -749,6 +751,13 @@ namespace SalesSystem.Desktop.Screens
             msReportDailyClosure.Size = new Size(280, 34);
             msReportDailyClosure.Text = "🔒 الإغلاق اليومي";
             msReportDailyClosure.Click += msReportDailyClosure_Click;
+            // 
+            // msReportCashReversals
+            // 
+            msReportCashReversals.Name = "msReportCashReversals";
+            msReportCashReversals.Size = new Size(280, 34);
+            msReportCashReversals.Text = "📄 سندات العكس";
+            msReportCashReversals.Click += msReportCashReversals_Click;
             // 
             // msSettings
             // 
@@ -904,9 +913,10 @@ namespace SalesSystem.Desktop.Screens
         private ToolStripMenuItem msReportSupplierBalance;
         private ToolStripMenuItem msReportAging;
         private ToolStripMenuItem msReportCustomerStatement;
-        // تقارير الصندوق (2)
+        // تقارير الصندوق (3)
         private ToolStripMenuItem msReportCashBoxSummary;
         private ToolStripMenuItem msReportDailyClosure;
+        private ToolStripMenuItem msReportCashReversals;
         // شاشات أُضيفت إلى القائمة (RULE-N71/N76)
         private ToolStripMenuItem msbtnImportProducts;
         private ToolStripMenuItem msbtnInventoryFifo;

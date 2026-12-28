@@ -7,7 +7,9 @@ public record UpdateSupplierPaymentRequest(
     decimal Amount,
     PaymentMethod PaymentMethod,
     DateTime? PaymentDate,
-    string? Notes = null
+    string? Notes = null,
+    int? ThirdPartyId = null,
+    byte? ThirdPartyKind = null
 );
 
 /// <summary>

@@ -10,10 +10,15 @@ namespace SalesSystem.Business.Helpers;
 /// وتخصيصات سندات الصرف (<c>SupplierPaymentApplications</c>) لا تُضاف إليه ولا تُطرح منه.
 /// القيمة الفعلية = المخزَّن + Σ تخصيصات السندات بحالة <see cref="InvoiceStatus.Posted"/> وحدها؛
 /// وسندات الصرف تُخصم مرة واحدة من رصيد المورد في <see cref="PartyBalanceCalculator"/> فلا احتساب مزدوج.
+/// <para>TASK-084 (R-20 — «العكس المرتبط بالفاتورة»): تُخصم <b>العكوس المُرحَّلة</b> المرتبطة بالفاتورة
+/// (<c>CashReversal.OriginalInvoiceId</c> · الاتجاه <see cref="CashReversalDirection.SupplierPaymentReversal"/>)
+/// من المخصص المُرحَّل — فيزيد المتبقي الفعلي لفاتورة الشراء بالمبلغ المعكوس.</para>
 /// </summary>
 public static class SupplierPaymentApplicationCalculator
 {
-    /// <summary>مجموع المخصص لكل فاتورة شراء من سندات الصرف المرحّلة فقط (استعلام واحد).</summary>
+    /// <summary>
+    /// صافي المخصص لكل فاتورة شراء من سندات الصرف المرحّلة بعد خصم العكوس المرحّلة المرتبطة بها (استعلامان).
+    /// </summary>
     public static async Task<Dictionary<int, decimal>> GetPostedAppliedByInvoiceAsync(
         IUnitOfWork uow, IReadOnlyCollection<int> invoiceIds, CancellationToken ct = default)
     {
@@ -28,12 +33,39 @@ public static class SupplierPaymentApplicationCalculator
             q => q.Include(a => a.SupplierPayment),
             ct);
 
-        return applications
+        var applied = applications
             .GroupBy(a => a.PurchaseInvoiceId)
             .ToDictionary(g => g.Key, g => FinancialRounding.Money(g.Sum(a => a.AppliedAmount)));
+
+        var reversed = await GetPostedReversedByInvoiceAsync(uow, ids, ct);
+
+        var net = new Dictionary<int, decimal>();
+        foreach (var invoiceId in applied.Keys.Union(reversed.Keys))
+            net[invoiceId] = NetApplied(applied.GetValueOrDefault(invoiceId, 0m), reversed.GetValueOrDefault(invoiceId, 0m));
+        return net;
     }
 
-    /// <summary>مجموع المخصص لفاتورة واحدة من سندات الصرف المرحّلة فقط.</summary>
+    /// <summary>مجموع العكوس المُرحَّلة المرتبطة بكل فاتورة شراء (اتجاه عكس سند صرف مورد) — استعلام واحد.</summary>
+    public static async Task<Dictionary<int, decimal>> GetPostedReversedByInvoiceAsync(
+        IUnitOfWork uow, IReadOnlyCollection<int> invoiceIds, CancellationToken ct = default)
+    {
+        var ids = invoiceIds?.Distinct().ToList() ?? new List<int>();
+        if (ids.Count == 0)
+            return new Dictionary<int, decimal>();
+
+        var reversals = await uow.CashReversals.ToListAsync(
+            r => r.Direction == CashReversalDirection.SupplierPaymentReversal
+                 && r.Status == InvoiceStatus.Posted
+                 && r.OriginalInvoiceId.HasValue
+                 && ids.Contains(r.OriginalInvoiceId.Value),
+            null, ct);
+
+        return reversals
+            .GroupBy(r => r.OriginalInvoiceId!.Value)
+            .ToDictionary(g => g.Key, g => FinancialRounding.Money(g.Sum(r => r.Amount)));
+    }
+
+    /// <summary>مجموع المخصص الصافي لفاتورة واحدة من سندات الصرف المرحّلة بعد العكوس المرحّلة.</summary>
     public static async Task<decimal> GetPostedAppliedAsync(
         IUnitOfWork uow, int invoiceId, CancellationToken ct = default)
     {
@@ -41,7 +73,11 @@ public static class SupplierPaymentApplicationCalculator
         return byInvoice.GetValueOrDefault(invoiceId, 0m);
     }
 
-    /// <summary>المدفوع الفعلي = المخزَّن عند الإنشاء + مخصصات السندات المرحّلة.</summary>
+    /// <summary>صافي المخصص المُرحَّل بعد خصم العكوس المُرحَّلة (بحد أدنى صفر).</summary>
+    public static decimal NetApplied(decimal postedApplied, decimal postedReversed)
+        => Math.Max(0m, FinancialRounding.Money(postedApplied - postedReversed));
+
+    /// <summary>المدفوع الفعلي = المخزَّن عند الإنشاء + صافي المخصصات المرحّلة (بعد العكوس المرحّلة).</summary>
     public static decimal EffectivePaid(decimal storedPaidAmount, decimal postedApplied)
         => FinancialRounding.Money(storedPaidAmount + postedApplied);
 

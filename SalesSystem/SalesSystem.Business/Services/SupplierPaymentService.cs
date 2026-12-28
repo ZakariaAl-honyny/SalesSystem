@@ -87,7 +87,9 @@ public class SupplierPaymentService : ISupplierPaymentService
                     cashBoxId: request.CashBoxId,
                     paymentDate: request.PaymentDate.HasValue
                         ? DateOnly.FromDateTime(request.PaymentDate.Value)
-                        : DateOnly.FromDateTime(DateTime.UtcNow));
+                        : DateOnly.FromDateTime(DateTime.UtcNow),
+                    thirdPartyId: request.ThirdPartyId,
+                    thirdPartyKind: request.ThirdPartyKind);
 
                 // R-1: سند صرف المورد يُرحَّل فور الإنشاء ليؤثر في الصندوق/رصيد المورد (الواجهة لا تعرض زر ترحيل)
                 payment.Post();
@@ -200,7 +202,9 @@ public class SupplierPaymentService : ISupplierPaymentService
                 amount: request.Amount,
                 paymentMethod: (PaymentMethod)request.PaymentMethod,
                 paymentDate: request.PaymentDate.ToDateOnlyOrNull(),
-                notes: request.Notes);
+                notes: request.Notes,
+                thirdPartyId: request.ThirdPartyId,
+                thirdPartyKind: request.ThirdPartyKind);
 
             await _uow.SaveChangesAsync(ct);
 
@@ -318,7 +322,9 @@ public class SupplierPaymentService : ISupplierPaymentService
             payment.Notes,
             CashBoxId: payment.CashBoxId,
             Status: (byte)payment.Status,
-            StatusName: GetStatusName(payment.Status));
+            StatusName: GetStatusName(payment.Status),
+            ThirdPartyId: payment.ThirdPartyId,
+            ThirdPartyKind: payment.ThirdPartyKind);
     }
 
     private static string? GetStatusName(InvoiceStatus status) => status switch

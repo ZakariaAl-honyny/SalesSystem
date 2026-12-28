@@ -35,6 +35,7 @@ public interface IUnitOfWork
     IGenericRepository<CustomerReceipt> CustomerReceipts { get; }
     IGenericRepository<CustomerReceiptApplication> CustomerReceiptApplications { get; }
     IGenericRepository<SupplierPaymentApplication> SupplierPaymentApplications { get; }
+    IGenericRepository<CashReversal> CashReversals { get; }
     IGenericRepository<CompanySettings> CompanySettings { get; }
 
     // === New Inventory Module (v4.10+) ===

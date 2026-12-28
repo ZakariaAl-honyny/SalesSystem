@@ -16,6 +16,8 @@ public class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         builder.Property(e => e.Amount).HasPrecision(18, 2).IsRequired();
         builder.Property(e => e.Status).HasColumnType("tinyint").HasConversion<byte>().IsRequired();
         builder.Property(e => e.Notes).HasMaxLength(500).IsRequired(false);
+        builder.Property(e => e.ThirdPartyId).IsRequired(false);
+        builder.Property(e => e.ThirdPartyKind).HasColumnType("tinyint").IsRequired(false);
         builder.Property(e => e.PostedAt).IsRequired(false);
 
         // FK to CashBox

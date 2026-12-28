@@ -731,12 +731,13 @@ public partial class frmCRUDCustomerReceiptsMaster : Form
     // ── تخصيص السند للفواتير ──────────────────────────────────────────────────
 
     /// <summary>
-    /// إجمالي المبالغ المخصّصة على فاتورة عبر كل السندات غير الملغاة
-    /// (المخصّص الفعّال فقط) — أساس حساب «المتاح» للفاتورة في القائمة.
+    /// إجمالي المبالغ المخصّصة على فاتورة عبر سندات القبض <b>المسودة</b> فقط (غير المرحّلة وغير الملغاة) —
+    /// التخصيصات المرحّلة تُخصم أصلاً من «المتبقي الفعّال» القادم من قراءة الفاتورة (TASK-086 §16)
+    /// فلا تُحسب مرتين في «المتاح» للفاتورة في القائمة.
     /// </summary>
     private decimal _AppliedToInvoice(int invoiceId)
         => _allReceipts
-            .Where(r => r.Status != StatusCancelled)
+            .Where(r => r.Status == StatusDraft)
             .SelectMany(r => r.Applications ?? Enumerable.Empty<CustomerReceiptApplicationDto>())
             .Where(a => a.SalesInvoiceId == invoiceId && a.IsActive)
             .Sum(a => a.AppliedAmount);

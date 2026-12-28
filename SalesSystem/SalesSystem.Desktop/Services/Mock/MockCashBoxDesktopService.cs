@@ -296,6 +296,22 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
                 0m, MockInvoiceMath.Money(refund), salesReturn.Notes, PostedStatus));
         }
 
+        // ─── 8) سندات العكس المرحّلة (TASK-088) — الاتجاه/المجموعة من بيت الحركة الواحد في تقارير الصندوق ───
+        foreach (var reversal in MockCashBoxReportDesktopService.PostedReversalCashMovements(cashBoxId, toDate))
+        {
+            var document = reversal.Document;
+            int.TryParse(document.DocumentNo, out int reversalNo);
+
+            var documentKind = document.Kind == CashDocumentKind.CustomerReceiptReversal
+                ? CashMovementDocumentKind.CustomerReceiptReversal
+                : CashMovementDocumentKind.SupplierPaymentReversal;
+
+            movements.Add(new CashBoxMovementDto(
+                document.Id, documentKind, reversalNo, reversal.Group, document.DocumentDate.Date,
+                MockInvoiceMath.Money(reversal.CashIn), MockInvoiceMath.Money(reversal.CashOut),
+                document.Notes, PostedStatus));
+        }
+
         return movements;
     }
 }

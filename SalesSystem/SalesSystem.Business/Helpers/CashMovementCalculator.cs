@@ -12,8 +12,8 @@ namespace SalesSystem.Business.Helpers;
 /// و<c>CashBoxReportService.GetCashBoxSummaryAsync</c> و<c>FinancialReportService.GetCashFlowReportAsync</c>.
 /// <para>الحركات كلها تنتمي إلى صندوق (<c>CashBoxId != null</c>) — وعند عدم تمرير صندوق تُجمع كل الصناديق (فتتطابق النتائج مع مجموع ملخص الصناديق).</para>
 /// <list type="bullet">
-/// <item>داخل: فواتير بيع مرحّلة بـ<c>PaidAmount &gt; 0</c> · سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (فاتورة الشراء نقدية فقط — Credit/Mixed مستثنيان — ومرتبطة بصندوق).</item>
-/// <item>خارج: سندات صرف/دفعات موردين مرحّلة · مصروفات مرحّلة · فواتير شراء مرحّلة بـ<c>PaidAmount &gt; 0</c> · مردودات مرتجع بيع مرحّلة (فاتورة البيع نقدية فقط — Credit/Mixed مستثنيان — ومرتبطة بصندوق) = <c>max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)</c>.</item>
+/// <item>داخل: فواتير بيع مرحّلة بـ<c>PaidAmount &gt; 0</c> · سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (فاتورة الشراء نقدية فقط — Credit/Mixed مستثنيان — ومرتبطة بصندوق) · عكس سند صرف مورد مرحّل (T4 — قبض من المورد).</item>
+/// <item>خارج: سندات صرف/دفعات موردين مرحّلة · مصروفات مرحّلة · فواتير شراء مرحّلة بـ<c>PaidAmount &gt; 0</c> · مردودات مرتجع بيع مرحّلة (فاتورة البيع نقدية فقط — Credit/Mixed مستثنيان — ومرتبطة بصندوق) = <c>max(0, TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)</c> · عكس سند قبض عميل مرحّل (T3 — صرف للعميل).</item>
 /// </list>
 /// </summary>
 public static class CashMovementCalculator
@@ -26,16 +26,31 @@ public static class CashMovementCalculator
     public const string PurchasePaymentsGroup = "مشتريات نقدية";
     public const string ExpensesGroup = "مصروفات";
     public const string SalesReturnRefundsGroup = "مردودات مرتجع البيع";
+    public const string SupplierPaymentReversalsGroup = "عكس سندات الصرف";
+    public const string CustomerReceiptReversalsGroup = "عكس سندات القبض";
 
     private static readonly string[] IncomeGroupOrder =
     {
-        ReceiptsGroup, SalesCollectionsGroup, PurchaseReturnRefundGroup
+        ReceiptsGroup, SalesCollectionsGroup, PurchaseReturnRefundGroup, SupplierPaymentReversalsGroup
     };
 
     private static readonly string[] ExpenseGroupOrder =
     {
-        SupplierPaymentsGroup, PurchasePaymentsGroup, ExpensesGroup, SalesReturnRefundsGroup
+        SupplierPaymentsGroup, PurchasePaymentsGroup, ExpensesGroup, SalesReturnRefundsGroup,
+        CustomerReceiptReversalsGroup
     };
+
+    /// <summary>
+    /// TASK-084 — أثر سند العكس المُرحَّل على النقد (البيت الواحد للاتجاه — RULE-N172):
+    /// T3 (عكس سند قبض عميل) = صرف للعميل ⇒ خارج نقدي · T4 (عكس سند صرف مورد) = قبض من المورد ⇒ داخل نقدي.
+    /// </summary>
+    public static (decimal CashIn, decimal CashOut) ReversalCashFlow(CashReversalDirection direction, decimal amount)
+        => direction switch
+        {
+            CashReversalDirection.CustomerReceiptReversal => (0m, amount),
+            CashReversalDirection.SupplierPaymentReversal => (amount, 0m),
+            _ => throw new ArgumentOutOfRangeException(nameof(direction), direction, "اتجاه سند العكس غير صالح.")
+        };
 
     /// <summary>
     /// يحسب الرصيد الافتتاحي (صافي الحركات قبل <paramref name="from"/>) وحركة الفترة والرصيد الختامي
@@ -132,7 +147,7 @@ public static class CashMovementCalculator
     }
 
     /// <summary>
-    /// البيت الواحد لبناء الحركات من المصادر السبعة — يستهلكه <see cref="ComputeAsync"/> و
+    /// البيت الواحد لبناء الحركات من المصادر الثمانية (بعد إضافة سندات العكس — TASK-084) — يستهلكه <see cref="ComputeAsync"/> و
     /// <see cref="GetMovementsAsync"/> معاً (RULE-N169/N172).
     /// </summary>
     private static async Task<List<CashMovement>> BuildMovementsAsync(
@@ -192,6 +207,13 @@ public static class CashMovementCalculator
             r => r.Status == InvoiceStatus.Posted
               && (!toDateOnly.HasValue || r.ReturnDate <= toDateOnly.Value),
             null, ct, false, "PurchaseInvoice");
+
+        // ─── 8) سندات العكس النقدي المرحّلة (TASK-084 — T3 صرف للعميل · T4 قبض من المورد) ───
+        var cashReversals = await uow.CashReversals.ToListAsync(
+            r => r.Status == InvoiceStatus.Posted
+              && (!cashBoxId.HasValue || r.CashBoxId == cashBoxId.Value)
+              && (!toDateOnly.HasValue || r.ReversalDate <= toDateOnly.Value),
+            null, ct);
 
         var movements = new List<CashMovement>();
 
@@ -258,6 +280,20 @@ public static class CashMovementCalculator
             movements.Add(new CashMovement(
                 salesReturn.ReturnDate.Date, SalesReturnRefundsGroup, 0m, refund,
                 CashMovementDocumentKind.SalesReturn, salesReturn.Id, salesReturn.ReturnNo, salesReturn.Notes));
+        }
+
+        foreach (var reversal in cashReversals)
+        {
+            var (cashIn, cashOut) = ReversalCashFlow(reversal.Direction, reversal.Amount);
+            bool isSupplierReversal = reversal.Direction == CashReversalDirection.SupplierPaymentReversal;
+            movements.Add(new CashMovement(
+                reversal.ReversalDate.ToDateTime(TimeOnly.MinValue),
+                isSupplierReversal ? SupplierPaymentReversalsGroup : CustomerReceiptReversalsGroup,
+                cashIn, cashOut,
+                isSupplierReversal
+                    ? CashMovementDocumentKind.SupplierPaymentReversal
+                    : CashMovementDocumentKind.CustomerReceiptReversal,
+                reversal.Id, reversal.DocumentNo, reversal.Notes));
         }
 
         return movements;

@@ -37,6 +37,10 @@ public class SalesReportService : ISalesReportService
                 q => q.Include(si => si.Customer),
                 ct);
 
+            // TASK-086 §16: المدفوع/المتبقي الفعليان = المخزَّن + تخصيصات سندات القبض المرحّلة (نظير المشتريات).
+            var postedAppliedByInvoice = await CustomerReceiptApplicationCalculator
+                .GetPostedAppliedByInvoiceAsync(_uow, invoices.Select(si => si.Id).ToList(), ct);
+
             var grouped = invoices
                 .GroupBy(si => new { si.CustomerId, CustomerName = si.Customer?.Name ?? "عميل نقدي" })
                 .Select(g => new SalesByCustomerDto(
@@ -44,8 +48,10 @@ public class SalesReportService : ISalesReportService
                     g.Key.CustomerName,
                     g.Count(),
                     g.Sum(si => si.NetTotal),
-                    g.Sum(si => si.PaidAmount),
-                    g.Sum(si => si.RemainingAmount)
+                    g.Sum(si => CustomerReceiptApplicationCalculator.EffectivePaid(
+                        si.PaidAmount, postedAppliedByInvoice.GetValueOrDefault(si.Id, 0m))),
+                    g.Sum(si => CustomerReceiptApplicationCalculator.EffectiveRemaining(
+                        si.NetTotal, si.PaidAmount, postedAppliedByInvoice.GetValueOrDefault(si.Id, 0m)))
                 ))
                 .OrderByDescending(dto => dto.TotalAmount)
                 .ToList();

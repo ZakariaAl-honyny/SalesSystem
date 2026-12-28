@@ -1,3 +1,4 @@
+using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 
 namespace SalesSystem.Desktop.Services.Mock;
@@ -111,11 +112,22 @@ internal static class MockSupplierPaymentsData
     // نظير SupplierPaymentApplicationCalculator في الباك-إند، ويُستهلك عند القراءة فقط
     // (طبقة العرض والتحقق والتقارير) فلا تُنسخ المعادلة في أي ملف آخر.
 
-    /// <summary>مجموع مبالغ سندات الصرف المرحّلة (<c>Status = 2</c>) المرتبطة بفاتورة شراء واحدة — السند الملغى لا يُحتسب.</summary>
+    /// <summary>
+    /// صافي مبالغ سندات الصرف المرحّلة (<c>Status = 2</c>) المرتبطة بفاتورة شراء واحدة — السند الملغى لا يُحتسب.
+    /// R-20-4 (قرار المالك 2026-12-28): يُخصم منه العكس المرحّل المرتبط بالفاتورة ⇒ تخصيص الفاتورة ينقص
+    /// ومتبقيها الفعّال يزيد (المعادلة واحدة في هذا البيت — لا نسخة ثانية).
+    /// </summary>
     internal static decimal PostedAppliedForInvoice(int invoiceId)
-        => MockInvoiceMath.Money(Payments
+    {
+        decimal applied = Payments
             .Where(p => p.Status == PostedStatus && p.PurchaseInvoiceId == invoiceId)
-            .Sum(p => p.Amount));
+            .Sum(p => p.Amount);
+
+        decimal reversed = MockCashDocumentsData.PostedReversedForInvoice(
+            CashDocumentKind.SupplierPaymentReversal, invoiceId);
+
+        return Math.Max(0m, MockInvoiceMath.Money(applied - reversed));
+    }
 
     /// <summary>المدفوع الفعلي = <c>PaidAmount</c> المخزَّن (المدفوع عند الإنشاء) + مخصصات السندات المرحّلة.</summary>
     internal static decimal EffectivePaid(PurchaseInvoiceDto invoice)

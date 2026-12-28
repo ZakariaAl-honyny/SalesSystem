@@ -18,7 +18,9 @@ public record CustomerReceiptDto(
     List<CustomerReceiptApplicationDto>? Applications,
     bool IsActive,
     string? CreatedByUserName = null,
-    string? UpdatedByUserName = null
+    string? UpdatedByUserName = null,
+    int? ThirdPartyId = null,
+    byte? ThirdPartyKind = null
 );
 
 public record CustomerReceiptApplicationDto(

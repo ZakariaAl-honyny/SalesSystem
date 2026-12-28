@@ -216,6 +216,13 @@ public class CashBoxService : ICashBoxService
             return Result.Failure(
                 "لا يمكن حذف الصندوق نهائياً — لديه مصروفات مرتبطة");
 
+        // TASK-084: سندات العكس النقدي تشير إلى الصندوق بـFK Restrict ⇒ لا حذف نهائي بصندوق له عكوس
+        var hasReversals = await _uow.CashReversals.AnyAsync(
+            r => r.CashBoxId == id, ct);
+        if (hasReversals)
+            return Result.Failure(
+                "لا يمكن حذف الصندوق نهائياً — لديه سندات عكس مرتبطة");
+
         return await _uow.ExecuteTransactionAsync<Result>(async () =>
         {
             try

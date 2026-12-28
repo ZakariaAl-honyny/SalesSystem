@@ -16,11 +16,17 @@ public static class DocumentSequenceKeys
     public const string InventoryAdjustment = "InventoryAdjustment";
     public const string InventoryTransaction = "InventoryTransaction";
 
+    /// <summary>
+    /// سند العكس النقدي (TASK-084) — مفتاح واحد مشترك للاتجاهين (عكس قبض عميل · عكس صرف مورد)
+    /// لأن <c>CashReversal.DocumentNo</c> فريد عالمياً على الجدول (IX_CashReversals_DocumentNo).
+    /// </summary>
+    public const string CashReversal = "CashReversal";
+
     /// <summary>Every sequence key, used by the seeder/sync (D-08).</summary>
     public static readonly string[] All =
     {
         SalesInvoice, PurchaseInvoice, SalesReturn, PurchaseReturn,
         CustomerReceipt, SupplierPayment, Expense, InventoryAdjustment,
-        InventoryTransaction
+        InventoryTransaction, CashReversal
     };
 }

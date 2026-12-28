@@ -58,8 +58,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>حارس إعادة الدخول: يمنع حلقة <c>CheckedChanged</c> أثناء ضبط اختيار نوع التسوية برمجياً.</summary>
     private bool _suppressTypeChanged;
 
-    /// <summary>آخر سبب تلقائي وُضع في <c>txtReason</c> من نوع التسوية — يُستبدل ما دام السبب الحالي هو هو.</summary>
-    private string _lastAutoReason = string.Empty;
+    /// <summary>
+    /// TASK-087 — البيان التلقائي: هل نصّ <c>txtReason</c> ما زال مولَّداً من سياق المستند
+    /// (نوع التسوية + المخزن + عدد الأصناف)؟ يبقى <c>true</c> حتى يحرّره المستخدم يدوياً (كتابة/حذف)
+    /// فلا يُمحى تعديله بعدها أبداً — البيت الواحد <see cref="AutoNotesHelper"/> (<c>RULE-N169</c>/<c>RULE-N172</c>).
+    /// </summary>
+    private bool _notesAuto = true;
+
+    /// <summary>يُكتَم أثناء الإسناد البرمجي للنص التلقائي فلا يُعدّ تعديلاً يدوياً (نمط الشاشة العامة <c>TASK-086</c> §14).</summary>
+    private int _suppressAutoNotes;
 
     /// <summary>رسالة الحقل المطلوب لنوع التسوية — نص واحد يُستهلك في موضع واحد (<c>RULE-N172</c>).</summary>
     private const string AdjustmentTypeRequiredMessage = "يرجى اختيار نوع التسوية";
@@ -130,6 +137,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         };
         cmbExpiryChoice.KeyDown += cmbExpiryChoice_KeyDown;
         _SetExpiryChoice(false);
+
+        // TASK-087 — البيان التلقائي في «السبب»: أي تعديل يدوي (كتابة/حذف) يُطفئ العلم فلا يُمحى نص المستخدم،
+        // وتغيّر سياق المستند (نوع التسوية/المخزن/عدد الأصناف) يُعيد التوليد ما دام النص تلقائياً.
+        txtReason.TextChanged += txtReason_TextChanged;
+        cmbWarehouse.SelectedIndexChanged += (_, _) => _RefreshAutoNotes();
 
         // قرار المالك 2026-12-27 — اختيار الوحدة: تغيير الوحدة يعيد حساب «الكمية المتوقعة» من الرصيد
         // بالوحدة الجديدة ويحدّث التكلفة ونص العرض (RULE-N207: الرصيد مخزَّن بالوحدة الأساسية).
@@ -410,52 +422,65 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         }
 
         var adj = result.Value;
-        _documentStarted = true;   // المستند المحفوظ مُبتدأ — لا يُقفل بمنطق «لم تبدأ»
 
-        // Populate header fields
-        DocumentNumberHelper.ShowStored(txtAdjustmentNo, adj.AdjustmentNo);
-
-        // الاختيار بالمفتاح لا بالنص: القائمة مُقيَّدة (DropDownList) فلا يعمل إسناد Text فيها.
-        // مستند محفوظ: مربع «افتراضي» غير محدد (فلا يبقى القفل على الافتراضي) ثم يُختار مخزن المستند المحفوظ.
-        chkDefaultWarehouse.Checked = false;
-        cmbWarehouse.SelectedValue = adj.WarehouseId;
-        if (cmbWarehouse.SelectedIndex < 0 && !string.IsNullOrEmpty(adj.WarehouseName))
-            cmbWarehouse.Text = adj.WarehouseName;
-
-        // القيمة المخزّنة (byte) تُحدِّد الزر المطابق — لا يُشتق الحكم من نص الزر (RULE-N60).
-        _SelectAdjustmentType(adj.AdjustmentType);
-        _lastAutoReason = InventoryAdjustmentTypeHelper.Find(adj.AdjustmentType)?.DefaultReason ?? string.Empty;
-
-        txtReason.Text = adj.Reason ?? "";
-        _isDraft = adj.Status == 1;
-        _statusName = string.IsNullOrWhiteSpace(adj.StatusName) ? DocumentTextHelper.StatusText(1) : adj.StatusName!;   // 1 = Draft (RULE-019)
-
-        // Load lines
-        _CreateLinesTable();
-
-        if (adj.Lines is { Count: > 0 })
+        // TASK-087 — كتم توليد البيان التلقائي أثناء التحميل: يبقى بيان المستند المحفوظ كما هو (نفس نمط الشاشة العامة §14.3).
+        _suppressAutoNotes++;
+        try
         {
-            foreach (var line in adj.Lines)
+            _documentStarted = true;   // المستند المحفوظ مُبتدأ — لا يُقفل بمنطق «لم تبدأ»
+
+            // Populate header fields
+            DocumentNumberHelper.ShowStored(txtAdjustmentNo, adj.AdjustmentNo);
+
+            // الاختيار بالمفتاح لا بالنص: القائمة مُقيَّدة (DropDownList) فلا يعمل إسناد Text فيها.
+            // مستند محفوظ: مربع «افتراضي» غير محدد (فلا يبقى القفل على الافتراضي) ثم يُختار مخزن المستند المحفوظ.
+            chkDefaultWarehouse.Checked = false;
+            cmbWarehouse.SelectedValue = adj.WarehouseId;
+            if (cmbWarehouse.SelectedIndex < 0 && !string.IsNullOrEmpty(adj.WarehouseName))
+                cmbWarehouse.Text = adj.WarehouseName;
+
+            // القيمة المخزّنة (byte) تُحدِّد الزر المطابق — لا يُشتق الحكم من نص الزر (RULE-N60).
+            _SelectAdjustmentType(adj.AdjustmentType);
+
+            txtReason.Text = adj.Reason ?? "";
+            _isDraft = adj.Status == 1;
+            _statusName = string.IsNullOrWhiteSpace(adj.StatusName) ? DocumentTextHelper.StatusText(1) : adj.StatusName!;   // 1 = Draft (RULE-019)
+
+            // Load lines
+            _CreateLinesTable();
+
+            if (adj.Lines is { Count: > 0 })
             {
-                _AddLineRow(
-                    line.Id,
-                    line.ProductId,
-                    line.ProductUnitId,
-                    line.ProductUnitName ?? "",
-                    line.ExpectedQuantity,
-                    line.ActualQuantity,
-                    line.UnitCost,
-                    line.ExpiryDate);   // RULE-N217 — يُستعاد تاريخ الدفعة فيظهر في الشبكة ويُرسل كما هو
+                foreach (var line in adj.Lines)
+                {
+                    _AddLineRow(
+                        line.Id,
+                        line.ProductId,
+                        line.ProductUnitId,
+                        line.ProductUnitName ?? "",
+                        line.ExpectedQuantity,
+                        line.ActualQuantity,
+                        line.UnitCost,
+                        line.ExpiryDate);   // RULE-N217 — يُستعاد تاريخ الدفعة فيظهر في الشبكة ويُرسل كما هو
+                }
             }
+
+            dgvLines.DataSource = _linesView;
+
+            // TASK-087 — البيان المحفوظ «تلقائي» فقط إن طابق الصيغة المطابقة لسياق المستند (وإلا فهو تعديل مستخدم محفوظ).
+            _notesAuto = !string.IsNullOrWhiteSpace(adj.Reason)
+                && string.Equals(adj.Reason.Trim(), _BuildAutoNote(), StringComparison.Ordinal);
+
+            _EnsureQuantityDefaults();   // قرار المالك 2026-12-27 — حقول الكمية لا تبقى فارغة على مستند محمول
+            _UpdateTotals();
+            _ApplyDocumentState();   // RULE-N43/N44 — حالة الأزرار والحقول تتبع حالة المستند (مسودة/غيرها)
+
+            CaptureSavedSignature();   // خطّ أساس بعد التحميل — لا سؤال فقدان كاذب (RULE-N25 · L-30)
         }
-
-        dgvLines.DataSource = _linesView;
-
-        _EnsureQuantityDefaults();   // قرار المالك 2026-12-27 — حقول الكمية لا تبقى فارغة على مستند محمول
-        _UpdateTotals();
-        _ApplyDocumentState();   // RULE-N43/N44 — حالة الأزرار والحقول تتبع حالة المستند (مسودة/غيرها)
-
-        CaptureSavedSignature();   // خطّ أساس بعد التحميل — لا سؤال فقدان كاذب (RULE-N25 · L-30)
+        finally
+        {
+            _suppressAutoNotes--;
+        }
 
         return true;
     }
@@ -554,15 +579,14 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _suppressTypeChanged = false;
         }
 
-        _lastAutoReason = string.Empty;
         lblAdjustmentTypeHint.Text = InventoryAdjustmentTypeHelper.SelectionPrompt;
         ClearAdjustmentTypeError();
     }
 
     /// <summary>
-    /// تغيير نوع التسوية: يحدّث نص الإرشاد، ويملأ السبب تلقائياً من النوع ما دام <c>txtReason</c> فارغاً
-    /// أو مساوياً للسبب التلقائي السابق (قرار المالك: السبب يُملأ تلقائياً ويبقى قابلاً للتعديل — السبب
-    /// الذي كتبه المستخدم بنفسه لا يُلمس)، ويزيل علامة «نوع التسوية مطلوب».
+    /// تغيير نوع التسوية: يحدّث نص الإرشاد، ويعيد توليد «السبب» من سياق المستند (النوع + المخزن + عدد الأصناف)
+    /// ما دام النص تلقائياً؛ والنص الذي حرّره المستخدم بنفسه لا يُلمس (TASK-087 — البيت الواحد <see cref="AutoNotesHelper"/>).
+    /// ويزيل علامة «نوع التسوية مطلوب».
     /// </summary>
     private void rbType_CheckedChanged(object? sender, EventArgs e)
     {
@@ -575,14 +599,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         lblAdjustmentTypeHint.Text = typeOption.Description;
         ClearAdjustmentTypeError();
 
-        string currentReason = txtReason.Text.Trim();
-        bool reasonIsEmptyOrAuto = currentReason.Length == 0
-            || string.Equals(currentReason, _lastAutoReason, StringComparison.Ordinal);
-
-        if (reasonIsEmptyOrAuto)
-            txtReason.Text = typeOption.DefaultReason;
-
-        _lastAutoReason = typeOption.DefaultReason;
+        _RefreshAutoNotes();
     }
 
     /// <summary>هل «نوع التسوية» مطلوب الآن؟ (مستند جديد بدأ فقط — مثل بقية حقول الرأس في RULE-N149).</summary>
@@ -610,6 +627,57 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     /// <summary>يمسح أيقونة خطأ مجموعة النوع (تُستدعى عند الاختيار وعند تعطيل القاعدة وإعادة الضبط).</summary>
     private void ClearAdjustmentTypeError() => errorProvider.SetError(flpAdjustmentTypes, "");
+
+    // ── البيان التلقائي (TASK-087 — البيت الواحد AutoNotesHelper · RULE-N169/RULE-N172) ──────────
+
+    /// <summary>يكتب نص السبب برمجياً بلا اعتباره تعديلاً يدوياً (RULE-N169 — لا نص صيغة داخل الشاشة).</summary>
+    private void SetReasonTextSilently(string text)
+    {
+        _suppressAutoNotes++;
+        try
+        {
+            if (!string.Equals(txtReason.Text, text, StringComparison.Ordinal))
+                txtReason.Text = text;
+        }
+        finally
+        {
+            _suppressAutoNotes--;
+        }
+    }
+
+    /// <summary>تعديل يدوي (كتابة/حذف) ⇒ يُطفأ علم التلقائي فلا يُمحى نص المستخدم بعدها أبداً.</summary>
+    private void txtReason_TextChanged(object? sender, EventArgs e)
+    {
+        if (_suppressAutoNotes > 0) return;
+        _notesAuto = false;
+    }
+
+    /// <summary>
+    /// إعادة توليد البيان التلقائي ما دام العلم فعّالاً (تغيّر نوع التسوية/المخزن/عدد الأصناف).
+    /// لا توليد بعد إنشاء المستند (<c>_adjustmentId</c> موجود): رأس التسوية لا يُحدَّث في العقد بعد إنشائه
+    /// (<c>CreateAsync</c> وحده)، فتوليد نصٍّ جديد هنا لا يمكن حفظه ويكون عرضاً مضلِّلاً — النص المحفوظ هو المعروض.
+    /// </summary>
+    private void _RefreshAutoNotes()
+    {
+        if (_suppressAutoNotes > 0 || !_notesAuto) return;
+        if (_adjustmentId is not null) return;
+        SetReasonTextSilently(_BuildAutoNote());
+    }
+
+    /// <summary>
+    /// النص التلقائي المطابق لسياق المستند: النوع من <see cref="SelectedAdjustmentType"/>،
+    /// والمخزن من عنصر القائمة المختار، وعدد الأصناف من جدول البنود — الصيغة في البيت الواحد
+    /// <see cref="AutoNotesHelper.InventoryAdjustment"/>.
+    /// </summary>
+    private string _BuildAutoNote()
+    {
+        string? typeName = SelectedAdjustmentType is byte adjustmentType
+            ? InventoryAdjustmentTypeHelper.Find(adjustmentType)?.Name
+            : null;
+        string? warehouseName = (cmbWarehouse.SelectedItem as WarehouseOption)?.Name;
+
+        return AutoNotesHelper.InventoryAdjustment(typeName, warehouseName, _linesTable.Rows.Count);
+    }
 
     /// <summary>RULE-N61 (بلا pnlSummary): شريط الإجماليات — عدد البنود + فرق الكمية + قيمة الفرق.</summary>
     private void _UpdateTotals()
@@ -915,7 +983,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             // (ويُعاد الضبط بعد أن ألغى المستخدم المربع وقلب على «جديد»، فلا يبقى التصفير بلا افتراضي).
             DefaultSelectionHelper.ReapplyDefaultState(chkDefaultWarehouse);
             _ClearAdjustmentTypeSelection();
-            txtReason.Clear();
+            // TASK-087 — «جديد»: البيان تلقائي من جديد (لا تعديل مستخدم سابق).
+            SetReasonTextSilently(string.Empty);
+            _notesAuto = true;
             _ResetEntry();
             errorProvider.Clear();
             RequiredFieldHelper.Clear(this);
@@ -1232,6 +1302,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         _ResetEntry();
         _UpdateTotals();
+        _RefreshAutoNotes();   // TASK-087 — تغيّر عدد الأصناف ⇒ إعادة توليد السبب التلقائي (ما دام تلقائياً)
         _ApplyDocumentState();
     }
 

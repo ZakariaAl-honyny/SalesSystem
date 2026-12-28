@@ -103,3 +103,13 @@ docs/archive/
 - **المسار:** `docs/archive/dead-code-2026-12-24/SalesSystem.Desktop/Screens/Payments/Forms/` (مسار يحاكي الأصل تحت `SalesSystem.Desktop/`).
 - **الحالة وقت القيد (2026-12-24):** أرشفة مسبقة — الأصول الستة لا تزال في `SalesSystem.Desktop/Screens/Payments/Forms/`؛ EMP-007 لا يحذف ولا يعدّل الأصل — إزالة المصدر من `SalesSystem/**` يقوم بها المتخصص المنفّذ **بعد** الأرشفة.
 - **دليل الحزمة:** `docs/archive/dead-code-2026-12-24/README.md` · **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (أعلى الملف — 6 صفوف) · **القيد:** `docs/CHANGELOG.md` (2026-12-24).
+
+### 2026-12-28 — `dead-code-2026-12-28` (أرشفة الشاشات القديمة الثلاث بـ`git mv` — استبدالها بالشاشة العامة `frmCashDocumentsMaster`)
+
+- **التاريخ:** 2026-12-28
+- **السبب:** قرار المالك 2026-12-28 — «أرشف الشاشات القديمة واحذف ملفاتها من المشروع وأرشفها» — بعد استبدال الشاشات الثلاث القديمة `frmCRUDCustomerReceiptsMaster` (سندات القبض) · `frmCRUDSupplierPaymentsMaster` (سندات صرف الموردين) · `frmCRUDCExpensesMaster` (المصروفات) بالشاشة العامة الموحّدة `frmCashDocumentsMaster` (`TASK-084` Stage B).
+- **العدد:** **9 ملفات** — 3 شاشات × `.cs` + `.Designer.cs` + `.resx` (نقل `git mv` يحفظ تاريخ Git — بلا حذف نهائي للسجل).
+- **المسار:** `docs/archive/dead-code-2026-12-28/<Module>/Forms/` (`CustomerReceipts/Forms/` · `Payments/Forms/` · `Expenses/Forms/`) — من `SalesSystem.Desktop/Screens/<Module>/Forms/`.
+- **حالة المراجع:** أُزيلت كل المراجع البرمجية للشاشات الثلاث قبل النقل (`Program.cs` DI · `frmMain.cs` · `frmListCashBoxTransactions.cs`) — لا مراجع متبقية في `SalesSystem/**`.
+- **ملاحظة:** `CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.cs` يحمل تعديلاً سابقاً غير مودَع (إصلاح احتساب المتاح — `TASK-086` §16) نُقل سليماً.
+- **دليل الحزمة:** `docs/archive/dead-code-2026-12-28/README.md` · **الفهرس التفصيلي:** `docs/archive/ARCHIVE-INDEX.md` (أعلى الملف — 9 صفوف + الفهرس العكسي) · **القيد:** `docs/CHANGELOG.md` (2026-12-28).

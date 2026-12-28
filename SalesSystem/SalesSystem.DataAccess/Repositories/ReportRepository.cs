@@ -25,25 +25,91 @@ public class ReportRepository : IReportRepository
         // F-15/F-16: حد أعلى آمن عند DateTime.MaxValue — يشمل اليوم الأخير كاملاً (>= from و < بداية اليوم التالي)
         var endExclusive = EndOfDayExclusive(to);
 
-        return await _context.SalesInvoices
+        // TASK-086 §16: المخزَّن في SalesInvoices.PaidAmount/RemainingAmount هو المدفوع عند إنشاء الفاتورة فقط ولا يُعدَّل
+        // عند سندات القبض — فالقيم الفعلية = المخزَّن + تخصيصات سندات القبض المرحّلة (CustomerReceiptApplications)
+        // − العكوس المُرحَّلة المرتبطة بالفاتورة (CashReversals · R-20-4 · TASK-084).
+        // نفس دلالة CustomerReceiptApplicationCalculator.EffectivePaid/EffectiveRemaining في Business (لا يمكن لـDataAccess استدعاؤه)
+        // ونظير GetPurchasesReportAsync في هذا المستودع (تخصيصات سندات الصرف المرحّلة وعكوسها).
+        var invoices = await _context.SalesInvoices
             .Include(i => i.Customer)
             .Where(i => i.Status == InvoiceStatus.Posted &&
                         i.InvoiceDate >= startDate &&
                         i.InvoiceDate < endExclusive &&
                         (!warehouseId.HasValue || i.WarehouseId == warehouseId.Value))
             .OrderBy(i => i.InvoiceDate)
-            .Select(i => new SalesReportDto(
-                i.InvoiceDate,
+            .Select(i => new
+            {
                 i.Id,
                 i.InvoiceNo,          // G6-M8: رقم الفاتورة الحقيقي (RULE-N254) — لا Id
-                i.Customer != null ? i.Customer.Name : "عميل نقدي",
+                i.InvoiceDate,
                 i.SubTotal,
                 i.DiscountAmount,
                 i.NetTotal,
                 i.PaidAmount,
-                i.RemainingAmount
-            ))
+                CustomerName = i.Customer != null ? i.Customer.Name : "عميل نقدي"
+            })
             .ToListAsync(ct);
+
+        if (invoices.Count == 0)
+            return new List<SalesReportDto>();
+
+        var invoiceIds = invoices.Select(i => i.Id).ToList();
+
+        var appliedAmounts = await _context.CustomerReceiptApplications
+            .Where(a => invoiceIds.Contains(a.SalesInvoiceId) &&
+                        a.CustomerReceipt != null &&
+                        a.CustomerReceipt.Status == InvoiceStatus.Posted)
+            .GroupBy(a => a.SalesInvoiceId)
+            .Select(g => new
+            {
+                InvoiceId = g.Key,
+                Amount = g.Sum(a => a.AppliedAmount)
+            })
+            .ToListAsync(ct);
+
+        var postedAppliedByInvoice = appliedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
+
+        // TASK-084 (R-20-4): العكوس المُرحَّلة المرتبطة بالفاتورة (اتجاه عكس سند قبض عميل) تُطرح من المخصص
+        // المُرحَّل — المسودة/الملغاة لا تُطرح. نفس دلالة CustomerReceiptApplicationCalculator.GetPostedReversedByInvoiceAsync
+        // وNetApplied (بحد أدنى صفر) وMockCustomerReceiptsData.EffectivePaid.
+        var reversedAmounts = await _context.CashReversals
+            .AsNoTracking()
+            .Where(r => r.Direction == CashReversalDirection.CustomerReceiptReversal &&
+                        r.Status == InvoiceStatus.Posted &&
+                        r.OriginalInvoiceId.HasValue &&
+                        invoiceIds.Contains(r.OriginalInvoiceId.Value))
+            .GroupBy(r => r.OriginalInvoiceId!.Value)
+            .Select(g => new
+            {
+                InvoiceId = g.Key,
+                Amount = g.Sum(r => r.Amount)
+            })
+            .ToListAsync(ct);
+
+        var postedReversedByInvoice = reversedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
+
+        return invoices.Select(i =>
+        {
+            var postedApplied = postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m);
+            var postedReversed = postedReversedByInvoice.GetValueOrDefault(i.Id, 0m);
+            // صافي المخصص = postedApplied − postedReversed بحد أدنى صفر (NetApplied) ⇒
+            // effectivePaid = RoundMoney(PaidAmount المخزَّن + postedApplied − postedReversed) عند reversed ≤ applied
+            var netApplied = Math.Max(0m, RoundMoney(postedApplied - postedReversed));
+            var effectivePaid = RoundMoney(i.PaidAmount + netApplied);
+            var effectiveRemaining = Math.Max(0m, RoundMoney(i.NetTotal - effectivePaid));
+
+            return new SalesReportDto(
+                i.InvoiceDate,
+                i.Id,
+                i.InvoiceNo,
+                i.CustomerName,
+                i.SubTotal,
+                i.DiscountAmount,
+                i.NetTotal,
+                effectivePaid,
+                effectiveRemaining
+            );
+        }).ToList();
     }
 
     public async Task<IEnumerable<PurchaseReportDto>> GetPurchasesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct)
@@ -54,7 +120,8 @@ public class ReportRepository : IReportRepository
         var toDateOnly = DateOnly.FromDateTime(to.Date);
 
         // TASK-081: المخزَّن في PurchaseInvoices.PaidAmount/RemainingAmount هو المدفوع عند إنشاء الفاتورة فقط ولا يُعدَّل
-        // عند سندات الصرف — فالقيم الفعلية = المخزَّن + تخصيصات سندات الصرف المرحّلة (SupplierPaymentApplications).
+        // عند سندات الصرف — فالقيم الفعلية = المخزَّن + تخصيصات سندات الصرف المرحّلة (SupplierPaymentApplications)
+        // − العكوس المُرحَّلة المرتبطة بالفاتورة (CashReversals · عكس سند صرف مورّد · R-20-4 · TASK-084).
         var invoices = await _context.PurchaseInvoices
             .Include(i => i.Supplier)
             .Where(i => i.Status == InvoiceStatus.Posted &&
@@ -94,10 +161,33 @@ public class ReportRepository : IReportRepository
 
         var postedAppliedByInvoice = appliedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
 
+        // TASK-084 (R-20-4): العكوس المُرحَّلة المرتبطة بفاتورة الشراء (اتجاه عكس سند صرف مورّد) تُطرح من
+        // المخصص المُرحَّل — المسودة/الملغاة لا تُطرح. نفس دلالة SupplierPaymentApplicationCalculator.GetPostedReversedByInvoiceAsync
+        // وNetApplied (بحد أدنى صفر) وMockSupplierPaymentsData.EffectivePaid.
+        var reversedAmounts = await _context.CashReversals
+            .AsNoTracking()
+            .Where(r => r.Direction == CashReversalDirection.SupplierPaymentReversal &&
+                        r.Status == InvoiceStatus.Posted &&
+                        r.OriginalInvoiceId.HasValue &&
+                        invoiceIds.Contains(r.OriginalInvoiceId.Value))
+            .GroupBy(r => r.OriginalInvoiceId!.Value)
+            .Select(g => new
+            {
+                InvoiceId = g.Key,
+                Amount = g.Sum(r => r.Amount)
+            })
+            .ToListAsync(ct);
+
+        var postedReversedByInvoice = reversedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
+
         return invoices.Select(i =>
         {
             var postedApplied = postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m);
-            var effectivePaid = RoundMoney(i.PaidAmount + postedApplied);
+            var postedReversed = postedReversedByInvoice.GetValueOrDefault(i.Id, 0m);
+            // صافي المخصص = postedApplied − postedReversed بحد أدنى صفر (NetApplied) ⇒
+            // effectivePaid = RoundMoney(PaidAmount المخزَّن + postedApplied − postedReversed) عند reversed ≤ applied
+            var netApplied = Math.Max(0m, RoundMoney(postedApplied - postedReversed));
+            var effectivePaid = RoundMoney(i.PaidAmount + netApplied);
             var effectiveRemaining = Math.Max(0m, RoundMoney(i.NetTotal - effectivePaid));
 
             return new PurchaseReportDto(
@@ -277,17 +367,33 @@ public class ReportRepository : IReportRepository
             })
             .ToDictionaryAsync(x => x.CustomerId, ct);
 
+        // TASK-088 (T3): العكوس المرحّلة المرتبطة بالعميل — صرف للعميل فيعكس أثر سند القبض (يُضاف للرصيد المدين).
+        var reversalsByCustomer = await _context.CashReversals
+            .AsNoTracking()
+            .Where(r => r.Status == InvoiceStatus.Posted
+                     && r.Direction == CashReversalDirection.CustomerReceiptReversal
+                     && customerIds.Contains(r.PartyId))
+            .GroupBy(r => r.PartyId)
+            .Select(g => new
+            {
+                CustomerId = g.Key,
+                TotalReversals = g.Sum(r => r.Amount)
+            })
+            .ToDictionaryAsync(x => x.CustomerId, ct);
+
         return customers.Select(c =>
         {
             var totalSales = RoundMoney(salesByCustomer.TryGetValue(c.Id, out var sale) ? sale.TotalSales : 0m);
             var totalCredit = RoundMoney(salesByCustomer.TryGetValue(c.Id, out var credit) ? credit.TotalCredit : 0m);
             var totalReturns = RoundMoney(returnsByCustomer.TryGetValue(c.Id, out var ret) ? ret.TotalReturns : 0m);
             var totalPayments = RoundMoney(receiptsByCustomer.TryGetValue(c.Id, out var receipt) ? receipt.TotalPayments : 0m);
+            var totalReversals = RoundMoney(reversalsByCustomer.TryGetValue(c.Id, out var reversal) ? reversal.TotalReversals : 0m);
 
-            // F-07: الرصيد الحالي = صافي الذمة (الآجل) − مرتجعات − سندات قبض
+            // F-07: الرصيد الحالي = صافي الذمة (الآجل) − مرتجعات − سندات قبض + عكوس سند القبض المرحّلة (T3 — TASK-088)
             // مطابقة لـ PartyBalanceCalculator في Business (لا يمكن لـDataAccess استدعاؤه):
             // Σ Posted SalesInvoices (NetTotal − PaidAmount) − Σ Posted SalesReturns net − Σ Posted CustomerReceipts.Amount
-            var currentBalance = RoundMoney(totalCredit - totalReturns - totalPayments);
+            // + Σ Posted CashReversals (CustomerReceiptReversal).Amount
+            var currentBalance = RoundMoney(totalCredit - totalReturns - totalPayments + totalReversals);
 
             return new CustomerFinancialBalanceDto(
                 CustomerId: c.Id,
@@ -359,15 +465,32 @@ public class ReportRepository : IReportRepository
             })
             .ToDictionaryAsync(x => x.SupplierId, ct);
 
+        // TASK-088 (T4): العكوس المرحّلة المرتبطة بالمورّد — قبض من المورّد فيخصم من صافي المدفوعات (يزيد المستحق).
+        var reversalsBySupplier = await _context.CashReversals
+            .AsNoTracking()
+            .Where(r => r.Status == InvoiceStatus.Posted
+                     && r.Direction == CashReversalDirection.SupplierPaymentReversal
+                     && supplierIds.Contains(r.PartyId))
+            .GroupBy(r => r.PartyId)
+            .Select(g => new
+            {
+                SupplierId = g.Key,
+                TotalReversals = g.Sum(r => r.Amount)
+            })
+            .ToDictionaryAsync(x => x.SupplierId, ct);
+
         return suppliers.Select(s =>
         {
             var totalPurchases = RoundMoney(purchasesBySupplier.TryGetValue(s.Id, out var purchase) ? purchase.TotalPurchases : 0m);
             var unpaidPurchases = RoundMoney(purchasesBySupplier.TryGetValue(s.Id, out var unpaid) ? unpaid.UnpaidTotal : 0m);
             var totalReturns = RoundMoney(returnsBySupplier.TryGetValue(s.Id, out var ret) ? ret.TotalReturns : 0m);
-            var totalPayments = RoundMoney(paymentsBySupplier.TryGetValue(s.Id, out var payment) ? payment.TotalPayments : 0m);
+            var paidToSupplier = RoundMoney(paymentsBySupplier.TryGetValue(s.Id, out var payment) ? payment.TotalPayments : 0m);
+            var reversedPayments = RoundMoney(reversalsBySupplier.TryGetValue(s.Id, out var reversal) ? reversal.TotalReversals : 0m);
+            // TASK-088 (T4 — مطابقة MockReportDesktopService): صافي المدفوعات = المدفوع − العكوس المرحّلة.
+            var totalPayments = RoundMoney(paidToSupplier - reversedPayments);
             var totalDebit = RoundMoney(totalReturns + totalPayments);
 
-            // F-07: الرصيد الحالي = Σ(NetTotal − PaidAmount) − مرتجعات − مدفوعات (المستندات المرحّلة فقط)
+            // F-07: الرصيد الحالي = Σ(NetTotal − PaidAmount) − مرتجعات − صافي المدفوعات (المستندات المرحّلة فقط)
             // مطابقة لـ PartyBalanceCalculator في Business (لا يمكن لـDataAccess استدعاؤه)
             var currentBalance = RoundMoney(unpaidPurchases - totalReturns - totalPayments);
 
@@ -1138,7 +1261,13 @@ public class ReportRepository : IReportRepository
         var receivablesReceipts = await _context.CustomerReceipts
             .Where(r => r.Status == InvoiceStatus.Posted)
             .SumAsync(r => r.Amount, ct);
-        var totalReceivables = RoundMoney(receivablesSales - receivablesReturns - receivablesReceipts);
+        // TASK-088 (T3): العكوس المرحّلة تعكس أثر سندات القبض (صرف للعميل) ⇒ تُضاف للمستحق على العملاء.
+        var receivablesReversals = await _context.CashReversals
+            .Where(r => r.Status == InvoiceStatus.Posted
+                     && r.Direction == CashReversalDirection.CustomerReceiptReversal)
+            .SumAsync(r => r.Amount, ct);
+        var totalReceivables = RoundMoney(
+            receivablesSales - receivablesReturns - receivablesReceipts + receivablesReversals);
 
         // ذمم الموردين = Σ فواتير الشراء المرحّلة (NetTotal − PaidAmount) − مرتجعات الشراء المرحّلة net − سندات الصرف المرحّلة
         var payablesPurchases = await _context.PurchaseInvoices
@@ -1150,7 +1279,13 @@ public class ReportRepository : IReportRepository
         var payablesPayments = await _context.SupplierPayments
             .Where(p => p.Status == InvoiceStatus.Posted)
             .SumAsync(p => p.Amount, ct);
-        var totalPayables = RoundMoney(payablesPurchases - payablesReturns - payablesPayments);
+        // TASK-088 (T4): عكس سند الصرف المرحّل (قبض من المورّد) يعكس أثر الدفعة ⇒ يُضاف لما للموردين.
+        var payablesReversals = await _context.CashReversals
+            .Where(r => r.Status == InvoiceStatus.Posted
+                     && r.Direction == CashReversalDirection.SupplierPaymentReversal)
+            .SumAsync(r => r.Amount, ct);
+        var totalPayables = RoundMoney(
+            payablesPurchases - payablesReturns - payablesPayments + payablesReversals);
 
         return new DashboardSummaryDto(
             salesToday.Sum(i => i.NetTotal),

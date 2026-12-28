@@ -91,8 +91,8 @@ public class MockReportDesktopService : IReportDesktopService
                     SubTotal: Money(i.SubTotal),
                     DiscountAmount: Money(i.DiscountAmount),
                     TotalAmount: Money(i.NetTotal),
-                    PaidAmount: Money(i.PaidAmount),
-                    DueAmount: Money(i.RemainingAmount)))
+                    PaidAmount: Money(MockCustomerReceiptsData.EffectivePaid(i)),
+                    DueAmount: Money(MockCustomerReceiptsData.EffectiveRemaining(i))))
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<SalesReportDto>>.Success(rows));
@@ -204,11 +204,13 @@ public class MockReportDesktopService : IReportDesktopService
                 .OrderBy(c => c.Name)
                 .Select(c =>
                 {
+                    // TASK-088: عكس سند القبض المرحّل (T3) يعكس أثر سند القبض (الخصم) ⇒ يُضاف للرصيد المدين.
                     var balance = Money(
                         postedSales.Where(i => i.CustomerId == c.Id).Sum(i => i.NetTotal - i.PaidAmount)
                         - postedReturns.Where(r => r.CustomerId == c.Id)
                             .Sum(MockCashBoxReportDesktopService.SalesReturnNetAmount)
-                        - postedReceipts.Where(r => r.CustomerId == c.Id).Sum(r => r.Amount));
+                        - postedReceipts.Where(r => r.CustomerId == c.Id).Sum(r => r.Amount)
+                        + MockCashBoxReportDesktopService.PostedCustomerReceiptReversals(c.Id));
 
                     return new CustomerBalanceReportDto(
                         PartyId: c.Id,
@@ -254,12 +256,15 @@ public class MockReportDesktopService : IReportDesktopService
                     var totalReturns = Money(postedReturns
                         .Where(r => r.SupplierId == s.Id)
                         .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount));
-                    var totalPayments = Money(payments
+                    // TASK-088: عكس سند الصرف المرحّل (T4) يعكس أثر الدفعة (الخصم) ⇒ يُخصم من صافي المدفوعات.
+                    var paidToSupplier = Money(payments
                         .Where(p => p.SupplierId == s.Id)
                         .Sum(p => p.Amount));
+                    var reversedPayments = MockCashBoxReportDesktopService.PostedSupplierPaymentReversals(s.Id);
+                    var totalPayments = Money(paidToSupplier - reversedPayments);
                     var debit = Money(totalReturns + totalPayments);
 
-                    // الرصيد الحالي = Σ(NetTotal − PaidAmount) − المرتجعات − المدفوعات (المستندات المرحّلة فقط)
+                    // الرصيد الحالي = Σ(NetTotal − PaidAmount) − المرتجعات − صافي المدفوعات (المستندات المرحّلة فقط)
                     var currentBalance = Money(unpaidPurchases - totalReturns - totalPayments);
 
                     return new SupplierBalanceReportDto(
@@ -656,9 +661,11 @@ public class MockReportDesktopService : IReportDesktopService
                         .Select(i => (Date: i.InvoiceDate.Date, Open: i.NetTotal - i.PaidAmount))
                         .ToList();
 
+                    // TASK-088: عكس سند القبض المرحّل (T3) يُنقص ائتمان العميل ⇒ يزيد المستحق عليه.
                     var credits = postedReturns.Where(r => r.CustomerId == customer.Id)
                                       .Sum(MockCashBoxReportDesktopService.SalesReturnNetAmount)
-                                  + postedReceipts.Where(r => r.CustomerId == customer.Id).Sum(r => r.Amount);
+                                  + postedReceipts.Where(r => r.CustomerId == customer.Id).Sum(r => r.Amount)
+                                  - MockCashBoxReportDesktopService.PostedCustomerReceiptReversals(customer.Id);
 
                     rows.Add(BuildAgingRow(customer.Id, customer.Name, openInvoices, credits, today));
                 }
@@ -681,9 +688,11 @@ public class MockReportDesktopService : IReportDesktopService
                         .Select(p => (Date: p.InvoiceDate.ToDateTime(TimeOnly.MinValue), Open: p.NetTotal - p.PaidAmount))
                         .ToList();
 
+                    // TASK-088: عكس سند الصرف المرحّل (T4) يُنقص ائتمان المورد ⇒ يزيد المستحق له.
                     var credits = postedReturns.Where(r => r.SupplierId == supplier.Id)
                                       .Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount)
-                                  + payments.Where(p => p.SupplierId == supplier.Id).Sum(p => p.Amount);
+                                  + payments.Where(p => p.SupplierId == supplier.Id).Sum(p => p.Amount)
+                                  - MockCashBoxReportDesktopService.PostedSupplierPaymentReversals(supplier.Id);
 
                     rows.Add(BuildAgingRow(supplier.Id, supplier.Name, openInvoices, credits, today));
                 }

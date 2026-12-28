@@ -10,5 +10,7 @@ public record CreateSupplierPaymentRequest(
     int? PurchaseInvoiceId,
     int? CashBoxId,
     string? Notes = null,
-    int? PaymentNo = null
+    int? PaymentNo = null,
+    int? ThirdPartyId = null,
+    byte? ThirdPartyKind = null
 );

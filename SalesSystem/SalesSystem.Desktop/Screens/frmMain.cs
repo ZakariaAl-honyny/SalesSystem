@@ -4,7 +4,6 @@ using SalesSystem.Desktop.Services;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.Models;
 using SalesSystem.Desktop.Screens.CashDocuments.Forms;
-using SalesSystem.Desktop.Screens.CustomerReceipts.Forms;
 
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Screens.Users.Forms;
@@ -16,8 +15,6 @@ using SalesSystem.Desktop.Screens.Purchases.Forms;
 using SalesSystem.Desktop.Screens.Returns.Forms;
 using SalesSystem.Desktop.Screens.Customers.Forms;
 using SalesSystem.Desktop.Screens.Categories.Forms;
-using SalesSystem.Desktop.Screens.Payments.Forms;
-using SalesSystem.Desktop.Screens.Expenses.Forms;
 using SalesSystem.Desktop.Screens.CashBoxes.Forms;
 using SalesSystem.Desktop.Screens.Inventory.Forms;
 using SalesSystem.Desktop.Screens.Warehouses.Forms;
@@ -324,48 +321,13 @@ public partial class frmMain : Form
     /// يفتح الشاشة العامة للسندات النقدية <c>frmCashDocumentsMaster</c> بالتركيبة المطلوبة — <c>TASK-084</c>.
     /// نفس النمط المُشهَد لشاشات المستند الموحّدة (RULE-N133): تُعاد تنشيط النسخة المفتوحة وتُبدأ منها
     /// التركيبة المطلوبة بعد تأكيد عند وجود بيانات غير محفوظة — وإن رفض المستخدم تبقى النافذة كما هي.
-    /// <para>
-    /// <b>حماية الوضع الحقيقي (RULE-N168):</b> عقد الشاشة العامة مسجَّل في فرع المحاكاة وحده (Stage A)،
-    /// فإن لم يكن مسجّلاً في الحاوية تُفتح الشاشة القديمة المناسبة للتركيبة بدل تعطّل الفتح.
-    /// </para>
     /// </summary>
     private void OpenCashDocuments(CashDocumentKind kind)
     {
-        if (_serviceProvider.GetService<ICashDocumentsDesktopService>() is null)
-        {
-            OpenLegacyCashDocumentScreen(kind);
-            return;
-        }
-
         OpenDocument<frmCashDocumentsMaster, CashDocumentKind>(
             kind,
             static (form, k) => form.TryStartNewDocument(k),
             static (form, k) => form.StartNewDocument(k));
-    }
-
-    /// <summary>الشاشات القديمة القائمة — تُفتح حين لا يتوفر عقد الشاشة العامة (الوضع الحقيقي · Stage A).</summary>
-    private void OpenLegacyCashDocumentScreen(CashDocumentKind kind)
-    {
-        switch (kind)
-        {
-            case CashDocumentKind.CustomerReceipt:
-            case CashDocumentKind.CustomerReceiptReversal:
-                OpenScreen<frmCRUDCustomerReceiptsMaster>();
-                break;
-
-            case CashDocumentKind.SupplierPayment:
-            case CashDocumentKind.SupplierPaymentReversal:
-                OpenScreen<frmCRUDSupplierPaymentsMaster>();
-                break;
-
-            case CashDocumentKind.Expense:
-                OpenScreen<frmCRUDCExpensesMaster>();
-                break;
-
-            default:
-                OpenScreen<frmCRUDCExpensesMaster>();
-                break;
-        }
     }
 
     private void msbtnCustomerReceipts_Click(object sender, EventArgs e)
@@ -468,6 +430,9 @@ public partial class frmMain : Form
 
     private void msReportDailyClosure_Click(object sender, EventArgs e)
         => OpenScreen<frmDailyClosureReport>();
+
+    private void msReportCashReversals_Click(object sender, EventArgs e)
+        => OpenScreen<frmCashReversalsReport>();
 
     // ── أدوات (Tools) ────────────────────────────────────────────────────────
 

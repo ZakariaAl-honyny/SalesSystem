@@ -46,6 +46,7 @@ public class UnitOfWork : IUnitOfWork
     private IGenericRepository<CustomerReceipt>? _customerReceipts;
     private IGenericRepository<CustomerReceiptApplication>? _customerReceiptApplications;
     private IGenericRepository<SupplierPaymentApplication>? _supplierPaymentApplications;
+    private IGenericRepository<CashReversal>? _cashReversals;
     private IGenericRepository<CompanySettings>? _companySettings;
 
     // === New Inventory Module (v4.10+) ===
@@ -86,6 +87,7 @@ public class UnitOfWork : IUnitOfWork
     public IGenericRepository<CustomerReceipt> CustomerReceipts => _customerReceipts ??= new GenericRepository<CustomerReceipt>(_context);
     public IGenericRepository<CustomerReceiptApplication> CustomerReceiptApplications => _customerReceiptApplications ??= new GenericRepository<CustomerReceiptApplication>(_context);
     public IGenericRepository<SupplierPaymentApplication> SupplierPaymentApplications => _supplierPaymentApplications ??= new GenericRepository<SupplierPaymentApplication>(_context);
+    public IGenericRepository<CashReversal> CashReversals => _cashReversals ??= new GenericRepository<CashReversal>(_context);
     public IGenericRepository<CompanySettings> CompanySettings => _companySettings ??= new GenericRepository<CompanySettings>(_context);
 
     // === New Inventory Module (v4.10+) ===

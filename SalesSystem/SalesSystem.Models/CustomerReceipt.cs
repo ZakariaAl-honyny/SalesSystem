@@ -24,6 +24,13 @@ public class CustomerReceipt : DocumentEntity
     public PaymentMethod PaymentMethod { get; private set; }
 
     public string? Notes { get; private set; }
+
+    /// <summary>الطرف الثالث الاختياري (TASK-084 · R-12).</summary>
+    public int? ThirdPartyId { get; private set; }
+
+    /// <summary>نوع الطرف الثالث الاختياري (عميل/مورّد) — اختياري.</summary>
+    public byte? ThirdPartyKind { get; private set; }
+
     public InvoiceStatus Status { get; private set; }
 
     // Navigation properties
@@ -42,7 +49,9 @@ public class CustomerReceipt : DocumentEntity
         decimal amount,
         PaymentMethod paymentMethod = PaymentMethod.Cash,
         string? notes = null,
-        string? createdByUserName = null)
+        string? createdByUserName = null,
+        int? thirdPartyId = null,
+        byte? thirdPartyKind = null)
     {
         if (receiptNo <= 0)
             throw new DomainException("رقم السند يجب أن يكون أكبر من الصفر.");
@@ -52,6 +61,8 @@ public class CustomerReceipt : DocumentEntity
             throw new DomainException("الصندوق مطلوب.");
         if (amount <= 0)
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
+        if (thirdPartyId.HasValue && thirdPartyId.Value <= 0)
+            throw new DomainException("الطرف الثالث غير صالح.");
 
         var receipt = new CustomerReceipt
         {
@@ -62,6 +73,8 @@ public class CustomerReceipt : DocumentEntity
             Amount = amount,
             PaymentMethod = paymentMethod,
             Notes = notes,
+            ThirdPartyId = thirdPartyId,
+            ThirdPartyKind = thirdPartyKind,
             Status = InvoiceStatus.Draft
         };
         if (!string.IsNullOrWhiteSpace(createdByUserName)) receipt.SetCreatedBy(createdByUserName.Trim());
@@ -112,7 +125,9 @@ public class CustomerReceipt : DocumentEntity
         int cashBoxId,
         decimal amount,
         string? notes,
-        PaymentMethod paymentMethod = PaymentMethod.Cash)
+        PaymentMethod paymentMethod = PaymentMethod.Cash,
+        int? thirdPartyId = null,
+        byte? thirdPartyKind = null)
     {
         if (Status != InvoiceStatus.Draft)
             throw new DomainException("فقط السندات المسودة يمكن تعديلها.");
@@ -120,6 +135,8 @@ public class CustomerReceipt : DocumentEntity
             throw new DomainException("الصندوق مطلوب.");
         if (amount <= 0)
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
+        if (thirdPartyId.HasValue && thirdPartyId.Value <= 0)
+            throw new DomainException("الطرف الثالث غير صالح.");
         if (_applications.Sum(a => a.AppliedAmount) > amount)
             throw new DomainException("إجمالي التخصيص أكبر من مبلغ السند");
 
@@ -127,6 +144,8 @@ public class CustomerReceipt : DocumentEntity
         Amount = amount;
         PaymentMethod = paymentMethod;
         Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        ThirdPartyId = thirdPartyId;
+        ThirdPartyKind = thirdPartyKind;
         UpdateTimestamp();
     }
 

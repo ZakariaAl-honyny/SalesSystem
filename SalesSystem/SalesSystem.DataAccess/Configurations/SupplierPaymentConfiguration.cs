@@ -39,6 +39,13 @@ public class SupplierPaymentConfiguration : IEntityTypeConfiguration<SupplierPay
             .HasMaxLength(500)
             .IsRequired(false);
 
+        builder.Property(x => x.ThirdPartyId)
+            .IsRequired(false);
+
+        builder.Property(x => x.ThirdPartyKind)
+            .HasColumnType("tinyint")
+            .IsRequired(false);
+
         builder.Property(x => x.Status)
             .HasConversion<byte>()
             .IsRequired();

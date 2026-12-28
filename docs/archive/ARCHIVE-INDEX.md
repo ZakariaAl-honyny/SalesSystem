@@ -2,6 +2,32 @@
 
 > يملكه `EMP-007` — أمين الأرشيف والتوثيق. كل صف = نسخة أرشيفية بتاريخ وسبب ومسار أصل ومسار نسخة ومرجع.
 
+## 2026-12-28 — حزمة `dead-code-2026-12-28` (أرشفة الشاشات القديمة الثلاث بـ`git mv` واستبدالها بالشاشة العامة الموحّدة `frmCashDocumentsMaster` — قرار المالك · `TASK-084` Stage B)
+
+- **التاريخ:** 2026-12-28
+- **السبب:** قرار المالك 2026-12-28 — استُبدلت الشاشات القديمة الثلاث `frmCRUDCustomerReceiptsMaster` (سندات القبض) · `frmCRUDSupplierPaymentsMaster` (سندات صرف الموردين) · `frmCRUDCExpensesMaster` (المصروفات) بالشاشة العامة الموحّدة `frmCashDocumentsMaster` في `SalesSystem.Desktop/Screens/CashDocuments/Forms/` (`TASK-084` Stage B) — نصّ المالك: «أرشف الشاشات القديمة واحذف ملفاتها من المشروع وأرشفها».
+- **الموظف المنفّذ:** `EMP-007` — أمين الأرشيف والتوثيق.
+- **عدد الملفات:** 9 ملفات (3 شاشات × `.cs` + `.Designer.cs` + `.resx`).
+- **الطريقة:** **`git mv`** من `SalesSystem/SalesSystem.Desktop/Screens/<Module>/Forms/` إلى `docs/archive/dead-code-2026-12-28/<Module>/Forms/` — نقل يحفظ تاريخ Git بلا حذف نهائي للسجل (`RULE-N202`/`RULE-N004`).
+- **البديل المعتمد:** `frmCashDocumentsMaster` (`SalesSystem.Desktop/Screens/CashDocuments/Forms/`) — تركيبات: «عميل + قبض» · «مورد + صرف» · «صندوق + صرف» (كان يُسمّى «مصروف»).
+- **حالة المراجع:** أُزيلت كل المراجع البرمجية للشاشات الثلاث قبل النقل (`Program.cs` DI · `frmMain.cs` · `frmListCashBoxTransactions.cs`) — لا مراجع متبقية في `SalesSystem/**` (تحقّق EMP-007 بالقراءة فقط: 0 نتيجة للشاشات الثلاث · 23 نتيجة لـ`frmCashDocumentsMaster`).
+- **ملاحظتان:** (1) `CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.cs` يحمل تعديلاً سابقاً غير مودَع (إصلاح احتساب المتاح — `TASK-086` §16) نُقل سليماً كما هو. (2) مسار النسخة هنا `<Module>/Forms/` ولا يحاكي `SalesSystem.Desktop/...` (نقل مباشر بـ`git mv` — خلافاً للحزم السابقة).
+
+| # | الشاشة | الملف | مسار الأصل (تحت `SalesSystem/`) | مسار النسخة (تحت `docs/archive/dead-code-2026-12-28/`) |
+|---|---|---|---|---|
+| 1 | `frmCRUDCustomerReceiptsMaster` | `.cs` | `SalesSystem.Desktop/Screens/CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.cs` | `CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.cs` |
+| 2 | `frmCRUDCustomerReceiptsMaster` | `.Designer.cs` | `SalesSystem.Desktop/Screens/CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.Designer.cs` | `CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.Designer.cs` |
+| 3 | `frmCRUDCustomerReceiptsMaster` | `.resx` | `SalesSystem.Desktop/Screens/CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.resx` | `CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.resx` |
+| 4 | `frmCRUDSupplierPaymentsMaster` | `.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmCRUDSupplierPaymentsMaster.cs` | `Payments/Forms/frmCRUDSupplierPaymentsMaster.cs` |
+| 5 | `frmCRUDSupplierPaymentsMaster` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Payments/Forms/frmCRUDSupplierPaymentsMaster.Designer.cs` | `Payments/Forms/frmCRUDSupplierPaymentsMaster.Designer.cs` |
+| 6 | `frmCRUDSupplierPaymentsMaster` | `.resx` | `SalesSystem.Desktop/Screens/Payments/Forms/frmCRUDSupplierPaymentsMaster.resx` | `Payments/Forms/frmCRUDSupplierPaymentsMaster.resx` |
+| 7 | `frmCRUDCExpensesMaster` | `.cs` | `SalesSystem.Desktop/Screens/Expenses/Forms/frmCRUDCExpensesMaster.cs` | `Expenses/Forms/frmCRUDCExpensesMaster.cs` |
+| 8 | `frmCRUDCExpensesMaster` | `.Designer.cs` | `SalesSystem.Desktop/Screens/Expenses/Forms/frmCRUDCExpensesMaster.Designer.cs` | `Expenses/Forms/frmCRUDCExpensesMaster.Designer.cs` |
+| 9 | `frmCRUDCExpensesMaster` | `.resx` | `SalesSystem.Desktop/Screens/Expenses/Forms/frmCRUDCExpensesMaster.resx` | `Expenses/Forms/frmCRUDCExpensesMaster.resx` |
+
+- **دليل الحزمة:** `docs/archive/dead-code-2026-12-28/README.md` (وفيه طريقة الرجوع `git mv` عكسي + إعادة تسجيل DI/القائمة — بلا `reset`/`--force`).
+- **القيد في `CHANGELOG`:** `docs/CHANGELOG.md` — 2026-12-28 — «أرشفة الشاشات القديمة الثلاث (9 ملفات — `git mv`) واستبدالها بالشاشة العامة الموحّدة `frmCashDocumentsMaster` — `TASK-084` Stage B — قرار المالك».
+
 ## 2026-12-24 — حزمة `dead-code-2026-12-24` (أرشفة شاشتَي مدفوعات الموردين القديمتين قبل إزالتهما — قرار المالك)
 
 - **التاريخ:** 2026-12-24
@@ -133,3 +159,38 @@
 - **دليل الحزمة:** `docs/archive/deferred-v2-2026-12-18/README.md` (§5 — الإضافة).
 - **القيد في `CHANGELOG`:** `docs/CHANGELOG.md` — 2026-12-18 — «أرشفة 6 ملفات (شاشتا `frmListPayments` و`frmInventoryList` بملفاتهما) قبل إزالتهما من قائمة `frmMain` — تنظيف القائمة D1/D2 — أمر المالك».
 - **تحديث 2026-12-18:** أُزيلت الأصول الستة من `SalesSystem/**` بأمر المالك («نفّذ الحذف») عبر `implement-agent` — الأرشيف هو النسخة المرجعية الوحيدة؛ البناء بعد الحذف **0 Error(s) · 73 Warning(s)** (incremental).
+
+---
+
+## الفهرس العكسي — الملف/الشاشة ← الحزمة
+
+> ابحث هنا **باسم الملف/الشاشة** أولاً للعثور على حزمته ونسخته الأرشيفية مباشرة (`RULE-N202` — الفهرس قبل مسح الكود).
+> كل شاشة = 3 ملفات (`.cs` · `.Designer.cs` · `.resx`) في المجلد المذكور ما لم يُذكر غير ذلك.
+
+| الملف / الشاشة | الحزمة (القسم أعلاه) | مسار النسخة (تحت `docs/archive/`) |
+|---|---|---|
+| `frmCRUDCustomerReceiptsMaster.*` | `dead-code-2026-12-28` | `dead-code-2026-12-28/CustomerReceipts/Forms/` |
+| `frmCRUDSupplierPaymentsMaster.*` | `dead-code-2026-12-28` | `dead-code-2026-12-28/Payments/Forms/` |
+| `frmCRUDCExpensesMaster.*` | `dead-code-2026-12-28` | `dead-code-2026-12-28/Expenses/Forms/` |
+| `frmListSupplierPayments.*` | `dead-code-2026-12-24` | `dead-code-2026-12-24/SalesSystem.Desktop/Screens/Payments/Forms/` |
+| `frmSupplierPaymentDialog.*` | `dead-code-2026-12-24` | `dead-code-2026-12-24/SalesSystem.Desktop/Screens/Payments/Forms/` |
+| `frmCalculator.*` | `dead-code-2026-12-23` | `dead-code-2026-12-23/SalesSystem.Desktop/Screens/Tools/Forms/` |
+| `frmSupplierStatement.*` | `dead-code-2026-12-18` | `dead-code-2026-12-18/SalesSystem.Desktop/Screens/Purchases/Forms/` |
+| `frmPurchaseItem.*` | `dead-code-2026-12-18` | `dead-code-2026-12-18/SalesSystem.Desktop/Screens/Purchases/Forms/` |
+| `frmPurchaseItemInfo.*` | `dead-code-2026-12-18` | `dead-code-2026-12-18/SalesSystem.Desktop/Screens/Purchases/Forms/` |
+| `frmPurchaseDiscount.*` | `dead-code-2026-12-18` | `dead-code-2026-12-18/SalesSystem.Desktop/Screens/Purchases/Forms/` |
+| `frmPurchaseOtherDetails.*` | `dead-code-2026-12-18` | `dead-code-2026-12-18/SalesSystem.Desktop/Screens/Purchases/Forms/` |
+| `frmPurchaseInvoicePrint.*` | `dead-code-2026-12-18` | `dead-code-2026-12-18/SalesSystem.Desktop/Screens/All Invoices Screens/Purchases/` |
+| `frmInventory.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Inventory/Forms/` |
+| `frmInventoryList.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Inventory/Forms/` |
+| `frmStocktakingNew.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Inventory/Forms/` |
+| `frmWarehouseTransferNew.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Inventory/Forms/` |
+| `frmStocktakingPrint.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Inventory/Forms/` |
+| `frmStocktakingPrintAdjustment.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Inventory/Forms/` |
+| `frmStocktakingPrintCard.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Inventory/Forms/` |
+| `frmWarehouseTransferPrint.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Inventory/Forms/` |
+| `frmListPayments.*` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Screens/Payments/Forms/` |
+| `IStocktakingDesktopService.cs` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Services/Interfaces/` |
+| `IWarehouseTransferDesktopService.cs` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Services/Interfaces/` |
+| `MockStocktakingDesktopService.cs` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Services/Mock/` |
+| `MockWarehouseTransferDesktopService.cs` | `deferred-v2-2026-12-18` | `deferred-v2-2026-12-18/SalesSystem.Desktop/Services/Mock/` |

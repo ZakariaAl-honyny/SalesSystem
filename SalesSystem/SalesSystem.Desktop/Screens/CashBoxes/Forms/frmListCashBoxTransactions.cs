@@ -3,9 +3,7 @@ using System.Data;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
-using SalesSystem.Desktop.Screens.CustomerReceipts.Forms;
-using SalesSystem.Desktop.Screens.Expenses.Forms;
-using SalesSystem.Desktop.Screens.Payments.Forms;
+using SalesSystem.Desktop.Screens.CashDocuments.Forms;
 using SalesSystem.Desktop.Screens.Purchases.Forms;
 using SalesSystem.Desktop.Screens.Sales.Forms;
 using SalesSystem.Desktop.Services.Interfaces;
@@ -804,26 +802,14 @@ public partial class frmCashBoxTransactions : Form
                     break;
                 }
                 case CashMovementDocumentKind.CustomerReceipt:
-                {
-                    var form = _serviceProvider.GetRequiredService<frmCRUDCustomerReceiptsMaster>();
-                    // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
-                    (clsGlobal._OpenForm(form) as frmCRUDCustomerReceiptsMaster)?.SelectRecord(docId);
+                    _OpenCashDocument(CashDocumentKind.CustomerReceipt, docId);
                     break;
-                }
                 case CashMovementDocumentKind.SupplierPayment:
-                {
-                    var form = _serviceProvider.GetRequiredService<frmCRUDSupplierPaymentsMaster>();
-                    // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
-                    (clsGlobal._OpenForm(form) as frmCRUDSupplierPaymentsMaster)?.SelectRecord(docId);
+                    _OpenCashDocument(CashDocumentKind.SupplierPayment, docId);
                     break;
-                }
                 case CashMovementDocumentKind.Expense:
-                {
-                    var form = _serviceProvider.GetRequiredService<frmCRUDCExpensesMaster>();
-                    // يُحدَّد السجل على النسخة الحيّة التي يُعيدها الفتح (المفتوحة أو المعروضة للتوّ — RULE-N133).
-                    (clsGlobal._OpenForm(form) as frmCRUDCExpensesMaster)?.SelectRecord(docId);
+                    _OpenCashDocument(CashDocumentKind.Expense, docId);
                     break;
-                }
                 case CashMovementDocumentKind.PurchaseInvoice:
                 {
                     var result = await PurchaseInvoiceService.GetByIdAsync(docId);
@@ -866,6 +852,18 @@ public partial class frmCashBoxTransactions : Form
                     clsGlobal._OpenForm(form);
                     break;
                 }
+                case CashMovementDocumentKind.CustomerReceiptReversal:
+                case CashMovementDocumentKind.SupplierPaymentReversal:
+                {
+                    // TASK-088: سندات العكس المرحّلة (T3/T4) — تُفتح الشاشة العامة للسندات النقدية
+                    // على تركيبة العكس نفسها (تُعاد تنشيط النسخة المفتوحة وتُبدَّل تركيبتها بعد تأكيد — RULE-N133).
+                    var reversalKind = docKind == CashMovementDocumentKind.CustomerReceiptReversal
+                        ? CashDocumentKind.CustomerReceiptReversal
+                        : CashDocumentKind.SupplierPaymentReversal;
+
+                    _OpenCashDocument(reversalKind, docId);
+                    break;
+                }
                 default:
                     return;
             }
@@ -878,6 +876,35 @@ public partial class frmCashBoxTransactions : Form
         }
 
         _ = _RefreshMovementsAsync();   // المستند قد تغيّر — تُعاد الحركات (بلا مسح تصفية ولا إعادة تحميل كامل)
+    }
+
+    /// <summary>
+    /// يفتح الشاشة العامة للسندات النقدية <c>frmCashDocumentsMaster</c> على التركيبة المطلوبة ويحدّد السند —
+    /// تُعاد تنشيط النسخة المفتوحة وتُبدَّل تركيبتها بعد تأكيد عند وجود غير محفوظ (RULE-N133).
+    /// </summary>
+    private void _OpenCashDocument(CashDocumentKind kind, int docId)
+    {
+        var form = _serviceProvider.GetRequiredService<frmCashDocumentsMaster>();
+        if (clsGlobal._OpenForm(form) is not frmCashDocumentsMaster liveForm)
+        {
+            form.Dispose();
+            clsDialogs.Error("تعذر فتح شاشة السندات النقدية. يرجى إعادة المحاولة.");
+            return;
+        }
+
+        if (ReferenceEquals(liveForm, form))
+        {
+            // نسخة جديدة عُرضت للتوّ: تُضبط على التركيبة المطلوبة (الاستدعاء بعد العرض يعيد تحميل القائمة).
+            liveForm.StartNewDocument(kind);
+            liveForm.SelectDocument(docId);
+        }
+        else
+        {
+            // نسخة مفتوحة مسبقاً: نُشِّطت في _OpenForm، وتُبدَّل تركيبتها بعد تأكيد عند وجود غير محفوظ.
+            if (liveForm.TryStartNewDocument(kind))
+                liveForm.SelectDocument(docId);
+            form.Dispose();
+        }
     }
 
     /// <summary>إعادة قراءة حركات الصندوق المعروض فقط — تُستخدم بعد إغلاق مستند، بلا لمس أدوات التصفية.</summary>

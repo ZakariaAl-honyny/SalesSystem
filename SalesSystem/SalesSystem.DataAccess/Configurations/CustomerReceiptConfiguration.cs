@@ -18,6 +18,8 @@ public class CustomerReceiptConfiguration : IEntityTypeConfiguration<CustomerRec
         builder.Property(r => r.Status).HasConversion<byte>().IsRequired();
         builder.Property(r => r.PaymentMethod).HasConversion<byte>().HasColumnType("tinyint").HasDefaultValue(PaymentMethod.Cash).IsRequired();
         builder.Property(r => r.Notes).HasMaxLength(500).IsRequired(false);
+        builder.Property(r => r.ThirdPartyId).IsRequired(false);
+        builder.Property(r => r.ThirdPartyKind).HasColumnType("tinyint").IsRequired(false);
 
         // FK to Customer
         builder.HasOne(r => r.Customer)

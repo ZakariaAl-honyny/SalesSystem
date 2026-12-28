@@ -86,7 +86,8 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
         }
 
         return Task.FromResult(Result<IReadOnlyList<SalesInvoiceDto>>.Success(
-            query.OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.InvoiceNo).ToList().AsReadOnly()));
+            query.OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.InvoiceNo)
+                .Select(WithEffectiveAmounts).ToList().AsReadOnly()));
     }
 
     public Task<Result<SalesInvoiceDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -94,8 +95,22 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
         var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == id);
         return invoice is null
             ? Task.FromResult(Result<SalesInvoiceDto>.Failure("الفاتورة غير موجودة"))
-            : Task.FromResult(Result<SalesInvoiceDto>.Success(invoice));
+            : Task.FromResult(Result<SalesInvoiceDto>.Success(WithEffectiveAmounts(invoice)));
     }
+
+    /// <summary>
+    /// TASK-086 §16 — نظير <c>MapToDto</c> + <c>CustomerReceiptApplicationCalculator</c> في الباك-إند:
+    /// المخزَّن في <c>MockData.Invoices</c> هو «المدفوع عند إنشاء الفاتورة فقط» ولا يُعدَّل
+    /// عند إنشاء/إلغاء سند قبض؛ والقيم الفعلية تُحسب عند القراءة من البيت الواحد
+    /// <see cref="MockCustomerReceiptsData"/> (المدفوع الفعلي = المخزَّن + تخصيصات السندات المرحّلة ·
+    /// المتبقي الفعلي = <c>NetTotal − المدفوع الفعلي</c> بحد أدنى صفر) — بلا مسّ للمخزن.
+    /// </summary>
+    private static SalesInvoiceDto WithEffectiveAmounts(SalesInvoiceDto invoice)
+        => invoice with
+        {
+            PaidAmount = MockCustomerReceiptsData.EffectivePaid(invoice),
+            RemainingAmount = MockCustomerReceiptsData.EffectiveRemaining(invoice)
+        };
 
     public async Task<Result<SalesInvoiceDto>> CreateAsync(CreateSalesInvoiceRequest r, CancellationToken ct = default)
     {

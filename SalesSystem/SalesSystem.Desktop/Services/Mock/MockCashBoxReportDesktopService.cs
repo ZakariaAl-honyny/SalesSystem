@@ -46,14 +46,18 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
     internal const string ExpensesGroup = "مصروفات";
     internal const string SalesReturnRefundsGroup = "مردودات مرتجع البيع";
 
+    // TASK-088 (Stage A): مجموعتا سندات العكس المرحّلة — T3 خارج نقدي (عكس الدائن) · T4 داخل نقدي (عكس المدين).
+    internal const string CustomerReceiptReversalsGroup = "عكس سندات القبض";
+    internal const string SupplierPaymentReversalsGroup = "عكس سندات الصرف";
+
     private static readonly string[] IncomeGroupOrder =
     {
-        ReceiptsGroup, SalesCollectionsGroup, PurchaseReturnRefundGroup
+        ReceiptsGroup, SalesCollectionsGroup, PurchaseReturnRefundGroup, SupplierPaymentReversalsGroup
     };
 
     private static readonly string[] ExpenseGroupOrder =
     {
-        SupplierPaymentsGroup, PurchasePaymentsGroup, ExpensesGroup, SalesReturnRefundsGroup
+        SupplierPaymentsGroup, PurchasePaymentsGroup, ExpensesGroup, SalesReturnRefundsGroup, CustomerReceiptReversalsGroup
     };
 
     /// <summary>ملخص الحركة النقدية الموحّد — نفس حقول <c>CashMovementSummary</c> في بيت طبقة الأعمال.</summary>
@@ -266,8 +270,64 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
                 salesReturn.ReturnDate.Date, SalesReturnRefundsGroup, 0m, refund));
         }
 
+        // ─── 8) سندات العكس المرحّلة (TASK-088 — T3 خارج · T4 داخل — نفس بيت العكس الواحد أدناه) ───
+        foreach (var reversal in PostedReversalCashMovements(cashBoxId, toDate))
+        {
+            movements.Add(new CashMovement(
+                reversal.Document.DocumentDate.Date, reversal.Group, reversal.CashIn, reversal.CashOut));
+        }
+
         return movements;
     }
+
+    // ═══════════════════════════════════════════════
+    // سندات العكس المرحّلة (T3/T4) — بيت واحد يستهلكه الصندوق والتقارير (RULE-N169/N172 · TASK-088)
+    // ═══════════════════════════════════════════════
+
+    /// <summary>حركة نقدية ناتجة عن سند عكس مرحّل — اتجاهها ومجموعتها من القاعدة الواحدة أدناه.</summary>
+    internal sealed record ReversalCashMovement(
+        CashDocumentDto Document, string Group, decimal CashIn, decimal CashOut);
+
+    /// <summary>سندات العكس المرحّلة (T3/T4) وحدها — المسودة/الملغاة لا تؤثّر في أي رقم.</summary>
+    internal static IEnumerable<CashDocumentDto> PostedReversals()
+        => MockCashDocumentsData.Reversals.Where(r => r.Status == Posted
+            && r.Kind is CashDocumentKind.CustomerReceiptReversal or CashDocumentKind.SupplierPaymentReversal);
+
+    /// <summary>
+    /// حركات النقد لسندات العكس المرحّلة في صندوق واحد (أو كل الصناديق) حتى تاريخ محدد:
+    /// <b>عكس سند قبض عميل (T3)</b> = صرف للعميل ⇒ <b>خارج نقدي</b> · <b>عكس سند صرف مورد (T4)</b> =
+    /// قبض من المورد ⇒ <b>داخل نقدي</b>. المعادلة الواحدة هنا يستهلكها ملخّص/تدفق/حركات الصندوق
+    /// فلا نسخة ثانية في أي ملف (<c>RULE-N172</c>).
+    /// </summary>
+    internal static IEnumerable<ReversalCashMovement> PostedReversalCashMovements(int? cashBoxId, DateTime? toDate)
+    {
+        DateTime? to = toDate?.Date;
+
+        return PostedReversals()
+            .Where(r => !cashBoxId.HasValue || r.CashBoxId == cashBoxId.Value)
+            .Where(r => !to.HasValue || r.DocumentDate.Date <= to.Value)
+            .Select(r => r.Kind == CashDocumentKind.CustomerReceiptReversal
+                ? new ReversalCashMovement(r, CustomerReceiptReversalsGroup, 0m, Money(r.Amount))
+                : new ReversalCashMovement(r, SupplierPaymentReversalsGroup, Money(r.Amount), 0m));
+    }
+
+    /// <summary>
+    /// مجموع عكوس سندات القبض المرحّلة لعميل (T3) — عكس أثر سند القبض (الذي يُخصم من رصيد العميل)
+    /// فيُضاف إلى رصيده المدين بنفس مقدار العكس (نفس دلالة <c>PartyBalanceCalculator</c> معكوسة الإشارة).
+    /// </summary>
+    internal static decimal PostedCustomerReceiptReversals(int customerId)
+        => Money(PostedReversals()
+            .Where(r => r.Kind == CashDocumentKind.CustomerReceiptReversal && r.PartyId == customerId)
+            .Sum(r => r.Amount));
+
+    /// <summary>
+    /// مجموع عكوس سندات الصرف المرحّلة لمورد (T4) — عكس أثر سند الصرف (الذي يُخصم من رصيد المورد)
+    /// فيُضاف إلى ما للمورد بنفس مقدار العكس.
+    /// </summary>
+    internal static decimal PostedSupplierPaymentReversals(int supplierId)
+        => Money(PostedReversals()
+            .Where(r => r.Kind == CashDocumentKind.SupplierPaymentReversal && r.PartyId == supplierId)
+            .Sum(r => r.Amount));
 
     // ═══════════════════════════════════════════════
     // صيغ صافي المرتجع — نظير PartyBalanceCalculator في طبقة الأعمال (D-07)

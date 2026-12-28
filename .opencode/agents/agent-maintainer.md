@@ -26,6 +26,8 @@ permissions:
   - { action: "shell", resource: "git add *", effect: "allow" }
   - { action: "shell", resource: "git commit *", effect: "allow" }
   - { action: "shell", resource: "git push *", effect: "allow" }
+  - { action: "shell", resource: "git mv *", effect: "allow" }
+  - { action: "shell", resource: "New-Item *", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "external_directory", resource: "*", effect: "deny" }
   - { action: "filesystem_read_file", resource: "*", effect: "deny" }
@@ -87,6 +89,7 @@ permissions:
 - **ممنوع:** `reset` · `clean` · `restore` · `rebase` · `push --force`.
 
 ## سجل الموافقات المكتوبة (توسيع صلاحية الكتابة)
+- **2026-12-28 — موافقة المالك: تفويض `git mv` لأرشفة الشاشات القديمة الثلاث (dead-code-2026-12-28) + `New-Item` لإنشاء المجلد:** النص الحرفي لجواب المالك: «ب) تفويض صلاحية git mv لوكيل» — أُضيف سطرا `permissions` أعلاه (`git mv *` · `New-Item *`). النطاق: `SalesSystem/SalesSystem.Desktop/Screens/{CustomerReceipts,Payments,Expenses}` ← `docs/archive/dead-code-2026-12-28/`. لا `docs/archive/**` كتابة (لم تُمنح).
 - **2026-12-26 — توسيع صلاحية كتابة ضيّقة لـ`agent-maintainer`:** النص الحرفي لموافقة المالك: «توسيع صلاحية agent-maintainer (Recommended)» (جوابه على سؤال تفويض كتابة توثيق G4).
 - **المسارَان الممنوحان:** `docs/QUALITY/**` و`docs/GOVERNANCE/SLICE-LESSONS-LEARNED.md` (سطرا `permissions` مضافان أعلاه).
 - **السبب:** توثيق نتائج اختبار المالك لكل شريحة — سجل العيوب + بطاقة/سجلات/قائمة اختبار الوحدة + دروس الشرائح.

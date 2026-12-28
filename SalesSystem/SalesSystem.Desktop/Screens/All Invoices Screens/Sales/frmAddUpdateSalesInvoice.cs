@@ -87,6 +87,16 @@ public partial class frmAddUpdateSalesInvoice : Form
     private string _selectedCustomerName = string.Empty;
     private int _defaultCashCustomerId;   // معرّف العميل النقدي الافتراضي من الإعدادات (0 = غير متاح ⇒ السلوك القديم)
 
+    // ── البيان التلقائي (TASK-087 — الموجة 2 · البيت الواحد AutoNotesHelper · RULE-N169/N172) ──
+    /// <summary>
+    /// هل نصّ <c>txtNotes</c> ما زال مولَّداً من سياق المستند (الوضع + العميل + عدد الأصناف + الإجمالي)؟
+    /// يبقى <c>true</c> حتى يحرّره المستخدم يدوياً (كتابة/حذف) فلا يُمحى تعديله بعدها أبداً.
+    /// </summary>
+    private bool _notesAuto = true;
+
+    /// <summary>يُكتَم أثناء الإسناد البرمجي للنص التلقائي فلا يُعدّ تعديلاً يدوياً (نمط الموجة 1).</summary>
+    private int _suppressAutoNotes;
+
     // ── حارس الإغلاق مع بيانات غير محفوظة (RULE-N25 · بيت UnsavedChangesHelper) ──
     /// <summary>بصمة حالة المستند بعد آخر تحميل/حفظ/تصفير — يقارنها <see cref="HasUnsavedChanges"/>.</summary>
     private string _savedSignature = string.Empty;
@@ -290,6 +300,10 @@ public partial class frmAddUpdateSalesInvoice : Form
         txtExpenses.Enter += NumericTextBox_Enter;
         txtNotes.Enter += NumericTextBox_Enter;
         numInvoiceDiscount.Enter += NumericTextBox_Enter;
+
+        // TASK-087 — البيان التلقائي: أي تعديل يدوي على الملاحظات (كتابة/حذف) يُطفئ العلم فلا يُمحى نص المستخدم،
+        // وتغيّر سياق المستند (العميل/الأصناف/الإجمالي/الوضع) يُعيد التوليد ما دام النص تلقائياً.
+        txtNotes.TextChanged += txtNotes_TextChanged;
 
         // رأس الفاتورة (txtSelectedCustomer/btnPickCustomer · cmbWarehouse · cmbCashBox · dtpDate · txtNotes) **لا** يُوصَّل هنا:
         // Enter فيه يملكه البيت الواحد KeyboardHelper.WireEnterAsTab(gbInvoiceInfo, …) بترتيب العرض (RULE-N191).
@@ -1057,7 +1071,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         txtPaid.Text = clsFormat.Money(_invoice.PaidAmount);
 
         txtExpenses.Text = clsFormat.Money(_invoice.OtherCharges);
-        txtNotes.Text = _invoice.Notes;
+        // TASK-087 — يُحمَّل البيان المحفوظ كما هو بلا اعتباره تعديلاً يدوياً (ثم يُقاس مطابقته للصيغة أدناه).
+        SetNotesTextSilently(_invoice.Notes ?? string.Empty);
 
         // Build lines with ProductUnitId for correct unit restore
         _lines.Clear();
@@ -1080,6 +1095,10 @@ public partial class frmAddUpdateSalesInvoice : Form
             });
         }
         CalculateTotals();
+
+        // TASK-087 — البيان المحفوظ «تلقائي» فقط إن طابق الصيغة المطابقة لسياق المستند (وإلا فهو تعديل مستخدم محفوظ).
+        _notesAuto = !string.IsNullOrWhiteSpace(_invoice!.Notes)
+            && string.Equals(_invoice.Notes!.Trim(), _BuildAutoNote(), StringComparison.Ordinal);
 
         // تحميل الوحدات ومعاملات التحويل لا يتم هنا — يستدعيه المستدعي وينتظره
         // (LoadAllUnitsForLinesAsync) قبل تمكين التحرير، حتى لا يُحفظ سطر بمعامل 1 خطأً.
@@ -1107,7 +1126,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         chkDefaultWarehouse.Checked = false;
         if (cmbWarehouse.Items.Count > 0)
             cmbWarehouse.SelectedValue = Convert.ToInt16(_returnDoc.WarehouseId);
-        txtNotes.Text = _returnDoc.Notes ?? string.Empty;
+        // TASK-087 — يُحمَّل البيان المحفوظ كما هو بلا اعتباره تعديلاً يدوياً.
+        SetNotesTextSilently(_returnDoc.Notes ?? string.Empty);
 
         _lines.Clear();
         foreach (var item in _returnDoc.Items)
@@ -1128,6 +1148,10 @@ public partial class frmAddUpdateSalesInvoice : Form
                 ExpiryDate = null
             });
         }
+
+        // TASK-087 — البيان المحفوظ «تلقائي» فقط إن طابق الصيغة المطابقة لسياق المستند (وإلا فهو تعديل مستخدم محفوظ).
+        _notesAuto = !string.IsNullOrWhiteSpace(_returnDoc!.Notes)
+            && string.Equals(_returnDoc.Notes!.Trim(), _BuildAutoNote(), StringComparison.Ordinal);
 
         _isUpdating = false;
         CalculateTotals();
@@ -1245,7 +1269,9 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         _lines.Clear();
 
-        txtNotes.Clear();
+        // TASK-087 — «جديد»: البيان تلقائي من جديد (لا تعديل مستخدم سابق) — يُملأ من السياق عند إعادة الحساب.
+        SetNotesTextSilently(string.Empty);
+        _notesAuto = true;
         lblLineTotal.Text = clsFormat.Money(0m);
         lblTafqitValue.Text = string.Empty;
         // حالته الكاملة لا اللوحة وحدها: يُصفّر تعديل السطر (_editingLineKey/_editingOriginalItem)
@@ -1270,6 +1296,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             : string.Empty;
         txtSelectedCustomer.Text = _selectedCustomerName;   // TextChanged → RequiredFieldHelper live unmark
         txtCustomerId.Text = _selectedCustomerId > 0 ? _selectedCustomerId.ToString() : string.Empty;
+        _RefreshAutoNotes();   // TASK-087 — تغيّر العميل ⇒ إعادة توليد البيان التلقائي (ما دام تلقائياً)
     }
 
     /// <summary>
@@ -1313,6 +1340,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             errorProvider.SetError(txtSelectedCustomer, string.Empty);
             RequiredFieldHelper.Clear(this);
+            _RefreshAutoNotes();   // TASK-087 — الاختيار جرى تحت حارس _isUpdating ⇒ التوليد هنا بعد رفعه
         }
         catch (Exception ex)
         {
@@ -4108,33 +4136,12 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
         if (_isUpdating) return;
 
-        decimal subTotal = _lines.Where(l => l.ProductId > 0).Sum(x => x.LineTotal);
+        // TASK-087 — صافي الإجمالي من المصدر الواحد (_AutoNoteNetTotal): يُعرض في الشريط ويُستهلك في البيان التلقائي.
+        decimal netTotal = _AutoNoteNetTotal();
 
-        decimal netTotal;
-        decimal totalPaid;
-        decimal dueAmount;
-
-        if (_documentMode == SalesDocumentMode.SaleReturn)
-        {
-            // وضع المرتجع: لا خصم ترويسة ولا ضرائب ولا نفقات ولا مدفوعاً في العقد (D-5) — تُتجاهَل
-            // حقولها المخفية تماماً حتى لا تدخل في الحساب وهي غير مرئية.
-            netTotal = subTotal;
-            totalPaid = 0m;
-            dueAmount = netTotal - totalPaid;
-        }
-        else
-        {
-            // الخصم: مبلغ ثابت أو نسبة — يُحوَّل دائماً إلى مبلغ قبل الحساب
-            var discount = ResolveInvoiceDiscount(subTotal);
-            decimal invoiceDiscount = discount.Amount;
-
-            decimal expenses = clsValidation.TryParseDecimal(txtExpenses.Text, out decimal exp) ? exp : 0m;
-
-            netTotal = subTotal - invoiceDiscount + expenses;
-
-            totalPaid = txtPaid.DecimalValue;
-            dueAmount = netTotal - totalPaid;
-        }
+        // وضع المرتجع: لا مدفوعاً في العقد (D-5) — تُتجاهَل حقوله المخفية تماماً (نفس سلوكها قبل التوحيد).
+        decimal totalPaid = _documentMode == SalesDocumentMode.SaleReturn ? 0m : txtPaid.DecimalValue;
+        decimal dueAmount = netTotal - totalPaid;
 
         // Update quick info bar (إجمالي الكمية يعرض بثلاث خانات عشرية كحد أقصى)
         int itemCount = _lines.Count(l => l.ProductId > 0);
@@ -4153,6 +4160,9 @@ public partial class frmAddUpdateSalesInvoice : Form
             Log.Warning(ex, "تعذر توليد نص التفقيط للمبلغ {Amount}", netTotal);
             lblTafqitValue.Text = string.Empty;
         }
+
+        // TASK-087 — تغيّر الإجمالي/عدد الأصناف ⇒ إعادة توليد البيان التلقائي (ما دام تلقائياً).
+        _RefreshAutoNotes();
     }
 
     private void UpdateUIState()
@@ -4443,5 +4453,70 @@ public partial class frmAddUpdateSalesInvoice : Form
     {
 
     }
+
+    // ═════════════════════════════════════════════════════════════════
+    //  البيان التلقائي (TASK-087 — الموجة 2 · البيت الواحد AutoNotesHelper · RULE-N169/RULE-N172)
+    // ═════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// صافي إجمالي المستند كما يعرضه <see cref="CalculateTotals"/> (المصدر الواحد لمبلغ البيان التلقائي):
+    /// مرتجع البيع = مجموع السطور وحدها (بلا خصم ترويسة ولا نفقات — تُتجاهَل حقولها المخفية D-5)،
+    /// فاتورة البيع = السطور − الخصم (مبلغ/نسبة عبر <see cref="ResolveInvoiceDiscount"/>) + النفقات.
+    /// </summary>
+    private decimal _AutoNoteNetTotal()
+    {
+        decimal subTotal = _lines.Where(l => l.ProductId > 0).Sum(x => x.LineTotal);
+
+        if (_documentMode == SalesDocumentMode.SaleReturn)
+            return subTotal;
+
+        decimal invoiceDiscount = ResolveInvoiceDiscount(subTotal).Amount;
+        decimal expenses = clsValidation.TryParseDecimal(txtExpenses.Text, out decimal exp) ? exp : 0m;
+        return subTotal - invoiceDiscount + expenses;
+    }
+
+    /// <summary>يكتب نص الملاحظات برمجياً بلا اعتباره تعديلاً يدوياً (RULE-N169 — لا نص صيغة داخل الشاشة).</summary>
+    private void SetNotesTextSilently(string text)
+    {
+        _suppressAutoNotes++;
+        try
+        {
+            if (!string.Equals(txtNotes.Text, text, StringComparison.Ordinal))
+                txtNotes.Text = text;
+        }
+        finally
+        {
+            _suppressAutoNotes--;
+        }
+    }
+
+    /// <summary>تعديل يدوي (كتابة/حذف) ⇒ يُطفأ علم التلقائي فلا يُمحى نص المستخدم بعدها أبداً.</summary>
+    private void txtNotes_TextChanged(object? sender, EventArgs e)
+    {
+        if (_suppressAutoNotes > 0) return;
+        _notesAuto = false;
+    }
+
+    /// <summary>
+    /// إعادة توليد البيان التلقائي ما دام العلم فعّالاً (تغيّر العميل/عدد الأصناف/الإجمالي/الوضع).
+    /// لا توليد قبل بدء المستند ولا على مستند غير قابل للتحرير (مرحّل/ملغى/مرتجع محفوظ) — النص المحفوظ هو المعروض.
+    /// </summary>
+    private void _RefreshAutoNotes()
+    {
+        if (_suppressAutoNotes > 0 || _isUpdating || !_notesAuto) return;
+        if (!_documentStarted || !IsEditable) return;
+        SetNotesTextSilently(_BuildAutoNote());
+    }
+
+    /// <summary>
+    /// النص التلقائي المطابق لسياق المستند: الوضع (بيع/مرتجع) · العميل المختار · عدد الأصناف · صافي الإجمالي — الصيغة في
+    /// البيت الواحد <see cref="AutoNotesHelper.SalesInvoice"/>.
+    /// </summary>
+    private string _BuildAutoNote()
+        => AutoNotesHelper.SalesInvoice(
+            _selectedCustomerName,
+            _lines.Count(l => l.ProductId > 0),
+            _AutoNoteNetTotal(),
+            _documentMode == SalesDocumentMode.SaleReturn);
 }
 

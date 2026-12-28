@@ -26,6 +26,12 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// رقم المستند &gt; 0 وغير مكرر داخل نوعه · الصندوق موجود وطريقة الدفع صالحة ·
 /// وفي المصروف: الصندوق إلزامي · البيان إلزامي · غير المسودة لا تُعدَّل · المُرحَّل لا يُلغى.
 /// </para>
+/// <para>
+/// <b>«العكس المرتبط بالفاتورة» (R-20 — قرار المالك 2026-12-28):</b> إن كان السند الأصلي مربوطاً بفاتورة
+/// (له تخصيص قابل للعكس) ⇒ اختيار الفاتورة إلزامي والسقف = المخصّص القابل للعكس عليها، ويُخصم العكس
+/// المرحّل من تخصيص الفاتورة (فتزيد <c>EffectiveRemaining</c> عبر <see cref="MockCustomerReceiptsData"/>
+/// و<see cref="MockSupplierPaymentsData"/>) — والتخصيص المستنفد يُعامل كأنه بلا تخصيص.
+/// </para>
 /// </summary>
 public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 {
@@ -157,7 +163,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             {
                 var reversal = MockCashDocumentsData.Reversals.FirstOrDefault(r => r.Kind == kind && r.Id == id);
                 return reversal is null
-                    ? Result<CashDocumentDto>.Failure("المستند غير موجود")
+                    ? Result<CashDocumentDto>.Failure("سند العكس غير موجود")
                     : Result<CashDocumentDto>.Success(reversal);
             }
 
@@ -187,10 +193,10 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
                 return await _sequences.GetNextNumberAsync(DocumentSequenceKeys.SupplierPayment, ct);
 
             case CashDocumentKind.CustomerReceiptReversal:
-                return Result<int>.Success(NextReversalNumber(kind, CustomerReceiptReversalStart));
+                return Result<int>.Success(NextReversalNumber(CustomerReceiptReversalStart));
 
             case CashDocumentKind.SupplierPaymentReversal:
-                return Result<int>.Success(NextReversalNumber(kind, SupplierPaymentReversalStart));
+                return Result<int>.Success(NextReversalNumber(SupplierPaymentReversalStart));
 
             case CashDocumentKind.Expense:
                 return await _sequences.GetNextNumberAsync(DocumentSequenceKeys.Expense, ct);
@@ -206,7 +212,9 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
     public async Task<Result<CashDocumentDto>> CreateAsync(CashDocumentSaveRequest request, CancellationToken ct = default)
     {
-        string? thirdPartyError = ValidateThirdParty(request.ThirdPartyId, request.ThirdPartyDisplay, out string? thirdPartyDisplay);
+        string? thirdPartyError = ValidateThirdParty(
+            request.ThirdPartyId, request.ThirdPartyDisplay, existingThirdPartyId: null, existingThirdPartyDisplay: null,
+            out string? thirdPartyDisplay);
         if (thirdPartyError is not null)
             return Result<CashDocumentDto>.Failure(thirdPartyError);
 
@@ -243,7 +251,11 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
     public async Task<Result<CashDocumentDto>> UpdateAsync(CashDocumentSaveRequest request, CancellationToken ct = default)
     {
-        string? thirdPartyError = ValidateThirdParty(request.ThirdPartyId, request.ThirdPartyDisplay, out string? thirdPartyDisplay);
+        // Minor #8 — الطرف الثالث المرتبط سابقاً ولم يتغير يُقبل ولو صار غير نشط (نفس قاعدة BLL/Direct)
+        var (existingThirdPartyId, existingThirdPartyDisplay) = FindStoredThirdParty(request.Kind, request.Id);
+        string? thirdPartyError = ValidateThirdParty(
+            request.ThirdPartyId, request.ThirdPartyDisplay,
+            existingThirdPartyId, existingThirdPartyDisplay, out string? thirdPartyDisplay);
         if (thirdPartyError is not null)
             return Result<CashDocumentDto>.Failure(thirdPartyError);
 
@@ -282,6 +294,15 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     private async Task<Result<CashDocumentDto>> CreateCustomerReceiptAsync(
         CashDocumentSaveRequest r, CancellationToken ct)
     {
+        // TASK-086 (R-18-4 · T1) + TASK-084 (Major #3/#9): «ربط بفاتورة» — التحقق الكامل قبل أي إنشاء،
+        // فرفض الربط يتوقّف بلا إنشاء سند إطلاقاً (مطابق لمعاملة BLL الواحدة: لا سند ملغى برقم مستهلك).
+        if (r.LinkedInvoiceId is int invoiceId)
+        {
+            string? linkError = ValidateSalesInvoiceLink(invoiceId, r.PartyId, r.Amount, excludeReceiptId: null);
+            if (linkError is not null)
+                return Result<CashDocumentDto>.Failure(linkError);
+        }
+
         var created = await _customerReceipts.CreateAsync(
             new CreateCustomerReceiptRequest(
                 r.PartyId,
@@ -296,7 +317,22 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (!created.IsSuccess || created.Value is null)
             return Result<CashDocumentDto>.Failure(created.Error ?? "تعذر حفظ سند القبض.");
 
-        return Result<CashDocumentDto>.Success(MapReceipt(created.Value));
+        if (r.LinkedInvoiceId is not int linkedInvoiceId)
+            return Result<CashDocumentDto>.Success(MapReceipt(created.Value));
+
+        var applied = await _customerReceipts.AddApplicationAsync(
+            created.Value.Id,
+            new AddReceiptApplicationRequest(created.Value.Id, linkedInvoiceId, r.Amount),
+            ct);
+
+        if (applied.IsSuccess && applied.Value is not null)
+            return Result<CashDocumentDto>.Success(MapReceipt(applied.Value));
+
+        // Minor #9: عند فشل التخصيص يُلغى السند (Cancel) ولا يُحذف من القائمة حذفاً نهائياً
+        // (RULE-004 — لا حذف نهائي للمستندات) — نفس سلوك السند المُرحَّل في الوضع الحقيقي.
+        await _customerReceipts.CancelAsync(created.Value.Id, ct);
+        return Result<CashDocumentDto>.Failure(
+            applied.Error ?? "تعذر تخصيص المبلغ للفاتورة المرتبطة.");
     }
 
     private async Task<Result<CashDocumentDto>> UpdateCustomerReceiptAsync(
@@ -305,15 +341,115 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (r.Id is not int id || id <= 0)
             return Result<CashDocumentDto>.Failure("سند القبض غير موجود");
 
+        // TASK-086 (R-18-4 · T1 — تعديل مسودة): التحقق من الربط قبل أي كتابة.
+        if (r.LinkedInvoiceId is int invoiceId)
+        {
+            string? linkError = ValidateSalesInvoiceLink(invoiceId, r.PartyId, r.Amount, excludeReceiptId: id);
+            if (linkError is not null)
+                return Result<CashDocumentDto>.Failure(linkError);
+        }
+
+        int index = MockCustomerReceiptsData.Receipts.FindIndex(x => x.Id == id);
+        if (index < 0)
+            return Result<CashDocumentDto>.Failure("سند القبض غير موجود");
+
+        var original = MockCustomerReceiptsData.Receipts[index];
+
+        // R-18-4: مبلغ السند يُستبدل كتخصيص للفاتورة المرتبطة الواحدة — تُفرَّغ التخصيصات القديمة
+        // مؤقتاً حتى لا يرفض UpdateAsync تخفيض المبلغ («مجموع التخصيصات أكبر من مبلغ السند»)،
+        // ويُعاد إسناد المبلغ الجديد بعد نجاح التحديث (أو يُستعاد السجل الأصلي عند الفشل).
+        if (original.Applications is { Count: > 0 })
+            MockCustomerReceiptsData.Receipts[index] =
+                original with { Applications = new List<CustomerReceiptApplicationDto>() };
+
         var updated = await _customerReceipts.UpdateAsync(
             id,
             new UpdateCustomerReceiptRequest(r.CashBoxId, r.Amount, r.Notes, r.PaymentMethod),
             ct);
 
         if (!updated.IsSuccess || updated.Value is null)
+        {
+            MockCustomerReceiptsData.Receipts[index] = original;
             return Result<CashDocumentDto>.Failure(updated.Error ?? "تعذر تحديث سند القبض.");
+        }
 
-        return Result<CashDocumentDto>.Success(MapReceipt(updated.Value));
+        var receipt = updated.Value;
+
+        // «ربط بفاتورة» ⇒ تخصيص كامل المبلغ للسند على الفاتورة المرتبطة الواحدة ·
+        // «مبلغ مفتوح (بدون ربط)» ⇒ بلا فاتورة ولا تخصيص (R-16-4 · R-18-5).
+        if (r.LinkedInvoiceId is int linkedInvoiceId)
+        {
+            var invoice = MockData.Invoices.First(i => i.Id == linkedInvoiceId);
+
+            int nextApplicationId = MockCustomerReceiptsData.Receipts
+                .SelectMany(x => x.Applications ?? new List<CustomerReceiptApplicationDto>())
+                .Select(a => a.Id)
+                .DefaultIfEmpty(0)
+                .Max() + 1;
+
+            receipt = receipt with
+            {
+                Applications = new List<CustomerReceiptApplicationDto>
+                {
+                    new(nextApplicationId, id, invoice.Id, invoice.InvoiceNo, r.Amount, true)
+                }
+            };
+
+            int updatedIndex = MockCustomerReceiptsData.Receipts.FindIndex(x => x.Id == id);
+            if (updatedIndex >= 0)
+                MockCustomerReceiptsData.Receipts[updatedIndex] = receipt;
+        }
+
+        return Result<CashDocumentDto>.Success(MapReceipt(receipt));
+    }
+
+    /// <summary>
+    /// R-15-5 · R-18-4 — شروط الفاتورة المرتبطة في سند القبض (T1): موجودة · مُرحَّلة ·
+    /// لنفس العميل · والمبلغ ≤ المتبقي المتاح (طلب الفاتورة − تخصيصات سندات القبض غير الملغاة).
+    /// </summary>
+    private static string? ValidateSalesInvoiceLink(
+        int invoiceId, int partyId, decimal amount, int? excludeReceiptId)
+    {
+        var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == invoiceId);
+        if (invoice is null)
+            return "فاتورة المبيعات غير موجودة";
+
+        if (invoice.Status != PostedStatus)
+            return "لا يمكن التخصيص إلا لفاتورة مبيعات مرحّلة";
+
+        if (invoice.CustomerId != partyId)
+            return "فاتورة المبيعات لا تنتمي إلى عميل سند القبض";
+
+        // نص الرفض نفسه حرفياً في BLL (ValidateApplicationAsync في CustomerReceiptService — RULE-N167)
+        decimal available = AvailableForSalesInvoice(invoice.Id, excludeReceiptId);
+        if (amount > available)
+            return "المبلغ المطبق أكبر من متبقي الفاتورة";
+
+        return null;
+    }
+
+    /// <summary>
+    /// المتبقي المتاح للتحصيل على فاتورة مبيعات (T1) = <c>RemainingAmount</c> − مجموع تخصيصات
+    /// سندات القبض غير الملغاة (مع استثناء السند الجاري تعديله عند الانطباق — R-15-4 الدفع المتعدد).
+    /// </summary>
+    private static decimal AvailableForSalesInvoice(int salesInvoiceId, int? excludeReceiptId)
+    {
+        decimal applied = MockCustomerReceiptsData.Receipts
+            .Where(r => r.Status != CancelledStatus
+                && (excludeReceiptId is null || r.Id != excludeReceiptId.Value))
+            .SelectMany(r => r.Applications ?? new List<CustomerReceiptApplicationDto>())
+            .Where(a => a.SalesInvoiceId == salesInvoiceId && a.IsActive)
+            .Sum(a => a.AppliedAmount);
+
+        var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == salesInvoiceId);
+        if (invoice is null)
+            return 0m;
+
+        // R-20-4: العكس المرحّل المرتبط بالفاتورة يُنقص تخصيصها ⇒ جزء من المبلغ يعود متاحاً للتحصيل.
+        decimal reversed = MockCashDocumentsData.PostedReversedForInvoice(
+            CashDocumentKind.CustomerReceiptReversal, salesInvoiceId);
+
+        return Math.Max(0m, MockInvoiceMath.Money(invoice.RemainingAmount - applied + reversed));
     }
 
     private async Task<Result<CashDocumentDto>> CreateSupplierPaymentAsync(
@@ -490,14 +626,25 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     /// <summary>
     /// تحقق الطرف الثالث الاختياري (R-12): إن أُرسل معرّف يجب أن يطابق طرفاً نشطاً (عميل أو مورد)
     /// — والنص يُطبَّع من بيانات المحاكاة بصيغة «الاسم (الرقم)» (RULE-N264).
+    /// Minor #8: إن كان المعرّف نفسه مرتبطاً سابقاً بالمستند ولم يتغير ⇒ يُقبل ولو صار غير نشط (نفس قاعدة BLL/Direct).
     /// </summary>
     private static string? ValidateThirdParty(
-        int? thirdPartyId, string? thirdPartyDisplay, out string? normalizedDisplay)
+        int? thirdPartyId, string? thirdPartyDisplay,
+        int? existingThirdPartyId, string? existingThirdPartyDisplay,
+        out string? normalizedDisplay)
     {
         normalizedDisplay = null;
 
         if (thirdPartyId is not int id || id <= 0)
             return null;
+
+        if (existingThirdPartyId == id)
+        {
+            normalizedDisplay = string.IsNullOrWhiteSpace(existingThirdPartyDisplay)
+                ? (string.IsNullOrWhiteSpace(thirdPartyDisplay) ? null : thirdPartyDisplay.Trim())
+                : existingThirdPartyDisplay;
+            return null;
+        }
 
         var candidates = new List<string>();
 
@@ -523,6 +670,23 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
         normalizedDisplay = match;
         return null;
+    }
+
+    /// <summary>الطرف الثالث المحفوظ حالياً على المستند (صف العكس أو مخزن روابط الخدمات المفوَّضة).</summary>
+    private static (int? Id, string? Display) FindStoredThirdParty(CashDocumentKind kind, int? id)
+    {
+        if (id is not int docId || docId <= 0)
+            return (null, null);
+
+        if (kind is CashDocumentKind.CustomerReceiptReversal or CashDocumentKind.SupplierPaymentReversal)
+        {
+            var reversal = MockCashDocumentsData.Reversals.FirstOrDefault(r => r.Kind == kind && r.Id == docId);
+            return reversal is null ? (null, null) : (reversal.ThirdPartyId, reversal.ThirdPartyDisplay);
+        }
+
+        return MockCashDocumentsData.ThirdPartyLinks.TryGetValue((kind, docId), out var link)
+            ? (link.Id, link.Display)
+            : (null, null);
     }
 
     /// <summary>يُسند ربط الطرف الثالث المحفوظ (لمستندات الخدمات المفوَّضة) إلى صف العرض.</summary>
@@ -690,9 +854,29 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return Result<CashReversalSourceDto>.Failure("نوع المستند العاكس غير معروف.");
     }
 
+    /// <summary>
+    /// فواتير السند الأصلي المخصَّص عليها (R-20 — قرار المالك 2026-12-28): التخصيص الذي قابل للعكس = 0
+    /// (مستنفد) لا يظهر — فيُعامل السند كأنه بلا تخصيص (عكس على السند وحده).
+    /// </summary>
+    public Task<Result<IReadOnlyList<CashReversalInvoiceDto>>> GetReversalInvoicesAsync(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default)
+    {
+        if (originalId <= 0)
+            return Task.FromResult(Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure("يرجى اختيار المستند الأصلي."));
+
+        if (reversalKind is not (CashDocumentKind.CustomerReceiptReversal or CashDocumentKind.SupplierPaymentReversal))
+            return Task.FromResult(Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure("نوع المستند العاكس غير معروف."));
+
+        var rows = BuildReversalInvoiceRows(reversalKind, originalId, excludeReversalId)
+            .Where(x => x.Reversible > 0m)
+            .ToList();
+
+        return Task.FromResult(Result<IReadOnlyList<CashReversalInvoiceDto>>.Success(rows.AsReadOnly()));
+    }
+
     private async Task<Result<CashDocumentDto>> CreateReversalAsync(CashDocumentSaveRequest r)
     {
-        var (error, source, cashBoxName) = await ValidateReversalRequestAsync(r, excludeReversalId: null);
+        var (error, source, cashBoxName, invoice) = await ValidateReversalRequestAsync(r, excludeReversalId: null);
         if (error is not null)
             return Result<CashDocumentDto>.Failure(error);
 
@@ -702,19 +886,21 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             if (entered <= 0)
                 return Result<CashDocumentDto>.Failure(DocumentNumberHelper.InvalidNumberMessage);
 
+            // Minor #11 — التكرار يُفحص على كل العكوس (الاتجاهين) لأن رقم السند فريد على مستوى الجدول
+            // (نفس فحص BLL: CashReversals.Any(r => r.DocumentNo == documentNo) وبالنص نفسه — RULE-N167)
             if (MockCashDocumentsData.Reversals.Any(x =>
-                    x.Kind == r.Kind && x.DocumentNo == entered.ToString(CultureInfo.InvariantCulture)))
-                return Result<CashDocumentDto>.Failure("رقم المستند مستخدم بالفعل");
+                    x.DocumentNo == entered.ToString(CultureInfo.InvariantCulture)))
+                return Result<CashDocumentDto>.Failure("رقم سند العكس مستخدم بالفعل");
 
             documentNo = entered;
         }
         else
         {
-            documentNo = NextReversalNumber(r.Kind, ReversalStartFor(r.Kind));
+            documentNo = NextReversalNumber(ReversalStartFor(r.Kind));
         }
 
+        // Minor #11 — المعرّف فريد على كل العكوس (الاتجاهين معاً)
         int nextId = MockCashDocumentsData.Reversals
-            .Where(x => x.Kind == r.Kind)
             .Select(x => x.Id)
             .DefaultIfEmpty(0)
             .Max() + 1;
@@ -742,7 +928,9 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             PurchaseInvoiceId: null,
             OriginalDocumentId: source.OriginalId,
             OriginalDocumentNo: source.DocumentNo,
-            Applications: null);
+            Applications: null,
+            ReversalInvoiceId: invoice?.InvoiceId,
+            ReversalInvoiceNo: invoice?.InvoiceNo);
 
         MockCashDocumentsData.Reversals.Add(doc);
         return Result<CashDocumentDto>.Success(doc);
@@ -751,18 +939,30 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     private async Task<Result<CashDocumentDto>> UpdateReversalAsync(CashDocumentSaveRequest r)
     {
         if (r.Id is not int id || id <= 0)
-            return Result<CashDocumentDto>.Failure("المستند غير موجود");
+            return Result<CashDocumentDto>.Failure("سند العكس غير موجود");
 
+        // Minor #11 — المعرّف فريد على كل العكوس (الاتجاهين معاً) ⇒ البحث بالمعرّف وحده يسمح بكشف تغيير النوع.
         var list = MockCashDocumentsData.Reversals;
-        int index = list.FindIndex(x => x.Kind == r.Kind && x.Id == id);
+        int index = list.FindIndex(x => x.Id == id);
         if (index < 0)
-            return Result<CashDocumentDto>.Failure("المستند غير موجود");
+            return Result<CashDocumentDto>.Failure("سند العكس غير موجود");
 
         var existing = list[index];
         if (existing.Status != DraftStatus)
             return Result<CashDocumentDto>.Failure("لا يمكن تعديل مستند عاكس مرحّل أو ملغى.");
 
-        var (error, source, cashBoxName) = await ValidateReversalRequestAsync(r, excludeReversalId: id);
+        // Minor #2 — نفس قيود BLL (CashReversalService.UpdateAsync) وبنفس النصوص حرفياً (RULE-N167):
+        // النوع والطرف والمستند الأصلي والصندوق لا تتغير بعد حفظ العكس.
+        if (existing.Kind != r.Kind)
+            return Result<CashDocumentDto>.Failure("لا يمكن تغيير نوع المستند لسند عكس محفوظ.");
+        if (existing.PartyId != r.PartyId)
+            return Result<CashDocumentDto>.Failure("لا يمكن تغيير الطرف لسند عكس محفوظ.");
+        if (existing.OriginalDocumentId != r.OriginalDocumentId)
+            return Result<CashDocumentDto>.Failure("لا يمكن تغيير المستند الأصلي لسند عكس محفوظ.");
+        if (existing.CashBoxId != r.CashBoxId)
+            return Result<CashDocumentDto>.Failure("لا يمكن تغيير الصندوق لسند عكس محفوظ.");
+
+        var (error, source, cashBoxName, invoice) = await ValidateReversalRequestAsync(r, excludeReversalId: id);
         if (error is not null)
             return Result<CashDocumentDto>.Failure(error);
 
@@ -780,7 +980,9 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             PaymentMethodName = DocumentTextHelper.PaymentMethodText(r.PaymentMethod),
             Notes = r.Notes,
             OriginalDocumentId = source.OriginalId,
-            OriginalDocumentNo = source.DocumentNo
+            OriginalDocumentNo = source.DocumentNo,
+            ReversalInvoiceId = invoice?.InvoiceId,
+            ReversalInvoiceNo = invoice?.InvoiceNo
         };
 
         list[index] = updated;
@@ -792,11 +994,12 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         var list = MockCashDocumentsData.Reversals;
         int index = list.FindIndex(x => x.Kind == kind && x.Id == id);
         if (index < 0)
-            return Result.Failure("المستند غير موجود");
+            return Result.Failure("سند العكس غير موجود");
 
+        // Minor #5 — نص واحد مع BLL/الكيان: «فقط سندات العكس المسودة يمكن ترحيلها.»
         var existing = list[index];
         if (existing.Status != DraftStatus)
-            return Result.Failure("فقط السندات المسودة يمكن ترحيلها.");
+            return Result.Failure("فقط سندات العكس المسودة يمكن ترحيلها.");
 
         if (existing.Amount <= 0m)
             return Result.Failure("المبلغ يجب أن يكون أكبر من الصفر.");
@@ -811,6 +1014,18 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (existing.Amount > sourceResult.Value.ReversibleRemaining)
             return Result.Failure(RemainingExceededMessage(sourceResult.Value.ReversibleRemaining));
 
+        // R-20-3 (قرار المالك 2026-12-28): العكس المرتبط بفاتورة لا يتجاوز المخصّص القابل للعكس على تلك الفاتورة
+        // (تُستثنى هذه المسودة من المحجوز — هي التي تُرحَّل الآن).
+        if (existing.ReversalInvoiceId is int invoiceId)
+        {
+            var rows = BuildReversalInvoiceRows(kind, originalId, excludeReversalId: existing.Id);
+            var invoice = rows.FirstOrDefault(x => x.InvoiceId == invoiceId);
+            if (invoice is null)
+                return Result.Failure("الفاتورة المرتبطة بالسند الأصلي غير صالحة.");
+            if (existing.Amount > invoice.Reversible)
+                return Result.Failure(InvoiceRemainingExceededMessage(invoice.Reversible));
+        }
+
         list[index] = existing with { Status = PostedStatus, StatusName = DocumentTextHelper.StatusText(PostedStatus) };
         return Result.Success();
     }
@@ -820,14 +1035,15 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         var list = MockCashDocumentsData.Reversals;
         int index = list.FindIndex(x => x.Kind == kind && x.Id == id);
         if (index < 0)
-            return Result.Failure("المستند غير موجود");
+            return Result.Failure("سند العكس غير موجود");
 
+        // Minor #5 — نص واحد مع BLL/الكيان (RULE-N167 · RULE-N263)
         var existing = list[index];
         if (existing.Status == CancelledStatus)
-            return Result.Failure("السند ملغي بالفعل.");
+            return Result.Failure("سند العكس ملغي بالفعل.");
 
         if (existing.Status == PostedStatus)
-            return Result.Failure("لا يمكن إلغاء مستند عكس مُرحَّل — المستندات العاكسة لا تُلغى بعد الترحيل.");
+            return Result.Failure("لا يمكن إلغاء سند عكس مُرحَّل — المُرحَّل يُعكس لا يُلغى.");
 
         list[index] = existing with
         {
@@ -841,28 +1057,28 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     // مساعدات المستند العاكس
     // ═══════════════════════════════════════════════
 
-    private async Task<(string? Error, CashReversalSourceDto? Source, string? CashBoxName)> ValidateReversalRequestAsync(
+    private async Task<(string? Error, CashReversalSourceDto? Source, string? CashBoxName, CashReversalInvoiceDto? Invoice)> ValidateReversalRequestAsync(
         CashDocumentSaveRequest r, int? excludeReversalId)
     {
         if (r.Amount <= 0m)
-            return ("المبلغ يجب أن يكون أكبر من الصفر.", null, null);
+            return ("المبلغ يجب أن يكون أكبر من الصفر.", null, null, null);
 
         if (r.CashBoxId <= 0)
-            return ("الصندوق مطلوب.", null, null);
+            return ("الصندوق مطلوب.", null, null, null);
 
         var cashBox = MockData.CashBoxes.FirstOrDefault(b => b.Id == r.CashBoxId);
         if (cashBox is null)
-            return ("الصندوق غير موجود", null, null);
+            return ("الصندوق غير موجود", null, null, null);
 
         if (r.PaymentMethod < 1 || r.PaymentMethod > 4)
-            return ("طريقة الدفع غير صالحة", null, null);
+            return ("طريقة الدفع غير صالحة", null, null, null);
 
         if (r.OriginalDocumentId is not int originalId || originalId <= 0)
-            return ("يرجى اختيار المستند الأصلي.", null, null);
+            return ("يرجى اختيار المستند الأصلي.", null, null, null);
 
         var sourceResult = await GetReversalSourceAsync(r.Kind, originalId, excludeReversalId);
         if (!sourceResult.IsSuccess || sourceResult.Value is null)
-            return (sourceResult.Error ?? "المستند الأصلي غير متاح.", null, null);
+            return (sourceResult.Error ?? "المستند الأصلي غير متاح.", null, null, null);
 
         var source = sourceResult.Value;
         if (source.PartyId != r.PartyId)
@@ -870,13 +1086,32 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             string partyError = r.Kind == CashDocumentKind.CustomerReceiptReversal
                 ? "المستند الأصلي لا يتبع العميل المحدد."
                 : "المستند الأصلي لا يتبع المورد المحدد.";
-            return (partyError, null, null);
+            return (partyError, null, null, null);
         }
 
         if (r.Amount > source.ReversibleRemaining)
-            return (RemainingExceededMessage(source.ReversibleRemaining), null, null);
+            return (RemainingExceededMessage(source.ReversibleRemaining), null, null, null);
 
-        return (null, source, cashBox.Name);
+        // R-20 (قرار المالك 2026-12-28) — «العكس المرتبط بالفاتورة»:
+        // إن كان للسند الأصلي تخصيص قابل للعكس ⇒ اختيار الفاتورة إلزامي، والسقف = المخصّص القابل للعكس عليها.
+        // والتخصيص المستنفد (القابل للعكس = 0) لا يُظهر خيارات ⇒ يُعامل كأنه بلا تخصيص (عكس على السند وحده).
+        var invoiceRows = BuildReversalInvoiceRows(r.Kind, originalId, excludeReversalId);
+        CashReversalInvoiceDto? invoice = null;
+
+        if (invoiceRows.Any(x => x.Reversible > 0m))
+        {
+            if (r.ReversalInvoiceId is not int invoiceId || invoiceId <= 0)
+                return ("يرجى اختيار الفاتورة المرتبطة بالسند الأصلي.", null, null, null);
+
+            invoice = invoiceRows.FirstOrDefault(x => x.InvoiceId == invoiceId);
+            if (invoice is null)
+                return ("الفاتورة المرتبطة بالسند الأصلي غير صالحة.", null, null, null);
+
+            if (r.Amount > invoice.Reversible)
+                return (InvoiceRemainingExceededMessage(invoice.Reversible), null, null, null);
+        }
+
+        return (null, source, cashBox.Name, invoice);
     }
 
     private static string? ReversalStatusError(byte status) => status switch
@@ -887,8 +1122,109 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         _ => "لا يمكن عكس هذا المستند."
     };
 
+    /// <summary>
+    /// Minor #10 — نفس تنسيق BLL حرفياً (InvariantCulture «N2») حتى يتطابق النص بين الوضعين
+    /// للحالة نفسها مهما كانت إعدادات التنسيق الحيّة (لا clsFormat.Money هنا — RULE-N167).
+    /// </summary>
+    private static string MoneyText(decimal value)
+        => value.ToString("N2", CultureInfo.InvariantCulture);
+
     private static string RemainingExceededMessage(decimal remaining)
-        => $"المبلغ يتجاوز المتبقي القابل للعكس من المستند الأصلي (المتبقي: {clsFormat.Money(remaining)}).";
+        => $"المبلغ يتجاوز المتبقي القابل للعكس من المستند الأصلي (المتبقي: {MoneyText(remaining)}).";
+
+    /// <summary>R-20-3 — نص رفض تجاوز المخصّص القابل للعكس على الفاتورة المختارة (ثابت في التصميم §10.2).</summary>
+    private static string InvoiceRemainingExceededMessage(decimal remaining)
+        => $"المبلغ أكبر من المخصّص المتبقي على الفاتورة (المتبقي للعكس: {MoneyText(remaining)}).";
+
+    /// <summary>
+    /// تخصيصات السند الأصلي على الفواتير (R-20 — قرار المالك 2026-12-28): لكل فاتورة —
+    /// المخصّص الفعّال بعد العكوس المرحّلة · المُعكَس المرحّل · القابل للعكس (المخصّص الأصلي −
+    /// كل العكوس غير الملغاة، مع استثناء مسودة العكس الجاري تعديلها).
+    /// <para>T3: من <c>CustomerReceiptApplications</c> · T4: من <c>SupplierPayment.PurchaseInvoiceId</c> (المبلغ = مبلغ السند).</para>
+    /// </summary>
+    private static List<CashReversalInvoiceDto> BuildReversalInvoiceRows(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId)
+    {
+        var rows = new List<CashReversalInvoiceDto>();
+
+        if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
+        {
+            var receipt = MockCustomerReceiptsData.Receipts.FirstOrDefault(x => x.Id == originalId);
+            if (receipt?.Applications is null || receipt.Applications.Count == 0)
+                return rows;
+
+            var reversals = MockCashDocumentsData.Reversals
+                .Where(x => x.Kind == reversalKind && x.OriginalDocumentId == originalId)
+                .ToList();
+
+            foreach (var group in receipt.Applications.Where(a => a.IsActive).GroupBy(a => a.SalesInvoiceId))
+            {
+                var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == group.Key);
+                int? appInvoiceNo = group.Select(a => a.InvoiceNo).FirstOrDefault(n => n.HasValue);
+                string invoiceNo = (appInvoiceNo ?? invoice?.InvoiceNo)?.ToString(CultureInfo.InvariantCulture)
+                    ?? group.Key.ToString(CultureInfo.InvariantCulture);
+                DateTime invoiceDate = invoice?.InvoiceDate.Date ?? receipt.ReceiptDate.Date;
+                decimal originalAllocated = group.Sum(a => a.AppliedAmount);
+
+                rows.Add(BuildReversalInvoiceRow(
+                    group.Key, invoiceNo, invoiceDate, originalAllocated, reversals, excludeReversalId));
+            }
+
+            return rows;
+        }
+
+        if (reversalKind == CashDocumentKind.SupplierPaymentReversal)
+        {
+            var payment = MockSupplierPaymentsData.Payments.FirstOrDefault(x => x.Id == originalId);
+            if (payment?.PurchaseInvoiceId is not int invoiceId || invoiceId <= 0)
+                return rows;
+
+            var invoice = MockPurchasesData.Purchases.FirstOrDefault(i => i.Id == invoiceId);
+            string invoiceNo = invoice is not null
+                ? invoice.InvoiceNo.ToString(CultureInfo.InvariantCulture)
+                : invoiceId.ToString(CultureInfo.InvariantCulture);
+            DateTime invoiceDate = invoice is not null
+                ? invoice.InvoiceDate.ToDateTime(TimeOnly.MinValue)
+                : payment.PaymentDate.ToDateTime(TimeOnly.MinValue);
+
+            var reversals = MockCashDocumentsData.Reversals
+                .Where(x => x.Kind == reversalKind && x.OriginalDocumentId == originalId)
+                .ToList();
+
+            rows.Add(BuildReversalInvoiceRow(
+                invoiceId, invoiceNo, invoiceDate, payment.Amount, reversals, excludeReversalId));
+        }
+
+        return rows;
+    }
+
+    private static CashReversalInvoiceDto BuildReversalInvoiceRow(
+        int invoiceId,
+        string invoiceNo,
+        DateTime invoiceDate,
+        decimal originalAllocated,
+        IReadOnlyList<CashDocumentDto> originalReversals,
+        int? excludeReversalId)
+    {
+        var onInvoice = originalReversals.Where(x => x.ReversalInvoiceId == invoiceId).ToList();
+
+        decimal postedReversed = onInvoice
+            .Where(x => x.Status == PostedStatus)
+            .Sum(x => x.Amount);
+
+        decimal reserved = onInvoice
+            .Where(x => x.Status != CancelledStatus
+                && (excludeReversalId is null || x.Id != excludeReversalId.Value))
+            .Sum(x => x.Amount);
+
+        return new CashReversalInvoiceDto(
+            InvoiceId: invoiceId,
+            InvoiceNo: invoiceNo,
+            InvoiceDate: invoiceDate,
+            Allocated: Math.Max(0m, MockInvoiceMath.Money(originalAllocated - postedReversed)),
+            Reversed: MockInvoiceMath.Money(postedReversed),
+            Reversible: Math.Max(0m, MockInvoiceMath.Money(originalAllocated - reserved)));
+    }
 
     private static CashReversalSourceDto BuildReversalSource(
         CashDocumentKind reversalKind,
@@ -926,10 +1262,10 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             ? CustomerReceiptReversalStart
             : SupplierPaymentReversalStart;
 
-    private static int NextReversalNumber(CashDocumentKind kind, int start)
+    private static int NextReversalNumber(int start)
     {
+        // Minor #11 — الرقم فريد على كل العكوس (الاتجاهين) مثل تسلسل BLL الواحد (DocumentSequenceKeys.CashReversal)
         int max = MockCashDocumentsData.Reversals
-            .Where(x => x.Kind == kind)
             .Select(x => int.TryParse(x.DocumentNo, NumberStyles.Integer, CultureInfo.InvariantCulture, out int no) ? no : 0)
             .DefaultIfEmpty(0)
             .Max();

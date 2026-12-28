@@ -28,9 +28,24 @@ internal static class MockCashDocumentsData
     /// </summary>
     public static Dictionary<(CashDocumentKind Kind, int Id), ThirdPartyLink> ThirdPartyLinks { get; } = new();
 
-    /// <summary>تاريخ نسبي داخل الشهر الحالي: اليوم ناقص <paramref name="daysAgo"/> يوماً بحدٍّ أدنى أول الشهر.</summary>
+    /// <summary>تاريخ نسبي داخل الشهر الحالي: اليوم ناقص <paramref name="daysAgo"/> يوماً بحدّ أدنى أول الشهر.</summary>
     private static DateTime WithinThisMonth(int daysAgo)
         => DateTime.Today.AddDays(-Math.Min(daysAgo, DateTime.Today.Day - 1));
+
+    // حالة المستند كما في InvoiceStatus (RULE-019) — Posted = 2.
+    private const byte PostedStatus = 2;
+
+    /// <summary>
+    /// R-20-4 (قرار المالك 2026-12-28 — «العكس المرتبط بالفاتورة»): مجموع العكوس <b>المرحّلة</b>
+    /// المرتبطة بفاتورة واحدة — يُخصم من المدفوع الفعّال للفاتورة (فيزيد متبقيها الفعّال).
+    /// المسودة/الملغاة لا تُخصم (المسودة حجزٌ فقط — انظر حساب «القابل للعكس» في الخدمة).
+    /// </summary>
+    internal static decimal PostedReversedForInvoice(CashDocumentKind reversalKind, int invoiceId)
+        => MockInvoiceMath.Money(Reversals
+            .Where(x => x.Kind == reversalKind
+                && x.ReversalInvoiceId == invoiceId
+                && x.Status == PostedStatus)
+            .Sum(x => x.Amount));
 
     /// <summary>كل المستندات العاكسة (T3 + T4) — مصادر الترقيم والتجميع والتحقق.</summary>
     public static List<CashDocumentDto> Reversals { get; } = new()
@@ -84,8 +99,9 @@ internal static class MockCashDocumentsData
             Applications: null),
 
         // ─── T4 — عكس سند صرف (مورد + قبض) — مُرحَّل: عكس جزئي لسند الصرف 2001 (المورد 2) ───
+        // Minor #11 — المعرّف فريد على كل العكوس (الاتجاهين): T3 يستهلك 1 و2 ⇒ T4 يأخذ 3
         new CashDocumentDto(
-            Id: 1,
+            Id: 3,
             Kind: CashDocumentKind.SupplierPaymentReversal,
             DocumentNo: "4001",
             DocumentDate: WithinThisMonth(1),

@@ -1,3 +1,5 @@
+using SalesSystem.Desktop.Services.Interfaces;
+using SalesSystem.DTO;
 using SalesSystem.DTO.Responses;
 
 namespace SalesSystem.Desktop.Services.Mock;
@@ -157,4 +159,44 @@ internal static class MockCustomerReceiptsData
             CreatedByUserName: "سامي عبدالملك الجوفي"
         )
     };
+
+    // ═══════════════════════════════════════════════
+    // القيم الفعلية للمدفوع/المتبقي — بيت الحساب الواحد (TASK-086 §16 · RULE-N169/N172)
+    // ═══════════════════════════════════════════════
+    // قاعدة §16: <c>SalesInvoice.PaidAmount/RemainingAmount</c> المخزَّن في
+    // <c>MockData.Invoices</c> هو «المدفوع عند إنشاء الفاتورة فقط» ولا يُعدَّل عند
+    // إنشاء/إلغاء سند قبض. المدفوع الفعلي = المخزَّن + مجموع تخصيصات سندات القبض المرحّلة
+    // (Posted) المرتبطة بالفاتورة، والمتبقي الفعلي = NetTotal − المدفوع الفعلي بحد أدنى صفر —
+    // نظير CustomerReceiptApplicationCalculator في الباك-إند، ويُستهلك عند القراءة فقط
+    // (طبقة العرض والتحقق والتقارير) فلا تُنسخ المعادلة في أي ملف آخر.
+
+    /// <summary>حالة المستند كما في <c>InvoiceStatus</c> (RULE-019) — Posted = 2.</summary>
+    private const byte PostedStatus = 2;
+
+    /// <summary>
+    /// صافي مبالغ تخصيصات سندات القبض المرحّلة (<c>Status = 2</c>) على فاتورة بيع واحدة — السند الملغى/المسودة لا يُحتسب.
+    /// R-20-4 (قرار المالك 2026-12-28): يُخصم منه العكس المرحّل المرتبط بالفاتورة ⇒ تخصيص الفاتورة ينقص
+    /// ومتبقيها الفعّال يزيد (المعادلة واحدة في هذا البيت — لا نسخة ثانية).
+    /// </summary>
+    internal static decimal PostedAppliedForInvoice(int salesInvoiceId)
+    {
+        decimal applied = Receipts
+            .Where(r => r.Status == PostedStatus)
+            .SelectMany(r => r.Applications ?? new List<CustomerReceiptApplicationDto>())
+            .Where(a => a.SalesInvoiceId == salesInvoiceId && a.IsActive)
+            .Sum(a => a.AppliedAmount);
+
+        decimal reversed = MockCashDocumentsData.PostedReversedForInvoice(
+            CashDocumentKind.CustomerReceiptReversal, salesInvoiceId);
+
+        return Math.Max(0m, MockInvoiceMath.Money(applied - reversed));
+    }
+
+    /// <summary>المدفوع الفعلي = <c>PaidAmount</c> المخزَّن (المدفوع عند الإنشاء) + تخصيصات السندات المرحّلة.</summary>
+    internal static decimal EffectivePaid(SalesInvoiceDto invoice)
+        => MockInvoiceMath.Money(invoice.PaidAmount + PostedAppliedForInvoice(invoice.Id));
+
+    /// <summary>المتبقي الفعلي = <c>NetTotal − المدفوع الفعلي</c> بحد أدنى صفر.</summary>
+    internal static decimal EffectiveRemaining(SalesInvoiceDto invoice)
+        => Math.Max(0m, MockInvoiceMath.Money(invoice.NetTotal - EffectivePaid(invoice)));
 }

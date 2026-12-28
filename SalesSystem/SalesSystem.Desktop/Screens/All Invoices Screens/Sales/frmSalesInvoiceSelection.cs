@@ -56,6 +56,11 @@ public partial class frmSalesInvoiceSelection : Form
     /// <summary>يمنع رشقات <c>SelectionChanged</c> أثناء إعادة تعبئة الشبكة.</summary>
     private bool _isPopulating;
 
+    // ── وضع «اختيار فاتورة للتحصيل» (T1 — سند قبض العميل في frmCashDocumentsMaster) ──
+    // الوضع الافتراضي (منتقي مرتجع البيع) لا يتغيّر: التصفية والتحقق ونصوص الرفض كما هي.
+    private bool _customerReceiptMode;
+    private int _customerFilterId;
+
     // ── التهيئة ────────────────────────────────────────────────────────────────
 
     /// <summary>مُنشئ التصميم — الشاشة تُنشأ من الحاوية فقط، لا يدوياً (RULE-N02).</summary>
@@ -89,6 +94,22 @@ public partial class frmSalesInvoiceSelection : Form
         // RULE-N63/RULE-N145: يتبنّى btnToggleFilters المُعلَن في المصمّم ويوصِّل طيّ التصفية + F9
         // وحفظ الحالة. آخر سطر في المُنشئ — الأداة null-safe (بلا حاوية يُلغى الحفظ فقط).
         FilterPanelHelper.Attach(this, _serviceProvider);
+    }
+
+    /// <summary>
+    /// وضع «اختيار فاتورة للتحصيل» (T1 — سند قبض العميل في <c>frmCashDocumentsMaster</c>):
+    /// يقصر القائمة على فواتير العميل المحدد، ويستخدم نصوص رفض محايدة («لا يمكن اختيار فاتورة…»)
+    /// بدل نصوص «إنشاء مرتجع». الوضع الافتراضي (منتقي مرتجع البيع) لا يتأثر إن لم يُستدعَ.
+    /// </summary>
+    public void ConfigureForCustomerReceipt(int customerId, string? customerName = null)
+    {
+        _customerReceiptMode = true;
+        _customerFilterId = customerId;
+
+        string title = "اختيار فاتورة بيع — تحصيل سند قبض";
+        lblMode.Text = string.IsNullOrWhiteSpace(customerName)
+            ? title
+            : $"{title}: {customerName.Trim()}";
     }
 
     /// <summary>
@@ -197,6 +218,10 @@ public partial class frmSalesInvoiceSelection : Form
             }
 
             _invoices = result.Value.ToList();
+
+            // وضع التحصيل: الخدمة لا تقبل تصفية بعميل — تُصفّى القائمة هنا على عميل سند القبض.
+            if (_customerReceiptMode)
+                _invoices = _invoices.Where(i => i.CustomerId == _customerFilterId).ToList();
 
             _PopulateInvoices();
         }
@@ -566,8 +591,12 @@ public partial class frmSalesInvoiceSelection : Form
         if (invoice.Status != (byte)InvoiceStatus.Posted)
         {
             var reason = invoice.Status == (byte)InvoiceStatus.Cancelled
-                ? $"لا يمكن إنشاء مرتجع من فاتورة ملغاة (فاتورة رقم {invoice.InvoiceNo})."
-                : $"لا يمكن إنشاء مرتجع من فاتورة غير مُرحَّلة (فاتورة رقم {invoice.InvoiceNo}). يجب اختيار فاتورة مُرحَّلة.";
+                ? _customerReceiptMode
+                    ? $"لا يمكن اختيار فاتورة ملغاة (فاتورة رقم {invoice.InvoiceNo})."
+                    : $"لا يمكن إنشاء مرتجع من فاتورة ملغاة (فاتورة رقم {invoice.InvoiceNo})."
+                : _customerReceiptMode
+                    ? $"لا يمكن اختيار فاتورة غير مُرحَّلة (فاتورة رقم {invoice.InvoiceNo}). يجب اختيار فاتورة مُرحَّلة."
+                    : $"لا يمكن إنشاء مرتجع من فاتورة غير مُرحَّلة (فاتورة رقم {invoice.InvoiceNo}). يجب اختيار فاتورة مُرحَّلة.";
             clsDialogs.Warning(reason);
             return;
         }

@@ -15,7 +15,6 @@ using SalesSystem.Desktop.Suppliers;
 using SalesSystem.Desktop.Printing;
 using SalesSystem.Desktop.Printing.Core;
 using SalesSystem.Desktop.Screens.CashDocuments.Forms;
-using SalesSystem.Desktop.Screens.CustomerReceipts.Forms;
 using SalesSystem.Desktop.Screens.Users.Forms;
 using SalesSystem.Desktop.Screens.Units.Forms;
 using SalesSystem.Desktop.Screens.Sales.Forms;
@@ -25,8 +24,6 @@ using SalesSystem.Desktop.Screens.Returns.Forms;
 using SalesSystem.Desktop.Screens.Purchases.Forms;
 using SalesSystem.Desktop.Screens.Customers.Forms;
 using SalesSystem.Desktop.Screens.Categories.Forms;
-using SalesSystem.Desktop.Screens.Payments.Forms;
-using SalesSystem.Desktop.Screens.Expenses.Forms;
 using SalesSystem.Desktop.Screens.CashBoxes.Forms;
 using SalesSystem.Desktop.Screens.Warehouses.Forms;
 using SalesSystem.Desktop.Screens.Inventory.Forms;
@@ -131,6 +128,8 @@ static class Program
                         services.AddTransient<ICategoryDesktopService, DirectCategoryService>();
                         services.AddTransient<ICustomerDesktopService, DirectCustomerService>();
                         services.AddTransient<ICustomerReceiptDesktopService, DirectCustomerReceiptService>();
+                        // TASK-084 Stage B — الشاشة العامة للسندات النقدية (الوضع الحقيقي · RULE-N168).
+                        services.AddTransient<ICashDocumentsDesktopService, DirectCashDocumentsService>();
                         services.AddTransient<IDashboardDesktopService, DirectDashboardService>();
                         services.AddTransient<IDocumentSequenceDesktopService, DirectDocumentSequenceService>();
                         services.AddTransient<IExpenseDesktopService, DirectExpenseService>();
@@ -194,6 +193,8 @@ static class Program
                     services.AddScoped<BizInterfaces.IBarcodeLookupService, BizServices.BarcodeLookupService>();
                     services.AddScoped<BizInterfaces.ICashBoxReportService, BizServices.CashBoxReportService>();
                     services.AddScoped<BizInterfaces.ICashBoxService, BizServices.CashBoxService>();
+                    // TASK-084 — خدمة سند العكس النقدي (T3/T4) — تُسجَّل للنحوين (Mock/Real).
+                    services.AddScoped<BizInterfaces.ICashReversalService, BizServices.CashReversalService>();
                     services.AddScoped<BizInterfaces.ICompanySettingsService, BizServices.CompanySettingsService>();
                     services.AddScoped<BizInterfaces.ICustomerReceiptService, BizServices.CustomerReceiptService>();
                     services.AddScoped<BizInterfaces.ICustomerService, BizServices.CustomerService>();
@@ -297,6 +298,8 @@ static class Program
                     services.AddTransient<frmAgingReport>();
                     services.AddTransient<frmCashBoxSummaryReport>();
                     services.AddTransient<frmDailyClosureReport>();
+                    // TASK-088 (Stage A) — تقرير سندات العكس (T3/T4)
+                    services.AddTransient<frmCashReversalsReport>();
                     // Users/Admin Forms
                     services.AddTransient<frmPasswordChange>();
                     // إعدادات — شاشة ألوان النظام (تُفتح من msbtnSystemColors في frmMain)
@@ -318,17 +321,8 @@ static class Program
                     services.AddTransient<frmCRUDCashBoxMaster>();
                     services.AddTransient<frmCashBoxTransactions>();
 
-                    // Expenses Module — F-004 (D-01/D-03): شاشة Master مدمجة بدل frmList* + frmAddUpdate*
-                    services.AddTransient<frmCRUDCExpensesMaster>();
-
                     // TASK-084 Stage A — الشاشة العامة للسندات النقدية (عميل/مورد × قبض/صرف + العكس)
                     services.AddTransient<frmCashDocumentsMaster>();
-
-                    // CustomerReceipts Module — F-004 (D-01/D-03): شاشة Master مدمجة بدل frmList* + frmAddUpdate*
-                    services.AddTransient<frmCRUDCustomerReceiptsMaster>();
-
-                    // Supplier Payments Module
-                    services.AddTransient<frmCRUDSupplierPaymentsMaster>();
 
                     // Product Management Forms
                     services.AddTransient<frmCRUDCProductUnitMaster>();

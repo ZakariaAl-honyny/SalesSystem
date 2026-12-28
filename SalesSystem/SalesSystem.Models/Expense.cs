@@ -17,6 +17,13 @@ public class Expense : DocumentEntity
     public decimal Amount { get; private set; }
 
     public string? Notes { get; private set; }
+
+    /// <summary>الطرف الثالث الاختياري (TASK-084 · R-12).</summary>
+    public int? ThirdPartyId { get; private set; }
+
+    /// <summary>نوع الطرف الثالث الاختياري (عميل/مورّد) — اختياري.</summary>
+    public byte? ThirdPartyKind { get; private set; }
+
     public InvoiceStatus Status { get; private set; }
 
     // Navigation properties
@@ -32,7 +39,9 @@ public class Expense : DocumentEntity
         int cashBoxId,
         decimal amount,
         string? notes = null,
-        string? createdByUserName = null)
+        string? createdByUserName = null,
+        int? thirdPartyId = null,
+        byte? thirdPartyKind = null)
     {
         if (expenseNo <= 0)
             throw new DomainException("رقم المصروف يجب أن يكون أكبر من الصفر.");
@@ -40,6 +49,8 @@ public class Expense : DocumentEntity
             throw new DomainException("الصندوق مطلوب.");
         if (amount <= 0)
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
+        if (thirdPartyId.HasValue && thirdPartyId.Value <= 0)
+            throw new DomainException("الطرف الثالث غير صالح.");
 
         var expense = new Expense
         {
@@ -50,6 +61,8 @@ public class Expense : DocumentEntity
             CashBoxId = cashBoxId,
             Amount = amount,
             Notes = notes,
+            ThirdPartyId = thirdPartyId,
+            ThirdPartyKind = thirdPartyKind,
             Status = InvoiceStatus.Draft
         };
         if (!string.IsNullOrWhiteSpace(createdByUserName)) expense.SetCreatedBy(createdByUserName.Trim());
@@ -92,7 +105,9 @@ public class Expense : DocumentEntity
         DateTime expenseDate,
         int cashBoxId,
         decimal amount,
-        string? notes)
+        string? notes,
+        int? thirdPartyId = null,
+        byte? thirdPartyKind = null)
     {
         if (Status != InvoiceStatus.Draft)
             throw new DomainException("لا يمكن تعديل مصروف بعد ترحيله.");
@@ -101,6 +116,8 @@ public class Expense : DocumentEntity
             throw new DomainException("الصندوق مطلوب.");
         if (amount <= 0)
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
+        if (thirdPartyId.HasValue && thirdPartyId.Value <= 0)
+            throw new DomainException("الطرف الثالث غير صالح.");
 
         ExpenseDate = expenseDate.Kind == DateTimeKind.Utc
             ? expenseDate
@@ -108,6 +125,8 @@ public class Expense : DocumentEntity
         CashBoxId = cashBoxId;
         Amount = amount;
         Notes = notes;
+        ThirdPartyId = thirdPartyId;
+        ThirdPartyKind = thirdPartyKind;
 
         UpdateTimestamp();
     }

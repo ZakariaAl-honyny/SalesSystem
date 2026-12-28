@@ -12,4 +12,6 @@ public record SupplierPaymentDto(
     string? Notes,
     int? CashBoxId = null,
     byte Status = 1,
-    string? StatusName = null);
+    string? StatusName = null,
+    int? ThirdPartyId = null,
+    byte? ThirdPartyKind = null);

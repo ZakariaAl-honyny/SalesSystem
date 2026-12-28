@@ -38,9 +38,11 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
     private const string PaidWithInvoiceDescription = "مدفوع مع الفاتورة";
     private const string SalesReturnDescription = "مرتجع بيع";
     private const string CustomerReceiptDescription = "سند قبض";
+    private const string CustomerReceiptReversalDescription = "عكس سند قبض رقم";
     private const string PurchaseInvoiceDescription = "فاتورة شراء";
     private const string PurchaseReturnDescription = "مرتجع شراء";
     private const string SupplierPaymentDescription = "دفعة مورد";
+    private const string SupplierPaymentReversalDescription = "عكس سند صرف رقم";
 
     // ─── رسائل عربية ───
     private const string DateRangeError = "تاريخ البداية يجب أن يكون قبل تاريخ النهاية";
@@ -171,6 +173,10 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
             var receipts = MockCustomerReceiptsData.Receipts
                 .Where(r => r.CustomerId == customerId && r.Status == Posted)
                 .ToList();
+            // TASK-088: عكوس سندات القبض المرحّلة (T3) لعميل الكشف — مدين (تعكس أثر سند القبض الدائن).
+            var receiptReversals = MockCashBoxReportDesktopService.PostedReversals()
+                .Where(r => r.Kind == CashDocumentKind.CustomerReceiptReversal && r.PartyId == customerId)
+                .ToList();
 
             // ─── الرصيد الافتتاحي: صافي ما قبل from (مدين − دائن) ───
             decimal opening = 0m;
@@ -180,6 +186,8 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
                 opening -= MockCashBoxReportDesktopService.SalesReturnNetAmount(salesReturn);
             foreach (var receipt in receipts.Where(r => r.ReceiptDate.Date < fromDate))
                 opening -= receipt.Amount;
+            foreach (var reversal in receiptReversals.Where(r => r.DocumentDate.Date < fromDate))
+                opening += reversal.Amount;
             opening = Money(opening);
 
             var rows = new List<StatementRow>();
@@ -217,6 +225,14 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
             {
                 rows.Add(new StatementRow(receipt.ReceiptDate.Date, 3, receipt.Id,
                     CustomerReceiptDescription, receipt.ReceiptNo.ToString(), 0m, receipt.Amount));
+            }
+
+            // ─── مدين: عكوس سندات القبض المرحّلة (TASK-088 — T3 صرف للعميل) ───
+            foreach (var reversal in receiptReversals.Where(r => InRange(r.DocumentDate)))
+            {
+                rows.Add(new StatementRow(reversal.DocumentDate.Date, 4, reversal.Id,
+                    $"{CustomerReceiptReversalDescription} {reversal.DocumentNo}", reversal.DocumentNo,
+                    reversal.Amount, 0m));
             }
 
             return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Success(
@@ -258,6 +274,10 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
             var payments = MockSupplierPaymentsData.Payments
                 .Where(p => p.SupplierId == supplierId && p.Status == Posted)
                 .ToList();
+            // TASK-088: عكوس سندات الصرف المرحّلة (T4) لمورد الكشف — دائن (تعكس أثر سند الصرف المدين).
+            var paymentReversals = MockCashBoxReportDesktopService.PostedReversals()
+                .Where(r => r.Kind == CashDocumentKind.SupplierPaymentReversal && r.PartyId == supplierId)
+                .ToList();
 
             // ─── الرصيد الافتتاحي: صافي ما قبل from (دائن − مدين) ───
             decimal opening = 0m;
@@ -267,6 +287,8 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
                 opening -= MockCashBoxReportDesktopService.PurchaseReturnNetAmount(purchaseReturn);
             foreach (var payment in payments.Where(p => p.PaymentDate < fromDay))
                 opening -= payment.Amount;
+            foreach (var reversal in paymentReversals.Where(r => DateOnly.FromDateTime(r.DocumentDate.Date) < fromDay))
+                opening += reversal.Amount;
             opening = Money(opening);
 
             var rows = new List<StatementRow>();
@@ -305,6 +327,14 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
             {
                 rows.Add(new StatementRow(payment.PaymentDate.ToDateTime(TimeOnly.MinValue), 3, payment.Id,
                     SupplierPaymentDescription, payment.PaymentNo, payment.Amount, 0m));
+            }
+
+            // ─── دائن: عكوس سندات الصرف المرحّلة (TASK-088 — T4 قبض من المورد) ───
+            foreach (var reversal in paymentReversals.Where(r => InRange(DateOnly.FromDateTime(r.DocumentDate.Date))))
+            {
+                rows.Add(new StatementRow(reversal.DocumentDate.Date, 4, reversal.Id,
+                    $"{SupplierPaymentReversalDescription} {reversal.DocumentNo}", reversal.DocumentNo,
+                    0m, reversal.Amount));
             }
 
             return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Success(

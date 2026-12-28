@@ -62,7 +62,9 @@ public class SalesService : ISalesService
         if (invoice == null)
             return Result<SalesInvoiceDto>.Failure("فاتورة المبيعات غير موجودة", ErrorCodes.NotFound);
 
-        return Result<SalesInvoiceDto>.Success(MapToDto(invoice));
+        // TASK-086 §16: القيمة الفعلية = PaidAmount المخزَّن (المدفوع عند الإنشاء) + تخصيصات سندات القبض المرحّلة
+        var postedApplied = await CustomerReceiptApplicationCalculator.GetPostedAppliedAsync(_uow, invoice.Id, ct);
+        return Result<SalesInvoiceDto>.Success(MapToDto(invoice, postedApplied));
     }
 
     public async Task<Result<PagedResult<SalesInvoiceDto>>> GetAllAsync(
@@ -104,7 +106,12 @@ public class SalesService : ISalesService
         var (items, total) = await _uow.SalesInvoices.GetPagedAsync(
             predicate, q => q.OrderByDescending(i => i.InvoiceDate), page, pageSize, ct, ignoreQueryFilters, includes);
 
-        var dtos = items.Select(MapToDto).ToList();
+        // TASK-086 §16: استعلام واحد لمخصصات سندات القبض المرحّلة لكل فواتير الصفحة
+        var postedAppliedByInvoice = await CustomerReceiptApplicationCalculator
+            .GetPostedAppliedByInvoiceAsync(_uow, items.Select(i => i.Id).ToList(), ct);
+        var dtos = items
+            .Select(i => MapToDto(i, postedAppliedByInvoice.GetValueOrDefault(i.Id, 0m)))
+            .ToList();
 
         return Result<PagedResult<SalesInvoiceDto>>.Success(PagedResult<SalesInvoiceDto>.Create(dtos, total, page, pageSize));
     }
@@ -796,7 +803,7 @@ public class SalesService : ISalesService
         }, ct);
     }
 
-    private static SalesInvoiceDto MapToDto(SalesInvoice i)
+    private static SalesInvoiceDto MapToDto(SalesInvoice i, decimal postedApplied = 0m)
     {
         return new SalesInvoiceDto(
             i.Id,
@@ -813,8 +820,8 @@ public class SalesService : ISalesService
             i.DiscountRate,
             i.OtherCharges,
             i.NetTotal,
-            i.PaidAmount,
-            i.RemainingAmount,
+            CustomerReceiptApplicationCalculator.EffectivePaid(i.PaidAmount, postedApplied),
+            CustomerReceiptApplicationCalculator.EffectiveRemaining(i.NetTotal, i.PaidAmount, postedApplied),
             i.Notes,
             (byte)i.Status,
             i.CashBoxId,

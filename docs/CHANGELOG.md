@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-28 — أرشفة الشاشات القديمة الثلاث بـ`git mv` واستبدالها بالشاشة العامة الموحّدة `frmCashDocumentsMaster` (`TASK-084` Stage B — قرار المالك)
+
+- **السبب:** قرار المالك 2026-12-28 — «أرشف الشاشات القديمة واحذف ملفاتها من المشروع وأرشفها» — بعد استبدال الشاشات القديمة الثلاث (`frmCRUDCustomerReceiptsMaster` · `frmCRUDSupplierPaymentsMaster` · `frmCRUDCExpensesMaster`) بالشاشة العامة الموحّدة `frmCashDocumentsMaster` في `SalesSystem.Desktop/Screens/CashDocuments/Forms/` (`TASK-084` Stage B) — أرشفة بلا حذف نهائي للسجل (`RULE-N202`/`RULE-N004`).
+- **القيد (أرشفة — نقل يحفظ التاريخ):** نُقلت **9 ملفات** بـ**`git mv`** من `SalesSystem/SalesSystem.Desktop/Screens/<Module>/Forms/` إلى `docs/archive/dead-code-2026-12-28/<Module>/Forms/`: `CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.{cs,Designer.cs,resx}` · `Payments/Forms/frmCRUDSupplierPaymentsMaster.{cs,Designer.cs,resx}` · `Expenses/Forms/frmCRUDCExpensesMaster.{cs,Designer.cs,resx}`.
+- **مسارات الأصل (تحت `SalesSystem/`):** `SalesSystem.Desktop/Screens/CustomerReceipts/Forms/` · `SalesSystem.Desktop/Screens/Payments/Forms/` · `SalesSystem.Desktop/Screens/Expenses/Forms/` — والنسخ الأرشيفية هي المرجع الوحيد للشاشات الثلاث بعد إزالتها من المشروع.
+- **حالة المراجع:** أُزيلت كل المراجع البرمجية للشاشات الثلاث قبل النقل (`Program.cs` DI · `frmMain.cs` · `frmListCashBoxTransactions.cs`) — لا مراجع متبقية في `SalesSystem/**` (تحقّق EMP-007 بالقراءة فقط: 0 نتيجة لأسماء الشاشات الثلاث · 23 نتيجة لـ`frmCashDocumentsMaster`).
+- **البديل المعتمد:** `frmCashDocumentsMaster` — تركيب «عميل + قبض» (بديل سندات القبض) · «مورد + صرف» (بديل صرف الموردين) · «صندوق + صرف» (بديل المصروفات) — `Program.cs:325` · `frmMain.cs:321-327` · `frmListCashBoxTransactions.cs:882-888`.
+- **ملاحظة الملف المعدَّل:** `CustomerReceipts/Forms/frmCRUDCustomerReceiptsMaster.cs` يحمل تعديلاً سابقاً غير مودَع (إصلاح احتساب المتاح — `TASK-086` §16) — نُقل سليماً كما هو.
+- **الرجوع:** `git mv` عكسي للملفات التسعة + إعادة تسجيل DI/القائمة من كومِت الأرشفة — بلا `reset`/`--force` (`RULE-N233`) وبقرار المالك (`RULE-N232`/`RULE-N244`) — التفصيل في دليل الحزمة.
+- **الفهرس:** `docs/archive/ARCHIVE-INDEX.md` (أعلى الملف — قسم 2026-12-28 · 9 صفوف + الفهرس العكسي) · `docs/archive/README.md` §8 · دليل الحزمة `docs/archive/dead-code-2026-12-28/README.md`.
+- **ما لم يُنفَّذ:** لم يُحذف أي ملف حذفاً نهائياً (النقل `git mv` يحفظ التاريخ) · لم يُعدَّل أي كود من EMP-007 (`SalesSystem/**` خارج النطاق) · لم يُنفَّذ `commit`/`push` (بانتظار موافقة المالك — `RULE-N232`/`RULE-N244`) · لا اختبار آلي (`RULE-N115`).
+- **القيد:** هذا القسم في `docs/CHANGELOG.md` وحده (EMP-007) — إضافة فقط بلا مسّ أي سجل قديم ولا حذف.
+
+---
+
 ## 2026-12-24 — قانون الفحص المُجزَّأ قبل الإطلاق وأوضاع الجلسات + برنامج فحص الإطلاق (TASK-082)
 
 - **السبب:** قرار المالك 2026-12-24 — تقسيم الفحص قبل الإطلاق على مراحل/شرائح؛ محادثة واحدة لكل شريحة (شاشة بكل عملياتها)، لا تخطيط ولا قراءة لأي شريحة مستقبلية، وتوثيق خفيف لكل شريحة — للسرعة والدقة وأقل وقت وأقل تكلفة.

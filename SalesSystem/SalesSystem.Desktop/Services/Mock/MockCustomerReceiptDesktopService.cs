@@ -277,15 +277,9 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(
                     "مجموع تخصيصات السند أكبر من مبلغ السند"));
 
-            // المبلغ المطبق لا يتجاوز المتبقي غير المخصص من الفاتورة
-            // (تُستبعد تخصيصات سندات القبض الملغاة — لا تحجز من متبقي الفاتورة).
-            var alreadyAppliedToInvoice = MockCustomerReceiptsData.Receipts
-                .Where(r => r.Status != 3)
-                .SelectMany(r => r.Applications ?? new List<CustomerReceiptApplicationDto>())
-                .Where(a => a.SalesInvoiceId == invoice.Id)
-                .Sum(a => a.AppliedAmount);
-
-            var availableRemaining = invoice.RemainingAmount - alreadyAppliedToInvoice;
+            // المبلغ المطبق لا يتجاوز المتاح على الفاتورة = المتبقي الفعّال (المدفوع المخزَّن + صافي
+            // تخصيصات المُرحَّلة بعد العكس المُرحَّل) ناقص تخصيصات المسودات الجارية — نفس دلالة BLL (RULE-N167).
+            var availableRemaining = AvailableForNewApplication(invoice.Id);
             if (request.AppliedAmount > availableRemaining)
                 return Task.FromResult(Result<CustomerReceiptDto>.Failure(
                     "المبلغ المطبق أكبر من متبقي الفاتورة"));
@@ -320,9 +314,120 @@ public class MockCustomerReceiptDesktopService : ICustomerReceiptDesktopService
         }
     }
 
+    /// <summary>
+    /// استبدال مبلغ تخصيص قائم لسند قبض مسودة على فاتورة مبيعات (<paramref name="newAmount"/> == 0 ⇒ حذف التخصيص) —
+    /// نظير <c>ICustomerReceiptService.ReplaceApplicationAsync</c> في الباك-إند بنفس الرفض والنصوص (RULE-N167).
+    /// </summary>
+    public Task<Result<CustomerReceiptDto>> ReplaceApplicationAsync(
+        int receiptId, int salesInvoiceId, decimal newAmount, CancellationToken ct = default)
+    {
+        try
+        {
+            if (newAmount < 0m)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "المبلغ المطبق يجب أن يكون أكبر من الصفر"));
+
+            var receipt = MockCustomerReceiptsData.Receipts.FirstOrDefault(r => r.Id == receiptId);
+            if (receipt is null)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(NotFoundError));
+
+            if (receipt.Status != 1)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "لا يمكن تعديل تخصيصات سند قبض مرحّل أو ملغي"));
+
+            var applications = receipt.Applications ?? new List<CustomerReceiptApplicationDto>();
+            var existing = applications.Where(a => a.SalesInvoiceId == salesInvoiceId).ToList();
+            if (existing.Count == 0)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "لا يوجد تخصيص قائم لهذه الفاتورة على سند القبض"));
+
+            var others = applications.Where(a => a.SalesInvoiceId != salesInvoiceId).ToList();
+            if (AllocatedTotalOf(others) + newAmount > receipt.Amount)
+                return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                    "مجموع تخصيصات السند أكبر من مبلغ السند"));
+
+            if (newAmount > 0m)
+            {
+                var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == salesInvoiceId);
+                if (invoice is null)
+                    return Task.FromResult(Result<CustomerReceiptDto>.Failure("فاتورة المبيعات غير موجودة"));
+
+                if (invoice.Status != 2)
+                    return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                        "لا يمكن التخصيص إلا لفاتورة مبيعات مرحّلة"));
+
+                if (invoice.CustomerId != receipt.CustomerId)
+                    return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                        "فاتورة المبيعات لا تنتمي إلى عميل سند القبض"));
+
+                var available = AvailableForNewApplication(
+                    salesInvoiceId, existing.Select(a => a.Id).ToList());
+                if (newAmount > available)
+                    return Task.FromResult(Result<CustomerReceiptDto>.Failure(
+                        "المبلغ المطبق أكبر من متبقي الفاتورة"));
+            }
+
+            var nextApplications = new List<CustomerReceiptApplicationDto>(others);
+            if (newAmount > 0m)
+            {
+                var maxApplicationId = MockCustomerReceiptsData.Receipts
+                    .SelectMany(r => r.Applications ?? new List<CustomerReceiptApplicationDto>())
+                    .Select(a => a.Id)
+                    .DefaultIfEmpty(0)
+                    .Max();
+
+                nextApplications.Add(new CustomerReceiptApplicationDto(
+                    Id: maxApplicationId + 1,
+                    CustomerReceiptId: receiptId,
+                    SalesInvoiceId: salesInvoiceId,
+                    InvoiceNo: existing[0].InvoiceNo,
+                    AppliedAmount: newAmount,
+                    IsActive: true));
+            }
+
+            var updated = receipt with
+            {
+                Applications = nextApplications,
+                UpdatedByUserName = _currentUser.UserName
+            };
+
+            var index = MockCustomerReceiptsData.Receipts.IndexOf(receipt);
+            MockCustomerReceiptsData.Receipts[index] = updated;
+            return Task.FromResult(Result<CustomerReceiptDto>.Success(updated));
+        }
+        catch (Exception)
+        {
+            return Task.FromResult(Result<CustomerReceiptDto>.Failure(UnexpectedError));
+        }
+    }
+
     // ═══════════════════════════════════════════════
     // مساعدات التخصيص (RULE-N167)
     // ═══════════════════════════════════════════════
+
+    /// <summary>
+    /// المتاح للتخصيص الجديد على فاتورة مبيعات = المتبقي الفعّال (من <see cref="MockCustomerReceiptsData.EffectiveRemaining"/> —
+    /// بعد خصم العكس المُرحَّل) ناقص تخصيصات المسودات الجارية (غير المُرحَّلة) على الفاتورة.
+    /// <paramref name="excludedApplicationIds"/> يستثني تخصيصات قائمة تُستبدل (ReplaceApplicationAsync).
+    /// </summary>
+    private static decimal AvailableForNewApplication(
+        int salesInvoiceId, IReadOnlyCollection<int>? excludedApplicationIds = null)
+    {
+        var invoice = MockData.Invoices.FirstOrDefault(i => i.Id == salesInvoiceId);
+        if (invoice is null)
+            return 0m;
+
+        var effectiveRemaining = MockCustomerReceiptsData.EffectiveRemaining(invoice);
+        var reservedByDrafts = MockInvoiceMath.Money(MockCustomerReceiptsData.Receipts
+            .Where(r => r.Status == 1)
+            .SelectMany(r => r.Applications ?? new List<CustomerReceiptApplicationDto>())
+            .Where(a => a.SalesInvoiceId == salesInvoiceId
+                        && a.IsActive
+                        && (excludedApplicationIds is null || !excludedApplicationIds.Contains(a.Id)))
+            .Sum(a => a.AppliedAmount));
+
+        return Math.Max(0m, MockInvoiceMath.Money(effectiveRemaining - reservedByDrafts));
+    }
 
     /// <summary>إجمالي المبالغ المخصَّصة على السند.</summary>
     private static decimal AllocatedTotalOf(List<CustomerReceiptApplicationDto>? applications)

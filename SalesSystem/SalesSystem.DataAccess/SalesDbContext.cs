@@ -43,6 +43,7 @@ public class SalesDbContext : DbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<InventoryAdjustment> InventoryAdjustments => Set<InventoryAdjustment>();
     public DbSet<InventoryAdjustmentLine> InventoryAdjustmentLines => Set<InventoryAdjustmentLine>();
+    public DbSet<CashReversal> CashReversals => Set<CashReversal>();
 
     public SalesDbContext(DbContextOptions<SalesDbContext> options, ICurrentUserProvider? currentUserProvider = null) : base(options)
     {

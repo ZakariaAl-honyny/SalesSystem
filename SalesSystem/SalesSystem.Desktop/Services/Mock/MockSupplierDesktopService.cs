@@ -64,7 +64,9 @@ public class MockSupplierDesktopService : ISupplierDesktopService
     /// <summary>
     /// رصيد المورد من المستندات المرحّلة — نفس معادلة <c>PartyBalanceCalculator.GetSupplierBalancesAsync</c>
     /// و<c>MockReportDesktopService.GetSupplierBalancesAsync</c> (RULE-N169/N172):
-    /// <c>Σ Posted PurchaseInvoices (NetTotal − PaidAmount) − Σ Posted PurchaseReturns net − Σ Posted SupplierPayments.Amount</c>.
+    /// <c>Σ Posted PurchaseInvoices (NetTotal − PaidAmount) − Σ Posted PurchaseReturns net − Σ Posted SupplierPayments.Amount</c>
+    /// — TASK-088: يُخصم من المدفوعات مجموع عكوس سندات الصرف المرحّلة (T4) من بيت العكس الواحد
+    /// (<see cref="MockCashBoxReportDesktopService.PostedSupplierPaymentReversals"/>).
     /// </summary>
     private static decimal _CurrentBalanceOf(int supplierId)
     {
@@ -80,7 +82,9 @@ public class MockSupplierDesktopService : ISupplierDesktopService
             .Where(p => p.Status == Posted && p.SupplierId == supplierId)
             .Sum(p => p.Amount);
 
-        return Math.Round(unpaidPurchases - returns - payments, 2, MidpointRounding.AwayFromZero);
+        var reversedPayments = MockCashBoxReportDesktopService.PostedSupplierPaymentReversals(supplierId);
+
+        return Math.Round(unpaidPurchases - returns - (payments - reversedPayments), 2, MidpointRounding.AwayFromZero);
     }
 
     // ── تكافؤ الرفض مع الـBLL (RULE-N167): المقارنة النصية في البيت الواحد StringExtensions.SameText ──

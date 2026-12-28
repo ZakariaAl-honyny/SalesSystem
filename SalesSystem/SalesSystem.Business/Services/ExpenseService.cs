@@ -29,6 +29,22 @@ public class ExpenseService : IExpenseService
 
     public async Task<Result<ExpenseDto>> CreateAsync(CreateExpenseRequest request, int userId, CancellationToken ct)
     {
+        // حارس مبكر قبل المعاملة — وجود الصندوق، بنفس نص CustomerReceiptService (RULE-N167)
+        try
+        {
+            if (request.CashBoxId <= 0)
+                return Result<ExpenseDto>.Failure("الصندوق مطلوب.", ErrorCodes.ValidationError);
+
+            var cashBoxExists = await _uow.CashBoxes.AnyAsync(b => b.Id == request.CashBoxId, ct);
+            if (!cashBoxExists)
+                return Result<ExpenseDto>.Failure("الصندوق غير موجود", ErrorCodes.NotFound);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error validating expense cash box {CashBoxId}", request.CashBoxId);
+            return Result<ExpenseDto>.Failure("حدث خطأ أثناء إنشاء المصروف");
+        }
+
         return await _uow.ExecuteTransactionAsync<Result<ExpenseDto>>(async () =>
         {
             try
@@ -49,7 +65,9 @@ public class ExpenseService : IExpenseService
                     request.ExpenseDate,
                     request.CashBoxId,
                     request.Amount,
-                    request.Notes);
+                    request.Notes,
+                    thirdPartyId: request.ThirdPartyId,
+                    thirdPartyKind: request.ThirdPartyKind);
 
                 await _uow.Expenses.AddAsync(expense, ct);
                 await _uow.SaveChangesAsync(ct);
@@ -150,7 +168,9 @@ public class ExpenseService : IExpenseService
                 request.ExpenseDate,
                 request.CashBoxId,
                 request.Amount,
-                request.Notes);
+                request.Notes,
+                request.ThirdPartyId,
+                request.ThirdPartyKind);
 
             await _uow.SaveChangesAsync(ct);
 
@@ -294,7 +314,9 @@ public class ExpenseService : IExpenseService
             GetStatusName(expense.Status),
             expense.Status != InvoiceStatus.Cancelled,
             expense.CreatedByUserName,
-            expense.UpdatedByUserName
+            expense.UpdatedByUserName,
+            expense.ThirdPartyId,
+            expense.ThirdPartyKind
         );
     }
 

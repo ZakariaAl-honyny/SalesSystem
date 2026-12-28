@@ -11,7 +11,10 @@ public enum CashMovementDocumentKind : byte
     Expense = 4,
     PurchaseInvoice = 5,
     SalesReturn = 6,
-    PurchaseReturn = 7
+    PurchaseReturn = 7,
+    // TASK-088 (Stage A) — سندات العكس المرحّلة (T3/T4): عكس سند قبض عميل = خارج · عكس سند صرف مورد = داخل.
+    CustomerReceiptReversal = 8,
+    SupplierPaymentReversal = 9
 }
 
 /// <summary>

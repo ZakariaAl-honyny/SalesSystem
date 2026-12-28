@@ -31,15 +31,17 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
 
         var invoices = PostedInvoices(from, to);
 
-        var list = invoices
+            // TASK-086 §16 — نظير SalesReportService: المدفوع/المتبقي الفعليان لكل فاتورة
+            // = المخزَّن عند الإنشاء + تخصيصات سندات القبض المرحّلة (البيت الواحد MockCustomerReceiptsData).
+            var list = invoices
             .GroupBy(i => i.CustomerId)
             .Select(g => new SalesByCustomerDto(
                 g.Key,
                 CustomerName(g.Key, g.Select(i => i.CustomerName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
                 g.Count(),
                 Money(g.Sum(i => i.NetTotal)),
-                Money(g.Sum(i => i.PaidAmount)),
-                Money(g.Sum(i => i.RemainingAmount))))
+                Money(g.Sum(i => MockCustomerReceiptsData.EffectivePaid(i))),
+                Money(g.Sum(i => MockCustomerReceiptsData.EffectiveRemaining(i)))))
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 

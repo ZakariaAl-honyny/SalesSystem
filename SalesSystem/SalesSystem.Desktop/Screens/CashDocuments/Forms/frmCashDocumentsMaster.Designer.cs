@@ -20,10 +20,6 @@ partial class frmCashDocumentsMaster
         DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
         DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle8 = new DataGridViewCellStyle();
-        DataGridViewCellStyle dataGridViewCellStyle7 = new DataGridViewCellStyle();
         tlpRoot = new TableLayoutPanel();
         pnlContent = new Panel();
         pnlGrid = new Panel();
@@ -81,7 +77,6 @@ partial class frmCashDocumentsMaster
         txtPartyId = new TextBox();
         txtSelectedParty = new TextBox();
         btnPickParty = new Button();
-        chkThirdParty = new CheckBox();
         cmbThirdParty = new ComboBox();
         lblInvoice = new Label();
         txtSelectedInvoice = new TextBox();
@@ -111,17 +106,6 @@ partial class frmCashDocumentsMaster
         lblNetTotalValue = new Label();
         lblExpenseStatus = new Label();
         lblStatusValue = new Label();
-        gbAllocations = new GroupBox();
-        lblAllocationInvoice = new Label();
-        cmbInvoice = new ComboBox();
-        lblAllocationAmount = new Label();
-        numAllocationAmount = new NumericUpDown();
-        btnAddAllocation = new Button();
-        lblAllocationSummary = new Label();
-        dgvAllocations = new DataGridView();
-        colAllocId = new DataGridViewTextBoxColumn();
-        colAllocInvoiceNo = new DataGridViewTextBoxColumn();
-        colAllocAmount = new DataGridViewTextBoxColumn();
         gbOriginalDocument = new GroupBox();
         lblOriginalDoc = new Label();
         btnPickOriginal = new Button();
@@ -130,7 +114,17 @@ partial class frmCashDocumentsMaster
         txtOriginalId = new TextBox();
         lblOriginalSummary = new Label();
         lblOriginalCount = new Label();
+        lblRevInvoice = new Label();
+        lblRevInvoiceReq = new Label();
+        txtRevInvoice = new TextBox();
+        txtRevInvoiceId = new TextBox();
+        btnPickRevInvoice = new Button();
+        lblRevInvoiceCap = new Label();
         pnlDocType = new Panel();
+        pnlLinkMode = new Panel();
+        lblLinkModeChoice = new Label();
+        rbLinkInvoice = new RadioButton();
+        rbLinkOpen = new RadioButton();
         pnlParty = new Panel();
         lblPartyChoice = new Label();
         rbPartyCustomer = new RadioButton();
@@ -160,11 +154,9 @@ partial class frmCashDocumentsMaster
         gbDocument.SuspendLayout();
         tlpPartyPicker.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)numAmount).BeginInit();
-        gbAllocations.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)numAllocationAmount).BeginInit();
-        ((System.ComponentModel.ISupportInitialize)dgvAllocations).BeginInit();
         gbOriginalDocument.SuspendLayout();
         pnlDocType.SuspendLayout();
+        pnlLinkMode.SuspendLayout();
         pnlParty.SuspendLayout();
         pnlOperation.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)errorProvider).BeginInit();
@@ -172,7 +164,7 @@ partial class frmCashDocumentsMaster
         // 
         // tlpRoot
         // 
-        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         tlpRoot.ColumnCount = 3;
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -189,7 +181,7 @@ partial class frmCashDocumentsMaster
         // 
         // pnlContent
         // 
-        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(pnlGrid);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFilters);
@@ -217,10 +209,10 @@ partial class frmCashDocumentsMaster
         // 
         // lblEmptyState
         // 
-        lblEmptyState.BackColor = Color.FromArgb(220, 240, 220);
+        lblEmptyState.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
         lblEmptyState.Dock = DockStyle.Fill;
         lblEmptyState.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblEmptyState.ForeColor = Color.FromArgb(33, 37, 41);
+        lblEmptyState.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         lblEmptyState.Location = new Point(0, 10);
         lblEmptyState.Name = "lblEmptyState";
         lblEmptyState.Size = new Size(1495, 343);
@@ -233,18 +225,18 @@ partial class frmCashDocumentsMaster
         // 
         dgvMain.AllowUserToAddRows = false;
         dgvMain.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
         dgvMain.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvMain.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvMain.BackgroundColor = Color.FromArgb(220, 240, 220);
+        dgvMain.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
         dgvMain.BorderStyle = BorderStyle.None;
         dgvMain.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        dataGridViewCellStyle2.ForeColor = Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
         dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
         dgvMain.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvMain.ColumnHeadersHeight = 45;
@@ -252,16 +244,16 @@ partial class frmCashDocumentsMaster
         dgvMain.Columns.AddRange(new DataGridViewColumn[] { colId, colDocumentNo, colDate, colParty, colThirdParty, colCashBox, colAmount, colPaymentMethod, colStatus, colOriginalDocumentNo, colNotes });
         dgvMain.ContextMenuStrip = cmsRows;
         dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle4.BackColor = Color.White;
+        dataGridViewCellStyle4.BackColor = System.Drawing.Color.White;
         dataGridViewCellStyle4.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle4.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle4.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle4.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle4.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle4.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
+        dataGridViewCellStyle4.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         dataGridViewCellStyle4.WrapMode = DataGridViewTriState.False;
         dgvMain.DefaultCellStyle = dataGridViewCellStyle4;
         dgvMain.Dock = DockStyle.Fill;
         dgvMain.EnableHeadersVisualStyles = false;
-        dgvMain.GridColor = Color.FromArgb(205, 225, 205);
+        dgvMain.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
         dgvMain.Location = new Point(0, 10);
         dgvMain.MultiSelect = false;
         dgvMain.Name = "dgvMain";
@@ -441,7 +433,7 @@ partial class frmCashDocumentsMaster
         // 
         lblSummary.Dock = DockStyle.Fill;
         lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
+        lblSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblSummary.Location = new Point(0, 0);
         lblSummary.Name = "lblSummary";
         lblSummary.Size = new Size(1495, 32);
@@ -477,7 +469,7 @@ partial class frmCashDocumentsMaster
         gbFilter.Controls.Add(chkOnlyCancelled);
         gbFilter.Dock = DockStyle.Fill;
         gbFilter.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        gbFilter.ForeColor = Color.FromArgb(14, 82, 52);
+        gbFilter.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         gbFilter.Location = new Point(146, 4);
         gbFilter.Margin = new Padding(0);
         gbFilter.Name = "gbFilter";
@@ -487,10 +479,11 @@ partial class frmCashDocumentsMaster
         gbFilter.TabIndex = 0;
         gbFilter.TabStop = false;
         gbFilter.Text = "بحث وتصفية";
+        gbFilter.Enter += gbFilter_Enter;
         // 
         // txtFilterValue
         // 
-        txtFilterValue.BackColor = Color.White;
+        txtFilterValue.BackColor = System.Drawing.Color.White;
         txtFilterValue.Font = new Font("Tahoma", 9F);
         txtFilterValue.Location = new Point(734, 26);
         txtFilterValue.Name = "txtFilterValue";
@@ -511,7 +504,7 @@ partial class frmCashDocumentsMaster
         // 
         // cbStatus
         // 
-        cbStatus.BackColor = Color.White;
+        cbStatus.BackColor = System.Drawing.Color.White;
         cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
         cbStatus.FlatStyle = FlatStyle.Flat;
         cbStatus.Font = new Font("Tahoma", 9F);
@@ -525,13 +518,13 @@ partial class frmCashDocumentsMaster
         // 
         btnClearFilters.AutoSize = true;
         btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
+        btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.ForeColor = System.Drawing.Color.White;
         btnClearFilters.Location = new Point(6, 22);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
@@ -555,7 +548,7 @@ partial class frmCashDocumentsMaster
         // 
         // dtpFrom
         // 
-        dtpFrom.BackColor = Color.White;
+        dtpFrom.BackColor = System.Drawing.Color.White;
         dtpFrom.Font = new Font("Tahoma", 9F);
         dtpFrom.Format = DateTimePickerFormat.Short;
         dtpFrom.Location = new Point(524, 25);
@@ -576,7 +569,7 @@ partial class frmCashDocumentsMaster
         // 
         // dtpTo
         // 
-        dtpTo.BackColor = Color.White;
+        dtpTo.BackColor = System.Drawing.Color.White;
         dtpTo.Font = new Font("Tahoma", 9F);
         dtpTo.Format = DateTimePickerFormat.Short;
         dtpTo.Location = new Point(311, 25);
@@ -590,11 +583,11 @@ partial class frmCashDocumentsMaster
         // 
         btnRangeToday.AutoSize = true;
         btnRangeToday.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRangeToday.BackColor = Color.FromArgb(248, 249, 250);
-        btnRangeToday.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnRangeToday.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnRangeToday.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
         btnRangeToday.FlatStyle = FlatStyle.Flat;
         btnRangeToday.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRangeToday.ForeColor = Color.FromArgb(14, 82, 52);
+        btnRangeToday.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         btnRangeToday.Location = new Point(599, 59);
         btnRangeToday.MaximumSize = new Size(0, 35);
         btnRangeToday.MinimumSize = new Size(0, 35);
@@ -611,11 +604,11 @@ partial class frmCashDocumentsMaster
         // 
         btnRangeMonth.AutoSize = true;
         btnRangeMonth.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRangeMonth.BackColor = Color.FromArgb(248, 249, 250);
-        btnRangeMonth.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnRangeMonth.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnRangeMonth.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
         btnRangeMonth.FlatStyle = FlatStyle.Flat;
         btnRangeMonth.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRangeMonth.ForeColor = Color.FromArgb(14, 82, 52);
+        btnRangeMonth.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         btnRangeMonth.Location = new Point(427, 60);
         btnRangeMonth.MaximumSize = new Size(0, 35);
         btnRangeMonth.MinimumSize = new Size(0, 35);
@@ -632,11 +625,11 @@ partial class frmCashDocumentsMaster
         // 
         btnRange30.AutoSize = true;
         btnRange30.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRange30.BackColor = Color.FromArgb(248, 249, 250);
-        btnRange30.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
+        btnRange30.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
+        btnRange30.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
         btnRange30.FlatStyle = FlatStyle.Flat;
         btnRange30.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRange30.ForeColor = Color.FromArgb(14, 82, 52);
+        btnRange30.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         btnRange30.Location = new Point(246, 60);
         btnRange30.MaximumSize = new Size(0, 35);
         btnRange30.MinimumSize = new Size(0, 35);
@@ -665,14 +658,14 @@ partial class frmCashDocumentsMaster
         // 
         // btnToggleFilters
         // 
-        btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
+        btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
         btnToggleFilters.Cursor = Cursors.Hand;
         btnToggleFilters.Dock = DockStyle.Left;
-        btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
-        btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
+        btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
         btnToggleFilters.FlatStyle = FlatStyle.Popup;
         btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnToggleFilters.ForeColor = Color.FromArgb(14, 82, 52);
+        btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
@@ -683,11 +676,11 @@ partial class frmCashDocumentsMaster
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbToolbar.Controls.Add(flpToolbar);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         gbToolbar.Location = new Point(0, 404);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(6, 4, 6, 4);
@@ -698,7 +691,7 @@ partial class frmCashDocumentsMaster
         // 
         // flpToolbar
         // 
-        flpToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        flpToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         flpToolbar.Controls.Add(btnNew);
         flpToolbar.Controls.Add(btnSave);
         flpToolbar.Controls.Add(btnEdit);
@@ -719,10 +712,10 @@ partial class frmCashDocumentsMaster
         // 
         btnNew.AutoSize = true;
         btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnNew.BackColor = Color.FromArgb(13, 110, 253);
+        btnNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnNew.ForeColor = Color.White;
+        btnNew.ForeColor = System.Drawing.Color.White;
         btnNew.Location = new Point(1343, 7);
         btnNew.Margin = new Padding(6, 7, 6, 0);
         btnNew.MaximumSize = new Size(0, 35);
@@ -740,11 +733,11 @@ partial class frmCashDocumentsMaster
         // 
         btnSave.AutoSize = true;
         btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnSave.BackColor = Color.FromArgb(25, 135, 84);
+        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
         btnSave.Enabled = false;
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnSave.ForeColor = Color.White;
+        btnSave.ForeColor = System.Drawing.Color.White;
         btnSave.Location = new Point(1213, 7);
         btnSave.Margin = new Padding(6, 7, 6, 0);
         btnSave.MaximumSize = new Size(0, 35);
@@ -762,11 +755,11 @@ partial class frmCashDocumentsMaster
         // 
         btnEdit.AutoSize = true;
         btnEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnEdit.BackColor = Color.FromArgb(255, 193, 7);
+        btnEdit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(193), Convert.ToInt32(7));
         btnEdit.Enabled = false;
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
+        btnEdit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
         btnEdit.Location = new Point(1071, 7);
         btnEdit.Margin = new Padding(6, 7, 6, 0);
         btnEdit.MaximumSize = new Size(0, 35);
@@ -785,11 +778,11 @@ partial class frmCashDocumentsMaster
         // 
         btnPost.AutoSize = true;
         btnPost.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnPost.BackColor = Color.FromArgb(23, 162, 184);
+        btnPost.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnPost.Enabled = false;
         btnPost.FlatStyle = FlatStyle.Flat;
         btnPost.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnPost.ForeColor = Color.White;
+        btnPost.ForeColor = System.Drawing.Color.White;
         btnPost.Location = new Point(927, 7);
         btnPost.Margin = new Padding(6, 7, 6, 0);
         btnPost.MaximumSize = new Size(0, 35);
@@ -807,11 +800,11 @@ partial class frmCashDocumentsMaster
         // 
         btnCancelDocument.AutoSize = true;
         btnCancelDocument.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnCancelDocument.BackColor = Color.FromArgb(220, 53, 69);
+        btnCancelDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
         btnCancelDocument.Enabled = false;
         btnCancelDocument.FlatStyle = FlatStyle.Flat;
         btnCancelDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnCancelDocument.ForeColor = Color.White;
+        btnCancelDocument.ForeColor = System.Drawing.Color.White;
         btnCancelDocument.Location = new Point(716, 7);
         btnCancelDocument.Margin = new Padding(6, 7, 6, 0);
         btnCancelDocument.MaximumSize = new Size(0, 35);
@@ -829,10 +822,10 @@ partial class frmCashDocumentsMaster
         // 
         btnRefresh.AutoSize = true;
         btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
+        btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRefresh.ForeColor = Color.White;
+        btnRefresh.ForeColor = System.Drawing.Color.White;
         btnRefresh.Location = new Point(566, 7);
         btnRefresh.Margin = new Padding(6, 7, 6, 0);
         btnRefresh.MaximumSize = new Size(0, 35);
@@ -850,10 +843,10 @@ partial class frmCashDocumentsMaster
         // 
         btnClose.AutoSize = true;
         btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClose.BackColor = Color.FromArgb(108, 117, 125);
+        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClose.ForeColor = Color.White;
+        btnClose.ForeColor = System.Drawing.Color.White;
         btnClose.Location = new Point(423, 7);
         btnClose.Margin = new Padding(6, 7, 6, 0);
         btnClose.MaximumSize = new Size(0, 35);
@@ -871,7 +864,6 @@ partial class frmCashDocumentsMaster
         // pnlFields
         // 
         pnlFields.Controls.Add(gbDocument);
-        pnlFields.Controls.Add(gbAllocations);
         pnlFields.Controls.Add(gbOriginalDocument);
         pnlFields.Dock = DockStyle.Top;
         pnlFields.Location = new Point(0, 94);
@@ -882,11 +874,10 @@ partial class frmCashDocumentsMaster
         // 
         // gbDocument
         // 
-        gbDocument.BackColor = Color.FromArgb(170, 220, 170);
+        gbDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbDocument.Controls.Add(lblParty);
         gbDocument.Controls.Add(lblPartyReq);
         gbDocument.Controls.Add(tlpPartyPicker);
-        gbDocument.Controls.Add(chkThirdParty);
         gbDocument.Controls.Add(cmbThirdParty);
         gbDocument.Controls.Add(lblInvoice);
         gbDocument.Controls.Add(txtSelectedInvoice);
@@ -917,7 +908,7 @@ partial class frmCashDocumentsMaster
         gbDocument.Controls.Add(lblExpenseStatus);
         gbDocument.Controls.Add(lblStatusValue);
         gbDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbDocument.ForeColor = Color.FromArgb(14, 82, 52);
+        gbDocument.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         gbDocument.Location = new Point(6, 3);
         gbDocument.Name = "gbDocument";
         gbDocument.Size = new Size(1483, 304);
@@ -938,7 +929,7 @@ partial class frmCashDocumentsMaster
         // 
         lblPartyReq.AutoSize = true;
         lblPartyReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPartyReq.ForeColor = Color.Red;
+        lblPartyReq.ForeColor = System.Drawing.Color.Red;
         lblPartyReq.Location = new Point(1343, 24);
         lblPartyReq.Name = "lblPartyReq";
         lblPartyReq.Size = new Size(23, 24);
@@ -982,11 +973,11 @@ partial class frmCashDocumentsMaster
         // 
         // txtSelectedParty
         // 
-        txtSelectedParty.BackColor = Color.White;
+        txtSelectedParty.BackColor = System.Drawing.Color.White;
         txtSelectedParty.BorderStyle = BorderStyle.FixedSingle;
         txtSelectedParty.Dock = DockStyle.Fill;
         txtSelectedParty.Font = new Font("Tahoma", 10F);
-        txtSelectedParty.ForeColor = Color.FromArgb(33, 37, 41);
+        txtSelectedParty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         txtSelectedParty.Location = new Point(144, 0);
         txtSelectedParty.Margin = new Padding(0);
         txtSelectedParty.Name = "txtSelectedParty";
@@ -1000,13 +991,13 @@ partial class frmCashDocumentsMaster
         // 
         // btnPickParty
         // 
-        btnPickParty.BackColor = Color.FromArgb(23, 162, 184);
+        btnPickParty.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnPickParty.Cursor = Cursors.Hand;
         btnPickParty.Dock = DockStyle.Fill;
         btnPickParty.FlatAppearance.BorderSize = 0;
         btnPickParty.FlatStyle = FlatStyle.Flat;
         btnPickParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnPickParty.ForeColor = Color.White;
+        btnPickParty.ForeColor = System.Drawing.Color.White;
         btnPickParty.Location = new Point(0, 0);
         btnPickParty.Margin = new Padding(0);
         btnPickParty.Name = "btnPickParty";
@@ -1017,34 +1008,18 @@ partial class frmCashDocumentsMaster
         btnPickParty.UseVisualStyleBackColor = false;
         btnPickParty.Click += btnPickParty_Click;
         // 
-        // chkThirdParty
-        // 
-        chkThirdParty.AutoSize = true;
-        chkThirdParty.BackColor = Color.FromArgb(170, 220, 170);
-        chkThirdParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        chkThirdParty.ForeColor = Color.FromArgb(14, 82, 52);
-        chkThirdParty.Location = new Point(560, 56);
-        chkThirdParty.Name = "chkThirdParty";
-        chkThirdParty.Size = new Size(150, 24);
-        chkThirdParty.TabIndex = 1;
-        chkThirdParty.Text = "ربط طرف ثالث";
-        toolTip.SetToolTip(chkThirdParty, "ربط المستند بطرف ثالث (عميل أو مورد) — اختياري");
-        chkThirdParty.UseVisualStyleBackColor = false;
-        chkThirdParty.CheckedChanged += chkThirdParty_CheckedChanged;
-        // 
         // cmbThirdParty
         // 
-        cmbThirdParty.BackColor = Color.White;
+        cmbThirdParty.BackColor = System.Drawing.Color.White;
         cmbThirdParty.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbThirdParty.Enabled = false;
         cmbThirdParty.FlatStyle = FlatStyle.Flat;
         cmbThirdParty.Font = new Font("Tahoma", 10F);
-        cmbThirdParty.ForeColor = Color.FromArgb(33, 37, 41);
-        cmbThirdParty.Location = new Point(230, 50);
+        cmbThirdParty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        cmbThirdParty.Location = new Point(244, 12);
         cmbThirdParty.Name = "cmbThirdParty";
         cmbThirdParty.Size = new Size(310, 32);
         cmbThirdParty.TabIndex = 2;
-        toolTip.SetToolTip(cmbThirdParty, "الطرف الثالث المرتبط بالمستند (عملاء وموردون) — يُفعَّل بتحديد «ربط طرف ثالث»");
+        toolTip.SetToolTip(cmbThirdParty, "طرف ثالث مرتبط بالمستند (عملاء وموردون) — اختياري");
         cmbThirdParty.SelectedIndexChanged += cmbThirdParty_SelectedIndexChanged;
         // 
         // lblInvoice
@@ -1058,10 +1033,10 @@ partial class frmCashDocumentsMaster
         // 
         // txtSelectedInvoice
         // 
-        txtSelectedInvoice.BackColor = Color.White;
+        txtSelectedInvoice.BackColor = System.Drawing.Color.White;
         txtSelectedInvoice.BorderStyle = BorderStyle.FixedSingle;
         txtSelectedInvoice.Font = new Font("Tahoma", 9F);
-        txtSelectedInvoice.ForeColor = Color.FromArgb(33, 37, 41);
+        txtSelectedInvoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         txtSelectedInvoice.Location = new Point(396, 50);
         txtSelectedInvoice.Name = "txtSelectedInvoice";
         txtSelectedInvoice.ReadOnly = true;
@@ -1075,13 +1050,13 @@ partial class frmCashDocumentsMaster
         // 
         btnPickInvoice.AutoSize = true;
         btnPickInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnPickInvoice.BackColor = Color.FromArgb(23, 162, 184);
+        btnPickInvoice.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnPickInvoice.Cursor = Cursors.Hand;
         btnPickInvoice.Enabled = false;
         btnPickInvoice.FlatAppearance.BorderSize = 0;
         btnPickInvoice.FlatStyle = FlatStyle.Flat;
         btnPickInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnPickInvoice.ForeColor = Color.White;
+        btnPickInvoice.ForeColor = System.Drawing.Color.White;
         btnPickInvoice.Location = new Point(204, 50);
         btnPickInvoice.MaximumSize = new Size(0, 35);
         btnPickInvoice.MinimumSize = new Size(0, 35);
@@ -1090,7 +1065,7 @@ partial class frmCashDocumentsMaster
         btnPickInvoice.Size = new Size(186, 35);
         btnPickInvoice.TabIndex = 1;
         btnPickInvoice.Text = "📄 اختيار فاتورة";
-        toolTip.SetToolTip(btnPickInvoice, "اختيار فاتورة شراء مُرحّلة غير مسددة للمورد المحدد (يلزم اختيار المورد أولاً)");
+        toolTip.SetToolTip(btnPickInvoice, "اختيار الفاتورة المرتبطة (يلزم اختيار الطرف أولاً)");
         btnPickInvoice.UseVisualStyleBackColor = false;
         btnPickInvoice.Click += btnPickInvoice_Click;
         // 
@@ -1098,29 +1073,29 @@ partial class frmCashDocumentsMaster
         // 
         btnClearInvoice.AutoSize = true;
         btnClearInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClearInvoice.BackColor = Color.FromArgb(108, 117, 125);
+        btnClearInvoice.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClearInvoice.Cursor = Cursors.Hand;
         btnClearInvoice.Enabled = false;
         btnClearInvoice.FlatAppearance.BorderSize = 0;
         btnClearInvoice.FlatStyle = FlatStyle.Flat;
         btnClearInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClearInvoice.ForeColor = Color.White;
+        btnClearInvoice.ForeColor = System.Drawing.Color.White;
         btnClearInvoice.Location = new Point(36, 50);
         btnClearInvoice.MaximumSize = new Size(0, 35);
         btnClearInvoice.MinimumSize = new Size(0, 35);
         btnClearInvoice.Name = "btnClearInvoice";
         btnClearInvoice.Padding = new Padding(12, 0, 12, 0);
-        btnClearInvoice.Size = new Size(176, 35);
+        btnClearInvoice.Size = new Size(137, 35);
         btnClearInvoice.TabIndex = 2;
-        btnClearInvoice.Text = "✖ تفريغ الربط";
-        toolTip.SetToolTip(btnClearInvoice, "إلغاء ربط الفاتورة بالسداد مع بقاء المبلغ كما هو");
+        btnClearInvoice.Text = "إلغاء الربط";
+        toolTip.SetToolTip(btnClearInvoice, "إلغاء ربط الفاتورة مع بقاء المبلغ كما هو");
         btnClearInvoice.UseVisualStyleBackColor = false;
         btnClearInvoice.Click += btnClearInvoice_Click;
         // 
         // lblInvoiceDetails
         // 
         lblInvoiceDetails.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
-        lblInvoiceDetails.ForeColor = Color.FromArgb(14, 82, 52);
+        lblInvoiceDetails.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblInvoiceDetails.Location = new Point(54, 89);
         lblInvoiceDetails.Name = "lblInvoiceDetails";
         lblInvoiceDetails.Size = new Size(832, 18);
@@ -1141,7 +1116,7 @@ partial class frmCashDocumentsMaster
         // 
         lblAmountReq.AutoSize = true;
         lblAmountReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblAmountReq.ForeColor = Color.Red;
+        lblAmountReq.ForeColor = System.Drawing.Color.Red;
         lblAmountReq.Location = new Point(1344, 108);
         lblAmountReq.Name = "lblAmountReq";
         lblAmountReq.Size = new Size(23, 24);
@@ -1150,7 +1125,7 @@ partial class frmCashDocumentsMaster
         // 
         // numAmount
         // 
-        numAmount.BackColor = Color.White;
+        numAmount.BackColor = System.Drawing.Color.White;
         numAmount.DecimalPlaces = 2;
         numAmount.Location = new Point(1052, 134);
         numAmount.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
@@ -1166,7 +1141,7 @@ partial class frmCashDocumentsMaster
         // lblAmountValue
         // 
         lblAmountValue.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblAmountValue.ForeColor = Color.FromArgb(14, 82, 52);
+        lblAmountValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblAmountValue.Location = new Point(760, 134);
         lblAmountValue.Name = "lblAmountValue";
         lblAmountValue.Size = new Size(284, 32);
@@ -1187,7 +1162,7 @@ partial class frmCashDocumentsMaster
         // 
         lblCashBoxReq.AutoSize = true;
         lblCashBoxReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblCashBoxReq.ForeColor = Color.Red;
+        lblCashBoxReq.ForeColor = System.Drawing.Color.Red;
         lblCashBoxReq.Location = new Point(610, 108);
         lblCashBoxReq.Name = "lblCashBoxReq";
         lblCashBoxReq.Size = new Size(23, 24);
@@ -1196,7 +1171,7 @@ partial class frmCashDocumentsMaster
         // 
         // cmbCashBox
         // 
-        cmbCashBox.BackColor = Color.White;
+        cmbCashBox.BackColor = System.Drawing.Color.White;
         cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbCashBox.FlatStyle = FlatStyle.Flat;
         cmbCashBox.Location = new Point(186, 134);
@@ -1208,10 +1183,10 @@ partial class frmCashDocumentsMaster
         // chkDefaultCashBox
         // 
         chkDefaultCashBox.AutoSize = true;
-        chkDefaultCashBox.BackColor = Color.FromArgb(170, 220, 170);
+        chkDefaultCashBox.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         chkDefaultCashBox.Cursor = Cursors.Hand;
         chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
+        chkDefaultCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         chkDefaultCashBox.Location = new Point(68, 137);
         chkDefaultCashBox.Name = "chkDefaultCashBox";
         chkDefaultCashBox.Size = new Size(112, 26);
@@ -1231,7 +1206,7 @@ partial class frmCashDocumentsMaster
         // 
         // cmbPaymentMethod
         // 
-        cmbPaymentMethod.BackColor = Color.White;
+        cmbPaymentMethod.BackColor = System.Drawing.Color.White;
         cmbPaymentMethod.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbPaymentMethod.FlatStyle = FlatStyle.Flat;
         cmbPaymentMethod.Font = new Font("Tahoma", 9F);
@@ -1252,7 +1227,7 @@ partial class frmCashDocumentsMaster
         // 
         // dtpDate
         // 
-        dtpDate.BackColor = Color.White;
+        dtpDate.BackColor = System.Drawing.Color.White;
         dtpDate.Format = DateTimePickerFormat.Short;
         dtpDate.Location = new Point(522, 200);
         dtpDate.Name = "dtpDate";
@@ -1272,7 +1247,7 @@ partial class frmCashDocumentsMaster
         // 
         // txtDocumentNo
         // 
-        txtDocumentNo.BackColor = Color.White;
+        txtDocumentNo.BackColor = System.Drawing.Color.White;
         txtDocumentNo.Location = new Point(54, 200);
         txtDocumentNo.Name = "txtDocumentNo";
         txtDocumentNo.ReadOnly = true;
@@ -1294,7 +1269,7 @@ partial class frmCashDocumentsMaster
         // 
         lblNotesReq.AutoSize = true;
         lblNotesReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblNotesReq.ForeColor = Color.Red;
+        lblNotesReq.ForeColor = System.Drawing.Color.Red;
         lblNotesReq.Location = new Point(1272, 174);
         lblNotesReq.Name = "lblNotesReq";
         lblNotesReq.Size = new Size(23, 24);
@@ -1304,7 +1279,7 @@ partial class frmCashDocumentsMaster
         // 
         // txtNotes
         // 
-        txtNotes.BackColor = Color.White;
+        txtNotes.BackColor = System.Drawing.Color.White;
         txtNotes.Location = new Point(54, 261);
         txtNotes.MaxLength = 500;
         txtNotes.Multiline = true;
@@ -1313,6 +1288,7 @@ partial class frmCashDocumentsMaster
         txtNotes.Size = new Size(1388, 38);
         txtNotes.TabIndex = 9;
         toolTip.SetToolTip(txtNotes, "بيان المستند (اختياري)");
+        txtNotes.TextChanged += txtNotes_TextChanged;
         // 
         // lblExpenseNo
         // 
@@ -1326,7 +1302,7 @@ partial class frmCashDocumentsMaster
         // 
         // txtExpenseNo
         // 
-        txtExpenseNo.BackColor = Color.White;
+        txtExpenseNo.BackColor = System.Drawing.Color.White;
         txtExpenseNo.Location = new Point(1130, 50);
         txtExpenseNo.Name = "txtExpenseNo";
         txtExpenseNo.ReadOnly = true;
@@ -1348,10 +1324,10 @@ partial class frmCashDocumentsMaster
         // 
         // lblNetTotalValue
         // 
-        lblNetTotalValue.BackColor = Color.White;
+        lblNetTotalValue.BackColor = System.Drawing.Color.White;
         lblNetTotalValue.BorderStyle = BorderStyle.FixedSingle;
         lblNetTotalValue.Font = new Font("Tahoma", 11F, FontStyle.Bold);
-        lblNetTotalValue.ForeColor = Color.FromArgb(14, 82, 52);
+        lblNetTotalValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblNetTotalValue.Location = new Point(760, 134);
         lblNetTotalValue.Name = "lblNetTotalValue";
         lblNetTotalValue.Size = new Size(284, 32);
@@ -1372,10 +1348,10 @@ partial class frmCashDocumentsMaster
         // 
         // lblStatusValue
         // 
-        lblStatusValue.BackColor = Color.White;
+        lblStatusValue.BackColor = System.Drawing.Color.White;
         lblStatusValue.BorderStyle = BorderStyle.FixedSingle;
         lblStatusValue.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblStatusValue.ForeColor = Color.FromArgb(14, 82, 52);
+        lblStatusValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblStatusValue.Location = new Point(350, 134);
         lblStatusValue.Name = "lblStatusValue";
         lblStatusValue.Size = new Size(270, 32);
@@ -1384,174 +1360,9 @@ partial class frmCashDocumentsMaster
         lblStatusValue.TextAlign = ContentAlignment.MiddleCenter;
         lblStatusValue.Visible = false;
         // 
-        // gbAllocations
-        // 
-        gbAllocations.BackColor = Color.FromArgb(170, 220, 170);
-        gbAllocations.Controls.Add(lblAllocationInvoice);
-        gbAllocations.Controls.Add(cmbInvoice);
-        gbAllocations.Controls.Add(lblAllocationAmount);
-        gbAllocations.Controls.Add(numAllocationAmount);
-        gbAllocations.Controls.Add(btnAddAllocation);
-        gbAllocations.Controls.Add(lblAllocationSummary);
-        gbAllocations.Controls.Add(dgvAllocations);
-        gbAllocations.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbAllocations.ForeColor = Color.FromArgb(14, 82, 52);
-        gbAllocations.Location = new Point(6, 312);
-        gbAllocations.Name = "gbAllocations";
-        gbAllocations.Size = new Size(1483, 135);
-        gbAllocations.TabIndex = 1;
-        gbAllocations.TabStop = false;
-        gbAllocations.Text = "تخصيص السند للفواتير";
-        gbAllocations.Visible = false;
-        // 
-        // lblAllocationInvoice
-        // 
-        lblAllocationInvoice.AutoSize = true;
-        lblAllocationInvoice.Location = new Point(1365, 28);
-        lblAllocationInvoice.Name = "lblAllocationInvoice";
-        lblAllocationInvoice.Size = new Size(86, 24);
-        lblAllocationInvoice.TabIndex = 0;
-        lblAllocationInvoice.Text = "الفاتورة:";
-        // 
-        // cmbInvoice
-        // 
-        cmbInvoice.BackColor = Color.White;
-        cmbInvoice.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbInvoice.FlatStyle = FlatStyle.Flat;
-        cmbInvoice.Font = new Font("Tahoma", 10F);
-        cmbInvoice.ForeColor = Color.FromArgb(33, 37, 41);
-        cmbInvoice.Location = new Point(1065, 24);
-        cmbInvoice.Name = "cmbInvoice";
-        cmbInvoice.RightToLeft = RightToLeft.Yes;
-        cmbInvoice.Size = new Size(290, 32);
-        cmbInvoice.TabIndex = 1;
-        // 
-        // lblAllocationAmount
-        // 
-        lblAllocationAmount.AutoSize = true;
-        lblAllocationAmount.Location = new Point(870, 28);
-        lblAllocationAmount.Name = "lblAllocationAmount";
-        lblAllocationAmount.Size = new Size(170, 24);
-        lblAllocationAmount.TabIndex = 2;
-        lblAllocationAmount.Text = "المبلغ المخصص:";
-        // 
-        // numAllocationAmount
-        // 
-        numAllocationAmount.BackColor = Color.White;
-        numAllocationAmount.DecimalPlaces = 2;
-        numAllocationAmount.Location = new Point(675, 24);
-        numAllocationAmount.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
-        numAllocationAmount.Name = "numAllocationAmount";
-        numAllocationAmount.RightToLeft = RightToLeft.Yes;
-        numAllocationAmount.Size = new Size(190, 32);
-        numAllocationAmount.TabIndex = 3;
-        numAllocationAmount.TextAlign = HorizontalAlignment.Center;
-        numAllocationAmount.ThousandsSeparator = true;
-        // 
-        // btnAddAllocation
-        // 
-        btnAddAllocation.BackColor = Color.FromArgb(25, 135, 84);
-        btnAddAllocation.Cursor = Cursors.Hand;
-        btnAddAllocation.FlatStyle = FlatStyle.Flat;
-        btnAddAllocation.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnAddAllocation.ForeColor = Color.White;
-        btnAddAllocation.Location = new Point(495, 23);
-        btnAddAllocation.Name = "btnAddAllocation";
-        btnAddAllocation.Size = new Size(160, 34);
-        btnAddAllocation.TabIndex = 4;
-        btnAddAllocation.Text = "➕ تخصيص";
-        toolTip.SetToolTip(btnAddAllocation, "تخصيص جزء من مبلغ السند لفاتورة مبيعات مرحّلة");
-        btnAddAllocation.UseVisualStyleBackColor = false;
-        btnAddAllocation.Click += btnAddAllocation_Click;
-        // 
-        // lblAllocationSummary
-        // 
-        lblAllocationSummary.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblAllocationSummary.ForeColor = Color.FromArgb(14, 82, 52);
-        lblAllocationSummary.Location = new Point(60, 28);
-        lblAllocationSummary.Name = "lblAllocationSummary";
-        lblAllocationSummary.Size = new Size(420, 26);
-        lblAllocationSummary.TabIndex = 5;
-        lblAllocationSummary.Text = "المخصص: 0.00 — غير المخصص: 0.00";
-        lblAllocationSummary.TextAlign = ContentAlignment.MiddleRight;
-        // 
-        // dgvAllocations
-        // 
-        dgvAllocations.AllowUserToAddRows = false;
-        dgvAllocations.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle5.BackColor = Color.FromArgb(245, 252, 245);
-        dgvAllocations.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle5;
-        dgvAllocations.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvAllocations.BackgroundColor = Color.FromArgb(220, 240, 220);
-        dgvAllocations.BorderStyle = BorderStyle.None;
-        dgvAllocations.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-        dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle6.BackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle6.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        dataGridViewCellStyle6.ForeColor = Color.White;
-        dataGridViewCellStyle6.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle6.SelectionForeColor = Color.White;
-        dataGridViewCellStyle6.WrapMode = DataGridViewTriState.True;
-        dgvAllocations.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle6;
-        dgvAllocations.ColumnHeadersHeight = 30;
-        dgvAllocations.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        dgvAllocations.Columns.AddRange(new DataGridViewColumn[] { colAllocId, colAllocInvoiceNo, colAllocAmount });
-        dataGridViewCellStyle8.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle8.BackColor = Color.White;
-        dataGridViewCellStyle8.Font = new Font("Tahoma", 9F);
-        dataGridViewCellStyle8.ForeColor = Color.FromArgb(14, 82, 52);
-        dataGridViewCellStyle8.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle8.SelectionForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle8.WrapMode = DataGridViewTriState.False;
-        dgvAllocations.DefaultCellStyle = dataGridViewCellStyle8;
-        dgvAllocations.EnableHeadersVisualStyles = false;
-        dgvAllocations.GridColor = Color.FromArgb(205, 225, 205);
-        dgvAllocations.Location = new Point(20, 62);
-        dgvAllocations.MultiSelect = false;
-        dgvAllocations.Name = "dgvAllocations";
-        dgvAllocations.ReadOnly = true;
-        dgvAllocations.RowHeadersVisible = false;
-        dgvAllocations.RowHeadersWidth = 62;
-        dgvAllocations.RowTemplate.Height = 26;
-        dgvAllocations.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvAllocations.Size = new Size(1440, 62);
-        dgvAllocations.TabIndex = 6;
-        // 
-        // colAllocId
-        // 
-        colAllocId.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        dataGridViewCellStyle7.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        colAllocId.DefaultCellStyle = dataGridViewCellStyle7;
-        colAllocId.FillWeight = 8F;
-        colAllocId.HeaderText = "الرقم";
-        colAllocId.MinimumWidth = 60;
-        colAllocId.Name = "colAllocId";
-        colAllocId.ReadOnly = true;
-        colAllocId.SortMode = DataGridViewColumnSortMode.NotSortable;
-        // 
-        // colAllocInvoiceNo
-        // 
-        colAllocInvoiceNo.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        colAllocInvoiceNo.FillWeight = 18F;
-        colAllocInvoiceNo.HeaderText = "رقم الفاتورة";
-        colAllocInvoiceNo.MinimumWidth = 80;
-        colAllocInvoiceNo.Name = "colAllocInvoiceNo";
-        colAllocInvoiceNo.ReadOnly = true;
-        colAllocInvoiceNo.SortMode = DataGridViewColumnSortMode.NotSortable;
-        // 
-        // colAllocAmount
-        // 
-        colAllocAmount.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-        colAllocAmount.FillWeight = 20F;
-        colAllocAmount.HeaderText = "المبلغ المطبق";
-        colAllocAmount.MinimumWidth = 100;
-        colAllocAmount.Name = "colAllocAmount";
-        colAllocAmount.ReadOnly = true;
-        colAllocAmount.SortMode = DataGridViewColumnSortMode.NotSortable;
-        // 
         // gbOriginalDocument
         // 
-        gbOriginalDocument.BackColor = Color.FromArgb(170, 220, 170);
+        gbOriginalDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbOriginalDocument.Controls.Add(lblOriginalDoc);
         gbOriginalDocument.Controls.Add(btnPickOriginal);
         gbOriginalDocument.Controls.Add(txtOriginalNo);
@@ -1559,11 +1370,17 @@ partial class frmCashDocumentsMaster
         gbOriginalDocument.Controls.Add(txtOriginalId);
         gbOriginalDocument.Controls.Add(lblOriginalSummary);
         gbOriginalDocument.Controls.Add(lblOriginalCount);
+        gbOriginalDocument.Controls.Add(lblRevInvoice);
+        gbOriginalDocument.Controls.Add(lblRevInvoiceReq);
+        gbOriginalDocument.Controls.Add(txtRevInvoice);
+        gbOriginalDocument.Controls.Add(txtRevInvoiceId);
+        gbOriginalDocument.Controls.Add(btnPickRevInvoice);
+        gbOriginalDocument.Controls.Add(lblRevInvoiceCap);
         gbOriginalDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbOriginalDocument.ForeColor = Color.FromArgb(14, 82, 52);
+        gbOriginalDocument.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         gbOriginalDocument.Location = new Point(6, 312);
         gbOriginalDocument.Name = "gbOriginalDocument";
-        gbOriginalDocument.Size = new Size(1483, 112);
+        gbOriginalDocument.Size = new Size(1483, 150);
         gbOriginalDocument.TabIndex = 2;
         gbOriginalDocument.TabStop = false;
         gbOriginalDocument.Text = "المستند الأصلي — المتبقي القابل للعكس";
@@ -1582,13 +1399,13 @@ partial class frmCashDocumentsMaster
         // 
         btnPickOriginal.AutoSize = true;
         btnPickOriginal.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnPickOriginal.BackColor = Color.FromArgb(23, 162, 184);
+        btnPickOriginal.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnPickOriginal.Cursor = Cursors.Hand;
         btnPickOriginal.Enabled = false;
         btnPickOriginal.FlatAppearance.BorderSize = 0;
         btnPickOriginal.FlatStyle = FlatStyle.Flat;
         btnPickOriginal.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnPickOriginal.ForeColor = Color.White;
+        btnPickOriginal.ForeColor = System.Drawing.Color.White;
         btnPickOriginal.Location = new Point(1100, 20);
         btnPickOriginal.MaximumSize = new Size(0, 35);
         btnPickOriginal.MinimumSize = new Size(0, 35);
@@ -1603,10 +1420,10 @@ partial class frmCashDocumentsMaster
         // 
         // txtOriginalNo
         // 
-        txtOriginalNo.BackColor = Color.White;
+        txtOriginalNo.BackColor = System.Drawing.Color.White;
         txtOriginalNo.BorderStyle = BorderStyle.FixedSingle;
         txtOriginalNo.Font = new Font("Tahoma", 10F);
-        txtOriginalNo.ForeColor = Color.FromArgb(33, 37, 41);
+        txtOriginalNo.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         txtOriginalNo.Location = new Point(770, 20);
         txtOriginalNo.Name = "txtOriginalNo";
         txtOriginalNo.ReadOnly = true;
@@ -1643,7 +1460,7 @@ partial class frmCashDocumentsMaster
         // lblOriginalSummary
         // 
         lblOriginalSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblOriginalSummary.ForeColor = Color.FromArgb(14, 82, 52);
+        lblOriginalSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblOriginalSummary.Location = new Point(700, 62);
         lblOriginalSummary.Name = "lblOriginalSummary";
         lblOriginalSummary.Size = new Size(760, 26);
@@ -1654,7 +1471,7 @@ partial class frmCashDocumentsMaster
         // lblOriginalCount
         // 
         lblOriginalCount.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblOriginalCount.ForeColor = Color.FromArgb(14, 82, 52);
+        lblOriginalCount.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblOriginalCount.Location = new Point(520, 62);
         lblOriginalCount.Name = "lblOriginalCount";
         lblOriginalCount.Size = new Size(170, 26);
@@ -1662,9 +1479,101 @@ partial class frmCashDocumentsMaster
         lblOriginalCount.Text = "عدد العكوس: 0";
         lblOriginalCount.TextAlign = ContentAlignment.MiddleRight;
         // 
+        // lblRevInvoice
+        // 
+        lblRevInvoice.AutoSize = true;
+        lblRevInvoice.Location = new Point(1290, 102);
+        lblRevInvoice.Name = "lblRevInvoice";
+        lblRevInvoice.Size = new Size(175, 24);
+        lblRevInvoice.TabIndex = 7;
+        lblRevInvoice.Text = "الفاتورة (التخصيص):";
+        lblRevInvoice.Visible = false;
+        // 
+        // lblRevInvoiceReq
+        // 
+        lblRevInvoiceReq.AutoSize = true;
+        lblRevInvoiceReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblRevInvoiceReq.ForeColor = System.Drawing.Color.Red;
+        lblRevInvoiceReq.Location = new Point(1262, 102);
+        lblRevInvoiceReq.Name = "lblRevInvoiceReq";
+        lblRevInvoiceReq.Size = new Size(23, 24);
+        lblRevInvoiceReq.TabIndex = 8;
+        lblRevInvoiceReq.Text = "*";
+        lblRevInvoiceReq.Visible = false;
+        // 
+        // txtRevInvoice
+        // 
+        txtRevInvoice.BackColor = System.Drawing.Color.White;
+        txtRevInvoice.BorderStyle = BorderStyle.FixedSingle;
+        txtRevInvoice.Font = new Font("Tahoma", 10F);
+        txtRevInvoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtRevInvoice.Location = new Point(400, 98);
+        txtRevInvoice.Name = "txtRevInvoice";
+        txtRevInvoice.PlaceholderText = "— اختر الفاتورة —";
+        txtRevInvoice.ReadOnly = true;
+        txtRevInvoice.Size = new Size(600, 32);
+        txtRevInvoice.TabIndex = 9;
+        txtRevInvoice.TabStop = false;
+        txtRevInvoice.TextAlign = HorizontalAlignment.Center;
+        toolTip.SetToolTip(txtRevInvoice, "الفاتورة المخصَّص عليها من السند الأصلي — المخصّص والقابل للعكس");
+        txtRevInvoice.Visible = false;
+        // 
+        // txtRevInvoiceId
+        // 
+        txtRevInvoiceId.BackColor = SystemColors.Control;
+        txtRevInvoiceId.BorderStyle = BorderStyle.FixedSingle;
+        txtRevInvoiceId.Enabled = false;
+        txtRevInvoiceId.Font = new Font("Tahoma", 10F);
+        txtRevInvoiceId.Location = new Point(330, 98);
+        txtRevInvoiceId.Name = "txtRevInvoiceId";
+        txtRevInvoiceId.ReadOnly = true;
+        txtRevInvoiceId.Size = new Size(60, 32);
+        txtRevInvoiceId.TabIndex = 10;
+        txtRevInvoiceId.TabStop = false;
+        txtRevInvoiceId.TextAlign = HorizontalAlignment.Center;
+        toolTip.SetToolTip(txtRevInvoiceId, "معرّف الفاتورة المخصَّص عليها في قاعدة البيانات");
+        txtRevInvoiceId.Visible = false;
+        // 
+        // btnPickRevInvoice
+        // 
+        btnPickRevInvoice.AutoSize = true;
+        btnPickRevInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnPickRevInvoice.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickRevInvoice.Cursor = Cursors.Hand;
+        btnPickRevInvoice.Enabled = false;
+        btnPickRevInvoice.FlatAppearance.BorderSize = 0;
+        btnPickRevInvoice.FlatStyle = FlatStyle.Flat;
+        btnPickRevInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnPickRevInvoice.ForeColor = System.Drawing.Color.White;
+        btnPickRevInvoice.Location = new Point(1020, 96);
+        btnPickRevInvoice.MaximumSize = new Size(0, 35);
+        btnPickRevInvoice.MinimumSize = new Size(0, 35);
+        btnPickRevInvoice.Name = "btnPickRevInvoice";
+        btnPickRevInvoice.Padding = new Padding(12, 0, 12, 0);
+        btnPickRevInvoice.Size = new Size(190, 35);
+        btnPickRevInvoice.TabIndex = 11;
+        btnPickRevInvoice.Text = "📄 اختيار الفاتورة";
+        toolTip.SetToolTip(btnPickRevInvoice, "فواتير السند الأصلي المخصَّص عليها التي لها متبقٍّ قابل للعكس");
+        btnPickRevInvoice.UseVisualStyleBackColor = false;
+        btnPickRevInvoice.Visible = false;
+        btnPickRevInvoice.Click += btnPickRevInvoice_Click;
+        // 
+        // lblRevInvoiceCap
+        // 
+        lblRevInvoiceCap.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        lblRevInvoiceCap.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblRevInvoiceCap.Location = new Point(30, 102);
+        lblRevInvoiceCap.Name = "lblRevInvoiceCap";
+        lblRevInvoiceCap.Size = new Size(280, 24);
+        lblRevInvoiceCap.TabIndex = 12;
+        lblRevInvoiceCap.Text = "سقف العكس: 0.00";
+        lblRevInvoiceCap.TextAlign = ContentAlignment.MiddleRight;
+        lblRevInvoiceCap.Visible = false;
+        // 
         // pnlDocType
         // 
-        pnlDocType.BackColor = Color.FromArgb(235, 240, 235);
+        pnlDocType.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlDocType.Controls.Add(pnlLinkMode);
         pnlDocType.Controls.Add(pnlParty);
         pnlDocType.Controls.Add(pnlOperation);
         pnlDocType.Controls.Add(lblNoPartyHint);
@@ -1675,22 +1584,72 @@ partial class frmCashDocumentsMaster
         pnlDocType.Size = new Size(1495, 44);
         pnlDocType.TabIndex = 1;
         // 
+        // pnlLinkMode
+        // 
+        pnlLinkMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
+        pnlLinkMode.Controls.Add(lblLinkModeChoice);
+        pnlLinkMode.Controls.Add(rbLinkInvoice);
+        pnlLinkMode.Controls.Add(rbLinkOpen);
+        pnlLinkMode.Location = new Point(179, 5);
+        pnlLinkMode.Name = "pnlLinkMode";
+        pnlLinkMode.Size = new Size(540, 34);
+        pnlLinkMode.TabIndex = 2;
+        // 
+        // lblLinkModeChoice
+        // 
+        lblLinkModeChoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        lblLinkModeChoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblLinkModeChoice.Location = new Point(430, 4);
+        lblLinkModeChoice.Name = "lblLinkModeChoice";
+        lblLinkModeChoice.Size = new Size(100, 24);
+        lblLinkModeChoice.TabIndex = 0;
+        lblLinkModeChoice.Text = "نوع الربط:";
+        lblLinkModeChoice.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // rbLinkInvoice
+        // 
+        rbLinkInvoice.AutoSize = true;
+        rbLinkInvoice.Checked = true;
+        rbLinkInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        rbLinkInvoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        rbLinkInvoice.Location = new Point(275, 4);
+        rbLinkInvoice.Name = "rbLinkInvoice";
+        rbLinkInvoice.Size = new Size(137, 28);
+        rbLinkInvoice.TabIndex = 5;
+        rbLinkInvoice.TabStop = true;
+        rbLinkInvoice.Text = "ربط بفاتورة";
+        rbLinkInvoice.UseVisualStyleBackColor = false;
+        rbLinkInvoice.CheckedChanged += rbLinkMode_CheckedChanged;
+        // 
+        // rbLinkOpen
+        // 
+        rbLinkOpen.AutoSize = true;
+        rbLinkOpen.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        rbLinkOpen.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        rbLinkOpen.Location = new Point(16, 4);
+        rbLinkOpen.Name = "rbLinkOpen";
+        rbLinkOpen.Size = new Size(248, 28);
+        rbLinkOpen.TabIndex = 6;
+        rbLinkOpen.Text = "مبلغ مفتوح (بدون ربط)";
+        rbLinkOpen.UseVisualStyleBackColor = false;
+        rbLinkOpen.CheckedChanged += rbLinkMode_CheckedChanged;
+        // 
         // pnlParty
         // 
-        pnlParty.BackColor = Color.FromArgb(235, 240, 235);
+        pnlParty.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
         pnlParty.Controls.Add(lblPartyChoice);
         pnlParty.Controls.Add(rbPartyCustomer);
         pnlParty.Controls.Add(rbPartySupplier);
         pnlParty.Controls.Add(rbPartyCashBox);
-        pnlParty.Location = new Point(1063, 5);
+        pnlParty.Location = new Point(1057, 5);
         pnlParty.Name = "pnlParty";
-        pnlParty.Size = new Size(420, 34);
+        pnlParty.Size = new Size(426, 34);
         pnlParty.TabIndex = 0;
         // 
         // lblPartyChoice
         // 
         lblPartyChoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPartyChoice.ForeColor = Color.FromArgb(14, 82, 52);
+        lblPartyChoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblPartyChoice.Location = new Point(310, 5);
         lblPartyChoice.Name = "lblPartyChoice";
         lblPartyChoice.Size = new Size(104, 24);
@@ -1703,7 +1662,7 @@ partial class frmCashDocumentsMaster
         rbPartyCustomer.AutoSize = true;
         rbPartyCustomer.Checked = true;
         rbPartyCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        rbPartyCustomer.ForeColor = Color.FromArgb(14, 82, 52);
+        rbPartyCustomer.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         rbPartyCustomer.Location = new Point(204, 4);
         rbPartyCustomer.Name = "rbPartyCustomer";
         rbPartyCustomer.Size = new Size(86, 28);
@@ -1717,7 +1676,7 @@ partial class frmCashDocumentsMaster
         // 
         rbPartySupplier.AutoSize = true;
         rbPartySupplier.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        rbPartySupplier.ForeColor = Color.FromArgb(14, 82, 52);
+        rbPartySupplier.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         rbPartySupplier.Location = new Point(112, 4);
         rbPartySupplier.Name = "rbPartySupplier";
         rbPartySupplier.Size = new Size(78, 28);
@@ -1730,10 +1689,10 @@ partial class frmCashDocumentsMaster
         // 
         rbPartyCashBox.AutoSize = true;
         rbPartyCashBox.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        rbPartyCashBox.ForeColor = Color.FromArgb(14, 82, 52);
-        rbPartyCashBox.Location = new Point(16, 4);
+        rbPartyCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        rbPartyCashBox.Location = new Point(3, 2);
         rbPartyCashBox.Name = "rbPartyCashBox";
-        rbPartyCashBox.Size = new Size(82, 28);
+        rbPartyCashBox.Size = new Size(105, 28);
         rbPartyCashBox.TabIndex = 2;
         rbPartyCashBox.Text = "صندوق";
         rbPartyCashBox.UseVisualStyleBackColor = false;
@@ -1741,7 +1700,7 @@ partial class frmCashDocumentsMaster
         // 
         // pnlOperation
         // 
-        pnlOperation.BackColor = Color.FromArgb(235, 240, 235);
+        pnlOperation.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
         pnlOperation.Controls.Add(lblOperationChoice);
         pnlOperation.Controls.Add(rbOpReceipt);
         pnlOperation.Controls.Add(rbOpPayment);
@@ -1753,7 +1712,7 @@ partial class frmCashDocumentsMaster
         // lblOperationChoice
         // 
         lblOperationChoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblOperationChoice.ForeColor = Color.FromArgb(14, 82, 52);
+        lblOperationChoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblOperationChoice.Location = new Point(210, 5);
         lblOperationChoice.Name = "lblOperationChoice";
         lblOperationChoice.Size = new Size(104, 24);
@@ -1766,7 +1725,7 @@ partial class frmCashDocumentsMaster
         rbOpReceipt.AutoSize = true;
         rbOpReceipt.Checked = true;
         rbOpReceipt.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        rbOpReceipt.ForeColor = Color.FromArgb(14, 82, 52);
+        rbOpReceipt.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         rbOpReceipt.Location = new Point(116, 4);
         rbOpReceipt.Name = "rbOpReceipt";
         rbOpReceipt.Size = new Size(84, 28);
@@ -1780,7 +1739,7 @@ partial class frmCashDocumentsMaster
         // 
         rbOpPayment.AutoSize = true;
         rbOpPayment.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        rbOpPayment.ForeColor = Color.FromArgb(14, 82, 52);
+        rbOpPayment.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         rbOpPayment.Location = new Point(24, 4);
         rbOpPayment.Name = "rbOpPayment";
         rbOpPayment.Size = new Size(84, 28);
@@ -1791,9 +1750,9 @@ partial class frmCashDocumentsMaster
         // 
         // lblNoPartyHint
         // 
-        lblNoPartyHint.BackColor = Color.FromArgb(235, 240, 235);
+        lblNoPartyHint.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(235), Convert.ToInt32(240), Convert.ToInt32(235));
         lblNoPartyHint.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        lblNoPartyHint.ForeColor = Color.FromArgb(14, 82, 52);
+        lblNoPartyHint.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblNoPartyHint.Location = new Point(365, 10);
         lblNoPartyHint.Name = "lblNoPartyHint";
         lblNoPartyHint.Size = new Size(350, 24);
@@ -1804,10 +1763,10 @@ partial class frmCashDocumentsMaster
         // 
         // lblMode
         // 
-        lblMode.BackColor = Color.FromArgb(14, 165, 103);
+        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         lblMode.Dock = DockStyle.Top;
         lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-        lblMode.ForeColor = Color.White;
+        lblMode.ForeColor = System.Drawing.Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(1495, 50);
@@ -1831,11 +1790,13 @@ partial class frmCashDocumentsMaster
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = Color.FromArgb(170, 220, 170);
+        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         ClientSize = new Size(1495, 984);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);
         FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = true;
+        MinimizeBox = true;
         Name = "frmCashDocumentsMaster";
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
@@ -1860,13 +1821,11 @@ partial class frmCashDocumentsMaster
         tlpPartyPicker.ResumeLayout(false);
         tlpPartyPicker.PerformLayout();
         ((System.ComponentModel.ISupportInitialize)numAmount).EndInit();
-        gbAllocations.ResumeLayout(false);
-        gbAllocations.PerformLayout();
-        ((System.ComponentModel.ISupportInitialize)numAllocationAmount).EndInit();
-        ((System.ComponentModel.ISupportInitialize)dgvAllocations).EndInit();
         gbOriginalDocument.ResumeLayout(false);
         gbOriginalDocument.PerformLayout();
         pnlDocType.ResumeLayout(false);
+        pnlLinkMode.ResumeLayout(false);
+        pnlLinkMode.PerformLayout();
         pnlParty.ResumeLayout(false);
         pnlParty.PerformLayout();
         pnlOperation.ResumeLayout(false);
@@ -1879,6 +1838,10 @@ partial class frmCashDocumentsMaster
     private System.Windows.Forms.Panel pnlContent;
     private System.Windows.Forms.Label lblMode;
     private System.Windows.Forms.Panel pnlDocType;
+    private System.Windows.Forms.Panel pnlLinkMode;
+    private System.Windows.Forms.Label lblLinkModeChoice;
+    private System.Windows.Forms.RadioButton rbLinkInvoice;
+    private System.Windows.Forms.RadioButton rbLinkOpen;
     private System.Windows.Forms.Panel pnlParty;
     private System.Windows.Forms.Label lblPartyChoice;
     private System.Windows.Forms.RadioButton rbPartyCustomer;
@@ -1897,7 +1860,6 @@ partial class frmCashDocumentsMaster
     private System.Windows.Forms.TextBox txtPartyId;
     private System.Windows.Forms.TextBox txtSelectedParty;
     private System.Windows.Forms.Button btnPickParty;
-    private System.Windows.Forms.CheckBox chkThirdParty;
     private System.Windows.Forms.ComboBox cmbThirdParty;
     private System.Windows.Forms.Label lblInvoice;
     private System.Windows.Forms.TextBox txtSelectedInvoice;
@@ -1927,17 +1889,6 @@ partial class frmCashDocumentsMaster
     private System.Windows.Forms.Label lblNetTotalValue;
     private System.Windows.Forms.Label lblExpenseStatus;
     private System.Windows.Forms.Label lblStatusValue;
-    private System.Windows.Forms.GroupBox gbAllocations;
-    private System.Windows.Forms.Label lblAllocationInvoice;
-    private System.Windows.Forms.ComboBox cmbInvoice;
-    private System.Windows.Forms.Label lblAllocationAmount;
-    private System.Windows.Forms.NumericUpDown numAllocationAmount;
-    private System.Windows.Forms.Button btnAddAllocation;
-    private System.Windows.Forms.Label lblAllocationSummary;
-    private System.Windows.Forms.DataGridView dgvAllocations;
-    private System.Windows.Forms.DataGridViewTextBoxColumn colAllocId;
-    private System.Windows.Forms.DataGridViewTextBoxColumn colAllocInvoiceNo;
-    private System.Windows.Forms.DataGridViewTextBoxColumn colAllocAmount;
     private System.Windows.Forms.GroupBox gbOriginalDocument;
     private System.Windows.Forms.Label lblOriginalDoc;
     private System.Windows.Forms.Button btnPickOriginal;
@@ -1946,6 +1897,12 @@ partial class frmCashDocumentsMaster
     private System.Windows.Forms.TextBox txtOriginalId;
     private System.Windows.Forms.Label lblOriginalSummary;
     private System.Windows.Forms.Label lblOriginalCount;
+    private System.Windows.Forms.Label lblRevInvoice;
+    private System.Windows.Forms.Label lblRevInvoiceReq;
+    private System.Windows.Forms.TextBox txtRevInvoice;
+    private System.Windows.Forms.TextBox txtRevInvoiceId;
+    private System.Windows.Forms.Button btnPickRevInvoice;
+    private System.Windows.Forms.Label lblRevInvoiceCap;
     private System.Windows.Forms.GroupBox gbToolbar;
     private System.Windows.Forms.FlowLayoutPanel flpToolbar;
     private System.Windows.Forms.Button btnNew;

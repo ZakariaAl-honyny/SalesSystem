@@ -8,12 +8,14 @@ namespace SalesSystem.Business.Helpers;
 /// <summary>
 /// البيت الواحد لرصيد الطرف من المستندات المرحّلة وكشوف الحساب (D-04 / D-07-3 — TASK-061، RULE-N169/N172):
 /// <list type="bullet">
-/// <item>العميل (مدين): <c>Σ Posted SalesInvoices (NetTotal − PaidAmount) − Σ Posted SalesReturns net − Σ Posted CustomerReceipts.Amount</c>.</item>
-/// <item>المورد (دائن): <c>Σ Posted PurchaseInvoices (NetTotal − PaidAmount) − Σ Posted PurchaseReturns net − Σ Posted SupplierPayments.Amount</c> (سندات الصرف المرحّلة فقط).</item>
+/// <item>العميل (مدين): <c>Σ Posted SalesInvoices (NetTotal − PaidAmount) − Σ Posted SalesReturns net − Σ Posted CustomerReceipts.Amount + Σ Posted CashReversals (CustomerReceiptReversal).Amount</c>.</item>
+/// <item>المورد (دائن): <c>Σ Posted PurchaseInvoices (NetTotal − PaidAmount) − Σ Posted PurchaseReturns net − Σ Posted SupplierPayments.Amount + Σ Posted CashReversals (SupplierPaymentReversal).Amount</c> (سندات الصرف المرحّلة فقط).</item>
 /// </list>
 /// سندات القبض لا تُحدِّث <c>PaidAmount</c> على الفاتورة (الإثبات من <c>CustomerReceiptService</c>) فلا يوجد خصم مزدوج.
 /// وبالمثل: <c>PurchaseInvoice.PaidAmount</c> المخزَّن = المدفوع عند إنشاء الفاتورة فقط (تخصيصات
 /// <c>SupplierPaymentApplications</c> لا تُضاف إليه)، وسندات الصرف المرحّلة تُخصم مرة واحدة هنا — فلا احتساب مزدوج (B1/B2/TASK-081).
+/// <para>TASK-084 (T3/T4): عكس سند قبض عميل = صرف للعميل فيزيد دينه (يُضاف للرصيد) · عكس سند صرف مورد = قبض من المورد
+/// فيزيد ما لنا عنده (يُضاف للرصيد) — العكوس المُرحَّلة فقط، بنفس منطق السندات المرحّلة.</para>
 /// </summary>
 public static class PartyBalanceCalculator
 {
@@ -50,6 +52,10 @@ public static class PartyBalanceCalculator
             r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
         var receipts = await uow.CustomerReceipts.ToListAsync(
             r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
+        var reversals = await uow.CashReversals.ToListAsync(
+            r => ids.Contains(r.PartyId)
+                 && r.Direction == CashReversalDirection.CustomerReceiptReversal
+                 && r.Status == InvoiceStatus.Posted, null, ct);
 
         foreach (var invoice in invoices)
             result[invoice.CustomerId] = result.GetValueOrDefault(invoice.CustomerId) + (invoice.NetTotal - invoice.PaidAmount);
@@ -57,6 +63,9 @@ public static class PartyBalanceCalculator
             result[salesReturn.CustomerId] = result.GetValueOrDefault(salesReturn.CustomerId) - SalesReturnNetAmount(salesReturn);
         foreach (var receipt in receipts)
             result[receipt.CustomerId] = result.GetValueOrDefault(receipt.CustomerId) - receipt.Amount;
+        // T3: عكس سند قبض عميل = صرف للعميل ⇒ يزيد دين العميل (عكس أثر سند القبض)
+        foreach (var reversal in reversals)
+            result[reversal.PartyId] = result.GetValueOrDefault(reversal.PartyId) + reversal.Amount;
 
         return result.ToDictionary(kv => kv.Key, kv => FinancialRounding.Money(kv.Value));
     }
@@ -83,6 +92,10 @@ public static class PartyBalanceCalculator
             r => ids.Contains(r.SupplierId) && r.Status == InvoiceStatus.Posted, null, ct);
         var payments = await uow.SupplierPayments.ToListAsync(
             p => ids.Contains(p.SupplierId) && p.Status == InvoiceStatus.Posted, null, ct);
+        var reversals = await uow.CashReversals.ToListAsync(
+            r => ids.Contains(r.PartyId)
+                 && r.Direction == CashReversalDirection.SupplierPaymentReversal
+                 && r.Status == InvoiceStatus.Posted, null, ct);
 
         foreach (var invoice in invoices)
             result[invoice.SupplierId] = result.GetValueOrDefault(invoice.SupplierId) + (invoice.NetTotal - invoice.PaidAmount);
@@ -90,6 +103,9 @@ public static class PartyBalanceCalculator
             result[purchaseReturn.SupplierId] = result.GetValueOrDefault(purchaseReturn.SupplierId) - PurchaseReturnNetAmount(purchaseReturn);
         foreach (var payment in payments)
             result[payment.SupplierId] = result.GetValueOrDefault(payment.SupplierId) - payment.Amount;
+        // T4: عكس سند صرف مورد = قبض من المورد ⇒ يزيد ما لنا عند المورّد (عكس أثر سند الصرف)
+        foreach (var reversal in reversals)
+            result[reversal.PartyId] = result.GetValueOrDefault(reversal.PartyId) + reversal.Amount;
 
         return result.ToDictionary(kv => kv.Key, kv => FinancialRounding.Money(kv.Value));
     }
@@ -135,6 +151,10 @@ public static class PartyBalanceCalculator
                 r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
             var receipts = await uow.CustomerReceipts.ToListAsync(
                 r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
+            var reversals = await uow.CashReversals.ToListAsync(
+                r => ids.Contains(r.PartyId)
+                     && r.Direction == CashReversalDirection.CustomerReceiptReversal
+                     && r.Status == InvoiceStatus.Posted, null, ct);
 
             foreach (var customer in customers)
             {
@@ -146,7 +166,8 @@ public static class PartyBalanceCalculator
                     .ToList();
 
                 var credits = returns.Where(r => r.CustomerId == customer.Id).Sum(SalesReturnNetAmount)
-                            + receipts.Where(r => r.CustomerId == customer.Id).Sum(r => r.Amount);
+                            + receipts.Where(r => r.CustomerId == customer.Id).Sum(r => r.Amount)
+                            - reversals.Where(r => r.PartyId == customer.Id).Sum(r => r.Amount);
 
                 rows.Add(BuildAgingRow(customer.Id, customer.Name, openInvoices, credits, today));
             }
@@ -174,6 +195,10 @@ public static class PartyBalanceCalculator
                 r => ids.Contains(r.SupplierId) && r.Status == InvoiceStatus.Posted, null, ct);
             var payments = await uow.SupplierPayments.ToListAsync(
                 p => ids.Contains(p.SupplierId) && p.Status == InvoiceStatus.Posted, null, ct);
+            var reversals = await uow.CashReversals.ToListAsync(
+                r => ids.Contains(r.PartyId)
+                     && r.Direction == CashReversalDirection.SupplierPaymentReversal
+                     && r.Status == InvoiceStatus.Posted, null, ct);
 
             foreach (var supplier in suppliers)
             {
@@ -185,7 +210,8 @@ public static class PartyBalanceCalculator
                     .ToList();
 
                 var credits = returns.Where(r => r.SupplierId == supplier.Id).Sum(PurchaseReturnNetAmount)
-                            + payments.Where(p => p.SupplierId == supplier.Id).Sum(p => p.Amount);
+                            + payments.Where(p => p.SupplierId == supplier.Id).Sum(p => p.Amount)
+                            - reversals.Where(r => r.PartyId == supplier.Id).Sum(r => r.Amount);
 
                 rows.Add(BuildAgingRow(supplier.Id, supplier.Name, openInvoices, credits, today));
             }
@@ -277,6 +303,10 @@ public static class PartyBalanceCalculator
             r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
         var receipts = await uow.CustomerReceipts.ToListAsync(
             r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
+        var reversals = await uow.CashReversals.ToListAsync(
+            r => ids.Contains(r.PartyId)
+                 && r.Direction == CashReversalDirection.CustomerReceiptReversal
+                 && r.Status == InvoiceStatus.Posted, null, ct);
 
         var today = asOfDate.Date;
 
@@ -290,7 +320,8 @@ public static class PartyBalanceCalculator
                 .ToList();
 
             var credits = returns.Where(r => r.CustomerId == customerId).Sum(SalesReturnNetAmount)
-                        + receipts.Where(r => r.CustomerId == customerId).Sum(r => r.Amount);
+                        + receipts.Where(r => r.CustomerId == customerId).Sum(r => r.Amount)
+                        - reversals.Where(r => r.PartyId == customerId).Sum(r => r.Amount);
 
             var (buckets, oldestBucketIndex) = ComputeAgingBuckets(openInvoices, credits, today);
             var balance = FinancialRounding.Money(buckets.Sum());
@@ -317,6 +348,10 @@ public static class PartyBalanceCalculator
             r => r.CustomerId == customerId && r.Status == InvoiceStatus.Posted, null, ct);
         var receipts = await uow.CustomerReceipts.ToListAsync(
             r => r.CustomerId == customerId && r.Status == InvoiceStatus.Posted, null, ct);
+        var reversals = await uow.CashReversals.ToListAsync(
+            r => r.PartyId == customerId
+                 && r.Direction == CashReversalDirection.CustomerReceiptReversal
+                 && r.Status == InvoiceStatus.Posted, null, ct);
 
         var opening = 0m;
         foreach (var invoice in invoices.Where(i => i.InvoiceDate.Date < fromDate))
@@ -325,6 +360,8 @@ public static class PartyBalanceCalculator
             opening -= SalesReturnNetAmount(salesReturn);
         foreach (var receipt in receipts.Where(r => r.ReceiptDate.Date < fromDate))
             opening -= receipt.Amount;
+        foreach (var reversal in reversals.Where(r => r.ReversalDate.ToDateTime(TimeOnly.MinValue) < fromDate))
+            opening += reversal.Amount;
         opening = FinancialRounding.Money(opening);
 
         var rows = new List<StatementRow>();
@@ -355,6 +392,11 @@ public static class PartyBalanceCalculator
             rows.Add(new StatementRow(receipt.ReceiptDate, 3, receipt.Id, "سند قبض",
                 receipt.ReceiptNo.ToString(), 0m, receipt.Amount));
 
+        // T3: عكس سند قبض = صرف للعميل ⇒ مدين (يزيد دين العميل)
+        foreach (var reversal in reversals.Where(r => InRange(r.ReversalDate.ToDateTime(TimeOnly.MinValue))))
+            rows.Add(new StatementRow(reversal.ReversalDate.ToDateTime(TimeOnly.MinValue), 4, reversal.Id,
+                "عكس سند قبض", reversal.DocumentNo.ToString(), reversal.Amount, 0m));
+
         return BuildStatement(rows, debitNormal: true);
     }
 
@@ -373,6 +415,10 @@ public static class PartyBalanceCalculator
             r => r.SupplierId == supplierId && r.Status == InvoiceStatus.Posted, null, ct);
         var payments = await uow.SupplierPayments.ToListAsync(
             p => p.SupplierId == supplierId && p.Status == InvoiceStatus.Posted, null, ct);
+        var reversals = await uow.CashReversals.ToListAsync(
+            r => r.PartyId == supplierId
+                 && r.Direction == CashReversalDirection.SupplierPaymentReversal
+                 && r.Status == InvoiceStatus.Posted, null, ct);
 
         var opening = 0m;
         foreach (var invoice in invoices.Where(i => i.InvoiceDate < fromDay))
@@ -381,6 +427,8 @@ public static class PartyBalanceCalculator
             opening -= PurchaseReturnNetAmount(purchaseReturn);
         foreach (var payment in payments.Where(p => p.PaymentDate < fromDay))
             opening -= payment.Amount;
+        foreach (var reversal in reversals.Where(r => r.ReversalDate < fromDay))
+            opening += reversal.Amount;
         opening = FinancialRounding.Money(opening);
 
         var rows = new List<StatementRow>();
@@ -412,6 +460,11 @@ public static class PartyBalanceCalculator
         foreach (var payment in payments.Where(p => InRange(p.PaymentDate)))
             rows.Add(new StatementRow(payment.PaymentDate.ToDateTime(TimeOnly.MinValue), 3, payment.Id,
                 "دفعة مورد", payment.PaymentNo.ToString(), payment.Amount, 0m));
+
+        // T4: عكس سند صرف = قبض من المورد ⇒ دائن (يزيد ما لنا عند المورّد)
+        foreach (var reversal in reversals.Where(r => InRange(r.ReversalDate)))
+            rows.Add(new StatementRow(reversal.ReversalDate.ToDateTime(TimeOnly.MinValue), 4, reversal.Id,
+                "عكس سند صرف", reversal.DocumentNo.ToString(), 0m, reversal.Amount));
 
         return BuildStatement(rows, debitNormal: false);
     }

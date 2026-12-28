@@ -33,6 +33,13 @@ public class SupplierPayment : DocumentEntity
     public string? ReferenceNo { get; private set; }
 
     public string? Notes { get; private set; }
+
+    /// <summary>الطرف الثالث الاختياري (TASK-084 · R-12).</summary>
+    public int? ThirdPartyId { get; private set; }
+
+    /// <summary>نوع الطرف الثالث الاختياري (عميل/مورّد) — اختياري.</summary>
+    public byte? ThirdPartyKind { get; private set; }
+
     public InvoiceStatus Status { get; private set; }
 
     // Navigation properties
@@ -52,7 +59,9 @@ public class SupplierPayment : DocumentEntity
         string? notes = null,
         int? cashBoxId = null,
         DateOnly? paymentDate = null,
-        string? createdByUserName = null)
+        string? createdByUserName = null,
+        int? thirdPartyId = null,
+        byte? thirdPartyKind = null)
     {
         if (paymentNo <= 0)
             throw new DomainException("رقم السداد مطلوب.");
@@ -60,6 +69,8 @@ public class SupplierPayment : DocumentEntity
             throw new DomainException("المورد مطلوب.");
         if (amount <= 0)
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
+        if (thirdPartyId.HasValue && thirdPartyId.Value <= 0)
+            throw new DomainException("الطرف الثالث غير صالح.");
 
         var payment = new SupplierPayment
         {
@@ -70,6 +81,8 @@ public class SupplierPayment : DocumentEntity
             PaymentMethod = paymentMethod,
             ReferenceNo = referenceNo,
             Notes = notes,
+            ThirdPartyId = thirdPartyId,
+            ThirdPartyKind = thirdPartyKind,
             PaymentDate = paymentDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
             Status = InvoiceStatus.Draft
         };
@@ -99,18 +112,24 @@ public class SupplierPayment : DocumentEntity
         decimal amount,
         PaymentMethod paymentMethod,
         DateOnly? paymentDate,
-        string? notes)
+        string? notes,
+        int? thirdPartyId = null,
+        byte? thirdPartyKind = null)
     {
         if (Status != InvoiceStatus.Draft)
             throw new DomainException("لا يمكن تعديل سند صرف مرحل أو ملغي");
 
         if (amount <= 0)
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
+        if (thirdPartyId.HasValue && thirdPartyId.Value <= 0)
+            throw new DomainException("الطرف الثالث غير صالح.");
         Amount = amount;
         PaymentMethod = paymentMethod;
         if (paymentDate.HasValue)
             PaymentDate = paymentDate.Value;
         if (notes != null) Notes = notes;
+        ThirdPartyId = thirdPartyId;
+        ThirdPartyKind = thirdPartyKind;
         UpdateTimestamp();
     }
 

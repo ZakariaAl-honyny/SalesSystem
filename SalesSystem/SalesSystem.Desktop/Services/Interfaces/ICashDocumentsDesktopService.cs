@@ -61,9 +61,20 @@ public sealed record CashDocumentDto(
     string? OriginalDocumentNo,
     IReadOnlyList<CustomerReceiptApplicationDto>? Applications = null,
     int? ThirdPartyId = null,
-    string? ThirdPartyDisplay = null);
+    string? ThirdPartyDisplay = null,
+    // R-20 (قرار المالك 2026-12-28) — «العكس المرتبط بالفاتورة»: إشارة المستند العاكس إلى فاتورة
+    // السند الأصلي التي يُنقص تخصيصَها عند الترحيل (لا ربط فاتورة جديد — R-04-9 يبقى).
+    int? ReversalInvoiceId = null,
+    string? ReversalInvoiceNo = null);
 
-/// <summary>طلب حفظ/تعديل مستند نقدي (المسودة) من الشاشة العامة — لكل التراكيب الأربعة.</summary>
+/// <summary>
+/// طلب حفظ/تعديل مستند نقدي (المسودة) من الشاشة العامة — لكل التراكيب الأربعة.
+/// <para>
+/// <b><c>LinkedInvoiceId</c> (TASK-086 — T1 عميل + قبض):</b> فاتورة المبيعات المرتبطة في نمط «ربط بفاتورة» —
+/// يُطبَّق مبلغ السند كتخصيص على الفاتورة المرتبطة الواحدة عند الحفظ (R-18-4 · §11.9).
+/// و<c>PurchaseInvoiceId</c> يبقى لفاتورة الشراء المرتبطة في T2 (مورد + صرف).
+/// </para>
+/// </summary>
 public sealed record CashDocumentSaveRequest(
     CashDocumentKind Kind,
     int? Id,
@@ -77,7 +88,10 @@ public sealed record CashDocumentSaveRequest(
     int? PurchaseInvoiceId = null,
     int? OriginalDocumentId = null,
     int? ThirdPartyId = null,
-    string? ThirdPartyDisplay = null);
+    string? ThirdPartyDisplay = null,
+    int? LinkedInvoiceId = null,
+    // R-20 — العكس المرتبط بالفاتورة (T3/T4 فقط): فاتورة السند الأصلي المخصَّص عليها (تُختار إلزامياً إن وُجد تخصيص).
+    int? ReversalInvoiceId = null);
 
 /// <summary>
 /// المستند الأصلي القابل للعكس (R-04-11) — يحمل المبلغ الأصلي والمُعكَس سابقاً والمتبقي القابل للعكس وعدد العكوس.
@@ -92,6 +106,21 @@ public sealed record CashReversalSourceDto(
     decimal ReversedAmount,
     decimal ReversibleRemaining,
     int ReversalCount);
+
+/// <summary>
+/// فاتورة السند الأصلي المخصَّص عليها — «العكس المرتبط بالفاتورة» (R-20 · قرار المالك 2026-12-28):
+/// <see cref="Allocated"/> = المخصّص الفعّال على الفاتورة من السند الأصلي بعد خصم العكوس المرحّلة ·
+/// <see cref="Reversed"/> = المُعكَس المرحّل على الفاتورة · <see cref="Reversible"/> = القابل للعكس
+/// (المخصّص الأصلي − كل العكوس غير الملغاة، مع استثناء مسودة العكس الجاري تعديلها — لا يتجاوز).
+/// <see cref="InvoiceNo"/> = رقم الفاتورة الظاهر (<c>InvoiceNo</c> — Q-2، لا <c>Id</c>).
+/// </summary>
+public sealed record CashReversalInvoiceDto(
+    int InvoiceId,
+    string InvoiceNo,
+    DateTime InvoiceDate,
+    decimal Allocated,
+    decimal Reversed,
+    decimal Reversible);
 
 /// <summary>
 /// عقد الشاشة العامة للسندات النقدية (<c>frmCashDocumentsMaster</c> — <c>TASK-084</c> · Stage A محاكاة فقط):
@@ -142,5 +171,13 @@ public interface ICashDocumentsDesktopService
     /// <paramref name="excludeReversalId"/> يستثني مسودة العكس نفسها من المُعكَس سابقاً (المتبقي القابل للعكس لها).
     /// </summary>
     Task<Result<CashReversalSourceDto>> GetReversalSourceAsync(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// فواتير السند الأصلي المخصَّص عليها (R-20 — قرار المالك 2026-12-28): تُعرض فقط التي قابلها للعكس &gt; 0
+    /// (التخصيص المستنفد لا يظهر ويُعامل كأنه بلا تخصيص — عكس على السند وحده).
+    /// <paramref name="excludeReversalId"/> يستثني مسودة العكس الجاري تعديلها من المحجوز.
+    /// </summary>
+    Task<Result<IReadOnlyList<CashReversalInvoiceDto>>> GetReversalInvoicesAsync(
         CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default);
 }

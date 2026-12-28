@@ -75,19 +75,31 @@ public class MockDashboardDesktopService : IDashboardDesktopService
                 .Where(r => r.Status == Posted)
                 .ToList();
 
+            // TASK-088: عكس سند القبض المرحّل (T3) يعكس أثر سند القبض (الخصم) ⇒ يُضاف للمستحق على العملاء.
+            // البيت الواحد: PostedCustomerReceiptReversals — لا معادلة ثانية (RULE-N172).
+            var customerReceiptReversals = MockData.Customers
+                .Sum(c => MockCashBoxReportDesktopService.PostedCustomerReceiptReversals(c.Id));
+
             var totalReceivables = Money(
                 postedSales.Sum(i => i.NetTotal - i.PaidAmount)
                 - postedSalesReturns.Sum(MockCashBoxReportDesktopService.SalesReturnNetAmount)
-                - postedReceipts.Sum(r => r.Amount));
+                - postedReceipts.Sum(r => r.Amount)
+                + customerReceiptReversals);
 
             var postedPurchaseReturns = MockReturnsData.PurchaseReturns
                 .Where(r => r.Status == Posted)
                 .ToList();
+            // TASK-088: عكس سند الصرف المرحّل (T4) يعكس أثر سند الصرف (الخصم) ⇒ يُضاف لما للموردين.
+            // البيت الواحد: PostedSupplierPaymentReversals — لا معادلة ثانية (RULE-N172).
+            var supplierPaymentReversals = MockSuppliersData.Suppliers
+                .Sum(s => MockCashBoxReportDesktopService.PostedSupplierPaymentReversals(s.Id));
+
             // R-1 (TASK-066): SupplierPaymentDto يحمل Status — تُحتسب السندات المرحّلة فقط (نفس شرط BLL: Status == Posted)
             var totalPayables = Money(
                 postedPurchases.Sum(p => p.NetTotal - p.PaidAmount)
                 - postedPurchaseReturns.Sum(MockCashBoxReportDesktopService.PurchaseReturnNetAmount)
-                - MockSupplierPaymentsData.Payments.Where(p => p.Status == Posted).Sum(p => p.Amount));
+                - MockSupplierPaymentsData.Payments.Where(p => p.Status == Posted).Sum(p => p.Amount)
+                + supplierPaymentReversals);
 
             // ═══════════════════════════════════════════════
             // الأعداد
