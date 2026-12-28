@@ -393,7 +393,6 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             txtFilterValue.Size = new Size(560, 29);
             txtFilterValue.TabIndex = 8;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
-            txtFilterValue.KeyPress += txtFilterValue_KeyPress;
             // 
             // chkOnlyDue
             // 
@@ -559,7 +558,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             lblSummary.Name = "lblSummary";
             lblSummary.Size = new Size(1362, 64);
             lblSummary.TabIndex = 0;
-            lblSummary.Text = "المعروض: 0 من 0 — الصافي: 0.00 · المدفوع: 0.00 · المتبقي: 0.00";
+            lblSummary.Text = "المعروض: 0 — الصافي: 0.00 · المدفوع: 0.00 · المتبقي: 0.00";
             lblSummary.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // label1
@@ -634,7 +633,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             // 
             dgvPurchases.AllowUserToAddRows = false;
             dgvPurchases.AllowUserToDeleteRows = false;
-            dgvPurchases.AllowUserToOrderColumns = true;
+            dgvPurchases.AllowUserToOrderColumns = false;
             dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
             dgvPurchases.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
             dgvPurchases.BackgroundColor = Color.FromArgb(220, 240, 220);
@@ -674,6 +673,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             dgvPurchases.TabIndex = 0;
             dgvPurchases.TabStop = false;
             dgvPurchases.CellFormatting += dgvPurchases_CellFormatting;
+            dgvPurchases.CellMouseDown += dgvPurchases_CellMouseDown;
             dgvPurchases.SelectionChanged += dgvPurchases_SelectionChanged;
             dgvPurchases.DoubleClick += dgvPurchases_DoubleClick;
             // 
@@ -762,6 +762,8 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
+            MaximizeBox = true;
+            MinimizeBox = true;
             MinimumSize = new Size(1200, 700);
             Name = "frmListPurchases";
             RightToLeft = RightToLeft.Yes;

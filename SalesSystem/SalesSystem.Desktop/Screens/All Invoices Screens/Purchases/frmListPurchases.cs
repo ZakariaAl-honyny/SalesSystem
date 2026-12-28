@@ -1,5 +1,6 @@
 ﻿using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
+using SalesSystem.DTO.Enums;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Screens.Purchases;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,11 @@ public partial class frmListPurchases : Form
     /// <summary>RULE-N46 + RULE-N54b: لون الحقل النشط الموحّد — تُقرأ حيّاً من اللوحة عند كل استخدام.</summary>
     private static Color FocusColor => ThemePalette.DefaultFor(ThemePalette.SelectionRowColor);
 
+    // حالات فاتورة الشراء (RULE-019) — ثوابت من تعداد InvoiceStatus بدل الأرقام الصريحة (B-5).
+    private const byte DraftStatus = (byte)InvoiceStatus.Draft;
+    private const byte PostedStatus = (byte)InvoiceStatus.Posted;
+    private const byte CancelledStatus = (byte)InvoiceStatus.Cancelled;
+
     private readonly IServiceProvider _serviceProvider;
     private IPurchaseInvoiceDesktopService _purchaseApi => _serviceProvider.GetRequiredService<IPurchaseInvoiceDesktopService>();
 
@@ -23,7 +29,7 @@ public partial class frmListPurchases : Form
     private List<PurchaseInvoiceDto> _filteredInvoices = new();
     private int? _selectedInvoiceId;
 
-    /// <summary>RULE-N148: النطاق الزمني الافتراضي — يُلتقط عند الإنشاء ويعيده «مسح التصفية» بلا إعادة تحميل.</summary>
+    /// <summary>RULE-N148: النطاق الزمني الافتراضي — يُلتقط عند الإنشاء ويعيده «مسح التصفية».</summary>
     private readonly DateTime _defaultFrom;
     private readonly DateTime _defaultTo;
 
@@ -37,7 +43,7 @@ public partial class frmListPurchases : Form
         _LoadStatusOptions();   // نصوص الحالة من البيت الواحد — مرة واحدة في المُنشئ (RULE-N169)
 
         // RULE-N148: النطاق الافتراضي (بداية الشهر الحالي ← اليوم) يُلتقط عند الإنشاء،
-        // ليعيده «مسح التصفية» بلا إعادة تحميل ولتُقارن به حالة تفعيل الزر.
+        // ليعيده «مسح التصفية» ولتُقارن به حالة تفعيل الزر.
         var today = DateTime.Today;
         _defaultFrom = new DateTime(today.Year, today.Month, 1);
         _defaultTo = today;
@@ -74,20 +80,20 @@ public partial class frmListPurchases : Form
     // ── التهيئة ────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// خيارات تصفية الحالة: «الكل» عنصر محايد محلي (ليس نص حالة)، وبقية النصوص من البيت الواحد
-    /// <see cref="DocumentTextHelper.StatusOptions"/> فلا تُكرَّر في الشاشة (RULE-N169/RULE-N172).
-    /// الترتيب يبقى «الكل» ثم قيم <c>InvoiceStatus</c> 1 (مسودة) · 2 (مرحل) · 3 (ملغي)،
+    /// خيارات تصفية الحالة: «الكل (بدون الملغاة)» عنصر محايد محلي (الخدمة لا تُعيد الملغاة افتراضياً)،
+    /// وبقية النصوص من البيت الواحد <see cref="DocumentTextHelper.StatusOptions"/> فلا تُكرَّر في الشاشة (RULE-N169/RULE-N172).
+    /// الترتيب يبقى العنصر المحايد ثم قيم <c>InvoiceStatus</c> 1 (مسودة) · 2 (مرحل) · 3 (ملغي)،
     /// فيبقى <c>cbStatus.SelectedIndex</c> مساوياً لقيمة الحالة الرقمية في التصفية (RULE-N60).
     /// </summary>
     private void _LoadStatusOptions()
     {
         cbStatus.Items.Clear();
-        cbStatus.Items.Add("الكل");   // عنصر محايد محلي — ليس نص حالة
+        cbStatus.Items.Add("الكل (بدون الملغاة)");   // عنصر محايد محلي — ليس نص حالة
 
         foreach (var option in DocumentTextHelper.StatusOptions)
             cbStatus.Items.Add(option.Text);
 
-        cbStatus.SelectedIndex = 0;   // الافتراضي: «الكل» (بلا تغيير)
+        cbStatus.SelectedIndex = 0;   // الافتراضي: «الكل (بدون الملغاة)»
     }
 
     /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «فاتورة مشتريات» جديدة (ثابت، بلا آلة إدخال — RULE-N101).</summary>
@@ -187,7 +193,7 @@ public partial class frmListPurchases : Form
         toolTip1.SetToolTip(btnRangeToday, "تصفية فواتير اليوم فقط");
         toolTip1.SetToolTip(btnRangeMonth, "من بداية الشهر الحالي حتى اليوم");
         toolTip1.SetToolTip(btnRange30, "آخر 30 يوماً");
-        toolTip1.SetToolTip(txtFilterValue, "ابحث بالمورد أو رقم الفاتورة أو البيان أو المبلغ (Enter يطبّق · Esc يمسح)");
+        toolTip1.SetToolTip(txtFilterValue, "ابحث بالمورد أو رقم الفاتورة أو البيان أو المبلغ (بحث فوري · Esc يمسح)");
         toolTip1.SetToolTip(chkOnlyDue, "إظهار الفواتير التي عليها مبلغ متبقٍ فقط");
         toolTip1.SetToolTip(chkOnlyCancelled, "إظهار الفواتير الملغاة فقط");
     }
@@ -196,6 +202,9 @@ public partial class frmListPurchases : Form
 
     private async void _RefreshPurchasesList()
     {
+        if (_isInitializing)
+            return;
+
         DateTime from = dtpFrom.Value.Date;
         DateTime to = dtpTo.Value.Date;
 
@@ -215,7 +224,7 @@ public partial class frmListPurchases : Form
             // G5-03: الملغاة لا تأتي افتراضياً من الخادم — «الملغاة فقط» تطلب status = 3 (InvoiceStatus.Cancelled)
             // ولو كان cbStatus على «الكل»، وإلا خريطة cbStatus الحالية (RULE-N60: بالفهرس لا بنص عربي).
             byte? status = chkOnlyCancelled.Checked
-                ? (byte)3
+                ? CancelledStatus
                 : cbStatus.SelectedIndex > 0 ? (byte?)cbStatus.SelectedIndex : null;
 
             // «إلى» حدّ شامل في العقد والتنفيذين (`InvoiceDate <= to`) — فلا يُزاد يوماً،
@@ -284,7 +293,7 @@ public partial class frmListPurchases : Form
             query = query.Where(i => i.RemainingAmount > 0);
 
         if (chkOnlyCancelled.Checked)
-            query = query.Where(i => i.Status == 3);
+            query = query.Where(i => i.Status == CancelledStatus);
 
         _filteredInvoices = query.ToList();
         _PopulateGrid();
@@ -363,15 +372,17 @@ public partial class frmListPurchases : Form
         bool hasSelection = inv != null;
 
         btnView.Enabled = hasSelection;
-        btnPost.Enabled = hasSelection && inv!.Status == 1;
+        btnPost.Enabled = hasSelection && inv!.Status == DraftStatus;
         // G5 — قاعدة المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — الإلغاء للمسودة فقط (Draft = 1 — RULE-019).
-        btnCancel.Enabled = hasSelection && inv!.Status == 1;
+        btnCancel.Enabled = hasSelection && inv!.Status == DraftStatus;
 
-        // G5 — الملاحظة #1: بند قائمة السياق يُعطَّل مع الزر (مرحلة لا تُلغى فلا «نقر صامت» بلا أثر).
+        // G5 — الملاحظة #1 + B-6: بنود قائمة السياق تُزامن مع الأزرار (مرحلة لا تُلغى فلا «نقر صامت» بلا أثر).
+        tsmiView.Enabled = btnView.Enabled;
+        tsmiPost.Enabled = btnPost.Enabled;
         tsmiCancel.Enabled = btnCancel.Enabled;
     }
 
-    /// <summary>RULE-N61: شريط الملخص — المعروض من الإجمالي + الصافي/المدفوع/المتبقي (N2).</summary>
+    /// <summary>RULE-N61: شريط الملخص — عدد المعروض بعد التصفية + الصافي/المدفوع/المتبقي (N2).</summary>
     private void _UpdateSummary()
     {
         decimal net = 0m;
@@ -385,11 +396,12 @@ public partial class frmListPurchases : Form
             due += inv.RemainingAmount;
         }
 
+        // B-2: `_allInvoices` محمّلة أصلاً بمعايير الخادم (نطاق/حالة/ملغاة) فلا يصحّ ذكرها «من Y».
         lblSummary.Text =
-            $"المعروض: {_filteredInvoices.Count} من {_allInvoices.Count} — الصافي: {clsFormat.Money(net)} · " +
+            $"المعروض: {clsFormat.Number(_filteredInvoices.Count)} — الصافي: {clsFormat.Money(net)} · " +
             $"المدفوع: {clsFormat.Money(paid)} · المتبقي: {clsFormat.Money(due)}";
 
-        lblRecordsCount.Text = _filteredInvoices.Count.ToString();
+        lblRecordsCount.Text = clsFormat.Number(_filteredInvoices.Count);
     }
 
     // ── إعداد الشبكة ───────────────────────────────────────────────────────────
@@ -417,9 +429,10 @@ public partial class frmListPurchases : Form
                 txtCol.ReadOnly = true;
         }
 
-        // عمود «الرقم»: توسيط + حدّ أدنى للعرض ضمن وضع Fill (RULE-N254).
+        // عمود «الرقم»: أول عمود (أقصى اليمين) + توسيط + حدّ أدنى للعرض ضمن وضع Fill (RULE-N254 · B-7).
         if (dgvPurchases.Columns["colId"] is DataGridViewColumn colId)
         {
+            colId.DisplayIndex = 0;
             colId.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             colId.MinimumWidth = 55;
             colId.FillWeight = 5F;
@@ -471,6 +484,7 @@ public partial class frmListPurchases : Form
             cbStatus.SelectedIndex = 0;
             chkOnlyDue.Checked = false;
             chkOnlyCancelled.Checked = false;
+            cbStatus.Enabled = true;   // B-8: تُعاد قائمة الحالة مفعّلة بعد تفريغ «الملغاة فقط».
             dtpFrom.Value = _defaultFrom;
             dtpTo.Value = _defaultTo;
         }
@@ -481,21 +495,15 @@ public partial class frmListPurchases : Form
     }
 
     /// <summary>
-    /// يمسح كل أدوات التصفية ويعيد الشبكة إلى حالتها الافتراضية — بلا أي إعادة تحميل (RULE-N148)،
-    /// إلا إذا كانت التصفية الحالية تُطلب من الخادم (حالة مختارة أو «الملغاة فقط») فتُعاد قراءة القائمة (G5-03).
+    /// يمسح كل أدوات التصفية ويعيد الشبكة إلى حالتها الافتراضية:
+    /// النطاق والحالة و«الملغاة فقط» تُطبَّق في استعلام الخدمة (لا محلياً) ⇒ تُعاد قراءة القائمة دائماً (RULE-N148 · B-1).
     /// </summary>
     private void _ClearAllFilters()
     {
-        // G5-03: «الملغاة فقط» (status=3) و«الحالة» (cbStatus بالفهرس 1..3) تُطلبان من الخادم،
-        // فلا تكفي التصفية المحلية بعد إلغائهما ⇒ تُحسب القيمة قبل التفريغ ثم يُعاد التحميل.
-        bool wasServerFiltered = cbStatus.SelectedIndex > 0 || chkOnlyCancelled.Checked;
-
+        // B-1: كان الإرجاع محلياً إلا إذا كانت الحالة/«الملغاة فقط» نشطة، فيبقى نطاق قديم من الخدمة
+        // («اليوم/هذا الشهر/آخر 30 يوماً») بعد المسح — نمط الشقيقة frmListSales: إعادة القراءة دائماً.
         _ClearFilterInputs();
-
-        if (wasServerFiltered)
-            _RefreshPurchasesList();
-        else
-            _ApplyFilter();
+        _RefreshPurchasesList();
     }
 
     /// <summary>RULE-N43 + RULE-N148: زر «مسح التصفية» مفعّل فقط عند وجود تصفية تختلف عن الافتراضي.</summary>
@@ -511,8 +519,8 @@ public partial class frmListPurchases : Form
     }
 
     /// <summary>
-    /// «مسح التصفية» — يمسح أدوات التصفية فقط ويعيد الشبكة إلى وضعها الافتراضي،
-    /// بلا إعادة تحميل (RULE-N148). «تحديث» هو المسؤول عن إعادة تحميل البيانات.
+    /// «مسح التصفية» — يمسح أدوات التصفية ويعيد الشبكة إلى نطاقها الافتراضي؛
+    /// التصفية تُقرأ من الخدمة (نطاق/حالة/ملغاة) فتُعاد القراءة عند الإلغاء كما في الشقيقة frmListSales (RULE-N148).
     /// </summary>
     private void btnClearFilters_Click(object? sender, EventArgs e)
     {
@@ -549,7 +557,7 @@ public partial class frmListPurchases : Form
         var inv = _GetSelectedInvoice();
         if (inv == null) return;
 
-        if (inv.Status != 1)
+        if (inv.Status != DraftStatus)
         {
             clsDialogs.Warning("يمكن ترحيل الفواتير المسودة فقط.");
             return;
@@ -590,7 +598,7 @@ public partial class frmListPurchases : Form
         var inv = _GetSelectedInvoice();
         if (inv == null) return;
 
-        if (inv.Status == 3)
+        if (inv.Status == CancelledStatus)
         {
             clsDialogs.Warning("الفاتورة ملغية بالفعل.");
             return;
@@ -598,7 +606,7 @@ public partial class frmListPurchases : Form
 
         // G5 — قاعدة المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع شراء كامل أو جزئي.
         // حارس واجهة مكافئ لرفض الخدمة (لو نُقر الزر برمجياً على غير مسودة).
-        if (inv.Status != 1)
+        if (inv.Status != DraftStatus)
         {
             clsDialogs.Info("لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع شراء (كامل أو جزئي)");
             return;
@@ -681,16 +689,6 @@ public partial class frmListPurchases : Form
         _ApplyFilter();
     }
 
-    private void txtFilterValue_KeyPress(object sender, KeyPressEventArgs e)
-    {
-        // G5-07: البحث المباشر يقبل نصاً وأرقاماً وحروفاً (المورد/رقم الفاتورة/البيان/المبلغ) — Enter يطبّق فوراً.
-        if (e.KeyChar == (char)Keys.Enter)
-        {
-            e.Handled = true;
-            _ApplyFilter();
-        }
-    }
-
     private void cbStatus_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (_isInitializing)
@@ -727,6 +725,9 @@ public partial class frmListPurchases : Form
     {
         if (_isInitializing)
             return;
+
+        // B-8: «الملغاة فقط» تتقدّم على «الحالة» بصمت ⇒ تُعطَّل قائمة الحالة ما دامت مفعّلة وتُعاد عند الإلغاء.
+        cbStatus.Enabled = !chkOnlyCancelled.Checked;
 
         // G5-03: الملغاة لا تأتي افتراضياً من الخادم ⇒ إعادة التحميل بـstatus = 3 عند التفعيل (أو الحالة الحالية).
         _RefreshPurchasesList();
@@ -777,10 +778,19 @@ public partial class frmListPurchases : Form
 
         e.CellStyle.ForeColor = status switch
         {
-            2 => GreenThemeHelper.StatusSuccess,
-            3 => GreenThemeHelper.StatusDanger,
+            PostedStatus => GreenThemeHelper.StatusSuccess,
+            CancelledStatus => GreenThemeHelper.StatusDanger,
             _ => GreenThemeHelper.StatusInfo
         };
+    }
+
+    private void dgvPurchases_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        // RULE-N23 (B-6): النقر الأيمن يحدّد سطر الفاتورة أولاً حتى تعمل بنود قائمة السياق عليه.
+        if (e.Button != MouseButtons.Right || e.RowIndex < 0)
+            return;
+
+        dgvPurchases.CurrentCell = dgvPurchases.Rows[e.RowIndex].Cells[e.ColumnIndex >= 0 ? e.ColumnIndex : 0];
     }
 
     // ── قائمة السياق (RULE-N23) ────────────────────────────────────────────────
