@@ -6,8 +6,9 @@ namespace SalesSystem.Business.Interfaces.Services;
 public interface IFinancialReportService
 {
     /// <summary>
-    /// Gets income statement (قائمة الدخل) for a date range.
-    /// Returns sales revenue, purchase cost, and net profit/loss.
+    /// Gets the income statement (قائمة الدخل) for a date range.
+    /// Returns revenue items (gross sales, sales returns, net revenue), cost items (COGS, expenses),
+    /// and net profit/loss (صافي الربح/الخسارة).
     /// </summary>
     Task<Result<List<IncomeStatementDto>>> GetIncomeStatementAsync(DateTime from, DateTime to, CancellationToken ct);
 

@@ -30,7 +30,11 @@ public class DirectFinancialReportService : IFinancialReportDesktopService
             var result = await _bll.GetIncomeStatementAsync(from, to, ct);
             return result.IsSuccess
                 ? Result<IReadOnlyList<IncomeStatementDto>>.Success(result.Value!)
-                : Result<IReadOnlyList<IncomeStatementDto>>.Failure(result.Error!, result.ErrorCode);
+                : Result<IReadOnlyList<IncomeStatementDto>>.Failure(
+                    string.IsNullOrWhiteSpace(result.Error)
+                        ? "تعذر تحميل قائمة الدخل. حاول مرة أخرى."
+                        : result.Error,
+                    result.ErrorCode);
         }
         catch (Exception)
         {
@@ -59,7 +63,11 @@ public class DirectFinancialReportService : IFinancialReportDesktopService
             var result = await _bll.GetAccountStatementAsync(customerId, from, to, ct);
             return result.IsSuccess
                 ? Result<IReadOnlyList<AccountStatementDto>>.Success(result.Value!)
-                : Result<IReadOnlyList<AccountStatementDto>>.Failure(result.Error!, result.ErrorCode);
+                : Result<IReadOnlyList<AccountStatementDto>>.Failure(
+                    string.IsNullOrWhiteSpace(result.Error)
+                        ? "تعذر تحميل كشف حساب العميل. حاول مرة أخرى."
+                        : result.Error,
+                    result.ErrorCode);
         }
         catch (Exception)
         {
@@ -75,7 +83,11 @@ public class DirectFinancialReportService : IFinancialReportDesktopService
             var result = await _bll.GetSupplierStatementAsync(supplierId, from, to, ct);
             return result.IsSuccess
                 ? Result<IReadOnlyList<AccountStatementDto>>.Success(result.Value!)
-                : Result<IReadOnlyList<AccountStatementDto>>.Failure(result.Error!, result.ErrorCode);
+                : Result<IReadOnlyList<AccountStatementDto>>.Failure(
+                    string.IsNullOrWhiteSpace(result.Error)
+                        ? "تعذر تحميل كشف حساب المورد. حاول مرة أخرى."
+                        : result.Error,
+                    result.ErrorCode);
         }
         catch (Exception)
         {

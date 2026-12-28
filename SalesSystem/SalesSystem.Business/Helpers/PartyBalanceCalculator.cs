@@ -331,17 +331,25 @@ public static class PartyBalanceCalculator
     {
         var fromDate = from.Date;
         var toDate = to.Date;
+        // G9-F1 (أداء): حدّ أعلى في الاستعلام (يشمل اليوم الأخير كاملاً) بدل جلب كل مستندات الطرف؛
+        // تجميع ما قبل fromDate يبقى كما هو، والنتائج لا تتغيّر.
+        var toExclusive = ReportDateRange.EndExclusive(to);
+        var toDay = DateOnly.FromDateTime(toDate);
 
         var invoices = await uow.SalesInvoices.ToListAsync(
-            i => i.CustomerId == customerId && i.Status == InvoiceStatus.Posted, null, ct);
+            i => i.CustomerId == customerId && i.Status == InvoiceStatus.Posted
+                 && i.InvoiceDate < toExclusive, null, ct);
         var returns = await uow.SalesReturns.ToListAsync(
-            r => r.CustomerId == customerId && r.Status == InvoiceStatus.Posted, null, ct);
+            r => r.CustomerId == customerId && r.Status == InvoiceStatus.Posted
+                 && r.ReturnDate < toExclusive, null, ct);
         var receipts = await uow.CustomerReceipts.ToListAsync(
-            r => r.CustomerId == customerId && r.Status == InvoiceStatus.Posted, null, ct);
+            r => r.CustomerId == customerId && r.Status == InvoiceStatus.Posted
+                 && r.ReceiptDate < toExclusive, null, ct);
         var reversals = await uow.CashReversals.ToListAsync(
             r => r.PartyId == customerId
                  && r.Direction == CashReversalDirection.CustomerReceiptReversal
-                 && r.Status == InvoiceStatus.Posted, null, ct);
+                 && r.Status == InvoiceStatus.Posted
+                 && r.ReversalDate <= toDay, null, ct);
 
         var opening = 0m;
         foreach (var invoice in invoices.Where(i => i.InvoiceDate.Date < fromDate))
@@ -399,16 +407,22 @@ public static class PartyBalanceCalculator
         var fromDay = DateOnly.FromDateTime(fromDate);
         var toDay = DateOnly.FromDateTime(toDate);
 
+        // G9-F1 (أداء): حدّ أعلى في الاستعلام (يشمل اليوم الأخير) بدل جلب كل مستندات الطرف؛
+        // تجميع ما قبل fromDay يبقى كما هو، والنتائج لا تتغيّر.
         var invoices = await uow.PurchaseInvoices.ToListAsync(
-            i => i.SupplierId == supplierId && i.Status == InvoiceStatus.Posted, null, ct);
+            i => i.SupplierId == supplierId && i.Status == InvoiceStatus.Posted
+                 && i.InvoiceDate <= toDay, null, ct);
         var returns = await uow.PurchaseReturns.ToListAsync(
-            r => r.SupplierId == supplierId && r.Status == InvoiceStatus.Posted, null, ct);
+            r => r.SupplierId == supplierId && r.Status == InvoiceStatus.Posted
+                 && r.ReturnDate <= toDay, null, ct);
         var payments = await uow.SupplierPayments.ToListAsync(
-            p => p.SupplierId == supplierId && p.Status == InvoiceStatus.Posted, null, ct);
+            p => p.SupplierId == supplierId && p.Status == InvoiceStatus.Posted
+                 && p.PaymentDate <= toDay, null, ct);
         var reversals = await uow.CashReversals.ToListAsync(
             r => r.PartyId == supplierId
                  && r.Direction == CashReversalDirection.SupplierPaymentReversal
-                 && r.Status == InvoiceStatus.Posted, null, ct);
+                 && r.Status == InvoiceStatus.Posted
+                 && r.ReversalDate <= toDay, null, ct);
 
         var opening = 0m;
         foreach (var invoice in invoices.Where(i => i.InvoiceDate < fromDay))

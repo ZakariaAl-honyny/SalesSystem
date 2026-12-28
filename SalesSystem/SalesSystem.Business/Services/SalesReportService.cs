@@ -205,12 +205,21 @@ public class SalesReportService : ISalesReportService
             {
                 // G6-F2 (M2): اسم الوحدة من ProductUnits→Units — الفلتر على Units فقط (ProductUnit بلا فلتر IsActive)
                 // ونقرأ Units بـIgnoreFilters حتى لا تسقط وحدة معطّلة فيظهر «غير معروف» (نمط PurchaseReportService:113-125).
+                // G9-F1 (أداء): قراءة الوحدات المطلوبة فقط بدل تحميل ProductUnits وUnits بالكامل (مع ignoreQueryFilters).
                 var neededProductUnitIds = invoiceItems.Select(item => item.ProductUnitId).ToHashSet();
-                var productUnits = await _uow.ProductUnits.ToListIgnoreFiltersAsync(ct);
-                var unitNames = (await _uow.Units.ToListIgnoreFiltersAsync(ct))
-                    .ToDictionary(u => u.Id, u => u.Name);
+                var productUnits = await _uow.ProductUnits.ToListAsync(
+                    pu => neededProductUnitIds.Contains(pu.Id),
+                    ignoreQueryFilters: true,
+                    ct: ct);
+                var neededUnitIds = productUnits.Select(pu => pu.UnitId).ToHashSet();
+                var unitNames = neededUnitIds.Count == 0
+                    ? new Dictionary<short, string>()
+                    : (await _uow.Units.ToListAsync(
+                            u => neededUnitIds.Contains(u.Id),
+                            ignoreQueryFilters: true,
+                            ct: ct))
+                        .ToDictionary(u => u.Id, u => u.Name);
                 var unitNameByProductUnitId = productUnits
-                    .Where(pu => neededProductUnitIds.Contains(pu.Id))
                     .ToDictionary(
                         pu => pu.Id,
                         pu => unitNames.TryGetValue(pu.UnitId, out var unitName) && !string.IsNullOrWhiteSpace(unitName)
@@ -286,36 +295,71 @@ public class SalesReportService : ISalesReportService
             var fromDate = ReportDateRange.StartDate(from);
             var toExclusive = ReportDateRange.EndExclusive(to);
 
+            // G9-F1 (Major): فلتر IsActive على Product/ProductCategory كان يُسقط المعطَّل من Include
+            // فيظهر كل سطر لصنف/تصنيف معطَّل «غير مصنف» (CategoryId = 0) ⇒ إجماليات تصنيف خاطئة.
+            // النمط المعتمد في هذا الملف: Include(SalesInvoice) فقط + قواميس بالمعرّفات المطلوبة عبر ignoreQueryFilters
+            // (نفس GetSalesByCustomerAsync و GetSalesByProductAsync).
             var invoiceItems = await _uow.SalesInvoiceLines.ToListAsync(
                 item => item.SalesInvoice!.Status == InvoiceStatus.Posted
                      && item.SalesInvoice!.InvoiceDate >= fromDate
                      && item.SalesInvoice!.InvoiceDate < toExclusive,
-                q => q.Include(item => item.SalesInvoice!)
-                      .Include(item => item.Product)
-                      .ThenInclude(p => p!.ProductCategory),
+                q => q.Include(item => item.SalesInvoice!),
                 ct);
 
-            var grouped = invoiceItems
-                .Where(item => item.Product?.ProductCategory != null)
-                .GroupBy(item => new { item.Product!.ProductCategory!.Id, item.Product.ProductCategory.Name })
-                .Select(g => new SalesByCategoryDto(
-                    g.Key.Id,
-                    g.Key.Name,
-                    g.Select(item => item.SalesInvoiceId).Distinct().Count(),
-                    g.Sum(item => item.LineTotal)
-                ))
-                .OrderByDescending(dto => dto.TotalAmount)
-                .ToList();
-
-            // Include uncategorized items
-            var uncategorizedItems = invoiceItems.Where(item => item.Product?.ProductCategory == null).ToList();
-            if (uncategorizedItems.Count > 0)
+            var grouped = new List<SalesByCategoryDto>();
+            if (invoiceItems.Count > 0)
             {
-                grouped.Add(new SalesByCategoryDto(
-                    0, "غير مصنف",
-                    uncategorizedItems.Select(item => item.SalesInvoiceId).Distinct().Count(),
-                    uncategorizedItems.Sum(item => item.LineTotal)
-                ));
+                var neededProductIds = invoiceItems.Select(item => item.ProductId).ToHashSet();
+                var categoryIdByProductId = (await _uow.Products.ToListAsync(
+                        p => neededProductIds.Contains(p.Id),
+                        ignoreQueryFilters: true,
+                        ct: ct))
+                    .ToDictionary(p => p.Id, p => p.CategoryId);
+
+                var neededCategoryIds = categoryIdByProductId.Values.ToHashSet();
+                var categoryNames = neededCategoryIds.Count == 0
+                    ? new Dictionary<int, string>()
+                    : (await _uow.ProductCategories.ToListAsync(
+                            c => neededCategoryIds.Contains(c.Id),
+                            ignoreQueryFilters: true,
+                            ct: ct))
+                        .ToDictionary(c => c.Id, c => c.Name);
+
+                var categorized = invoiceItems
+                    .Select(item => new
+                    {
+                        item.SalesInvoiceId,
+                        item.LineTotal,
+                        CategoryId = categoryIdByProductId.TryGetValue(item.ProductId, out var categoryId)
+                            ? categoryId
+                            : 0
+                    })
+                    .ToList();
+
+                grouped = categorized
+                    .Where(row => row.CategoryId > 0)
+                    .GroupBy(row => row.CategoryId)
+                    .Select(g => new SalesByCategoryDto(
+                        g.Key,
+                        categoryNames.TryGetValue(g.Key, out var categoryName) && !string.IsNullOrWhiteSpace(categoryName)
+                            ? categoryName
+                            : "غير معروف",
+                        g.Select(item => item.SalesInvoiceId).Distinct().Count(),
+                        FinancialRounding.Money(g.Sum(item => item.LineTotal))
+                    ))
+                    .OrderByDescending(dto => dto.TotalAmount)
+                    .ToList();
+
+                // Include uncategorized items (حالة احتياطية فقط: ProductId بلا صف تصنيف فعلاً — CategoryId إلزامي)
+                var uncategorizedItems = categorized.Where(row => row.CategoryId <= 0).ToList();
+                if (uncategorizedItems.Count > 0)
+                {
+                    grouped.Add(new SalesByCategoryDto(
+                        0, "غير مصنف",
+                        uncategorizedItems.Select(item => item.SalesInvoiceId).Distinct().Count(),
+                        FinancialRounding.Money(uncategorizedItems.Sum(item => item.LineTotal))
+                    ));
+                }
             }
 
             return Result<List<SalesByCategoryDto>>.Success(grouped);

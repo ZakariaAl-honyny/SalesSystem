@@ -112,12 +112,21 @@ public class PurchaseReportService : IPurchaseReportService
             {
                 // G5-F9a: اسم الوحدة من ProductUnits→Units — الفلتر على Units فقط (ProductUnit بلا فلتر IsActive)
                 // ونقرأ Units بـIgnoreFilters حتى لا تسقط وحدة معطّلة فيظهر «غير معروف»
+                // G9-F1 (أداء): قراءة الوحدات المطلوبة فقط بدل تحميل ProductUnits وUnits بالكامل (مع ignoreQueryFilters).
                 var neededProductUnitIds = invoiceItems.Select(item => item.ProductUnitId).ToHashSet();
-                var productUnits = await _uow.ProductUnits.ToListIgnoreFiltersAsync(ct);
-                var unitNames = (await _uow.Units.ToListIgnoreFiltersAsync(ct))
-                    .ToDictionary(u => u.Id, u => u.Name);
+                var productUnits = await _uow.ProductUnits.ToListAsync(
+                    pu => neededProductUnitIds.Contains(pu.Id),
+                    ignoreQueryFilters: true,
+                    ct: ct);
+                var neededUnitIds = productUnits.Select(pu => pu.UnitId).ToHashSet();
+                var unitNames = neededUnitIds.Count == 0
+                    ? new Dictionary<short, string>()
+                    : (await _uow.Units.ToListAsync(
+                            u => neededUnitIds.Contains(u.Id),
+                            ignoreQueryFilters: true,
+                            ct: ct))
+                        .ToDictionary(u => u.Id, u => u.Name);
                 var unitNameByProductUnitId = productUnits
-                    .Where(pu => neededProductUnitIds.Contains(pu.Id))
                     .ToDictionary(
                         pu => pu.Id,
                         pu => unitNames.TryGetValue(pu.UnitId, out var unitName) && !string.IsNullOrWhiteSpace(unitName)

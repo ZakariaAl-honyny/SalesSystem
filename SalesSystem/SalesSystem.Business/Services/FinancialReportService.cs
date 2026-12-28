@@ -108,9 +108,13 @@ public class FinancialReportService : IFinancialReportService
             if (!ReportDateRange.IsValid(from, to))
                 return Result<CashFlowReportDto>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
-            _logger.LogInformation("Generating cash flow report from {From} to {To}" +
-                (cashBoxId.HasValue ? " for cash box {CashBoxId}" : ""),
-                from, to, cashBoxId);
+            // G9-F1: قالب سجل ثابت لكل فرع بدل دمج نصّي شرطي لقالب فيه {CashBoxId} مع تمرير 3 وسائط دائماً.
+            if (cashBoxId.HasValue)
+                _logger.LogInformation(
+                    "Generating cash flow report from {From} to {To} for cash box {CashBoxId}",
+                    from, to, cashBoxId.Value);
+            else
+                _logger.LogInformation("Generating cash flow report from {From} to {To}", from, to);
 
             var summary = await CashMovementCalculator.ComputeAsync(_uow, cashBoxId, from, to, ct);
 
