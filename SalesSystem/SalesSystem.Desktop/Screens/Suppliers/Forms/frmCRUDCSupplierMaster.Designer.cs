@@ -210,7 +210,6 @@ partial class frmCRUDCSupplierMaster
         dgvSuppliers.Size = new Size(1426, 305);
         dgvSuppliers.TabIndex = 0;
         dgvSuppliers.CellClick += dgvSuppliers_CellClick;
-        dgvSuppliers.CellContentClick += dgvSuppliers_CellContentClick;
         dgvSuppliers.CellMouseDown += dgvSuppliers_CellMouseDown;
         dgvSuppliers.DoubleClick += dgvSuppliers_DoubleClick;
         // 
@@ -688,6 +687,7 @@ partial class frmCRUDCSupplierMaster
         txtName.BackColor = Color.White;
         txtName.Font = new Font("Tahoma", 10F);
         txtName.Location = new Point(704, 56);
+        txtName.MaxLength = 200;
         txtName.Name = "txtName";
         txtName.Size = new Size(250, 32);
         txtName.TabIndex = 1;
@@ -706,6 +706,7 @@ partial class frmCRUDCSupplierMaster
         txtPhone.BackColor = Color.White;
         txtPhone.Font = new Font("Tahoma", 10F);
         txtPhone.Location = new Point(424, 56);
+        txtPhone.MaxLength = 20;
         txtPhone.Name = "txtPhone";
         txtPhone.Size = new Size(250, 32);
         txtPhone.TabIndex = 2;
@@ -724,6 +725,7 @@ partial class frmCRUDCSupplierMaster
         txtEmail.BackColor = Color.White;
         txtEmail.Font = new Font("Tahoma", 10F);
         txtEmail.Location = new Point(984, 126);
+        txtEmail.MaxLength = 100;
         txtEmail.Name = "txtEmail";
         txtEmail.Size = new Size(250, 32);
         txtEmail.TabIndex = 4;
@@ -744,6 +746,7 @@ partial class frmCRUDCSupplierMaster
         numCreditLimit.Font = new Font("Tahoma", 10F);
         numCreditLimit.Location = new Point(704, 126);
         numCreditLimit.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
+        numCreditLimit.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
         numCreditLimit.Name = "numCreditLimit";
         numCreditLimit.Size = new Size(250, 32);
         numCreditLimit.TabIndex = 5;
@@ -763,6 +766,7 @@ partial class frmCRUDCSupplierMaster
         txtAddress.BackColor = Color.White;
         txtAddress.Font = new Font("Tahoma", 10F);
         txtAddress.Location = new Point(144, 126);
+        txtAddress.MaxLength = 500;
         txtAddress.Name = "txtAddress";
         txtAddress.Size = new Size(530, 32);
         txtAddress.TabIndex = 6;
@@ -781,6 +785,7 @@ partial class frmCRUDCSupplierMaster
         txtNotes.BackColor = Color.White;
         txtNotes.Font = new Font("Tahoma", 10F);
         txtNotes.Location = new Point(144, 196);
+        txtNotes.MaxLength = 1000;
         txtNotes.Multiline = true;
         txtNotes.Name = "txtNotes";
         txtNotes.ScrollBars = ScrollBars.Vertical;
@@ -890,7 +895,6 @@ partial class frmCRUDCSupplierMaster
         txtSearch.TabIndex = 4;
         txtSearch.TextChanged += txtSearch_TextChanged;
         txtSearch.KeyDown += txtSearch_KeyDown;
-        txtSearch.KeyPress += txtSearch_KeyPress;
         // 
         // frmCRUDCSupplierMaster
         // 

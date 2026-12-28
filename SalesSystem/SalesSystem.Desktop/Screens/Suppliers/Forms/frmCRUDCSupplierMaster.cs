@@ -123,6 +123,8 @@ public partial class frmCRUDCSupplierMaster : Form
     /// <summary>Esc: مسح كل التصفية إن كان المؤشر داخل صندوق التصفية، وإلا إلغاء النموذج (RULE-N47).</summary>
     private void _GlobalEscape()
     {
+        if (_actionButtonsBusy) return;   // لا يُفرَّغ المحرر بـEsc أثناء حفظ/حذف/إعادة تنشيط/تحديث جارٍ
+
         if (gbFilter.ContainsFocus)
         {
             _ClearAllFilters();
@@ -156,7 +158,12 @@ public partial class frmCRUDCSupplierMaster : Form
     /// </summary>
     private async void btnRefresh_Click(object? sender, EventArgs e)
     {
+        if (_actionButtonsBusy) return;
+
         Cursor = Cursors.WaitCursor;
+        _actionButtonsBusy = true;   // حارس إعادة الدخول: يمنع نقرتين / F5 متتاليتين من تشغيل تحميلين متداخلين
+        _ApplyModeState();
+
         try
         {
             _ClearFilterInputs();        // التصفية تعود للافتراضي
@@ -170,6 +177,8 @@ public partial class frmCRUDCSupplierMaster : Form
         }
         finally
         {
+            _actionButtonsBusy = false;
+            _ApplyModeState();
             Cursor = Cursors.Default;
         }
     }
@@ -235,6 +244,14 @@ public partial class frmCRUDCSupplierMaster : Form
                         s.CreatedByUserName ?? "",
                         s.UpdatedByUserName ?? "");
                 }
+
+                // استبدال الجدول وإعادة الربط في فرع النجاح فقط — فشل القراءة يُبقي الجدول السابق كما هو.
+                _suppliersTable = table;
+                _suppliersView = new DataView(_suppliersTable);
+                dgvSuppliers.DataSource = _suppliersView;
+                _ApplyGridHeaders();
+                _ApplyFilter();
+                _ApplyRowColoring();
             }
             else
             {
@@ -245,15 +262,6 @@ public partial class frmCRUDCSupplierMaster : Form
         {
             Log.Error(ex, "خطأ أثناء تحميل قائمة الموردين");
             clsDialogs.Error("تعذر تحميل قائمة الموردين. يرجى إعادة المحاولة.");
-        }
-        finally
-        {
-            _suppliersTable = table;
-            _suppliersView = new DataView(_suppliersTable);
-            dgvSuppliers.DataSource = _suppliersView;
-            _ApplyGridHeaders();
-            _ApplyFilter();
-            _ApplyRowColoring();
         }
     }
 
@@ -332,18 +340,6 @@ public partial class frmCRUDCSupplierMaster : Form
             _ClearAllFilters();
             e.Handled = true;
             e.SuppressKeyPress = true;
-        }
-    }
-
-    /// <summary>
-    /// يمنع إدخال علامات الترقيم (مثل ' و % و [ ]) التي تفسد فلتر البحث DataView.RowFilter.
-    /// </summary>
-    private void txtSearch_KeyPress(object? sender, KeyPressEventArgs e)
-    {
-        if (char.IsPunctuation(e.KeyChar))
-        {
-            e.Handled = true;
-            clsInputFeedback.ShowRejectTooltip(txtSearch, "لا يُسمح بإدخال علامات الترقيم.");
         }
     }
 
@@ -430,7 +426,7 @@ public partial class frmCRUDCSupplierMaster : Form
             conditions.Add("CurrentBalance <> 0");
 
         if (chkOnlyOverLimit.Checked)
-            conditions.Add("CurrentBalance > CreditLimit");
+            conditions.Add("CreditLimit > 0 AND CurrentBalance > CreditLimit");   // حد الائتمان الفعلي فقط (HasCreditLimit)
 
         // RULE-N60: القيمة مُهرَّبة، وإن فشل بناء الصيغة تُترك التصفية السابقة كما هي (لا سقوط إلى «بلا تصفية»).
         try
@@ -690,10 +686,10 @@ public partial class frmCRUDCSupplierMaster : Form
         // RULE-N149: في وضع العرض تبقى كل حقول الإدخال معطّلة (txtId للقراءة دائماً).
         _SetEditorEnabled(editingSession);
 
-        // آلة حالة الأزرار (RULE-N43): «جديد/تحديث/خروج» دائماً متاحة.
-        btnNew.Enabled = true;
-        btnRefresh.Enabled = true;
-        btnClose.Enabled = true;
+        // آلة حالة الأزرار (RULE-N43): «جديد/تحديث/خروج» معطّلة أثناء إجراء جارٍ (حارس إعادة الدخول) — توحيداً مع شاشة العملاء.
+        btnNew.Enabled = !_actionButtonsBusy;
+        btnRefresh.Enabled = !_actionButtonsBusy;
+        btnClose.Enabled = !_actionButtonsBusy;
 
         btnSave.Enabled = _mode == EntryMode.Adding && !_actionButtonsBusy;
         btnEdit.Enabled = _mode == EntryMode.Editing && !_actionButtonsBusy;
@@ -803,6 +799,8 @@ public partial class frmCRUDCSupplierMaster : Form
     /// </summary>
     private void _StartNewEntry()
     {
+        if (_actionButtonsBusy) return;
+
         _ResetForm();
 
         _mode = EntryMode.Adding;
@@ -814,19 +812,97 @@ public partial class frmCRUDCSupplierMaster : Form
     // ── Validation ────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// التحقق الذي **ليس** قاعدة «حقل مطلوب»: حد الائتمان لا يقبل قيمة سالبة — يبقى كما كان حرفياً.
-    /// قاعدة «اسم المورد مطلوب» انتقلت إلى البيت الواحد <see cref="RequiredFieldHelper"/> (RULE-N172/N184).
+    /// فحص أطوال الحقول (حدود قاعدة البيانات في SupplierConfiguration) — بلا رسالة منبثقة، بلا تعطيل أزرار.
     /// </summary>
-    private bool _ValidateCreditLimit()
+    private bool _ValidateFieldLengths()
     {
-        if (numCreditLimit.Value < 0)
+        // امسح أعلام الأطوال القديمة أولاً حتى لا تبقى علامة معلّقة على حقل آخر عند أول مخالفة.
+        errorProvider.SetError(txtName, "");
+        errorProvider.SetError(txtPhone, "");
+        errorProvider.SetError(txtEmail, "");
+        errorProvider.SetError(txtAddress, "");
+        errorProvider.SetError(txtNotes, "");
+
+        Control? firstInvalid = null;
+
+        if (txtName.Text.Trim().Length > 200)
         {
-            errorProvider.SetError(numCreditLimit, "حد الائتمان يجب أن يكون قيمة موجبة");
-            clsDialogs.Warning("يرجى تصحيح الأخطاء الموضحة قبل المتابعة.");
+            errorProvider.SetError(txtName, "اسم المورد أطول من المسموح (200 حرف)");
+            firstInvalid = txtName;
+        }
+
+        if (txtPhone.Text.Trim().Length > 20)
+        {
+            errorProvider.SetError(txtPhone, "هاتف المورد أطول من المسموح (20 حرفاً)");
+            firstInvalid ??= txtPhone;
+        }
+
+        if (txtEmail.Text.Trim().Length > 100)
+        {
+            errorProvider.SetError(txtEmail, "بريد المورد أطول من المسموح (100 حرف)");
+            firstInvalid ??= txtEmail;
+        }
+
+        if (txtAddress.Text.Trim().Length > 500)
+        {
+            errorProvider.SetError(txtAddress, "عنوان المورد أطول من المسموح (500 حرف)");
+            firstInvalid ??= txtAddress;
+        }
+
+        if (txtNotes.Text.Trim().Length > 1000)
+        {
+            errorProvider.SetError(txtNotes, "ملاحظات المورد أطول من المسموح (1000 حرف)");
+            firstInvalid ??= txtNotes;
+        }
+
+        if (firstInvalid is not null)
+        {
+            firstInvalid.Focus();
             return false;
         }
 
-        errorProvider.SetError(numCreditLimit, "");
+        return true;
+    }
+
+    /// <summary>
+    /// تحقق ناعم عند الحفظ: الهاتف/البريد اختياريان، لكن إن كُتبا فيجب أن تكون صيغتهما صحيحة.
+    /// </summary>
+    private bool _ValidateContactFormats()
+    {
+        errorProvider.SetError(txtPhone, "");
+        errorProvider.SetError(txtEmail, "");
+
+        string? phoneError = null;
+        string? emailError = null;
+
+        string phone = txtPhone.Text.Trim();
+        if (phone.Length > 0 && !clsValidation.IsPhone(phone))
+        {
+            phoneError = "صيغة الهاتف غير صحيحة (7 إلى 15 رقماً مع + اختيارية)";
+            errorProvider.SetError(txtPhone, phoneError);
+        }
+
+        string email = txtEmail.Text.Trim();
+        if (email.Length > 0 && !clsValidation.ValidateEmail(email))
+        {
+            emailError = "صيغة البريد الإلكتروني غير صحيحة";
+            errorProvider.SetError(txtEmail, emailError);
+        }
+
+        if (phoneError is not null)
+        {
+            clsInputFeedback.ShowRejectTooltip(txtPhone, phoneError);
+            txtPhone.Focus();
+            return false;
+        }
+
+        if (emailError is not null)
+        {
+            clsInputFeedback.ShowRejectTooltip(txtEmail, emailError);
+            txtEmail.Focus();
+            return false;
+        }
+
         return true;
     }
 
@@ -848,6 +924,9 @@ public partial class frmCRUDCSupplierMaster : Form
     /// </summary>
     private async Task _SaveAsync(bool edit)
     {
+        // حارس إعادة الدخول: لا تُنفَّذ عمليتان في وقت واحد.
+        if (_actionButtonsBusy) return;
+
         // التعديل بدون سجل محدد لا معنى له.
         if (edit && _editId is null) return;
 
@@ -859,8 +938,12 @@ public partial class frmCRUDCSupplierMaster : Form
             return;
         }
 
-        // التحقق غير المرتبط بحقل فارغ (حد الائتمان) يبقى كما هو حرفياً.
-        if (!_ValidateCreditLimit()) return;
+        // أطوال الحقول (حدود قاعدة البيانات) ثم صيغة الهاتف/البريد — بلا تعطيل أزرار.
+        if (!_ValidateFieldLengths()) return;
+        if (!_ValidateContactFormats()) return;
+
+        // حد الائتمان: Minimum = 0 في المصمّم يمنع الإدخال السالب أصلاً، والحماية في الكيان
+        // (Supplier.cs:121) — فلا فحص واجهة له (فحص < 0 السابق كان لا يتحقق أبداً).
 
         // رسالة تأكيد قبل التعديل (مثل رسالة تأكيد الحذف).
         if (edit)
@@ -936,7 +1019,8 @@ public partial class frmCRUDCSupplierMaster : Form
 
                 await _LoadSuppliersAsync();
                 await _FillFormAsync(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
-                _SelectGridRow(result.Value.Id);
+                if (!_SelectGridRow(result.Value.Id))
+                    clsDialogs.Info("تم حفظ المورد، لكنه غير ظاهر في الشبكة بسبب التصفية الحالية.");
                 _ApplyModeState();                       // ضمان الحالة حتى لو لم يُعثر على السطر
             }
             else if (result.ErrorCode is ErrorCodes.ValidationError or ErrorCodes.DuplicateEntry)
@@ -966,6 +1050,9 @@ public partial class frmCRUDCSupplierMaster : Form
 
     private async void btnDelete_Click(object? sender, EventArgs e)
     {
+        // حارس إعادة الدخول: لا تُنفَّذ عمليتان في وقت واحد.
+        if (_actionButtonsBusy) return;
+
         if (_editId is not int id)
         {
             clsDialogs.Warning("يرجى اختيار مورد من القائمة أولاً.");
@@ -1185,7 +1272,20 @@ public partial class frmCRUDCSupplierMaster : Form
 
             Cursor = Cursors.WaitCursor;
             _FillEditorFrom(picked);
-            _SelectGridRow(supplierId);
+            if (!_SelectGridRow(supplierId))
+            {
+                // التصفية الحالية تخفي السجل المختار → تُمسح التصفية ليظهر السطر ويبقى محدداً.
+                _ClearAllFilters();
+                if (!_SelectGridRow(supplierId))
+                {
+                    // المورد المختار قد يكون معطّلاً والتصفية الافتراضية تُخفي غير النشط → نوسّعها كما في مسار إعادة التنشيط.
+                    cbStatus.SelectedIndex = 0;
+                    chkShowInactive.Checked = true;
+                    _ApplyFilter();
+                    if (!_SelectGridRow(supplierId))
+                        clsDialogs.Info("تم تعبئة بيانات المورد المختار في المحرر، لكنه غير ظاهر في الشبكة.");
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -1196,10 +1296,5 @@ public partial class frmCRUDCSupplierMaster : Form
         {
             Cursor = Cursors.Default;
         }
-    }
-
-    private void dgvSuppliers_CellContentClick(object sender, DataGridViewCellEventArgs e)
-    {
-
     }
 }
