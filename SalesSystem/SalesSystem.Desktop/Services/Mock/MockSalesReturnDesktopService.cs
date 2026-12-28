@@ -31,6 +31,8 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
     private const string MissingInvoiceMessage = "فاتورة المبيعات الأصلية مطلوبة";
     private const string EmptyItemsMessage = "يجب إضافة أصناف للمرتجع";
     private const string InvoiceNotFoundMessage = "الفاتورة الأصلية غير موجودة";
+    // G6-F1 — نص SalesReturnService.PostCoreAsync:219 حرفياً (RULE-N167): لا يُرحَّل مرتجع على فاتورة أصلية ملغاة
+    private const string CancelledOriginalInvoiceMessage = "الفاتورة الأصلية ملغاة — لا يمكن ترحيل مرتجع عليها";
     private const string LineRequiredMessage = "بند الفاتورة الأصلية مطلوب";
     private const string LineNotInInvoiceMessage = "المنتج غير موجود في الفاتورة الأصلية";
     private const string CustomerRequiredMessage = "العميل مطلوب.";
@@ -53,19 +55,20 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
         if (customerId.HasValue)
             query = query.Where(r => r.CustomerId == customerId.Value);
 
+        // G6-F1 — نظير SalesReturnService.GetAllAsync:71-82: المقارنة بالتاريخ فقط (`ReturnDate.Date`)
         if (from.HasValue)
-            query = query.Where(r => r.ReturnDate >= from.Value);
+            query = query.Where(r => r.ReturnDate.Date >= from.Value.Date);
 
         if (to.HasValue)
-            query = query.Where(r => r.ReturnDate <= to.Value.Date.AddDays(1).AddTicks(-1));
+            query = query.Where(r => r.ReturnDate.Date <= to.Value.Date);
 
+        // G6-F1 — نفس حقول بحث BLL: الرقم أو اسم العميل أو الملاحظات (لا سبب الإرجاع)
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim();
             query = query.Where(r =>
                 r.ReturnNo.ToString().Contains(s) ||
                 (r.CustomerName != null && r.CustomerName.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
-                (r.ReturnReason != null && r.ReturnReason.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
                 (r.Notes != null && r.Notes.Contains(s, StringComparison.OrdinalIgnoreCase)));
         }
 
@@ -189,8 +192,14 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
             if (existing.Status == 2)
                 return Task.FromResult(Result.Failure("المرتجع مرحّل بالفعل"));
 
+            // G6-F1 — نص SalesReturnService.PostCoreAsync حرفياً (RULE-N167) بعد قراءة الملغى بـIgnoreFilters
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure("لا يمكن ترحيل مرتجع ملغي"));
+                return Task.FromResult(Result.Failure("مرتجع المبيعات ملغى بالفعل — لا يمكن ترحيله"));
+
+            // G6-F1 — نظير SalesReturnService.PostCoreAsync:218-219: الفاتورة الأصلية الملغاة تُقرأ بلا فلتر فيُرفض الترحيل
+            if (existing.SalesInvoiceId is int originalInvoiceId
+                && MockData.Invoices.Any(i => i.Id == originalInvoiceId && i.Status == 3))
+                return Task.FromResult(Result.Failure(CancelledOriginalInvoiceMessage));
 
             // RULE-N167 + RULE-N217 — نفس حارس BLL: صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في سطر الفاتورة
             // الأصلية يُرفض ترحيله بنص الرفض الحرفي قبل أي كتابة على المخزون.
@@ -250,12 +259,13 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure("مرتجع المبيعات غير موجود"));
 
+            // G6-F1 — نص SalesReturnService.CancelAsync حرفياً (RULE-N167)
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure("المرتجع ملغي بالفعل"));
+                return Task.FromResult(Result.Failure("مرتجع المبيعات ملغى بالفعل"));
 
-            // RULE-N167 + RULE-N217 — الحارس نفسه في الإلغاء: استعادة دفعة المرتجع المرحّل/خصم المخزون
-            // تتطلّب تاريخ انتهاء سطر الفاتورة الأصلية لصنف «ينتهي؟ = نعم» — قبل أي كتابة.
-            if (!_TryValidateReturnExpiry(existing, out var expiryError))
+            // RULE-N167 + RULE-N217 — الحارس نفسه في الإلغاء (المرتجع المُرحَّل فقط — نظير isPosted في الحقيقي):
+            // استعادة دفعة المرتجع المرحّل/خصم المخزون تتطلّب تاريخ انتهاء سطر الفاتورة الأصلية لصنف «ينتهي؟ = نعم».
+            if (existing.Status == 2 && !_TryValidateReturnExpiry(existing, out var expiryError))
                 return Task.FromResult(Result.Failure(expiryError));
 
             var index = MockReturnsData.SalesReturns.IndexOf(existing);
@@ -270,10 +280,10 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
                 if (!MockStockLedger.HasSufficientStock(quantities))
                     return Task.FromResult(Result.Failure(InsufficientStockMessage));
 
-                // قيد عكسي (تسوية): النوع الذي يحفظ إشارة الكمية — مع رقم المرتجع ومخزنه
+                // G6-F1 — تكافؤ النوع مع الحقيقي (SalesReturnService.CancelAsync:577): Sale — مع رقم المرتجع ومخزنه
                 MockStockLedger.Apply(quantities,
                     direction: -1,
-                    type: InventoryTxType.Adjustment,
+                    type: InventoryTxType.Sale,
                     warehouseId: (short)existing.WarehouseId,
                     reference: existing.ReturnNo.ToString(CultureInfo.InvariantCulture),
                     date: existing.ReturnDate);
@@ -313,6 +323,10 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
         invoice = MockData.Invoices.FirstOrDefault(i => i.Id == invoiceId);
         if (invoice is null)
             return InvoiceNotFoundMessage;
+
+        // G6-F1 — تكافؤ الرفض مع SalesReturnService.CreateAsync: الفاتورة الأصلية الملغاة تُرفض برسالتها (RULE-N167)
+        if (invoice.Status == 3)
+            return "الفاتورة الأصلية ملغاة — لا يمكن إنشاء مرتجع عليها";
 
         // تكافؤ الرفض مع SalesReturnService.CreateAsync: لا مرتجع على فاتورة أصلية غير مرحّلة (RULE-N167)
         if (invoice.Status != 2)

@@ -92,7 +92,11 @@ public class MockReportDesktopService : IReportDesktopService
                     DiscountAmount: Money(i.DiscountAmount),
                     TotalAmount: Money(i.NetTotal),
                     PaidAmount: Money(MockCustomerReceiptsData.EffectivePaid(i)),
-                    DueAmount: Money(MockCustomerReceiptsData.EffectiveRemaining(i))))
+                    DueAmount: Money(MockCustomerReceiptsData.EffectiveRemaining(i)))
+                {
+                    // G6-F2 — نظير ReportRepository.GetSalesReportAsync:127: رقم العميل الحقيقي (RULE-N254)
+                    CustomerId = i.CustomerId
+                })
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<SalesReportDto>>.Success(rows));

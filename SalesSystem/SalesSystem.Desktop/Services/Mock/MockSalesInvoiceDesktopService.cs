@@ -41,6 +41,10 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
     private const string ZeroPriceMessage = "السعر يجب أن يكون أكبر من صفر";
     // G6 — نص SalesService.CancelAsync حرفياً (RULE-N263): لا تُلغى فاتورة البيع المُرحَّلة
     private const string PostedInvoiceCancelMessage = "لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع بيع (كامل أو جزئي)";
+    // G6-F1/F7 — نصوص SalesService.CreateAsync حرفياً (RULE-N167)
+    private const string DraftsDisabledMessage = "السماح بالمسودات معطّل — يرجى الترحيل مباشرة";
+    private const string CustomerNotFoundMessage = "العميل غير موجود";
+    private const string CashBoxNotFoundMessage = "الصندوق غير موجود";
     // رسائل الخصم/الإجمالي/الدفع المشتركة في البيت الواحد MockInvoiceMath (Minor #9)
 
     /// <summary>نص واحد مشترك لأي رفض بسبب نقص المخزون (بيت الأثر الواحد — RULE-N169).</summary>
@@ -51,6 +55,13 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
     /// <summary>حالة المستند كما في <c>InvoiceStatus</c> (RULE-019) — المرحّل = 2 والملغى = 3 (للفلترة وحرّاس الإلغاء).</summary>
     private const byte PostedStatus = 2;
     private const byte CancelledStatus = 3;
+
+    /// <summary>
+    /// G6-F1/F7 — نظير مفتاح <c>AllowDrafts</c> في <c>SystemSettings</c> (DbSeeder: <c>"true"</c>):
+    /// طلب الحفظ كمسودة صريح (<c>SaveAsDraft = true</c>) يُرفض إن كان معطّلاً بنفس نص الخدمة الحقيقية (RULE-N167).
+    /// يُعلَن هنا لأن <c>MockData</c> خارج القائمة المغلقة لهذه الموجة.
+    /// </summary>
+    public static bool AllowDrafts { get; set; } = true;
 
     public Task<Result<IReadOnlyList<SalesInvoiceDto>>> GetAllAsync(
         string? search = null, DateTime? from = null, DateTime? to = null,
@@ -64,11 +75,12 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             ? query.Where(i => i.Status == status.Value)
             : query.Where(i => i.Status != CancelledStatus);
 
+        // G6-F1 — نظير SalesService.GetAllAsync:111-113: المقارنة بالتاريخ فقط (InvoiceDate يحمل وقتاً)
         if (from.HasValue)
-            query = query.Where(i => i.InvoiceDate >= from.Value);
+            query = query.Where(i => i.InvoiceDate.Date >= from.Value.Date);
 
         if (to.HasValue)
-            query = query.Where(i => i.InvoiceDate <= to.Value.Date.AddDays(1).AddTicks(-1));
+            query = query.Where(i => i.InvoiceDate.Date <= to.Value.Date);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -116,10 +128,14 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
     {
         try
         {
-            // ── تكافؤ المحاكاة: كل رفض طبقة الأعمال قبل أي كتابة (RULE-N167) ──
-            string? validationError = ValidateInvoice(r);
-            if (validationError is not null)
-                return Result<SalesInvoiceDto>.Failure(validationError);
+            // G6-F1 — فحص مبكر للأصناف قبل أي فحص آخر (نظير SalesService.CreateAsync:146-147)
+            if (r.Items is null || r.Items.Count == 0)
+                return Result<SalesInvoiceDto>.Failure(EmptyLinesMessage);
+
+            // G6-F1 — حرس AllowDrafts يقيس «هل الناتج مسودة؟» (نظير SalesService.CreateAsync):
+            // طلب حفظ مسودة صريح أو تعطيل الترحيل التلقائي (AllowDrafts=false + AutoPost=false ⇒ مسودة بلا ترحيل ⇒ رفض).
+            if (!AllowDrafts && (r.SaveAsDraft || !MockData.SalesAutoPost))
+                return Result<SalesInvoiceDto>.Failure(DraftsDisabledMessage);
 
             // D-08 — رقم الفاتورة المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
             if (r.InvoiceNo is int requestedInvoiceNo)
@@ -129,6 +145,11 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
                 if (MockData.Invoices.Any(i => i.InvoiceNo == requestedInvoiceNo))
                     return Result<SalesInvoiceDto>.Failure("رقم الفاتورة مستخدم بالفعل");
             }
+
+            // ── تكافؤ المحاكاة: كل رفض طبقة الأعمال قبل أي كتابة (RULE-N167) ──
+            string? validationError = ValidateInvoice(r);
+            if (validationError is not null)
+                return Result<SalesInvoiceDto>.Failure(validationError);
 
             var nextId = MockData.Invoices.Count == 0 ? 1 : MockData.Invoices.Max(i => i.Id) + 1;
             var nextInvoiceNo = r.InvoiceNo is int enteredInvoiceNo && enteredInvoiceNo > 0
@@ -170,7 +191,8 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             // G6-M9 — نظير SalesService.CreateAsync: بعد تثبيت المسودة يُرحَّل المستند تلقائياً إذا كان
             // إعداد AutoPostInvoices مفعّلاً (MockData.SalesAutoPost — الافتراضي true كما DbSeeder) —
             // الترحيل يعمل بمعاملته الخاصة بعد الحفظ (RULE-N215). وإن فشل الترحيل تبقى المسودة صالحة ويُعاد بها كما الحقيقي.
-            if (MockData.SalesAutoPost)
+            // G6-F1 — «مسودة حقيقية دائماً»: طلب الحفظ كمسودة (SaveAsDraft = true) يتخطّى الترحيل التلقائي — بلا خصم مخزون ولا فشل.
+            if (!r.SaveAsDraft && MockData.SalesAutoPost)
             {
                 var postResult = await PostAsync(invoice.Id, ct);
                 if (postResult.IsSuccess)
@@ -196,6 +218,10 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
     {
         try
         {
+            // G6-F1 — نفس الفحص المبكر للأصناف في CreateAsync قبل أي فحص آخر (نظير SalesService.UpdateAsync:312-313)
+            if (r.Items is null || r.Items.Count == 0)
+                return Task.FromResult(Result<SalesInvoiceDto>.Failure(EmptyLinesMessage));
+
             var existing = MockData.Invoices.FirstOrDefault(i => i.Id == id);
             if (existing is null)
                 return Task.FromResult(Result<SalesInvoiceDto>.Failure("الفاتورة غير موجودة"));
@@ -272,8 +298,9 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             if (existing.Status == PostedStatus)
                 return Task.FromResult(Result.Failure("الفاتورة مرحلة بالفعل"));
 
+            // G6-F1 — نص SalesService.PostAsync حرفياً (RULE-N167) بعد قراءة الملغاة بـIgnoreFilters
             if (existing.Status == CancelledStatus)
-                return Task.FromResult(Result.Failure("لا يمكن ترحيل فاتورة ملغية"));
+                return Task.FromResult(Result.Failure("الفاتورة ملغاة بالفعل"));
 
             var index = MockData.Invoices.IndexOf(existing);
 
@@ -316,8 +343,9 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
             if (existing is null)
                 return Task.FromResult(Result.Failure("الفاتورة غير موجودة"));
 
+            // G6-F1 — نص SalesService.CancelAsync:692 حرفياً (بعد قراءة الملغاة بـIgnoreFilters)
             if (existing.Status == CancelledStatus)
-                return Task.FromResult(Result.Failure("الفاتورة ملغية بالفعل"));
+                return Task.FromResult(Result.Failure("الفاتورة ملغاة بالفعل"));
 
             // قرار المالك 2026-12-26 (RULE-N263): الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع بيع (كامل أو جزئي)
             if (existing.Status == PostedStatus)
@@ -405,6 +433,14 @@ public class MockSalesInvoiceDesktopService : ISalesInvoiceDesktopService
                 || (customer is not null && PaymentEntryHelper.IsCashCustomerName(customer.Name)))
                 return "البيع الآجل أو المختلط يتطلب اختيار حساب عميل (غير «عميل نقدي»).";
         }
+
+        // G6-F1 — نظير SalesService.CreateAsync:202-207 و UpdateAsync:343-356: وجود العميل والصندوق قبل أي كتابة
+        var resolvedCustomerId = ResolveCustomerId(r);
+        if (!MockData.Customers.Any(c => c.Id == resolvedCustomerId))
+            return CustomerNotFoundMessage;
+        if (r.CashBoxId.HasValue && r.CashBoxId.Value > 0
+            && !MockData.CashBoxes.Any(c => c.Id == r.CashBoxId.Value))
+            return CashBoxNotFoundMessage;
 
         if (r.Items.Any(line => line.Quantity <= 0m))
             return ZeroQuantityMessage;

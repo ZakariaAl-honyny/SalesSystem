@@ -18,6 +18,7 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
 
     private const string DateRangeError = "تاريخ البداية يجب أن يكون قبل تاريخ النهاية";
     private const string UnknownProduct = "غير معروف";
+    private const string UnknownUnitName = "غير معروف";
     private const string Uncategorized = "غير مصنف";
 
     // ═══════════════════════════════════════════════
@@ -59,8 +60,10 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
 
         var lines = PostedInvoices(from, to).SelectMany(i => i.Items);
 
+        // G6-F2 — نظير SalesReportService.GetSalesByProductAsync:228-262: التجميع بمفتاح (ProductId + ProductUnitId)
+        // فلا تُخلط كميات وحدات إدخال مختلفة، واسم الوحدة من ProductUnits/Units («غير معروف» عند الفقد)
         var list = lines
-            .GroupBy(l => l.ProductId)
+            .GroupBy(l => new { l.ProductId, l.ProductUnitId })
             .Select(g =>
             {
                 var totalAmount = g.Sum(l => l.LineTotal);
@@ -71,13 +74,17 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
                     : 0m;
 
                 return new SalesByProductDto(
-                    g.Key,
-                    ProductName(g.Key, g.Select(l => l.ProductName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
+                    g.Key.ProductId,
+                    ProductName(g.Key.ProductId, g.Select(l => l.ProductName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
                     Qty(g.Sum(l => l.Quantity)),
                     Money(totalAmount),
                     Money(totalCost),
                     Money(totalProfit),
-                    profitMargin);
+                    profitMargin)
+                {
+                    ProductUnitId = g.Key.ProductUnitId,
+                    UnitName = UnitNameOf(g.Key.ProductUnitId)
+                };
             })
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
@@ -168,6 +175,16 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
             return name;
 
         return !string.IsNullOrWhiteSpace(fallback) ? fallback! : UnknownProduct;
+    }
+
+    /// <summary>
+    /// G6-F2 — اسم وحدة الإدخال من بذور <c>ProductUnits</c> (اسمها يعكس جدول <c>Units</c>)؛
+    /// «غير معروف» عند فقد الوحدة — نظير <c>SalesReportService.GetSalesByProductAsync:212-218</c>.
+    /// </summary>
+    private static string UnitNameOf(int productUnitId)
+    {
+        var name = MockData.ProductUnits.FirstOrDefault(u => u.Id == productUnitId)?.UnitName;
+        return !string.IsNullOrWhiteSpace(name) ? name! : UnknownUnitName;
     }
 
     /// <summary>تصنيف الصنف — من بيانات الصنف في مخزن التجربة، ثم من قائمة التصنيفات.</summary>
