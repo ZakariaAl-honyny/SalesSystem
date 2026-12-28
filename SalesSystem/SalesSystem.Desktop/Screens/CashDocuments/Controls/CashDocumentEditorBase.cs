@@ -56,6 +56,13 @@ public class CashDocumentEditorBase : UserControl, ICashDocumentEditor
         ServiceProvider = serviceProvider;
     }
 
+    /// <summary>افتراضي: لا-op — يُنفّذه <c>ctrlReversalEditor</c> وحده (T3/T4 — يُحقن النوع قبل <see cref="Attach"/>).</summary>
+    public virtual void Configure(CashDocumentKind kind) { }
+
+    /// <summary>افتراضي: لا-op — يُنفّذه <c>ctrlReversalEditor</c> وحده (قائمة السياق «عكس السند» — T3/T4).</summary>
+    public virtual Task ApplyReversalSourceAsync(int partyId, string? partyName, CashReversalSourceDto source)
+        => Task.CompletedTask;
+
     /// <summary>يحلّ خدمة من الحاوية الموصولة (بعد <see cref="Attach"/> فقط).</summary>
     protected T Resolve<T>() where T : notnull
     {

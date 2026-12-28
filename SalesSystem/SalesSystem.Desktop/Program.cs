@@ -330,6 +330,8 @@ static class Program
                     services.AddTransient<ctrlCustomerReceiptEditor>();
                     // TASK-089 (المرحلة 2-ب — T2) — عنصر محرّر سند صرف المورد (Ctrl) — RULE-N67
                     services.AddTransient<ctrlSupplierPaymentEditor>();
+                    // TASK-089 (المرحلة 2-ج — T3/T4) — عنصر محرّر عكس السند (Ctrl — نسختان: T3 عميل+صرف · T4 مورد+قبض) — RULE-N67
+                    services.AddTransient<ctrlReversalEditor>();
 
                     // Product Management Forms
                     services.AddTransient<frmCRUDCProductUnitMaster>();

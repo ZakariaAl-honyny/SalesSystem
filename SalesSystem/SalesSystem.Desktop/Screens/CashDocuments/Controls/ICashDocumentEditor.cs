@@ -41,6 +41,19 @@ public interface ICashDocumentEditor
     void Attach(IServiceProvider serviceProvider);
     Task InitializeAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// تهيئة اتجاه العنصر (T3 عميل+صرف · T4 مورد+قبض) — يُطبَّق على <c>ctrlReversalEditor</c> فقط
+    /// قبل <see cref="Attach"/> (نفس النوع يُحلّ مرتين في DI)؛ لا-op لبقية العناصر لأن نوعها ثابت
+    /// (<c>docs/design/SPLIT-cash-documents-controls.md</c> §2.4).
+    /// </summary>
+    void Configure(CashDocumentKind kind);
+
+    /// <summary>
+    /// تطبيق المستند الأصلي المختار من قائمة السياق «↩ عكس السند» (T3/T4): يختار الطرف ثم يطبّق الأصل
+    /// ويركّز الخطوة التالية؛ لا-op لبقية العناصر (<c>cmsReverse_Click</c> — TASK-089 المرحلة 2‑ج).
+    /// </summary>
+    Task ApplyReversalSourceAsync(int partyId, string? partyName, CashReversalSourceDto source);
+
     // ── التحميل والوضع ───────────────────────────────────────────────────────
     Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default);
     void ResetNew();
