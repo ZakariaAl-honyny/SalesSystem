@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Messaging.Messages;
+using SalesSystem.Desktop.Screens.CashDocuments.Controls;
 using SalesSystem.Desktop.Screens.Customers.Forms;
 using SalesSystem.Desktop.Screens.Purchases.Forms;
 using SalesSystem.Desktop.Screens.Sales.Forms;
@@ -48,6 +49,9 @@ namespace SalesSystem.Desktop.Screens.CashDocuments.Forms;
 public partial class frmCashDocumentsMaster : Form
 {
     private readonly IServiceProvider _serviceProvider = null!;
+
+    // TASK-089 (Pilot T5) — عنصر محرّر المصروف (Ctrl) يُحلّ من DI — RULE-N02/N03/N67.
+    private readonly ctrlExpenseEditor? _expenseEditor;
 
     // ── الخدمات عبر خصائص مطبوعة النوع (RULE-N03/RULE-N04) ────────────────────
     private ICashDocumentsDesktopService CashDocumentsService => _serviceProvider.GetRequiredService<ICashDocumentsDesktopService>();
@@ -219,6 +223,14 @@ public partial class frmCashDocumentsMaster : Form
     private bool IsSupplierPayment => _kind == CashDocumentKind.SupplierPayment;
     private bool IsExpense => _kind == CashDocumentKind.Expense;
 
+    /// <summary>T5 — قفل العرض للمصروف المحمَّل يأتي من عنصر المصروف عبر العقد (RULE-N169…N172).</summary>
+    private bool IsExpenseEditLocked => IsExpense && _expenseEditor is not null
+        ? _expenseEditor.IsEditLocked
+        : _expenseEditLocked;
+
+    /// <summary>رقم المستند الظاهر لرسائل T5 — من عنصر المصروف لا من حقل الشل المخفي.</summary>
+    private string ExpenseNumberText => _expenseEditor?.DocumentNumberText ?? txtExpenseNo.Text;
+
     /// <summary>التركيبتان اللتان تُعرض فيهما مجموعة «نوع الربط»: T1 (عميل+قبض) وT2 (مورد+صرف) — R-14-2.</summary>
     private bool IsLinkKind => _kind is CashDocumentKind.CustomerReceipt or CashDocumentKind.SupplierPayment;
 
@@ -268,6 +280,11 @@ public partial class frmCashDocumentsMaster : Form
     public frmCashDocumentsMaster(IServiceProvider serviceProvider) : this()
     {
         _serviceProvider = serviceProvider;
+
+        // TASK-089 (Pilot T5) — عنصر المصروف يُحلّ من DI ويُوصَل بالخدمات؛ إضافته إلى pnlFields
+        // بعد توصيل لوحة مفاتيح الشل حتى يبقى كل عنصر بنطاقه الخاص (RULE-N191) ولا يتكرر التوصيل.
+        _expenseEditor = _serviceProvider.GetRequiredService<ctrlExpenseEditor>();
+        _expenseEditor.Attach(_serviceProvider);
 
         // تصفية افتراضية = هذا الشهر حتى اليوم (RULE-N59) — تُبنى قبل توصيل معالجات القيم.
         _defaultFrom = _StartOfCurrentMonth();
@@ -331,6 +348,11 @@ public partial class frmCashDocumentsMaster : Form
 
         // طيّ/إظهار صندوق التصفية (RULE-N63) — يتبنّى btnToggleFilters المُعلَن في المصمّم (RULE-N145).
         FilterPanelHelper.Attach(this, _serviceProvider);
+
+        // TASK-089 (Pilot T5) — عنصر المصروف داخل حاوية pnlFields (Dock=Fill) ويظهر فقط في T5.
+        _expenseEditor.Dock = DockStyle.Fill;
+        pnlFields.Controls.Add(_expenseEditor);
+        _expenseEditor.Visible = IsExpense;
     }
 
     // ── نقاط الدخول من القائمة (RULE-N132/N133) ─────────────────────────────────
@@ -534,6 +556,10 @@ public partial class frmCashDocumentsMaster : Form
         {
             clsDialogs.Error(thirdParty.Error ?? "تعذر تحميل قائمة الأطراف.");
         }
+
+        // T5 — عنصر المصروف يملك قوائمه المرجعية (صناديق + طرف ثالث) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
+        if (_expenseEditor is not null)
+            await _expenseEditor.InitializeAsync();
     }
 
     /// <summary>ربط قائمة «الطرف الثالث»: DisplayMember/ValueMember قبل DataSource (قاعدة WinForms).</summary>
@@ -920,6 +946,15 @@ public partial class frmCashDocumentsMaster : Form
         lblAmountValue.Visible = !expense;
         lblNotes.Text = expense ? "البيان / ملاحظات:" : "البيان:";
         _ApplyFieldsLayout(expense, supplierPayment);
+
+        // TASK-089 (Pilot T5) — في T5 يُخفى صندوق حقول الشل ويُظهر عنصر المصروف في نفس الحاوية
+        // (RULE-N134/N140 — نفس المواضع الحرفية في مصمّم العنصر)؛ T1–T4 بلا تغيير.
+        gbDocument.Visible = !expense;
+        if (_expenseEditor is not null)
+        {
+            _expenseEditor.Visible = expense;
+            if (expense) _expenseEditor.BringToFront();
+        }
 
         // مجموعة «نوع الربط» + صف الفاتورة المرتبطة + علامة إلزام البيان (TASK-086 — T1/T2 فقط).
         _ApplyLinkLayout();
@@ -1387,7 +1422,7 @@ public partial class frmCashDocumentsMaster : Form
 
         if (btnSave.Enabled)
         {
-            if (IsExpense) dtpDate.Focus();
+            if (IsExpense) _expenseEditor?.FocusFirstField();
             else numAmount.Focus();
         }
         else if (btnEdit.Enabled) btnEdit.Focus();
@@ -1455,6 +1490,10 @@ public partial class frmCashDocumentsMaster : Form
             SetNotesTextSilently(doc.Notes ?? string.Empty);
             _SelectPaymentMethod(doc.PaymentMethod);
             lblStatusValue.Text = _loadedStatusName;
+
+            // TASK-089 (Pilot T5) — تعبئة عنصر المصروف وقفل عرضه عبر العقد (RULE-N169…N172).
+            if (IsExpense)
+                await _expenseEditor!.LoadDocumentAsync(doc);
 
             _SetSelectedInvoice(null);
             _ClearOriginal();
@@ -2052,7 +2091,10 @@ public partial class frmCashDocumentsMaster : Form
         using var dialog = _serviceProvider.GetRequiredService<frmPurchaseInvoiceSelection>();
         dialog.ConfigureForSupplierPayment(_selectedPartyId, _selectedPartyName);
 
-        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedInvoice is not { } invoice)
+        PurchaseInvoiceDto? picked = null;
+        dialog.DataBack += (_, value) => picked = value;
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || picked is not { } invoice)
             return;
 
         _SetSelectedInvoice(BuildPurchaseLinked(invoice));
@@ -2069,7 +2111,10 @@ public partial class frmCashDocumentsMaster : Form
         using var dialog = _serviceProvider.GetRequiredService<frmSalesInvoiceSelection>();
         dialog.ConfigureForCustomerReceipt(_selectedPartyId, _selectedPartyName);
 
-        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedInvoice is not { } invoice)
+        SalesInvoiceDto? picked = null;
+        dialog.DataBack += (_, value) => picked = value;
+
+        if (dialog.ShowDialog(this) != DialogResult.OK || picked is not { } invoice)
             return;
 
         if (invoice.CustomerId != _selectedPartyId)
@@ -2277,13 +2322,17 @@ public partial class frmCashDocumentsMaster : Form
         bool editingSession = _mode != EntryMode.Browsing;
 
         // T5: المصروف المحمَّل يبدأ للعرض فقط حتى يُضغط «✏️ تعديل» (تصميم §9.0).
-        bool expenseLocked = IsExpense && _mode == EntryMode.Editing && _expenseEditLocked;
+        bool expenseLocked = IsExpense && _mode == EntryMode.Editing && IsExpenseEditLocked;
 
         // سند قابل للتحرير: إضافة جديدة، أو تعديل مسودة (T1 · T3 · T4 · T5 — T2 لا يُعدَّل).
         bool editable = _mode == EntryMode.Adding
             || (_mode == EntryMode.Editing && _loadedStatus == StatusDraft && !IsSupplierPayment && !expenseLocked);
 
-        if (!editingSession) RequiredFieldHelper.Clear(this);   // وضع العرض: لا علامات على حقول معطّلة
+        if (!editingSession)   // وضع العرض: لا علامات على حقول معطّلة
+        {
+            RequiredFieldHelper.Clear(this);
+            if (IsExpense) _expenseEditor?.ClearValidation();
+        }
 
         // مجموعتا الـradio: مفعّلتان في العرض/الإضافة، ومقفلتان على تركيبة المستند المحمَّل.
         // الطرف ثلاثة خيارات (عميل | مورد | صندوق) والعملية (قبض | صرف) فقط — النموذج النهائي 2026-12-28.
@@ -2303,7 +2352,10 @@ public partial class frmCashDocumentsMaster : Form
         _ApplyLinkLayout();
 
         // D-08 — رقم المستند (أو رقم المصروف في T5) قابل للتعديل في «جديد/إضافة» فقط؛ المحفوظ للقراءة فقط.
-        DocumentNumberHelper.SetEditable(_NumberBox, _mode == EntryMode.Adding);
+        if (IsExpense)
+            _expenseEditor?.SetNumberEditable(_mode == EntryMode.Adding);
+        else
+            DocumentNumberHelper.SetEditable(_NumberBox, _mode == EntryMode.Adding);
 
         btnNew.Enabled = true;
         btnRefresh.Enabled = true;
@@ -2327,13 +2379,20 @@ public partial class frmCashDocumentsMaster : Form
     private Button? _PrimaryActionButton() => _mode switch
     {
         EntryMode.Adding => btnSave,
-        EntryMode.Editing when IsExpense && _expenseEditLocked && _loadedStatus == StatusDraft => btnEdit,
+        EntryMode.Editing when IsExpense && IsExpenseEditLocked && _loadedStatus == StatusDraft => btnEdit,
         EntryMode.Editing => (_loadedStatus == StatusDraft && !IsSupplierPayment) ? btnSave : null,
         _ => btnNew
     };
 
     private void _SetEditorEnabled(bool enabled)
     {
+        // TASK-089 (Pilot T5) — تفعيل حقول المصروف يملكه عنصره عبر SetEditable(bool) (RULE-N150).
+        if (IsExpense)
+        {
+            _expenseEditor?.SetEditable(enabled);
+            return;
+        }
+
         bool editing = _mode == EntryMode.Editing;
 
         // TASK-086 §15.2: عند الربط بفاتورة يُقفل منتقي الطرف (الطرف يُعبَّأ من الفاتورة — يُفتح بـ«إلغاء الربط»).
@@ -2409,16 +2468,16 @@ public partial class frmCashDocumentsMaster : Form
                     CashDocumentKind.CustomerReceiptReversal => $"تعديل عكس سند قبض رقم {txtDocumentNo.Text}",
                     CashDocumentKind.SupplierPaymentReversal => $"تعديل عكس سند صرف رقم {txtDocumentNo.Text}",
                     // T5 — ثلاثة نصوص لوضع المصروف (تصميم §2): عرض/إضافة/تعديل.
-                    CashDocumentKind.Expense => _expenseEditLocked
-                        ? $"مصروف — عرض مصروف رقم {txtExpenseNo.Text} — {statusName}"
-                        : $"تعديل مصروف رقم {txtExpenseNo.Text}",
+                    CashDocumentKind.Expense => IsExpenseEditLocked
+                        ? $"مصروف — عرض مصروف رقم {ExpenseNumberText} — {statusName}"
+                        : $"تعديل مصروف رقم {ExpenseNumberText}",
                     _ => $"{title} — عرض سند رقم {txtDocumentNo.Text} — {statusName} (غير قابل للتعديل)"
                 };
                 return;
             }
 
             lblMode.Text = IsExpense
-                ? $"مصروف — عرض مصروف رقم {txtExpenseNo.Text} — {statusName} (غير قابل للتعديل)"
+                ? $"مصروف — عرض مصروف رقم {ExpenseNumberText} — {statusName} (غير قابل للتعديل)"
                 : $"{title} — عرض سند رقم {txtDocumentNo.Text} — {statusName} (غير قابل للتعديل)";
             return;
         }
@@ -2432,6 +2491,9 @@ public partial class frmCashDocumentsMaster : Form
     private void _ResetForm()
     {
         numAmount.Maximum = _defaultAmountMaximum;
+
+        // TASK-089 (Pilot T5) — إعادة ضبط عنصر المصروف عبر العقد (ينفّذها متزامنةً).
+        if (IsExpense) _ = _expenseEditor?.LoadDocumentAsync(null);
 
         _editId = null;
         _mode = EntryMode.Browsing;
@@ -2487,6 +2549,8 @@ public partial class frmCashDocumentsMaster : Form
         _ResetForm();
 
         _mode = EntryMode.Adding;
+        // T5 — تفريغ/افتراضيات عنصر المصروف يملكها العنصر (RULE-N150).
+        if (IsExpense) _expenseEditor?.ResetNew();
         DefaultSelectionHelper.ReapplyDefaultState(chkDefaultCashBox, fieldsEnabled: true);
         _addingDefaultCashBoxId = _TryGetSelectedId(cmbCashBox);
         _ApplyModeState();
@@ -2507,7 +2571,7 @@ public partial class frmCashDocumentsMaster : Form
             // أول حقل في ترتيب العرض لكل تركيبة (RULE-N191): T5 = التاريخ · غيرها = منتقي الطرف.
             if (IsExpense)
             {
-                if (dtpDate.Enabled) dtpDate.Focus();
+                _expenseEditor?.FocusFirstField();
             }
             else
             {
@@ -2528,6 +2592,14 @@ public partial class frmCashDocumentsMaster : Form
 
     private async Task _LoadNextNumberAsync()
     {
+        // T5 — رقم المصروف حقل في عنصر المصروف (RULE-N169…N172).
+        if (IsExpense)
+        {
+            if (_expenseEditor is not null)
+                await _expenseEditor.LoadNextNumberAsync();
+            return;
+        }
+
         var result = await CashDocumentsService.GetNextNumberAsync(_kind);
 
         if (result.IsSuccess && result.Value > 0
@@ -2546,13 +2618,15 @@ public partial class frmCashDocumentsMaster : Form
     private void btnEdit_Click(object? sender, EventArgs e)
     {
         if (_isSaving || !IsExpense || _mode != EntryMode.Editing) return;
-        if (_editId is null || _loadedStatus != StatusDraft || !_expenseEditLocked) return;
+        if (_editId is null || _loadedStatus != StatusDraft || !IsExpenseEditLocked) return;
 
+        // TASK-089 (Pilot T5) — فتح التحرير في عنصر المصروف ثم آلة الحالة المركزية (RULE-N150).
+        _expenseEditor!.BeginEdit();
         _expenseEditLocked = false;
         _ApplyModeState();
 
         // أول حقل قابل للتحرير في ترتيب العرض (RULE-N191) = التاريخ.
-        if (dtpDate.Enabled) dtpDate.Focus();
+        _expenseEditor.FocusFirstField();
     }
 
     /// <summary>«اختيار العميل/المورد» — يفتح منتقي الطرف المحلول من الحاوية (RULE-N02).</summary>
@@ -2566,7 +2640,10 @@ public partial class frmCashDocumentsMaster : Form
             {
                 using var dialog = _serviceProvider.GetRequiredService<frmCustomerSelection>();
 
-                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is not CustomerDto customer)
+                CustomerDto? picked = null;
+                dialog.DataBack += (_, value) => picked = value;
+
+                if (dialog.ShowDialog(this) != DialogResult.OK || picked is not { } customer)
                     return;
 
                 _SetSelectedParty(customer.Id, customer.Name);
@@ -2575,7 +2652,10 @@ public partial class frmCashDocumentsMaster : Form
             {
                 using var dialog = _serviceProvider.GetRequiredService<frmSupplierSelection>();
 
-                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is not SupplierDto supplier)
+                SupplierDto? picked = null;
+                dialog.DataBack += (_, value) => picked = value;
+
+                if (dialog.ShowDialog(this) != DialogResult.OK || picked is not { } supplier)
                     return;
 
                 _SetSelectedParty(supplier.Id, supplier.Name);
@@ -2632,13 +2712,18 @@ public partial class frmCashDocumentsMaster : Form
 
         if (!_ValidateEditor()) return;
 
-        if (_TryGetSelectedId(cmbCashBox) is not int cashBoxId) return;
+        int shellCashBoxId = 0;
+        if (!IsExpense)
+        {
+            if (_TryGetSelectedId(cmbCashBox) is not int cashBoxId) return;
+            shellCashBoxId = cashBoxId;
+        }
 
         if (!_TryReadDocumentNumber(isNew, out int? enteredNo)) return;
 
         if (!isNew && !clsDialogs.Confirm(
                 IsExpense
-                    ? $"هل تريد حفظ تعديلات المصروف رقم {_NumberBox.Text}؟"
+                    ? $"هل تريد حفظ تعديلات المصروف رقم {ExpenseNumberText}؟"
                     : $"هل تريد حفظ تعديلات السند رقم {_NumberBox.Text}؟",
                 "تأكيد التعديل"))
             return;
@@ -2660,24 +2745,26 @@ public partial class frmCashDocumentsMaster : Form
 
         try
         {
-            // T5 (مصروف): لا طرف ولا طريقة دفع ولا فاتورة ولا مستند أصلي (R-11-9 · AC-T5-11).
+            // T5 (مصروف): الطلب يبنيه عنصر المصروف عبر العقد (RULE-N169…N172 — بلا طرف ولا طريقة دفع).
             // «ربط طرف ثالث» (R-12): حقل توثيقي اختياري لكل التراكيب — يُرسل بمعرّفه الحقيقي ونصّه.
-            var request = new CashDocumentSaveRequest(
-                Kind: _kind,
-                Id: _editId,
-                PartyId: IsExpense ? 0 : _selectedPartyId,
-                CashBoxId: cashBoxId,
-                Amount: numAmount.Value,
-                PaymentMethod: IsExpense ? (byte)0 : _GetSelectedPaymentMethod(),
-                DocumentDate: dtpDate.Value.Date,
-                DocumentNo: enteredNo,
-                Notes: string.IsNullOrWhiteSpace(txtNotes.Text) ? null : txtNotes.Text.Trim(),
-                PurchaseInvoiceId: IsSupplierPayment && IsLinkInvoiceMode ? _selectedInvoice?.Id : null,
-                OriginalDocumentId: IsExpense ? null : _original?.OriginalId,
-                ThirdPartyId: _SelectedThirdParty?.Id,
-                ThirdPartyDisplay: _SelectedThirdParty?.Display,
-                LinkedInvoiceId: _kind == CashDocumentKind.CustomerReceipt && IsLinkInvoiceMode ? _selectedInvoice?.Id : null,
-                ReversalInvoiceId: IsReversal ? _revInvoice?.InvoiceId : null);
+            CashDocumentSaveRequest request = IsExpense
+                ? _expenseEditor!.BuildSaveRequest(_editId)
+                : new CashDocumentSaveRequest(
+                    Kind: _kind,
+                    Id: _editId,
+                    PartyId: _selectedPartyId,
+                    CashBoxId: shellCashBoxId,
+                    Amount: numAmount.Value,
+                    PaymentMethod: _GetSelectedPaymentMethod(),
+                    DocumentDate: dtpDate.Value.Date,
+                    DocumentNo: enteredNo,
+                    Notes: string.IsNullOrWhiteSpace(txtNotes.Text) ? null : txtNotes.Text.Trim(),
+                    PurchaseInvoiceId: IsSupplierPayment && IsLinkInvoiceMode ? _selectedInvoice?.Id : null,
+                    OriginalDocumentId: _original?.OriginalId,
+                    ThirdPartyId: _SelectedThirdParty?.Id,
+                    ThirdPartyDisplay: _SelectedThirdParty?.Display,
+                    LinkedInvoiceId: _kind == CashDocumentKind.CustomerReceipt && IsLinkInvoiceMode ? _selectedInvoice?.Id : null,
+                    ReversalInvoiceId: IsReversal ? _revInvoice?.InvoiceId : null);
 
             var result = isNew
                 ? await CashDocumentsService.CreateAsync(request)
@@ -2726,6 +2813,10 @@ public partial class frmCashDocumentsMaster : Form
     /// <summary>قراءة رقم السند (أو رقم المصروف في T5) في وضع الإضافة (رقم صحيح &gt; 0 — والرفض النهائي في الخدمة).</summary>
     private bool _TryReadDocumentNumber(bool isNew, out int? enteredNo)
     {
+        // T5 — رقم المصروف في عنصر المصروف (نفس الرسائل والتحقق — RULE-N169…N172).
+        if (IsExpense)
+            return _expenseEditor!.TryReadDocumentNumber(isNew, out enteredNo);
+
         enteredNo = null;
         TextBox numberBox = _NumberBox;
 
@@ -2766,6 +2857,13 @@ public partial class frmCashDocumentsMaster : Form
     /// </summary>
     private bool _ValidateEditor()
     {
+        // T5 — التحقق كله في عنصر المصروف عبر العقد (RULE-N169…N172): الصندوق · البيان · المبلغ > صفر.
+        if (IsExpense)
+        {
+            var failures = _expenseEditor!.Validate();
+            return failures.Count == 0;
+        }
+
         bool isValid = RequiredFieldHelper.Validate(this);
 
         if (!isValid && RequiredFieldHelper.FirstMissing(this) is { } firstMissing)
@@ -2942,7 +3040,7 @@ public partial class frmCashDocumentsMaster : Form
 
         // T5 — نص تأكيد المصروف الموحّد: «هل أنت متأكد من ترحيل المصروف رقم "…"؟» (R-11-5).
         string confirmMessage = IsExpense
-            ? $"هل أنت متأكد من ترحيل المصروف رقم \"{txtExpenseNo.Text}\"؟"
+            ? $"هل أنت متأكد من ترحيل المصروف رقم \"{ExpenseNumberText}\"؟"
             : $"هل تريد ترحيل السند رقم {txtDocumentNo.Text} بمبلغ {clsFormat.Money(numAmount.Value)}؟ لا يمكن التراجع بعد الترحيل — التصحيح يكون بعكس السند.";
 
         if (!clsDialogs.Confirm(confirmMessage, "تأكيد الترحيل"))
@@ -3014,7 +3112,7 @@ public partial class frmCashDocumentsMaster : Form
 
         // T5 — نص تأكيد المصروف الموحّد: «هل أنت متأكد من إلغاء المصروف رقم "…"؟» (R-11-7).
         string confirmMessage = IsExpense
-            ? $"هل أنت متأكد من إلغاء المصروف رقم \"{txtExpenseNo.Text}\"؟"
+            ? $"هل أنت متأكد من إلغاء المصروف رقم \"{ExpenseNumberText}\"؟"
             : $"هل تريد إلغاء السند رقم {txtDocumentNo.Text}؟";
 
         if (!clsDialogs.Confirm(confirmMessage, "تأكيد الإلغاء"))
@@ -3215,6 +3313,10 @@ public partial class frmCashDocumentsMaster : Form
     private bool _HasUnsavedChanges()
     {
         if (_mode == EntryMode.Browsing) return false;
+
+        // T5 — حارس «بيانات غير محفوظة» للمصروف يقرأ IsDirty من عنصر المصروف (RULE-N169…N172).
+        if (IsExpense)
+            return _expenseEditor is not null && _expenseEditor.IsDirty;
 
         if (_mode == EntryMode.Adding)
         {

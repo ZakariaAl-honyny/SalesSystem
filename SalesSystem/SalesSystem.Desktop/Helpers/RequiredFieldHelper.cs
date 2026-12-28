@@ -36,7 +36,7 @@ public static class RequiredFieldHelper
     /// (الجدول الثابت كان سيُسرّب كل نموذج يُفتح ويُغلق)، بنفس نمط سجل التوصيل في
     /// <see cref="KeyboardHelper"/> (<c>MarkWired</c> / <c>FocusHighlightWired</c>).
     /// </summary>
-    private static readonly ConditionalWeakTable<Form, FormState> Registry = new();
+    private static readonly ConditionalWeakTable<Control, FormState> Registry = new();
 
     /// <summary>مزوّد أيقونة الخطأ المُعلَن في المصمّم + قواعد النموذج (RULE-N145: لا إنشاء وقت التشغيل).</summary>
     private sealed class FormState
@@ -75,12 +75,22 @@ public static class RequiredFieldHelper
     /// <param name="provider">مزوّد أيقونة الخطأ المُعلَن في <c>*.Designer.cs</c>.</param>
     /// <param name="rules">قواعد الحقول المطلوبة — تُعلنها الشاشة فقط.</param>
     public static void Attach(Form form, ErrorProvider provider, params RequiredField[] rules)
+        => Attach((Control)form, provider, rules);
+
+    /// <summary>
+    /// حمل <c>Control</c> (قرار المالك ع‑1 — <c>TASK-089</c>): نفس المنطق لعناصر <c>ctrl*</c>
+    /// (<c>UserControl</c>) بلا نسخة ثانية (<c>RULE-N172</c>) — <c>Form</c> يرث <c>Control</c>.
+    /// </summary>
+    /// <param name="owner">مالك القواعد (نموذج أو عنصر <c>UserControl</c>) — يُتجاهل إن كان <c>null</c> أو مُغلَقاً.</param>
+    /// <param name="provider">مزوّد أيقونة الخطأ المُعلَن في <c>*.Designer.cs</c>.</param>
+    /// <param name="rules">قواعد الحقول المطلوبة — تُعلنها الشاشة/العنصر فقط.</param>
+    public static void Attach(Control owner, ErrorProvider provider, params RequiredField[] rules)
     {
-        if (form is null || form.IsDisposed || provider is null || rules is null || rules.Length == 0) return;
+        if (owner is null || owner.IsDisposed || provider is null || rules is null || rules.Length == 0) return;
 
         try
         {
-            var state = Registry.GetValue(form, _ => new FormState());
+            var state = Registry.GetValue(owner, _ => new FormState());
             state.Provider = provider;
 
             foreach (var rule in rules)
@@ -128,10 +138,14 @@ public static class RequiredFieldHelper
     /// النموذج موصولاً أصلاً.
     /// </summary>
     /// <param name="form">النموذج.</param>
-    public static bool Validate(Form form)
+    public static bool Validate(Form form) => Validate((Control)form);
+
+    /// <summary>حمل <c>Control</c> — نفس منطق <see cref="Validate(Form)"/> لعناصر <c>ctrl*</c> (<c>TASK-089</c>).</summary>
+    /// <param name="owner">مالك القواعد (نموذج أو عنصر <c>UserControl</c>).</param>
+    public static bool Validate(Control owner)
     {
-        if (form is null || form.IsDisposed) return true;
-        if (!Registry.TryGetValue(form, out var state)) return true;
+        if (owner is null || owner.IsDisposed) return true;
+        if (!Registry.TryGetValue(owner, out var state)) return true;
 
         bool isValid = true;
         bool flashed = false;   // ومضة واحدة لكل محاولة حفظ
@@ -161,10 +175,14 @@ public static class RequiredFieldHelper
     /// يُستهلك لنقل المؤشر إلى أول ناقص بدل تكرار حكم «فارغ» داخل الشاشة (RULE-N172/RULE-N184).
     /// </summary>
     /// <param name="form">النموذج (يُعيد <c>null</c> بلا استثناء إن كان <c>null</c> أو مُغلَقاً أو غير موصول).</param>
-    public static Control? FirstMissing(Form form)
+    public static Control? FirstMissing(Form form) => FirstMissing((Control)form);
+
+    /// <summary>حمل <c>Control</c> — أول حقل ناقص لعنصر <c>ctrl*</c> (<c>TASK-089</c>).</summary>
+    /// <param name="owner">مالك القواعد (نموذج أو عنصر <c>UserControl</c>).</param>
+    public static Control? FirstMissing(Control owner)
     {
-        if (form is null || form.IsDisposed) return null;
-        if (!Registry.TryGetValue(form, out var state)) return null;
+        if (owner is null || owner.IsDisposed) return null;
+        if (!Registry.TryGetValue(owner, out var state)) return null;
 
         try
         {
@@ -219,9 +237,8 @@ public static class RequiredFieldHelper
 
         try
         {
-            var form = field.FindForm();
-            if (form is null || form.IsDisposed) return false;
-            if (!Registry.TryGetValue(form, out var state)) return false;
+            var state = FindRegisteredState(field);
+            if (state is null) return false;
 
             // القاعدة المعلنة تُطابَق بالحقل نفسه ثم بأسلافه: العنصر المركّب يُعلن الشاشة أصله
             // بينما التركيز قد يكون على ابنه الداخلي (NumericUpDown ⇒ _upDownEdit).
@@ -249,10 +266,14 @@ public static class RequiredFieldHelper
     /// الحقل المعطّل لا تُكتب خلفيته — مظهر التعطيل يملكه <see cref="KeyboardHelper.WireDisabledVisuals"/> (RULE-N154).
     /// </summary>
     /// <param name="form">النموذج (يُتجاهل الاستدعاء بلا استثناء إن كان <c>null</c> أو مُغلَقاً أو غير موصول).</param>
-    public static void Clear(Form form)
+    public static void Clear(Form form) => Clear((Control)form);
+
+    /// <summary>حمل <c>Control</c> — مسح علامات عنصر <c>ctrl*</c> (<c>TASK-089</c>).</summary>
+    /// <param name="owner">مالك القواعد (نموذج أو عنصر <c>UserControl</c>).</param>
+    public static void Clear(Control owner)
     {
-        if (form is null || form.IsDisposed) return;
-        if (!Registry.TryGetValue(form, out var state)) return;
+        if (owner is null || owner.IsDisposed) return;
+        if (!Registry.TryGetValue(owner, out var state)) return;
 
         foreach (var ruleState in state.Rules)
         {
@@ -265,6 +286,58 @@ public static class RequiredFieldHelper
                 // تجاهل — علامة لا تُسقط شاشة.
             }
         }
+    }
+
+    /// <summary>
+    /// قواعد الحقول الناقصة الآن لمالك واحد (بعد <see cref="Validate(Control)"/> أو قبله) — تُستهلك
+    /// لبناء قائمة <c>(Control, Message)</c> في عقد <c>ICashDocumentEditor.Validate</c> بلا حكم «فارغ» ثانٍ
+    /// خارج البيت الواحد (<c>RULE-N172</c> · <c>TASK-089</c>). لا تُوسِم ولا تُطلق ومضة.
+    /// </summary>
+    /// <param name="owner">مالك القواعد (نموذج أو عنصر <c>UserControl</c>).</param>
+    public static IReadOnlyList<(Control Field, string Message)> Missing(Control owner)
+    {
+        var missing = new List<(Control Field, string Message)>();
+
+        if (owner is null || owner.IsDisposed) return missing;
+        if (!Registry.TryGetValue(owner, out var state)) return missing;
+
+        try
+        {
+            foreach (var ruleState in state.Rules)
+            {
+                var field = ruleState.Rule.Field;
+                if (field is null || field.IsDisposed) continue;
+                if (!IsRuleActive(ruleState.Rule) || !IsEffectivelyEnabled(field)) continue;
+                if (IsEmpty(field)) missing.Add((field, ruleState.Rule.Message));
+            }
+        }
+        catch
+        {
+            // تجاهل — قراءة القائمة لا تُسقط شاشة.
+        }
+
+        return missing;
+    }
+
+    /// <summary>حمل <c>Form</c> — نفس <see cref="Missing(Control)"/>.</summary>
+    public static IReadOnlyList<(Control Field, string Message)> Missing(Form form) => Missing((Control)form);
+
+    /// <summary>
+    /// حالة القواعد الموصولة لحقل: أول سلف (من الحقل صعوداً) مسجَّل — فيجد حالة عنصر <c>ctrl*</c>
+    /// قبل حالة النموذج الحاضن (<c>TASK-089</c>) ثم حالة النموذج نفسه.
+    /// </summary>
+    private static FormState? FindRegisteredState(Control? control)
+    {
+        for (Control? node = control; node is not null; node = node.Parent)
+        {
+            if (Registry.TryGetValue(node, out var state)) return state;
+        }
+
+        var form = control?.FindForm();
+        if (form is not null && !form.IsDisposed && Registry.TryGetValue(form, out var formState))
+            return formState;
+
+        return null;
     }
 
     // ── التقييم ───────────────────────────────────────────────────────────────

@@ -15,6 +15,7 @@ using SalesSystem.Desktop.Suppliers;
 using SalesSystem.Desktop.Printing;
 using SalesSystem.Desktop.Printing.Core;
 using SalesSystem.Desktop.Screens.CashDocuments.Forms;
+using SalesSystem.Desktop.Screens.CashDocuments.Controls;
 using SalesSystem.Desktop.Screens.Users.Forms;
 using SalesSystem.Desktop.Screens.Units.Forms;
 using SalesSystem.Desktop.Screens.Sales.Forms;
@@ -323,6 +324,8 @@ static class Program
 
                     // TASK-084 Stage A — الشاشة العامة للسندات النقدية (عميل/مورد × قبض/صرف + العكس)
                     services.AddTransient<frmCashDocumentsMaster>();
+                    // TASK-089 (Pilot T5) — عنصر محرّر المصروف (Ctrl) — RULE-N67
+                    services.AddTransient<ctrlExpenseEditor>();
 
                     // Product Management Forms
                     services.AddTransient<frmCRUDCProductUnitMaster>();
