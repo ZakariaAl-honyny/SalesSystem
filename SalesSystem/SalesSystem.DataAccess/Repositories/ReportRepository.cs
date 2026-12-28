@@ -258,7 +258,11 @@ public class ReportRepository : IReportRepository
                 CurrentStock: s.Quantity,
                 ReorderLevel: product?.ReorderLevel ?? 0m,
                 PurchasePrice: cost,
-                TotalValue: totalValue
+                TotalValue: totalValue,
+                // G4: رقم المستودع + مستويات وحدات الصنف + اسم الوحدة الأساسية (التفكيك يُبنى في الشاشة)
+                WarehouseId: s.WarehouseId,
+                UnitLevels: BuildUnitLevels(unitsByProduct, s.ProductId),
+                BaseUnitName: baseUnit?.UnitName
             );
         }).ToList();
     }
@@ -610,10 +614,13 @@ public class ReportRepository : IReportRepository
 
         var productIds = stocks.Select(ws => ws.ProductId).Distinct().ToList();
         var batchValues = await GetWeightedBatchValuesAsync(productIds, ct);
+        // G4: وحدات الأصناف مع أسماء الوحدات (Product.Units المحمَّلة لا تحمل Unit.Name)
+        var unitsByProduct = await GetProductUnitsAsync(productIds, ct);
 
         return stocks.Select(ws =>
         {
             var product = ws.Product;
+            var baseUnit = FindBaseUnit(unitsByProduct, ws.ProductId);
             var baseUnitCost = product?.Units.FirstOrDefault(u => u.IsBaseUnit)?.CostPrice
                             ?? product?.Units.FirstOrDefault()?.CostPrice
                             ?? 0m;
@@ -641,7 +648,10 @@ public class ReportRepository : IReportRepository
                 CurrentStock: ws.Quantity,
                 ReorderLevel: product?.ReorderLevel ?? 0m,
                 Cost: cost,
-                TotalValue: totalValue
+                TotalValue: totalValue,
+                // G4: مستويات وحدات الصنف + اسم الوحدة الأساسية (التفكيك يُبنى في الشاشة)
+                UnitLevels: BuildUnitLevels(unitsByProduct, ws.ProductId),
+                BaseUnitName: baseUnit?.UnitName
             );
         }).ToList();
     }
@@ -1038,6 +1048,21 @@ public class ReportRepository : IReportRepository
             return null;
 
         return units.FirstOrDefault(u => u.IsBaseUnit) ?? units[0];
+    }
+
+    /// <summary>G4: مستويات وحدات الصنف (Factor > 0) — التفكيك/الترتيب/النص مسؤولية الشاشة لا الباك-إند.</summary>
+    private static List<ReportUnitLevelDto> BuildUnitLevels(
+        Dictionary<int, List<ProductUnitInfo>> unitsByProduct, int productId)
+    {
+        if (!unitsByProduct.TryGetValue(productId, out var units) || units.Count == 0)
+            return new List<ReportUnitLevelDto>();
+
+        return units
+            .Where(u => u.Factor > 0m)
+            .Select(u => new ReportUnitLevelDto(
+                u.Factor,
+                string.IsNullOrWhiteSpace(u.UnitName) ? "-" : u.UnitName!))
+            .ToList();
     }
 
     private sealed record WeightedBatchValue(decimal UnitCost, decimal TotalValue);

@@ -268,6 +268,9 @@ public record PurchaseReportDto(
     decimal DueAmount
 );
 
+/// <summary>مستوى وحدة صنف (معامل التحويل + اسم الوحدة) — G4: تفكيك الكمية يُبنى في الشاشة لا في الباك-إند.</summary>
+public record ReportUnitLevelDto(decimal Factor, string Name);
+
 public record StockReportDto(
     int ProductId,
     string ProductName,
@@ -277,7 +280,11 @@ public record StockReportDto(
     decimal CurrentStock,
     decimal ReorderLevel,
     decimal PurchasePrice,
-    decimal TotalValue
+    decimal TotalValue,
+    // G4 — حقول اختيارية مضافة بأمان في آخر الوسائط (لا تكسر استدعاءات MockReportDesktopService القائمة):
+    short WarehouseId = 0,
+    IReadOnlyList<ReportUnitLevelDto>? UnitLevels = null,
+    string? BaseUnitName = null
 )
 {
     // Backward-compatible properties
@@ -359,7 +366,10 @@ public record StockBalanceReportDto(
     decimal CurrentStock,
     decimal ReorderLevel,
     decimal Cost,
-    decimal TotalValue
+    decimal TotalValue,
+    // G4 — حقول اختيارية مضافة بأمان في آخر الوسائط (لا تكسر استدعاءات MockReportDesktopService القائمة):
+    IReadOnlyList<ReportUnitLevelDto>? UnitLevels = null,
+    string? BaseUnitName = null
 )
 {
     public string BalanceStatus => CurrentStock < ReorderLevel ? "منخفض" : "طبيعي";
