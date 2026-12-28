@@ -19,6 +19,8 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
     private const string DateRangeError = "تاريخ البداية يجب أن يكون قبل تاريخ النهاية";
     private const string UnknownProduct = "غير معروف";
     private const string UnknownSupplier = "مورد";
+    // G5-R5b (D-1) — نص PurchaseReportService.GetPurchasesByProductAsync:132 حرفياً عند فقد اسم الوحدة.
+    private const string UnknownUnit = "غير معروف";
 
     // ═══════════════════════════════════════════════
     // 1) المشتريات حسب المورد
@@ -60,13 +62,19 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
 
         var lines = PostedPurchases(from, to).SelectMany(i => i.Items);
 
+        // G5-R5b (D-1) — نظير PurchaseReportService.GetPurchasesByProductAsync:123-143: التجميع بمفتاح
+        // (ProductId + ProductUnitId) فلا تُخلط كميات وحدات إدخال مختلفة، واسم الوحدة من بذور ProductUnits.
         var list = lines
-            .GroupBy(l => l.ProductId)
+            .GroupBy(l => new { l.ProductId, l.ProductUnitId })
             .Select(g => new PurchasesByProductDto(
-                g.Key,
-                ProductName(g.Key, g.Select(l => l.ProductName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
+                g.Key.ProductId,
+                ProductName(g.Key.ProductId, g.Select(l => l.ProductName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))),
                 Qty(g.Sum(l => l.Quantity)),
-                MockInvoiceMath.Money(g.Sum(l => l.LineTotal))))
+                MockInvoiceMath.Money(g.Sum(l => l.LineTotal)))
+            {
+                ProductUnitId = g.Key.ProductUnitId,
+                UnitName = UnitName(g.Key.ProductUnitId, g.Select(l => l.ProductUnitName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)))
+            })
             .OrderByDescending(d => d.TotalCost)
             .ToList();
 
@@ -104,6 +112,15 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
             return name;
 
         return !string.IsNullOrWhiteSpace(fallback) ? fallback! : UnknownProduct;
+    }
+
+    private static string UnitName(int productUnitId, string? fallback)
+    {
+        var name = MockData.ProductUnits.FirstOrDefault(u => u.Id == productUnitId)?.UnitName;
+        if (!string.IsNullOrWhiteSpace(name))
+            return name;
+
+        return !string.IsNullOrWhiteSpace(fallback) ? fallback! : UnknownUnit;
     }
 
     // G5-27 — تقريب المال من البيت الواحد MockInvoiceMath.Money (لا نسخة محلية)؛

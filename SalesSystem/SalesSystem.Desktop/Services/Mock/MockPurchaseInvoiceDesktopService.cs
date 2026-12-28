@@ -56,6 +56,9 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
     // G5-22 — نصا الكيان PurchaseInvoice.Create/UpdateDraftHeader حرفياً (المورد والمستودع إلزاميان).
     private const string SupplierRequiredMessage = "المورد مطلوب.";
     private const string WarehouseRequiredMessage = "المستودع مطلوب.";
+    // G5-R5b (m-4) — نصا PurchaseService.CreateAsync:141-145 / UpdateAsync:285-301 حرفياً عند مرجع غير موجود.
+    private const string SupplierNotFoundMessage = "المورد غير موجود";
+    private const string CashBoxNotFoundMessage = "الصندوق غير موجود";
     // قرار المالك 2026-12-26 — نص الخدمة الحقيقية حرفياً عند محاولة إلغاء فاتورة مُرحَّلة.
     private const string PostedInvoiceCancelMessage = "لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع شراء (كامل أو جزئي)";
     // G5-02 — نص PurchaseService.CancelAsync حرفياً عند إلغاء فاتورة مدفوعة مباشرة (PaidAmount > 0).
@@ -186,7 +189,8 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
             // G5-04 — نظير PurchaseService.CreateAsync: بعد تثبيت المسودة يُرحَّل المستند تلقائياً إذا كان
             // إعداد PurchaseAutoPost مفعّلاً (الافتراضي true كما DbSeeder) — الترحيل يعمل بمعاملته الخاصة
             // بعد الحفظ (RULE-N215). وإن فشل الترحيل تبقى المسودة صالحة ويُعاد بها كما الحقيقي.
-            if (MockPurchasesData.PurchaseAutoPost)
+            // G5-F8 — «مسودة حقيقية دائماً»: نفس شرط BLL — طلب المسودة الصريح يتخطّى الترحيل التلقائي (RULE-N167).
+            if (!r.SaveAsDraft && MockPurchasesData.PurchaseAutoPost)
             {
                 var postResult = await PostAsync(invoice.Id, ct);
                 if (postResult.IsSuccess)
@@ -367,7 +371,7 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
                 return Task.FromResult(Result.Failure("فاتورة المشتريات غير موجودة"));
 
             if (existing.Status == CancelledStatus)
-                return Task.FromResult(Result.Failure("الفاتورة ملغية بالفعل"));
+                return Task.FromResult(Result.Failure("الفاتورة ملغاة بالفعل"));
 
             // قرار المالك 2026-12-26: الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع شراء (كامل أو جزئي)
             if (existing.Status == PostedStatus)
@@ -556,6 +560,14 @@ public class MockPurchaseInvoiceDesktopService : IPurchaseInvoiceDesktopService
 
         if (r.WarehouseId <= 0)
             return WarehouseRequiredMessage;
+
+        // G5-R5b (m-4) — نظير PurchaseService.CreateAsync:141-145 / UpdateAsync:285-301: وجود المورد والصندوق قبل أي كتابة.
+        if (supplierId > 0 && !MockSuppliersData.Suppliers.Any(s => s.Id == supplierId))
+            return SupplierNotFoundMessage;
+
+        if (r.CashBoxId.HasValue && r.CashBoxId.Value > 0
+            && !MockData.CashBoxes.Any(b => b.Id == r.CashBoxId.Value))
+            return CashBoxNotFoundMessage;
 
         if (r.Items is null || r.Items.Count == 0)
             return EmptyLinesMessage;

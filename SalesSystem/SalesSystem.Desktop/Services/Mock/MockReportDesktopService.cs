@@ -137,7 +137,11 @@ public class MockReportDesktopService : IReportDesktopService
                     DiscountAmount: Money(x.Purchase.DiscountAmount),
                     TotalAmount: Money(x.Purchase.NetTotal),
                     PaidAmount: Money(MockSupplierPaymentsData.EffectivePaid(x.Purchase)),
-                    DueAmount: Money(MockSupplierPaymentsData.EffectiveRemaining(x.Purchase))))
+                    DueAmount: Money(MockSupplierPaymentsData.EffectiveRemaining(x.Purchase)))
+                {
+                    // G5-R5b (D-5): رقم المورد الحقيقي كما في ReportRepository.GetPurchasesReportAsync (RULE-N254)
+                    SupplierId = x.Purchase.SupplierId
+                })
                 .ToList();
 
             return Task.FromResult(Result<IReadOnlyList<PurchaseReportDto>>.Success(rows));
