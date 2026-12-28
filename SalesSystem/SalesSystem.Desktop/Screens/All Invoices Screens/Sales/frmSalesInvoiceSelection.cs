@@ -59,6 +59,16 @@ public partial class frmSalesInvoiceSelection : Form
     /// <summary>يمنع رشقات <c>SelectionChanged</c> أثناء إعادة تعبئة الشبكة.</summary>
     private bool _isPopulating;
 
+    // G6-F4 (B-10): مهلة قصيرة قبل استدعاء الخدمة مع كل حرف (يُحرَّر المؤقّت مع components في Dispose).
+    private const int SearchDebounceMilliseconds = 280;
+    private System.Windows.Forms.Timer? _searchDebounceTimer;
+
+    // G6-F4 (B-10): لا تتكرّر نافذة الخطأ لنفس السبب مع كل ضغطة حرف.
+    private string? _lastListError;
+
+    // G6-F4: حارس انشغال حول await الاختيار — يمنع النداء المزدوج بالنقر المتكرر.
+    private bool _isBusy;
+
     // ── وضع «اختيار فاتورة للتحصيل» (T1 — سند قبض العميل في frmCashDocumentsMaster) ──
     // الوضع الافتراضي (منتقي مرتجع البيع) لا يتغيّر: التصفية والتحقق ونصوص الرفض كما هي.
     private bool _customerReceiptMode;
@@ -70,6 +80,11 @@ public partial class frmSalesInvoiceSelection : Form
     private frmSalesInvoiceSelection()
     {
         InitializeComponent();
+
+        // G6-F4 (B-10): مؤقّت مهلة البحث — يُسجَّل في components فيُحرَّر مع النموذج بلا تسريب.
+        _searchDebounceTimer = new System.Windows.Forms.Timer(components) { Interval = SearchDebounceMilliseconds };
+        _searchDebounceTimer.Tick += _SearchDebounceTimer_Tick;
+
         _LoadStatusOptions();
     }
 
@@ -78,7 +93,8 @@ public partial class frmSalesInvoiceSelection : Form
         _serviceProvider = serviceProvider;
 
         // RULE-N40…RULE-N46 — تنقل وتحديد وتظليل الحقل النشط والأسهم.
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/N193: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter باختيار فاتورة غير مقصودة.
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, ThemePalette.DefaultFor(ThemePalette.SelectionRowColor));   // RULE-N46 + RULE-N54b
         KeyboardHelper.WireArrowNavigation(this);                                    // RULE-N45
@@ -88,9 +104,14 @@ public partial class frmSalesInvoiceSelection : Form
         // (RULE-N148) — رماديان باهتان عند التعطيل.
         KeyboardHelper.WireButtonDisabledVisual(btnSelect, btnClearFilters);
 
-        // RULE-N47: F5 تحديث. (F9 ملك FilterPanelHelper — لا يُوصَّل مرتين، RULE-N169.)
+        // RULE-N47: F5 تحديث — نفس زر «تحديث» (RESET كامل كـfrmListSales/frmListPurchases، RULE-N148).
+        // (F9 ملك FilterPanelHelper — لا يُوصَّل مرتين، RULE-N169.)
         KeyboardHelper.WireGlobalShortcuts(this,
-            (Keys.F5, () => _LoadInvoices()));
+            (Keys.F5, () => btnRefresh.PerformClick()));
+
+        // RULE-N147 — Enter = الزر الأساسي للشاشة («اختيار»): الأساسي ثابت لا يتغير.
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
+        AcceptButton = _PrimaryActionButton();
 
         _UpdateButtonsState();
 
@@ -98,6 +119,9 @@ public partial class frmSalesInvoiceSelection : Form
         // وحفظ الحالة. آخر سطر في المُنشئ — الأداة null-safe (بلا حاوية يُلغى الحفظ فقط).
         FilterPanelHelper.Attach(this, _serviceProvider);
     }
+
+    /// <summary>RULE-N147: الزر الأساسي لهذه الشاشة — «اختيار» (ثابت، بلا آلة إدخال).</summary>
+    private Button? _PrimaryActionButton() => btnSelect;
 
     /// <summary>
     /// وضع «اختيار فاتورة للتحصيل» (T1 — سند قبض العميل في <c>frmCashDocumentsMaster</c>):
@@ -171,6 +195,12 @@ public partial class frmSalesInvoiceSelection : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        if (_searchDebounceTimer is not null)
+        {
+            _searchDebounceTimer.Stop();
+            _searchDebounceTimer.Tick -= _SearchDebounceTimer_Tick;
+        }
+
         _loadCts?.Cancel();
         _loadCts?.Dispose();
         _loadCts = null;
@@ -187,6 +217,9 @@ public partial class frmSalesInvoiceSelection : Form
     {
         if (_serviceProvider is null || _isInitializing)
             return;
+
+        // G6-F4 (B-10): أي قراءة مباشرة (زر/فلتر آخر) تُلغي مهلة البحث المعلّقة فلا تتكرر القراءة.
+        _searchDebounceTimer?.Stop();
 
         DateTime? from = dtpFrom.Checked ? dtpFrom.Value.Date : null;
         DateTime? to = dtpTo.Checked ? dtpTo.Value.Date : null;
@@ -215,11 +248,12 @@ public partial class frmSalesInvoiceSelection : Form
 
             if (!result.IsSuccess || result.Value is null)
             {
-                // فشل القراءة لا يمسح القائمة المعروضة — رسالة عربية فقط.
-                clsDialogs.Error(result.Error ?? "تعذر تحميل قائمة فواتير البيع. يرجى إعادة المحاولة.");
+                // فشل القراءة لا يمسح القائمة المعروضة — رسالة عربية فقط (بلا تكرار لنفس السبب).
+                _ShowListErrorOnce(result.Error ?? "تعذر تحميل قائمة فواتير البيع. يرجى إعادة المحاولة.");
                 return;
             }
 
+            _lastListError = null;
             _invoices = result.Value.ToList();
 
             // وضع التحصيل: الخدمة لا تقبل تصفية بعميل — تُصفّى القائمة هنا على عميل سند القبض.
@@ -237,7 +271,7 @@ public partial class frmSalesInvoiceSelection : Form
             Log.Error(ex, "فشل تحميل قائمة فواتير البيع في شاشة اختيار الفاتورة");
 
             if (!IsDisposed)
-                clsDialogs.Error("تعذر تحميل قائمة فواتير البيع. يرجى إعادة المحاولة.");
+                _ShowListErrorOnce("تعذر تحميل قائمة فواتير البيع. يرجى إعادة المحاولة.");
         }
         finally
         {
@@ -247,6 +281,23 @@ public partial class frmSalesInvoiceSelection : Form
                 _UpdateButtonsState();
             }
         }
+    }
+
+    /// <summary>G6-F4 (B-10): نافذة خطأ واحدة لكل سبب — لا تتكرر مع كل ضغطة حرف.</summary>
+    private void _ShowListErrorOnce(string message)
+    {
+        if (string.Equals(_lastListError, message, StringComparison.Ordinal))
+            return;
+
+        _lastListError = message;
+        clsDialogs.Error(message);
+    }
+
+    /// <summary>G6-F4 (B-10): انتهاء مهلة البحث — قراءة واحدة بعد توقف الكتابة.</summary>
+    private void _SearchDebounceTimer_Tick(object? sender, EventArgs e)
+    {
+        _searchDebounceTimer?.Stop();
+        _LoadInvoices();
     }
 
     /// <summary>يعيد تعبئة شبكة الفواتير ويستعيد التحديد بالمعرّف ثم يحمّل تفاصيله.</summary>
@@ -278,8 +329,8 @@ public partial class frmSalesInvoiceSelection : Form
                 // تلوين خفيف لكامل السطر حسب الحالة (ألوان البيت الواحد) — ومسح صريح لسطر معاد استخدامه.
                 row.DefaultCellStyle.BackColor = invoice.Status switch
                 {
-                    3 => GreenThemeHelper.StatusDangerBack,     // ملغاة — لا مرتجع منها
-                    1 => GreenThemeHelper.StatusWarningBack,    // مسودة
+                    (byte)InvoiceStatus.Cancelled => GreenThemeHelper.StatusDangerBack,   // ملغاة — لا مرتجع منها
+                    (byte)InvoiceStatus.Draft => GreenThemeHelper.StatusWarningBack,      // مسودة
                     _ => Color.Empty
                 };
             }
@@ -479,6 +530,7 @@ public partial class frmSalesInvoiceSelection : Form
         }
 
         _UpdateButtonsState();
+        _lastListError = null;   // مسح التصفية إجراء مستخدم صريح ⇒ يُسمح بعرض الخطأ القائم مرة أخرى
         _LoadInvoices();
         txtSearch.Focus();
     }
@@ -489,7 +541,16 @@ public partial class frmSalesInvoiceSelection : Form
             return;
 
         _UpdateButtonsState();
-        _LoadInvoices();
+
+        // G6-F4 (B-10): مهلة قصيرة بدل نداء الخادم مع كل حرف (تُعاد من أولها مع كل ضغطة).
+        if (_searchDebounceTimer is null)
+        {
+            _LoadInvoices();
+            return;
+        }
+
+        _searchDebounceTimer.Stop();
+        _searchDebounceTimer.Start();
     }
 
     private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
@@ -521,11 +582,44 @@ public partial class frmSalesInvoiceSelection : Form
 
     // ── الاختيار ───────────────────────────────────────────────────────────────
 
-    private void btnRefresh_Click(object? sender, EventArgs e) => _LoadInvoices();
+    /// <summary>
+    /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
+    /// أدوات التصفية ← الفاتورة المحددة ← القائمة ← السطور (كما في الشقيقة frmPurchaseInvoiceSelection).
+    /// وليس بديلاً عن «مسح التصفية».
+    /// </summary>
+    private void btnRefresh_Click(object? sender, EventArgs e)
+    {
+        if (_isInitializing)
+            return;
+
+        _isInitializing = true;
+        try
+        {
+            txtSearch.Clear();
+            if (cbStatus.Items.Count > 0)
+                cbStatus.SelectedIndex = 0;   // «الكل»
+            dtpFrom.Checked = false;
+            dtpTo.Checked = false;
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+
+        _selectedInvoiceId = null;
+        _ClearDetails();
+        _UpdateButtonsState();
+        _lastListError = null;   // تحديث صريح بطلب المستخدم ⇒ يُسمح بعرض الخطأ مرة أخرى إن تكرر
+        _LoadInvoices();
+    }
 
     /// <summary>حدّ الخطأ الوحيد لمسار الاختيار (RULE-N205) — لا <c>catch</c> ثانٍ داخل المنطق.</summary>
     private async void btnSelect_Click(object? sender, EventArgs e)
     {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
         try
         {
             await _SelectCurrentAsync();
@@ -536,6 +630,10 @@ public partial class frmSalesInvoiceSelection : Form
 
             if (!IsDisposed)
                 clsDialogs.Error("تعذر اختيار الفاتورة. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 
@@ -625,8 +723,17 @@ public partial class frmSalesInvoiceSelection : Form
             btnSelect.PerformClick();
     }
 
-    /// <summary>«تحديث» من قائمة السياق = نفس معالج F5.</summary>
-    private void cmsRefresh_Click(object? sender, EventArgs e) => _LoadInvoices();
+    /// <summary>«تحديث» من قائمة السياق = نفس معالج F5 (إعادة الإعدادات الافتراضية ثم القراءة).</summary>
+    private void cmsRefresh_Click(object? sender, EventArgs e) => btnRefresh_Click(sender, e);
+
+    private void dgvInvoices_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        // RULE-N23: النقر الأيمن يحدّد سطر الفاتورة أولاً حتى تعمل بنود قائمة السياق عليه.
+        if (e.Button != MouseButtons.Right || e.RowIndex < 0)
+            return;
+
+        dgvInvoices.CurrentCell = dgvInvoices.Rows[e.RowIndex].Cells[e.ColumnIndex >= 0 ? e.ColumnIndex : 0];
+    }
 
     /// <summary>تُلغى القائمة عند عدم وجود سطر محدد في الشبكة (RULE-N23).</summary>
     private void cmsInvoices_Opening(object? sender, System.ComponentModel.CancelEventArgs e)

@@ -4,6 +4,7 @@ using SalesSystem.Desktop.GlobalClasses;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.Desktop.Helpers;
+using InvoiceStatus = SalesSystem.Common.Enums.InvoiceStatus;
 
 namespace SalesSystem.Desktop.Screens.Sales.Forms;
 
@@ -13,6 +14,11 @@ public partial class frmListSales : Form
     private sealed record StatusOption(byte? Value, string Text);
 
     private static Color FocusColor => ThemePalette.DefaultFor(ThemePalette.SelectionRowColor);
+
+    // حالات فاتورة البيع (RULE-019) — ثوابت من تعداد InvoiceStatus بدل الأرقام الصريحة (G6-F4).
+    private const byte DraftStatus = (byte)InvoiceStatus.Draft;
+    private const byte PostedStatus = (byte)InvoiceStatus.Posted;
+    private const byte CancelledStatus = (byte)InvoiceStatus.Cancelled;
 
     private readonly IServiceProvider _serviceProvider;
     private ISalesInvoiceDesktopService _salesApi => _serviceProvider.GetRequiredService<ISalesInvoiceDesktopService>();
@@ -31,6 +37,9 @@ public partial class frmListSales : Form
     // يبدأ true حتى لا ينطلق أي تحميل من داخل المنشئ قبل اكتمال تهيئة الفلاتر.
     private bool _isInitializing = true;
     private bool _toolbarStyled;
+
+    // حارس انشغال حول await (ترحيل/إلغاء) — يمنع النداء المزدوج بالنقر المتكرر.
+    private bool _isBusy;
 
     public frmListSales(IServiceProvider serviceProvider)
     {
@@ -176,7 +185,7 @@ public partial class frmListSales : Form
     }
 
     /// <summary>
-    /// Esc — RULE-N59: المؤشر داخل صندوق التصفية ⇒ مسح كل أدوات التصفية (بلا إعادة تحميل — RULE-N148)؛
+    /// Esc — RULE-N59: المؤشر داخل صندوق التصفية ⇒ مسح كل أدوات التصفية وإعادة القراءة بالنطاق الافتراضي (RULE-N148)؛
     /// وخارجها ⇒ إغلاق الشاشة (RULE-N47 — Esc خروج).
     /// </summary>
     private void _GlobalEscape()
@@ -191,8 +200,8 @@ public partial class frmListSales : Form
     }
 
     /// <summary>
-    /// «مسح التصفية» — يمسح **أدوات التصفية فقط** ويعيد الشبكة إلى وضعها الافتراضي،
-    /// بلا إعادة تحميل (RULE-N148). «تحديث» (F5) هو المسؤول عن إعادة قراءة البيانات.
+    /// «مسح التصفية» — يمسح أدوات التصفية ويعيد الشبكة إلى نطاقها الافتراضي؛
+    /// التصفية تُقرأ من الخدمة (نطاق/حالة) فتُعاد القراءة دائماً كما في الشقيقة frmListPurchases (RULE-N148).
     /// </summary>
     private void btnClearFilters_Click(object? sender, EventArgs e)
     {
@@ -224,6 +233,7 @@ public partial class frmListSales : Form
             _isInitializing = false;
         }
 
+        _UpdateClearFiltersState();
         // النطاق والحالة يُطبَّقان في استعلام الخدمة (لا تصفية محلية) ⇒ إعادة القراءة بالإعدادات الافتراضية
         _RefreshSalesList();
     }
@@ -327,15 +337,17 @@ public partial class frmListSales : Form
         string text = txtFilterValue.Text.Trim();
 
         // G6-m1 (L-07 · L-21): بحث مباشر واحد بلا cbFilterBy — رقم الفاتورة · اسم العميل · الحالة · المبلغ
-        // (بلا تمييز حالة أحرف).
+        // (بلا تمييز حالة أحرف، والمبلغ بنفس دلالة الشقيقة frmListPurchases: نص العرض + القيمة الرقمية).
         if (text.Length > 0)
         {
+            bool hasAmount = clsFormat.TryParseMoney(text, out decimal amount);
             query = query.Where(i =>
                 i.Id.ToString() == text ||
                 i.InvoiceNo.ToString().Contains(text, StringComparison.OrdinalIgnoreCase) ||
                 DocumentTextHelper.CashCustomerNameOr(i.CustomerName).Contains(text, StringComparison.OrdinalIgnoreCase) ||
                 DocumentTextHelper.StatusText(i.Status).Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                clsFormat.Money(i.TotalAmount).Contains(text, StringComparison.OrdinalIgnoreCase));
+                clsFormat.Money(i.TotalAmount).Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                (hasAmount && i.TotalAmount == amount));
         }
 
         if (chkOnlyDue.Checked)
@@ -376,10 +388,10 @@ public partial class frmListSales : Form
             // تلوين خفيف لكامل السطر حسب حالة الفاتورة.
             switch (inv.Status)
             {
-                case 3: // ملغي
+                case CancelledStatus: // ملغي
                     row.DefaultCellStyle.BackColor = GreenThemeHelper.StatusDangerBack;
                     break;
-                case 1: // مسودة
+                case DraftStatus: // مسودة
                     row.DefaultCellStyle.BackColor = GreenThemeHelper.StatusWarningBack;
                     break;
                 default: // مُرحَّل/سليم — تصفير صريح حتى لا يبقى لون سطر سابق على سطر معاد استخدامه
@@ -431,9 +443,9 @@ public partial class frmListSales : Form
         bool hasSelection = inv != null;
 
         btnView.Enabled = hasSelection;
-        btnPost.Enabled = hasSelection && inv!.Status == 1;
-        // G6 — قاعدة المالك 2026-12-26 (RULE-N263): الفاتورة المُرحَّلة لا تُلغى — الإلغاء للمسودة فقط (Draft = 1 — RULE-019).
-        btnCancel.Enabled = hasSelection && inv!.Status == 1;
+        btnPost.Enabled = hasSelection && inv!.Status == DraftStatus;
+        // G6 — قاعدة المالك 2026-12-26 (RULE-N263): الفاتورة المُرحَّلة لا تُلغى — الإلغاء للمسودة فقط (DraftStatus — RULE-019).
+        btnCancel.Enabled = hasSelection && inv!.Status == DraftStatus;
 
         // G6-m3 — بنود قائمة السياق تُعطَّل مع الأزرار (لا «نقر صامت» على بند معطّل).
         tsmiView.Enabled = btnView.Enabled;
@@ -455,7 +467,7 @@ public partial class frmListSales : Form
             due += inv.DueAmount;
         }
 
-        lblRecordsCount.Text = _filteredInvoices.Count.ToString();
+        lblRecordsCount.Text = clsFormat.Number(_filteredInvoices.Count);
         lblTotalAmount.Text = clsFormat.Money(total);
         lblTotalPaid.Text = clsFormat.Money(paid);
         lblTotalDue.Text = clsFormat.Money(due);
@@ -485,6 +497,7 @@ public partial class frmListSales : Form
             _isInitializing = false;
         }
 
+        _UpdateClearFiltersState();   // RULE-N148: حالة «مسح التصفية» تتبع التاريخ حتى لو رُفض النطاق/فشلت القراءة
         _RefreshSalesList();
     }
 
@@ -514,11 +527,14 @@ public partial class frmListSales : Form
 
     private async void _PostSelectedAsync()
     {
+        if (_isBusy)
+            return;
+
         var inv = _GetSelectedInvoice();
         if (inv == null)
             return;
 
-        if (inv.Status != 1)
+        if (inv.Status != DraftStatus)
         {
             clsDialogs.Warning("يمكن ترحيل الفواتير المسودة فقط.");
             return;
@@ -527,6 +543,7 @@ public partial class frmListSales : Form
         if (!clsDialogs.Confirm($"هل تريد ترحيل الفاتورة رقم {inv.InvoiceNo}؟"))
             return;
 
+        _isBusy = true;
         Cursor = Cursors.WaitCursor;
         try
         {
@@ -549,6 +566,7 @@ public partial class frmListSales : Form
         }
         finally
         {
+            _isBusy = false;
             if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
@@ -556,11 +574,14 @@ public partial class frmListSales : Form
 
     private async void _CancelSelectedAsync()
     {
+        if (_isBusy)
+            return;
+
         var inv = _GetSelectedInvoice();
         if (inv == null)
             return;
 
-        if (inv.Status == 3)
+        if (inv.Status == CancelledStatus)
         {
             clsDialogs.Warning("الفاتورة ملغية بالفعل.");
             return;
@@ -568,7 +589,7 @@ public partial class frmListSales : Form
 
         // G6 — قاعدة المالك 2026-12-26 (RULE-N263): الفاتورة المُرحَّلة لا تُلغى — تُعكس بمرتجع بيع كامل أو جزئي.
         // حارس واجهة مكافئ لرفض الخدمة (لو نُقر الزر برمجياً على غير مسودة).
-        if (inv.Status == 2)
+        if (inv.Status == PostedStatus)
         {
             clsDialogs.Info("لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع بيع (كامل أو جزئي)");
             return;
@@ -577,6 +598,7 @@ public partial class frmListSales : Form
         if (!clsDialogs.Confirm($"هل تريد إلغاء الفاتورة رقم {inv.InvoiceNo}؟"))
             return;
 
+        _isBusy = true;
         Cursor = Cursors.WaitCursor;
         try
         {
@@ -599,6 +621,7 @@ public partial class frmListSales : Form
         }
         finally
         {
+            _isBusy = false;
             if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
@@ -638,7 +661,7 @@ public partial class frmListSales : Form
     /// <summary>
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← أدلة الشاشة (قائمة الحالة) ← الفواتير ← الملخص والتحديد.
-    /// وليس بديلاً عن «مسح التصفية» الذي لا يُعيد التحميل.
+    /// وليس بديلاً عن «مسح التصفية» الذي يمسح أدوات التصفية ويعيد القراءة بالنطاق الافتراضي.
     /// </summary>
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
@@ -667,16 +690,6 @@ public partial class frmListSales : Form
         _ApplyFilters();
     }
 
-    private void txtFilterValue_KeyPress(object sender, KeyPressEventArgs e)
-    {
-        // G6-m1: البحث المباشر يقبل نصاً وأرقاماً وحروفاً (رقم الفاتورة/العميل/الحالة/المبلغ) — Enter يطبّق فوراً.
-        if (e.KeyChar == (char)Keys.Enter)
-        {
-            e.Handled = true;
-            _ApplyFilters();
-        }
-    }
-
     private void cbStatus_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (_isInitializing)
@@ -690,6 +703,7 @@ public partial class frmListSales : Form
         if (_isInitializing)
             return;
 
+        _UpdateClearFiltersState();   // RULE-N148: حالة زر «مسح التصفية» تتبع التاريخ حتى لو رُفض النطاق
         _RefreshSalesList();
     }
 
@@ -698,6 +712,7 @@ public partial class frmListSales : Form
         if (_isInitializing)
             return;
 
+        _UpdateClearFiltersState();   // RULE-N148: حالة زر «مسح التصفية» تتبع التاريخ حتى لو رُفض النطاق
         _RefreshSalesList();
     }
 
@@ -741,7 +756,7 @@ public partial class frmListSales : Form
         if (statusColumn == null || e.ColumnIndex != statusColumn.Index || e.Value == null)
             return;
 
-        // RULE-N171/N172: المقارنة بالحالة الرقمية (2 = Posted · 3 = Cancelled — RULE-019) لا بنص عربي،
+        // RULE-N171/N172: المقارنة بالحالة الرقمية (PostedStatus · CancelledStatus — RULE-019) لا بنص عربي،
         // والنص المعروض نفسه يأتي من البيت الواحد DocumentTextHelper في _PopulateGrid.
         byte status = 0;
         if (e.RowIndex >= 0
@@ -753,10 +768,19 @@ public partial class frmListSales : Form
 
         e.CellStyle.ForeColor = status switch
         {
-            2 => GreenThemeHelper.StatusSuccess,
-            3 => GreenThemeHelper.StatusDanger,
+            PostedStatus => GreenThemeHelper.StatusSuccess,
+            CancelledStatus => GreenThemeHelper.StatusDanger,
             _ => GreenThemeHelper.StatusInfo
         };
+    }
+
+    private void dgvSales_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        // RULE-N23: النقر الأيمن يحدّد سطر الفاتورة أولاً حتى تعمل بنود قائمة السياق عليه.
+        if (e.Button != MouseButtons.Right || e.RowIndex < 0)
+            return;
+
+        dgvSales.CurrentCell = dgvSales.Rows[e.RowIndex].Cells[e.ColumnIndex >= 0 ? e.ColumnIndex : 0];
     }
 
     // ── Context Menu ───────────────────────────────────────────────────────────

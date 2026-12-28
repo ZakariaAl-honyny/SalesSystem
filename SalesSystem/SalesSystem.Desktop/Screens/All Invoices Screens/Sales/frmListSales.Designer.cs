@@ -414,7 +414,6 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             txtFilterValue.Size = new Size(489, 32);
             txtFilterValue.TabIndex = 8;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
-            txtFilterValue.KeyPress += txtFilterValue_KeyPress;
             // 
             // chkOnlyDue
             // 
@@ -505,7 +504,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnClearFilters.Size = new Size(204, 35);
             btnClearFilters.TabIndex = 13;
             btnClearFilters.Text = "\U0001f9f9 مسح التصفية";
-            toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية (Esc) — لا يعيد تحميل البيانات");
+            toolTip1.SetToolTip(btnClearFilters, "مسح كل أدوات التصفية والعودة إلى النطاق الافتراضي (Esc)");
             btnClearFilters.UseVisualStyleBackColor = false;
             btnClearFilters.Click += btnClearFilters_Click;
             // 
@@ -799,6 +798,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             dgvSales.CellFormatting += dgvSales_CellFormatting;
             dgvSales.SelectionChanged += dgvSales_SelectionChanged;
             dgvSales.DoubleClick += dgvSales_DoubleClick;
+            dgvSales.CellMouseDown += dgvSales_CellMouseDown;
             // 
             // colId
             // 
@@ -969,6 +969,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             Font = new Font("Tahoma", 10F, FontStyle.Regular, GraphicsUnit.Point, 0);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
+            MaximizeBox = true;
+            MinimizeBox = true;
             MinimumSize = new Size(1200, 700);
             Name = "frmListSales";
             RightToLeft = RightToLeft.Yes;

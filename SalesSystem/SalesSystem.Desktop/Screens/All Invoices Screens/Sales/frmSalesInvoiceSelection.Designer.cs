@@ -166,7 +166,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             btnRefresh.Size = new Size(136, 35);
             btnRefresh.TabIndex = 2;
             btnRefresh.Text = "🔄 تحديث";
-            tooltip.SetToolTip(btnRefresh, "إعادة تحميل قائمة الفواتير (F5)");
+            tooltip.SetToolTip(btnRefresh, "تحديث القائمة وإرجاع التصفية إلى الافتراضي (F5)");
             btnRefresh.UseVisualStyleBackColor = false;
             btnRefresh.Click += btnRefresh_Click;
             // 
@@ -289,6 +289,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             tooltip.SetToolTip(dgvInvoices, "قائمة فواتير البيع — انقر مرتين (أو Enter) للاختيار");
             dgvInvoices.SelectionChanged += dgvInvoices_SelectionChanged;
             dgvInvoices.DoubleClick += dgvInvoices_DoubleClick;
+            dgvInvoices.CellMouseDown += dgvInvoices_CellMouseDown;
             // 
             // colInvId
             // 
@@ -896,6 +897,8 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms
             Font = new Font("Tahoma", 10F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             KeyPreview = true;
+            MaximizeBox = true;
+            MinimizeBox = true;
             MinimumSize = new Size(1000, 700);
             Name = "frmSalesInvoiceSelection";
             RightToLeft = RightToLeft.Yes;
