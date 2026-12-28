@@ -326,6 +326,8 @@ static class Program
                     services.AddTransient<frmCashDocumentsMaster>();
                     // TASK-089 (Pilot T5) — عنصر محرّر المصروف (Ctrl) — RULE-N67
                     services.AddTransient<ctrlExpenseEditor>();
+                    // TASK-089 (المرحلة 2-أ — T1) — عنصر محرّر سند قبض العميل (Ctrl) — RULE-N67
+                    services.AddTransient<ctrlCustomerReceiptEditor>();
 
                     // Product Management Forms
                     services.AddTransient<frmCRUDCProductUnitMaster>();

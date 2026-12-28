@@ -14,7 +14,7 @@ namespace SalesSystem.Desktop.Screens.CashDocuments.Controls;
 /// لا منطق خدمة هنا: كل عنصر يملك حقوله وتحقيقه و<see cref="BuildAutoNote"/> الخاص بتركيبته.
 /// </para>
 /// </summary>
-public abstract class CashDocumentEditorBase : UserControl, ICashDocumentEditor
+public class CashDocumentEditorBase : UserControl, ICashDocumentEditor
 {
     private int _suppressAutoNotes;
 
@@ -32,19 +32,23 @@ public abstract class CashDocumentEditorBase : UserControl, ICashDocumentEditor
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Control View => this;
 
-    public abstract CashDocumentKind Kind { get; }
-    public abstract int PreferredHeight { get; }
-    public abstract bool SupportsPost { get; }
-    public abstract bool SupportsCancel { get; }
-    public abstract bool AllowsEdit { get; }
+    public virtual CashDocumentKind Kind => default;
+    public virtual int PreferredHeight => 0;
+    public virtual bool SupportsPost => false;
+    public virtual bool SupportsCancel => false;
+    public virtual bool AllowsEdit => false;
     public virtual bool SupportsLinkMode => false;
-    public abstract bool IsEditLocked { get; }
-    public abstract string DocumentNumberText { get; }
-    public abstract bool IsDirty { get; }
-    public abstract string PartyDisplay { get; }
+    public virtual bool IsEditLocked => false;
+    public virtual string DocumentNumberText => string.Empty;
+    public virtual bool IsDirty => false;
+    public virtual string PartyDisplay => string.Empty;
+
+    /// <summary>معرّف الطرف المختار — افتراضياً 0 (لغير ذي طرف/T5)؛ تعيده العناصر ذات الطرف.</summary>
+    public virtual int PartyId => 0;
 
     public event EventHandler? TotalsChanged;
     public event EventHandler? DirtyChanged;
+    public event EventHandler? PartyChanged;
 
     /// <summary>يربط العنصر بحاوية الخدمات — إلزامي قبل أي استدعاء خدمة.</summary>
     public virtual void Attach(IServiceProvider serviceProvider)
@@ -80,10 +84,10 @@ public abstract class CashDocumentEditorBase : UserControl, ICashDocumentEditor
     // ── البيان التلقائي (R-19) — نسخة واحدة في القاعدة ───────────────────────
 
     /// <summary>حقل البيان الذي يكتب فيه الـHelper — يُعلنه مصمّم كل عنصر.</summary>
-    protected abstract TextBox NotesBox { get; }
+    protected virtual TextBox NotesBox => null!;
 
     /// <summary>صيغة البيان التلقائي الخاصة بتركيبة العنصر (<c>AutoNotesHelper</c> هو البيت).</summary>
-    protected abstract string BuildAutoNote();
+    protected virtual string BuildAutoNote() => string.Empty;
 
     /// <summary>كتم/فكّ معالجات البيان أثناء التعبئة البرمجية.</summary>
     protected void BeginSuppressAutoNotes() => _suppressAutoNotes++;
@@ -128,22 +132,26 @@ public abstract class CashDocumentEditorBase : UserControl, ICashDocumentEditor
     /// <summary>رفع حدث تغيّر حالة «التغييرات غير المحفوظة» للشل.</summary>
     protected void RaiseDirtyChanged() => DirtyChanged?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>رفع حدث تغيّر الطرف المختار للشل (ترشيح الشبكة بالطرف).</summary>
+    protected void RaisePartyChanged() => PartyChanged?.Invoke(this, EventArgs.Empty);
+
     // ── العقد (ينفّذه العنصر) ─────────────────────────────────────────────────
-    public abstract Task InitializeAsync(CancellationToken ct = default);
-    public abstract Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default);
-    public abstract void ResetNew();
-    public abstract Task LoadNextNumberAsync(CancellationToken ct = default);
-    public abstract void SetEditable(bool enabled);
+    public virtual Task InitializeAsync(CancellationToken ct = default) => Task.CompletedTask;
+    public virtual Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default) => Task.CompletedTask;
+    public virtual void ResetNew() { }
+    public virtual Task LoadNextNumberAsync(CancellationToken ct = default) => Task.CompletedTask;
+    public virtual void SetEditable(bool enabled) { }
 
     /// <summary>افتراضي: لا-op لغير T1/T2 (الربط خاص بهما — <c>SetLinkMode</c>).</summary>
     public virtual void SetLinkMode(bool invoiceMode)
     {
     }
 
-    public abstract void BeginEdit();
-    public abstract void FocusFirstField();
+    public virtual void BeginEdit() { }
+    public virtual void FocusFirstField() { }
     // CS0108: الاسم مفروض بالعقد ICashDocumentEditor.Validate وليس ContainerControl.Validate() الموروث.
-    public abstract new IReadOnlyList<(Control Field, string Message)> Validate();
-    public abstract bool TryReadDocumentNumber(bool isNew, out int? enteredNo);
-    public abstract CashDocumentSaveRequest BuildSaveRequest(int? documentId);
+    public virtual new IReadOnlyList<(Control Field, string Message)> Validate() => Array.Empty<(Control Field, string Message)>();
+    public virtual bool TryReadDocumentNumber(bool isNew, out int? enteredNo) { enteredNo = null; return true; }
+    public virtual CashDocumentSaveRequest BuildSaveRequest(int? documentId)
+        => throw new NotSupportedException("CashDocumentEditorBase.BuildSaveRequest — ينفّذه العنصر المشتق.");
 }

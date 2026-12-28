@@ -34,6 +34,9 @@ public interface ICashDocumentEditor
     /// <summary>نص رقم المستند الظاهر في الحقل (لعنوان الوضع ورسائل التأكيد — بلا تكرار حقل).</summary>
     string DocumentNumberText { get; }
 
+    /// <summary>معرّف الطرف المختار (T1–T4) — 0 بلا اختيار أو لغير ذي طرف (T5) — يستهلكه الشل لترشيح الشبكة بالطرف.</summary>
+    int PartyId { get; }
+
     // ── الحقن والتهيئة ────────────────────────────────────────────────────────
     void Attach(IServiceProvider serviceProvider);
     Task InitializeAsync(CancellationToken ct = default);
@@ -57,4 +60,7 @@ public interface ICashDocumentEditor
     // ── الأحداث ──────────────────────────────────────────────────────────────
     event EventHandler? TotalsChanged;
     event EventHandler? DirtyChanged;
+
+    /// <summary>عند تغيّر الطرف المختار — ليُعيد الشل ترشيح الشبكة بالطرف (معتمد س‑2).</summary>
+    event EventHandler? PartyChanged;
 }
