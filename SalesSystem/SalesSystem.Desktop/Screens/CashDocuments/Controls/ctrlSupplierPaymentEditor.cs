@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using SalesSystem.Common.Enums;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Screens.Purchases.Forms;
@@ -35,8 +36,6 @@ namespace SalesSystem.Desktop.Screens.CashDocuments.Controls;
 /// </summary>
 public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
 {
-    private const byte StatusPosted = 2;
-
     private const string SelectCashBoxMessage = "يرجى اختيار الصندوق.";
     private const string NotesRequiredMessage = "بيان العملية مطلوب.";
     private const string CashBoxTooltip = "الصندوق الذي يُخصم منه/إليه المبلغ (إلزامي)";
@@ -177,7 +176,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
                     || _selectedInvoice is not null
                     || ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today
-                    || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != 1;
+                    || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != (byte)PaymentMethod.Cash;
             }
 
             // T2 لا يُعدَّل (R-1): المحمَّل يُعرض للقراءة فقط فلا «تغييرات غير محفوظة» (مقيس في الشل).
@@ -343,7 +342,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         numAmount.Value = 0m;
         SetNotesTextSilently(string.Empty);
         NotesAuto = true;   // إعادة الضبط/جديد: البيان تلقائي من جديد (R-19)
-        DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, 1);
+        DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, (byte)PaymentMethod.Cash);
         SetSelectedInvoice(null);
 
         // R-14-3: عند فتح T2 (أو العودة إليه) يعود الافتراضي «ربط بفاتورة».
@@ -425,6 +424,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         ApplyLinkLayout();
         RefreshAutoNotes();
         NotifyDirtyChanged();
+        ApplyEditorEnabled();
     }
 
     /// <summary>صف الفاتورة يظهر في «ربط بفاتورة» ويُخفى في «مبلغ مفتوح»، وعلامة البيان الإلزامي «*».</summary>
@@ -541,7 +541,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
                 isValid = false;
                 failures.Add((btnPickInvoice, InvalidInvoiceMessage));
             }
-            else if (_selectedInvoice.Status != StatusPosted)
+            else if (_selectedInvoice.Status != (byte)InvoiceStatus.Posted)
             {
                 clsDialogs.Warning(InvalidInvoiceMessage);
                 if (isValid) btnPickInvoice.Focus();
@@ -726,7 +726,8 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
             txtInvoiceId.Clear();
             lblInvoiceDetails.Text = "—";
             errorProvider.SetError(btnPickInvoice, string.Empty);
-            numAmount.Maximum = _defaultAmountMaximum;   // إلغاء الربط/التبديل للمفتوح ⇒ السقف العام
+            // G8-R2 (Minor #2) — السقف العام لا يقلّ عن المبلغ المحمَّل/المُدخل فلا يُقصّ بصمت عند إعادة الضبط.
+            numAmount.Maximum = Math.Max(_defaultAmountMaximum, numAmount.Value);
             RefreshAutoNotes();
             return;
         }
@@ -745,16 +746,17 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         if (applyAmount)
         {
             // R-15-2/R-15-3: تعبئة المبلغ = المتبقي · السقف = المتبقي (قابل للتعديل لأقل فقط).
-            numAmount.Maximum = invoice.Remaining > 0m ? Math.Min(invoice.Remaining, _defaultAmountMaximum) : _defaultAmountMaximum;
+            // G8-F4 — بلا سقف _defaultAmountMaximum (كان يقصّ المبالغ الكبيرة بصمت).
+            numAmount.Maximum = Math.Max(Math.Max(0m, invoice.Remaining), numAmount.Value);
             numAmount.Value = NumericInputHelper.Clamp(numAmount, invoice.Remaining);
             UpdateAmountValue();
             errorProvider.SetError(numAmount, string.Empty);
         }
         else
         {
-            // تحميل مستند محفوظ: السقف = المتبقي دون تغيير المبلغ المحمَّل.
+            // تحميل مستند محفوظ: السقف = المتبقي دون تغيير المبلغ المحمَّل (G8-F4 — بلا سقف _defaultAmountMaximum).
             decimal cap = Math.Max(invoice.Remaining, numAmount.Value);
-            numAmount.Maximum = Math.Min(cap, _defaultAmountMaximum);
+            numAmount.Maximum = Math.Max(cap, numAmount.Minimum);
         }
 
         errorProvider.SetError(btnPickInvoice, string.Empty);

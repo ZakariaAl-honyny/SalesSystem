@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using SalesSystem.Common.Enums;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Screens.Customers.Forms;
@@ -31,9 +32,6 @@ namespace SalesSystem.Desktop.Screens.CashDocuments.Controls;
 /// </summary>
 public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
 {
-    private const byte StatusDraft = 1;
-    private const byte StatusPosted = 2;
-
     private const string SelectCashBoxMessage = "يرجى اختيار الصندوق.";
     private const string NotesRequiredMessage = "بيان العملية مطلوب.";
     private const string CashBoxTooltip = "الصندوق الذي يُخصم منه/إليه المبلغ (إلزامي)";
@@ -66,12 +64,12 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     private bool _linkInvoiceMode = true;
 
     private bool _isLoadedDocument;
-    private byte _loadedStatus = StatusDraft;
+    private byte _loadedStatus = (byte)InvoiceStatus.Draft;
     private int? _loadedDocumentId;
     private decimal _loadedAmount;
     private string? _loadedNotes;
     private int? _loadedCashBoxId;
-    private byte _loadedPaymentMethod = 1;
+    private byte _loadedPaymentMethod = (byte)PaymentMethod.Cash;
     private int? _loadedInvoiceId;
 
     private int? _addingDefaultCashBoxId;
@@ -173,10 +171,10 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
                     || _selectedInvoice is not null
                     || ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today
-                    || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != 1;
+                    || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != (byte)PaymentMethod.Cash;
             }
 
-            if (_loadedStatus != StatusDraft) return false;
+            if (_loadedStatus != (byte)InvoiceStatus.Draft) return false;
 
             // مستند محمَّل — مقارنة باللقطة المحفوظة (نفس مقارنة الشل الخاصة بـT1).
             return numAmount.Value != _loadedAmount
@@ -200,7 +198,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
 
     /// <summary>اختيار الفاتورة مسموح في الإضافة، وفي تعديل مسودة (لا تعديل لغير المسودة).</summary>
     private bool CanEditInvoiceLink =>
-        _editable && (!_isLoadedDocument || _loadedStatus == StatusDraft);
+        _editable && (!_isLoadedDocument || _loadedStatus == (byte)InvoiceStatus.Draft);
 
     // ── التهيئة (القوائم المرجعية) ────────────────────────────────────────────
 
@@ -248,7 +246,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
             if (document is null)
             {
                 _isLoadedDocument = false;
-                _loadedStatus = StatusDraft;
+                _loadedStatus = (byte)InvoiceStatus.Draft;
                 _loadedDocumentId = null;
                 ResetFields();
                 return;
@@ -305,6 +303,8 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
                     Log.Warning("تعذر تحميل فاتورة المبيعات المرتبطة {InvoiceId} لسند القبض {DocumentId}: {Error}",
                         salesInvoiceId, document.Id, invRes.Error);
                     _selectedInvoice = null;
+                    // G8-F4 — فشل قراءة الفاتورة: تُطابَق اللقطة مع المعروض فلا تظهر «تغييرات غير محفوظة» فور الفتح.
+                    _loadedInvoiceId = null;
                     txtSelectedInvoice.Text = $"فاتورة #{salesInvoiceId}";
                     txtInvoiceId.Text = salesInvoiceId.ToString(CultureInfo.InvariantCulture);
                     lblInvoiceDetails.Text = "—";
@@ -336,7 +336,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
             RequiredFieldHelper.Clear(this);
             _lastReadNumber = null;
             _isLoadedDocument = false;
-            _loadedStatus = StatusDraft;
+            _loadedStatus = (byte)InvoiceStatus.Draft;
             _loadedDocumentId = null;
             _loadToken++;
 
@@ -363,7 +363,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         numAmount.Value = 0m;
         SetNotesTextSilently(string.Empty);
         NotesAuto = true;   // إعادة الضبط/جديد: البيان تلقائي من جديد (R-19)
-        DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, 1);
+        DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, (byte)PaymentMethod.Cash);
         SetSelectedInvoice(null);
 
         // R-14-3: عند فتح T1 (أو العودة إليه) يعود الافتراضي «ربط بفاتورة».
@@ -445,6 +445,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         ApplyLinkLayout();
         RefreshAutoNotes();
         NotifyDirtyChanged();
+        ApplyEditorEnabled();
     }
 
     /// <summary>صف الفاتورة يظهر في «ربط بفاتورة» ويُخفى في «مبلغ مفتوح»، وعلامة البيان الإلزامي «*».</summary>
@@ -562,7 +563,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
                 isValid = false;
                 failures.Add((btnPickInvoice, partyMismatch));
             }
-            else if (_selectedInvoice.Status != StatusPosted)
+            else if (_selectedInvoice.Status != (byte)InvoiceStatus.Posted)
             {
                 const string statusError = "لا يمكن التخصيص إلا لفاتورة مبيعات مرحّلة";
                 clsDialogs.Warning(statusError);
@@ -735,7 +736,8 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
             txtInvoiceId.Clear();
             lblInvoiceDetails.Text = "—";
             errorProvider.SetError(btnPickInvoice, string.Empty);
-            numAmount.Maximum = _defaultAmountMaximum;   // إلغاء الربط/التبديل للمفتوح ⇒ السقف العام
+            // G8-R2 (Minor #2) — السقف العام لا يقلّ عن المبلغ المحمَّل/المُدخل فلا يُقصّ بصمت عند إعادة الضبط.
+            numAmount.Maximum = Math.Max(_defaultAmountMaximum, numAmount.Value);
             RefreshAutoNotes();
             return;
         }
@@ -754,16 +756,17 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         if (applyAmount)
         {
             // R-15-2/R-15-3: تعبئة المبلغ = المتبقي · السقف = المتبقي (قابل للتعديل لأقل فقط).
-            numAmount.Maximum = invoice.Remaining > 0m ? Math.Min(invoice.Remaining, _defaultAmountMaximum) : _defaultAmountMaximum;
+            // G8-F4 — بلا سقف _defaultAmountMaximum (كان يقصّ المبالغ الكبيرة بصمت).
+            numAmount.Maximum = Math.Max(Math.Max(0m, invoice.Remaining), numAmount.Value);
             numAmount.Value = NumericInputHelper.Clamp(numAmount, invoice.Remaining);
             UpdateAmountValue();
             errorProvider.SetError(numAmount, string.Empty);
         }
         else
         {
-            // تحميل مستند محفوظ: السقف = المتبقي دون تغيير المبلغ المحمَّل.
+            // تحميل مستند محفوظ: السقف = المتبقي دون تغيير المبلغ المحمَّل (G8-F4 — بلا سقف _defaultAmountMaximum).
             decimal cap = Math.Max(invoice.Remaining, numAmount.Value);
-            numAmount.Maximum = Math.Min(cap, _defaultAmountMaximum);
+            numAmount.Maximum = Math.Max(cap, numAmount.Minimum);
         }
 
         errorProvider.SetError(btnPickInvoice, string.Empty);
@@ -789,7 +792,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
 
         foreach (var doc in documents)
         {
-            if (doc.Status != StatusDraft || doc.Applications is null) continue;
+            if (doc.Status != (byte)InvoiceStatus.Draft || doc.Applications is null) continue;
             if (excludeReceiptId is int excludedId && doc.Id == excludedId) continue;
 
             foreach (var app in doc.Applications)
@@ -861,7 +864,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         {
             // لقطة تخصيصات المسودات كما يقرأها الشل من قائمته المحمَّلة.
             var allDocuments = await CashDocumentsService.GetAllAsync(CashDocumentKind.CustomerReceipt);
-            if (ServiceProvider is null) return;
+            if (IsDisposed || ServiceProvider is null) return;
 
             // شاشة اختيار الفاتورة القائمة — تهيئة «تحصيل سند قبض» تقصر القائمة على عميل السند فقط.
             using var dialog = Resolve<frmSalesInvoiceSelection>();
@@ -880,7 +883,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
                 return;
             }
 
-            if (invoice.Status != StatusPosted)
+            if (invoice.Status != (byte)InvoiceStatus.Posted)
             {
                 clsDialogs.Warning("لا يمكن التخصيص إلا لفاتورة مبيعات مرحّلة");
                 return;

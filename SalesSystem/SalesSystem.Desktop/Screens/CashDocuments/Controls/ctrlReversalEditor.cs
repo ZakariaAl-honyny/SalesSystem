@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using SalesSystem.Common.Enums;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Screens.Customers.Forms;
@@ -37,8 +38,6 @@ namespace SalesSystem.Desktop.Screens.CashDocuments.Controls;
 /// </summary>
 public partial class ctrlReversalEditor : CashDocumentEditorBase
 {
-    private const byte StatusDraft = 1;
-
     private const string SelectCashBoxMessage = "يرجى اختيار الصندوق.";
     private const string CashBoxTooltip = "الصندوق الذي يُخصم منه/إليه المبلغ (إلزامي)";
     private const string DefaultOriginalSummary = "الأصلي: 0.00 — المُعكَس سابقاً: 0.00 — المتبقي القابل للعكس: 0.00";
@@ -76,11 +75,11 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
     private bool _revInvoiceExhausted;
 
     private bool _isLoadedDocument;
-    private byte _loadedStatus = StatusDraft;
+    private byte _loadedStatus = (byte)InvoiceStatus.Draft;
     private decimal _loadedAmount;
     private string? _loadedNotes;
     private int? _loadedCashBoxId;
-    private byte _loadedPaymentMethod = 1;
+    private byte _loadedPaymentMethod = (byte)PaymentMethod.Cash;
     private int? _loadedOriginalId;
     private int? _loadedRevInvoiceId;
 
@@ -181,10 +180,10 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
                     || _original is not null
                     || ComboBoxSelectionHelper.TryGetSelectedId(cmbCashBox) != _addingDefaultCashBoxId
                     || dtpDate.Value.Date != DateTime.Today
-                    || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != 1;
+                    || DocumentTextHelper.GetSelectedPaymentMethod(cmbPaymentMethod) != (byte)PaymentMethod.Cash;
             }
 
-            if (_loadedStatus != StatusDraft) return false;
+            if (_loadedStatus != (byte)InvoiceStatus.Draft) return false;
 
             // مستند محمَّل — مقارنة باللقطة المحفوظة (نفس مقارنة الشل الخاصة بـT3/T4).
             return numAmount.Value != _loadedAmount
@@ -269,7 +268,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
             if (document is null)
             {
                 _isLoadedDocument = false;
-                _loadedStatus = StatusDraft;
+                _loadedStatus = (byte)InvoiceStatus.Draft;
                 ResetFields();
                 return;
             }
@@ -298,10 +297,11 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
             // المستند الأصلي (T3/T4) — نفس ترتيب فرع T3/T4 من _ApplyDocumentToEditorAsync في الشل.
             if (document.OriginalDocumentId is int originalId)
             {
-                // Minor #2 — استثناء مسودة العكس الجاري تعديلها من المحجوز مشروط بـStatusDraft فقط
-                // (نفس شرط نداء الفواتير أدناه): عكس مُرحَّل/ملغى يُحمَّل للعرض بلا استثناء نفسه.
+                // G8-F4 — استثناء سند العكس المحمَّل نفسه من المحجوز (مسودةً كان أو مُرحَّلاً/ملغى):
+                // بدونه يخصم السند المعروض نفسه من المتبقي فيُعرض العكس المُرحَّل الكامل بمبلغ 0.00
+                // وتُعرض فاتورته «مستنفدة» (الخدمة تُرشِّح x.Id != excludeReversalId — RULE-N167).
                 var sourceRes = await CashDocumentsService.GetReversalSourceAsync(_kind, originalId,
-                    excludeReversalId: document.Status == StatusDraft ? document.Id : null);
+                    excludeReversalId: document.Id);
 
                 if (token != _loadToken) return;
 
@@ -310,7 +310,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
                     // R-20 — مسودة العكس الجاري تعديلها تُستثنى من المحجوز عند حساب القابل للعكس على الفاتورة.
                     // Minor #3 — عند التحميل لا تُختار فاتورة تلقائياً (ولا بديل صامت عن الفاتورة المحفوظة).
                     await ApplyOriginalAsync(sourceRes.Value, applyAmount: false,
-                        excludeReversalId: document.Status == StatusDraft ? document.Id : null,
+                        excludeReversalId: document.Id,
                         autoSelectSingleInvoice: false);
 
                     if (token != _loadToken) return;
@@ -328,10 +328,15 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
                         else if (_revInvoice is null)
                         {
                             // Minor #13 — الفاتورة المحفوظة لم تعد قابلة للعكس (استُنفدت بعكوس أخرى):
-                            // تُعرض للعلم بحالة «مستنفدة»، ويمنعها Validate برسالة عربية واضحة لها مخرج.
-                            _revInvoiceExhausted = true;
-                            txtRevInvoice.Text =
-                                $"فاتورة رقم {document.ReversalInvoiceNo ?? revInvoiceId.ToString(CultureInfo.InvariantCulture)} — {_selectedPartyName} — مستنفدة (غير قابلة للعكس)";
+                            // G8-F4 — الوسم «مستنفدة» ورفض Validate للمسودة وحدها؛ العكس المُرحَّل/الملغى
+                            // يُعرض للعلم بلا وسم «مستنفدة» (غير قابل للتعديل أصلاً).
+                            bool isDraft = document.Status == (byte)InvoiceStatus.Draft;
+                            _revInvoiceExhausted = isDraft;
+                            string savedInvoiceNo =
+                                document.ReversalInvoiceNo ?? revInvoiceId.ToString(CultureInfo.InvariantCulture);
+                            txtRevInvoice.Text = isDraft
+                                ? $"فاتورة رقم {savedInvoiceNo} — {_selectedPartyName} — مستنفدة (غير قابلة للعكس)"
+                                : $"فاتورة رقم {savedInvoiceNo} — {_selectedPartyName}";
                             txtRevInvoiceId.Text = revInvoiceId.ToString(CultureInfo.InvariantCulture);
                             lblRevInvoiceCap.Text = CapText(Math.Max(0m, _original?.ReversibleRemaining ?? 0m));
                             ApplyRevInvoiceVisibility();
@@ -347,6 +352,9 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
                     _original = null;
                     _revInvoice = null;
                     _revInvoiceOptions.Clear();
+                    // G8-F4 — فشل قراءة الأصل: تُطابَق اللقطة مع المعروض فلا تظهر «تغييرات غير محفوظة» فور الفتح.
+                    _loadedOriginalId = null;
+                    _loadedRevInvoiceId = null;
                     txtOriginalNo.Text = document.OriginalDocumentNo ?? string.Empty;
                     txtOriginalId.Text = originalId.ToString(CultureInfo.InvariantCulture);
                     lblOriginalSummary.Text = "—";
@@ -382,7 +390,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
             RequiredFieldHelper.Clear(this);
             _lastReadNumber = null;
             _isLoadedDocument = false;
-            _loadedStatus = StatusDraft;
+            _loadedStatus = (byte)InvoiceStatus.Draft;
             _loadToken++;
 
             ResetFields();
@@ -408,7 +416,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         numAmount.Value = 0m;
         SetNotesTextSilently(string.Empty);
         NotesAuto = true;   // إعادة الضبط/جديد: البيان تلقائي من جديد (R-19)
-        DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, 1);
+        DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, (byte)PaymentMethod.Cash);
         ClearOriginal();
         SetSelectedParty(0, null);
 
@@ -457,7 +465,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         // Minor #2 — سند العكس المحفوظ: الصندوق والمستند الأصلي مقفولان في التعديل (نفس قيد BLL
         // CashReversalService.UpdateAsync والـMock، وبنفس نصوص الرفض — RULE-N167) مع تلميح موجز.
         bool reversalSourceLocked = editing;
-        string reversalLockedHint = _loadedStatus == StatusDraft
+        string reversalLockedHint = _loadedStatus == (byte)InvoiceStatus.Draft
             ? ReversalSourceLockedDraftHint
             : ReversalSourceLockedHint;
 
@@ -707,7 +715,8 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         txtOriginalId.Clear();
         lblOriginalSummary.Text = DefaultOriginalSummary;
         lblOriginalCount.Text = DefaultOriginalCount;
-        numAmount.Maximum = _defaultAmountMaximum;
+        // G8-R2 (Minor #2) — السقف العام لا يقلّ عن المبلغ المحمَّل فلا يُقصّ بصمت عند التحميل.
+        numAmount.Maximum = Math.Max(_defaultAmountMaximum, numAmount.Value);
         errorProvider.SetError(btnPickOriginal, string.Empty);
         ClearRevInvoice();
         RefreshAutoNotes();
@@ -738,11 +747,20 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
 
         // سقف المبلغ العام = المتبقي القابل للعكس من السند الأصلي (R-04-4).
         decimal cap = Math.Max(0m, source.ReversibleRemaining);
-        if (numAmount.Value > cap)
-            numAmount.Value = cap;
-        numAmount.Maximum = cap;
-        if (applyAmount && cap > 0m)
-            numAmount.Value = cap;
+        if (applyAmount)
+        {
+            if (numAmount.Value > cap)
+                numAmount.Value = cap;
+            numAmount.Maximum = cap;
+            if (cap > 0m)
+                numAmount.Value = cap;
+        }
+        else
+        {
+            // G8-F4 — مسار العرض (تحميل مستند محفوظ): لا يُقصّ المبلغ المحمَّل؛ السقف يستوعب القيمة
+            // (الحارس في Validate يرفض برسالته العربية عند التجاوز).
+            numAmount.Maximum = Math.Max(cap, numAmount.Value);
+        }
 
         UpdateAmountValue();
         errorProvider.SetError(btnPickOriginal, string.Empty);
@@ -947,6 +965,8 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         try
         {
             var result = await CashDocumentsService.GetReversalSourcesAsync(_kind, _selectedPartyId);
+
+            if (IsDisposed) return;
 
             if (!result.IsSuccess || result.Value is null)
             {
