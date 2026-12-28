@@ -1,51 +1,34 @@
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.DTO;
-using SalesSystem.DTO.Responses;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
-using SalesSystem.Desktop.Services.Mock;
 
 namespace SalesSystem.Desktop.Screens.Customers.Forms;
 
 /// <summary>
-/// شاشة كشف حساب عميل — تعرض حركات العميل (فواتير بيع، مرتجعات، سندات قبض)
-/// مع رصيد جاري تراكمي وتحليل أعمار الديون.
-/// البيانات تُجمع من خدمات المحاكاة (Mock Services) الموجودة مسبقاً.
+/// شاشة كشف حساب عميل — تعرض حركات العميل (فواتير بيع، مدفوع مع الفاتورة، مرتجعات، سندات قبض
+/// وسندات العكس) والرصيد الجاري وتحليل أعمار الديون.
+/// البيت الموحّد: الكشف من <see cref="IFinancialReportDesktopService.GetAccountStatementAsync"/>
+/// (PartyBalanceCalculator) والتقادم من <see cref="IReportDesktopService.GetAgingReportAsync"/> —
+/// لا جمع محلي في الشاشة (RULE-N169/N172).
 /// </summary>
 public partial class frmCustomerStatement : Form
 {
     private readonly IServiceProvider _serviceProvider;
 
-    // ── نموذج حركة الكشف ────────────────────────────────────────────────────────
-    private sealed class StatementMovement
-    {
-        // RULE-N254: معرّف المستند الأصلي من قاعدة البيانات (فاتورة/مرتجع/سند) — وليس ترتيب الصف.
-        public int Id { get; set; }
-        public DateTime Date { get; set; }
-        public string Type { get; set; } = "";
-        public string Reference { get; set; } = "";
-        public string Description { get; set; } = "";
-        public decimal Debit { get; set; }
-        public decimal Credit { get; set; }
-    }
-
-    // ── نموذج شريحة أعمار الديون ────────────────────────────────────────────────
-    private sealed class AgingBucket
-    {
-        public string Label { get; set; } = "";
-        public int Count { get; set; }
-        public decimal Amount { get; set; }
-        public decimal Percentage { get; set; }
-    }
-
     private const string NoCustomerMessage = "اختر عميلاً من زر «اختيار عميل» لعرض كشف الحساب";
     private const string NoMovementsMessage = "لا توجد حركات في الفترة المحددة";
+    private const string LoadFailedMessage = "تعذر تحميل كشف الحساب. يرجى إعادة المحاولة.";
 
     private CustomerDto? _selectedCustomer;
-    private List<SalesInvoiceDto> _allInvoices = new();
-    private List<SalesReturnDto> _allReturns = new();
-    private List<CustomerReceiptDto> _allReceipts = new();
+
+    // M-1: كشف مطلوب أثناء تنفيذ كشف جارٍ (تغيير تاريخ/عميل) — يُعاد توليده بعد إعادة تمكين «تحديث».
+    private bool _refreshPending;
+
+    // m-2: خط عريض واحد يُنشأ مرة ويُعاد استخدامه في الخلايا وصفوف الإجمالي (لا new Font لكل خلية).
+    private Font? _boldFont;
+    private Font BoldFont => _boldFont ??= new Font(dgvStatement.Font, FontStyle.Bold);
 
     public frmCustomerStatement(IServiceProvider serviceProvider)
     {
@@ -67,7 +50,10 @@ public partial class frmCustomerStatement : Form
         // RULE-N47: F4 اختيار العميل · F5 تحديث الكشف. Esc يُديره CancelButton (btnClose) — بلا تكرار ولا تنفيذ مزدوج.
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F4, () => { if (btnPickCustomer.Enabled) btnPickCustomer.PerformClick(); }),
-            (Keys.F5, () => _RefreshStatement()));
+            (Keys.F5, () => _ = _RefreshStatementAsync()));
+
+        // m-10: الثيم آخر خطوة في المُنشئ بعد InitializeComponent (لا داخل Load).
+        ApplyGreenTheme();
     }
 
     /// <summary>آلة حالة الأزرار (RULE-N43): «تحديث» معطّل أثناء تنفيذ الكشف.</summary>
@@ -107,68 +93,24 @@ public partial class frmCustomerStatement : Form
 
     private async void frmCustomerStatement_Load(object sender, EventArgs e)
     {
-        _SetupGridColumns();
-        _SetupAgingGridColumns();
-
-        // الفترة الافتراضية = أول الشهر الحالي ← اليوم. تُضبط قبل أول تحميل
-        // حتى لا يُعاد الكشف مرتين إضافيتين عبر ValueChanged (RULE-N113: بلا راية كتم وبلا Helper).
-        dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-        dtpTo.Value = DateTime.Today;
-
-        await _LoadBaseDataAsync();
-
-        _UpdateCustomerDisplay();
-        _RefreshStatement();
-        ApplyGreenTheme();
-    }
-
-    // ── تحميل البيانات الأساسية من خدمات المحاكاة ─────────────────────────────
-
-    private async Task _LoadBaseDataAsync()
-    {
-        Cursor = Cursors.WaitCursor;
         try
         {
-            // فشل أي تحميل يُعلَن ويوقف الكشف: كشف ناقص التحميل يعرض رصيداً كاذباً بلا أي تحذير.
+            _SetupGridColumns();
+            _SetupAgingGridColumns();
 
-            // تحميل فواتير البيع
-            var invoiceResult = await _serviceProvider.GetRequiredService<ISalesInvoiceDesktopService>()
-                .GetAllAsync(status: 2); // المرحلة فقط
-            if (!invoiceResult.IsSuccess)
-            {
-                clsDialogs.Error(invoiceResult.Error ?? "تعذر تحميل فواتير البيع.");
-                return;
-            }
-            _allInvoices = invoiceResult.Value?.ToList() ?? new();
+            // الفترة الافتراضية = أول الشهر الحالي ← اليوم. تُضبط قبل أول تحميل
+            // حتى لا يُعاد الكشف مرتين إضافيتين عبر ValueChanged (RULE-N113: بلا راية كتم وبلا Helper).
+            dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            dtpTo.Value = DateTime.Today;
 
-            // تحميل مرتجعات المبيعات
-            var returnResult = await _serviceProvider.GetRequiredService<ISalesReturnDesktopService>()
-                .GetAllAsync();
-            if (!returnResult.IsSuccess)
-            {
-                clsDialogs.Error(returnResult.Error ?? "تعذر تحميل مرتجعات المبيعات.");
-                return;
-            }
-            _allReturns = returnResult.Value?.ToList() ?? new();
-
-            // تحميل سندات القبض
-            var receiptResult = await _serviceProvider.GetRequiredService<ICustomerReceiptDesktopService>()
-                .GetAllAsync();
-            if (!receiptResult.IsSuccess)
-            {
-                clsDialogs.Error(receiptResult.Error ?? "تعذر تحميل سندات القبض.");
-                return;
-            }
-            _allReceipts = receiptResult.Value?.ToList() ?? new();
+            _UpdateCustomerDisplay();
+            await _RefreshStatementAsync();
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "خطأ أثناء تحميل البيانات"); // RULE-N29 — التفاصيل تُسجَّل ولا تُعرض للمستخدم
-            clsDialogs.Error("حدث خطأ أثناء تحميل البيانات. يرجى إعادة المحاولة.");
-        }
-        finally
-        {
-            Cursor = Cursors.Default;
+            // m-9 / RULE-N25 — حارس async void: التفاصيل تُسجَّل ولا تُعرض للمستخدم (RULE-N29).
+            Serilog.Log.Error(ex, "خطأ أثناء تهيئة شاشة كشف الحساب");
+            clsDialogs.Error("حدث خطأ أثناء تحميل الشاشة. يرجى إعادة المحاولة.");
         }
     }
 
@@ -200,14 +142,15 @@ public partial class frmCustomerStatement : Form
             ReadOnly = true,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
         });
+        // العمود محفوظ الاسم ColType (يستهلكه CellFormatting وعرض التفاصيل) ويحمل «البيان» القادم من البيت الموحّد.
         dgvStatement.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "ColType",
-            HeaderText = "النوع",
-            FillWeight = 11,
-            MinimumWidth = 90,
+            HeaderText = "البيان",
+            FillWeight = 22,
+            MinimumWidth = 160,
             ReadOnly = true,
-            DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
+            DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight }
         });
         dgvStatement.Columns.Add(new DataGridViewTextBoxColumn
         {
@@ -217,15 +160,6 @@ public partial class frmCustomerStatement : Form
             MinimumWidth = 100,
             ReadOnly = true,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
-        });
-        dgvStatement.Columns.Add(new DataGridViewTextBoxColumn
-        {
-            Name = "ColDescription",
-            HeaderText = "البيان",
-            FillWeight = 20,
-            MinimumWidth = 160,
-            ReadOnly = true,
-            DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight }
         });
         dgvStatement.Columns.Add(new DataGridViewTextBoxColumn
         {
@@ -274,29 +208,21 @@ public partial class frmCustomerStatement : Form
         dgvAging.AutoGenerateColumns = false;
         dgvAging.Columns.Clear();
 
+        // 3 أعمدة فقط: الشريحة · المبلغ · النسبة (AgingReportDto يحمل 5 شرائح مبالغَ بلا عدد فواتير).
         dgvAging.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "ColPeriod",
             HeaderText = "الفترة",
-            FillWeight = 35,
+            FillWeight = 40,
             MinimumWidth = 200,
             ReadOnly = true,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight }
         });
         dgvAging.Columns.Add(new DataGridViewTextBoxColumn
         {
-            Name = "ColInvCount",
-            HeaderText = "عدد الفواتير",
-            FillWeight = 15,
-            MinimumWidth = 90,
-            ReadOnly = true,
-            DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
-        });
-        dgvAging.Columns.Add(new DataGridViewTextBoxColumn
-        {
             Name = "ColAmount",
             HeaderText = "المبلغ المستحق",
-            FillWeight = 25,
+            FillWeight = 35,
             MinimumWidth = 120,
             ReadOnly = true,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight }
@@ -305,7 +231,7 @@ public partial class frmCustomerStatement : Form
         {
             Name = "ColPercent",
             HeaderText = "النسبة",
-            FillWeight = 15,
+            FillWeight = 25,
             MinimumWidth = 80,
             ReadOnly = true,
             DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
@@ -314,7 +240,12 @@ public partial class frmCustomerStatement : Form
 
     // ── تحديث الكشف ────────────────────────────────────────────────────────────
 
-    private void _RefreshStatement()
+    /// <summary>
+    /// يعيد قراءة الكشف من البيت الموحّد <see cref="IFinancialReportDesktopService.GetAccountStatementAsync"/>
+    /// (فواتير · مدفوع مع الفاتورة · مرتجعات · سندات قبض · سندات عكس · رصيد افتتاحي) والتقادم من
+    /// <see cref="IReportDesktopService.GetAgingReportAsync"/> — كل نداء يقرأ من الخدمة (لا لقطات قديمة).
+    /// </summary>
+    private async Task _RefreshStatementAsync()
     {
         // حارس مزدوج: لا عميل محدد (تظهر رسالة الاختيار) · ولا إعادة دخول أثناء تنفيذ الكشف.
         if (_selectedCustomer is null)
@@ -322,15 +253,21 @@ public partial class frmCustomerStatement : Form
             _ShowNoCustomerState();
             return;
         }
-        if (!btnRefresh.Enabled) return;
+        // M-1: نداء أثناء تنفيذ الكشف (تغيير تاريخ/عميل) لا يُسقط صامتاً — يُسجَّل ويُعاد بعد finally.
+        if (!btnRefresh.Enabled)
+        {
+            _refreshPending = true;
+            return;
+        }
 
         DateTime from = dtpFrom.Value.Date;
         DateTime to = dtpTo.Value.Date;
 
-        // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
+        // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة
+        // معروضة داخل lblNoData (بلا حوار نمطي يتكرر مع كل تغيير من التاريخين — RULE-N25/N28).
         if (!clsValidation.IsDateRangeValid(from, to))
         {
-            clsDialogs.Warning(clsValidation.DateRangeErrorMessage);
+            _ResetView(clsValidation.DateRangeErrorMessage);   // m-5: لا تُبقِ أرقام نطاق سابق
             return;
         }
 
@@ -340,216 +277,122 @@ public partial class frmCustomerStatement : Form
         {
             var customer = _selectedCustomer!;
 
-            // ── جمع الحركات الخام ──────────────────────────────────────────────
-            var rawMovements = new List<StatementMovement>();
+            var statementResult = await _serviceProvider
+                .GetRequiredService<IFinancialReportDesktopService>()
+                .GetAccountStatementAsync(customer.Id, from, to);
 
-            // 1. فواتير البيع المرحلة لهذا العميل
-            foreach (var inv in _allInvoices.Where(i => i.CustomerId == customer.Id))
+            if (!statementResult.IsSuccess || statementResult.Value is null)
             {
-                if (inv.PaymentType == 2) // بيع آجل
-                {
-                    // المدين = إجمالي الفاتورة
-                    rawMovements.Add(new StatementMovement
-                    {
-                        Id = inv.Id,
-                        Date = inv.InvoiceDate,
-                        Type = "فاتورة بيع",
-                        Reference = inv.InvoiceNo.ToString(),
-                        Description = $"فاتورة بيع آجلة [{clsFormat.Number(inv.Items.Count)} صنف]",
-                        Debit = inv.NetTotal,
-                        Credit = 0
-                    });
-
-                    // إذا دُفع جزء مع الفاتورة
-                    if (inv.PaidAmount > 0)
-                    {
-                        rawMovements.Add(new StatementMovement
-                        {
-                            Id = inv.Id,
-                            Date = inv.InvoiceDate,
-                            Type = "دفعة مع الفاتورة",
-                            Reference = $"DP-{inv.InvoiceNo}",
-                            Description = $"دفعة نقدية مسددة فورياً مع الفاتورة {inv.InvoiceNo}",
-                            Debit = 0,
-                            Credit = inv.PaidAmount
-                        });
-                    }
-                }
-                else if (inv.PaymentType == 1) // بيع نقدي
-                {
-                    // بيع نقدي مرتبط بالعميل — مدين ودائن متساويان
-                    rawMovements.Add(new StatementMovement
-                    {
-                        Id = inv.Id,
-                        Date = inv.InvoiceDate,
-                        Type = "فاتورة بيع نقدية",
-                        Reference = inv.InvoiceNo.ToString(),
-                        Description = "فاتورة بيع نقدية مسددة فوراً",
-                        Debit = inv.NetTotal,
-                        Credit = inv.NetTotal
-                    });
-                }
-                else if (inv.PaymentType == 3) // مختلط
-                {
-                    rawMovements.Add(new StatementMovement
-                    {
-                        Id = inv.Id,
-                        Date = inv.InvoiceDate,
-                        Type = "فاتورة بيع",
-                        Reference = inv.InvoiceNo.ToString(),
-                        Description = $"فاتورة بيع مختلطة [{clsFormat.Number(inv.Items.Count)} صنف]",
-                        Debit = inv.NetTotal,
-                        Credit = 0
-                    });
-
-                    if (inv.PaidAmount > 0)
-                    {
-                        rawMovements.Add(new StatementMovement
-                        {
-                            Id = inv.Id,
-                            Date = inv.InvoiceDate,
-                            Type = "دفعة مختلطة",
-                            Reference = $"DP-{inv.InvoiceNo}",
-                            Description = "دفعة نقدية مع فاتورة مختلطة",
-                            Debit = 0,
-                            Credit = inv.PaidAmount
-                        });
-                    }
-                }
+                // M-3: فشل التحميل لا يُبقي رصيداً قديماً — تفريغ + رسالة عربية.
+                _ShowStatementError(statementResult.Error);
+                return;
             }
 
-            // 2. مرتجعات المبيعات المرحلة لهذا العميل
-            foreach (var ret in _allReturns.Where(r => r.CustomerId == customer.Id && r.Status == 2))
-            {
-                rawMovements.Add(new StatementMovement
-                {
-                    Id = ret.Id,
-                    Date = ret.ReturnDate,
-                    Type = "مردود مبيعات",
-                    Reference = ret.ReturnNo.ToString(),
-                    Description = $"مردود مبيعات [{clsFormat.Number(ret.Items.Count)} صنف]",
-                    Debit = 0,
-                    // RULE-N169/N172 — صافي المرتجع من البيت الواحد (TotalAmount − ReturnedDiscountAmount + ReturnedChargeAmount)
-                    Credit = MockCashBoxReportDesktopService.SalesReturnNetAmount(ret)
-                });
-            }
+            var statementRows = statementResult.Value;
 
-            // 3. سندات القبض المرحلة لهذا العميل
-            foreach (var receipt in _allReceipts.Where(r => r.CustomerId == customer.Id && r.Status == 2))
-            {
-                string payMethod = receipt.PaymentMethodName ?? "نقدي";
-                rawMovements.Add(new StatementMovement
-                {
-                    Id = receipt.Id,
-                    Date = receipt.ReceiptDate,
-                    Type = "سند قبض",
-                    Reference = receipt.ReceiptNo.ToString(),
-                    Description = $"سند قبض ({payMethod})",
-                    Debit = 0,
-                    Credit = receipt.Amount
-                });
-            }
-
-            // ── ترتيب زمني ─────────────────────────────────────────────────────
-            // الترتيب على التاريخ نفسه (بلا مفتاح نصي مكتوب يدوياً) وOrderBy مستقرّ،
-            // فيبقى ترتيب حركات اليوم الواحد كما أُضيفت: الفاتورة ثم دفعتِها.
-            rawMovements = rawMovements.OrderBy(m => m.Date).ToList();
-
-            // ── حساب الرصيد السابق (قبل الفترة) ───────────────────────────────
-            decimal openingBalance = 0m;
-            var periodMovements = new List<StatementMovement>();
-
-            foreach (var m in rawMovements)
-            {
-                if (m.Date.Date < from)
-                {
-                    openingBalance += m.Debit - m.Credit;
-                }
-                else if (m.Date.Date <= to)
-                {
-                    periodMovements.Add(m);
-                }
-            }
-
-            // ── ملء الشبكة مع الرصيد الجاري ────────────────────────────────────
+            // ── ملء الشبكة من صفوف البيت الموحّد ────────────────────────────────
             dgvStatement.Rows.Clear();
 
-            // صف الرصيد السابق
-            if (openingBalance != 0)
+            decimal openingBalance = 0m;
+            decimal totalDebit = 0m, totalCredit = 0m;
+            decimal closingBalance = 0m;
+            int movementsCount = 0;
+
+            foreach (var entry in statementRows)
             {
-                int rowIdx = dgvStatement.Rows.Add(
-                    "",                           // ColId — صف الرصيد السابق بلا مستند (RULE-N254: بلا اختلاق رقم)
-                    clsFormat.DateToDayMonthYear(from),
-                    "رصيد سابق",
-                    "—",
-                    "الرصيد المحمل من فترة سابقة",
-                    "",
-                    "",
-                    clsFormat.Money(openingBalance),
-                    openingBalance);          // ColBalanceValue — رقم للّون لا نص منسّق
-                dgvStatement.Rows[rowIdx].Tag = "Opening";
-            }
+                // صف الرصيد الافتتاحي: Description = «رصيد افتتاحي» وReferenceId <= 0 (Sequence = 0).
+                bool isOpeningRow = entry.ReferenceId <= 0;
 
-            decimal running = openingBalance;
-            decimal totalDebit = 0, totalCredit = 0;
+                int rowIndex = dgvStatement.Rows.Add(
+                    isOpeningRow ? "" : entry.ReferenceId.ToString(),   // ColId — معرّف المستند الأصلي (RULE-N254: بلا اختلاق رقم للافتتاحي)
+                    clsFormat.DateToDayMonthYear(entry.Date),
+                    entry.Description,                                  // ColType — «البيان»
+                    string.IsNullOrWhiteSpace(entry.ReferenceNumber) ? "—" : entry.ReferenceNumber,
+                    entry.Debit > 0m ? clsFormat.Money(entry.Debit) : "",
+                    entry.Credit > 0m ? clsFormat.Money(entry.Credit) : "",
+                    clsFormat.Money(entry.Balance),
+                    entry.Balance);                                     // ColBalanceValue — رقم للّون لا نص منسّق
 
-            foreach (var m in periodMovements)
-            {
-                running += m.Debit - m.Credit;
-                totalDebit += m.Debit;
-                totalCredit += m.Credit;
+                if (isOpeningRow)
+                {
+                    dgvStatement.Rows[rowIndex].Tag = "Opening";
+                    openingBalance = entry.Balance;
+                }
+                else
+                {
+                    totalDebit += entry.Debit;
+                    totalCredit += entry.Credit;
+                    movementsCount++;
+                }
 
-                dgvStatement.Rows.Add(
-                    m.Id,                          // ColId — معرّف المستند الأصلي من قاعدة البيانات (RULE-N254)
-                    clsFormat.DateToDayMonthYear(m.Date),
-                    m.Type,
-                    m.Reference,
-                    m.Description,
-                    m.Debit > 0 ? clsFormat.Money(m.Debit) : "",
-                    m.Credit > 0 ? clsFormat.Money(m.Credit) : "",
-                    clsFormat.Money(running),
-                    running);                 // ColBalanceValue — رقم للّون لا نص منسّق
+                closingBalance = entry.Balance;
             }
 
             // ── بطاقات الملخص ──────────────────────────────────────────────────
             cardOpeningValue.Text = clsFormat.Money(openingBalance);
             cardDebitValue.Text = clsFormat.Money(totalDebit);
             cardCreditValue.Text = clsFormat.Money(totalCredit);
-            cardClosingValue.Text = clsFormat.Money(running);
-            cardClosingValue.ForeColor = running > 0
+            cardClosingValue.Text = clsFormat.Money(closingBalance);
+            cardClosingValue.ForeColor = closingBalance > 0m
                 ? GreenThemeHelper.StatusDanger    // مدين (عليه)
-                : running < 0
+                : closingBalance < 0m
                     ? GreenThemeHelper.StatusSuccess // دائن (له)
                     : GreenThemeHelper.StatusNeutral;
 
-            lblRecordsCount.Text = clsFormat.Number(periodMovements.Count);
+            // عدد الحركات في الفترة (بلا صف الرصيد الافتتاحي) — التسمية الثابتة: «عدد الحركات:»
+            lblRecordsCount.Text = clsFormat.Number(movementsCount);
 
             // RULE-N22: إشعار «لا توجد بيانات» داخل الشاشة عند خلو الفترة من الحركات.
             lblNoData.Text = NoMovementsMessage;
             lblNoData.Visible = dgvStatement.Rows.Count == 0;
             if (lblNoData.Visible) lblNoData.BringToFront();
 
-            // ── تحليل أعمار الديون ──────────────────────────────────────────────
-            // العمر يُقاس إلى **نهاية الفترة** (تاريخ الكشف) لا بدايتها، وإلا صُنِّف الدَّين
-            // المتأخر أحدث مما هو عليه فعلاً.
-            _CalculateAging(customer.Id, to);
+            // ── تحليل أعمار الديون من البيت الموحّد (نفس ما يعرضه frmAgingReport) ──
+            var agingResult = await _serviceProvider
+                .GetRequiredService<IReportDesktopService>()
+                .GetAgingReportAsync("Customers", customer.Id);
+
+            AgingReportDto? aging = null;
+            if (agingResult.IsSuccess && agingResult.Value is not null)
+            {
+                aging = agingResult.Value.FirstOrDefault(a => a.PartyId == customer.Id);
+                if (aging is null)
+                {
+                    Serilog.Log.Warning("لم يُوجد صف تحليل أعمار للعميل {CustomerId} في نتيجة التقرير", customer.Id);
+                }
+            }
+            else
+            {
+                Serilog.Log.Warning("تعذر تحميل تحليل أعمار الديون للعميل {CustomerId}: {Error}", customer.Id, agingResult.Error);
+            }
+
+            _RenderAging(aging);
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "خطأ أثناء إعداد كشف الحساب"); // RULE-N29 — التفاصيل تُسجَّل ولا تُعرض للمستخدم
-            clsDialogs.Error("حدث خطأ أثناء إعداد كشف الحساب. يرجى إعادة المحاولة.");
+            _ShowStatementError(null);
         }
         finally
         {
             Cursor = Cursors.Default;
             _SetBusy(false);
+
+            // M-1: إن وصل تغيير أثناء التنفيذ أُعيد التوليد الآن بعد إعادة تمكين «تحديث» (بلا حلقة:
+            // الإسقاط يحدث فقط حين يكون الزر معطلاً، وإعادة النداء تجري بعد تمكينه).
+            if (_refreshPending)
+            {
+                _refreshPending = false;
+                _ = _RefreshStatementAsync();
+            }
         }
     }
 
     /// <summary>
-    /// حالة «لا عميل محدد»: تفريغ الشبكتين وتصفير البطاقات وسطر إشعار يوجّه المستخدم إلى زر «اختيار عميل».
+    /// تفريغ الشبكتين وتصفير البطاقات وعدّاد الحركات، مع رسالة إشعار وسط الشبكة.
+    /// تُستهلك في: «لا عميل محدد» · نطاق تاريخ معكوس · فشل تحميل الكشف (M-3/M-5).
     /// </summary>
-    private void _ShowNoCustomerState()
+    private void _ResetView(string message)
     {
         dgvStatement.Rows.Clear();
         dgvAging.Rows.Clear();
@@ -562,82 +405,74 @@ public partial class frmCustomerStatement : Form
 
         lblRecordsCount.Text = clsFormat.Number(0);
 
-        lblNoData.Text = NoCustomerMessage;
+        lblNoData.Text = message;
         lblNoData.Visible = true;
         lblNoData.BringToFront();
     }
 
-    // ── حساب تحليل أعمار الديون ────────────────────────────────────────────────
-
-    private void _CalculateAging(int customerId, DateTime asOfDate)
+    /// <summary>
+    /// M-3: فشل تحميل الكشف — تفريغ العرض كله (لا رصيد قديم) + إشعار + رسالة عربية واحدة.
+    /// </summary>
+    private void _ShowStatementError(string? error)
     {
-        // فواتير بيع آجلة أو مختلطة مرحلة بها مبلغ متبقي (TASK-069: المختلط جزء نقدي والباقي على الحساب)
-        var creditInvoices = _allInvoices.Where(inv =>
-            inv.CustomerId == customerId &&
-            inv.PaymentType is 2 or 3 &&
-            inv.Status == 2 &&
-            inv.RemainingAmount > 0).ToList();
+        string message = string.IsNullOrWhiteSpace(error) ? LoadFailedMessage : error;
+        _ResetView(message);
+        clsDialogs.Error(message);
+    }
 
-        var b0_30 = new AgingBucket { Label = "0 - 30 يوم (حالي)" };
-        var b31_60 = new AgingBucket { Label = "31 - 60 يوم (متأخر أول)" };
-        var b61_90 = new AgingBucket { Label = "61 - 90 يوم (متأخر ثانٍ)" };
-        var b91Plus = new AgingBucket { Label = "+90 يوم (حرج)" };
+    /// <summary>
+    /// حالة «لا عميل محدد»: تفريغ الشبكتين وتصفير البطاقات وسطر إشعار يوجّه المستخدم إلى زر «اختيار عميل».
+    /// </summary>
+    private void _ShowNoCustomerState() => _ResetView(NoCustomerMessage);
 
-        foreach (var inv in creditInvoices)
-        {
-            int days = (int)(asOfDate - inv.InvoiceDate).TotalDays;
-            if (days < 0) days = 0;
+    // ── عرض تحليل أعمار الديون ────────────────────────────────────────────────
 
-            if (days <= 30)
-            {
-                b0_30.Count++;
-                b0_30.Amount += inv.RemainingAmount;
-            }
-            else if (days <= 60)
-            {
-                b31_60.Count++;
-                b31_60.Amount += inv.RemainingAmount;
-            }
-            else if (days <= 90)
-            {
-                b61_90.Count++;
-                b61_90.Amount += inv.RemainingAmount;
-            }
-            else
-            {
-                b91Plus.Count++;
-                b91Plus.Amount += inv.RemainingAmount;
-            }
-        }
-
-        decimal totalOverdue = b0_30.Amount + b31_60.Amount + b61_90.Amount + b91Plus.Amount;
-
-        // بلا تقريب محلي: نص النسبة يُصاغ في بيته الواحد clsFormat.Percent بقيمته الكاملة.
-        b0_30.Percentage = totalOverdue > 0 ? b0_30.Amount / totalOverdue * 100 : 0;
-        b31_60.Percentage = totalOverdue > 0 ? b31_60.Amount / totalOverdue * 100 : 0;
-        b61_90.Percentage = totalOverdue > 0 ? b61_90.Amount / totalOverdue * 100 : 0;
-        b91Plus.Percentage = totalOverdue > 0 ? b91Plus.Amount / totalOverdue * 100 : 0;
-
-        var buckets = new[] { b0_30, b31_60, b61_90, b91Plus };
-
+    /// <summary>
+    /// يعرض شرائح <see cref="AgingReportDto"/> الخمس (حالي · 1-30 · 31-60 · 61-90 · أكثر من 90)
+    /// + صف الإجمالي، والنسبة = مبلغ الشريحة ÷ إجمالي الشرائح × 100 (صفر آمن).
+    /// <c>null</c> ⇒ صف رسالة «تعذر تحميل تحليل الأعمار» (لا صفوف صفرية تُوهم «لا دين»).
+    /// </summary>
+    private void _RenderAging(AgingReportDto? aging)
+    {
         dgvAging.Rows.Clear();
-        foreach (var b in buckets)
+
+        if (aging is null)
         {
-            dgvAging.Rows.Add(
-                b.Label,
-                clsFormat.Number(b.Count),
-                clsFormat.Money(b.Amount),
-                clsFormat.Percent(b.Percentage));
+            dgvAging.Rows.Add("تعذر تحميل تحليل الأعمار", "—", "—");
+            return;
         }
 
-        // صف الإجمالي
+        decimal current = aging.Current;
+        decimal d1To30 = aging.Days1To30;
+        decimal d31To60 = aging.Days31To60;
+        decimal d61To90 = aging.Days61To90;
+        decimal d90Plus = aging.Days90Plus;
+        decimal total = current + d1To30 + d31To60 + d61To90 + d90Plus;
+
+        var buckets = new (string Label, decimal Amount)[]
+        {
+            ("الحالي", current),
+            ("1-30 يوم", d1To30),
+            ("31-60 يوم", d31To60),
+            ("61-90 يوم", d61To90),
+            ("أكثر من 90", d90Plus),
+        };
+
+        foreach (var (label, amount) in buckets)
+        {
+            decimal percentage = total > 0m ? amount / total * 100m : 0m;
+            dgvAging.Rows.Add(
+                label,
+                clsFormat.Money(amount),
+                clsFormat.Percent(percentage));
+        }
+
         int totalRow = dgvAging.Rows.Add(
             "الإجمالي",
-            clsFormat.Number(creditInvoices.Count),
-            clsFormat.Money(totalOverdue),
-            clsFormat.Percent(totalOverdue > 0 ? 100m : 0m));
+            clsFormat.Money(total),
+            clsFormat.Percent(total > 0m ? 100m : 0m));
         dgvAging.Rows[totalRow].Tag = "Total";
-        dgvAging.Rows[totalRow].DefaultCellStyle.Font = new Font(dgvAging.Font, FontStyle.Bold);
+        dgvAging.Rows[totalRow].DefaultCellStyle.Font = BoldFont;
     }
 
     // ── تنسيق الشبكة ───────────────────────────────────────────────────────────
@@ -653,22 +488,24 @@ public partial class frmCustomerStatement : Form
         {
             e.CellStyle.BackColor = GreenThemeHelper.StatusNeutralBack;
             e.CellStyle.ForeColor = GreenThemeHelper.StatusMuted;
-            e.CellStyle.Font = new Font(dgvStatement.Font, FontStyle.Bold);
+            e.CellStyle.Font = BoldFont;
             return;
         }
 
         // RULE-N179 — القراءة عبر GridRowHelper وحده (اسم العمود ثم DataPropertyName)، لا Cells["..."].
+        // ColType يحمل «البيان» القادم من البيت الموحّد (فاتورة بيع · مدفوع مع الفاتورة · مرتجع بيع · سند قبض · عكس سند قبض).
         string type = GridRowHelper.GetText(dgvStatement.Rows[e.RowIndex], "ColType");
 
         switch (dgvStatement.Columns[e.ColumnIndex].Name)
         {
             case "ColType":
-                e.CellStyle.Font = new Font(dgvStatement.Font, FontStyle.Bold);
+                e.CellStyle.Font = BoldFont;
                 e.CellStyle.ForeColor = type switch
                 {
-                    "فاتورة بيع" or "فاتورة بيع نقدية" => GreenThemeHelper.StatusInfo,     // أزرق
-                    "سند قبض" or "دفعة مع الفاتورة" or "دفعة مختلطة" => GreenThemeHelper.StatusSuccess,    // أخضر
-                    "مردود مبيعات" => GreenThemeHelper.StatusWarning,   // برتقالي
+                    "فاتورة بيع" => GreenThemeHelper.StatusInfo,                                    // أزرق
+                    "سند قبض" or "مدفوع مع الفاتورة" => GreenThemeHelper.StatusSuccess,            // أخضر
+                    "مرتجع بيع" => GreenThemeHelper.StatusWarning,                                   // برتقالي
+                    _ when type is not null && type.StartsWith("عكس سند قبض", StringComparison.Ordinal) => GreenThemeHelper.StatusDanger, // أحمر (مدين)
                     _ => GreenThemeHelper.StatusNeutral
                 };
                 break;
@@ -677,7 +514,7 @@ public partial class frmCustomerStatement : Form
                 if (e.Value is string debitText && debitText.Length > 0)
                 {
                     e.CellStyle.ForeColor = GreenThemeHelper.StatusDanger;
-                    e.CellStyle.Font = new Font(dgvStatement.Font, FontStyle.Bold);
+                    e.CellStyle.Font = BoldFont;
                 }
                 break;
 
@@ -685,7 +522,7 @@ public partial class frmCustomerStatement : Form
                 if (e.Value is string creditText && creditText.Length > 0)
                 {
                     e.CellStyle.ForeColor = GreenThemeHelper.StatusSuccess;
-                    e.CellStyle.Font = new Font(dgvStatement.Font, FontStyle.Bold);
+                    e.CellStyle.Font = BoldFont;
                 }
                 break;
 
@@ -696,7 +533,7 @@ public partial class frmCustomerStatement : Form
                 {
                     decimal balance = GridRowHelper.GetDecimal(dgvStatement.Rows[e.RowIndex], "ColBalanceValue");
 
-                    e.CellStyle.Font = new Font(dgvStatement.Font, FontStyle.Bold);
+                    e.CellStyle.Font = BoldFont;
                     e.CellStyle.ForeColor = balance > 0
                         ? GreenThemeHelper.StatusDanger    // مدين
                         : balance < 0
@@ -715,7 +552,7 @@ public partial class frmCustomerStatement : Form
         {
             e.CellStyle.BackColor = GreenThemeHelper.StatusNeutral;
             e.CellStyle.ForeColor = GreenThemeHelper.HeaderForeground;   // نص فاتح على شريط غامق — من البيت الواحد
-            e.CellStyle.Font = new Font(dgvAging.Font, FontStyle.Bold);
+            e.CellStyle.Font = BoldFont;
         }
     }
 
@@ -759,7 +596,7 @@ public partial class frmCustomerStatement : Form
 
             _selectedCustomer = customer;
             _UpdateCustomerDisplay();
-            _RefreshStatement();
+            _ = _RefreshStatementAsync();
         }
         catch (Exception ex)
         {
@@ -769,19 +606,19 @@ public partial class frmCustomerStatement : Form
     }
 
     private void dtpFrom_ValueChanged(object sender, EventArgs e)
-        => _RefreshStatement();
+        => _ = _RefreshStatementAsync();
 
     private void dtpTo_ValueChanged(object sender, EventArgs e)
-        => _RefreshStatement();
+        => _ = _RefreshStatementAsync();
 
     private void btnRefresh_Click(object sender, EventArgs e)
-        => _RefreshStatement();
+        => _ = _RefreshStatementAsync();
 
     // ── قائمة السياق + النقر المزدوج (عرض للقراءة فقط — RULE-N23) ───────────────
 
     private void dgvStatement_DoubleClick(object sender, EventArgs e) => _ShowMovementDetails();
 
-    private void cmsStatementRefresh_Click(object sender, EventArgs e) => _RefreshStatement();
+    private void cmsStatementRefresh_Click(object sender, EventArgs e) => _ = _RefreshStatementAsync();
 
     private void cmsStatementClose_Click(object sender, EventArgs e) => Close();
 
@@ -799,10 +636,10 @@ public partial class frmCustomerStatement : Form
         }
 
         string message =
+            $"الرقم: {Cell("ColId")}{Environment.NewLine}" +
             $"التاريخ: {Cell("ColDate")}{Environment.NewLine}" +
-            $"النوع: {Cell("ColType")}{Environment.NewLine}" +
+            $"البيان: {Cell("ColType")}{Environment.NewLine}" +
             $"المرجع: {Cell("ColReference")}{Environment.NewLine}" +
-            $"البيان: {Cell("ColDescription")}{Environment.NewLine}" +
             $"مدين: {Cell("ColDebit")}{Environment.NewLine}" +
             $"دائن: {Cell("ColCredit")}{Environment.NewLine}" +
             $"الرصيد: {Cell("ColBalance")}";
@@ -812,9 +649,4 @@ public partial class frmCustomerStatement : Form
 
     private void btnClose_Click(object sender, EventArgs e)
         => Close();
-
-    private void flowFilter_Paint(object sender, PaintEventArgs e)
-    {
-
-    }
 }
