@@ -80,10 +80,15 @@
 - **`R5` (افتتاحي/استيراد/باركود):** حرس باركود فارغ قبل `ResolveBarcodeAsync` + `DefaultSelectionHelper.EnsureWarehouseSelected` + `using` محصور بـ`ShowDialog` + تصحيح تعليق `ProductId`.
 - **مراجعة تفاضلية بعدها:** `PASS WITH NOTES` — **0 B · 0 M · 6 m**.
 
+### موجة التنظيف اللاحقة للرفع `G4-R6…R11` (6 تعديلات · ملفات منفصلة · مُبلَّغة)
+- **المنشأ:** بعد الرفع الأول (`push: adbf2a4..42702f9` · 9 كوميتات) وبطلب المالك «أصلح كل المشاكل قبل الاختبار الحقيقي» أُضيفت موجة تنظيف أخيرة: `G4-R6` (`frmInventoryFifo.cs/.Designer.cs`): `AutoEllipsis` + تلميح لـ«إجمالي الكمية المتبقية» · تصحيح نصوص المصمّم القديمة (`lblNote` · تلميح `dgvLayers` · «0» بدل «0.000») · `G4-R7` (`frmListInventoryTransactions.cs`): `dgvTransactions.Enter/Leave ⇒ AcceptButton` (نمط شاشة الدفعات) · `G4-R8` (`frmListInventoryBatches.cs/.Designer.cs`): `AllowUserToOrderColumns = false` + تثبيته بعد `Columns.Clear()` · فشل الصنف المحدد يعرض الرسالة ثم `return` بلا استبدال الشبكة · `G4-R9` (`frmImportOpeningStockExcel.cs/.Designer.cs`): توسيع `colMessage` (105→136 · `FillWeight` 14) بتقليص مقابل (مجموع `Width` = 1199 · `MinimumWidth` = 1080) + `ShowCellToolTips = true` + معالج `CellToolTipTextNeeded` لخلية «الملاحظة» وحدها · `G4-R10` (`frmInventoryBarcode.cs`): `lblMode` ورسالة الطباعة بصيغة «الاسم (الرقم)» · `G4-R11` (`DTO/Responses/InventoryBatchDto.cs`): `IsExpired` بـ`DateTime.Today` المحلي بدل `UtcNow` (grep: لا مستهلك يعتمد على UTC).
+- **ملاحظة إضافية:** `FifoAllocationService.cs:262` يستعمل `DateTime.UtcNow` في `BatchStockInfo.IsExpired` (عضو مستقل — Minor مُسجَّل مؤجَّل).
+
 ## 7. الأدلة (مُبلَّغة — لا أمر في جلسة EMP-008 · `RULE-N196`)
 
 - **بناء مركزي متسلسل واحد** `--no-incremental` بمجلد مؤثرات مشترك `ss-artifacts`: **`0 Error(s) / 81 Warning(s)`** — مرتين: بعد موجات `F` وبعد موجات `R` — **لا زيادة تحذيرات**.
 - **الاختبارات** بعد البناء (`--no-build`): **`Failed: 0 · Passed: 185 · Skipped: 0 · Total: 185`** — المرتان.
+- **بعد موجتي `R6…R11` (مُبلَّغة):** بناء مركزي متسلسل واحد `--no-incremental` بمجلد مؤثرات مشترك `ss-artifacts`: **`0 Error(s) / 81 Warning(s)`** — في المرات الثلاث (بعد `F` · بعد `R` · بعد `R6…R11`) · اختبارات `--no-build`: **`Failed: 0 · Passed: 185 · Skipped: 0 · Total: 185`**.
 
 ## 8. ملاحظات مؤجّلة مقصودة (Minor — لا تُغلق الشريحة)
 
