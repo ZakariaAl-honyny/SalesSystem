@@ -333,7 +333,8 @@ public partial class ctrlSupplierCardWithFilter : UserControl
     }
 
     /// <summary>
-    /// نص الاقتراح: «الاسم — الهاتف» وينحدر بنظافة عند غياب أحدهما (ولا يظهر «— —» أبداً).
+    /// نص الاقتراح: «الاسم (الرقم) — الهاتف» (RULE-N264) وينحدر بنظافة عند غياب أحدهما
+    /// (ولا يظهر «— —» أبداً).
     /// </summary>
     private static string _BuildDisplay(SupplierDto supplier)
     {
@@ -341,10 +342,10 @@ public partial class ctrlSupplierCardWithFilter : UserControl
         string phone = supplier.Phone?.Trim() ?? string.Empty;
 
         if (name.Length == 0 && phone.Length == 0) return "مورد #" + supplier.Id;
-        if (phone.Length == 0) return name;
-        if (name.Length == 0) return phone;
+        if (name.Length == 0) return $"مورد #{supplier.Id} — {phone}";
+        if (phone.Length == 0) return $"{name} ({supplier.Id})";
 
-        return $"{name} — {phone}";
+        return $"{name} ({supplier.Id}) — {phone}";
     }
 
     // ── المعالجات ─────────────────────────────────────────────────────────────
@@ -376,6 +377,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
     /// <summary>«تحديث القائمة»: يُفرّغ القائمة ويُعيد تحميلها ويُعيد تحديد المورد الحالي إن بقي.</summary>
     private async void btnReload_Click(object? sender, EventArgs e)
     {
+        if (_isSearching) return;
         if (!_EnsureAttached()) return;
 
         try
@@ -410,6 +412,15 @@ public partial class ctrlSupplierCardWithFilter : UserControl
 
         try
         {
+            // RULE-N133: تُفحص النافذة المفتوحة **قبل** إنشاء نسخة جديدة — فلا تتسرّب نسخة حديثة.
+            var existing = Application.OpenForms.OfType<frmCRUDCSupplierMaster>().FirstOrDefault();
+            if (existing is { IsDisposed: false })
+            {
+                existing.Activate();
+                existing.BringToFront();
+                return;
+            }
+
             var master = _serviceProvider!.GetRequiredService<frmCRUDCSupplierMaster>();
             clsGlobal._OpenForm(master);
         }

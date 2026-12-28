@@ -18,10 +18,8 @@ partial class frmShowSupplierCard
     //     التي يطبّقها GreenThemeHelper وقت التشغيل، وبصيغة Convert.ToInt32.
     //   • ‏RULE-N125 + RULE-N255 (عائلة DIALOG — §2.52): المراسي Fill (ctrlSupplierCard1) يُضاف أولاً،
     //     ثم gbToolbar (Top) ثم lblMode (Top — يُرسى أولاً فيقف أعلى الشاشة) — ولا شريط أزرار سفلي.
-    //   • lblTitle مُبقى للتوافق مع GreenThemeHelper.ApplyHeader(lblTitle) في .cs ويُعرض مخفياً (Visible=false).
     private void InitializeComponent()
     {
-        lblTitle = new Label();
         lblMode = new Label();
         gbToolbar = new GroupBox();
         flpToolbar = new FlowLayoutPanel();
@@ -35,20 +33,6 @@ partial class frmShowSupplierCard
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
-        // 
-        // lblTitle
-        // 
-        lblTitle.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
-        lblTitle.Dock = DockStyle.Top;
-        lblTitle.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-        lblTitle.ForeColor = System.Drawing.Color.White;
-        lblTitle.Location = new Point(0, 0);
-        lblTitle.Name = "lblTitle";
-        lblTitle.Size = new Size(940, 50);
-        lblTitle.TabIndex = 4;
-        lblTitle.Text = "(( بطاقة المورد ))";
-        lblTitle.TextAlign = ContentAlignment.MiddleCenter;
-        lblTitle.Visible = false;
         // 
         // lblMode
         // 
@@ -165,7 +149,6 @@ partial class frmShowSupplierCard
         // 
         pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(ctrlSupplierCard1);
-        pnlContent.Controls.Add(lblTitle);
         pnlContent.Controls.Add(gbToolbar);
         pnlContent.Controls.Add(lblMode);
         pnlContent.Dock = DockStyle.Fill;
@@ -204,7 +187,6 @@ partial class frmShowSupplierCard
 
     private System.Windows.Forms.TableLayoutPanel tlpRoot;
     private System.Windows.Forms.Panel pnlContent;
-    private System.Windows.Forms.Label lblTitle;
     private System.Windows.Forms.Label lblMode;
     private System.Windows.Forms.GroupBox gbToolbar;
     private System.Windows.Forms.FlowLayoutPanel flpToolbar;

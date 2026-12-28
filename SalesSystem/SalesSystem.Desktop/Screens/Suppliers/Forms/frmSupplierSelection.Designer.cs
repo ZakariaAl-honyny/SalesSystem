@@ -315,8 +315,8 @@ namespace SalesSystem.Desktop.Suppliers.Forms
             // pnlGrid
             // 
             pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
-            pnlGrid.Controls.Add(lblNoData);
             pnlGrid.Controls.Add(dgvSuppliers);
+            pnlGrid.Controls.Add(lblNoData);
             pnlGrid.Dock = DockStyle.Fill;
             pnlGrid.Location = new Point(0, 241);
             pnlGrid.Margin = new Padding(0);

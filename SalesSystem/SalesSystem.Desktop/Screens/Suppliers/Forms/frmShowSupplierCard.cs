@@ -96,7 +96,7 @@ public partial class frmShowSupplierCard : Form
     /// <summary>الثيم (RULE-N50): آخر خطوة دائماً هي <c>GreenThemeHelper.Apply</c>.</summary>
     private void ApplyUiTheme()
     {
-        GreenThemeHelper.ApplyHeader(lblTitle);
+        // lblMode يُلوَّن تلقائياً عبر Walk داخل Apply (RULE-N53) — لا lblTitle ميتاً.
         GreenThemeHelper.Apply(this);   // ← الأخير دائماً (RULE-N50)
     }
 
@@ -126,6 +126,16 @@ public partial class frmShowSupplierCard : Form
 
         try
         {
+            // RULE-N133: تُفحص النافذة المفتوحة **قبل** إنشاء نسخة جديدة — فلا تتسرّب نسخة حديثة.
+            var existing = Application.OpenForms.OfType<frmCRUDCSupplierMaster>().FirstOrDefault();
+            if (existing is { IsDisposed: false })
+            {
+                existing.Activate();
+                existing.BringToFront();
+                Close();
+                return;
+            }
+
             var master = _serviceProvider.GetRequiredService<frmCRUDCSupplierMaster>();
             clsGlobal._OpenForm(master);
             Close();

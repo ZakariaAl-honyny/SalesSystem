@@ -18,6 +18,7 @@ public partial class frmSupplierSelection : Form
 
     private DataTable? _suppliersTable;
     private DataView? _suppliersView;
+    private bool _loadingBusy;   // حارس إعادة الدخول على التحميل (F5/Load/قائمة السياق)
 
     /// <summary>سجلات الخدمة الحقيقية — مصدر <see cref="SelectedSupplier"/> (لا يُبنى المورد من نص الشبكة).</summary>
     private readonly List<SupplierDto> _suppliers = [];
@@ -94,11 +95,12 @@ public partial class frmSupplierSelection : Form
 
     private async void _LoadSuppliers()
     {
-        if (_serviceProvider is null) return;
+        if (_serviceProvider is null || _loadingBusy) return;
+        _loadingBusy = true;
 
-        Cursor = dgvSuppliers.Cursor = Cursors.WaitCursor;
         try
         {
+            Cursor = dgvSuppliers.Cursor = Cursors.WaitCursor;
             var result = await Service.GetAllAsync();
 
             if (!result.IsSuccess || result.Value is null)
@@ -109,6 +111,13 @@ public partial class frmSupplierSelection : Form
 
             _suppliers.Clear();
             _suppliers.AddRange(result.Value);
+
+            // تحرير الجداول السابقة قبل إعادة البناء: DataSource أولاً ثم العرض ثم الجدول.
+            dgvSuppliers.DataSource = null;
+            _suppliersView?.Dispose();
+            _suppliersView = null;
+            _suppliersTable?.Dispose();
+            _suppliersTable = null;
 
             _suppliersTable = new DataTable();
             _suppliersTable.Columns.Add("Id", typeof(int)).Caption = "رقم المورد";
@@ -122,11 +131,7 @@ public partial class frmSupplierSelection : Form
             _suppliersView = new DataView(_suppliersTable);
             dgvSuppliers.DataSource = _suppliersView;
 
-            // تعريب عناوين الأعمدة ضماناً لعدم ظهور أسماء الحقول الإنجليزية (L-20)
-            if (dgvSuppliers.Columns.Contains("Id")) dgvSuppliers.Columns["Id"]!.HeaderText = "رقم المورد";
-            if (dgvSuppliers.Columns.Contains("Name")) dgvSuppliers.Columns["Name"]!.HeaderText = "اسم المورد";
-            if (dgvSuppliers.Columns.Contains("Phone")) dgvSuppliers.Columns["Phone"]!.HeaderText = "رقم الهاتف";
-            if (dgvSuppliers.Columns.Contains("Email")) dgvSuppliers.Columns["Email"]!.HeaderText = "البريد الإلكتروني";
+            // رؤوس الأعمدة عربية أصلاً في المصمّم (AutoGenerateColumns=false · dataGridViewTextBoxColumn1..4) — لا تعريب وقت التحميل.
 
             _ApplyFilter();   // يحترم نص البحث المكتوب قبل التحديث
         }
@@ -137,6 +142,7 @@ public partial class frmSupplierSelection : Form
         }
         finally
         {
+            _loadingBusy = false;
             Cursor = dgvSuppliers.Cursor = Cursors.Default;
             _UpdateButtonsState();
         }
