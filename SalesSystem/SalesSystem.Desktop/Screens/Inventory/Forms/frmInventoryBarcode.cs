@@ -113,22 +113,6 @@ public partial class frmInventoryBarcode : Form
     /// </summary>
     private Button? _PrimaryActionButton() => btnPrint;
 
-    /// <summary>
-    /// تحقق النطاقات — نفس الحكم الحرفي الذي كان مضمَّناً داخل <see cref="btnPrint_Click"/>
-    /// (عدد الملصقات يجب أن يكون أكبر من صفر)، مستخرجاً إلى دالة واحدة بلا أي تغيير في الشرط ولا الرسالة.
-    /// </summary>
-    private bool _ValidateRangeRules()
-    {
-        int count = (int)nudLabelsCount.Value;
-        if (count <= 0)
-        {
-            clsDialogs.Warning("يرجى إدخال عدد صحيح من الملصقات.");
-            return false;
-        }
-
-        return true;
-    }
-
     // ── التهيئة عند الفتح ────────────────────────────────────────────────
 
     private void frmInventoryBarcode_Load(object? sender, EventArgs e)
@@ -182,7 +166,6 @@ public partial class frmInventoryBarcode : Form
 
             _SetSelectedProduct(product);
             RequiredFieldHelper.Clear(this);
-            errorProvider.SetError(txtSelectedProduct, string.Empty);
         }
         catch (Exception ex)
         {
@@ -203,7 +186,8 @@ public partial class frmInventoryBarcode : Form
     private void _SetSelectedProduct(ProductDto? product)
     {
         _selectedProduct = product;
-        txtSelectedProduct.Text = product?.Name ?? string.Empty;
+        // RULE-N264 — عرض المعرّف الحقيقي من قاعدة البيانات مع الاسم: «الاسم (الرقم)».
+        txtSelectedProduct.Text = product is null ? string.Empty : $"{product.Name} ({product.Id})";
 
         // اختيار يدوي من المنتقي = لا وحدة ممسوحة: تُصفَّر نتيجة الحلّ السابقة كي لا يبقى اسم وحدة/معامل
         // تحويل مسحٍ سابق معلَّقاً على صنف آخر (RULE-N167 — لا عرض مضلِّل).
@@ -275,9 +259,20 @@ public partial class frmInventoryBarcode : Form
                 return;
             }
 
-            Cursor = Cursors.WaitCursor;
-
             string code = txtBarcode.Text.Trim();
+
+            // حرس باركود فارغ: نجاح حكم «مطلوب» لا يعني أن الحقل يحمل نصاً — فحين يكون _labelBarcode
+            // باركوداً صالحاً (من مسح/اختيار سابق) يمرّ الحقل الفارغ، ونداء ResolveBarcodeAsync("")
+            // يُظهر خطأً مضللاً «لا يوجد صنف بهذا الباركود: ». الأقل تعطيلاً: لا نداء بلا نص، ولا رسالة
+            // إن كانت حالة الملصق سليمة أصلاً؛ وإلا تلميح عربي واضح.
+            if (string.IsNullOrEmpty(code))
+            {
+                if (string.IsNullOrWhiteSpace(_labelBarcode))
+                    clsDialogs.Warning("أدخل أو امسح الباركود أولاً.");
+                return;
+            }
+
+            Cursor = Cursors.WaitCursor;
 
             // المصدر الوحيد للباركود هو ProductUnits.Barcode — الصنف نفسه لا يملك باركوداً (قرار المالك
             // 2026-11-20). الحلّ يعيد الصنف **و** الوحدة التي يخصّها الكود واسمها ومعامل تحويلها، بدل
@@ -302,7 +297,8 @@ public partial class frmInventoryBarcode : Form
             if (lookup.IsSuccess && lookup.Value is not null)
             {
                 _selectedProduct = lookup.Value;
-                txtSelectedProduct.Text = lookup.Value.Name ?? string.Empty;
+                // RULE-N264 — عرض المعرّف الحقيقي من قاعدة البيانات مع الاسم: «الاسم (الرقم)».
+                txtSelectedProduct.Text = $"{lookup.Value.Name} ({lookup.Value.Id})";
 
                 if (!lookup.Value.IsActive)
                     clsDialogs.Warning("الصنف الممسوح غير نشط — لا يظهر في قائمة الأصناف.");
@@ -364,8 +360,7 @@ public partial class frmInventoryBarcode : Form
                 return;
             }
 
-            if (!_ValidateRangeRules()) return;
-
+            // عدد الملصقات مضمون ≥ 1 من المصمّم (nudLabelsCount.Minimum = 1).
             int count = (int)nudLabelsCount.Value;
 
             string sizeName = cmbLabelSize.SelectedItem?.ToString() ?? "متوسط";
@@ -498,13 +493,4 @@ public partial class frmInventoryBarcode : Form
         }
     }
 
-    private void lblLabelsCount_Click(object sender, EventArgs e)
-    {
-
-    }
-
-    private void lblProduct_Click(object sender, EventArgs e)
-    {
-
-    }
 }

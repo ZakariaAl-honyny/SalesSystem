@@ -296,7 +296,6 @@ partial class frmInventoryBarcode
         lblLabelsCount.Size = new Size(132, 24);
         lblLabelsCount.TabIndex = 6;
         lblLabelsCount.Text = "عدد الملصقات:";
-        lblLabelsCount.Click += lblLabelsCount_Click;
         // 
         // lblLabelSize
         // 
@@ -363,7 +362,6 @@ partial class frmInventoryBarcode
         lblProduct.Size = new Size(68, 24);
         lblProduct.TabIndex = 0;
         lblProduct.Text = "الصنف:";
-        lblProduct.Click += lblProduct_Click;
         // 
         // gbPreview
         // 
