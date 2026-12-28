@@ -30,6 +30,9 @@ public partial class frmAccountStatementReport : Form, IExportableReport
     {
         _serviceProvider = serviceProvider;
         InitializeComponent();
+        // النطاق الافتراضي المعتمد: آخر شهر حتى اليوم (نمط بقية التقارير).
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         components ??= new System.ComponentModel.Container();
         components.Add(_summaryTip);
         components.Add(_buttonTip);
@@ -169,22 +172,23 @@ public partial class frmAccountStatementReport : Form, IExportableReport
             IReadOnlyList<AccountStatementDto>? list = null;
             if (cmbPartyType.SelectedIndex == 0)
             {
-                // نهاية اليوم شاملة: FinancialReportService.cs:659 يقارن InvoiceDate (طابع زمني كامل) بـ to مباشرةً بلا تطبيع.
+                // نهاية اليوم شاملة: PartyBalanceCalculator (كشف العميل) يقارن date.Date بـ to.Date (شامل اليوم) — وReportDateRange.EndExclusive يحوّل نهاية اليوم إلى بداية اليوم التالي حصراً في المسارات الأخرى.
                 var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetAccountStatementAsync(partyId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
-                if (result.IsSuccess) list = result.Value;
-                else { clsDialogs.Error(result.Error!); return; }
+                if (result.IsSuccess && result.Value is not null) list = result.Value;
+                else { clsDialogs.Error(result.Error ?? "تعذر تحميل التقرير."); return; }
             }
             else
             {
-                // نهاية اليوم شاملة: FinancialReportService.cs:612,714 يأخذ DateOnly من to مباشرةً، و:530 يقارن VoucherDate بطابع زمني كامل — فنهاية آخر لحظة في اليوم صحيحة للثلاثة.
+                // نهاية اليوم شاملة: PartyBalanceCalculator (كشف المورد) يحوّل to.Date إلى DateOnly ويقارن DateOnly شاملاً اليوم — وReportDateRange.EndExclusive في المسارات الأخرى.
                 var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetSupplierStatementAsync(partyId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
-                if (result.IsSuccess) list = result.Value;
-                else { clsDialogs.Error(result.Error!); return; }
+                if (result.IsSuccess && result.Value is not null) list = result.Value;
+                else { clsDialogs.Error(result.Error ?? "تعذر تحميل التقرير."); return; }
             }
             if (list != null)
             {
-                _bindingSource.DataSource = list.ToList();
-                UpdateSummary(list.ToList());
+                var rows = list.ToList();
+                _bindingSource.DataSource = rows;
+                UpdateSummary(rows);
                 FormatGrid();
                 _errorProvider.SetError(btnPickParty, string.Empty);
             }
@@ -223,7 +227,7 @@ public partial class frmAccountStatementReport : Form, IExportableReport
         if (dgvReport.Columns.Count == 0) return;
         // RULE-N254 (§2.51) — «رقم المرجع» = ReferenceId (مفتاح المستند من قاعدة البيانات) أول اليمين — من البيت الواحد (RULE-N169).
         ReportUiStandardizer.ShowKeyColumn(dgvReport, "ReferenceId", "رقم المرجع", 0);
-        SetHeader("Date", "التاريخ"); SetHeader("Description", "البيان"); SetHeader("ReferenceNumber", "رقم المرجع");
+        SetHeader("Date", "التاريخ"); SetHeader("Description", "البيان"); SetHeader("ReferenceNumber", "رقم المستند");
         SetHeader("Debit", "مدين"); SetHeader("Credit", "دائن"); SetHeader("Balance", "الرصيد");
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Money, "Debit", "Credit", "Balance");
         // عمود التاريخ من البيت الواحد أيضاً — وإلا عُرض بصيغة ثقافة الجهاز لا بصيغة clsFormat (RULE-N169).
@@ -237,8 +241,8 @@ public partial class frmAccountStatementReport : Form, IExportableReport
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return Task.CompletedTask; }
         try
         {
-            var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"كشف_حساب_{DateTime.Now:yyyyMMdd}.xlsx" };
-            if (dlg.ShowDialog() == DialogResult.OK)
+            using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"كشف_حساب_{DateTime.Now:yyyyMMdd}.xlsx" };
+            if (dlg.ShowDialog(this) == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "كشف حساب", dlg.FileName);
                 clsDialogs.Success("تم تصدير التقرير بنجاح");

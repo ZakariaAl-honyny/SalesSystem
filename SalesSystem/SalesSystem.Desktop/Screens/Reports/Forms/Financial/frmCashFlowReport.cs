@@ -17,6 +17,9 @@ public partial class frmCashFlowReport : Form, IExportableReport
     public DataGridView GetDataGridView() => dgvReport;
     public string GetReportName() => "تقرير التدفقات النقدية";
 
+    // صف مكتوب للشبكة — بدل الأنواع المجهولة داخل List<object> التي لا يولّد معها DataGridView أعمدة.
+    private sealed record CashFlowRow(string Category, decimal Amount);
+
     private readonly IServiceProvider _serviceProvider;
     private readonly BindingSource _bindingSource = new();
 
@@ -29,6 +32,9 @@ public partial class frmCashFlowReport : Form, IExportableReport
     {
         _serviceProvider = serviceProvider;
         InitializeComponent();
+        // النطاق الافتراضي المعتمد: آخر شهر حتى اليوم (نمط بقية التقارير).
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
         dgvReport.AutoGenerateColumns = true;
@@ -37,13 +43,23 @@ public partial class frmCashFlowReport : Form, IExportableReport
         // RULE-N59 — تصفية الصندوق فورية: اختيار الصندوق يعيد تحميل التقرير.
         cmbCashBox.SelectedIndexChanged += cmbCashBox_SelectedIndexChanged;
 
-        this.Load += async (s, e) =>
+        this.Load += frm_Load;
+        ReportUiStandardizer.ApplyForm(this);
+        ReportUiStandardizer.ApplyReferenceLook(this);
+    }
+
+    private async void frm_Load(object? sender, EventArgs e)
+    {
+        try
         {
             await LoadCashBoxesAsync();
             await LoadReportAsync();
-        };
-        ReportUiStandardizer.ApplyForm(this);
-        ReportUiStandardizer.ApplyReferenceLook(this);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحميل تقرير التدفقات النقدية");
+            clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير.");
+        }
     }
 
     private void btnClose_Click(object sender, EventArgs e)
@@ -66,7 +82,7 @@ public partial class frmCashFlowReport : Form, IExportableReport
             var cbResult = await _serviceProvider.GetRequiredService<ICashBoxDesktopService>().GetAllAsync(true);
             if (cbResult.IsSuccess)
             {
-                _cashBoxes = cbResult.Value;
+                _cashBoxes = cbResult.Value ?? Array.Empty<CashBoxDto>();
                 _suppressCashBoxReload = true;
                 try
                 {
@@ -131,14 +147,14 @@ public partial class frmCashFlowReport : Form, IExportableReport
             var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetCashFlowReportAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), cashBoxId, default);
             if (result.IsSuccess && result.Value != null)
             {
-                var allItems = new List<object>();
-                allItems.Add(new { Category = "الرصيد الافتتاحي", Amount = result.Value.OpeningBalance });
+                var allItems = new List<CashFlowRow>();
+                allItems.Add(new CashFlowRow("الرصيد الافتتاحي", result.Value.OpeningBalance));
                 foreach (var item in result.Value.IncomeItems)
-                    allItems.Add(new { Category = $"دخل: {item.Category}", Amount = item.Amount });
+                    allItems.Add(new CashFlowRow($"دخل: {item.Category}", item.Amount));
                 foreach (var item in result.Value.ExpenseItems)
-                    allItems.Add(new { Category = $"مصروف: {item.Category}", Amount = -item.Amount });
-                allItems.Add(new { Category = "صافي التدفق", Amount = result.Value.NetCashFlow });
-                allItems.Add(new { Category = "الرصيد الختامي", Amount = result.Value.ClosingBalance });
+                    allItems.Add(new CashFlowRow($"مصروف: {item.Category}", -item.Amount));
+                allItems.Add(new CashFlowRow("صافي التدفق", result.Value.NetCashFlow));
+                allItems.Add(new CashFlowRow("الرصيد الختامي", result.Value.ClosingBalance));
                 _bindingSource.DataSource = allItems;
                 UpdateSummary(result.Value, allItems.Count);
                 FormatGrid();
@@ -170,8 +186,8 @@ public partial class frmCashFlowReport : Form, IExportableReport
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
         {
-            var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"تدفقات_نقدية_{DateTime.Now:yyyyMMdd}.xlsx" };
-            if (dlg.ShowDialog() == DialogResult.OK)
+            using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"تدفقات_نقدية_{DateTime.Now:yyyyMMdd}.xlsx" };
+            if (dlg.ShowDialog(this) == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "تقرير التدفقات النقدية", dlg.FileName);
                 clsDialogs.Success("تم تصدير التقرير بنجاح");

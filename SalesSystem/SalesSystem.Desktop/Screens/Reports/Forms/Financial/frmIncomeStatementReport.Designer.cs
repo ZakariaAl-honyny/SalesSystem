@@ -530,7 +530,6 @@ partial class frmIncomeStatementReport
         // 
         // frmIncomeStatementReport
         // 
-        AcceptButton = btnClose;
         AutoScaleMode = AutoScaleMode.None;
         BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         CancelButton = btnClose;

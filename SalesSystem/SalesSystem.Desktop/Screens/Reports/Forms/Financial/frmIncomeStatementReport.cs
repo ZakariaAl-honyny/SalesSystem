@@ -22,14 +22,30 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
     {
         _serviceProvider = serviceProvider;
         InitializeComponent();
+        // النطاق الافتراضي المعتمد: آخر شهر حتى اليوم (نمط بقية التقارير).
+        dtpTo.Value = DateTime.Today;
+        dtpFrom.Value = DateTime.Today.AddMonths(-1);
         dgvReport.ReadOnly = true;
         dgvReport.AllowUserToAddRows = false;
         dgvReport.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         dgvReport.AutoGenerateColumns = true;
         dgvReport.DataSource = _bindingSource;
-        this.Load += async (s, e) => await LoadReportAsync();
+        this.Load += frm_Load;
         ReportUiStandardizer.ApplyForm(this);
         ReportUiStandardizer.ApplyReferenceLook(this);
+    }
+
+    private async void frm_Load(object? sender, EventArgs e)
+    {
+        try
+        {
+            await LoadReportAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ في تحميل قائمة الدخل");
+            clsDialogs.Error("حدث خطأ غير متوقع أثناء تحميل التقرير.");
+        }
     }
 
     private void btnClose_Click(object sender, EventArgs e)
@@ -120,13 +136,13 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
 
         try
         {
-            var dialog = new SaveFileDialog
+            using var dialog = new SaveFileDialog
             {
                 Filter = "Excel Files (*.xlsx)|*.xlsx",
                 FileName = $"قائمة_الدخل_{DateTime.Now:yyyyMMdd}.xlsx"
             };
 
-            if (dialog.ShowDialog() == DialogResult.OK)
+            if (dialog.ShowDialog(this) == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "قائمة الدخل", dialog.FileName);
                 clsDialogs.Success("تم تصدير التقرير بنجاح");
