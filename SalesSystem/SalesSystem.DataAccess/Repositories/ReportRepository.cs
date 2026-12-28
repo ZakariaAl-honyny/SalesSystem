@@ -392,7 +392,10 @@ public class ReportRepository : IReportRepository
 
     public async Task<IEnumerable<CustomerFinancialBalanceDto>> GetCustomerBalancesReportAsync(int? customerId, CancellationToken ct)
     {
+        // G8-F2 (M): العميل المعطَّل لا يسقط من «أرصدة العملاء» — قراءة بلا فلتر IsActive العام (IgnoreQueryFilters)
+        // مطابقةً لكشف الحساب/الأعمار؛ الحركات تبقى من المستندات المرحّلة فقط.
         var query = _context.Customers
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .AsQueryable();
 
@@ -462,14 +465,17 @@ public class ReportRepository : IReportRepository
             var totalSales = RoundMoney(salesByCustomer.TryGetValue(c.Id, out var sale) ? sale.TotalSales : 0m);
             var totalCredit = RoundMoney(salesByCustomer.TryGetValue(c.Id, out var credit) ? credit.TotalCredit : 0m);
             var totalReturns = RoundMoney(returnsByCustomer.TryGetValue(c.Id, out var ret) ? ret.TotalReturns : 0m);
-            var totalPayments = RoundMoney(receiptsByCustomer.TryGetValue(c.Id, out var receipt) ? receipt.TotalPayments : 0m);
+            var totalReceipts = RoundMoney(receiptsByCustomer.TryGetValue(c.Id, out var receipt) ? receipt.TotalPayments : 0m);
             var totalReversals = RoundMoney(reversalsByCustomer.TryGetValue(c.Id, out var reversal) ? reversal.TotalReversals : 0m);
+            // TASK-088 (T3 — مطابقة MockReportDesktopService · G8-F2): صافي المدفوعات = المقبوض − العكوس المرحّلة
+            // (نفس دلالة المورّد أدناه: paidToSupplier − reversedPayments) ⇒ TotalCredit − TotalReturns − TotalPayments = CurrentBalance.
+            var totalPayments = RoundMoney(totalReceipts - totalReversals);
 
-            // F-07: الرصيد الحالي = صافي الذمة (الآجل) − مرتجعات − سندات قبض + عكوس سند القبض المرحّلة (T3 — TASK-088)
+            // F-07: الرصيد الحالي = صافي الذمة (الآجل) − مرتجعات − صافي المدفوعات (المستندات المرحّلة فقط)
             // مطابقة لـ PartyBalanceCalculator في Business (لا يمكن لـDataAccess استدعاؤه):
-            // Σ Posted SalesInvoices (NetTotal − PaidAmount) − Σ Posted SalesReturns net − Σ Posted CustomerReceipts.Amount
-            // + Σ Posted CashReversals (CustomerReceiptReversal).Amount
-            var currentBalance = RoundMoney(totalCredit - totalReturns - totalPayments + totalReversals);
+            // Σ Posted SalesInvoices (NetTotal − PaidAmount) − Σ Posted SalesReturns net
+            // − (Σ Posted CustomerReceipts.Amount − Σ Posted CashReversals (CustomerReceiptReversal).Amount)
+            var currentBalance = RoundMoney(totalCredit - totalReturns - totalPayments);
 
             return new CustomerFinancialBalanceDto(
                 CustomerId: c.Id,
@@ -490,7 +496,9 @@ public class ReportRepository : IReportRepository
 
     public async Task<IEnumerable<SupplierBalanceReportDto>> GetSupplierBalancesReportAsync(int? supplierId, CancellationToken ct)
     {
+        // G8-F2 (M): المورّد المعطَّل لا يسقط من «أرصدة الموردين» — قراءة بلا فلتر IsActive العام (IgnoreQueryFilters)
         var query = _context.Suppliers
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .AsQueryable();
 

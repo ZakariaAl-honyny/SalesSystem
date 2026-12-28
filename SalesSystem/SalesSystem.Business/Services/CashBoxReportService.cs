@@ -37,8 +37,13 @@ public class CashBoxReportService : ICashBoxReportService
             var effectiveDate = (asOfDate ?? DateTime.Today).Date;
             _logger.LogInformation("Generating cash box summary as of {Date}", effectiveDate);
 
-            // Get all cash boxes (including inactive for historical reporting)
-            var cashBoxes = await _uow.CashBoxes.ToListAsync(ct: ct);
+            // G8-F2: كل الصناديق بما فيها المعطَّلة — قراءة بلا فلتر IsActive العام (ignoreQueryFilters: true)
+            // لأن الصندوق المعطّل قد تكون له حركات تاريخية ينبغي أن تظهر في الملخص/الإقفال.
+            var cashBoxes = await _uow.CashBoxes.ToListAsync(
+                predicate: null,
+                queryConfig: null,
+                ct: ct,
+                ignoreQueryFilters: true);
             if (cashBoxes.Count == 0)
             {
                 _logger.LogInformation("No cash boxes found for summary report");

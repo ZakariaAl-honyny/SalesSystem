@@ -130,16 +130,11 @@ public static class PartyBalanceCalculator
 
         if (isCustomers)
         {
-            List<Customer> customers;
-            if (partyId.HasValue)
-            {
-                var selectedCustomerId = partyId.Value;
-                customers = await uow.Customers.ToListAsync(c => c.IsActive && c.Id == selectedCustomerId, null, ct);
-            }
-            else
-            {
-                customers = await uow.Customers.ToListAsync(c => c.IsActive, null, ct);
-            }
+            // G8-F2: كل العملاء بلا فلتر IsActive — الطرف المعطَّل له مستندات قديمة فيظهر في التقادم
+            // (نفس مجموعة «أرصدة العملاء» ونفس المعادلة؛ مصدر واحد لكل الأطراف).
+            var customers = await uow.Customers.ToListAsync(
+                c => !partyId.HasValue || c.Id == partyId.Value,
+                null, ct, ignoreQueryFilters: true);
 
             if (customers.Count == 0)
                 return rows;
@@ -174,16 +169,11 @@ public static class PartyBalanceCalculator
         }
         else
         {
-            List<Supplier> suppliers;
-            if (partyId.HasValue)
-            {
-                var selectedSupplierId = partyId.Value;
-                suppliers = await uow.Suppliers.ToListAsync(s => s.IsActive && s.Id == selectedSupplierId, null, ct);
-            }
-            else
-            {
-                suppliers = await uow.Suppliers.ToListAsync(s => s.IsActive, null, ct);
-            }
+            // G8-F2: كل الموردين بلا فلتر IsActive — الطرف المعطَّل له مستندات قديمة فيظهر في التقادم
+            // (نفس مجموعة «أرصدة الموردين» ونفس المعادلة؛ مصدر واحد لكل الأطراف).
+            var suppliers = await uow.Suppliers.ToListAsync(
+                s => !partyId.HasValue || s.Id == partyId.Value,
+                null, ct, ignoreQueryFilters: true);
 
             if (suppliers.Count == 0)
                 return rows;

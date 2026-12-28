@@ -233,6 +233,16 @@ public class ReportService : IReportService
         try
         {
             _logger.LogInformation("Generating aging report — partyType: {Type}, partyId: {Id}", partyType, partyId);
+
+            // G8-F2 (Minor): نوع طرف غير معروف = رفض عربي صريح لا نجاح فارغ — القيم المعروفة تبقى كما هي.
+            if (!string.Equals(partyType, "Customers", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(partyType, "Suppliers", StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning("Aging report called with unknown partyType: {Type}", partyType);
+                return Result<List<AgingReportDto>>.Failure(
+                    "نوع الطرف غير معروف — القيم المقبولة: العملاء (Customers) أو الموردون (Suppliers)");
+            }
+
             // Major #2 (TASK-061): تقادم موحّد من PartyBalanceCalculator بمعادلة الرصيد نفسها (FIFO للسندات/المرتجعات/الدفعات)
             var report = await PartyBalanceCalculator.BuildAgingReportAsync(_uow, partyType, partyId, ct);
             return Result<List<AgingReportDto>>.Success(report);
