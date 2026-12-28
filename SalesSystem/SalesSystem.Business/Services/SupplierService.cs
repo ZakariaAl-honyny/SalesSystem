@@ -60,6 +60,10 @@ public class SupplierService : ISupplierService
         {
             try
             {
+                var nameToCheck = request.Name.Trim();
+                if (await _uow.Suppliers.AnyAsync(s => s.Name == nameToCheck, ct))
+                    return Result<SupplierDto>.Failure("اسم المورد مستخدم بالفعل", ErrorCodes.DuplicateEntry);
+
                 // Create Supplier record with direct contact fields
                 var supplier = Supplier.Create(
                     name: request.Name,
@@ -78,7 +82,7 @@ public class SupplierService : ISupplierService
             }
             catch (DomainException ex)
             {
-                return Result<SupplierDto>.Failure(ex.Message);
+                return Result<SupplierDto>.Failure(ex.Message, ErrorCodes.ValidationError);
             }
             catch (Exception ex)
             {
@@ -102,6 +106,10 @@ public class SupplierService : ISupplierService
             {
                 try
                 {
+                    var nameToCheck = request.Name.Trim();
+                    if (await _uow.Suppliers.AnyAsync(s => s.Name == nameToCheck && s.Id != id, ct))
+                        return Result<SupplierDto>.Failure("اسم المورد مستخدم بالفعل", ErrorCodes.DuplicateEntry);
+
                     // التقاط الحالة السابقة لمزامنة الإيقاف/التنشيط قبل التحديث
                     var oldIsActive = supplier.IsActive;
 
@@ -131,7 +139,7 @@ public class SupplierService : ISupplierService
                 }
                 catch (DomainException ex)
                 {
-                    return Result<SupplierDto>.Failure(ex.Message);
+                    return Result<SupplierDto>.Failure(ex.Message, ErrorCodes.ValidationError);
                 }
             }, ct);
         }
@@ -161,7 +169,12 @@ public class SupplierService : ISupplierService
             }
             catch (DomainException ex)
             {
-                return Result.Failure(ex.Message);
+                return Result.Failure(ex.Message, ErrorCodes.ValidationError);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Error occurred while deleting supplier {Id}", id);
+                return Result.Failure("تعذر حذف المورد. يرجى إعادة المحاولة.");
             }
         }, ct);
     }
@@ -194,6 +207,11 @@ public class SupplierService : ISupplierService
                 _logger.LogError(ex, "Failed to permanently delete supplier {SupplierId} due to database constraint", id);
                 return Result.Failure("لا يمكن حذف المورد نهائياً. قد يكون مرتبطاً ببيانات أخرى في النظام.");
             }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Error occurred while permanently deleting supplier {SupplierId}", id);
+                return Result.Failure("حدث خطأ أثناء الحذف النهائي للمورد.");
+            }
         }, ct);
     }
 
@@ -218,7 +236,7 @@ public class SupplierService : ISupplierService
             }
             catch (DomainException ex)
             {
-                return Result.Failure(ex.Message);
+                return Result.Failure(ex.Message, ErrorCodes.ValidationError);
             }
             catch (Exception ex)
             {

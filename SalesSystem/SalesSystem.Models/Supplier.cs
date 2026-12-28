@@ -125,7 +125,8 @@ public class Supplier : ActivatableEntity
         Phone = phone?.Trim();
         Email = email?.Trim();
         Address = address?.Trim();
-        CommercialRegisterNo = commercialRegisterNo?.Trim();
+        if (commercialRegisterNo != null)
+            CommercialRegisterNo = commercialRegisterNo.Trim();
         Notes = notes?.Trim();
         CreditLimit = creditLimit;
         if (categoryId.HasValue)

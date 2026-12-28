@@ -61,6 +61,10 @@ public class CustomerService : ICustomerService
         {
             try
             {
+                var nameToCheck = request.Name.Trim();
+                if (await _uow.Customers.AnyAsync(c => c.Name == nameToCheck, ct))
+                    return Result<CustomerDto>.Failure("اسم العميل مستخدم بالفعل", ErrorCodes.DuplicateEntry);
+
                 // Create Customer record with direct contact fields
                 var customer = Customer.Create(
                     name: request.Name,
@@ -78,7 +82,7 @@ public class CustomerService : ICustomerService
             }
             catch (DomainException ex)
             {
-                return Result<CustomerDto>.Failure(ex.Message);
+                return Result<CustomerDto>.Failure(ex.Message, ErrorCodes.ValidationError);
             }
             catch (Exception ex)
             {
@@ -102,6 +106,10 @@ public class CustomerService : ICustomerService
         {
             try
             {
+                var nameToCheck = request.Name.Trim();
+                if (await _uow.Customers.AnyAsync(c => c.Name == nameToCheck && c.Id != id, ct))
+                    return Result<CustomerDto>.Failure("اسم العميل مستخدم بالفعل", ErrorCodes.DuplicateEntry);
+
                 // Update customer fields including contact information
                 customer.Update(
                     name: request.Name,
@@ -127,7 +135,7 @@ public class CustomerService : ICustomerService
             }
             catch (DomainException ex)
             {
-                return Result<CustomerDto>.Failure(ex.Message);
+                return Result<CustomerDto>.Failure(ex.Message, ErrorCodes.ValidationError);
             }
             catch (Exception ex)
             {
@@ -143,13 +151,21 @@ public class CustomerService : ICustomerService
         if (customer == null)
             return Result.Failure("العميل غير موجود", ErrorCodes.NotFound);
 
-        return await _uow.ExecuteTransactionAsync(async () =>
+        return await _uow.ExecuteTransactionAsync<Result>(async () =>
         {
-            customer.MarkAsDeleted();
-            await _uow.SaveChangesAsync(ct);
+            try
+            {
+                customer.MarkAsDeleted();
+                await _uow.SaveChangesAsync(ct);
 
-            _logger.LogInformation("Customer soft-deleted: {CustomerId} by user {UserId}", id, userId);
-            return Result.Success();
+                _logger.LogInformation("Customer soft-deleted: {CustomerId} by user {UserId}", id, userId);
+                return Result.Success();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Error occurred while deleting customer {Id}", id);
+                return Result.Failure("تعذر حذف العميل. يرجى إعادة المحاولة.");
+            }
         }, ct);
     }
 
@@ -177,6 +193,11 @@ public class CustomerService : ICustomerService
                 _logger.LogError(ex, "Failed to permanently delete customer {CustomerId} due to database constraint", id);
                 return Result.Failure("لا يمكن حذف العميل نهائياً. قد يكون مرتبطاً ببيانات أخرى في النظام.");
             }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Error occurred while permanently deleting customer {CustomerId}", id);
+                return Result.Failure("حدث خطأ أثناء الحذف النهائي للعميل.");
+            }
         }, ct);
     }
 
@@ -201,7 +222,7 @@ public class CustomerService : ICustomerService
             }
             catch (DomainException ex)
             {
-                return Result.Failure(ex.Message);
+                return Result.Failure(ex.Message, ErrorCodes.ValidationError);
             }
             catch (Exception ex)
             {

@@ -142,7 +142,8 @@ public class Customer : ActivatableEntity
         Address = address?.Trim();
         Notes = notes?.Trim();
         CreditLimit = creditLimit;
-        PaymentTermDays = paymentTermDays;
+        if (paymentTermDays.HasValue)
+            PaymentTermDays = paymentTermDays;
         if (categoryId.HasValue)
             CategoryId = categoryId;
         UpdateTimestamp();
