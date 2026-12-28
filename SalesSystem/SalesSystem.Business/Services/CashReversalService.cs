@@ -543,6 +543,10 @@ public class CashReversalService : ICashReversalService
             }
         }
 
+        // G8-F1b: إرسال فاتورة مرتبطة بلا تخصيص قابل للعكس = رفض صريح لا تجاهل صامت (RULE‑N229)
+        if (!chosenInvoiceId.HasValue && originalInvoiceId.HasValue && originalInvoiceId.Value > 0)
+            return Fail("الفاتورة المرتبطة بالسند الأصلي غير صالحة للعكس.", ErrorCodes.ValidationError);
+
         return new ValidationResult(
             null, null,
             new ValidatedInput(chosenInvoiceId, normalizedThirdPartyId, normalizedThirdPartyKind));

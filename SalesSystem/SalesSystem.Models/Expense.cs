@@ -51,13 +51,15 @@ public class Expense : DocumentEntity
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
         if (thirdPartyId.HasValue && thirdPartyId.Value <= 0)
             throw new DomainException("الطرف الثالث غير صالح.");
+        // G8-F1a: البيان إلزامي (قرار المالك) — نفس نص ctrlExpenseEditor والـMock (RULE-N167)
+        if (string.IsNullOrWhiteSpace(notes))
+            throw new DomainException("بيان العملية مطلوب.");
 
         var expense = new Expense
         {
             ExpenseNo = expenseNo,
-            ExpenseDate = expenseDate.Kind == DateTimeKind.Utc
-                ? expenseDate
-                : expenseDate.ToUniversalTime(),
+            // G8-F1a: الجزء التاريخي كما هو بلا تحويل UTC (عمود date — نفس CustomerReceipt)
+            ExpenseDate = expenseDate.Date,
             CashBoxId = cashBoxId,
             Amount = amount,
             Notes = notes,
@@ -118,10 +120,12 @@ public class Expense : DocumentEntity
             throw new DomainException("المبلغ يجب أن يكون أكبر من الصفر.");
         if (thirdPartyId.HasValue && thirdPartyId.Value <= 0)
             throw new DomainException("الطرف الثالث غير صالح.");
+        // G8-F1a: البيان إلزامي (قرار المالك) — نفس نص ctrlExpenseEditor والـMock (RULE-N167)
+        if (string.IsNullOrWhiteSpace(notes))
+            throw new DomainException("بيان العملية مطلوب.");
 
-        ExpenseDate = expenseDate.Kind == DateTimeKind.Utc
-            ? expenseDate
-            : expenseDate.ToUniversalTime();
+        // G8-F1a: الجزء التاريخي كما هو بلا تحويل UTC (عمود date — نفس CustomerReceipt)
+        ExpenseDate = expenseDate.Date;
         CashBoxId = cashBoxId;
         Amount = amount;
         Notes = notes;

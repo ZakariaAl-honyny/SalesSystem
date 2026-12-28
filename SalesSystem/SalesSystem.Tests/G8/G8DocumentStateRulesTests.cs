@@ -35,7 +35,8 @@ public class G8DocumentStateRulesTests
             expenseNo: 1,
             expenseDate: new DateTime(2026, 12, 27),
             cashBoxId: 1,
-            amount: 50m);
+            amount: 50m,
+            notes: "بيان اختبار");
 
     [Fact]
     public void CustomerReceipt_Post_FromDraft_SetsPosted()

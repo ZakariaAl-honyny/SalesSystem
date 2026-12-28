@@ -74,6 +74,12 @@ public class CashBoxService : ICashBoxService
         {
             try
             {
+                // G8-F1b (قرار المالك): فحص تكرار الاسم — نفس نص الـMock (RULE-N167)
+                var nameToCheck = request.Name?.Trim() ?? string.Empty;
+                if (nameToCheck.Length > 0 &&
+                    await _uow.CashBoxes.AnyAsync(b => b.Name == nameToCheck, ct))
+                    return Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل", ErrorCodes.DuplicateEntry);
+
                 // Opening balance cannot be stored without a receipt mechanism
                 if (request.OpeningBalance > 0)
                 {
@@ -122,6 +128,12 @@ public class CashBoxService : ICashBoxService
         {
             try
             {
+                // G8-F1b (قرار المالك): فحص تكرار الاسم مع استثناء السجل نفسه
+                var nameToCheck = request.Name?.Trim() ?? string.Empty;
+                if (nameToCheck.Length > 0 &&
+                    await _uow.CashBoxes.AnyAsync(b => b.Name == nameToCheck && b.Id != id, ct))
+                    return Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل", ErrorCodes.DuplicateEntry);
+
                 box.Update(
                     request.Name,
                     description: request.Description);
@@ -292,7 +304,8 @@ public class CashBoxService : ICashBoxService
     {
         try
         {
-            var box = await _uow.CashBoxes.FirstOrDefaultAsync(b => b.Id == cashBoxId, ct);
+            // G8-F1b: قراءة شاملة (الصندوق المعطَّل يبقى مرئياً — كـGetByIdAsync)
+            var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(b => b.Id == cashBoxId, ct);
             if (box == null)
                 return Result<decimal>.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
@@ -322,7 +335,8 @@ public class CashBoxService : ICashBoxService
     {
         try
         {
-            var box = await _uow.CashBoxes.FirstOrDefaultAsync(b => b.Id == cashBoxId, ct);
+            // G8-F1b: قراءة شاملة (الصندوق المعطَّل يبقى مرئياً — كـGetByIdAsync)
+            var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(b => b.Id == cashBoxId, ct);
             if (box == null)
                 return Result<IReadOnlyList<CashBoxMovementDto>>.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 

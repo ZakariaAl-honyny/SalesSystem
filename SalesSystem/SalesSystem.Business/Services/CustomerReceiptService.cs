@@ -33,7 +33,13 @@ public class CustomerReceiptService : ICustomerReceiptService
         try
         {
             var receipts = await _uow.CustomerReceipts.ToListAsync(ct, "Customer", "CashBox", "Applications", "Applications.SalesInvoice");
-            var dtos = receipts.Select(r => MapToDto(r)).ToList();
+            // G8-F1a: أسماء العملاء/الصناديق تُقرأ عبر IgnoreQueryFilters (المعطّل يبقى باسمه)
+            var customerNames = await GetCustomerNamesAsync(receipts.Select(r => r.CustomerId), ct);
+            var cashBoxNames = await GetCashBoxNamesAsync(receipts.Select(r => r.CashBoxId), ct);
+            var dtos = receipts.Select(r => MapToDto(
+                r,
+                ResolveName(customerNames, r.CustomerId, r.Customer?.Name),
+                ResolveName(cashBoxNames, r.CashBoxId, r.CashBox?.Name))).ToList();
             return Result<List<CustomerReceiptDto>>.Success(dtos);
         }
         catch (Exception ex)
@@ -52,7 +58,7 @@ public class CustomerReceiptService : ICustomerReceiptService
             if (receipt == null)
                 return Result<CustomerReceiptDto>.Failure("سند القبض غير موجود", ErrorCodes.NotFound);
 
-            return Result<CustomerReceiptDto>.Success(MapToDto(receipt));
+            return Result<CustomerReceiptDto>.Success(await BuildDtoAsync(receipt, null, ct));
         }
         catch (Exception ex)
         {
@@ -115,7 +121,7 @@ public class CustomerReceiptService : ICustomerReceiptService
 
                 _logger.LogInformation("Customer receipt created (No: {ReceiptNo}, ID: {Id}) by User {UserId}",
                     receipt.ReceiptNo, receipt.Id, userId);
-                return Result<CustomerReceiptDto>.Success(MapToDto(loaded ?? receipt));
+                return Result<CustomerReceiptDto>.Success(await BuildDtoAsync(loaded ?? receipt, null, ct));
             }, ct);
         }
         catch (DomainException ex)
@@ -201,7 +207,7 @@ public class CustomerReceiptService : ICustomerReceiptService
                 _logger.LogInformation(
                     "Customer receipt created (No: {ReceiptNo}, ID: {Id}, LinkedInvoice: {InvoiceId}) by User {UserId}",
                     receipt.ReceiptNo, receipt.Id, linkedInvoiceId, userId);
-                return Result<CustomerReceiptDto>.Success(MapToDto(loaded ?? receipt));
+                return Result<CustomerReceiptDto>.Success(await BuildDtoAsync(loaded ?? receipt, null, ct));
             }, ct);
         }
         catch (DomainException ex)
@@ -309,7 +315,7 @@ public class CustomerReceiptService : ICustomerReceiptService
                 _logger.LogInformation(
                     "Customer receipt {Id} updated (LinkedInvoice: {InvoiceId}) by User {UserId}",
                     receiptId, linkedInvoiceId, userId);
-                return Result<CustomerReceiptDto>.Success(MapToDto(updated ?? receipt, applications));
+                return Result<CustomerReceiptDto>.Success(await BuildDtoAsync(updated ?? receipt, applications, ct));
             }, ct);
         }
         catch (DomainException ex)
@@ -375,7 +381,7 @@ public class CustomerReceiptService : ICustomerReceiptService
                 r => r.Id == id, ct, "Customer", "CashBox", "Applications", "Applications.SalesInvoice");
 
             _logger.LogInformation("Customer receipt {Id} updated by User {UserId}", id, userId);
-            return Result<CustomerReceiptDto>.Success(MapToDto(updated ?? receipt));
+            return Result<CustomerReceiptDto>.Success(await BuildDtoAsync(updated ?? receipt, null, ct));
         }
         catch (DomainException ex)
         {
@@ -502,7 +508,7 @@ public class CustomerReceiptService : ICustomerReceiptService
                 // Reload with full includes for the response
                 var updatedReceipt = await _uow.CustomerReceipts.FirstOrDefaultAsync(
                     r => r.Id == receiptId, ct, "Customer", "CashBox", "Applications", "Applications.SalesInvoice");
-                return Result<CustomerReceiptDto>.Success(MapToDto(updatedReceipt!));
+                return Result<CustomerReceiptDto>.Success(await BuildDtoAsync(updatedReceipt!, null, ct));
             }, ct);
         }
         catch (DomainException ex)
@@ -577,7 +583,7 @@ public class CustomerReceiptService : ICustomerReceiptService
 
                 var applications = await _uow.CustomerReceiptApplications.ToListAsync(
                     a => a.CustomerReceiptId == receiptId, null, ct, false, "SalesInvoice");
-                return Result<CustomerReceiptDto>.Success(MapToDto(receipt, applications));
+                return Result<CustomerReceiptDto>.Success(await BuildDtoAsync(receipt, applications, ct));
             }, ct);
         }
         catch (DomainException ex)
@@ -593,6 +599,52 @@ public class CustomerReceiptService : ICustomerReceiptService
     }
 
     // ─── Private Helpers ─────────────────────────────────
+
+    // ─── G8-F1a: بيت واحد لأسماء العميل/الصندوق (RULE-N172) ─────────────────────
+
+    /// <summary>
+    /// أسماء العملاء بمفاتيح المعرّفات عبر IgnoreQueryFilters — العميل المعطّل يبقى باسمه في
+    /// المستندات التاريخية (لا Include مفلتر بـIsActive — RULE-N251).
+    /// </summary>
+    private async Task<Dictionary<int, string>> GetCustomerNamesAsync(IEnumerable<int> customerIds, CancellationToken ct)
+    {
+        var ids = customerIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, string>();
+
+        return (await _uow.Customers.ToListAsync(
+                c => ids.Contains(c.Id), null, ct, ignoreQueryFilters: true))
+            .ToDictionary(c => c.Id, c => c.Name);
+    }
+
+    /// <summary>أسماء الصناديق بمفاتيح المعرّفات عبر IgnoreQueryFilters (الصندوق المعطّل يبقى باسمه).</summary>
+    private async Task<Dictionary<int, string>> GetCashBoxNamesAsync(IEnumerable<int> cashBoxIds, CancellationToken ct)
+    {
+        var ids = cashBoxIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, string>();
+
+        return (await _uow.CashBoxes.ToListAsync(
+                b => ids.Contains(b.Id), null, ct, ignoreQueryFilters: true))
+            .ToDictionary(b => b.Id, b => b.Name);
+    }
+
+    private static string? ResolveName(Dictionary<int, string> names, int id, string? fallback)
+        => names.TryGetValue(id, out var name) ? name : fallback;
+
+    private async Task<CustomerReceiptDto> BuildDtoAsync(
+        CustomerReceipt receipt,
+        IReadOnlyCollection<CustomerReceiptApplication>? applications,
+        CancellationToken ct)
+    {
+        var customerNames = await GetCustomerNamesAsync(new[] { receipt.CustomerId }, ct);
+        var cashBoxNames = await GetCashBoxNamesAsync(new[] { receipt.CashBoxId }, ct);
+        return MapToDto(
+            receipt,
+            ResolveName(customerNames, receipt.CustomerId, receipt.Customer?.Name),
+            ResolveName(cashBoxNames, receipt.CashBoxId, receipt.CashBox?.Name),
+            applications);
+    }
 
     // نوع الطرف الثالث (R-12): 1 عميل · 2 مورد — نفس اصطلاح CashReversalService/Direct/Mock (RULE-N167).
     private const byte ThirdPartyKindCustomer = 1;
@@ -679,7 +731,10 @@ public class CustomerReceiptService : ICustomerReceiptService
     }
 
     private static CustomerReceiptDto MapToDto(
-        CustomerReceipt receipt, IReadOnlyCollection<CustomerReceiptApplication>? applications = null)
+        CustomerReceipt receipt,
+        string? customerName,
+        string? cashBoxName,
+        IReadOnlyCollection<CustomerReceiptApplication>? applications = null)
     {
         var applicationRows = applications ?? receipt.Applications;
         return new CustomerReceiptDto(
@@ -687,9 +742,9 @@ public class CustomerReceiptService : ICustomerReceiptService
             receipt.ReceiptNo,
             receipt.ReceiptDate,
             receipt.CustomerId,
-            receipt.Customer?.Name,
+            customerName ?? receipt.Customer?.Name,
             receipt.CashBoxId,
-            receipt.CashBox?.Name,
+            cashBoxName ?? receipt.CashBox?.Name,
             receipt.Amount,
             (byte)receipt.PaymentMethod,
             GetPaymentMethodName(receipt.PaymentMethod),

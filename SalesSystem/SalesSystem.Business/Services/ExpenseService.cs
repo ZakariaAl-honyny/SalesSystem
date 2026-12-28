@@ -78,7 +78,7 @@ public class ExpenseService : IExpenseService
 
                 var created = await _uow.Expenses.FirstOrDefaultAsync(
                     e => e.Id == expense.Id, ct, "CashBox");
-                return Result<ExpenseDto>.Success(MapToDto(created!));
+                return Result<ExpenseDto>.Success(await BuildDtoAsync(created ?? expense, ct));
             }
             catch (DomainException ex)
             {
@@ -103,7 +103,7 @@ public class ExpenseService : IExpenseService
             if (expense == null)
                 return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
-            return Result<ExpenseDto>.Success(MapToDto(expense));
+            return Result<ExpenseDto>.Success(await BuildDtoAsync(expense, ct));
         }
         catch (Exception ex)
         {
@@ -139,7 +139,11 @@ public class ExpenseService : IExpenseService
                 ignoreQueryFilters: includeInactive,
                 includePaths: new[] { "CashBox" });
 
-            var dtos = items.Select(MapToDto).ToList();
+            // G8-F1a: أسماء الصناديق تُقرأ عبر IgnoreQueryFilters (الصندوق المعطّل يبقى باسمه)
+            var cashBoxNames = await GetCashBoxNamesAsync(items.Select(e => e.CashBoxId), ct);
+            var dtos = items
+                .Select(e => MapToDto(e, ResolveName(cashBoxNames, e.CashBoxId, e.CashBox?.Name)))
+                .ToList();
             var result = PagedResult<ExpenseDto>.Create(dtos, totalCount, page, pageSize);
 
             return Result<PagedResult<ExpenseDto>>.Success(result);
@@ -155,15 +159,27 @@ public class ExpenseService : IExpenseService
     {
         try
         {
-            var expense = await _uow.Expenses.FirstOrDefaultAsync(
+            // G8-F1a: الإلغاء مُفلتر من الاستعلام العام — يُقرأ بـIgnoreQueryFilters ليُرفض بالحالة لا «غير موجود»
+            var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
                 e => e.Id == id, ct, "CashBox");
             if (expense == null)
                 return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
+
+            // G8-F1a: حارس الحالة — الملغى يُرفض بالنص الموحّد قبل أي تعديل (RULE-N167)
+            if (expense.Status == InvoiceStatus.Cancelled)
+                return Result<ExpenseDto>.Failure("المصروف ملغي بالفعل.", ErrorCodes.InvalidOperation);
 
             // F-31: لا يُعدَّل مصروف غير مسودة (مرحّل أو ملغي) — المسودات فقط
             if (expense.Status != InvoiceStatus.Draft)
                 return Result<ExpenseDto>.Failure(
                     "لا يمكن تعديل مصروف غير مسودة — يمكن تعديل المصروفات المسودة فقط");
+
+            // G8-F1a: تكافؤ مع الـMock — الصندوق يجب أن يكون موجوداً (نفس نمط ونص CreateAsync · RULE-N167)
+            if (request.CashBoxId <= 0)
+                return Result<ExpenseDto>.Failure("الصندوق مطلوب.", ErrorCodes.ValidationError);
+            var cashBoxExists = await _uow.CashBoxes.AnyAsync(b => b.Id == request.CashBoxId, ct);
+            if (!cashBoxExists)
+                return Result<ExpenseDto>.Failure("الصندوق غير موجود", ErrorCodes.NotFound);
 
             expense.Update(
                 request.ExpenseDate,
@@ -179,7 +195,7 @@ public class ExpenseService : IExpenseService
 
             var updated = await _uow.Expenses.FirstOrDefaultAsync(
                 e => e.Id == id, ct, "CashBox");
-            return Result<ExpenseDto>.Success(MapToDto(updated!));
+            return Result<ExpenseDto>.Success(await BuildDtoAsync(updated ?? expense, ct));
         }
         catch (DomainException ex)
         {
@@ -211,11 +227,20 @@ public class ExpenseService : IExpenseService
             if (expense.Status == InvoiceStatus.Posted)
                 return Result.Failure("لا يمكن إلغاء مصروف مُرحَّل — يجب عكسه بمستند عكس", ErrorCodes.InvalidOperation);
 
-            expense.Cancel();
-            await _uow.SaveChangesAsync(ct);
+            // G8-F1a: الإلغاء داخل معاملة (نمط CancelAsync) — الحفظ والتغيير ذرّيان (RULE-N213)
+            return await _uow.ExecuteTransactionAsync<Result>(async () =>
+            {
+                expense.Cancel();
+                await _uow.SaveChangesAsync(ct);
 
-            _logger.LogInformation("Expense {Id} cancelled (deleted)", id);
-            return Result.Success();
+                _logger.LogInformation("Expense {Id} cancelled (deleted)", id);
+                return Result.Success();
+            }, ct);
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Domain rule violation deleting expense {Id}: {Message}", id, ex.Message);
+            return Result.Failure(ex.Message);
         }
         catch (Exception ex)
         {
@@ -230,10 +255,15 @@ public class ExpenseService : IExpenseService
         {
             try
             {
-                var expense = await _uow.Expenses.FirstOrDefaultAsync(
+                // G8-F1a: الإلغاء مُفلتر من الاستعلام العام — يُقرأ بـIgnoreQueryFilters ليُرفض بالحالة لا «غير موجود»
+                var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
                     e => e.Id == id, ct, "CashBox");
                 if (expense == null)
                     return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
+
+                // G8-F1a: حارس الحالة — الملغى يُرفض بالنص الموحّد قبل أي كتابة (RULE-N167)
+                if (expense.Status == InvoiceStatus.Cancelled)
+                    return Result<ExpenseDto>.Failure("المصروف ملغي بالفعل.", ErrorCodes.InvalidOperation);
 
                 // Post the expense entity
                 expense.Post();
@@ -243,7 +273,7 @@ public class ExpenseService : IExpenseService
 
                 var posted = await _uow.Expenses.FirstOrDefaultAsync(
                     e => e.Id == id, ct, "CashBox");
-                return Result<ExpenseDto>.Success(MapToDto(posted!));
+                return Result<ExpenseDto>.Success(await BuildDtoAsync(posted ?? expense, ct));
             }
             catch (DomainException ex)
             {
@@ -284,7 +314,7 @@ public class ExpenseService : IExpenseService
 
                 _logger.LogInformation("Expense {Id} cancelled", id);
 
-                return Result<ExpenseDto>.Success(MapToDto(expense));
+                return Result<ExpenseDto>.Success(await BuildDtoAsync(expense, ct));
             }, ct);
         }
         catch (DomainException ex)
@@ -301,14 +331,40 @@ public class ExpenseService : IExpenseService
 
     // ─── Private Helpers ─────────────────────────────────
 
-    private static ExpenseDto MapToDto(Expense expense)
+    // ─── G8-F1a: بيت واحد لأسماء الصناديق (RULE-N172) ─────────────────────────────
+
+    /// <summary>
+    /// أسماء الصناديق بمفاتيح المعرّفات عبر IgnoreQueryFilters — الصندوق المعطّل يبقى باسمه في
+    /// المستندات التاريخية (لا Include مفلتر بـIsActive — RULE-N251).
+    /// </summary>
+    private async Task<Dictionary<int, string>> GetCashBoxNamesAsync(IEnumerable<int> cashBoxIds, CancellationToken ct)
+    {
+        var ids = cashBoxIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, string>();
+
+        return (await _uow.CashBoxes.ToListAsync(
+                b => ids.Contains(b.Id), null, ct, ignoreQueryFilters: true))
+            .ToDictionary(b => b.Id, b => b.Name);
+    }
+
+    private static string? ResolveName(Dictionary<int, string> names, int id, string? fallback)
+        => names.TryGetValue(id, out var name) ? name : fallback;
+
+    private async Task<ExpenseDto> BuildDtoAsync(Expense expense, CancellationToken ct)
+    {
+        var names = await GetCashBoxNamesAsync(new[] { expense.CashBoxId }, ct);
+        return MapToDto(expense, ResolveName(names, expense.CashBoxId, expense.CashBox?.Name));
+    }
+
+    private static ExpenseDto MapToDto(Expense expense, string? cashBoxName = null)
     {
         return new ExpenseDto(
             expense.Id,
             expense.ExpenseNo,
             expense.ExpenseDate,
             expense.CashBoxId,
-            expense.CashBox?.Name,
+            cashBoxName ?? expense.CashBox?.Name,
             expense.Amount,
             expense.Notes,
             (byte)expense.Status,

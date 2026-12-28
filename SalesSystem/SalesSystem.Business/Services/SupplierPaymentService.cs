@@ -35,6 +35,15 @@ public class SupplierPaymentService : ISupplierPaymentService
         {
             return await _uow.ExecuteTransactionAsync<Result<SupplierPaymentDto>>(async () =>
             {
+                // G8-F1a: حرّاس الصندوق/طريقة الدفع قبل أي كتابة — نفس نص CustomerReceiptService (RULE-N167)
+                if (request.CashBoxId is not int cashBoxId || cashBoxId <= 0)
+                    return Result<SupplierPaymentDto>.Failure("الصندوق مطلوب.", ErrorCodes.ValidationError);
+                var cashBoxExists = await _uow.CashBoxes.AnyAsync(b => b.Id == cashBoxId, ct);
+                if (!cashBoxExists)
+                    return Result<SupplierPaymentDto>.Failure("الصندوق غير موجود", ErrorCodes.NotFound);
+                if ((int)request.PaymentMethod < 1 || (int)request.PaymentMethod > 4)
+                    return Result<SupplierPaymentDto>.Failure("طريقة الدفع غير صالحة", ErrorCodes.ValidationError);
+
                 // D-08: reserve the document number inside the save transaction
                 var seqResult = await _sequenceService.ReserveAsync(
                     DocumentSequenceKeys.SupplierPayment, request.PaymentNo, ct);
@@ -87,7 +96,7 @@ public class SupplierPaymentService : ISupplierPaymentService
                     cashBoxId: request.CashBoxId,
                     paymentDate: request.PaymentDate.HasValue
                         ? DateOnly.FromDateTime(request.PaymentDate.Value)
-                        : DateOnly.FromDateTime(DateTime.UtcNow),
+                        : DateOnly.FromDateTime(DateTime.Today),
                     thirdPartyId: request.ThirdPartyId,
                     thirdPartyKind: request.ThirdPartyKind);
 
@@ -188,7 +197,8 @@ public class SupplierPaymentService : ISupplierPaymentService
     {
         try
         {
-            var payment = await _uow.SupplierPayments.FirstOrDefaultAsync(
+            // G8-F1a: الإلغاء مُفلتر من الاستعلام العام — يُقرأ بـIgnoreQueryFilters ليُرفض بالحالة لا «غير موجود»
+            var payment = await _uow.SupplierPayments.FirstOrDefaultIgnoreFiltersAsync(
                 p => p.Id == id, ct, "Supplier");
             if (payment == null)
                 return Result<SupplierPaymentDto>.Failure("سند الصرف غير موجود", ErrorCodes.NotFound);
@@ -227,10 +237,15 @@ public class SupplierPaymentService : ISupplierPaymentService
     {
         try
         {
-            var payment = await _uow.SupplierPayments.FirstOrDefaultAsync(
+            // G8-F1a: الإلغاء مُفلتر من الاستعلام العام — يُقرأ بـIgnoreQueryFilters ليُرفض بالحالة لا «غير موجود»
+            var payment = await _uow.SupplierPayments.FirstOrDefaultIgnoreFiltersAsync(
                 p => p.Id == id, ct, "Supplier");
             if (payment == null)
                 return Result.Failure("سند الصرف غير موجود", ErrorCodes.NotFound);
+
+            // G8-F1a: حارس الحالة — الملغى يُرفض بالنص الموحّد قبل أي كتابة (RULE-N167)
+            if (payment.Status == InvoiceStatus.Cancelled)
+                return Result.Failure("سند الصرف ملغي بالفعل.", ErrorCodes.InvalidOperation);
 
             return await _uow.ExecuteTransactionAsync<Result>(async () =>
             {
