@@ -208,7 +208,7 @@ partial class frmPurchasesReport
         btnRefresh.Name = "btnRefresh";
         btnRefresh.Padding = new Padding(12, 0, 12, 0);
         btnRefresh.TabIndex = 1;
-        btnRefresh.Text = "🔄 تحديث البيانات";
+        btnRefresh.Text = "🔄 تحديث";
         btnRefresh.UseVisualStyleBackColor = false;
         btnRefresh.Click += btnRefresh_Click;
         // 
