@@ -8,6 +8,7 @@
 > - **الترتيب المعتمد من المالك:** (1) **`TASK‑090` أولاً** — استخراج الدوال المكرّرة من `Controls/*` إلى `Helpers/` (الـMajor المؤجَّل من مراجعة `TASK‑089` — حجزه انفكّ 2026‑12‑28) · (2) تدقيق/ضبط تقارير G9 بمحاكاة (Stage A) بقواعد `RULE‑N121` و`RULE‑N254` و`L‑20` · (3) `TC‑G9‑001` (تطابق التقارير مع عمليات `G4`–`G8`) · (4) `TC‑G9‑002` (انحدار شامل) وبوابة `REL‑001`.
 > - **بطاقة G9:** الرقم التالي الحر — **`TASK‑091`** (يُنشئها `task-coordinator` — يُبلَّغ للمطابقة إن كان الرقم مختلفاً).
 > - **الوضع الحقيقي:** G9 الحقيقية تبقى بانتظار **ترحيل المالك** (`CashReversals` + 6 أعمدة NULL — `RULE‑N216`).
+> - **ملاحظة مؤرخة (2026‑12‑28) — تدقيق G9 المرحلة (ب):** 8 تقارير (`frmAccountStatementReport` · `frmCashFlowReport` · `frmIncomeStatementReport` · `frmProfitByCustomerReport` · `frmSalesByCategoryReport` · `frmSalesByCustomerReport` · `frmSalesByProductReport` · `frmPurchasesByProductReport`) — `code-reviewer`: `PASS WITH NOTES` (`0 Blocker · 0 Major · 6 Minor` داخل الدلتا · `master @ 3a54bc6`) · 4 معدَّلة محافظة (6 ملفات) و4 نظيفة · سُجِّلت `ISS-125`…`ISS-131` (3 `Triaged` بانتظار قرار المالك · 4 `Deferred`) · الحالة `In Progress` كما هي — انظر [ISSUES.md](ISSUES.md).
 
 ## حالات الاختبار المرتبطة (`TC-G9-*`)
 | Test ID | الوصف | النوع | الحالة |

@@ -1,7 +1,7 @@
 # لوحة حالة الجودة (`QUALITY-STATUS`)
 
 - **الإصدار الحالي:** `REL-001-MVP` (`Planned`)
-- **سجل العيوب الدائم:** [ISSUES-REGISTER.md](../ISSUES-REGISTER.md) (`0` مفتوح · `98` مغلق مسجَّل · `26` مؤجَّل — محدَّث 2026-12-28 بعد إغلاق G8)
+- **سجل العيوب الدائم:** [ISSUES-REGISTER.md](../ISSUES-REGISTER.md) (`3` مفتوح (`Triaged`) · `98` مغلق مسجَّل · `30` مؤجَّل — محدَّث 2026-12-28 بعد تدقيق G9 المرحلة ب: `ISS-125`…`ISS-131`)
 - **سجل حالات الاختبار:** [TEST-CASES-REGISTER.md](../TEST-CASES-REGISTER.md) (`4` اختبارات آلية فعلية في `SalesSystem.Tests`) — ⚠️ الرقم قديم مقارنةً بـ`173/173` (لم يُحدَّث في هذه الدفعة)
 - **مصفوفة الانحدار:** [REGRESSION-MATRIX.md](../INTEGRATION/REGRESSION-MATRIX.md)
 - **خريطة مجموعات MVP:** [MVP-USER-JOURNEY-ROADMAP.md](../../product/MVP-USER-JOURNEY-ROADMAP.md)
@@ -16,4 +16,4 @@
 | **G6** | [SLICE-CARD](../MODULES/G6-SALES-AND-POS/SLICE-CARD.md) | `Owner Approved` · اعتماد المالك 2026-12-27 (اختبار يدوي ✅ · بناء `0 Errors` · `110/110` · `code-reviewer`: `PASS` · مع `G6-FU1` المعتمدة 2026-12-27) | `0` (`24` مغلق · `8` مؤجَّل — G6 + G6-FU1) |
 | **G7** | [SLICE-CARD](../MODULES/G7-ADJUSTMENTS-AND-RETURNS/SLICE-CARD.md) | `Owner Approved` · `code-reviewer`: `PASS WITH NOTES` (0 Blocker · 0 Major · 2 Minor) — اعتماد المالك 2026-12-27 | `0` (`12` مغلق · `5` مؤجَّل) |
 | **G8** | [SLICE-CARD](../MODULES/G8-CASHBOX-RECEIPTS-PAYMENTS/SLICE-CARD.md) | `Owner Approved` · اعتماد المالك 2026-12-28 (اختبار يدوي ✅ 23/23 — «قمت بالاختبار اليدوي، كل شيء تمام») · بناء `0 Errors` (`102` تحذيراً قائماً) · `173/173` · `master @ 801d149` · `code-reviewer`: `0 Blocker · 1 Major (مُؤجَّل إلى TASK‑090) · 4 Minor (أُصلحت)` · Security `0/0/0` | `0` (`20` مغلق · `10` مؤجَّل) |
-| **G9** | [SLICE-CARD](../MODULES/G9-REPORTS-AND-RELEASE/SLICE-CARD.md) | `In Progress` · بدء 2026-12-28 بعد اعتماد G8 · `TASK‑090` أولاً ثم تدقيق التقارير الثمانية (موجودة فعلاً) و`TC‑G9‑001/002` · القائمة اليدوية لاحقاً | `0` |
+| **G9** | [SLICE-CARD](../MODULES/G9-REPORTS-AND-RELEASE/SLICE-CARD.md) | `In Progress` · بدء 2026-12-28 بعد اعتماد G8 · `TASK‑090` أولاً ثم تدقيق التقارير الثمانية (موجودة فعلاً) و`TC‑G9‑001/002` · القائمة اليدوية لاحقاً | `3` مفتوح (`Triaged` — بانتظار قرار المالك) · `4` مؤجَّل (`Deferred`) — تدقيق G9 (ب) 2026-12-28 · `master @ 3a54bc6` |
