@@ -646,6 +646,15 @@ public partial class frmCRUDCSupplierMaster : Form
             Log.Warning(ex, "تعذر تحديث بيانات المورد {SupplierId} من الخدمة", supplierId);
         }
 
+        _FillEditorFrom(s);
+    }
+
+    /// <summary>
+    /// RULE-N268 — تعبئة المحرر من الكائن المحمَّل الوارد (بلا قراءة ثانية من الخدمة):
+    /// يضبط وضع التعديل ويضمن وجود السجل في الذاكرة المحلية ثم يملأ الحقول ويطبّق آلة الحالة.
+    /// </summary>
+    private void _FillEditorFrom(SupplierDto s)
+    {
         _editId = s.Id;
         _mode = EntryMode.Editing;   // RULE-N151: اختيار سجل من الشبكة = وضع التعديل
 
@@ -1155,23 +1164,27 @@ public partial class frmCRUDCSupplierMaster : Form
     /// <summary>
     /// «بحث عن مورد» (F-002): منتقي <b>نمطي</b> — <c>ShowDialog(this)</c> هو نمط المنتقيات في المشروع
     /// (<c>frmOpeningStock</c> · <c>frmSupplierSelection</c>) و<b>RULE-N09</b> لشاشات الإدخال النمطية،
-    /// لا <c>clsGlobal._OpenForm</c>. ثم يُحدَّد المورد المختار عبر المسار القائم نفسه:
-    /// <c>_FillFormAsync</c> (تعبئة المحرر + وضع التعديل) ثم <c>_SelectGridRow</c> (إبراز السطر).
+    /// لا <c>clsGlobal._OpenForm</c>. ثم يُحدَّد المورد المختار عبر الكائن المحمَّل الوارد من <c>DataBack</c>
+    /// (RULE-N268): <c>_FillEditorFrom</c> (تعبئة المحرر + وضع التعديل) ثم <c>_SelectGridRow</c> (إبراز السطر).
     /// </summary>
-    private async void btnFindSupplier_Click(object? sender, EventArgs e)
+    private void btnFindSupplier_Click(object? sender, EventArgs e)
     {
         try
         {
             var dialog = _serviceProvider.GetRequiredService<frmFindSupplier>();
 
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل إغلاق الحوار: لا قراءة ثانية من الخدمة.
+            SupplierDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+
             // المنتقي يملك مؤشره الخاص: لا يُترك WaitCursor على التطبيق كله أثناء نافذة نمطية.
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedSupplier is null)
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
                 return;
 
-            int supplierId = dialog.SelectedSupplier.Id;
+            int supplierId = picked.Id;
 
             Cursor = Cursors.WaitCursor;
-            await _FillFormAsync(supplierId);
+            _FillEditorFrom(picked);
             _SelectGridRow(supplierId);
         }
         catch (Exception ex)

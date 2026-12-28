@@ -7,8 +7,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms;
 /// <summary>
 /// منتقي المورد (F-002) — نموذج <b>نمطي</b> رقيق: يلفّ <c>ctrlSupplierCardWithFilter</c>
 /// ويُرجع المورد المختار عبر <see cref="SelectedSupplier"/> مع <see cref="DialogResult.OK"/>
-/// — نفس نمط منتقيات المشروع القائمة (<c>frmSupplierSelection</c>/<c>frmCustomerSelection</c>)
-/// فلا حاجة إلى حدث <c>DataBack</c> (USAGE.md §3–4 · قرار F-002 D11).
+/// — ونفس الكائن المحمَّل يُرفع عبر حدث <see cref="DataBack"/> قبل الإغلاق (RULE-N268).
 /// </summary>
 public partial class frmFindSupplier : Form
 {
@@ -41,6 +40,10 @@ public partial class frmFindSupplier : Form
     /// (والمعرّف منه: <c>SelectedSupplier.Id</c> — نفس عقد منتقي العملاء المشهود).</summary>
     public SupplierDto? SelectedSupplier { get; private set; }
 
+    /// <summary>RULE-N268 — حدث إرجاع الاختيار: يُطلق مرة واحدة عند القبول بالكائن المحمَّل قبل <see cref="DialogResult.OK"/>
+    /// (البيت الواحد للمفوّض: <c>Helpers/SelectionEvents.cs</c>).</summary>
+    public event DataBackEventHandler<SupplierDto>? DataBack;
+
     // ── المظهر ────────────────────────────────────────────────────────────────
 
     /// <summary>الثيم (RULE-N50): آخر خطوة دائماً هي <c>GreenThemeHelper.Apply</c>.</summary>
@@ -69,7 +72,8 @@ public partial class frmFindSupplier : Form
 
     private void btnSelect_Click(object? sender, EventArgs e)
     {
-        if (SelectedSupplier is null)
+        var selected = SelectedSupplier;
+        if (selected is null)
         {
             // إلغاء الإغلاق التلقائي الذي يضبطه DialogResult = OK على الزر (RULE-N28: لا نجاح كاذب).
             DialogResult = DialogResult.None;
@@ -77,6 +81,9 @@ public partial class frmFindSupplier : Form
             ctrlSupplierCardWithFilter1.FilterFocus();
             return;
         }
+
+        // RULE-N268 — مسار القبول الوحيد (النقر · Enter عبر AcceptButton) يُطلق الحدث قبل الإغلاق.
+        DataBack?.Invoke(this, selected);
 
         DialogResult = DialogResult.OK;
         Close();

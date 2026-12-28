@@ -7,8 +7,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms;
 /// <summary>
 /// منتقي العميل (F-002) — نموذج <b>نمطي</b> رقيق: يلفّ <c>ctrlCustomerCardWithFilter</c>
 /// ويُرجع العميل المختار عبر <see cref="SelectedCustomer"/> مع <see cref="DialogResult.OK"/>
-/// — نفس نمط منتقيات المشروع القائمة (<c>frmCustomerSelection</c>/<c>frmProductSelection</c>)
-/// فلا حاجة إلى حدث <c>DataBack</c> (USAGE.md §3–4).
+/// — ونفس الكائن المحمَّل يُرفع عبر حدث <see cref="DataBack"/> قبل الإغلاق (RULE-N268).
 /// </summary>
 public partial class frmFindCustomer : Form
 {
@@ -40,6 +39,10 @@ public partial class frmFindCustomer : Form
     /// <summary>العميل المختار — يقرأه المستدعي بعد <c>ShowDialog</c> و<see cref="DialogResult.OK"/>.</summary>
     public CustomerDto? SelectedCustomer { get; private set; }
 
+    /// <summary>RULE-N268 — حدث إرجاع الاختيار: يُطلق مرة واحدة عند القبول بالكائن المحمَّل قبل <see cref="DialogResult.OK"/>
+    /// (البيت الواحد للمفوّض: <c>Helpers/SelectionEvents.cs</c>).</summary>
+    public event DataBackEventHandler<CustomerDto>? DataBack;
+
     // ── المظهر ────────────────────────────────────────────────────────────────
 
     /// <summary>الثيم (RULE-N50): آخر خطوة دائماً هي <c>GreenThemeHelper.Apply</c>.</summary>
@@ -68,7 +71,8 @@ public partial class frmFindCustomer : Form
 
     private void btnSelect_Click(object? sender, EventArgs e)
     {
-        if (SelectedCustomer is null)
+        var selected = SelectedCustomer;
+        if (selected is null)
         {
             // إلغاء الإغلاق التلقائي الذي يضبطه DialogResult = OK على الزر (RULE-N28: لا نجاح كاذب).
             DialogResult = DialogResult.None;
@@ -76,6 +80,9 @@ public partial class frmFindCustomer : Form
             ctrlCustomerCardWithFilter1.FilterFocus();
             return;
         }
+
+        // RULE-N268 — مسار القبول الوحيد (النقر · Enter عبر AcceptButton) يُطلق الحدث قبل الإغلاق.
+        DataBack?.Invoke(this, selected);
 
         DialogResult = DialogResult.OK;
         Close();

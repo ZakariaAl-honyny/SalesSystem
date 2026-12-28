@@ -640,6 +640,15 @@ public partial class frmCRUDCustomerMaster : Form
             Log.Warning(ex, "تعذر تحديث بيانات العميل {CustomerId} من الخدمة", customerId);
         }
 
+        _FillEditorFrom(c);
+    }
+
+    /// <summary>
+    /// RULE-N268 — تعبئة المحرر من الكائن المحمَّل الوارد (بلا قراءة ثانية من الخدمة):
+    /// يضبط وضع التعديل ويضمن وجود السجل في الذاكرة المحلية ثم يملأ الحقول ويطبّق آلة الحالة.
+    /// </summary>
+    private void _FillEditorFrom(CustomerDto c)
+    {
         _editId = c.Id;
         _mode = EntryMode.Editing;   // RULE-N44: اختيار سجل من الشبكة = وضع التعديل
 
@@ -844,23 +853,27 @@ public partial class frmCRUDCustomerMaster : Form
     /// <summary>
     /// «بحث عن عميل» (F-002): منتقي <b>نمطي</b> — <c>ShowDialog(this)</c> هو نمط المنتقيات في المشروع
     /// (<c>frmOpeningStock</c> · <c>frmCustomerSelection</c>) و<b>RULE-N09</b> لشاشات الإدخال النمطية،
-    /// لا <c>clsGlobal._OpenForm</c>. ثم يُحدَّد العميل المختار عبر المسار القائم نفسه:
-    /// <c>_FillFormAsync</c> (تعبئة المحرر + وضع التعديل) ثم <c>_SelectGridRow</c> (إبراز السطر).
+    /// لا <c>clsGlobal._OpenForm</c>. ثم يُحدَّد العميل المختار عبر الكائن المحمَّل الوارد من <c>DataBack</c>
+    /// (RULE-N268): <c>_FillEditorFrom</c> (تعبئة المحرر + وضع التعديل) ثم <c>_SelectGridRow</c> (إبراز السطر).
     /// </summary>
-    private async void btnFindCustomer_Click(object? sender, EventArgs e)
+    private void btnFindCustomer_Click(object? sender, EventArgs e)
     {
         try
         {
             var dialog = _serviceProvider.GetRequiredService<frmFindCustomer>();
 
+            // RULE-N268 — الكائن المحمَّل يصل عبر DataBack قبل إغلاق الحوار: لا قراءة ثانية من الخدمة.
+            CustomerDto? picked = null;
+            dialog.DataBack += (_, value) => picked = value;
+
             // المنتقي يملك مؤشره الخاص: لا يُترك WaitCursor على التطبيق كله أثناء نافذة نمطية.
-            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedCustomer is null)
+            if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
                 return;
 
-            int customerId = dialog.SelectedCustomer.Id;
+            int customerId = picked.Id;
 
             Cursor = Cursors.WaitCursor;
-            await _FillFormAsync(customerId);
+            _FillEditorFrom(picked);
             _SelectGridRow(customerId);
         }
         catch (Exception ex)
