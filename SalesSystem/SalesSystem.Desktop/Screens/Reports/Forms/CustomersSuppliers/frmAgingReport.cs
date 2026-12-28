@@ -179,8 +179,8 @@ public partial class frmAgingReport : Form, IExportableReport
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
         {
-            var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"الأعمار_المدينة_{DateTime.Now:yyyyMMdd}.xlsx" };
-            if (dlg.ShowDialog() == DialogResult.OK)
+            using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"الأعمار_المدينة_{DateTime.Now:yyyyMMdd}.xlsx" };
+            if (dlg.ShowDialog(this) == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "تقرير الأعمار المدينة", dlg.FileName);
                 clsDialogs.Success("تم تصدير التقرير بنجاح");

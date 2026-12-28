@@ -43,6 +43,7 @@ partial class frmCashBoxSummaryReport
     private Label label1;
     private Label lblRecordsCount;
     private Panel loadingPanel;
+    private Label ll;
 
     // RULE-N228 — حاوية توسيط أفقية (نمط frmOpeningStock المرجعي)
     private TableLayoutPanel tlpRoot;
@@ -78,6 +79,7 @@ partial class frmCashBoxSummaryReport
         lblRecordsCount = new Label();
         btnClose = new Button();
         loadingPanel = new Panel();
+        ll = new Label();
         pnlReportRoot.SuspendLayout();
         pnlHeader.SuspendLayout();
         pnlToolbar.SuspendLayout();
@@ -91,6 +93,7 @@ partial class frmCashBoxSummaryReport
         pnlSummary.SuspendLayout();
         gbSummary.SuspendLayout();
         flpSummary.SuspendLayout();
+        loadingPanel.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         SuspendLayout();
@@ -444,12 +447,24 @@ partial class frmCashBoxSummaryReport
         // loadingPanel
         // 
         loadingPanel.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(100), Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(255));
+        loadingPanel.Controls.Add(ll);
         loadingPanel.Dock = DockStyle.Fill;
         loadingPanel.Location = new Point(0, 0);
         loadingPanel.Name = "loadingPanel";
         loadingPanel.Size = new Size(1200, 680);
         loadingPanel.TabIndex = 35;
         loadingPanel.Visible = false;
+        // 
+        // ll
+        // 
+        ll.AutoSize = true;
+        ll.Font = new Font("Tahoma", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        ll.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        ll.Location = new Point(507, 320);
+        ll.Name = "ll";
+        ll.Size = new Size(168, 29);
+        ll.TabIndex = 0;
+        ll.Text = "جارٍ التحميل...";
         // 
         // tlpRoot
         // 
@@ -516,6 +531,8 @@ partial class frmCashBoxSummaryReport
         gbSummary.ResumeLayout(false);
         flpSummary.ResumeLayout(false);
         flpSummary.PerformLayout();
+        loadingPanel.ResumeLayout(false);
+        loadingPanel.PerformLayout();
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
         pnlContent.PerformLayout();

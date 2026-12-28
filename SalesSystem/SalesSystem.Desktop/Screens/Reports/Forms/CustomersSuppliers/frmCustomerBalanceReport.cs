@@ -128,16 +128,16 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
             // اختيار أحدث سبق هذا النداء ⇒ تُهمل النتيجة القديمة ولا تمسّ الشبكة (RULE-N25).
             if (generation != _loadGeneration) return;
 
-            if (result.IsSuccess)
+            if (result.IsSuccess && result.Value is not null)
             {
-                var list = result.Value!.ToList();
+                var list = result.Value.ToList();
                 _bindingSource.DataSource = list;
                 UpdateSummary(list);
                 FormatGrid();
             }
             else
             {
-                clsDialogs.Error(result.Error!);
+                clsDialogs.Error(result.Error ?? "تعذر تحميل التقرير.");
             }
         }
         catch (Exception ex)
@@ -220,13 +220,13 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
 
         try
         {
-            var dialog = new SaveFileDialog
+            using var dialog = new SaveFileDialog
             {
                 Filter = "Excel Files (*.xlsx)|*.xlsx",
                 FileName = $"كشف_حساب_عملاء_{DateTime.Now:yyyyMMdd}.xlsx"
             };
 
-            if (dialog.ShowDialog() == DialogResult.OK)
+            if (dialog.ShowDialog(this) == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "كشف حساب عملاء", dialog.FileName);
                 clsDialogs.Success("تم تصدير التقرير بنجاح");

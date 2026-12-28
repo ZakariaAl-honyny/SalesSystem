@@ -48,6 +48,7 @@ partial class frmAgingReport
     private Button btnPickParty;
     private Button btnShowAllParties;
     private Panel loadingPanel;
+    private Label ll;
 
     // RULE-N228 — حاوية توسيط أفقية (نمط frmOpeningStock المرجعي)
     private TableLayoutPanel tlpRoot;
@@ -89,6 +90,7 @@ partial class frmAgingReport
         label1 = new Label();
         lblRecordsCount = new Label();
         loadingPanel = new Panel();
+        ll = new Label();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
         pnlReportRoot.SuspendLayout();
@@ -105,6 +107,7 @@ partial class frmAgingReport
         pnlSummary.SuspendLayout();
         gbSummary.SuspendLayout();
         flpSummary.SuspendLayout();
+        loadingPanel.SuspendLayout();
         SuspendLayout();
         // 
         // tlpRoot
@@ -566,12 +569,24 @@ partial class frmAgingReport
         // loadingPanel
         // 
         loadingPanel.BackColor = Color.FromArgb(100, 255, 255, 255);
+        loadingPanel.Controls.Add(ll);
         loadingPanel.Dock = DockStyle.Fill;
         loadingPanel.Location = new Point(0, 0);
         loadingPanel.Name = "loadingPanel";
         loadingPanel.Size = new Size(1200, 738);
         loadingPanel.TabIndex = 35;
         loadingPanel.Visible = false;
+        // 
+        // ll
+        // 
+        ll.AutoSize = true;
+        ll.Font = new Font("Tahoma", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        ll.ForeColor = Color.FromArgb(33, 37, 41);
+        ll.Location = new Point(516, 354);
+        ll.Name = "ll";
+        ll.Size = new Size(168, 29);
+        ll.TabIndex = 0;
+        ll.Text = "جارٍ التحميل...";
         // 
         // frmAgingReport
         // 
@@ -608,6 +623,8 @@ partial class frmAgingReport
         gbSummary.ResumeLayout(false);
         flpSummary.ResumeLayout(false);
         flpSummary.PerformLayout();
+        loadingPanel.ResumeLayout(false);
+        loadingPanel.PerformLayout();
         ResumeLayout(false);
     }
 }

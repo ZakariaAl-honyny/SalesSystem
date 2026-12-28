@@ -62,14 +62,15 @@ public partial class frmCashReversalsReport : Form, IExportableReport
         KeyboardHelper.WireEnterAsTab(this, () => btnRefresh);
         KeyboardHelper.WireButtonDisabledVisual(btnClearFilters);   // RULE-N43
 
-        ReportUiStandardizer.ApplyForm(this);
-        ReportUiStandardizer.ApplyReferenceLook(this);
-
         // RULE-N63 — يتبنّى زر btnToggleFilters المُعلَن في المصمّم ويوصّل F9 والحالة المحفوظة.
         FilterPanelHelper.Attach(this, _serviceProvider);
 
         _isInitializing = false;
         _UpdateClearFiltersState();
+
+        // (1) الهيكل + الثيم الأخضر ثم (2) مظهر الشاشة المرجعية — يبقيان آخر عبارتين دائماً (RULE-N73).
+        ReportUiStandardizer.ApplyForm(this);
+        ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
     private void frmCashReversalsReport_Load(object sender, EventArgs e)
@@ -402,13 +403,13 @@ public partial class frmCashReversalsReport : Form, IExportableReport
 
         try
         {
-            var dlg = new SaveFileDialog
+            using var dlg = new SaveFileDialog
             {
                 Filter = "Excel Files (*.xlsx)|*.xlsx",
                 FileName = $"سندات_العكس_{DateTime.Now:yyyyMMdd}.xlsx"
             };
 
-            if (dlg.ShowDialog() == DialogResult.OK)
+            if (dlg.ShowDialog(this) == DialogResult.OK)
             {
                 ExportHelper.ExportToExcel(dgvReport, "سندات العكس", dlg.FileName);
                 clsDialogs.Success("تم تصدير التقرير بنجاح");

@@ -55,6 +55,7 @@ partial class frmCashReversalsReport
     private Label lblRecordsCount;
     private Label lblSummary;
     private Panel loadingPanel;
+    private Label ll;
 
     private ContextMenuStrip cmsGrid;
     private ToolStripMenuItem cmsRefresh;
@@ -106,6 +107,7 @@ partial class frmCashReversalsReport
         lblSummary = new Label();
         btnClose = new Button();
         loadingPanel = new Panel();
+        ll = new Label();
         cmsGrid = new ContextMenuStrip(components);
         cmsRefresh = new ToolStripMenuItem();
         cmsExport = new ToolStripMenuItem();
@@ -123,6 +125,7 @@ partial class frmCashReversalsReport
         pnlSummary.SuspendLayout();
         gbSummary.SuspendLayout();
         flpSummary.SuspendLayout();
+        loadingPanel.SuspendLayout();
         cmsGrid.SuspendLayout();
         tlpRoot.SuspendLayout();
         pnlContent.SuspendLayout();
@@ -651,12 +654,24 @@ partial class frmCashReversalsReport
         // loadingPanel
         // 
         loadingPanel.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(100), Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(255));
+        loadingPanel.Controls.Add(ll);
         loadingPanel.Dock = DockStyle.Fill;
         loadingPanel.Location = new Point(0, 0);
         loadingPanel.Name = "loadingPanel";
         loadingPanel.Size = new Size(1200, 738);
         loadingPanel.TabIndex = 35;
         loadingPanel.Visible = false;
+        // 
+        // ll
+        // 
+        ll.AutoSize = true;
+        ll.Font = new Font("Tahoma", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        ll.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        ll.Location = new Point(516, 354);
+        ll.Name = "ll";
+        ll.Size = new Size(168, 29);
+        ll.TabIndex = 0;
+        ll.Text = "جارٍ التحميل...";
         // 
         // cmsGrid
         // 
@@ -744,6 +759,8 @@ partial class frmCashReversalsReport
         gbSummary.ResumeLayout(false);
         flpSummary.ResumeLayout(false);
         flpSummary.PerformLayout();
+        loadingPanel.ResumeLayout(false);
+        loadingPanel.PerformLayout();
         cmsGrid.ResumeLayout(false);
         tlpRoot.ResumeLayout(false);
         pnlContent.ResumeLayout(false);
