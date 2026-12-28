@@ -35,7 +35,7 @@ public class ProductService : IProductService
     public async Task<Result<ProductDto>> GetByIdAsync(int id, CancellationToken ct)
     {
         var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(
-            p => p.Id == id, ct, "ProductCategory", "Units");
+            p => p.Id == id, ct, "ProductCategory", "Units", "WarehouseStocks");
 
         if (product == null)
             return Result<ProductDto>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
@@ -51,7 +51,7 @@ public class ProductService : IProductService
             (string.IsNullOrWhiteSpace(search) || p.Name.Contains(search)) &&
             (!categoryId.HasValue || p.CategoryId == categoryId.Value);
 
-        var includes = new[] { "ProductCategory", "Units" };
+        var includes = new[] { "ProductCategory", "Units", "WarehouseStocks" };
 
         var (items, total) = await _uow.Products.GetPagedAsync(
             predicate, q => q.OrderBy(p => p.Name), page, pageSize, ct, includeInactive, includes);
@@ -65,6 +65,9 @@ public class ProductService : IProductService
     {
         try
         {
+            if (await _uow.Products.AnyAsync(p => p.Name == request.Name, ct))
+                return Result<ProductDto>.Failure("اسم الصنف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
+
             // ─── Create product entity ────────────────────────────────────
             var product = Product.Create(
                 name: request.Name,
@@ -88,12 +91,12 @@ public class ProductService : IProductService
         catch (DomainException ex)
         {
             _logger.LogWarning(ex, "Domain rule violation while creating product");
-            return Result<ProductDto>.Failure(ex.Message);
+            return Result<ProductDto>.Failure(ex.Message, ErrorCodes.ValidationError);
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid argument while creating product");
-            return Result<ProductDto>.Failure(ex.Message);
+            return Result<ProductDto>.Failure(ex.Message, ErrorCodes.ValidationError);
         }
         catch (Exception ex)
         {
@@ -109,6 +112,9 @@ public class ProductService : IProductService
             var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == id, ct);
             if (product == null)
                 return Result<ProductDto>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
+
+            if (await _uow.Products.AnyAsync(p => p.Name == request.Name && p.Id != id, ct))
+                return Result<ProductDto>.Failure("اسم الصنف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
             product.Update(
                 name: request.Name,
@@ -137,12 +143,12 @@ public class ProductService : IProductService
         catch (DomainException ex)
         {
             _logger.LogWarning(ex, "Domain rule violation while updating product {Id}", id);
-            return Result<ProductDto>.Failure(ex.Message);
+            return Result<ProductDto>.Failure(ex.Message, ErrorCodes.ValidationError);
         }
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Invalid argument while updating product {Id}", id);
-            return Result<ProductDto>.Failure(ex.Message);
+            return Result<ProductDto>.Failure(ex.Message, ErrorCodes.ValidationError);
         }
         catch (Exception ex)
         {
@@ -202,11 +208,26 @@ public class ProductService : IProductService
         if (product.IsActive)
             return Result.Failure("المنتج نشط بالفعل");
 
-        product.Restore();
-        await _uow.SaveChangesAsync(ct);
+        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        {
+            try
+            {
+                product.Restore();
+                await _uow.SaveChangesAsync(ct);
 
-        _logger.LogInformation("Product reactivated: {ProductId}", id);
-        return Result.Success();
+                _logger.LogInformation("Product reactivated: {ProductId}", id);
+                return Result.Success();
+            }
+            catch (DomainException ex)
+            {
+                return Result.Failure(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error reactivating product {Id}", id);
+                return Result.Failure("حدث خطأ أثناء إعادة تنشيط المنتج.");
+            }
+        }, ct);
     }
 
     public async Task<Result<ProductDto>> GetByBarcodeAsync(string barcode, CancellationToken ct)
@@ -241,6 +262,7 @@ public class ProductService : IProductService
             p.ImagePath,
             p.IsActive,
             Barcode: p.Units?.FirstOrDefault(u => u.IsBaseUnit)?.Barcode ?? p.Units?.FirstOrDefault()?.Barcode,
+            CurrentStock: p.WarehouseStocks?.Sum(s => s.Quantity) ?? 0m,
             ForeignName: p.ForeignName,
             LocationInStore: p.LocationInStore,
             ExpiryAlertDays: p.ExpiryAlertDays,

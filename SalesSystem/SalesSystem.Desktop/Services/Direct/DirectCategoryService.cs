@@ -14,15 +14,11 @@ namespace SalesSystem.Desktop.Services.Direct;
 public class DirectCategoryService : ICategoryDesktopService
 {
     private readonly BizInterfaces.IProductCategoryService _bll;
-    private readonly ISessionService _session;
 
-    public DirectCategoryService(BizInterfaces.IProductCategoryService bll, ISessionService session)
+    public DirectCategoryService(BizInterfaces.IProductCategoryService bll)
     {
         _bll = bll;
-        _session = session;
     }
-
-    private int UserId => _session.Current?.UserId ?? 0;
 
     public async Task<Result<IReadOnlyList<CategoryDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
@@ -61,28 +57,10 @@ public class DirectCategoryService : ICategoryDesktopService
     {
         try
         {
-            var bllRequest = new UpdateProductCategoryRequest(r.Name, r.Description);
+            var bllRequest = new UpdateProductCategoryRequest(r.Name, r.Description, r.IsActive);
             var result = await _bll.UpdateAsync(id, bllRequest, ct);
             if (!result.IsSuccess)
                 return Result<CategoryDto>.Failure(result.Error ?? "تعذر تحديث التصنيف", result.ErrorCode);
-
-            // مطابقة عقد الواجهة: خانة "نشط" تُنفَّذ عبر تعطيل/إعادة تفعيل التصنيف.
-            if (r.IsActive != result.Value!.IsActive)
-            {
-                var toggle = r.IsActive
-                    ? await _bll.ReactivateAsync(id, ct)
-                    : await _bll.DeactivateAsync(id, ct);
-
-                if (!toggle.IsSuccess)
-                    return Result<CategoryDto>.Failure(toggle.Error ?? "تعذر تحديث حالة التصنيف", toggle.ErrorCode);
-
-                var refreshed = await _bll.GetByIdAsync(id, ct);
-                if (refreshed.IsSuccess)
-                    return Result<CategoryDto>.Success(MapToDto(refreshed.Value!));
-
-                var mapped = MapToDto(result.Value!);
-                return Result<CategoryDto>.Success(mapped with { IsActive = r.IsActive });
-            }
 
             return Result<CategoryDto>.Success(MapToDto(result.Value!));
         }

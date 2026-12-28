@@ -146,6 +146,9 @@ public class Product : ActivatableEntity
     /// </summary>
     public void RemoveUnit(ProductUnit unit)
     {
+        if (unit.IsBaseUnit)
+            throw new DomainException("لا يمكن حذف الوحدة الأساسية للصنف");
+
         if (_units.Count <= 2)
             throw new DomainException(
                 "لا يمكن حذف الوحدة — يجب أن يحتوي المنتج على وحدتين على الأقل.\n" +

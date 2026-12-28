@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
 using SalesSystem.DTO.Common;
@@ -50,8 +51,17 @@ public class ProductUnitService : IProductUnitService
             if (product == null)
                 return Result<ProductUnitDto>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
+            if (req.IsBaseUnit && await _uow.ProductUnits.AnyAsync(u => u.ProductId == productId && u.IsBaseUnit, ct))
+                return Result<ProductUnitDto>.Failure("يوجد وحدة أساسية للصنف بالفعل", ErrorCodes.ValidationError);
+
+            if (await _uow.ProductUnits.AnyAsync(u => u.ProductId == productId && u.UnitId == (short)req.UnitId, ct))
+                return Result<ProductUnitDto>.Failure("هذه الوحدة مضافة بالفعل لهذا الصنف", ErrorCodes.DuplicateEntry);
+
             if (await BarcodeExistsAsync(req.Barcode, 0, ct))
-                return Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى");
+                return Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى", ErrorCodes.DuplicateBarcode);
+
+            if (req.Factor <= 0m)
+                return Result<ProductUnitDto>.Failure("معامل التحويل يجب أن يكون أكبر من صفر", ErrorCodes.ValidationError);
 
             var unit = req.IsBaseUnit
                 ? ProductUnit.CreateBaseUnit(productId, (short)req.UnitId)
@@ -97,8 +107,11 @@ public class ProductUnitService : IProductUnitService
             if (unit == null)
                 return Result<ProductUnitDto>.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
+            if (await _uow.ProductUnits.AnyAsync(u => u.ProductId == productId && u.UnitId == (short)req.UnitId && u.Id != unitId, ct))
+                return Result<ProductUnitDto>.Failure("هذه الوحدة مضافة بالفعل لهذا الصنف", ErrorCodes.DuplicateEntry);
+
             if (await BarcodeExistsAsync(req.Barcode, unitId, ct))
-                return Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى");
+                return Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى", ErrorCodes.DuplicateBarcode);
 
             unit.ChangeUnit((short)req.UnitId);
             unit.UpdatePricing(req.Barcode, req.SalePrice, req.WholesalePrice, req.CostPrice, req.MaxDiscountAmount);
@@ -129,8 +142,8 @@ public class ProductUnitService : IProductUnitService
 
     public async Task<Result> DeleteUnitAsync(int productId, int unitId, DeleteStrategy strategy, CancellationToken ct)
     {
-        if (strategy == DeleteStrategy.Cancel)
-            return Result.Success();
+        if (strategy != DeleteStrategy.Permanent)
+            return Result.Failure("هذا النوع من وحدات الصنف يُحذف نهائياً فقط");
 
         try
         {
@@ -142,6 +155,9 @@ public class ProductUnitService : IProductUnitService
             var unit = product.Units.FirstOrDefault(u => u.Id == unitId);
             if (unit == null)
                 return Result.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
+
+            if (unit.IsBaseUnit)
+                return Result.Failure("لا يمكن حذف الوحدة الأساسية للصنف");
 
             if (product.Units.Count <= 1)
                 return Result.Failure("يجب أن يكون للمنتج وحدة قياس واحدة على الأقل");
@@ -166,7 +182,7 @@ public class ProductUnitService : IProductUnitService
             _logger.LogWarning(ex, "Domain rule violation while deleting unit {UnitId}", unitId);
             return Result.Failure(ex.Message);
         }
-        catch (Exception ex) when (ex.GetType().Name.Contains("DbUpdate") || ex.GetType().Name.Contains("Sql"))
+        catch (DbUpdateException ex)
         {
             _logger.LogError(ex, "Failed to permanently delete unit {UnitId} due to database constraint", unitId);
             return Result.Failure("لا يمكن حذف الوحدة نهائياً. قد تكون مرتبطة ببيانات أخرى في النظام.");
@@ -183,26 +199,34 @@ public class ProductUnitService : IProductUnitService
         if (string.IsNullOrWhiteSpace(barcode))
             return Result<BarcodeResolutionDto>.Failure("الباركود مطلوب");
 
-        var unit = await _uow.ProductUnits.FirstOrDefaultAsync(
-            u => u.Barcode != null && u.Barcode == barcode.Trim(), ct, "Product", "Unit");
-
-        if (unit == null)
+        try
         {
-            _logger.LogWarning("Barcode not found: {Barcode}", barcode);
-            return Result<BarcodeResolutionDto>.Failure("الباركود غير موجود", ErrorCodes.NotFound);
+            var unit = await _uow.ProductUnits.FirstOrDefaultAsync(
+                u => u.Barcode != null && u.Barcode == barcode.Trim(), ct, "Product", "Unit");
+
+            if (unit == null)
+            {
+                _logger.LogWarning("Barcode not found: {Barcode}", barcode);
+                return Result<BarcodeResolutionDto>.Failure("الباركود غير موجود", ErrorCodes.NotFound);
+            }
+
+            _logger.LogInformation("Barcode resolved: {Barcode} → {ProductName} (ID: {ProductId}, ProductUnitId: {ProductUnitId})",
+                barcode, unit.Product?.Name ?? "", unit.ProductId, unit.Id);
+
+            return Result<BarcodeResolutionDto>.Success(new BarcodeResolutionDto(
+                ProductId: unit.ProductId,
+                ProductName: unit.Product?.Name ?? "",
+                ProductUnitId: unit.Id,
+                UnitId: unit.UnitId,
+                UnitName: unit.Unit?.Name ?? "",
+                ConversionFactor: unit.Factor,
+                Barcode: unit.Barcode));
         }
-
-        _logger.LogInformation("Barcode resolved: {Barcode} → {ProductName} (ID: {ProductId}, ProductUnitId: {ProductUnitId})",
-            barcode, unit.Product?.Name ?? "", unit.ProductId, unit.Id);
-
-        return Result<BarcodeResolutionDto>.Success(new BarcodeResolutionDto(
-            ProductId: unit.ProductId,
-            ProductName: unit.Product?.Name ?? "",
-            ProductUnitId: unit.Id,
-            UnitId: unit.UnitId,
-            UnitName: unit.Unit?.Name ?? "",
-            ConversionFactor: unit.Factor,
-            Barcode: unit.Barcode));
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to resolve barcode");
+            return Result<BarcodeResolutionDto>.Failure("حدث خطأ أثناء قراءة الباركود.");
+        }
     }
 
     private async Task<bool> BarcodeExistsAsync(string? barcode, int excludeProductUnitId, CancellationToken ct)

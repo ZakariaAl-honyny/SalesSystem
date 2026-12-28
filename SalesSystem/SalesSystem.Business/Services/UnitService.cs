@@ -50,7 +50,7 @@ public class UnitService : IUnitService
         try
         {
             if (await _uow.Units.AnyAsync(u => u.Name == request.Name, ct))
-                return Result<UnitDto>.Failure("اسم الوحدة مستخدم بالفعل", "DUPLICATE_UNIT_NAME");
+                return Result<UnitDto>.Failure("اسم الوحدة مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
             // Unit.Create expects (name, nameEn?, symbol?, isSystem)
             var unit = Unit.Create(name: request.Name, symbol: request.Symbol);
@@ -82,7 +82,11 @@ public class UnitService : IUnitService
                 return Result<UnitDto>.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
             if (await _uow.Units.AnyAsync(u => u.Name == request.Name && u.Id != id, ct))
-                return Result<UnitDto>.Failure("اسم الوحدة مستخدم بالفعل", "DUPLICATE_UNIT_NAME");
+                return Result<UnitDto>.Failure("اسم الوحدة مستخدم بالفعل", ErrorCodes.DuplicateEntry);
+
+            if (!request.IsActive && unit.IsActive &&
+                await _uow.ProductUnits.AnyAsync(pu => pu.UnitId == id, ct))
+                return Result<UnitDto>.Failure("لا يمكن تعطيل الوحدة لأنها مرتبطة بمنتجات");
 
             // Unit.Update expects (name, nameEn?, symbol?)
             unit.Update(name: request.Name, symbol: request.Symbol);
@@ -110,18 +114,31 @@ public class UnitService : IUnitService
 
     public async Task<Result> DeleteAsync(int id, CancellationToken ct)
     {
-        var unit = await _uow.Units.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
-        if (unit == null)
-            return Result.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
+        try
+        {
+            var unit = await _uow.Units.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+            if (unit == null)
+                return Result.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
-        if (await _uow.ProductUnits.AnyAsync(pu => pu.UnitId == id, ct))
-            return Result.Failure("لا يمكن حذف الوحدة لأنها مرتبطة بمنتجات");
+            if (await _uow.ProductUnits.AnyAsync(pu => pu.UnitId == id, ct))
+                return Result.Failure("لا يمكن حذف الوحدة لأنها مرتبطة بمنتجات");
 
-        await _uow.Units.SoftDeleteAsync(id, ct);
-        await _uow.SaveChangesAsync(ct);
+            await _uow.Units.SoftDeleteAsync(id, ct);
+            await _uow.SaveChangesAsync(ct);
 
-        _logger.LogInformation("Unit soft-deleted: {UnitId}", id);
-        return Result.Success();
+            _logger.LogInformation("Unit soft-deleted: {UnitId}", id);
+            return Result.Success();
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Domain rule violation deleting unit {UnitId}", id);
+            return Result.Failure(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error occurred while deleting unit {Id}", id);
+            return Result.Failure("حدث خطأ أثناء حذف الوحدة.");
+        }
     }
 
     public async Task<Result> PermanentDeleteAsync(int id, CancellationToken ct)

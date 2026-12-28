@@ -101,7 +101,17 @@ public class ProductCategoryService : IProductCategoryService
             if (duplicateName)
                 return Result<ProductCategoryDto>.Failure("اسم التصنيف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
+            if (!request.IsActive && category.IsActive &&
+                await _uow.Products.AnyAsync(p => p.CategoryId == id, ct))
+                return Result<ProductCategoryDto>.Failure("لا يمكن تعطيل التصنيف لأنه مرتبط بأصناف");
+
             category.Update(request.Name, request.Description);
+
+            if (request.IsActive && !category.IsActive)
+                category.Restore();
+            else if (!request.IsActive && category.IsActive)
+                category.MarkAsDeleted();
+
             await _uow.SaveChangesAsync(ct);
 
             _logger.LogInformation("Product category updated: {Name} (ID: {Id})", category.Name, id);
@@ -127,6 +137,9 @@ public class ProductCategoryService : IProductCategoryService
             var category = await _uow.ProductCategories.GetByIdAsync(id, ct);
             if (category == null)
                 return Result.Failure("التصنيف غير موجود", ErrorCodes.NotFound);
+
+            if (await _uow.Products.AnyAsync(p => p.CategoryId == id, ct))
+                return Result.Failure("لا يمكن تعطيل التصنيف لأنه مرتبط بأصناف");
 
             category.MarkAsDeleted();
             await _uow.SaveChangesAsync(ct);
