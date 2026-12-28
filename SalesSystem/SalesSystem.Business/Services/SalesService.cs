@@ -52,6 +52,23 @@ public class SalesService : ISalesService
         _logger = logger;
     }
 
+    /// <summary>
+    /// RULE-N211 (TASK-092 Stage B — استخراج نقي بلا تغيير سلوك): تكلفة الوحدة المُدخلة من تخصيصات الدفعات
+    /// = ( Σ(كمية الدفعة × تكلفتها الأساسية) ÷ إجمالي الكمية المسحوبة ) × Factor، مُقرَّبة AwayFromZero لمنزلتين.
+    /// ترجع <c>null</c> إذا لم تُسحب أي كمية (فلا تُكتب تكلفة ولا ربح للسطر).
+    /// </summary>
+    public static decimal? WeightedEnteredUnitCost(
+        IReadOnlyCollection<InventoryBatchAllocation>? allocations, decimal factor)
+    {
+        if (allocations is null || allocations.Count == 0) return null;
+
+        var allocatedQty = allocations.Sum(a => a.Quantity);
+        if (allocatedQty <= 0) return null;
+
+        var weightedBaseCost = allocations.Sum(a => a.Quantity * a.UnitCost) / allocatedQty;
+        return FinancialRounding.Money(weightedBaseCost * factor);
+    }
+
     public async Task<Result<SalesInvoiceDto>> GetByIdAsync(int id, CancellationToken ct)
     {
         // G6 — نظير G5-03: الفلتر العام (Status != Cancelled) يحجب الفاتورة الملغاة — نقرأ متجاهلاً الفلاتر
@@ -557,16 +574,12 @@ public class SalesService : ISalesService
                 for (int i = 0; i < itemsList.Count; i++)
                 {
                     var item = itemsList[i];
-                    var allocations = fifoAllocationsPerItem[i];
-                    if (allocations.Count == 0) continue;
+                    var enteredUnitCost = WeightedEnteredUnitCost(fifoAllocationsPerItem[i], lineUnits[i].Factor);
+                    if (enteredUnitCost is null) continue;
 
-                    var allocatedQty = allocations.Sum(a => a.Quantity);
-                    if (allocatedQty <= 0) continue;
-
-                    var weightedBaseCost = allocations.Sum(a => a.Quantity * a.UnitCost) / allocatedQty;
-                    var enteredUnitCost = FinancialRounding.Money(weightedBaseCost * lineUnits[i].Factor);
-                    item.SetUnitCost(enteredUnitCost);
-                    item.SetProfitAmount(FinancialRounding.Money(item.LineTotal - (item.Quantity * enteredUnitCost)));
+                    item.SetUnitCost(enteredUnitCost.Value);
+                    item.SetProfitAmount(FinancialRounding.Money(
+                        item.LineTotal - (item.Quantity * enteredUnitCost.Value)));
                 }
 
                 // 3b. Create InventoryTransaction audit trail for stock decrease (batch allocations recorded in InventoryTransactionLineBatches)

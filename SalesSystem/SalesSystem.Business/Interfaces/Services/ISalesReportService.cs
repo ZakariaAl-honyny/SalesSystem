@@ -14,6 +14,11 @@ public interface ISalesReportService
     Task<Result<List<SalesByCustomerDto>>> GetSalesByCustomerAsync(DateTime from, DateTime to, CancellationToken ct = default);
 
     /// <summary>
+    /// Gets profit broken down by customer (TASK-092 — إجمالي المبيعات · التكلفة · الربح · هامش الربح).
+    /// </summary>
+    Task<Result<List<ProfitByCustomerDto>>> GetProfitByCustomerAsync(DateTime from, DateTime to, CancellationToken ct = default);
+
+    /// <summary>
     /// Gets sales grouped by product with profit analysis.
     /// </summary>
     Task<Result<List<SalesByProductDto>>> GetSalesByProductAsync(DateTime from, DateTime to, CancellationToken ct = default);

@@ -102,7 +102,7 @@ static class Program
                         services.AddTransient<IInventoryDesktopService, MockInventoryDesktopService>();
                         services.AddTransient<IInventoryBatchDesktopService, MockInventoryBatchDesktopService>();
                         services.AddTransient<IProductDesktopService, MockProductDesktopService>();
-                        // TASK-092 Stage A — تقرير «الربح حسب العميل» (محاكاة فقط · RULE-N168: لا فرع حقيقي قبل موافقة المالك).
+                        // TASK-092 — تقرير «الربح حسب العميل» (المحاكاة · RULE-N168: الفرع الحقيقي مسجَّل في فرع else — Stage B).
                         services.AddTransient<IProfitByCustomerReportDesktopService, MockProfitByCustomerReportDesktopService>();
                         services.AddTransient<IPurchaseInvoiceDesktopService, MockPurchaseInvoiceDesktopService>();
                         services.AddTransient<IPurchaseReportDesktopService, MockPurchaseReportDesktopService>();
@@ -141,6 +141,8 @@ static class Program
                         services.AddTransient<IInventoryDesktopService, DirectInventoryService>();
                         services.AddTransient<IInventoryBatchDesktopService, DirectInventoryBatchService>();
                         services.AddTransient<IProductDesktopService, DirectProductService>();
+                        // TASK-092 Stage B — تقرير «الربح حسب العميل» (الوضع الحقيقي · RULE-N168: الفرعان مسجَّلان).
+                        services.AddTransient<IProfitByCustomerReportDesktopService, DirectProfitByCustomerReportService>();
                         services.AddTransient<IPurchaseInvoiceDesktopService, DirectPurchaseInvoiceService>();
                         services.AddTransient<IPurchaseReportDesktopService, DirectPurchaseReportService>();
                         services.AddTransient<IPurchaseReturnDesktopService, DirectPurchaseReturnService>();

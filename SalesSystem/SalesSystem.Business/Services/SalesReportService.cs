@@ -65,6 +65,81 @@ public class SalesReportService : ISalesReportService
         }
     }
 
+    // TASK-092 Stage B — تقرير «الربح حسب العميل» (نفس مجموعة GetSalesByCustomerAsync حرفياً:
+    // فواتير بيع Posted فقط خلال [from.Date, EndExclusive(to)) — بلا خصم مرتجعات، مطابقةً للمبيعات حسب العميل).
+    public async Task<Result<List<ProfitByCustomerDto>>> GetProfitByCustomerAsync(DateTime from, DateTime to, CancellationToken ct)
+    {
+        try
+        {
+            if (!ReportDateRange.IsValid(from, to))
+                return Result<List<ProfitByCustomerDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
+
+            _logger.LogInformation("Getting profit by customer from {From} to {To}", from, to);
+
+            var fromDate = ReportDateRange.StartDate(from);
+            var toExclusive = ReportDateRange.EndExclusive(to);
+
+            var invoices = await _uow.SalesInvoices.ToListAsync(
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
+                q => q.Include(si => si.Customer),
+                ct);
+
+            // التكلفة = Σ(الكمية × UnitCost) لسطور فواتير نفس المجموعة — UnitCost يكتبه SalesService.PostAsync
+            // من متوسط تكلفة الدفعات المسحوبة (RULE-N211). استعلام السطور بمعرّفات الفواتير كما GetSalesTrendsAsync.
+            var invoiceIds = invoices.Select(si => si.Id).ToList();
+            var costByInvoice = new Dictionary<int, decimal>();
+            if (invoiceIds.Count > 0)
+            {
+                var invoiceLines = await _uow.SalesInvoiceLines.ToListAsync(
+                    item => invoiceIds.Contains(item.SalesInvoiceId),
+                    ct: ct);
+                costByInvoice = invoiceLines
+                    .GroupBy(item => item.SalesInvoiceId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Sum(item => item.Quantity * item.UnitCost));
+            }
+
+            var grouped = invoices
+                .GroupBy(si => new { si.CustomerId, CustomerName = si.Customer?.Name ?? "عميل نقدي" })
+                .Select(g =>
+                {
+                    var totalSales = FinancialRounding.Money(g.Sum(si => si.NetTotal));
+                    var totalCost = FinancialRounding.Money(
+                        g.Sum(si => costByInvoice.GetValueOrDefault(si.Id, 0m)));
+                    var totalProfit = FinancialRounding.Money(totalSales - totalCost);
+
+                    return new ProfitByCustomerDto(
+                        g.Key.CustomerId,
+                        g.Key.CustomerName,
+                        g.Count(),
+                        totalSales,
+                        totalCost,
+                        totalProfit,
+                        ProfitMarginPercent(totalSales, totalProfit));
+                })
+                .OrderByDescending(dto => dto.TotalProfit)
+                .ThenByDescending(dto => dto.TotalSales)
+                .ToList();
+
+            return Result<List<ProfitByCustomerDto>>.Success(grouped);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating profit by customer report");
+            return Result<List<ProfitByCustomerDto>>.Failure("حدث خطأ أثناء إنشاء تقرير الربح حسب العميل");
+        }
+    }
+
+    /// <summary>
+    /// هامش الربح نسبة مئوية على مقياس 0..100 — <c>الربح ÷ المبيعات × 100</c> بتقريب AwayFromZero لمنزلتين،
+    /// و0 عند انعدام المبيعات (RULE-N172 · TASK-092 — البيت الواحد داخل خدمة تقارير المبيعات).
+    /// </summary>
+    public static decimal ProfitMarginPercent(decimal totalSales, decimal totalProfit)
+        => totalSales > 0
+            ? Math.Round(totalProfit / totalSales * 100, 2, MidpointRounding.AwayFromZero)
+            : 0m;
+
     public async Task<Result<List<SalesByProductDto>>> GetSalesByProductAsync(DateTime from, DateTime to, CancellationToken ct)
     {
         try
@@ -94,9 +169,7 @@ public class SalesReportService : ISalesReportService
                     var totalCost = FinancialRounding.Money(g.Sum(item => item.Quantity * item.UnitCost));
                     var totalProfit = FinancialRounding.Money(totalAmount - totalCost);
                     var quantity = g.Sum(item => item.Quantity);
-                    var profitMargin = totalAmount > 0
-                        ? Math.Round(totalProfit / totalAmount * 100, 2, MidpointRounding.AwayFromZero)
-                        : 0;
+                    var profitMargin = ProfitMarginPercent(totalAmount, totalProfit);
 
                     return new SalesByProductDto(
                         g.Key.ProductId,
@@ -253,9 +326,7 @@ public class SalesReportService : ISalesReportService
                     var totalSales = FinancialRounding.Money(g.Sum(si => si.NetTotal));
                     var totalCost = FinancialRounding.Money(g.Sum(si => itemCostsByInvoice.GetValueOrDefault(si.Id, 0m)));
                     var totalProfit = FinancialRounding.Money(totalSales - totalCost);
-                    var profitMargin = totalSales > 0
-                        ? Math.Round(totalProfit / totalSales * 100, 2, MidpointRounding.AwayFromZero)
-                        : 0;
+                    var profitMargin = ProfitMarginPercent(totalSales, totalProfit);
 
                     return new SalesTrendDto(g.Key, totalSales, totalCost, totalProfit, profitMargin);
                 })
