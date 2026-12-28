@@ -247,7 +247,6 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             txtFilterValue.Size = new Size(180, 29);
             txtFilterValue.TabIndex = 2;
             txtFilterValue.TextChanged += txtFilterValue_TextChanged;
-            txtFilterValue.KeyPress += txtFilterValue_KeyPress;
             // 
             // label1
             // 
@@ -633,7 +632,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms
             lblSummary.Name = "lblSummary";
             lblSummary.Size = new Size(1544, 30);
             lblSummary.TabIndex = 0;
-            lblSummary.Text = "المعروض: 0 من 0 — إجمالي الكمية: 0.000 · منتهية: 0 · قاربت الانتهاء: 0 · إجمالي القيمة: 0.00";
+            lblSummary.Text = "المعروض: 0 من 0 — عدد الأصناف: 0 · منتهية: 0 · قاربت الانتهاء: 0 · إجمالي القيمة: 0.00";
             lblSummary.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // tlpRoot

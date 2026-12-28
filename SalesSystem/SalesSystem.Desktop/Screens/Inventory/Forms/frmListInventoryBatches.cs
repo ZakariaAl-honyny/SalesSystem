@@ -45,6 +45,12 @@ public partial class frmListInventoryBatches : Form
     private DataTable _batchesTable = new();
     private DataView _batchesView = new();
 
+    /// <summary>
+    /// كاش وحدات كل صنف في دورة التحميل الحالية — يُقرأ مرة واحدة لكل <c>ProductId</c>
+    /// ويُستهلك للتفكيك الهرمي للكمية المتبقية (<c>RULE-N208</c>).
+    /// </summary>
+    private readonly Dictionary<int, IReadOnlyList<ProductUnitDto>> _productUnitsCache = new();
+
     /// <summary>يمنع انطلاق التصفية من داخل المنشئ/التحميل قبل اكتمال التهيئة.</summary>
     private bool _isInitializing = true;
 
@@ -59,6 +65,13 @@ public partial class frmListInventoryBatches : Form
     /// لأن معظم الدفعات تنتهي مستقبلاً وقد يخفيها نطاق «هذا الشهر» فور فتح الشاشة.
     /// </summary>
     private bool _dateRangeActive;
+
+    /// <summary>
+    /// حارس ضغطة Esc الواحدة: نفس الضغطة قد تُمرَّر على مسارين — KeyDown في
+    /// <see cref="KeyboardHelper.WireGlobalShortcuts"/> و<c>ProcessDialogKey</c> الذي يُنفّذ
+    /// <c>CancelButton</c> — فيمنع المسار الثاني من تكرار المسح.
+    /// </summary>
+    private bool _escapeInProgress;
 
     /// <summary>قيمة «من» الافتراضية لتاريخ التصفية كما تُفتح بها الشاشة — تُعاد بها «مسح التصفية» (RULE-N148).</summary>
     private DateTime _defaultRangeFrom;
@@ -89,7 +102,8 @@ public partial class frmListInventoryBatches : Form
         _defaultRangeTo = dtpTo.Value;
 
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط وأسهم RTL.
-        KeyboardHelper.WireEnterAsTab(this);
+        // RULE-N191/N193: نطاق التصفية بترتيب العرض فلا يبتلع AcceptButton ضغطة Enter بزر «تحديث».
+        KeyboardHelper.WireEnterAsTab(gbFilter, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, FocusColor);
         KeyboardHelper.WireArrowNavigation(this);
@@ -101,13 +115,79 @@ public partial class frmListInventoryBatches : Form
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F4, () => btnPickProduct.PerformClick()),
             (Keys.F5, () => btnRefresh.PerformClick()),
-            (Keys.Escape, () => _ClearAllFilters()));
+            (Keys.Escape, _GlobalEscape));
 
         // RULE-N147 — Enter = الزر الأساسي؛ شاشة عرض بلا «جديد» ⇒ «تحديث».
-        KeyboardHelper.WireModeEnter(this, () => btnRefresh);
-        AcceptButton = btnRefresh;
+        KeyboardHelper.WireModeEnter(this, _PrimaryActionButton);
+        AcceptButton = _PrimaryActionButton();
+
+        // RULE-N153 — Enter داخل الشبكة لا ينقر «تحديث»: يُفرَّغ AcceptButton عند دخول الشبكة
+        // ويُعاد عند مغادرتها (والحكم نفسه في _PrimaryActionButton).
+        dgvBatches.Enter += (_, _) => AcceptButton = null;
+        dgvBatches.Leave += (_, _) => AcceptButton = btnRefresh;
 
         FilterPanelHelper.Attach(this, _serviceProvider);
+    }
+
+    /// <summary>
+    /// RULE-N147: الزر الأساسي لهذه الشاشة — «تحديث» (شاشة عرض بلا «جديد» — RULE-N101).
+    /// يُعيد <c>null</c> عندما يكون المؤشر داخل الشبكة: Enter هناك ليس «تحديث» (RULE-N153)
+    /// فيمنع <c>null</c> تنفيذ «تحديث» ومحو التصفية من داخل الشبكة (نمط frmListCashBoxTransactions).
+    /// </summary>
+    private Button? _PrimaryActionButton()
+    {
+        if (dgvBatches.ContainsFocus) return null;
+
+        return btnRefresh;
+    }
+
+    /// <summary>
+    /// Esc: مسح كل أدوات التصفية فقط ولا يُغلق الشاشة (RULE-N47/N59 — والتلميحان يقولان «مسح التصفية»).
+    /// <para>
+    /// هذا هو <b>المسار الوحيد</b> لـ Esc: يُستدعى من اختصار <see cref="KeyboardHelper.WireGlobalShortcuts"/>
+    /// ومن <see cref="ProcessDialogKey"/>، والحارس <see cref="_escapeInProgress"/> يضمن أن ضغطة واحدة
+    /// تُنفّذ مسحاً واحداً. الإغلاق يبقى بزر «إغلاق» أو Alt+F4 — لا بـ Esc (نفس نمط frmBackup).
+    /// </para>
+    /// </summary>
+    private void _GlobalEscape()
+    {
+        if (IsDisposed || _escapeInProgress) return;
+
+        _escapeInProgress = true;
+
+        try
+        {
+            _ClearAllFilters();
+        }
+        finally
+        {
+            // يُرفع الحارس بعد انتهاء معالجة ضغطة المفتاح نفسها (KeyDown ثم ProcessDialogKey)، لا فوراً.
+            if (IsHandleCreated && !IsDisposed)
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    _escapeInProgress = false;
+                }));
+            }
+            else
+            {
+                _escapeInProgress = false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// <c>CancelButton = btnClose</c> (عقد المصمّم) يجعل النموذج يعالج Esc في <c>ProcessDialogKey</c>
+    /// فيُغلق الشاشة بدل مسح التصفية. نحوّل Esc إلى المسار الواحد <see cref="_GlobalEscape"/>
+    /// ونُعيد <c>true</c> كي لا يُنفّذ <c>CancelButton</c> إغلاقاً فوقه (نفس نمط frmBackup).
+    /// </summary>
+    protected override bool ProcessDialogKey(Keys keyData)
+    {
+        if (keyData != Keys.Escape)
+            return base.ProcessDialogKey(keyData);
+
+        _GlobalEscape();
+        return true;
     }
 
     // ── Theme & Shortcuts ──────────────────────────────────────────────────────────
@@ -136,12 +216,12 @@ public partial class frmListInventoryBatches : Form
             btn.UseVisualStyleBackColor = false;
         }
 
-        toolTip1.SetToolTip(btnRefresh, "إعادة تحميل الدفعات من المصدر (F5)");
+        toolTip1.SetToolTip(btnRefresh, "إعادة تحميل الدفعات من المصدر وإعادة التصفية إلى الافتراضي (F5)");
         toolTip1.SetToolTip(btnClose, "إغلاق الشاشة");
         toolTip1.SetToolTip(btnRangeToday, "تاريخ انتهاء الدفعة = اليوم");
         toolTip1.SetToolTip(btnRangeMonth, "تاريخ انتهاء الدفعة من بداية الشهر حتى اليوم");
         toolTip1.SetToolTip(btnRange30, "تاريخ انتهاء الدفعة خلال آخر 30 يوماً");
-        toolTip1.SetToolTip(txtFilterValue, "بحث مباشر باسم الصنف أو المستودع — Enter يطبّق و Esc يمسح التصفية");
+        toolTip1.SetToolTip(txtFilterValue, "بحث مباشر باسم الصنف أو المستودع — التصفية فورية · Esc يمسح التصفية");
         toolTip1.SetToolTip(cbStatus, "حالة الصلاحية المشتقة من تاريخ الانتهاء");
         toolTip1.SetToolTip(dtpFrom, "بداية نطاق تاريخ الانتهاء");
         toolTip1.SetToolTip(dtpTo, "نهاية نطاق تاريخ الانتهاء");
@@ -170,6 +250,8 @@ public partial class frmListInventoryBatches : Form
         {
             Name = name, HeaderText = header, DataPropertyName = name,
             MinimumWidth = min, FillWeight = fill, ReadOnly = true,
+            // الحفاظ على ترتيب الصرف (FEFO/FIFO ثم Id) — يمنع إعادة الترتيب بالنقر على رأس العمود (RULE-N210)
+            SortMode = DataGridViewColumnSortMode.NotSortable,
         };
     }
 
@@ -177,11 +259,23 @@ public partial class frmListInventoryBatches : Form
     {
         dgvBatches.Columns.Clear();
 
-        dgvBatches.Columns.Add(_MakeColumn("Id", "رقم", 4, 50));
+        // RULE-N254 — العمود الأول من اليمين «رقم» = المفتاح الأساسي للدفعة من قاعدة البيانات
+        // (InventoryBatchDto.Id) · عرض 55–70 بكسل · توسيط.
+        var idColumn = _MakeColumn("Id", "رقم", 4, 60);
+        idColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        dgvBatches.Columns.Add(idColumn);
         dgvBatches.Columns.Add(_MakeColumn("ProductName", "المنتج", 18, 180));
         dgvBatches.Columns.Add(_MakeColumn("WarehouseName", "المستودع", 10, 120));
         dgvBatches.Columns.Add(_MakeColumn("QuantityReceived", "الكمية المستلمة", 10, 100));
-        dgvBatches.Columns.Add(_MakeColumn("QuantityRemaining", "الكمية المتبقية", 10, 100));
+        dgvBatches.Columns.Add(_MakeColumn("QuantityRemainingText", "الكمية المتبقية", 14, 120));
+
+        // RULE-N208 — العمود الرقمي مخفي في الشبكة (ويبقى في الجدول): لا يشارك في RowFilter ولا Sort؛
+        // مستهلكه الوحيد هو حوار التفاصيل (_ShowSelectedBatchDetails — احتياطياً إن غاب النص)،
+        // بينما المعروض للمستخدم هو النص الهرمي «2 كرتون و 1 حبة».
+        var remainingColumn = _MakeColumn("QuantityRemaining", "الكمية المتبقية", 10, 100);
+        remainingColumn.Visible = false;
+        dgvBatches.Columns.Add(remainingColumn);
+
         dgvBatches.Columns.Add(_MakeColumn("UnitCost", "تكلفة الوحدة", 8, 90));
         dgvBatches.Columns.Add(_MakeColumn("TotalValue", "القيمة الإجمالية", 10, 100));
         dgvBatches.Columns.Add(_MakeColumn("ExpiryDate", "تاريخ الانتهاء", 8, 90));
@@ -249,10 +343,12 @@ public partial class frmListInventoryBatches : Form
         _isLoading = true;
         Cursor = dgvBatches.Cursor = Cursors.WaitCursor;
         _loadScopeNotice = string.Empty;
+        _productUnitsCache.Clear();
 
         try
         {
             var api = _serviceProvider.GetRequiredService<IInventoryBatchDesktopService>();
+            var productApi = _serviceProvider.GetRequiredService<IProductDesktopService>();
             var allBatches = new List<InventoryBatchDto>();
 
             int? filterProductId = _selectedProductId is > 0 ? _selectedProductId : null;
@@ -268,7 +364,6 @@ public partial class frmListInventoryBatches : Form
             else
             {
                 // تحميل دفعات كل الأصناف من خلال قائمة الأصناف (حد أقصى MaxProductsPerLoad صنفاً لتفادي البطء).
-                var productApi = _serviceProvider.GetRequiredService<IProductDesktopService>();
                 var productsResult = await productApi.GetAllAsync();
 
                 if (!productsResult.IsSuccess || productsResult.Value is not { Count: > 0 })
@@ -279,11 +374,22 @@ public partial class frmListInventoryBatches : Form
                 {
                     var products = productsResult.Value;
 
+                    int failedProducts = 0;
+
                     foreach (var prod in products.Take(MaxProductsPerLoad))
                     {
                         var result = await api.GetByProductAsync(prod.Id);
                         if (result.IsSuccess && result.Value is not null)
+                        {
                             allBatches.AddRange(result.Value);
+                            continue;
+                        }
+
+                        // فشل صنف لا يُسقط التحميل كله، لكنه لا يُبتلع صامتاً: يُسجَّل ويُعلَن في الملخص (RULE-N196).
+                        failedProducts++;
+                        Serilog.Log.Warning(
+                            "دفعات المخزون: تعذر تحميل دفعات الصنف {ProductId} ({ProductName}) — {Error}",
+                            prod.Id, prod.Name, result.Error);
                     }
 
                     // عرض ناقص صامت كان يُوهم بأن هذه كل الدفعات: يُعلَن السقف بصراحة في الملخص.
@@ -296,6 +402,12 @@ public partial class frmListInventoryBatches : Form
                             "دفعات المخزون: حُمِّلت دفعات {Loaded} صنفاً من {Total} — الباقي يحتاج اختيار صنف",
                             MaxProductsPerLoad, products.Count);
                     }
+
+                    if (failedProducts > 0)
+                    {
+                        _loadScopeNotice +=
+                            $" — تنبيه: تعذر تحميل دفعات {clsFormat.Number(failedProducts)} صنف؛ القائمة ناقصة";
+                    }
                 }
             }
 
@@ -303,6 +415,9 @@ public partial class frmListInventoryBatches : Form
             // FEFO (الأقرب انتهاءً أولاً، وبلا تاريخ آخراً) ثم FIFO بـId عبر البيت الواحد FefoFifoOrder.
             var (_, orderedBatches) = FefoFifoOrder.OrderForDispatch(
                 allBatches, b => b.ExpiryDate, b => b.Id);
+
+            // RULE-N208 — وحدات الأصناف تُقرأ مرة واحدة لكل صنف في هذه الدورة ثم تُبنى بها الكميات هرمياً.
+            await _CacheProductUnitsAsync(productApi, orderedBatches);
 
             _BuildBatchesTable(orderedBatches);
             _batchesView = new DataView(_batchesTable);
@@ -329,15 +444,22 @@ public partial class frmListInventoryBatches : Form
         }
     }
 
-    /// <summary>يبني جدول العرض الكامل (بلا تصفية) — التصفية تُطبَّق بعده عبر DataView.RowFilter.</summary>
+    /// <summary>
+    /// يبني جدول العرض الكامل (بلا تصفية) — التصفية تُطبَّق بعده عبر DataView.RowFilter.
+    /// يحمل العمود الرقمي <c>QuantityRemaining</c> مع العمود النصي <c>QuantityRemainingText</c>
+    /// (التفكيك الهرمي عبر <see cref="QuantityBreakdownHelper"/> — RULE-N208)، و<c>ProductId</c>
+    /// لعدّ الأصناف المميزة في شريط الملخص بلا تجميع كميات أصناف مختلفة.
+    /// </summary>
     private void _BuildBatchesTable(List<InventoryBatchDto> batches)
     {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
+        table.Columns.Add("ProductId", typeof(int));
         table.Columns.Add("ProductName", typeof(string));
         table.Columns.Add("WarehouseName", typeof(string));
         table.Columns.Add("QuantityReceived", typeof(decimal));
         table.Columns.Add("QuantityRemaining", typeof(decimal));
+        table.Columns.Add("QuantityRemainingText", typeof(string));
         table.Columns.Add("UnitCost", typeof(decimal));
         table.Columns.Add("TotalValue", typeof(decimal));
         table.Columns.Add("ExpiryDate", typeof(string));
@@ -347,10 +469,12 @@ public partial class frmListInventoryBatches : Form
         {
             table.Rows.Add(
                 b.Id,
+                b.ProductId,
                 b.ProductName ?? string.Empty,
                 b.WarehouseName ?? string.Empty,
                 b.QuantityReceived,
                 b.QuantityRemaining,
+                _DescribeQuantity(b.ProductId, b.QuantityRemaining),
                 b.UnitCost,
                 b.TotalValue,
                 b.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? NoExpiryToken,
@@ -359,6 +483,53 @@ public partial class frmListInventoryBatches : Form
 
         _batchesTable = table;
     }
+
+    /// <summary>
+    /// يقرأ وحدات كل صنف مرة واحدة في دورة التحميل الحالية (<see cref="_productUnitsCache"/>)
+    /// فلا يتكرر النداء لنفس الصنف (RULE-N266/N208) — وفشل القراءة (نتيجة فاشلة أو استثناء)
+    /// يُسجَّل تحذيراً ويُترك الصنف بلا وحدات فيُرجع الـHelper رقماً خاماً بلا إسقاط التحميل.
+    /// </summary>
+    private async Task _CacheProductUnitsAsync(IProductDesktopService productApi, List<InventoryBatchDto> batches)
+    {
+        foreach (int productId in batches.Select(b => b.ProductId).Distinct())
+        {
+            if (productId <= 0 || _productUnitsCache.ContainsKey(productId))
+                continue;
+
+            IReadOnlyList<ProductUnitDto> units = Array.Empty<ProductUnitDto>();
+
+            try
+            {
+                var unitsResult = await productApi.GetProductUnitsAsync(productId);
+
+                if (unitsResult.IsSuccess && unitsResult.Value is not null)
+                {
+                    units = unitsResult.Value;
+                }
+                else
+                {
+                    Serilog.Log.Warning(
+                        "دفعات المخزون: تعذر قراءة وحدات الصنف {ProductId} — تُعرض الكمية رقماً خاماً ({Error})",
+                        productId, unitsResult.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                // استثناء نداء وحدات صنف واحد لا يُسقط تحميل الدفعات كله — يُسجَّل ويُرجع الرقم الخام.
+                Serilog.Log.Warning(ex,
+                    "دفعات المخزون: استثناء أثناء قراءة وحدات الصنف {ProductId} — تُعرض الكمية رقماً خاماً",
+                    productId);
+            }
+
+            _productUnitsCache[productId] = units;
+        }
+    }
+
+    /// <summary>التفكيك الهرمي للكمية عبر البيت الواحد <see cref="QuantityBreakdownHelper"/> (RULE-N208 · RULE-N172).</summary>
+    private string _DescribeQuantity(int productId, decimal quantity)
+        => QuantityBreakdownHelper.Describe(
+            _productUnitsCache.TryGetValue(productId, out var units) ? units : null,
+            quantity);
 
     // ── Filtering (§2.22) ──────────────────────────────────────────────────────────
 
@@ -419,12 +590,9 @@ public partial class frmListInventoryBatches : Form
         // (3) النطاق الزمني على تاريخ انتهاء الدفعة — يُطبَّق بعد أن يلمسه المستخدم.
         if (_dateRangeActive)
         {
-            string from = dtpFrom.Value.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            string to = dtpTo.Value.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            if (string.CompareOrdinal(from, to) > 0)
-                (from, to) = (to, from);
-
-            conditions.Add($"ExpiryDate <> '{NoExpiryToken}' AND ExpiryDate >= '{from}' AND ExpiryDate <= '{to}'");
+            // البيت الواحد لنطاق التاريخ النصي (صيغة yyyy-MM-dd وتبادل الطرفين عند الانعكاس — RULE-N112).
+            conditions.Add($"ExpiryDate <> '{NoExpiryToken}' AND "
+                           + RowFilterHelper.DateRangeText("ExpiryDate", dtpFrom.Value, dtpTo.Value));
         }
 
         // (4) مربعات الاختيار القياسية (RULE-N58).
@@ -434,34 +602,38 @@ public partial class frmListInventoryBatches : Form
         if (chkOnlyExpired.Checked)
             conditions.Add(_ExpiredCondition);
 
+        // فشل بناء الصيغة يُبقي التصفية السابقة كما هي (لا سقوط إلى «بلا تصفية»
+        // فيُعرض كل شيء كأنه نتيجة التصفية) — ولا يُسمح للاستثناء بالخروج من معالج الحدث (RULE-N205).
         try
         {
-            _batchesView.RowFilter = conditions.Count == 0 ? string.Empty : string.Join(" AND ", conditions);
+            _batchesView.RowFilter = RowFilterHelper.Build(conditions);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "تعذر تطبيق تصفية دفعات المخزون");
-            _batchesView.RowFilter = string.Empty;
+            Serilog.Log.Error(ex, "تعذر تطبيق تصفية دفعات المخزون — أُبقيت التصفية السابقة كما هي");
         }
 
         _UpdateSummary();
         _UpdateClearFiltersState();
     }
 
-    /// <summary>شريط الملخص (RULE-N61): المعروض من الإجمالي + الكميات + حالات الانتهاء + القيمة.</summary>
+    /// <summary>
+    /// شريط الملخص (RULE-N61): المعروض من الإجمالي + عدد الأصناف المميزة + حالات الانتهاء + القيمة.
+    /// لا يُجمع «إجمالي الكمية» عبر أصناف مختلفة لأن وحداتها تختلف (SUM بلا معنى) — بديله «عدد الأصناف».
+    /// </summary>
     private void _UpdateSummary()
     {
         int total = _batchesTable.Rows.Count;
         int shown = 0;
         int expired = 0;
         int expiringSoon = 0;
-        decimal quantity = 0m;
         decimal value = 0m;
+        var productIds = new HashSet<int>();
 
         if (_batchesView?.Table is null)
         {
             lblSummary.Text =
-                $"المعروض: 0 من {clsFormat.Number(total)} — إجمالي الكمية: {clsFormat.Quantity(0m)}" +
+                $"المعروض: 0 من {clsFormat.Number(total)} — عدد الأصناف: 0" +
                 $" · منتهية: 0 · قاربت الانتهاء: 0 · إجمالي القيمة: {clsFormat.Money(0m)}";
 
             _UpdateEmptyState(0);
@@ -473,8 +645,8 @@ public partial class frmListInventoryBatches : Form
             var row = rowView.Row;
             shown++;
 
-            if (row["QuantityRemaining"] is decimal qty)
-                quantity += qty;
+            if (row["ProductId"] is int productId)
+                productIds.Add(productId);
 
             if (row["TotalValue"] is decimal amount)
                 value += amount;
@@ -487,7 +659,7 @@ public partial class frmListInventoryBatches : Form
         }
 
         lblSummary.Text =
-            $"المعروض: {clsFormat.Number(shown)} من {clsFormat.Number(total)} — إجمالي الكمية: {clsFormat.Quantity(quantity)}" +
+            $"المعروض: {clsFormat.Number(shown)} من {clsFormat.Number(total)} — عدد الأصناف: {clsFormat.Number(productIds.Count)}" +
             $" · منتهية: {clsFormat.Number(expired)} · قاربت الانتهاء: {clsFormat.Number(expiringSoon)}" +
             $" · إجمالي القيمة: {clsFormat.Money(value)}" +
             _loadScopeNotice;   // نطاق تحميل ناقص يُعلَن ولا يُخفى
@@ -636,15 +808,6 @@ public partial class frmListInventoryBatches : Form
             return;
 
         _ApplyFilter();
-    }
-
-    private void txtFilterValue_KeyPress(object sender, KeyPressEventArgs e)
-    {
-        if (e.KeyChar == (char)Keys.Enter)
-        {
-            e.Handled = true;
-            _ApplyFilter();
-        }
     }
 
     private void cbStatus_SelectedIndexChanged(object sender, EventArgs e)
@@ -848,10 +1011,11 @@ public partial class frmListInventoryBatches : Form
             // RULE-N179 — القراءة عبر البيت الواحد GridRowHelper (بالحقل المنطقي)،
             // والأرقام تُنسَّق من clsFormat لا كنص خام.
             var details = new System.Text.StringBuilder();
+            details.AppendLine($"رقم الدفعة: {GridRowHelper.GetText(row, "Id", NoExpiryToken)}");
             details.AppendLine($"المنتج: {GridRowHelper.GetText(row, "ProductName", NoExpiryToken)}");
             details.AppendLine($"المستودع: {GridRowHelper.GetText(row, "WarehouseName", NoExpiryToken)}");
             details.AppendLine($"الكمية المستلمة: {clsFormat.Quantity(GridRowHelper.GetDecimal(row, "QuantityReceived"))}");
-            details.AppendLine($"الكمية المتبقية: {clsFormat.Quantity(GridRowHelper.GetDecimal(row, "QuantityRemaining"))}");
+            details.AppendLine($"الكمية المتبقية: {GridRowHelper.GetText(row, "QuantityRemainingText", clsFormat.Quantity(GridRowHelper.GetDecimal(row, "QuantityRemaining")))}");
             details.AppendLine($"تكلفة الوحدة: {clsFormat.Money(GridRowHelper.GetDecimal(row, "UnitCost"))}");
             details.AppendLine($"القيمة الإجمالية: {clsFormat.Money(GridRowHelper.GetDecimal(row, "TotalValue"))}");
             details.AppendLine($"تاريخ الانتهاء: {GridRowHelper.GetText(row, "ExpiryDate", NoExpiryToken)}");
