@@ -68,11 +68,12 @@ public class MockInventoryDesktopService : IInventoryDesktopService
     /// الخدمة <b>قارئة فقط</b>: تصفية بالصنف/المخزن/نوع الحركة ثم ترقيم الصفحات، الأحدث أولاً.
     /// </summary>
     /// <remarks>
-    /// التصفية الزمنية تُطبَّق في الشاشة على <c>DataView</c> (لا معامل تاريخ في العقد)،
+    /// التصفية الزمنية: من بداية يوم <c>from</c> شاملةً إلى نهاية يوم <c>to</c> بحدّ أعلى غير شامل،
     /// والفلترة بالصنف تُحلّ من وحدة الصنف في البنود لأن الحركة تحمل وحدات لا أصنافاً.
     /// </remarks>
     public Task<Result<IReadOnlyList<InventoryTransactionDto>>> GetMovementsAsync(
         int? productId = null, int? warehouseId = null, int? movementType = null,
+        DateTime? from = null, DateTime? to = null,
         int page = 1, int pageSize = 50, CancellationToken ct = default)
     {
         try
@@ -91,6 +92,18 @@ public class MockInventoryDesktopService : IInventoryDesktopService
 
             if (movementType.HasValue)
                 query = query.Where(t => t.MovementType == movementType.Value);
+
+            if (from.HasValue)
+            {
+                DateTime fromDate = from.Value.Date;
+                query = query.Where(t => t.CreatedAt >= fromDate);
+            }
+
+            if (to.HasValue)
+            {
+                DateTime toExclusive = to.Value.Date.AddDays(1);
+                query = query.Where(t => t.CreatedAt < toExclusive);
+            }
 
             int size = pageSize > 0 ? pageSize : 50;
             int pageNumber = page > 0 ? page : 1;

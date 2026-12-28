@@ -178,6 +178,33 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         if (adjustment.Lines.Any(l => InventoryAdjustmentQuantity.SignedDelta(l.ExpectedQuantity, l.ActualQuantity) == 0m))
             return Result<InventoryAdjustmentDto>.Failure("الكمية الفعلية مساوية للمتوقعة — لا يوجد فرق يُسوّى");
 
+        // M1 / RULE-N210 (خطوة 0): التحقق من كفاية المخزون لسطور الخصم (delta < 0) قبل فتح المعاملة — بلا أي كتابة
+        foreach (var line in adjustment.Lines)
+        {
+            var delta = InventoryAdjustmentQuantity.SignedDelta(line.ExpectedQuantity, line.ActualQuantity);
+            if (delta >= 0) continue;
+
+            var productUnit = line.ProductUnit;
+            if (productUnit == null)
+                return Result<InventoryAdjustmentDto>.Failure("وحدة الصنف غير موجودة — تعذر ترحيل التسوية");
+            if (productUnit.Factor <= 0)
+                return Result<InventoryAdjustmentDto>.Failure("معامل تحويل الوحدة غير صالح — راجع وحدات الصنف");
+
+            var baseQuantity = productUnit.ToBaseUnitQuantity(Math.Abs(delta));
+            var stockValidation = await _inventoryService.ValidateStockAsync(
+                productUnit.ProductId, adjustment.WarehouseId, baseQuantity, allowNegativeStock: false, ct);
+            if (!stockValidation.IsSuccess)
+            {
+                var productName = productUnit.Product?.Name
+                    ?? productUnit.ProductId.ToString(CultureInfo.InvariantCulture);
+                _logger.LogWarning(
+                    "Insufficient stock for adjustment post {Id}, product '{Product}': {Error}",
+                    id, productName, stockValidation.Error);
+                return Result<InventoryAdjustmentDto>.Failure(
+                    $"المخزون غير كافٍ للصنف «{productName}» — تعذر ترحيل التسوية: {stockValidation.Error}");
+            }
+        }
+
         return await _uow.ExecuteTransactionAsync<Result<InventoryAdjustmentDto>>(async () =>
         {
             try

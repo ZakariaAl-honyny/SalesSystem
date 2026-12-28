@@ -245,7 +245,7 @@ public class InventoryService : IInventoryService
     public async Task<Result<InventoryTransactionDto>> GetTransactionByIdAsync(int id, CancellationToken ct)
     {
         var tx = await _uow.InventoryTransactions.FirstOrDefaultAsync(
-            t => t.Id == id, ct, "Warehouse", "Lines");
+            t => t.Id == id, ct, "Warehouse", "Lines.ProductUnit.Unit");
 
         if (tx == null)
             return Result<InventoryTransactionDto>.Failure("المعاملة غير موجودة", ErrorCodes.NotFound);
@@ -264,7 +264,7 @@ public class InventoryService : IInventoryService
         var items = await _uow.InventoryTransactions.ToListAsync(
             predicate,
             q => q.OrderByDescending(t => t.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize),
-            ct, false, "Warehouse");
+            ct, false, "Warehouse", "Lines.ProductUnit.Unit");
 
         var dtos = items.Select(MapTransactionToDto).ToList();
 
@@ -277,10 +277,30 @@ public class InventoryService : IInventoryService
     #region Movement History
 
     public async Task<Result<PagedResult<InventoryTransactionDto>>> GetMovementsAsync(
-        int? productId, int? warehouseId, int? movementType, int page, int pageSize, CancellationToken ct)
+        int? productId, int? warehouseId, int? movementType, DateTime? from, DateTime? to,
+        int page, int pageSize, CancellationToken ct)
     {
-        // Reuse GetAllTransactionsAsync
-        return await GetAllTransactionsAsync(warehouseId, movementType, page, pageSize, ct);
+        // from = بداية اليوم · to شاملة اليوم كاملاً (حد أعلى غير مشمول = اليوم التالي)
+        var fromDate = from?.Date;
+        var toExclusive = to?.Date.AddDays(1);
+
+        Expression<Func<InventoryTransaction, bool>> predicate = t =>
+            (!productId.HasValue || t.Lines.Any(l => l.ProductUnit != null && l.ProductUnit.ProductId == productId.Value)) &&
+            (!warehouseId.HasValue || t.WarehouseId == warehouseId.Value) &&
+            (!movementType.HasValue || (int)t.MovementType == movementType.Value) &&
+            (!fromDate.HasValue || t.CreatedAt >= fromDate.Value) &&
+            (!toExclusive.HasValue || t.CreatedAt < toExclusive.Value);
+
+        var totalItems = await _uow.InventoryTransactions.CountAsync(predicate, ct);
+        var items = await _uow.InventoryTransactions.ToListAsync(
+            predicate,
+            q => q.OrderByDescending(t => t.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize),
+            ct, false, "Warehouse", "Lines.ProductUnit.Unit");
+
+        var dtos = items.Select(MapTransactionToDto).ToList();
+
+        return Result<PagedResult<InventoryTransactionDto>>.Success(
+            PagedResult<InventoryTransactionDto>.Create(dtos, totalItems, page, pageSize));
     }
 
     #endregion
@@ -304,7 +324,7 @@ public class InventoryService : IInventoryService
                 l.Id,
                 l.InventoryTransactionId,
                 l.ProductUnitId,
-                null,
+                l.ProductUnit?.Unit?.Name ?? "غير معروف",
                 l.Quantity,
                 l.UnitCost,
                 l.ExpiryDate,

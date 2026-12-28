@@ -29,5 +29,5 @@ public interface IInventoryService
     Task<Result<PagedResult<InventoryTransactionDto>>> GetAllTransactionsAsync(int? warehouseId, int? transactionType, int page, int pageSize, CancellationToken ct);
 
     // ─── Movement History ────────────────────────────
-    Task<Result<PagedResult<InventoryTransactionDto>>> GetMovementsAsync(int? productId, int? warehouseId, int? transactionType, int page, int pageSize, CancellationToken ct);
+    Task<Result<PagedResult<InventoryTransactionDto>>> GetMovementsAsync(int? productId, int? warehouseId, int? transactionType, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct);
 }

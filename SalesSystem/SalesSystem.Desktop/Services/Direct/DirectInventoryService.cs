@@ -66,6 +66,8 @@ public class DirectInventoryService : IInventoryDesktopService
         int? productId = null,
         int? warehouseId = null,
         int? movementType = null,
+        DateTime? from = null,
+        DateTime? to = null,
         int page = 1,
         int pageSize = 50,
         CancellationToken ct = default)
@@ -76,6 +78,8 @@ public class DirectInventoryService : IInventoryDesktopService
                 productId: productId,
                 warehouseId: warehouseId,
                 transactionType: movementType,
+                from: from,
+                to: to,
                 page: page,
                 pageSize: pageSize,
                 ct: ct);
