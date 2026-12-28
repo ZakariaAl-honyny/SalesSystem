@@ -87,6 +87,68 @@ internal static class MockPurchasesData
                 lines: new[]
                 {
                     (5, 5, "دقيق فاخر 2 كغ", 5, "كيس", 20m, 1100m)
+                }),
+
+            // ═══ بذور تغطية شاشة اختيار فواتير الشراء (بلاغ المالك 2026-12-28): فاتورة مُرحَّلة آجلة لكل مورد ═══
+            // مُضافة فقط (لا مساس بأي فاتورة قائمة) — بلا سندات صرف مرتبطة ⇒ المتبقي الفعلي = صافي الفاتورة.
+
+            // فاتورة 5: مرحل — المورد الافتراضي في النظام — آجل — لم تُدفع (26,500)
+            CreatePurchase(
+                id: 5, invoiceNo: 5007, supplierId: 1,
+                supplierName: "المورد الافتراضي في النظام",
+                whId: 1, whName: "المخزن الرئيسي",
+                date: DateOnly.FromDateTime(DateTime.Today.AddDays(-1)), payType: 2, status: 2,
+                paid: 0m, disc: 0m, other: 0m,
+                notes: "توريد آجل — تغطية شاشة اختيار فواتير الشراء",
+                supplierInvoiceNo: "DEF-1001",
+                lines: new[]
+                {
+                    (6, 6, "معجون طماطم 400غ", 6, "علبة", 50m,  200m),
+                    (7, 5, "دقيق فاخر 2 كغ",   5, "كيس",  15m, 1100m)
+                }),
+
+            // فاتورة 6: مرحل — شركة مياه ومشروبات حدة المحدودة — آجل — لم تُدفع (35,000)
+            CreatePurchase(
+                id: 6, invoiceNo: 5008, supplierId: 3,
+                supplierName: "شركة مياه ومشروبات حدة المحدودة",
+                whId: 1, whName: "المخزن الرئيسي",
+                date: DateOnly.FromDateTime(DateTime.Today.AddDays(-2)), payType: 2, status: 2,
+                paid: 0m, disc: 0m, other: 0m,
+                notes: "توريد آجل — تغطية شاشة اختيار فواتير الشراء",
+                supplierInvoiceNo: "HADA-665",
+                lines: new[]
+                {
+                    (8, 7, "تونا معلبة 185غ", 7, "علبة", 20m, 1750m)
+                }),
+
+            // فاتورة 7: مرحل — مؤسسة التضامن لتجارة المواد الغذائية — آجل — لم تُدفع (39,500)
+            CreatePurchase(
+                id: 7, invoiceNo: 5009, supplierId: 4,
+                supplierName: "مؤسسة التضامن لتجارة المواد الغذائية",
+                whId: 1, whName: "المخزن الرئيسي",
+                date: DateOnly.FromDateTime(DateTime.Today.AddDays(-3)), payType: 2, status: 2,
+                paid: 0m, disc: 0m, other: 0m,
+                notes: "توريد آجل — تغطية شاشة اختيار فواتير الشراء",
+                supplierInvoiceNo: "TDM-4472",
+                lines: new[]
+                {
+                    (9,  5, "دقيق فاخر 2 كغ",  5, "كيس",   25m, 1100m),
+                    (10, 1, "شاي ليبتون 250غ", 1, "قطعة",  10m, 1200m)
+                }),
+
+            // فاتورة 8: مرحل — مؤسسة الحمادي للتوريدات الغذائية (مورد غير نشط) — آجل — لم تُدفع (21,000)
+            CreatePurchase(
+                id: 8, invoiceNo: 5010, supplierId: 6,
+                supplierName: "مؤسسة الحمادي للتوريدات الغذائية",
+                whId: 1, whName: "المخزن الرئيسي",
+                date: DateOnly.FromDateTime(DateTime.Today.AddDays(-4)), payType: 2, status: 2,
+                paid: 0m, disc: 0m, other: 0m,
+                notes: "توريد آجل — تغطية شاشة اختيار فواتير الشراء",
+                supplierInvoiceNo: "HMD-2210",
+                lines: new[]
+                {
+                    (11, 6, "معجون طماطم 400غ",  6, "علبة",  30m,  200m),
+                    (12, 2, "زيت نباتي 1 لتر",   2, "زجاجة", 10m, 1500m)
                 })
         };
     }

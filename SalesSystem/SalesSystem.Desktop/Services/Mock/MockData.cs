@@ -245,6 +245,108 @@ internal static class MockData
                 {
                     (17, 1, "شاي ليبتون 250غ",           20m, 500m, 1),
                     (18, 9, "مناديل ورقية 150 ورقة",    15m, 500m, 9)
+                }),
+
+            // ═══ بذور تغطية شاشة اختيار فواتير البيع (بلاغ المالك 2026-12-28): فاتورة مُرحَّلة آجلة لكل عميل ═══
+            // مُضافة فقط (لا مساس بأي فاتورة قائمة) — بلا سندات قبض مرتبطة ⇒ المتبقي الفعلي = صافي الفاتورة.
+
+            // فاتورة 8: مرحل — عميل نقدي — آجل — لم تُدفع (13,000)
+            CreateInvoice(
+                id: 8, invoiceNo: 1008, custId: 1, custName: "عميل نقدي",
+                whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-6),
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m,
+                notes: "بيع آجل — تغطية شاشة اختيار الفواتير", cashBoxId: 1,
+                lines: new[]
+                {
+                    (19, 1, "شاي ليبتون 250غ", 10m, 500m, 1),
+                    (20, 4, "سكر أبيض 1 كغ",   10m, 800m, 4)
+                }),
+
+            // فاتورة 9: مرحل — أحمد محمد علي — آجل — لم تُدفع (16,000)
+            CreateInvoice(
+                id: 9, invoiceNo: 1009, custId: 2, custName: "أحمد محمد علي",
+                whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-5),
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m,
+                notes: "بيع آجل — تغطية شاشة اختيار الفواتير", cashBoxId: 1,
+                lines: new[]
+                {
+                    (21, 2, "زيت نباتي 1 لتر",  6m, 1500m, 2),
+                    (22, 3, "أرز بسمتي 5 كغ",   2m, 3500m, 3)
+                }),
+
+            // فاتورة 10: مرحل — شركة النور للتجارة — آجل — لم تُدفع (63,000)
+            CreateInvoice(
+                id: 10, invoiceNo: 1010, custId: 3, custName: "شركة النور للتجارة",
+                whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-4),
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m,
+                notes: "بيع جملة آجل — تغطية شاشة اختيار الفواتير", cashBoxId: 1,
+                lines: new[]
+                {
+                    (23, 3, "أرز بسمتي 5 كغ",    10m, 3500m, 3),
+                    (24, 6, "معجون طماطم 400غ",  20m,  600m, 6),
+                    (25, 4, "سكر أبيض 1 كغ",     20m,  800m, 4)
+                }),
+
+            // فاتورة 11: مرحل — مؤسسة اليمن الحديثة — آجل — لم تُدفع (58,000)
+            CreateInvoice(
+                id: 11, invoiceNo: 1011, custId: 4, custName: "مؤسسة اليمن الحديثة",
+                whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-3),
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m,
+                notes: "بيع آجل — تغطية شاشة اختيار الفواتير", cashBoxId: 1,
+                lines: new[]
+                {
+                    (26, 1, "شاي ليبتون 250غ",   20m,  500m, 1),
+                    (27, 5, "دقيق فاخر 2 كغ",    20m, 1200m, 5),
+                    (28, 4, "سكر أبيض 1 كغ",     30m,  800m, 4)
+                }),
+
+            // فاتورة 12: مرحل — محمد عبدالرحمن السالمي — آجل — لم تُدفع (14,500)
+            CreateInvoice(
+                id: 12, invoiceNo: 1012, custId: 5, custName: "محمد عبدالرحمن السالمي",
+                whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-2),
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m,
+                notes: "بيع آجل — تغطية شاشة اختيار الفواتير", cashBoxId: 1,
+                lines: new[]
+                {
+                    (29, 2, "زيت نباتي 1 لتر",  5m, 1500m, 2),
+                    (30, 3, "أرز بسمتي 5 كغ",   2m, 3500m, 3)
+                }),
+
+            // فاتورة 13: مرحل — عبدالله حسن المقطري — آجل — لم تُدفع (4,100)
+            CreateInvoice(
+                id: 13, invoiceNo: 1013, custId: 6, custName: "عبدالله حسن المقطري",
+                whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-1),
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m,
+                notes: "بيع آجل — تغطية شاشة اختيار الفواتير", cashBoxId: 1,
+                lines: new[]
+                {
+                    (31, 9,  "مناديل ورقية 150 ورقة", 4m, 500m, 9),
+                    (32, 10, "صابون غسيل 1 كغ",       3m, 700m, 10)
+                }),
+
+            // فاتورة 14: مرحل — محلات البدر للمواد الغذائية — آجل — لم تُدفع (60,500)
+            CreateInvoice(
+                id: 14, invoiceNo: 1014, custId: 7, custName: "محلات البدر للمواد الغذائية",
+                whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today,
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m,
+                notes: "بيع جملة آجل — تغطية شاشة اختيار الفواتير", cashBoxId: 1,
+                lines: new[]
+                {
+                    (33, 6, "معجون طماطم 400غ", 30m,  600m, 6),
+                    (34, 7, "تونا معلبة 185غ",  20m, 1000m, 7),
+                    (35, 8, "حليب مجفف 900غ",    5m, 4500m, 8)
+                }),
+
+            // فاتورة 15: مرحل — سالم أحمد باوزير (عميل غير نشط) — آجل — لم تُدفع (11,000)
+            CreateInvoice(
+                id: 15, invoiceNo: 1015, custId: 8, custName: "سالم أحمد باوزير",
+                whId: 1, whName: "المخزن الرئيسي", date: DateTime.Today.AddDays(-1),
+                payType: 2, status: 2, paid: 0m, disc: 0m, other: 0m,
+                notes: "بيع آجل — تغطية شاشة اختيار الفواتير", cashBoxId: 1,
+                lines: new[]
+                {
+                    (36, 8, "حليب مجفف 900غ",  2m, 4500m, 8),
+                    (37, 1, "شاي ليبتون 250غ", 4m,  500m, 1)
                 })
         };
     }
