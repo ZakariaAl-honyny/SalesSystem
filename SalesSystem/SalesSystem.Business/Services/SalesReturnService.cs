@@ -71,6 +71,16 @@ public class SalesReturnService : ISalesReturnService
         DateTime? fromDate = from?.Date;
         DateTime? toDate = to?.Date;
 
+        // G7-F2 (Minor #4): مطابقة اسم العميل عبر IgnoreQueryFilters — العميل المعطَّل يُطابق بالبحث أيضاً
+        // (BuildNameLookupAsync يعرض اسمه بـIgnoreQueryFilters؛ فلتر IsActive في النواة كان يُسقطه من المطابقة)
+        int[] matchingCustomerIds = Array.Empty<int>();
+        if (searchTerm != null)
+        {
+            var matchingCustomers = await _uow.Customers.ToListAsync(
+                c => c.Name.ToLower().Contains(searchLower), null, ct, ignoreQueryFilters: true);
+            matchingCustomerIds = matchingCustomers.Select(c => c.Id).ToArray();
+        }
+
         System.Linq.Expressions.Expression<System.Func<SalesReturn, bool>> predicate = r =>
             (!customerId.HasValue || r.CustomerId == customerId.Value) &&
             (includeInactive || r.Status != InvoiceStatus.Cancelled) &&
@@ -78,7 +88,7 @@ public class SalesReturnService : ISalesReturnService
             (!toDate.HasValue || r.ReturnDate.Date <= toDate.Value) &&
             (searchTerm == null ||
              r.ReturnNo.ToString().Contains(searchTerm) ||
-             (r.Customer != null && r.Customer.Name.ToLower().Contains(searchLower)) ||
+             matchingCustomerIds.Contains(r.CustomerId) ||
              (r.Notes != null && r.Notes.ToLower().Contains(searchLower)));
 
         // G6-F1 (RULE-N251): نويات الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync (صف الصفحة فقط) — لا Include لها
@@ -113,8 +123,10 @@ public class SalesReturnService : ISalesReturnService
             return Result<SalesReturnDto>.Failure(
                 "لا يمكن إنشاء مرتجع على فاتورة بيع غير مرحّلة — يجب أن تكون الفاتورة الأصلية مرحّلة");
 
-        var customerId = request.CustomerId.GetValueOrDefault();
-        if (customerId <= 0) customerId = invoice.CustomerId;
+        // G7-F2 (Major #5): الطرف يُشتق من الفاتورة الأصلية — ورفض طلباً بعميل مختلف (أثر رصيد العميل)
+        if (request.CustomerId is > 0 && request.CustomerId.Value != invoice.CustomerId)
+            return Result<SalesReturnDto>.Failure("العميل المرسل لا يطابق عميل الفاتورة الأصلية");
+        var customerId = invoice.CustomerId;
 
         // مجموع الكميات المرتجعة غير الملغاة لنفس سطر الفاتورة (تراكمي)
         var alreadyReturned = await GetReturnedQuantitiesPerLineAsync(invoice.Id, null, ct);
@@ -207,8 +219,9 @@ public class SalesReturnService : ISalesReturnService
         int id, PostSalesReturnRequest? request, int userId, CancellationToken ct)
     {
         // G6-F1: القراءة بـIgnoreFilters — الفلتر العام (Status != Cancelled) كان يجعل المرتجع الملغى «غير موجود»
+        // G7-F2 (Minor #3): تقليص التضمينات لما يُستهلك فعلاً — لا Customer (الأسماء تُقرأ في BuildNameLookupAsync)
         var sr = await _uow.SalesReturns.FirstOrDefaultIgnoreFiltersAsync(
-            r => r.Id == id, ct, "Lines.SalesInvoiceLine.Product", "SalesInvoice", "Customer");
+            r => r.Id == id, ct, "Lines.SalesInvoiceLine.Product", "SalesInvoice");
 
         if (sr == null) return Result<SalesReturnDto>.Failure("مرتجع المبيعات غير موجود");
         if (sr.Status == InvoiceStatus.Cancelled)
@@ -312,25 +325,18 @@ public class SalesReturnService : ISalesReturnService
                 await _uow.SaveChangesAsync(ct);
 
                 // R-4: تجميع كميات نفس الصنف قبل IncreaseStockAsync (نداء واحد لكل productId)
+                // G7-F2 (Minor #7 / RULE-N172): المتوسط المرجّح في البيت الواحد WeightedAverageCostAccumulator
                 var stockIncreaseTotals = new Dictionary<int, (decimal Quantity, decimal CostSum)>();
                 for (int i = 0; i < linesList.Count; i++)
                 {
-                    var line = linesList[i];
-                    var originalLine = line.SalesInvoiceLine!;
-                    var productId = originalLine.ProductId;
-                    var baseQuantity = lineBaseQuantities[i];
-                    if (productId <= 0 || baseQuantity <= 0) continue;
-
-                    var current = stockIncreaseTotals.GetValueOrDefault(productId);
-                    stockIncreaseTotals[productId] = (
-                        current.Quantity + baseQuantity,
-                        current.CostSum + baseQuantity * lineBaseCosts[i]);
+                    var originalLine = linesList[i].SalesInvoiceLine!;
+                    WeightedAverageCostAccumulator.Accumulate(
+                        stockIncreaseTotals, originalLine.ProductId, lineBaseQuantities[i], lineBaseCosts[i]);
                 }
                 foreach (var (productId, total) in stockIncreaseTotals)
                 {
-                    var weightedUnitCost = total.Quantity > 0
-                        ? FinancialRounding.Money(total.CostSum / total.Quantity)
-                        : (decimal?)null;
+                    var weightedUnitCost =
+                        WeightedAverageCostAccumulator.WeightedUnitCost(total.Quantity, total.CostSum);
                     var increaseResult = await _inventoryService.IncreaseStockAsync(
                         productId,
                         sr.WarehouseId,
@@ -498,13 +504,19 @@ public class SalesReturnService : ISalesReturnService
         {
             // G6-F1: إعداد AllowNegativeStock كما SalesService (RULE-N170 — لا قيمة ثابتة مكان الإعداد)
             var allowNegativeStock = await _systemSettingsRepo.GetBoolAsync("AllowNegativeStock", false, ct);
+            // G7-F2 (Minor #6): تجميع كميات نفس الصنف قبل ValidateStockAsync (نداء واحد لكل ProductId)
+            var stockCheckTotals = new Dictionary<int, decimal>();
             for (int i = 0; i < linesList.Count; i++)
             {
                 var originalLine = linesList[i].SalesInvoiceLine!;
                 if (originalLine.ProductId <= 0 || lineBaseQuantities[i] <= 0) continue;
-
+                stockCheckTotals[originalLine.ProductId] =
+                    stockCheckTotals.GetValueOrDefault(originalLine.ProductId) + lineBaseQuantities[i];
+            }
+            foreach (var (productId, quantity) in stockCheckTotals)
+            {
                 var validation = await _inventoryService.ValidateStockAsync(
-                    originalLine.ProductId, sr.WarehouseId, lineBaseQuantities[i], allowNegativeStock, ct);
+                    productId, sr.WarehouseId, quantity, allowNegativeStock, ct);
                 if (!validation.IsSuccess)
                     return Result<SalesReturnDto>.Failure(validation.Error!);
             }

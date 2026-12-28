@@ -112,7 +112,7 @@ public class PurchaseReturn : DocumentEntity
             WarehouseId = warehouseId,
             DiscountType = discountType,
             DiscountRate = discountType == DiscountType.Percentage ? discountRate : null,
-            ReturnDate = returnDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
+            ReturnDate = returnDate ?? DateOnly.FromDateTime(DateTime.Today),
             Notes = notes,
             Status = InvoiceStatus.Draft
         };

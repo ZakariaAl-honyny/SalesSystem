@@ -21,5 +21,4 @@ public interface IPurchaseReturnService
     Task<Result<PagedResult<PurchaseReturnDto>>> GetAllAsync(int? supplierId, int page, int pageSize, bool includeInactive = false, string? search = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
     Task<Result<PurchaseReturnDto>> PostAsync(int id, int userId, CancellationToken ct);
     Task<Result<PurchaseReturnDto>> CancelAsync(int id, int userId, CancellationToken ct);
-    Task<Result<Dictionary<int, decimal>>> GetReturnedQuantitiesByInvoiceAsync(int invoiceId, CancellationToken ct);
 }
