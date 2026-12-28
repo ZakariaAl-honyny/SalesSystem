@@ -5,6 +5,7 @@
 > **مالك التحديث:** الـOrchestrator مع الموجة التي تغيّر أي `Mock*DesktopService` أو أي تسجيل في فرع Mock داخل `Program.cs`.
 > **النسخة:** 2.0 — 2026-11-18 — تنظيف سجل المحاسبة: أُزيل صفّا العقدين المحاسبيين وقسم «إزالة الوحدة المحاسبية» وفجواته `ف-AC-*` (الكود غير موجود في المستودع منذ 2026-11-17) · وإعادة قياس الأعداد: **31 عقد بيانات · 31 `Mock*DesktopService` · 31 تسجيلاً في فرع Mock · 29 في فرع Direct** (عقدان Mock-only by design) — قياس 2026-11-18.
 > **قياس محدَّث (2026-12-28 — `TASK-092` · `IProfitByCustomerReportDesktopService` — بعد Stage B):** **36** واجهة `I*` في `Services/Interfaces/` · **32 عقد بيانات** (+4 عقود تحتية: `IEventBus` · `ISessionService` · `INavigationService` · `INotificationService`) · **32** `Mock*DesktopService` · **32** تسجيلاً في فرع Mock · **32** في فرع Direct (كان **31** في Stage A — صار للعقد `IProfitByCustomerReportDesktopService` فرع `Direct` بـ`DirectProfitByCustomerReportService` — `Program.cs:145` · Stage B 2026-12-28 بموافقة مالك مكتوبة) — التفصيل في §3 و§8.
+> **وضع التشغيل الافتراضي (2026-12-28 — قرار المالك):** **الوضع الافتراضي الآن حقيقي** — `UseMockData = false` في `SalesSystem.Desktop/appsettings.json` (قاعدة `SalesSystem_V1_Test`) بعد إغلاق الشريحة الأخيرة `G9` والانتقال إلى دورة اختبار الوضع الحقيقي من `G1` (`TASK-093`) · **سجل المحاكاة يبقى مرجعاً**، والرجوع إلى الوضع التجريبي بتبديل المفتاح فقط (`UseMockData = true`) — انظر §2.
 
 ---
 
@@ -219,6 +220,8 @@ dotnet build .\SalesSystem.slnx
 ---
 
 ## 8) بروتوكول التحديث
+
+**تحديث 2026-12-28 (إغلاق الشريحة الأخيرة `G9` والانتقال إلى الوضع الحقيقي — قرار المالك):** `appsettings.json` صار **`UseMockData = false`** (الوضع الحقيقي — قاعدة `SalesSystem_V1_Test`) · **الوضع الافتراضي للتشغيل الآن حقيقي**، **وسجل المحاكاة هذا يبقى مرجعاً** والرجوع إلى الوضع التجريبي بتبديل المفتاح فقط (`UseMockData = true` · §2) · `ISS-125` أُغلق `Closed` بقرار المالك 2026-12-28 («نغلق كل التفاصيل هذه» · [ISSUES-REGISTER.md](../QUALITY/ISSUES-REGISTER.md): `0` مفتوح · `101` مغلق · `30` مؤجَّل) · دورة الاختبار الجديدة على الوضع الحقيقي تبدأ من `G1` ضمن `TASK-093` · ⏳ **ترحيل المالك معلّق** (`CashReversals` + 6 أعمدة NULL — `RULE-N216`).
 
 **تحديث 2026-12-28 (`TASK-092` — Stage B لعقد «الربح حسب العميل»):** `IProfitByCustomerReportDesktopService` صار **فرعان مسجَّلان** — `MockProfitByCustomerReportDesktopService` (`Program.cs:106`) + `DirectProfitByCustomerReportService` (`Program.cs:145`) — بموافقة مالك مكتوبة مسجَّلة 2026-12-28 في `TASK-092 §9` (`RULE-N166`/`RULE-N168`). الباك-إند: `GetProfitByCustomerAsync` في BLL + غلاف `Direct*` (بلا نموذج/ترحيل/هيكل) · بناء `0 Errors` · اختبارات `185/185` (173+12) · مراجعة `code-reviewer`: `PASS WITH NOTES` (0 Blocker · 0 Major · 8 Minor) · Security `0/0/0` · `mock-qa`: `مؤهل للمراجعة`. **`RULE-N211` كان مُصلَحاً أصلاً (`TASK-036` — `SalesService.cs:580-581`)** — لم يُفتح لأجله شيء (تصحيح مؤرَّخ 2026-12-28). الأعداد بعد Stage B: **36** واجهة `I*` · **32** عقد بيانات · **32** `Mock*DesktopService` · **32** في فرع Mock · **32** في فرع Direct (كانت 31). و`ISS-125` صار `Awaiting Manual Verification` (لم يُغلق — بانتظار تحقق المالك · [ISSUES-REGISTER.md](../QUALITY/ISSUES-REGISTER.md)). **القيود المعلنة:** فواتير ما قبل `TASK-036` تكلفتها 0 ⇒ ربحها كامل المبيعات · المرتجعات لا تُخصم (نفس قاعدة `GetSalesByCustomerAsync`/المحاكاة) · الاختبارات الآلية تحرس الدوال النقية لا مسار الاستعلام.
 
