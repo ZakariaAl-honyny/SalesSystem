@@ -98,7 +98,7 @@ partial class frmCRUDCustomerMaster
         // 
         // tlpRoot
         // 
-        tlpRoot.BackColor = Color.FromArgb(170, 220, 170);
+        tlpRoot.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         tlpRoot.ColumnCount = 3;
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 0F));
         tlpRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -115,7 +115,7 @@ partial class frmCRUDCustomerMaster
         // 
         // pnlContent
         // 
-        pnlContent.BackColor = Color.FromArgb(170, 220, 170);
+        pnlContent.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlContent.Controls.Add(pnlGrid);
         pnlContent.Controls.Add(pnlSummary);
         pnlContent.Controls.Add(pnlFilters);
@@ -131,7 +131,7 @@ partial class frmCRUDCustomerMaster
         // 
         // pnlGrid
         // 
-        pnlGrid.BackColor = Color.FromArgb(170, 220, 170);
+        pnlGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlGrid.Controls.Add(gbGrid);
         pnlGrid.Dock = DockStyle.Fill;
         pnlGrid.Location = new Point(0, 484);
@@ -141,12 +141,12 @@ partial class frmCRUDCustomerMaster
         // 
         // gbGrid
         // 
-        gbGrid.BackColor = Color.FromArgb(170, 220, 170);
+        gbGrid.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbGrid.Controls.Add(lblEmptyState);
         gbGrid.Controls.Add(dgvCustomers);
         gbGrid.Dock = DockStyle.Fill;
         gbGrid.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbGrid.ForeColor = Color.FromArgb(33, 37, 41);
+        gbGrid.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         gbGrid.Location = new Point(0, 0);
         gbGrid.Name = "gbGrid";
         gbGrid.Size = new Size(1432, 344);
@@ -156,10 +156,10 @@ partial class frmCRUDCustomerMaster
         // 
         // lblEmptyState
         // 
-        lblEmptyState.BackColor = Color.FromArgb(170, 220, 170);
+        lblEmptyState.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         lblEmptyState.Dock = DockStyle.Fill;
         lblEmptyState.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblEmptyState.ForeColor = Color.FromArgb(33, 37, 41);
+        lblEmptyState.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         lblEmptyState.Location = new Point(3, 28);
         lblEmptyState.Name = "lblEmptyState";
         lblEmptyState.Size = new Size(1426, 313);
@@ -172,33 +172,33 @@ partial class frmCRUDCustomerMaster
         // 
         dgvCustomers.AllowUserToAddRows = false;
         dgvCustomers.AllowUserToDeleteRows = false;
-        dataGridViewCellStyle1.BackColor = Color.FromArgb(245, 252, 245);
+        dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(245), Convert.ToInt32(252), Convert.ToInt32(245));
         dgvCustomers.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
         dgvCustomers.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        dgvCustomers.BackgroundColor = Color.FromArgb(220, 240, 220);
+        dgvCustomers.BackgroundColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(240), Convert.ToInt32(220));
         dgvCustomers.BorderStyle = BorderStyle.None;
         dgvCustomers.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
         dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        dataGridViewCellStyle2.BackColor = Color.FromArgb(14, 165, 103);
+        dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         dataGridViewCellStyle2.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        dataGridViewCellStyle2.ForeColor = Color.White;
-        dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(14, 165, 103);
-        dataGridViewCellStyle2.SelectionForeColor = Color.White;
+        dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
+        dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
+        dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.White;
         dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
         dgvCustomers.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
         dgvCustomers.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         dgvCustomers.ContextMenuStrip = cmsGrid;
         dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-        dataGridViewCellStyle3.BackColor = Color.White;
+        dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
         dataGridViewCellStyle3.Font = new Font("Tahoma", 10F);
-        dataGridViewCellStyle3.ForeColor = Color.FromArgb(33, 37, 41);
-        dataGridViewCellStyle3.SelectionBackColor = Color.FromArgb(255, 255, 180);
-        dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(33, 37, 41);
+        dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(255), Convert.ToInt32(180));
+        dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         dataGridViewCellStyle3.WrapMode = DataGridViewTriState.False;
         dgvCustomers.DefaultCellStyle = dataGridViewCellStyle3;
         dgvCustomers.Dock = DockStyle.Fill;
         dgvCustomers.EnableHeadersVisualStyles = false;
-        dgvCustomers.GridColor = Color.FromArgb(205, 225, 205);
+        dgvCustomers.GridColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
         dgvCustomers.Location = new Point(3, 28);
         dgvCustomers.MultiSelect = false;
         dgvCustomers.Name = "dgvCustomers";
@@ -215,7 +215,7 @@ partial class frmCRUDCustomerMaster
         // 
         // cmsGrid
         // 
-        cmsGrid.BackColor = Color.White;
+        cmsGrid.BackColor = System.Drawing.Color.White;
         cmsGrid.Font = new Font("Tahoma", 10F);
         cmsGrid.ImageScalingSize = new Size(24, 24);
         cmsGrid.Items.AddRange(new ToolStripItem[] { cmsEdit, cmsShowCard, cmsDelete, cmsReactivate, cmsFindCustomer, cmsSeparator, cmsRefresh, cmsExport });
@@ -280,7 +280,7 @@ partial class frmCRUDCustomerMaster
         // 
         // pnlSummary
         // 
-        pnlSummary.BackColor = Color.FromArgb(170, 220, 170);
+        pnlSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlSummary.Controls.Add(gbSummary);
         pnlSummary.Dock = DockStyle.Bottom;
         pnlSummary.Location = new Point(0, 828);
@@ -291,10 +291,10 @@ partial class frmCRUDCustomerMaster
         // 
         // gbSummary
         // 
-        gbSummary.BackColor = Color.FromArgb(170, 220, 170);
+        gbSummary.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbSummary.Controls.Add(lblSummary);
         gbSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbSummary.ForeColor = Color.FromArgb(33, 37, 41);
+        gbSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         gbSummary.Location = new Point(0, 3);
         gbSummary.Name = "gbSummary";
         gbSummary.Size = new Size(1432, 60);
@@ -306,7 +306,7 @@ partial class frmCRUDCustomerMaster
         // 
         lblSummary.Dock = DockStyle.Fill;
         lblSummary.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblSummary.ForeColor = Color.FromArgb(14, 82, 52);
+        lblSummary.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
         lblSummary.Location = new Point(3, 28);
         lblSummary.Name = "lblSummary";
         lblSummary.Size = new Size(1426, 29);
@@ -316,7 +316,7 @@ partial class frmCRUDCustomerMaster
         // 
         // pnlFilters
         // 
-        pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
+        pnlFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
@@ -329,7 +329,7 @@ partial class frmCRUDCustomerMaster
         // 
         // gbFilter
         // 
-        gbFilter.BackColor = Color.FromArgb(170, 220, 170);
+        gbFilter.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbFilter.Controls.Add(txtSearch);
         gbFilter.Controls.Add(label1);
         gbFilter.Controls.Add(cbStatus);
@@ -339,7 +339,7 @@ partial class frmCRUDCustomerMaster
         gbFilter.Controls.Add(btnClearFilters);
         gbFilter.Dock = DockStyle.Fill;
         gbFilter.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbFilter.ForeColor = Color.FromArgb(33, 37, 41);
+        gbFilter.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         gbFilter.Location = new Point(146, 4);
         gbFilter.Margin = new Padding(0);
         gbFilter.Name = "gbFilter";
@@ -352,7 +352,7 @@ partial class frmCRUDCustomerMaster
         // 
         // txtSearch
         // 
-        txtSearch.BackColor = Color.White;
+        txtSearch.BackColor = System.Drawing.Color.White;
         txtSearch.Font = new Font("Tahoma", 10F);
         txtSearch.Location = new Point(432, 33);
         txtSearch.Margin = new Padding(0);
@@ -362,7 +362,6 @@ partial class frmCRUDCustomerMaster
         txtSearch.TabIndex = 4;
         txtSearch.TextChanged += txtSearch_TextChanged;
         txtSearch.KeyDown += txtSearch_KeyDown;
-        txtSearch.KeyPress += txtSearch_KeyPress;
         // 
         // label1
         // 
@@ -378,7 +377,7 @@ partial class frmCRUDCustomerMaster
         // 
         // cbStatus
         // 
-        cbStatus.BackColor = Color.White;
+        cbStatus.BackColor = System.Drawing.Color.White;
         cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
         cbStatus.FlatStyle = FlatStyle.Flat;
         cbStatus.Font = new Font("Tahoma", 10F);
@@ -434,13 +433,13 @@ partial class frmCRUDCustomerMaster
         // 
         btnClearFilters.AutoSize = true;
         btnClearFilters.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClearFilters.BackColor = Color.FromArgb(108, 117, 125);
+        btnClearFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClearFilters.Cursor = Cursors.Hand;
         btnClearFilters.Enabled = false;
         btnClearFilters.FlatAppearance.BorderSize = 0;
         btnClearFilters.FlatStyle = FlatStyle.Flat;
         btnClearFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClearFilters.ForeColor = Color.White;
+        btnClearFilters.ForeColor = System.Drawing.Color.White;
         btnClearFilters.Location = new Point(225, 30);
         btnClearFilters.MaximumSize = new Size(0, 35);
         btnClearFilters.MinimumSize = new Size(0, 35);
@@ -455,14 +454,14 @@ partial class frmCRUDCustomerMaster
         // 
         // btnToggleFilters
         // 
-        btnToggleFilters.BackColor = Color.FromArgb(248, 249, 250);
+        btnToggleFilters.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(248), Convert.ToInt32(249), Convert.ToInt32(250));
         btnToggleFilters.Cursor = Cursors.Hand;
         btnToggleFilters.Dock = DockStyle.Left;
-        btnToggleFilters.FlatAppearance.BorderColor = Color.FromArgb(205, 225, 205);
-        btnToggleFilters.FlatAppearance.MouseOverBackColor = Color.FromArgb(240, 240, 240);
+        btnToggleFilters.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(Convert.ToInt32(205), Convert.ToInt32(225), Convert.ToInt32(205));
+        btnToggleFilters.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(240), Convert.ToInt32(240), Convert.ToInt32(240));
         btnToggleFilters.FlatStyle = FlatStyle.Flat;
         btnToggleFilters.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnToggleFilters.ForeColor = Color.FromArgb(30, 41, 59);
+        btnToggleFilters.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
         btnToggleFilters.Location = new Point(6, 4);
         btnToggleFilters.Name = "btnToggleFilters";
         btnToggleFilters.Padding = new Padding(12, 0, 12, 0);
@@ -473,11 +472,11 @@ partial class frmCRUDCustomerMaster
         // 
         // gbToolbar
         // 
-        gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
+        gbToolbar.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbToolbar.Controls.Add(pnlButtons);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
+        gbToolbar.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         gbToolbar.Location = new Point(0, 294);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Size = new Size(1432, 78);
@@ -487,7 +486,7 @@ partial class frmCRUDCustomerMaster
         // 
         // pnlButtons
         // 
-        pnlButtons.BackColor = Color.FromArgb(170, 220, 170);
+        pnlButtons.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlButtons.Controls.Add(btnNew);
         pnlButtons.Controls.Add(btnSave);
         pnlButtons.Controls.Add(btnEdit);
@@ -508,10 +507,10 @@ partial class frmCRUDCustomerMaster
         // 
         btnNew.AutoSize = true;
         btnNew.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnNew.BackColor = Color.FromArgb(13, 110, 253);
+        btnNew.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(13), Convert.ToInt32(110), Convert.ToInt32(253));
         btnNew.FlatStyle = FlatStyle.Flat;
         btnNew.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnNew.ForeColor = Color.White;
+        btnNew.ForeColor = System.Drawing.Color.White;
         btnNew.Location = new Point(1281, 13);
         btnNew.MaximumSize = new Size(0, 35);
         btnNew.MinimumSize = new Size(0, 35);
@@ -527,10 +526,10 @@ partial class frmCRUDCustomerMaster
         // 
         btnSave.AutoSize = true;
         btnSave.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnSave.BackColor = Color.FromArgb(25, 135, 84);
+        btnSave.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(25), Convert.ToInt32(135), Convert.ToInt32(84));
         btnSave.FlatStyle = FlatStyle.Flat;
         btnSave.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnSave.ForeColor = Color.White;
+        btnSave.ForeColor = System.Drawing.Color.White;
         btnSave.Location = new Point(1144, 13);
         btnSave.MaximumSize = new Size(0, 35);
         btnSave.MinimumSize = new Size(0, 35);
@@ -546,10 +545,10 @@ partial class frmCRUDCustomerMaster
         // 
         btnEdit.AutoSize = true;
         btnEdit.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnEdit.BackColor = Color.FromArgb(255, 193, 7);
+        btnEdit.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(255), Convert.ToInt32(193), Convert.ToInt32(7));
         btnEdit.FlatStyle = FlatStyle.Flat;
         btnEdit.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnEdit.ForeColor = Color.FromArgb(30, 41, 59);
+        btnEdit.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(30), Convert.ToInt32(41), Convert.ToInt32(59));
         btnEdit.Location = new Point(1008, 13);
         btnEdit.MaximumSize = new Size(0, 35);
         btnEdit.MinimumSize = new Size(0, 35);
@@ -565,10 +564,10 @@ partial class frmCRUDCustomerMaster
         // 
         btnDelete.AutoSize = true;
         btnDelete.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnDelete.BackColor = Color.FromArgb(220, 53, 69);
+        btnDelete.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(220), Convert.ToInt32(53), Convert.ToInt32(69));
         btnDelete.FlatStyle = FlatStyle.Flat;
         btnDelete.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnDelete.ForeColor = Color.White;
+        btnDelete.ForeColor = System.Drawing.Color.White;
         btnDelete.Location = new Point(879, 13);
         btnDelete.MaximumSize = new Size(0, 35);
         btnDelete.MinimumSize = new Size(0, 35);
@@ -584,11 +583,11 @@ partial class frmCRUDCustomerMaster
         // 
         btnReactivate.AutoSize = true;
         btnReactivate.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnReactivate.BackColor = Color.FromArgb(23, 162, 184);
+        btnReactivate.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnReactivate.Enabled = false;
         btnReactivate.FlatStyle = FlatStyle.Flat;
         btnReactivate.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnReactivate.ForeColor = Color.White;
+        btnReactivate.ForeColor = System.Drawing.Color.White;
         btnReactivate.Location = new Point(688, 13);
         btnReactivate.MaximumSize = new Size(0, 35);
         btnReactivate.MinimumSize = new Size(0, 35);
@@ -604,10 +603,10 @@ partial class frmCRUDCustomerMaster
         // 
         btnRefresh.AutoSize = true;
         btnRefresh.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnRefresh.BackColor = Color.FromArgb(23, 162, 184);
+        btnRefresh.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnRefresh.FlatStyle = FlatStyle.Flat;
         btnRefresh.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnRefresh.ForeColor = Color.White;
+        btnRefresh.ForeColor = System.Drawing.Color.White;
         btnRefresh.Location = new Point(544, 13);
         btnRefresh.MaximumSize = new Size(0, 35);
         btnRefresh.MinimumSize = new Size(0, 35);
@@ -623,10 +622,10 @@ partial class frmCRUDCustomerMaster
         // 
         btnClose.AutoSize = true;
         btnClose.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClose.BackColor = Color.FromArgb(108, 117, 125);
+        btnClose.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClose.ForeColor = Color.White;
+        btnClose.ForeColor = System.Drawing.Color.White;
         btnClose.Location = new Point(416, 13);
         btnClose.MaximumSize = new Size(0, 35);
         btnClose.MinimumSize = new Size(0, 35);
@@ -643,12 +642,12 @@ partial class frmCRUDCustomerMaster
         // 
         btnShowCard.AutoSize = true;
         btnShowCard.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnShowCard.BackColor = Color.FromArgb(23, 162, 184);
+        btnShowCard.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnShowCard.Cursor = Cursors.Hand;
         btnShowCard.Enabled = false;
         btnShowCard.FlatStyle = FlatStyle.Flat;
         btnShowCard.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnShowCard.ForeColor = Color.White;
+        btnShowCard.ForeColor = System.Drawing.Color.White;
         btnShowCard.Location = new Point(291, 13);
         btnShowCard.MaximumSize = new Size(0, 35);
         btnShowCard.MinimumSize = new Size(0, 35);
@@ -665,11 +664,11 @@ partial class frmCRUDCustomerMaster
         // 
         btnFindCustomer.AutoSize = true;
         btnFindCustomer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnFindCustomer.BackColor = Color.FromArgb(23, 162, 184);
+        btnFindCustomer.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
         btnFindCustomer.Cursor = Cursors.Hand;
         btnFindCustomer.FlatStyle = FlatStyle.Flat;
         btnFindCustomer.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnFindCustomer.ForeColor = Color.White;
+        btnFindCustomer.ForeColor = System.Drawing.Color.White;
         btnFindCustomer.Location = new Point(72, 13);
         btnFindCustomer.MaximumSize = new Size(0, 35);
         btnFindCustomer.MinimumSize = new Size(0, 35);
@@ -684,7 +683,7 @@ partial class frmCRUDCustomerMaster
         // 
         // pnlFields
         // 
-        pnlFields.BackColor = Color.FromArgb(170, 220, 170);
+        pnlFields.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         pnlFields.Controls.Add(gbEditor);
         pnlFields.Dock = DockStyle.Top;
         pnlFields.Location = new Point(0, 50);
@@ -694,7 +693,7 @@ partial class frmCRUDCustomerMaster
         // 
         // gbEditor
         // 
-        gbEditor.BackColor = Color.FromArgb(170, 220, 170);
+        gbEditor.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         gbEditor.Controls.Add(lblId);
         gbEditor.Controls.Add(txtId);
         gbEditor.Controls.Add(lblName);
@@ -712,14 +711,13 @@ partial class frmCRUDCustomerMaster
         gbEditor.Controls.Add(txtNotes);
         gbEditor.Dock = DockStyle.Fill;
         gbEditor.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbEditor.ForeColor = Color.FromArgb(33, 37, 41);
+        gbEditor.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
         gbEditor.Location = new Point(0, 0);
         gbEditor.Name = "gbEditor";
         gbEditor.Size = new Size(1432, 244);
         gbEditor.TabIndex = 0;
         gbEditor.TabStop = false;
         gbEditor.Text = "بيانات العميل";
-        gbEditor.Enter += gbEditor_Enter;
         // 
         // lblId
         // 
@@ -755,7 +753,7 @@ partial class frmCRUDCustomerMaster
         // 
         lblNameReq.AutoSize = true;
         lblNameReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblNameReq.ForeColor = Color.Red;
+        lblNameReq.ForeColor = System.Drawing.Color.Red;
         lblNameReq.Location = new Point(753, 30);
         lblNameReq.Name = "lblNameReq";
         lblNameReq.Size = new Size(23, 24);
@@ -764,9 +762,10 @@ partial class frmCRUDCustomerMaster
         // 
         // txtName
         // 
-        txtName.BackColor = Color.White;
+        txtName.BackColor = System.Drawing.Color.White;
         txtName.Font = new Font("Tahoma", 10F);
         txtName.Location = new Point(717, 56);
+        txtName.MaxLength = 200;
         txtName.Name = "txtName";
         txtName.Size = new Size(250, 32);
         txtName.TabIndex = 1;
@@ -782,9 +781,10 @@ partial class frmCRUDCustomerMaster
         // 
         // txtPhone
         // 
-        txtPhone.BackColor = Color.White;
+        txtPhone.BackColor = System.Drawing.Color.White;
         txtPhone.Font = new Font("Tahoma", 10F);
         txtPhone.Location = new Point(437, 56);
+        txtPhone.MaxLength = 20;
         txtPhone.Name = "txtPhone";
         txtPhone.Size = new Size(250, 32);
         txtPhone.TabIndex = 2;
@@ -800,9 +800,10 @@ partial class frmCRUDCustomerMaster
         // 
         // txtEmail
         // 
-        txtEmail.BackColor = Color.White;
+        txtEmail.BackColor = System.Drawing.Color.White;
         txtEmail.Font = new Font("Tahoma", 10F);
         txtEmail.Location = new Point(997, 126);
+        txtEmail.MaxLength = 100;
         txtEmail.Name = "txtEmail";
         txtEmail.Size = new Size(250, 32);
         txtEmail.TabIndex = 4;
@@ -818,7 +819,7 @@ partial class frmCRUDCustomerMaster
         // 
         // numCreditLimit
         // 
-        numCreditLimit.BackColor = Color.White;
+        numCreditLimit.BackColor = System.Drawing.Color.White;
         numCreditLimit.DecimalPlaces = 2;
         numCreditLimit.Font = new Font("Tahoma", 10F);
         numCreditLimit.Location = new Point(717, 126);
@@ -839,9 +840,10 @@ partial class frmCRUDCustomerMaster
         // 
         // txtAddress
         // 
-        txtAddress.BackColor = Color.White;
+        txtAddress.BackColor = System.Drawing.Color.White;
         txtAddress.Font = new Font("Tahoma", 10F);
         txtAddress.Location = new Point(157, 126);
+        txtAddress.MaxLength = 500;
         txtAddress.Name = "txtAddress";
         txtAddress.Size = new Size(530, 32);
         txtAddress.TabIndex = 6;
@@ -857,9 +859,10 @@ partial class frmCRUDCustomerMaster
         // 
         // txtNotes
         // 
-        txtNotes.BackColor = Color.White;
+        txtNotes.BackColor = System.Drawing.Color.White;
         txtNotes.Font = new Font("Tahoma", 10F);
         txtNotes.Location = new Point(157, 196);
+        txtNotes.MaxLength = 1000;
         txtNotes.Multiline = true;
         txtNotes.Name = "txtNotes";
         txtNotes.ScrollBars = ScrollBars.Vertical;
@@ -868,10 +871,10 @@ partial class frmCRUDCustomerMaster
         // 
         // lblMode
         // 
-        lblMode.BackColor = Color.FromArgb(14, 165, 103);
+        lblMode.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(165), Convert.ToInt32(103));
         lblMode.Dock = DockStyle.Top;
         lblMode.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-        lblMode.ForeColor = Color.White;
+        lblMode.ForeColor = System.Drawing.Color.White;
         lblMode.Location = new Point(0, 0);
         lblMode.Name = "lblMode";
         lblMode.Size = new Size(1432, 50);
@@ -896,7 +899,7 @@ partial class frmCRUDCustomerMaster
         // 
         AutoScaleDimensions = new SizeF(11F, 24F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = Color.FromArgb(170, 220, 170);
+        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
         ClientSize = new Size(1432, 894);
         Controls.Add(tlpRoot);
         Font = new Font("Tahoma", 10F);

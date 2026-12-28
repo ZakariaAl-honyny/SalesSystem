@@ -35,6 +35,9 @@ public partial class frmCRUDCustomerMaster : Form
     /// <summary>هل يوجد إجراء غير متزامن قيد التنفيذ؟ (يمنع تكرار النقر ويُعطّل أزرار الإجراءات مؤقتاً).</summary>
     private bool _actionButtonsBusy;
 
+    /// <summary>هل قراءة قائمة العملاء قيد التنفيذ؟ (حارس إعادة الدخول لزر «تحديث» — F5).</summary>
+    private bool _isLoadingCustomers;
+
     /// <summary>
     /// حالة الشاشة (آلة الحالة): تبدأ دائماً بوضع العرض <see cref="EntryMode.Browsing"/>
     /// حيث كل حقول الإدخال **معطّلة**، ولا تُفعَّل إلا بزر «جديد» أو باختيار سجل من الشبكة (RULE-N149).
@@ -116,6 +119,8 @@ public partial class frmCRUDCustomerMaster : Form
     /// <summary>Esc: مسح كل التصفية إن كان المؤشر داخل صندوق التصفية، وإلا إلغاء النموذج (RULE-N47).</summary>
     private void _GlobalEscape()
     {
+        if (_actionButtonsBusy || _isLoadingCustomers) return;   // لا يُفرَّغ المحرر بـEsc أثناء حفظ/حذف/إعادة تنشيط/تحميل جارٍ
+
         if (gbFilter.ContainsFocus)
         {
             _ClearAllFilters();
@@ -151,6 +156,9 @@ public partial class frmCRUDCustomerMaster : Form
     /// </summary>
     private async void btnRefresh_Click(object? sender, EventArgs e)
     {
+        // حارس إعادة الدخول (F5): لا تحديث أثناء إجراء غير متزامن أو تحميل جارٍ — خروج صامت.
+        if (_actionButtonsBusy || _isLoadingCustomers) return;
+
         Cursor = Cursors.WaitCursor;
         try
         {
@@ -195,6 +203,8 @@ public partial class frmCRUDCustomerMaster : Form
 
     private async Task _LoadCustomersAsync()
     {
+        _isLoadingCustomers = true;
+
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
         table.Columns.Add("Name", typeof(string));
@@ -231,6 +241,15 @@ public partial class frmCRUDCustomerMaster : Form
                         c.CreatedByUserName ?? "",
                         c.UpdatedByUserName ?? "");
                 }
+
+                // فشل القراءة لا يُفرّغ الشبكة: الجدول والربط يُستبدلان في فرع النجاح فقط،
+                // فيبقى الجدول السابق مع _customersById القديمة (حالة متسقة) عند الفشل.
+                _customersTable = table;
+                _customersView = new DataView(_customersTable);
+                dgvCustomers.DataSource = _customersView;
+                _ApplyGridHeaders();
+                _ApplyFilter();
+                _ApplyRowColoring();
             }
             else
             {
@@ -244,12 +263,7 @@ public partial class frmCRUDCustomerMaster : Form
         }
         finally
         {
-            _customersTable = table;
-            _customersView = new DataView(_customersTable);
-            dgvCustomers.DataSource = _customersView;
-            _ApplyGridHeaders();
-            _ApplyFilter();
-            _ApplyRowColoring();
+            _isLoadingCustomers = false;
         }
     }
 
@@ -328,18 +342,6 @@ public partial class frmCRUDCustomerMaster : Form
             _ClearAllFilters();
             e.Handled = true;
             e.SuppressKeyPress = true;
-        }
-    }
-
-    /// <summary>
-    /// يمنع إدخال علامات الترقيم (مثل ' و % و [ ]) التي تفسد فلتر البحث DataView.RowFilter.
-    /// </summary>
-    private void txtSearch_KeyPress(object? sender, KeyPressEventArgs e)
-    {
-        if (char.IsPunctuation(e.KeyChar))
-        {
-            e.Handled = true;
-            clsInputFeedback.ShowRejectTooltip(txtSearch, "لا يُسمح بإدخال علامات الترقيم.");
         }
     }
 
@@ -426,7 +428,9 @@ public partial class frmCRUDCustomerMaster : Form
             conditions.Add("CurrentBalance <> 0");
 
         if (chkOnlyOverLimit.Checked)
-            conditions.Add("CurrentBalance > CreditLimit");
+            // «تجاوز حد الائتمان» = ذو حد فعلي (CreditLimit > 0) ورصيد مدين (CurrentBalance > 0) يتجاوزه
+            // — نفس معنى CustomerDto.HasCreditLimit و CustomerFinancialBalanceDto.ResolveBalanceStatus.
+            conditions.Add("CurrentBalance > 0 AND CreditLimit > 0 AND CurrentBalance > CreditLimit");
 
         // RULE-N60: القيمة مُهرَّبة، وإن فشل بناء الصيغة تُترك التصفية السابقة كما هي (لا سقوط إلى «بلا تصفية»).
         try
@@ -466,7 +470,10 @@ public partial class frmCRUDCustomerMaster : Form
             decimal current = _AsDecimal(row["CurrentBalance"]);
             if (current != 0m) balance += current;
 
-            if (current > _AsDecimal(row["CreditLimit"])) overLimit++;
+            // «تجاوز حد الائتمان» = رصيد مدين (CurrentBalance > 0) + حد فعلي (CreditLimit > 0) وتجاوزه
+            // (نفس قاعدة CustomerDto.HasCreditLimit / ResolveBalanceStatus — بلا عملاء بلا حد).
+            decimal creditLimit = _AsDecimal(row["CreditLimit"]);
+            if (current > 0m && creditLimit > 0m && current > creditLimit) overLimit++;
         }
 
         lblSummary.Text =
@@ -495,20 +502,17 @@ public partial class frmCRUDCustomerMaster : Form
         }
     }
 
-    /// <summary>RULE-N23: يتم تحديد السطر بالنقر بالزر الأيمن قبل فتح قائمة السياق.</summary>
-    private async void dgvCustomers_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+    /// <summary>
+    /// RULE-N23: يتم تحديد السطر بالنقر بالزر الأيمن قبل فتح قائمة السياق.
+    /// تعبئة المحرر تتم مرة واحدة عبر <c>CellClick</c> (النقر الأيمن يرفعه أيضاً) فلا نداء مزدوج لـ <c>_FillFormAsync</c>.
+    /// </summary>
+    private void dgvCustomers_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
     {
         if (e.Button != MouseButtons.Right || e.RowIndex < 0 || e.ColumnIndex < 0) return;
 
         try
         {
             dgvCustomers.CurrentCell = dgvCustomers.Rows[e.RowIndex].Cells[e.ColumnIndex];
-
-            if (dgvCustomers.Rows[e.RowIndex].DataBoundItem is DataRowView row
-                && row["Id"] is int id && id > 0)
-            {
-                await _FillFormAsync(id);
-            }
         }
         catch (Exception ex)
         {
@@ -626,19 +630,34 @@ public partial class frmCRUDCustomerMaster : Form
 
     private async Task _FillFormAsync(int customerId)
     {
-        if (!_customersById.TryGetValue(customerId, out var c)) return;
+        bool inMemory = _customersById.TryGetValue(customerId, out var c);
+        bool loadFailed = false;
 
-        // تحديث البيانات من الخدمة، مع الاعتماد على الذاكرة المحلية عند التعذر
+        // تحديث البيانات من الخدمة، مع الاعتماد على الذاكرة المحلية عند التعذر.
+        // عند غياب المدخل عن الذاكرة (مثلاً فشل إعادة التحميل بعد حفظ ناجح) نعتمد على النسخة
+        // الحقيقية من الخدمة ونبني الحالة منها — لا عودة مبكرة تُترك المحرر على حالة قديمة.
         try
         {
             var fresh = await CustomerService.GetByIdAsync(customerId);
             if (fresh.IsSuccess && fresh.Value != null)
                 c = fresh.Value;
+            else
+                loadFailed = true;
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "تعذر تحديث بيانات العميل {CustomerId} من الخدمة", customerId);
+            loadFailed = true;
         }
+
+        // فشل الجلب مع غياب الكاش: لا صمت — رسالة للمستخدم قبل الخروج حتى لا يبقى المحرر على سجل سابق.
+        if (loadFailed && !inMemory)
+        {
+            clsDialogs.Warning("تعذر تحميل بيانات العميل من الخدمة. يرجى التحديث والمحاولة مرة أخرى.");
+            return;
+        }
+
+        if (c is null) return;
 
         _FillEditorFrom(c);
     }
@@ -683,23 +702,29 @@ public partial class frmCRUDCustomerMaster : Form
         _SetEditorEnabled(editingSession);
 
         bool hasSelection = _editId.HasValue;
-        bool isActive = hasSelection
-            && _customersById.TryGetValue(_editId!.Value, out var customer)
-            && customer.IsActive;
+        // لا زر إجراء على سجل غائب عن الذاكرة: التعديل/التعطيل/إعادة التنشيط تتطلب مدخلاً حقيقياً.
+        bool hasMemoryRecord = false;
+        bool isActive = false;
+        if (hasSelection && _customersById.TryGetValue(_editId!.Value, out var customer))
+        {
+            hasMemoryRecord = true;
+            isActive = customer.IsActive;
+        }
 
-        // آلة حالة الأزرار (RULE-N43): «جديد/تحديث/خروج» دائماً · «إضافة» في وضع الإضافة فقط ·
-        // «تعديل/تعطيل» عند وجود سجل محدد نشط · «إعادة تنشيط» للسجل المعطّل فقط (RULE-N92).
-        btnNew.Enabled = true;
-        btnRefresh.Enabled = true;
-        btnClose.Enabled = true;
+        // آلة حالة الأزرار (RULE-N43): «جديد/تحديث/خروج» · «إضافة» في وضع الإضافة فقط ·
+        // «تعديل/تعطيل» عند وجود سجل محدد نشط · «إعادة تنشيط» للسجل المعطّل فقط (RULE-N92) —
+        // وكلها تتعطّل مؤقتاً أثناء إجراء غير متزامن (_actionButtonsBusy).
+        btnNew.Enabled = !_actionButtonsBusy;
+        btnRefresh.Enabled = !_actionButtonsBusy;
+        btnClose.Enabled = !_actionButtonsBusy;
 
         btnSave.Enabled = _mode == EntryMode.Adding && !_actionButtonsBusy;
-        btnEdit.Enabled = _mode == EntryMode.Editing && hasSelection && !_actionButtonsBusy;
-        btnDelete.Enabled = _mode == EntryMode.Editing && hasSelection && isActive && !_actionButtonsBusy;
-        btnReactivate.Enabled = _mode == EntryMode.Editing && hasSelection && !isActive && !_actionButtonsBusy;
+        btnEdit.Enabled = _mode == EntryMode.Editing && hasMemoryRecord && !_actionButtonsBusy;
+        btnDelete.Enabled = _mode == EntryMode.Editing && hasMemoryRecord && isActive && !_actionButtonsBusy;
+        btnReactivate.Enabled = _mode == EntryMode.Editing && hasMemoryRecord && !isActive && !_actionButtonsBusy;
 
         // F-002: «بطاقة» تحتاج سجلاً محدداً — التفعيل هنا وحده (RULE-N150: لا يُضبط Enabled في معالج).
-        btnShowCard.Enabled = hasSelection;
+        btnShowCard.Enabled = hasSelection && !_actionButtonsBusy;
 
         // F-002: «بحث عن عميل» متاح دائماً ما لم يكن هناك إجراء غير متزامن جارٍ.
         btnFindCustomer.Enabled = !_actionButtonsBusy;
@@ -792,18 +817,110 @@ public partial class frmCRUDCustomerMaster : Form
     // ── Validation (قواعد المدى — «مطلوب/فارغ» في البيت الواحد) ──────────────
 
     /// <summary>
-    /// فحص **المدى** فقط: حد الائتمان لا يقبل قيمة سالبة (رسالته العربية كما هي).
+    /// فحص أطوال الحقول مقابل أطوال أعمدة قاعدة البيانات (CustomerConfiguration):
+    /// الاسم 200 · الهاتف 20 · البريد 100 · العنوان 500 · الملاحظات 1000.
+    /// نمط G2: امسح الأعلام أولاً، ثم وسّم كل مخالف برسالة عربية، والتركيز على أول مخالف.
+    /// </summary>
+    private bool _ValidateFieldLengths()
+    {
+        // امسح أعلام الأطوال القديمة أولاً حتى لا تبقى علامة معلّقة على حقل آخر عند أول مخالفة.
+        errorProvider.SetError(txtName, "");
+        errorProvider.SetError(txtPhone, "");
+        errorProvider.SetError(txtEmail, "");
+        errorProvider.SetError(txtAddress, "");
+        errorProvider.SetError(txtNotes, "");
+
+        Control? firstInvalid = null;
+
+        if (txtName.Text.Trim().Length > 200)
+        {
+            errorProvider.SetError(txtName, "اسم العميل أطول من المسموح (200 حرف)");
+            firstInvalid = txtName;
+        }
+
+        if (txtPhone.Text.Trim().Length > 20)
+        {
+            errorProvider.SetError(txtPhone, "هاتف العميل أطول من المسموح (20 حرفاً)");
+            firstInvalid ??= txtPhone;
+        }
+
+        if (txtEmail.Text.Trim().Length > 100)
+        {
+            errorProvider.SetError(txtEmail, "بريد العميل أطول من المسموح (100 حرف)");
+            firstInvalid ??= txtEmail;
+        }
+
+        if (txtAddress.Text.Trim().Length > 500)
+        {
+            errorProvider.SetError(txtAddress, "عنوان العميل أطول من المسموح (500 حرف)");
+            firstInvalid ??= txtAddress;
+        }
+
+        if (txtNotes.Text.Trim().Length > 1000)
+        {
+            errorProvider.SetError(txtNotes, "ملاحظات العميل أطول من المسموح (1000 حرف)");
+            firstInvalid ??= txtNotes;
+        }
+
+        if (firstInvalid is not null)
+        {
+            firstInvalid.Focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// تحقق ناعم من صيغة الهاتف والبريد عند الحفظ فقط (لا يحجب الكتابة):
+    /// بيت التحقق الواحد <see cref="clsValidation"/> — الحقول الفارغة معفاة (اختيارية).
+    /// </summary>
+    private bool _ValidateContactFormats()
+    {
+        errorProvider.SetError(txtPhone, "");
+        errorProvider.SetError(txtEmail, "");
+
+        string? phoneError = null;
+        string? emailError = null;
+
+        string phone = txtPhone.Text.Trim();
+        if (phone.Length > 0 && !clsValidation.IsPhone(phone))
+        {
+            phoneError = "صيغة هاتف العميل غير صحيحة (7 إلى 15 رقماً مع + اختيارية)";
+            errorProvider.SetError(txtPhone, phoneError);
+        }
+
+        string email = txtEmail.Text.Trim();
+        if (email.Length > 0 && !clsValidation.ValidateEmail(email))
+        {
+            emailError = "صيغة بريد العميل غير صحيحة";
+            errorProvider.SetError(txtEmail, emailError);
+        }
+
+        if (phoneError is not null)
+        {
+            clsInputFeedback.ShowRejectTooltip(txtPhone, phoneError);
+            txtPhone.Focus();
+            return false;
+        }
+
+        if (emailError is not null)
+        {
+            clsInputFeedback.ShowRejectTooltip(txtEmail, emailError);
+            txtEmail.Focus();
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// فحص **المدى** — فحص السالب على حد الائتمان أُزيل لأنه ميت (PILOT-1): القيمة الدنيا
+    /// للعداد <c>numCreditLimit.Minimum</c> هي الافتراضي 0 للنوع (المصمّم لا يُسندها) فتمنع السالب أصلاً فلا يتحقق الشرط أبداً.
     /// حكم «مطلوب/فارغ» ليس هنا — بيته <see cref="RequiredFieldHelper"/> (RULE-N172/RULE-N184).
     /// </summary>
     private bool _RangeRulesValid()
     {
-        if (numCreditLimit.Value < 0)
-        {
-            errorProvider.SetError(numCreditLimit, "حد الائتمان يجب أن يكون قيمة موجبة");
-            clsDialogs.Warning("يرجى تصحيح الأخطاء الموضحة قبل المتابعة.");
-            return false;
-        }
-
         errorProvider.SetError(numCreditLimit, "");
         return true;
     }
@@ -891,10 +1008,32 @@ public partial class frmCRUDCustomerMaster : Form
     private void btnClose_Click(object? sender, EventArgs e) => Close();
 
     /// <summary>زر الإضافة: يُضيف عميلاً جديداً دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: false);
+    private async void btnSave_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _SaveAsync(edit: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ غير متوقع أثناء إضافة العميل");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
 
     /// <summary>زر التعديل: يُحدّث العميل المحدد فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: true);
+    private async void btnEdit_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _SaveAsync(edit: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ غير متوقع أثناء تعديل العميل");
+            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+        }
+    }
 
     /// <summary>
     /// حفظ العميل: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
@@ -914,6 +1053,12 @@ public partial class frmCRUDCustomerMaster : Form
             return;
         }
 
+        // أطوال الحقول مقابل أطوال أعمدة قاعدة البيانات (CustomerConfiguration) — قبل نداء الخدمة.
+        if (!_ValidateFieldLengths()) return;
+
+        // تحقق ناعم من صيغة الهاتف والبريد (عند الحفظ فقط — لا يحجب الكتابة).
+        if (!_ValidateContactFormats()) return;
+
         // قواعد المدى (ليست «مطلوب» ولا تُكرَّر في البيت الواحد).
         if (!_RangeRulesValid()) return;
 
@@ -925,12 +1070,12 @@ public partial class frmCRUDCustomerMaster : Form
                 return;
         }
 
-        Cursor = Cursors.WaitCursor;
-        _actionButtonsBusy = true;
-        _ApplyModeState();   // تعطيل مؤقت لكل أزرار الإجراءات أثناء الحفظ
-
         try
         {
+            Cursor = Cursors.WaitCursor;
+            _actionButtonsBusy = true;
+            _ApplyModeState();   // تعطيل مؤقت لكل أزرار الإجراءات أثناء الحفظ
+
             string name = txtName.Text.Trim();
             string? phone = txtPhone.Text?.Trim().ToNullIfEmpty();
             string? email = txtEmail.Text?.Trim().ToNullIfEmpty();
@@ -946,7 +1091,9 @@ public partial class frmCRUDCustomerMaster : Form
 
                 // الحفاظ على حالة التنشيط الحالية للعميل أثناء التعديل (RULE-N90/N92):
                 // عميل معطّل لا يُعاد تنشيطه صامتاً بفعل الحفظ — إعادة التنشيط بزرها فقط.
-                bool isActive = _customersById.TryGetValue(id, out var current) && current.IsActive;
+                // وعند غياب المدخل عن الذاكرة (فشل إعادة التحميل) الافتراضي true لا false
+                // فلا يُعطَّل عميل حيّ صامتاً (لا تعطيل بلا طلب).
+                bool isActive = !_customersById.TryGetValue(id, out var current) || current.IsActive;
 
                 var request = new UpdateCustomerRequest(
                     name,
@@ -1014,6 +1161,8 @@ public partial class frmCRUDCustomerMaster : Form
 
     private async void btnDelete_Click(object? sender, EventArgs e)
     {
+        if (_actionButtonsBusy) return;
+
         if (_editId is not int id)
         {
             clsDialogs.Warning("يرجى اختيار عميل من القائمة أولاً.");
@@ -1025,12 +1174,12 @@ public partial class frmCRUDCustomerMaster : Form
         if (!clsDialogs.Confirm($"هل أنت متأكد من حذف (تعطيل) العميل \"{name}\"؟"))
             return;
 
-        Cursor = Cursors.WaitCursor;
-        _actionButtonsBusy = true;
-        _ApplyModeState();
-
         try
         {
+            Cursor = Cursors.WaitCursor;
+            _actionButtonsBusy = true;
+            _ApplyModeState();
+
             var result = await CustomerService.DeactivateAsync(id);
 
             if (result.IsSuccess)
@@ -1093,12 +1242,12 @@ public partial class frmCRUDCustomerMaster : Form
         if (!clsDialogs.Confirm($"هل تريد إعادة تنشيط العميل \"{customer.Name}\"؟"))
             return;
 
-        Cursor = Cursors.WaitCursor;
-        _actionButtonsBusy = true;
-        _ApplyModeState();
-
         try
         {
+            Cursor = Cursors.WaitCursor;
+            _actionButtonsBusy = true;
+            _ApplyModeState();
+
             var result = await CustomerService.ReactivateAsync(id);
 
             if (result.IsSuccess)
@@ -1159,10 +1308,5 @@ public partial class frmCRUDCustomerMaster : Form
         }
 
         return false;
-    }
-
-    private void gbEditor_Enter(object sender, EventArgs e)
-    {
-
     }
 }
