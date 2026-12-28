@@ -1220,10 +1220,13 @@ InventoryReferenceType   : PurchaseInvoice=1 · SalesInvoice=2 · PurchaseReturn
 | 2026-12-23 | اعتماد قاعدة FEFO/FIFO الجديدة: FEFO تلقائياً عند وجود ExpiryDate على أي دفعة متبقية وإلا FIFO بـId — بلا شرط إعداد + مواءمة المحاكاة | `TASK-074` | ✅ منفَّذ — بناء 0 Errors · بانتظار اختبار المالك |
 | 2026-12-23 | **إزالة رقم الدفعة/رقم التشغيلة النصي والاعتماد على `Id`:** حُذف `InventoryBatches.BatchNo`/`SupplierBatchNo` وفهرس `IX_InventoryBatches_BatchNo`، وحُذف `InventoryTransactionLines.BatchNo` النصي (ترميز `batchId:qty`) · أُضيف `InventoryAdjustmentLineId`/`SalesReturnLineId` (`int NULL` — FK اختياريان) على `InventoryBatches` · **جدول ربط جديد `InventoryTransactionLineBatches`** (`InventoryBatchId` + `Quantity decimal(18,3)` CHECK `Quantity > 0`) — الخصم يسجّل صفاً لكل تخصيص والإلغاء يستعيد بالـ`Id` · `InventoryBatches.Id` هو رقم الدفعة الوحيد (1, 2, 3…) | `TASK-077` | 🔄 قيد التنفيذ — بموافقة المالك المكتوبة · الترحيل للمالك (`RULE-N216`) |
 | 2026-12-26 | **قرار المالك — لا إلغاء للفاتورة المُرحَّلة (بيعاً/شراءً)؛ تُعكس بمرتجع كامل أو جزئي بالكمية (`RULE-N263` · `BR-034`) — الإلغاء وعكس الرصيد/الدفعات للمسودة فقط؛ التنفيذ: الشراء `G5` · المبيعات `G6`** | توثيق — لا كود | ✅ موثَّق — بانتظار اختبار المالك اليدوي |
+| 2026-12-28 | **تصحيح توثيقي بقياس الكود (`RULE-N195`):** `SalesInvoiceLines.UnitCost`/`ProfitAmount` يُكتبان في `SalesService.PostAsync` (`SalesService.cs:574-583` — حلقة `TASK-036`) ⇒ تصحيح أسطر §12.9 المعارضة (1273/1279/1284) بوسم «(تاريخي — صُحِّح)» + ملاحظة بارزة أعلى القسم · متوافق مع §12.5 بند 10 «✅ مُغلق — `TASK-036`» | توثيق — لا كود (`TASK-092` Stage B) | ✅ موثَّق بالقياس |
 
 ## 12.9 مسار الخصم (بيع · مرتجع مشتريات · تلف) — الترتيب المقيس
 
 > **مقيس 2026-11-23 من `SalesService.PostAsync` · `InventoryService.DecreaseStockAsync` · `FifoAllocationService.DeductFromBatchesAsync` — لا من التحليل النظري.**
+
+> **⚠️ تصحيح مؤرَّخ (2026-12-28 — تحقّق `TASK-092` Stage B · `RULE-N195`):** الأسطر التاريخية في هذا القسم التي تقول إن `SalesInvoiceLines.UnitCost`/`ProfitAmount` «لا يُكتبان أبداً / عيب مفتوح / لم يُصلح بعد» **قديمة ولا تُبنى عليها**. المقيس اليوم: **`SalesInvoiceLines.UnitCost`/`ProfitAmount` يُكتبان في `SalesService.PostAsync`** (حلقة `TASK-036` — `SalesService.cs:574-583` · `SetUnitCost` س580 و`SetProfitAmount` س581) من متوسط مرجَّح لـ`InventoryBatchAllocation.UnitCost` — ويستدعي الكيان `SalesInvoiceLine.SetUnitCost`/`SetProfitAmount` (`SalesInvoiceLine.cs:109,116`). وهذا **متوافق مع §12.5 بند 10 «✅ مُغلق — `TASK-036`»**. النصوص التاريخية أدناه مُبقاة للسجل وموسومة «(تاريخي — صُحِّح)».
 
 ### (أ) الترتيب الفعلي داخل معاملة البيع (`SalesService.PostAsync`)
 
@@ -1270,18 +1273,19 @@ FIFO      : خلاف ذلك — Id تصاعدياً (ترتيب الاستلام
 | المرشِّح `IsClosed == false && QuantityRemaining > 0` | ❌ **`QuantityRemaining > 0` وحده** |
 | `ReferenceType = 8 (Adjustment)` | ❌ `InventoryReferenceType.Adjustment = **7**` |
 | `AdjustmentType = 1 (Opening)` | ❌ `InventoryAdjustmentType.Opening = **4**` |
-| `SalesInvoiceLines.UnitCost` يُحدَّث من الدفعات | ❌ **لا يُحدَّث أبداً** — `SetUnitCost`/`SetProfitAmount` صفر مستهلك ⇒ `UnitCost = 0` و`ProfitAmount = 0` (عيب مفتوح — §12.5 بند 10) |
+| `SalesInvoiceLines.UnitCost` يُحدَّث من الدفعات | ✅ **يُحدَّث فعلاً — تصحيح مؤرَّخ (2026-12-28 · `TASK-092` Stage B):** يُكتبان في `SalesService.PostAsync` (`SalesService.cs:574-583` — حلقة `TASK-036`) من متوسط مرجَّح لـ`InventoryBatchAllocation.UnitCost`؛ §12.5 بند 10 «✅ مُغلق — `TASK-036`». *(تاريخي — صُحِّح: ❌ لا يُحدَّث أبداً — `SetUnitCost`/`SetProfitAmount` صفر مستهلك ⇒ `UnitCost = 0` و`ProfitAmount = 0` — عيب مفتوح — §12.5 بند 10)* |
 | كمية سطر البيع تُضرب في `Factor` عند الخصم | ❌ **لا تُضرب** — السطر يحمل الكمية **بالوحدة الأساسية** منذ الإدخال (`SalesService.cs:457`) |
 
 ### (هـ) استعلام تحقق مسار الخصم (ينفّذه المالك)
 
 ```sql
--- سطور بيع بتكلفة صفر = عيب §12.5 بند 10 لم يُصلح بعد
+-- سطور بيع بتكلفة صفر = §12.5 بند 10 (✅ مُغلق — TASK-036؛ التكلفة تُكتب في SalesService.PostAsync — تصحيح مؤرَّخ 2026-12-28 · TASK-092 Stage B)
+-- ⚠️ (تاريخي — صُحِّح): كان النص «عيب §12.5 بند 10 لم يُصلح بعد» — النتيجة المتبقية تعني بيانات فواتير قديمة ما قبل TASK-036 لا عيباً مفتوحاً
 SELECT TOP 20 sil.Id, si.InvoiceNo, sil.ProductId, sil.Quantity,
        sil.UnitPrice, sil.UnitCost, sil.ProfitAmount
 FROM SalesInvoiceLines sil
 JOIN SalesInvoices si ON si.Id = sil.SalesInvoiceId
-WHERE sil.UnitCost = 0 AND sil.Quantity > 0;      -- يجب أن يفرغ بعد إصلاح البند 10
+WHERE sil.UnitCost = 0 AND sil.Quantity > 0;      -- البيانات ما قبل TASK-036 فقط (التكلفة تُكتب الآن) — لا عيب مفتوح
 
 -- حركات البيع مع تخصيصات الدفعات في جدول الربط (لا BatchNo نصي — TASK-077)
 SELECT TOP 20 t.TransactionNo, t.MovementType, t.ReferenceType, t.ReferenceId,
