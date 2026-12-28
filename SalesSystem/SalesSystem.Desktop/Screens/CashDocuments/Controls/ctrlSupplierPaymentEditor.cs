@@ -333,6 +333,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
                         purchaseInvoiceId, document.Id, invRes.Error);
                     _selectedInvoice = null;
                     txtSelectedInvoice.Text = $"فاتورة #{purchaseInvoiceId}";
+                    txtInvoiceId.Text = purchaseInvoiceId.ToString(CultureInfo.InvariantCulture);
                     lblInvoiceDetails.Text = "—";
                 }
             }
@@ -477,6 +478,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         bool invoiceRowVisible = _linkInvoiceMode;
         lblInvoice.Visible = invoiceRowVisible;
         txtSelectedInvoice.Visible = invoiceRowVisible;
+        txtInvoiceId.Visible = invoiceRowVisible;
         btnPickInvoice.Visible = invoiceRowVisible;
         btnClearInvoice.Visible = invoiceRowVisible;
         lblInvoiceDetails.Visible = invoiceRowVisible;
@@ -766,6 +768,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         if (invoice is null)
         {
             txtSelectedInvoice.Clear();
+            txtInvoiceId.Clear();
             lblInvoiceDetails.Text = "—";
             errorProvider.SetError(btnPickInvoice, string.Empty);
             numAmount.Maximum = _defaultAmountMaximum;   // إلغاء الربط/التبديل للمفتوح ⇒ السقف العام
@@ -776,6 +779,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
         // سطر ملخّص واحد (تصميم §3.1): «فاتورة رقم {#} — {الطرف} · المتبقي: {…:N2}» — {#} = InvoiceNo.
         txtSelectedInvoice.Text =
             $"فاتورة رقم {invoice.InvoiceNo} — {invoice.PartyName} · المتبقي: {clsFormat.Money(invoice.Remaining)}";
+        txtInvoiceId.Text = invoice.Id.ToString(CultureInfo.InvariantCulture);   // RULE-N264 — معرّف الفاتورة من قاعدة البيانات
         lblInvoiceDetails.Text =
             $"التاريخ: {clsFormat.DateToShort(invoice.Date)}"
             + $" · الإجمالي: {clsFormat.Money(invoice.Total)}"

@@ -32,6 +32,7 @@ partial class ctrlCustomerReceiptEditor
         btnPickParty = new Button();
         lblInvoice = new Label();
         txtSelectedInvoice = new TextBox();
+        txtInvoiceId = new TextBox();
         btnPickInvoice = new Button();
         btnClearInvoice = new Button();
         lblInvoiceDetails = new Label();
@@ -63,12 +64,13 @@ partial class ctrlCustomerReceiptEditor
         // 
         // gbDocument
         // 
-        gbDocument.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        gbDocument.BackColor = Color.FromArgb(170, 220, 170);
         gbDocument.Controls.Add(lblParty);
         gbDocument.Controls.Add(lblPartyReq);
         gbDocument.Controls.Add(tlpPartyPicker);
         gbDocument.Controls.Add(lblInvoice);
         gbDocument.Controls.Add(txtSelectedInvoice);
+        gbDocument.Controls.Add(txtInvoiceId);
         gbDocument.Controls.Add(btnPickInvoice);
         gbDocument.Controls.Add(btnClearInvoice);
         gbDocument.Controls.Add(lblInvoiceDetails);
@@ -91,7 +93,7 @@ partial class ctrlCustomerReceiptEditor
         gbDocument.Controls.Add(txtNotes);
         gbDocument.Dock = DockStyle.Fill;
         gbDocument.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        gbDocument.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        gbDocument.ForeColor = Color.FromArgb(14, 82, 52);
         gbDocument.Location = new Point(0, 0);
         gbDocument.Name = "gbDocument";
         gbDocument.Size = new Size(1483, 304);
@@ -112,7 +114,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         lblPartyReq.AutoSize = true;
         lblPartyReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblPartyReq.ForeColor = System.Drawing.Color.Red;
+        lblPartyReq.ForeColor = Color.Red;
         lblPartyReq.Location = new Point(1343, 24);
         lblPartyReq.Name = "lblPartyReq";
         lblPartyReq.Size = new Size(23, 24);
@@ -139,7 +141,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         // txtPartyId
         // 
-        txtPartyId.BackColor = System.Drawing.SystemColors.Control;
+        txtPartyId.BackColor = SystemColors.Control;
         txtPartyId.BorderStyle = BorderStyle.FixedSingle;
         txtPartyId.Dock = DockStyle.Fill;
         txtPartyId.Enabled = false;
@@ -156,11 +158,11 @@ partial class ctrlCustomerReceiptEditor
         // 
         // txtSelectedParty
         // 
-        txtSelectedParty.BackColor = System.Drawing.Color.White;
+        txtSelectedParty.BackColor = Color.White;
         txtSelectedParty.BorderStyle = BorderStyle.FixedSingle;
         txtSelectedParty.Dock = DockStyle.Fill;
         txtSelectedParty.Font = new Font("Tahoma", 10F);
-        txtSelectedParty.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
+        txtSelectedParty.ForeColor = Color.FromArgb(33, 37, 41);
         txtSelectedParty.Location = new Point(144, 0);
         txtSelectedParty.Margin = new Padding(0);
         txtSelectedParty.Name = "txtSelectedParty";
@@ -174,13 +176,13 @@ partial class ctrlCustomerReceiptEditor
         // 
         // btnPickParty
         // 
-        btnPickParty.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickParty.BackColor = Color.FromArgb(23, 162, 184);
         btnPickParty.Cursor = Cursors.Hand;
         btnPickParty.Dock = DockStyle.Fill;
         btnPickParty.FlatAppearance.BorderSize = 0;
         btnPickParty.FlatStyle = FlatStyle.Flat;
         btnPickParty.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        btnPickParty.ForeColor = System.Drawing.Color.White;
+        btnPickParty.ForeColor = Color.White;
         btnPickParty.Location = new Point(0, 0);
         btnPickParty.Margin = new Padding(0);
         btnPickParty.Name = "btnPickParty";
@@ -194,7 +196,7 @@ partial class ctrlCustomerReceiptEditor
         // lblInvoice
         // 
         lblInvoice.AutoSize = true;
-        lblInvoice.Location = new Point(563, 24);
+        lblInvoice.Location = new Point(511, 27);
         lblInvoice.Name = "lblInvoice";
         lblInvoice.Size = new Size(173, 24);
         lblInvoice.TabIndex = 17;
@@ -202,11 +204,11 @@ partial class ctrlCustomerReceiptEditor
         // 
         // txtSelectedInvoice
         // 
-        txtSelectedInvoice.BackColor = System.Drawing.Color.White;
+        txtSelectedInvoice.BackColor = Color.White;
         txtSelectedInvoice.BorderStyle = BorderStyle.FixedSingle;
         txtSelectedInvoice.Font = new Font("Tahoma", 9F);
-        txtSelectedInvoice.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(33), Convert.ToInt32(37), Convert.ToInt32(41));
-        txtSelectedInvoice.Location = new Point(396, 50);
+        txtSelectedInvoice.ForeColor = Color.FromArgb(33, 37, 41);
+        txtSelectedInvoice.Location = new Point(344, 53);
         txtSelectedInvoice.Name = "txtSelectedInvoice";
         txtSelectedInvoice.ReadOnly = true;
         txtSelectedInvoice.Size = new Size(340, 29);
@@ -215,18 +217,33 @@ partial class ctrlCustomerReceiptEditor
         txtSelectedInvoice.TextAlign = HorizontalAlignment.Right;
         toolTip.SetToolTip(txtSelectedInvoice, "الفاتورة المرتبطة بالسداد (اختياري)");
         // 
+        // txtInvoiceId
+        // 
+        txtInvoiceId.BackColor = SystemColors.Control;
+        txtInvoiceId.BorderStyle = BorderStyle.FixedSingle;
+        txtInvoiceId.Enabled = false;
+        txtInvoiceId.Font = new Font("Tahoma", 9F);
+        txtInvoiceId.Location = new Point(690, 53);
+        txtInvoiceId.Name = "txtInvoiceId";
+        txtInvoiceId.ReadOnly = true;
+        txtInvoiceId.Size = new Size(55, 29);
+        txtInvoiceId.TabIndex = 25;
+        txtInvoiceId.TabStop = false;
+        txtInvoiceId.TextAlign = HorizontalAlignment.Center;
+        toolTip.SetToolTip(txtInvoiceId, "رقم الفاتورة في قاعدة البيانات");
+        // 
         // btnPickInvoice
         // 
         btnPickInvoice.AutoSize = true;
         btnPickInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnPickInvoice.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(23), Convert.ToInt32(162), Convert.ToInt32(184));
+        btnPickInvoice.BackColor = Color.FromArgb(23, 162, 184);
         btnPickInvoice.Cursor = Cursors.Hand;
         btnPickInvoice.Enabled = false;
         btnPickInvoice.FlatAppearance.BorderSize = 0;
         btnPickInvoice.FlatStyle = FlatStyle.Flat;
         btnPickInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnPickInvoice.ForeColor = System.Drawing.Color.White;
-        btnPickInvoice.Location = new Point(204, 50);
+        btnPickInvoice.ForeColor = Color.White;
+        btnPickInvoice.Location = new Point(152, 51);
         btnPickInvoice.MaximumSize = new Size(0, 35);
         btnPickInvoice.MinimumSize = new Size(0, 35);
         btnPickInvoice.Name = "btnPickInvoice";
@@ -242,14 +259,14 @@ partial class ctrlCustomerReceiptEditor
         // 
         btnClearInvoice.AutoSize = true;
         btnClearInvoice.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        btnClearInvoice.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(108), Convert.ToInt32(117), Convert.ToInt32(125));
+        btnClearInvoice.BackColor = Color.FromArgb(108, 117, 125);
         btnClearInvoice.Cursor = Cursors.Hand;
         btnClearInvoice.Enabled = false;
         btnClearInvoice.FlatAppearance.BorderSize = 0;
         btnClearInvoice.FlatStyle = FlatStyle.Flat;
         btnClearInvoice.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        btnClearInvoice.ForeColor = System.Drawing.Color.White;
-        btnClearInvoice.Location = new Point(36, 50);
+        btnClearInvoice.ForeColor = Color.White;
+        btnClearInvoice.Location = new Point(9, 51);
         btnClearInvoice.MaximumSize = new Size(0, 35);
         btnClearInvoice.MinimumSize = new Size(0, 35);
         btnClearInvoice.Name = "btnClearInvoice";
@@ -264,8 +281,8 @@ partial class ctrlCustomerReceiptEditor
         // lblInvoiceDetails
         // 
         lblInvoiceDetails.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
-        lblInvoiceDetails.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
-        lblInvoiceDetails.Location = new Point(54, 89);
+        lblInvoiceDetails.ForeColor = Color.FromArgb(14, 82, 52);
+        lblInvoiceDetails.Location = new Point(27, 90);
         lblInvoiceDetails.Name = "lblInvoiceDetails";
         lblInvoiceDetails.Size = new Size(832, 18);
         lblInvoiceDetails.TabIndex = 11;
@@ -285,7 +302,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         lblAmountReq.AutoSize = true;
         lblAmountReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblAmountReq.ForeColor = System.Drawing.Color.Red;
+        lblAmountReq.ForeColor = Color.Red;
         lblAmountReq.Location = new Point(1344, 108);
         lblAmountReq.Name = "lblAmountReq";
         lblAmountReq.Size = new Size(23, 24);
@@ -294,7 +311,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         // numAmount
         // 
-        numAmount.BackColor = System.Drawing.Color.White;
+        numAmount.BackColor = Color.White;
         numAmount.DecimalPlaces = 2;
         numAmount.Location = new Point(1052, 134);
         numAmount.Maximum = new decimal(new int[] { 100000000, 0, 0, 0 });
@@ -310,7 +327,7 @@ partial class ctrlCustomerReceiptEditor
         // lblAmountValue
         // 
         lblAmountValue.Font = new Font("Tahoma", 12F, FontStyle.Bold);
-        lblAmountValue.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        lblAmountValue.ForeColor = Color.FromArgb(14, 82, 52);
         lblAmountValue.Location = new Point(760, 134);
         lblAmountValue.Name = "lblAmountValue";
         lblAmountValue.Size = new Size(284, 32);
@@ -331,7 +348,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         lblCashBoxReq.AutoSize = true;
         lblCashBoxReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblCashBoxReq.ForeColor = System.Drawing.Color.Red;
+        lblCashBoxReq.ForeColor = Color.Red;
         lblCashBoxReq.Location = new Point(610, 108);
         lblCashBoxReq.Name = "lblCashBoxReq";
         lblCashBoxReq.Size = new Size(23, 24);
@@ -340,7 +357,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         // cmbCashBox
         // 
-        cmbCashBox.BackColor = System.Drawing.Color.White;
+        cmbCashBox.BackColor = Color.White;
         cmbCashBox.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbCashBox.FlatStyle = FlatStyle.Flat;
         cmbCashBox.Location = new Point(186, 134);
@@ -353,10 +370,10 @@ partial class ctrlCustomerReceiptEditor
         // chkDefaultCashBox
         // 
         chkDefaultCashBox.AutoSize = true;
-        chkDefaultCashBox.BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        chkDefaultCashBox.BackColor = Color.FromArgb(170, 220, 170);
         chkDefaultCashBox.Cursor = Cursors.Hand;
         chkDefaultCashBox.Font = new Font("Tahoma", 9F, FontStyle.Bold);
-        chkDefaultCashBox.ForeColor = System.Drawing.Color.FromArgb(Convert.ToInt32(14), Convert.ToInt32(82), Convert.ToInt32(52));
+        chkDefaultCashBox.ForeColor = Color.FromArgb(14, 82, 52);
         chkDefaultCashBox.Location = new Point(68, 137);
         chkDefaultCashBox.Name = "chkDefaultCashBox";
         chkDefaultCashBox.Size = new Size(112, 26);
@@ -377,7 +394,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         // cmbPaymentMethod
         // 
-        cmbPaymentMethod.BackColor = System.Drawing.Color.White;
+        cmbPaymentMethod.BackColor = Color.White;
         cmbPaymentMethod.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbPaymentMethod.FlatStyle = FlatStyle.Flat;
         cmbPaymentMethod.Font = new Font("Tahoma", 9F);
@@ -399,7 +416,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         // dtpDate
         // 
-        dtpDate.BackColor = System.Drawing.Color.White;
+        dtpDate.BackColor = Color.White;
         dtpDate.Format = DateTimePickerFormat.Short;
         dtpDate.Location = new Point(522, 200);
         dtpDate.Name = "dtpDate";
@@ -420,7 +437,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         // txtDocumentNo
         // 
-        txtDocumentNo.BackColor = System.Drawing.Color.White;
+        txtDocumentNo.BackColor = Color.White;
         txtDocumentNo.Location = new Point(54, 200);
         txtDocumentNo.Name = "txtDocumentNo";
         txtDocumentNo.ReadOnly = true;
@@ -442,7 +459,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         lblNotesReq.AutoSize = true;
         lblNotesReq.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-        lblNotesReq.ForeColor = System.Drawing.Color.Red;
+        lblNotesReq.ForeColor = Color.Red;
         lblNotesReq.Location = new Point(1272, 174);
         lblNotesReq.Name = "lblNotesReq";
         lblNotesReq.Size = new Size(23, 24);
@@ -452,7 +469,7 @@ partial class ctrlCustomerReceiptEditor
         // 
         // txtNotes
         // 
-        txtNotes.BackColor = System.Drawing.Color.White;
+        txtNotes.BackColor = Color.White;
         txtNotes.Location = new Point(54, 261);
         txtNotes.MaxLength = 500;
         txtNotes.Multiline = true;
@@ -472,7 +489,7 @@ partial class ctrlCustomerReceiptEditor
         // ctrlCustomerReceiptEditor
         // 
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = System.Drawing.Color.FromArgb(Convert.ToInt32(170), Convert.ToInt32(220), Convert.ToInt32(170));
+        BackColor = Color.FromArgb(170, 220, 170);
         Controls.Add(gbDocument);
         Font = new Font("Tahoma", 10F);
         Name = "ctrlCustomerReceiptEditor";
@@ -496,6 +513,7 @@ partial class ctrlCustomerReceiptEditor
     private System.Windows.Forms.Button btnPickParty;
     private System.Windows.Forms.Label lblInvoice;
     private System.Windows.Forms.TextBox txtSelectedInvoice;
+    private System.Windows.Forms.TextBox txtInvoiceId;
     private System.Windows.Forms.Button btnPickInvoice;
     private System.Windows.Forms.Button btnClearInvoice;
     private System.Windows.Forms.Label lblInvoiceDetails;
