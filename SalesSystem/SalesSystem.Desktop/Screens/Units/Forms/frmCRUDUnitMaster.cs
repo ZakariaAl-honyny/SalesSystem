@@ -249,7 +249,7 @@ public partial class frmCRUDUnitMaster : Form
         {
             column.HeaderText = column.DataPropertyName switch
             {
-                "Id" => "رقم الوحدة",
+                "Id" => "الرقم",
                 "Name" => "اسم الوحدة",
                 "Symbol" => "الرمز",
                 "IsActive" => "نشط",
@@ -594,23 +594,29 @@ public partial class frmCRUDUnitMaster : Form
     /// </summary>
     private bool _ValidateFieldLengths()
     {
+        // امسح أعلام الأطوال القديمة أولاً حتى لا تبقى علامة معلّقة على حقل آخر عند أول مخالفة.
+        errorProvider.SetError(txtName, "");
+        errorProvider.SetError(txtSymbol, "");
+
+        Control? firstInvalid = null;
+
         if (txtName.Text.Trim().Length > 50)
         {
             errorProvider.SetError(txtName, "اسم الوحدة أطول من المسموح (50 حرفاً)");
-            txtName.Focus();
-            return false;
+            firstInvalid = txtName;
         }
-
-        errorProvider.SetError(txtName, "");
 
         if (txtSymbol.Text.Trim().Length > 20)
         {
             errorProvider.SetError(txtSymbol, "رمز الوحدة أطول من المسموح (20 حرفاً)");
-            txtSymbol.Focus();
-            return false;
+            firstInvalid ??= txtSymbol;
         }
 
-        errorProvider.SetError(txtSymbol, "");
+        if (firstInvalid is not null)
+        {
+            firstInvalid.Focus();
+            return false;
+        }
 
         return true;
     }
@@ -822,8 +828,7 @@ public partial class frmCRUDUnitMaster : Form
                 await _LoadUnitsAsync();
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً وتُعاد تعبئة المحرّر (تحديث تلقائي بلا إعادة فتح).
-                _editId = id;
-                _FillForm(id);
+                _FillForm(id);   // _FillForm تُسند _editId بنفسها
 
                 if (!_SelectGridRow(id))
                 {

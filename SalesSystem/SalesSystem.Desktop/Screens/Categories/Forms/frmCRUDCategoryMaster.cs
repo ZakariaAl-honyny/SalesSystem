@@ -246,7 +246,7 @@ public partial class frmCRUDCategoryMaster : Form
         {
             column.HeaderText = column.DataPropertyName switch
             {
-                "Id" => "رقم المجموعة",
+                "Id" => "الرقم",
                 "Name" => "اسم المجموعة",
                 "Description" => "الوصف",
                 "IsActive" => "نشط",
@@ -619,13 +619,17 @@ public partial class frmCRUDCategoryMaster : Form
             ? null
             : txtDescription.Text.Trim();
 
+        // امسح أعلام الطول القديمة أولاً حتى لا تبقى علامة معلّقة على حقل آخر عند أول مخالفة.
+        errorProvider.SetError(txtName, "");
+        errorProvider.SetError(txtDescription, "");
+
+        Control? firstInvalid = null;
+
         // قاعدة المدى/الطول تبقى في الشاشة كما هي — ليست قاعدة «مطلوب» (RULE-N172).
         if (txtName.Text.Trim().Length > 100)
         {
             errorProvider.SetError(txtName, "اسم المجموعة أطول من المسموح (100 حرف)");
-            txtName.Focus();
-            clsDialogs.Warning("يرجى تصحيح الأخطاء الموضحة قبل المتابعة.");
-            return;
+            firstInvalid = txtName;
         }
 
         // قاعدة الطول تبقى في الشاشة كما هي — ليست قاعدة «مطلوب» (RULE-N172)،
@@ -633,7 +637,12 @@ public partial class frmCRUDCategoryMaster : Form
         if (description is not null && description.Length > 500)
         {
             errorProvider.SetError(txtDescription, "وصف المجموعة أطول من المسموح (500 حرف)");
-            txtDescription.Focus();
+            firstInvalid ??= txtDescription;
+        }
+
+        if (firstInvalid is not null)
+        {
+            firstInvalid.Focus();
             clsDialogs.Warning("يرجى تصحيح الأخطاء الموضحة قبل المتابعة.");
             return;
         }
@@ -814,8 +823,7 @@ public partial class frmCRUDCategoryMaster : Form
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً، وتُعاد تعبئة المحرّر
                 // من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي بلا إعادة فتح الشاشة).
-                _editId = id;
-                _FillForm(id);
+                _FillForm(id);   // _FillForm تُسند _editId بنفسها
                 if (!_SelectGridRow(id))
                 {
                     // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.

@@ -253,7 +253,7 @@ public partial class frmCRUDWarehouseMaster : Form
         {
             column.HeaderText = column.DataPropertyName switch
             {
-                "Id" => "رقم المخزن",
+                "Id" => "الرقم",
                 "Name" => "اسم المخزن",
                 "Phone" => "الهاتف",
                 "Address" => "العنوان",
@@ -459,6 +459,7 @@ public partial class frmCRUDWarehouseMaster : Form
         _mode = EntryMode.Editing;   // RULE-N151: اختيار سجل من الشبكة = وضع التعديل
 
         errorProvider.Clear();
+        RequiredFieldHelper.Clear(this);   // RULE-N183: تُمسح علامات «مطلوب» مع كل errorProvider.Clear
 
         txtId.Text = warehouseId.ToString();
         txtName.Text = w.Name;
@@ -479,9 +480,13 @@ public partial class frmCRUDWarehouseMaster : Form
     /// </summary>
     private void _ApplyModeState()
     {
-        _SetEditorEnabled(_mode != EntryMode.Browsing);
+        bool editingSession = _mode != EntryMode.Browsing;
 
-        // آلة حالة الأزرار (RULE-N43): «جديد» في العرض، «إضافة» في الإضافة، «تعديل/افتراضي» عند وجود سجل محدد،
+        if (!editingSession) RequiredFieldHelper.Clear(this);   // وضع العرض: لا علامات مطلوبة على حقول معطّلة (RULE-N180…N183)
+
+        _SetEditorEnabled(editingSession);
+
+        // آلة حالة الأزرار (RULE-N43): «جديد» في العرض، «إضافة» في الإضافة، «تعديل/افتراضي» عند وجود سجل نشط محدد،
         // و«تعطيل» للسجل **النشط** فقط (RULE-N92: لا يُعطَّل سجل معطّل أصلاً).
         btnNew.Enabled = true;
         btnRefresh.Enabled = true;
@@ -489,7 +494,7 @@ public partial class frmCRUDWarehouseMaster : Form
         btnSave.Enabled = _mode == EntryMode.Adding && !_busy;
         btnEdit.Enabled = _mode == EntryMode.Editing && !_busy;
         btnDelete.Enabled = _mode == EntryMode.Editing && _SelectedIsActive() && !_busy;
-        btnSetDefault.Enabled = _mode == EntryMode.Editing && !_busy;
+        btnSetDefault.Enabled = _mode == EntryMode.Editing && _SelectedIsActive() && !_busy;
 
         _UpdateReactivateButton();   // RULE-N92: إعادة التنشيط للسجل المعطّل فقط
         _UpdateModeHeader();         // RULE-N44
@@ -592,6 +597,54 @@ public partial class frmCRUDWarehouseMaster : Form
         txtName.Focus();
     }
 
+    // ── Validation ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// فحص أطوال الحقول (قاعدة مستقلة عن «مطلوب» ولا بيت مشترك لها) — بلا رسالة منبثقة، بلا تعطيل أزرار.
+    /// </summary>
+    private bool _ValidateFieldLengths()
+    {
+        // امسح أعلام الأطوال القديمة أولاً حتى لا تبقى علامة معلّقة على حقل آخر عند أول مخالفة.
+        errorProvider.SetError(txtName, "");
+        errorProvider.SetError(txtPhone, "");
+        errorProvider.SetError(txtAddress, "");
+        errorProvider.SetError(txtNotes, "");
+
+        Control? firstInvalid = null;
+
+        if (txtName.Text.Trim().Length > 150)
+        {
+            errorProvider.SetError(txtName, "اسم المخزن أطول من المسموح (150 حرفاً)");
+            firstInvalid = txtName;
+        }
+
+        if (txtPhone.Text.Trim().Length > 30)
+        {
+            errorProvider.SetError(txtPhone, "هاتف المخزن أطول من المسموح (30 حرفاً)");
+            firstInvalid ??= txtPhone;
+        }
+
+        if (txtAddress.Text.Trim().Length > 300)
+        {
+            errorProvider.SetError(txtAddress, "عنوان المخزن أطول من المسموح (300 حرف)");
+            firstInvalid ??= txtAddress;
+        }
+
+        if (txtNotes.Text.Trim().Length > 500)
+        {
+            errorProvider.SetError(txtNotes, "ملاحظات المخزن أطول من المسموح (500 حرف)");
+            firstInvalid ??= txtNotes;
+        }
+
+        if (firstInvalid is not null)
+        {
+            firstInvalid.Focus();
+            return false;
+        }
+
+        return true;
+    }
+
     // ── Buttons ───────────────────────────────────────────────────────────────
 
     private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
@@ -614,12 +667,14 @@ public partial class frmCRUDWarehouseMaster : Form
 
         // الحقول المطلوبة: الحكم والعَلم في البيت الواحد RequiredFieldHelper (RULE-N172/RULE-N184) —
         // يُوسَم **كل** ناقص (أيقونة ✗ + لون التحديد) ثم ينتقل المؤشر إلى أوله، والأزرار تبقى مفعّلة.
-        // ولا فحوص مدى/تكرار/طول في هذه الشاشة (لم تكن موجودة ⇒ لا _ValidateRangeRules).
         if (!RequiredFieldHelper.Validate(this))
         {
             if (RequiredFieldHelper.FirstMissing(this) is Control firstMissing) firstMissing.Focus();
             return;
         }
+
+        // الأطوال ليست قاعدة «مطلوب» (البيت الواحد لا يحكم إلا على الفراغ) ⇒ فحصها يبقى هنا وحده.
+        if (!_ValidateFieldLengths()) return;
 
         // رسالة تأكيد قبل التعديل (مثل رسالة تأكيد الحذف).
         if (edit)
@@ -861,7 +916,14 @@ public partial class frmCRUDWarehouseMaster : Form
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً وتُعاد تعبئة المحرر بالبيانات المحدَّثة.
                 _FillForm(id);
-                _SelectGridRow(id);
+                if (!_SelectGridRow(id))
+                {
+                    // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.
+                    cbStatus.SelectedIndex = 0;
+                    chkShowInactive.Checked = true;
+                    _ApplyFilter();
+                    _SelectGridRow(id);
+                }
                 _ApplyModeState();   // السجل نشط الآن ⇒ زر «إعادة تنشيط» معطّل
 
                 clsDialogs.Success("تم إعادة تنشيط المخزن بنجاح.");
@@ -889,7 +951,8 @@ public partial class frmCRUDWarehouseMaster : Form
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private void _SelectGridRow(int warehouseId)
+    /// <summary>يحدّد سطر المخزن في الشبكة ويُعيد true إن ظهر السطر في التصفية الحالية.</summary>
+    private bool _SelectGridRow(int warehouseId)
     {
         foreach (DataGridViewRow row in dgvWarehouses.Rows)
         {
@@ -901,8 +964,10 @@ public partial class frmCRUDWarehouseMaster : Form
             if (GridRowHelper.Cell(row, "Name") is { } nameCell)
                 dgvWarehouses.CurrentCell = nameCell;
 
-            break;
+            return true;
         }
+
+        return false;
     }
 
     // ── Context Menu / Double click (RULE-N23) ────────────────────────────────
