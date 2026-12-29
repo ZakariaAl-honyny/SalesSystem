@@ -2,6 +2,7 @@ using Serilog;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using SalesSystem.Desktop.Configuration;
 using SalesSystem.Desktop.Forms;
 using SalesSystem.Desktop.GlobalClasses;
@@ -36,6 +37,7 @@ using SalesSystem.Desktop.Screens.Settings.Forms;
 using Microsoft.EntityFrameworkCore;
 using SalesSystem.DTO.Common;
 using SalesSystem.DataAccess;
+using SalesSystem.DataAccess.Persistence;
 using SalesSystem.DataAccess.Services;
 using SalesSystem.Business.Interfaces;
 using BizInterfaces = SalesSystem.Business.Interfaces.Services;
@@ -52,13 +54,11 @@ static class Program
     [STAThread]
     static void Main()
     {
-        // 1. Configure Serilog for AI-friendly error logging
-        Log.Logger = new LoggerConfiguration()
-            .MinimumLevel.Error()
-            .WriteTo.File("Logs/AI_Error_Log_.txt",
-                rollingInterval: RollingInterval.Day,
-                outputTemplate: "=== {Timestamp:yyyy-MM-dd HH:mm:ss} ==={NewLine}Message: {Message}{NewLine}Exception: {Exception}{NewLine}--------------------------------------------------{NewLine}")
-            .CreateLogger();
+        // 1. Configure Serilog for AI-friendly error logging (البيت الواحد: Helpers/AppLogging.cs)
+        AppLogging.Configure();
+
+        string? startupDatabaseName = null;
+        bool sessionStarted = false;
 
         try
         {
@@ -74,12 +74,33 @@ static class Program
                 {
                     config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
                 })
+                .ConfigureLogging(logging =>
+                {
+                    // جسر Microsoft.Extensions.Logging ← Serilog (رسائل Business/DataAccess تصل إلى ملفات السجل)
+                    logging.AddProvider(new SerilogLoggerProvider());
+                })
                 .ConfigureServices((context, services) =>
                 {
+                    // اسم قاعدة البيانات فقط (للجلسة في السجل) — لا يُسجَّل نص الاتصال الكامل أبداً
+
                     // App Settings (Mock Mode Toggle)
                     var appSettings = context.Configuration.GetSection("AppSettings").Get<AppSettings>() ?? new AppSettings();
                     AppSettings.Current = appSettings;
                     services.AddSingleton(appSettings);
+
+                    // في الوضع الحقيقي فقط: قراءة اسم قاعدة البيانات من نص الاتصال (بلا تسجيل النص نفسه)
+                    if (!appSettings.UseMockData)
+                    {
+                        try
+                        {
+                            var startupConnectionString = ConnectionStringProvider.Resolve(context.Configuration);
+                            startupDatabaseName = AppLogging.TryGetDatabaseName(startupConnectionString);
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Error(ex, "تعذر قراءة اسم قاعدة البيانات من نص الاتصال عند الإقلاع");
+                        }
+                    }
 
                     // --- I*DesktopService implementations (2-Tier) ---
                     // Mock / Real service toggle (services that have both implementations)
@@ -364,6 +385,13 @@ static class Program
 
             Program.ServiceProvider = host.Services;
 
+            // إعدادات التطبيق (نسخة واحدة تُستعمل لتسجيل الجلسة ولاحقاً لبوابة تهيئة قاعدة البيانات)
+            var appSettings = host.Services.GetRequiredService<AppSettings>();
+
+            // تسجيل بداية الجلسة (الوضع + اسم قاعدة البيانات + الإصدار — بلا أي سر)
+            AppLogging.LogSessionStart(appSettings.UseMockData, appSettings.UseMockData ? null : startupDatabaseName);
+            sessionStarted = true;
+
             // ترخيص QuestPDF (Community) — يُهيَّأ مرة واحدة قبل أي توليد PDF.
             // أي فشل يُسجَّل فقط ولا يمنع الإقلاع.
             try
@@ -377,7 +405,6 @@ static class Program
 
             // واقعي فقط: تطبيق الهجرات وزرع البيانات الأساسية قبل شاشة الدخول.
             // فشل التهيئة = توقّف مُغلق (fail-closed): لا شاشة دخول على قاعدة بيانات غير مهيّأة (RULE-N166).
-            var appSettings = host.Services.GetRequiredService<AppSettings>();
             if (!appSettings.UseMockData)
             {
                 bool initFailed;
@@ -455,6 +482,9 @@ static class Program
         }
         finally
         {
+            if (sessionStarted)
+                AppLogging.LogSessionEnd();
+
             Log.CloseAndFlush();
         }
     }

@@ -1278,9 +1278,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         {
             AddOrUpdateEntryLine();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+            clsDialogs.Error(ex, "حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
         }
     }
 
@@ -1692,10 +1692,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             // قائمة السعر تُملأ لوحدة السطر المختارة — والنص يبقى سعر السطر المحفوظ (لا سعر التكلفة).
             FillPriceChoices(cmbUnit.SelectedItem as ProductUnitDto, savedPrice: line.UnitPrice);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // حدّ الخطأ لمسار بلا منتظِر: لا يُسقط الشاشة ولا يكشف تفاصيل الاستثناء.
-            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+            clsDialogs.Error(ex, "حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
         }
     }
 
@@ -1738,9 +1738,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         {
             PickAndApplyEntry();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+            clsDialogs.Error(ex, "حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
         }
     }
 
@@ -1827,9 +1827,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 AddOrUpdateEntryLine();
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            clsDialogs.Error("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+            clsDialogs.Error(ex, "حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
         }
     }
 
