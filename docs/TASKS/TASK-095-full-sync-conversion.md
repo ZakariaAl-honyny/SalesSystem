@@ -117,7 +117,8 @@
 | التاريخ | من | إلى | بواسطة | السبب / المرجع |
 |---|---|---|---|---|
 | 2026-12-29 | — | `IN_PROGRESS` | EMP-008 | إنشاء البطاقة بقرار المالك 2026-12-29 (§8) — حالتها `IN_PROGRESS` (`in-progress`) · صف `TASK-095` في `docs/TASKS/INDEX.md` + مؤشر `docs/TASKS/ACTIVE.md` |
-| 2026-12-29 | `in-progress` | `awaiting-owner` | EMP-008 | اكتمل التنفيذ (3 موجات متوازية + متابعة/إصلاح) والتحقق والمراجعة — **299 ملفاً في `git diff --stat` (الصافي من كود/اختبارات TASK-095 ≈ 292)** · البناء المركزي **0 Error(s) / 71 Warning(s)** بعد الموجات ثم **0 Error(s) / 68 Warning(s)** (incremental) بعد إصلاح الـMajorين · الاختبارات الآلية **186 Passed · 0 Failed · 0 Skipped** · فحص `grep` القبول = **0** · `code-reviewer`: أولية 0B·2M·5m ← أُصلح الـMajorان ← **تفاضلية مقبول — 0 Blocker · 0 Major · 5 Minor** · Security Pass: **0 Blocker · 0 Major · 1 Minor** · قائمة اختبار المالك اليدوي جاهزة (§16.8) · **`commit`/`push` لم يُنفَّذ — بانتظار موافقة المالك** (حسّاسة جداً — `RULE-N244`) · التفاصيل في §16 · صف `TASK-095` في `INDEX.md` → `awaiting-owner` |
+| 2026-12-29 | `in-progress` | `awaiting-owner` | EMP-008 | اكتمل التنفيذ (3 موجات متوازية + متابعة/إصلاح) والتحقق والمراجعة — **299 ملفاً في `git diff --stat` (الصافي من كود/اختبارات TASK-095 ≈ 292)** · البناء المركزي **0 Error(s) / 71 Warning(s)** بعد الموجات ثم **0 Error(s) / 68 Warning(s)** (incremental) بعد إصلاح الـMajorين · الاختبارات الآلية **186 Passed · 0 Failed · 0 Skipped** · فحص `grep` القبول = **0** · `code-reviewer`: أولية 0B·2M·5m ← أُصلح الـMajorان ← **تفاضلية مقبول — 0 Blocker · 0 Major · 5 Minor** · Security Pass: **0 Blocker · 0 Major · 1 Minor** · قائمة اختبار المالك اليدوي جاهزة (§16.8) · التفاصيل في §16 · صف `TASK-095` في `INDEX.md` → `awaiting-owner` |
+| 2026-12-29 | `awaiting-owner` | `awaiting-owner` (لا تغيير حالة — رفع فقط) | EMP-008 | **اعتماد المالك الرفع** — نصّه الحرفي: «ارفع الآن — commit واحد مستقل + push إلى master» — **نُفِّذ (§17):** `git add` لمسارات `TASK-095` فقط (بلا ملفات المالك الأربعة) · `git diff --cached --name-only` تحقّق = خالٍ من ملفات المالك · `commit` واحد مستقل **`ac86d66`** («TASK-095: full sync conversion - remove async/await/Task across the solution» — 298 ملفاً · +7012/−7977) · `git push origin master` نجح (النطاق `eab5d6b..ac86d66`) · **ملاحظة صريحة:** رفع `TASK-094` (`6c511b1`) أيضاً ضمن هذا النطاق لأنه كان مثبَّتاً محلياً بلا `push` — وتبقى `TASK-094` بحالة `awaiting-owner` لاختبار المالك · **الحالة تبقى `awaiting-owner`** حتى اختبار المالك اليدوي — الرفع تمّ باعتماد المالك قبل الاختبار ولا تُعلَن `closed`/`done` إلا بنتيجته (`RULE-N262`) |
 
 ## 10. سجل المراجعة والاعتماد
 
@@ -126,6 +127,7 @@
 | 2026-12-29 | مراجعة مستقلة أولية | EMP-006 — `code-reviewer` | **0 Blocker · 2 Major · 5 Minor** | الـMajorان: (1) `ChangeTracker` ناقص في `UnitOfWork` (`catch`/`SaveChanges`) · (2) لا `Clear` بعد `RestoreBackup` — أُصلحا (§16.7) |
 | 2026-12-29 | مراجعة تفاضلية بعد الإصلاح | EMP-006 — `code-reviewer` | **مقبول — 0 Blocker · 0 Major · 5 Minor** | بعد إصلاح الـMajorين وإعادة البناء والاختبارات — إصلاحا الـMajor: `UnitOfWork` (`ChangeTracker.Clear` في `SaveChanges`/`catch` المعاملتين) + `BackupService` (حقن `SalesDbContext` + `ClearTrackedEntities` بعد الاستعادة/في `catch`) |
 | 2026-12-29 | Security Pass | مراجع الأمان | **0 Blocker · 0 Major · 1 Minor** | الـMinor: `MockAuthService` يقبل أي كلمة مرور — سلوك محاكاة سابق (§16.7) |
+| 2026-12-29 | اعتماد الرفع (قبل الاختبار اليدوي) | المالك | **موافقة على الرفع** — النص الحرفي: «ارفع الآن — commit واحد مستقل + push إلى master» | نُفِّذ: `commit` مستقل **`ac86d66`** (298 ملفاً · +7012/−7977) + `push origin master` (`eab5d6b..ac86d66`) — التفاصيل §17 · **الحالة تبقى `awaiting-owner`** (`RULE-N262`) |
 | — | اختبار المالك اليدوي | المالك | ⏳ **لم يُنفَّذ — بانتظار المالك** | القائمة في §16.8 |
 
 ## 11. سجل التسليم (يُحدَّث من تقرير الموظف)
@@ -135,7 +137,8 @@
 | ما أُنجز | **تحويل كل الكود إلى Synchronous على خيط الواجهة** — 3 موجات متوازية بلا تقاطع ملفات (`RULE-N158`/`N159`) + موجات متابعة/إصلاح + إصلاحا الـMajorين من المراجعة — التفصيل الكامل في §16.1/§16.2 |
 | الملفات المتغيرة | `git diff --stat` = **299 ملفاً** (يشمل ملفات المالك الأربعة/غير ذات الصلة: `.gitignore` · حذف `V2_Archive/README.md` · حذف `docs/Screenshot (480).png` · و`docs/TASKS/ACTIVE.md`+`INDEX.md`) + غير متتبع: `SalesSystem/SalesSystem.Desktop/Screens/CashDocuments/Controls/CashDocumentEditorBase.resx` (ملف مالك — لا يُضمّ) و`docs/TASKS/TASK-095-full-sync-conversion.md` (جديد) · **الصافي من كود/اختبارات TASK-095 ≈ 292 ملفاً** (§16.3) |
 | ما تم التحقق منه (بالأمر/المخرج) | **نقل EMP-001 (مقيس):** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=...` = **0 Error(s) / 71 Warning(s)** بعد الموجات · ثم (incremental) **0 Error(s) / 68 Warning(s)** بعد إصلاح الـMajorين (العدادات غير قابلة للمقارنة بين incremental/full) · `dotnet test SalesSystem.Tests.csproj --no-build -p:ArtifactsPath=...` = **186 Passed · 0 Failed · 0 Skipped** قبل وبعد إصلاح الـMajorين · فحص `grep` القبول على `SalesSystem/**/*.cs` = **0** لكل الأنماط (§6) · `code-reviewer`: أولية 0B·2M·5m ← تفاضلية **مقبول 0B·0M·5m** · Security Pass: **0B·0M·1m** |
-| ما لم يُتحقق منه | **اختبار المالك اليدوي — «لم يُنفَّذ — بانتظار المالك»** (§16.8) · **`commit`/`push` لم يُنفَّذ — بانتظار موافقة المالك (حسّاسة جداً)** · الحذف الفعلي لـ`Helpers/ScopedServiceRunner.cs` من القرص (أُفرغ لسطر تعليق — لا صلاحية حذف للأدوات؛ الحذف الفعلي للمالك) |
+| ما لم يُتحقق منه | **اختبار المالك اليدوي — «لم يُنفَّذ — بانتظار المالك»** (§16.8) · الحذف الفعلي لـ`Helpers/ScopedServiceRunner.cs` من القرص (أُفرغ لسطر تعليق — لا صلاحية حذف للأدوات؛ الحذف الفعلي للمالك) |
+| الرفع (2026-12-29) | **اعتماد المالك:** «ارفع الآن — commit واحد مستقل + push إلى master» · `git add` لمسارات `TASK-095` فقط — `git diff --cached --name-only` تحقّق = خالٍ من ملفات المالك الأربعة · `commit` مستقل **`ac86d66`** («TASK-095: full sync conversion - remove async/await/Task across the solution» — 298 ملفاً · +7012/−7977) · `git push origin master` نجح (`eab5d6b..ac86d66`) · **ملاحظة صريحة:** رُفع أيضاً `6c511b1` (`TASK-094`) ضمن النطاق لأنه كان محلياً بلا `push` — `TASK-094` تبقى `awaiting-owner` لاختبار المالك · الشجرة بعد الرفع: نظيفة إلا ملفات المالك الأربعة المعزولة (`.gitignore` · حذف `V2_Archive/README.md` · حذف `docs/Screenshot (480).png` · `CashDocumentEditorBase.resx` untracked) |
 | المخاطر / العوائق المفتوحة | **5 Minor مؤجَّلة (§16.7)** + Minor الـSecurity Pass (`MockAuthService` يقبل أي كلمة مرور — سلوك محاكاة سابق) · **ملاحظة معروفة:** `ScopedServiceRunner.cs` لم يُحذف فعلياً من القرص (أُفرغ محتواه لسطر تعليق) · العمليات الطويلة قد تجمّد الواجهة مؤقتاً — مقبول بقرار المالك (§8) |
 | رابط/مرجع تقرير QA (إن وُجد) | `code-reviewer` + Security Pass (§10 · §16.6) |
 | مرجع تقرير EMP-008 ذي الصلة | هذه البطاقة (§16) |
@@ -272,23 +275,35 @@
 > **نتيجة الاختبار اليدوي:** «لم يُنفَّذ — بانتظار المالك».
 
 ### 16.9 حالة الإغلاق
-- **الحالة:** **`awaiting-owner`** — بانتظار اختبار المالك اليدوي + اعتماد الرفع.
-- **`commit`/`push`:** **لم يُنفَّذ** (مهمة حسّاسة جداً — بانتظار موافقة المالك — `RULE-N244`).
+- **الحالة:** **`awaiting-owner`** — بانتظار اختبار المالك اليدوي (الرفع تمّ باعتماد المالك قبل الاختبار — لا تُعلَن `closed`/`done` إلا بنتيجة اختبار المالك — `RULE-N262` · §17).
+- **`commit`/`push`:** **نُفِّذ باعتماد المالك (2026-12-29)** — `commit` مستقل **`ac86d66`** (298 ملفاً · +7012/−7977) + `push origin master` (`eab5d6b..ac86d66`) (§17).
 - **الأدلة:** البناء (0 Errors / 71 ثم 68 Warning — incremental) · الاختبارات (186/186) · فحص `grep` (0) · المراجعة (أولية 0B·2M·5m ← تفاضلية 0B·0M·5m) · Security Pass (0B·0M·1m).
 
 ### 16.10 بطاقة التسليم البشري (Handoff Card)
 - **الشريحة والحالة:** `TASK-095` — Full Sync Conversion · **`awaiting-owner`** (`AWAITING_OWNER_APPROVAL`).
 - **مسار التشغيل المختار:** 3 موجات متوازية بلا تقاطع ملفات (`RULE-N158`/`N159`) + موجات متابعة/إصلاح · بناء مركزي متسلسل واحد (`RULE-N270`).
-- **ما أُنجز / ما بقي:** أُنجز التحويل الكامل (العقود/التنفيذ/الـMock/الشاشات/`Program.cs`/الاختبارات) + المراجعة + إصلاح الـMajorين · **بقي:** اختبار المالك اليدوي (§16.8) · اعتماد الرفع · الحذف الفعلي لـ`Helpers/ScopedServiceRunner.cs` (للمالك) · 5 Minor مؤجَّلة (§16.7).
+- **ما أُنجز / ما بقي:** أُنجز التحويل الكامل (العقود/التنفيذ/الـMock/الشاشات/`Program.cs`/الاختبارات) + المراجعة + إصلاح الـMajorين + **الرفع باعتماد المالك** (`ac86d66` · `push` ناجح `eab5d6b..ac86d66` — §17) · **بقي:** اختبار المالك اليدوي (§16.8) — وحتى نتيجته تبقى الحالة `awaiting-owner` (`RULE-N262`) · الحذف الفعلي لـ`Helpers/ScopedServiceRunner.cs` (للمالك) · 5 Minor مؤجَّلة (§16.7).
 - **الملفات والمالك (قائمة مغلقة):** كود المشروع `SalesSystem/**/*.cs` بلا `Migrations/**` + سجلات `docs/TASKS/TASK-095-full-sync-conversion.md` و`INDEX.md` و`ACTIVE.md` · **ملفات المالك الأربعة معزولة:** `.gitignore` · حذف `V2_Archive/README.md` · حذف `docs/Screenshot (480).png` · `CashDocumentEditorBase.resx` (untracked) — لا تُضمّ لأي commit.
-- **commit / الفرع / Worktree:** لا `commit` — لا `push` · `master` · آخر كومِت محلي سابق: `6c511b1` (نسخة رجوع `TASK-094` — 60 ملف `TASK-094` فقط).
+- **commit / الفرع / Worktree:** `master` · `commit` مستقل **`ac86d66`** («TASK-095: full sync conversion - remove async/await/Task across the solution» — 298 ملفاً · +7012/−7977) · `push origin master` ناجح (`eab5d6b..ac86d66`) · رُفع معه `6c511b1` (`TASK-094` — كان محلياً بلا `push`) · الشجرة بعد الرفع نظيفة إلا ملفات المالك الأربعة المعزولة (§17).
 - **الفحوص والبناء:** `dotnet build .\SalesSystem.slnx -p:ArtifactsPath=...` = **0 Error(s) / 71 Warning(s)** ثم incremental **0 Error(s) / 68 Warning(s)** · `dotnet test SalesSystem.Tests.csproj --no-build -p:ArtifactsPath=...` = **186 Passed · 0 Failed · 0 Skipped** · `grep` = 0 لكل أنماط القبول · `code-reviewer` تفاضلية 0B·0M·5m · Security Pass 0B·0M·1m.
 - **اختبار المالك اليدوي (الخطوات + النتيجة):** 11 بنداً في §16.8 — **النتيجة: لم يُنفَّذ — بانتظار المالك**.
 - **قرارات المالك الحرفية + التاريخ:** 2026-12-29 — (1) «نعم — commit محلي مستقل لـTASK-094 ثم نبدأ (موصى به)» (نُفِّذ: `6c511b1`) · (2) تحويل كامل: العقود والتنفيذ والـMock والشاشات و`Program.cs` والاختبارات · (3) قبول تجمّد الواجهة المؤقت في العمليات الطويلة مع `WaitCursor`/`finally` ومنع `Application.DoEvents` (§8).
 - **الفجوات المؤجلة:** الـ5 Minor في §16.7 + Minor الأمان (`MockAuthService`).
 - **تحذيرات للمحادثة التالية (ملفات مشتركة/تغييرات غير مرفوعة):**
-  - **لم يُنفَّذ `commit`/`push`** — تُرفع `TASK-095` بكومِت واحد مستقل (`RULE-N233`) **بعد موافقة المالك**؛ ولا تُضمّ ملفات المالك الأربعة (`.gitignore` · `V2_Archive/README.md` · `docs/Screenshot (480).png` · `CashDocumentEditorBase.resx`) ولا سجلات `docs` غير المعنية.
-  - `TASK-094` (`awaiting-owner`) مثبَّتة محلياً في `6c511b1` وبلا `push` — تُرفع بموافقة المالك لاحقاً.
-  - `Helpers/ScopedServiceRunner.cs` ما زال ملفاً فارغ-content على القرص (سطر تعليق) — الحذف الفعلي للمالك.
-  - رقم `git diff --stat` = 299 ملفاً (الصافي لكود/اختبارات TASK-095 ≈ 292) — راجع العزل قبل الـcommit.
-- **الخطوة التالية المقترحة:** تنفيذ المالك لقائمة الاختبار اليدوي (§16.8) ← موافقته على الرفع ← `git add` للمسارات المعنية فقط ← `commit` واحد مستقل (`RULE-N233`) ← `push origin master`.
+  - **الرفع نُفِّذ (2026-12-29):** `commit` مستقل **`ac86d66`** (298 ملفاً · +7012/−7977) + `push origin master` (`eab5d6b..ac86d66`) — `git add` كان لمسارات `TASK-095` فقط و`git diff --cached --name-only` تحقّق = خالٍ من ملفات المالك الأربعة (`.gitignore` · `V2_Archive/README.md` · `docs/Screenshot (480).png` · `CashDocumentEditorBase.resx`) — وهذه الأربعة تبقى معزولة وغير مرفوعة (§17).
+  - **رُفع أيضاً `6c511b1` (`TASK-094`) ضمن النطاق** لأنه كان مثبَّتاً محلياً بلا `push` — `TASK-094` تبقى بحالة `awaiting-owner` لاختبار المالك.
+  - `Helpers/ScopedServiceRunner.cs` ما زال ملفاً على القرص بمحتوى سطر تعليق فقط — الحذف الفعلي للمالك.
+  - رقم `git diff --stat` = 299 ملفاً (الصافي لكود/اختبارات TASK-095 ≈ 292) — و`commit` `ac86d66` يضم **298 ملفاً**.
+- **الخطوة التالية المقترحة:** تنفيذ المالك لقائمة الاختبار اليدوي (§16.8) ← نتيجة المالك ← عند النجاح تُغلق `TASK-095` (`closed`/`done`) وتُؤرشف (`RULE-N262` · `RULE-N202`)؛ وإن ظهر عيب ⇒ شريحة إصلاح/`CHANGES_REQUESTED` بأقل تعديل.
+
+## 17. اعتماد الرفع والتنفيذ (2026-12-29)
+
+- **جواب المالك الحرفي (2026-12-29):** «ارفع الآن — commit واحد مستقل + push إلى master».
+- **المنفَّذ:**
+  - `git add` لمسارات `TASK-095` **فقط** — بلا ملفات المالك الأربعة.
+  - `git diff --cached --name-only` تحقّق = **خالٍ من ملفات المالك**.
+  - `commit` واحد مستقل **`ac86d66`** — الرسالة: «TASK-095: full sync conversion - remove async/await/Task across the solution» — **298 ملفاً · +7012/−7977** (`RULE-N233`).
+  - `git push origin master` **نجح** — النطاق `eab5d6b..ac86d66`.
+- **ملاحظة صريحة:** لأن `TASK-094` كانت مثبّتة محلياً بلا `push` (`6c511b1`)، فإن هذا الـ`push` رفع أيضاً `commit` `6c511b1` (`TASK-094`). **`TASK-094` تبقى بحالة `awaiting-owner`** لاختبار المالك اليدوي — ووجودها على الريموت لا يغيّر حالتها.
+- **الشجرة بعد الرفع:** نظيفة إلا ملفات المالك الأربعة المعزولة (`.gitignore` · حذف `V2_Archive/README.md` · حذف `docs/Screenshot (480).png` · `CashDocumentEditorBase.resx` untracked).
+- **الحالة:** **تبقى `awaiting-owner`** حتى اختبار المالك اليدوي — الرفع تمّ باعتماد المالك **قبل** الاختبار، ولا تُعلَن `closed`/`done` إلا بنتيجته (`RULE-N262`).
