@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -10,18 +12,22 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectDashboardService : IDashboardDesktopService
 {
-    private readonly BizInterfaces.IReportService _reports;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectDashboardService(BizInterfaces.IReportService reports)
+    public DirectDashboardService(IServiceScopeFactory scopeFactory)
     {
-        _reports = reports;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<DashboardSummaryDto>> GetSummaryAsync(CancellationToken ct = default)
     {
         try
         {
-            return await _reports.GetDashboardSummaryAsync(ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                return await reports.GetDashboardSummaryAsync(ct);
+            });
         }
         catch (Exception)
         {

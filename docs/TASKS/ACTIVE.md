@@ -8,7 +8,7 @@
 
 | المؤشر | المسار |
 |---|---|
-| المهمة الكبيرة الجارية | **لا توجد مهمة كبيرة مفتوحة** (آخر دورة: `TASK-093` — أُغلقت 2026-12-28؛ الحالة الرسمية في `docs/TASKS/INDEX.md`) · آخر سجل مُؤرشف في `docs/TASKS/ARCHIVE/`: `docs/TASKS/ARCHIVE/TASK-083-content-width-follows-form.md` (2026-12-24) |
+| المهمة الكبيرة الجارية | **`TASK-094` — Production Readiness** (مفتوحة 2026-12-29 — الحالة الرسمية والتفاصيل في `docs/TASKS/INDEX.md` و`docs/TASKS/TASK-094-production-readiness-defaults-backup-sync.md`) · آخر دورة مغلقة: `TASK-093` — أُغلقت 2026-12-28 · آخر سجل مُؤرشف في `docs/TASKS/ARCHIVE/`: `docs/TASKS/ARCHIVE/TASK-083-content-width-follows-form.md` (2026-12-24) |
 
 ## برنامج الفحص المُجزَّأ — الشريحة الحالية
 

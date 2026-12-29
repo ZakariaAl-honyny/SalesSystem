@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -12,12 +14,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectAuthService : IAuthDesktopService
 {
-    private readonly BizInterfaces.IAuthService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectAuthService(BizInterfaces.IAuthService bll, ISessionService session)
+    public DirectAuthService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -27,7 +29,11 @@ public class DirectAuthService : IAuthDesktopService
     {
         try
         {
-            return await _bll.LoginAsync(request, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IAuthService>();
+                return await bll.LoginAsync(request, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -40,7 +46,11 @@ public class DirectAuthService : IAuthDesktopService
     {
         try
         {
-            return await _bll.ChangePasswordAsync(request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IAuthService>();
+                return await bll.ChangePasswordAsync(request, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -53,7 +63,11 @@ public class DirectAuthService : IAuthDesktopService
     {
         try
         {
-            return await _bll.ChangePasswordAsync(request, userId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IAuthService>();
+                return await bll.ChangePasswordAsync(request, userId, ct);
+            });
         }
         catch (Exception ex)
         {

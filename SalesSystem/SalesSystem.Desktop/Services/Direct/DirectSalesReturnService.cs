@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,12 +13,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSalesReturnService : ISalesReturnDesktopService
 {
-    private readonly BizInterfaces.ISalesReturnService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectSalesReturnService(BizInterfaces.ISalesReturnService bll, ISessionService session)
+    public DirectSalesReturnService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -33,19 +35,23 @@ public class DirectSalesReturnService : ISalesReturnDesktopService
         try
         {
             // G6-F1: تمرير البحث النصي ونطاق التاريخ إلى خدمة الأعمال (كانت تُتجاهل في الوضع الحقيقي)
-            var result = await _bll.GetAllAsync(
-                customerId: customerId,
-                page: 1,
-                pageSize: int.MaxValue,
-                includeInactive: includeInactive,
-                search: search,
-                from: from,
-                to: to,
-                ct: ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesReturnService>();
+                var result = await bll.GetAllAsync(
+                    customerId: customerId,
+                    page: 1,
+                    pageSize: int.MaxValue,
+                    includeInactive: includeInactive,
+                    search: search,
+                    from: from,
+                    to: to,
+                    ct: ct);
 
-            return result.IsSuccess
-                ? Result<IReadOnlyList<SalesReturnDto>>.Success(result.Value!.Items.ToList())
-                : Result<IReadOnlyList<SalesReturnDto>>.Failure(result.Error!, result.ErrorCode);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<SalesReturnDto>>.Success(result.Value!.Items.ToList())
+                    : Result<IReadOnlyList<SalesReturnDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -58,7 +64,11 @@ public class DirectSalesReturnService : ISalesReturnDesktopService
     {
         try
         {
-            return await _bll.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesReturnService>();
+                return await bll.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -71,7 +81,11 @@ public class DirectSalesReturnService : ISalesReturnDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(r, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesReturnService>();
+                return await bll.CreateAsync(r, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -84,7 +98,11 @@ public class DirectSalesReturnService : ISalesReturnDesktopService
     {
         try
         {
-            var result = await _bll.PostAsync(id, UserId, ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesReturnService>();
+                return await bll.PostAsync(id, UserId, ct);
+            });
             return result.IsSuccess
                 ? Result.Success()
                 : Result.Failure(result.Error!, result.ErrorCode);
@@ -100,7 +118,11 @@ public class DirectSalesReturnService : ISalesReturnDesktopService
     {
         try
         {
-            var result = await _bll.CancelAsync(id, UserId, ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesReturnService>();
+                return await bll.CancelAsync(id, UserId, ct);
+            });
             return result.IsSuccess
                 ? Result.Success()
                 : Result.Failure(result.Error!, result.ErrorCode);

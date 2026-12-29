@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -10,11 +12,11 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectReportService : IReportDesktopService
 {
-    private readonly BizInterfaces.IReportService _reports;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectReportService(BizInterfaces.IReportService reports)
+    public DirectReportService(IServiceScopeFactory scopeFactory)
     {
-        _reports = reports;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<IReadOnlyList<SalesReportDto>>> GetSalesAsync(
@@ -30,10 +32,14 @@ public class DirectReportService : IReportDesktopService
             var effectiveFrom = from ?? new DateTime(2000, 1, 1);
             var effectiveTo = to ?? DateTime.Today;
 
-            var r = await _reports.GetSalesReportAsync(null, effectiveFrom, effectiveTo, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<SalesReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<SalesReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetSalesReportAsync(null, effectiveFrom, effectiveTo, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<SalesReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<SalesReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -54,10 +60,14 @@ public class DirectReportService : IReportDesktopService
             var effectiveFrom = from ?? new DateTime(2000, 1, 1);
             var effectiveTo = to ?? DateTime.Today;
 
-            var r = await _reports.GetPurchasesReportAsync(null, effectiveFrom, effectiveTo, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<PurchaseReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<PurchaseReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetPurchasesReportAsync(null, effectiveFrom, effectiveTo, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<PurchaseReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<PurchaseReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -70,10 +80,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetStockReportAsync(warehouseId, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<StockReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<StockReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetStockReportAsync(warehouseId, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<StockReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<StockReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -86,23 +100,27 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetCustomerBalancesReportAsync(customerId, ct);
-            if (!r.IsSuccess)
-                return Result<IReadOnlyList<CustomerBalanceReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetCustomerBalancesReportAsync(customerId, ct);
+                if (!r.IsSuccess)
+                    return Result<IReadOnlyList<CustomerBalanceReportDto>>.Failure(r.Error!, r.ErrorCode);
 
-            // F-08: الحقول الجديدة تُقرأ من DTO الموسّع (Phone/GroupName/CreditLimit) وحالة الرصيد من بيته الواحد
-            var items = r.Value!
-                .Select(x => new CustomerBalanceReportDto(
-                    PartyId: x.CustomerId,
-                    Name: x.CustomerName,
-                    Phone: x.Phone,
-                    GroupName: x.GroupName,
-                    CurrentBalance: x.CurrentBalance,
-                    CreditLimit: x.CreditLimit,
-                    BalanceStatus: x.BalanceStatus))
-                .ToList();
+                // F-08: الحقول الجديدة تُقرأ من DTO الموسّع (Phone/GroupName/CreditLimit) وحالة الرصيد من بيته الواحد
+                var items = r.Value!
+                    .Select(x => new CustomerBalanceReportDto(
+                        PartyId: x.CustomerId,
+                        Name: x.CustomerName,
+                        Phone: x.Phone,
+                        GroupName: x.GroupName,
+                        CurrentBalance: x.CurrentBalance,
+                        CreditLimit: x.CreditLimit,
+                        BalanceStatus: x.BalanceStatus))
+                    .ToList();
 
-            return Result<IReadOnlyList<CustomerBalanceReportDto>>.Success(items);
+                return Result<IReadOnlyList<CustomerBalanceReportDto>>.Success(items);
+            });
         }
         catch (Exception)
         {
@@ -115,10 +133,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetSupplierBalancesReportAsync(supplierId, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<SupplierBalanceReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<SupplierBalanceReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetSupplierBalancesReportAsync(supplierId, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<SupplierBalanceReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<SupplierBalanceReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -137,10 +159,14 @@ public class DirectReportService : IReportDesktopService
                 return Result<IReadOnlyList<ProductMovementReportDto>>.Failure("تصفية تقرير حركة المنتج حسب المستودع غير مدعومة حالياً");
 
             // F-15: المرور كما هو — null = كل الأصناف، والقيمة <= 0 يرفضها BLL برسالة عربية
-            var r = await _reports.GetProductMovementsReportAsync(productId, from, to, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<ProductMovementReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<ProductMovementReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetProductMovementsReportAsync(productId, from, to, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<ProductMovementReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<ProductMovementReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -152,10 +178,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetLowStockReportAsync(warehouseId, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<LowStockReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<LowStockReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetLowStockReportAsync(warehouseId, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<LowStockReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<LowStockReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -168,10 +198,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetExpiredProductsReportAsync(thresholdDays, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<ExpiredProductDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<ExpiredProductDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetExpiredProductsReportAsync(thresholdDays, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<ExpiredProductDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<ExpiredProductDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -184,10 +218,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetStockBalanceReportAsync(warehouseId, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<StockBalanceReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<StockBalanceReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetStockBalanceReportAsync(warehouseId, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<StockBalanceReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<StockBalanceReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -200,10 +238,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetWarehouseMovementsAsync(warehouseId, from, to, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<WarehouseMovementReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<WarehouseMovementReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetWarehouseMovementsAsync(warehouseId, from, to, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<WarehouseMovementReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<WarehouseMovementReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -217,10 +259,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetDetailedStockLedgerAsync(productId, warehouseId, from, to, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<DetailedStockLedgerDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<DetailedStockLedgerDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetDetailedStockLedgerAsync(productId, warehouseId, from, to, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<DetailedStockLedgerDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<DetailedStockLedgerDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -234,10 +280,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetReturnsReportAsync(returnType, from, to, productId, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<ReturnsReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<ReturnsReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetReturnsReportAsync(returnType, from, to, productId, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<ReturnsReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<ReturnsReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -250,10 +300,14 @@ public class DirectReportService : IReportDesktopService
     {
         try
         {
-            var r = await _reports.GetAgingReportAsync(partyType, partyId, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<AgingReportDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<AgingReportDto>>.Failure(r.Error!, r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var reports = sp.GetRequiredService<BizInterfaces.IReportService>();
+                var r = await reports.GetAgingReportAsync(partyType, partyId, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<AgingReportDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<AgingReportDto>>.Failure(r.Error!, r.ErrorCode);
+            });
         }
         catch (Exception)
         {

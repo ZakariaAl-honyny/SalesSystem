@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,12 +13,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
 {
-    private readonly BizInterfaces.ISalesService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectSalesInvoiceService(BizInterfaces.ISalesService bll, ISessionService session)
+    public DirectSalesInvoiceService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -31,20 +33,24 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
     {
         try
         {
-            var result = await _bll.GetAllAsync(
-                customerId: null,
-                status: status,
-                search: search,
-                from: from,
-                to: to,
-                page: 1,
-                pageSize: int.MaxValue,
-                includeInactive: false,
-                ct: ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
+                var result = await bll.GetAllAsync(
+                    customerId: null,
+                    status: status,
+                    search: search,
+                    from: from,
+                    to: to,
+                    page: 1,
+                    pageSize: int.MaxValue,
+                    includeInactive: false,
+                    ct: ct);
 
-            return result.IsSuccess
-                ? Result<IReadOnlyList<SalesInvoiceDto>>.Success(result.Value!.Items.ToList())
-                : Result<IReadOnlyList<SalesInvoiceDto>>.Failure(result.Error!, result.ErrorCode);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<SalesInvoiceDto>>.Success(result.Value!.Items.ToList())
+                    : Result<IReadOnlyList<SalesInvoiceDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -57,7 +63,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
     {
         try
         {
-            return await _bll.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
+                return await bll.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -70,7 +80,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(r, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
+                return await bll.CreateAsync(r, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -98,7 +112,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
                 DiscountType: r.DiscountType,
                 DiscountRate: r.DiscountRate);
 
-            return await _bll.UpdateAsync(id, request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
+                return await bll.UpdateAsync(id, request, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -111,7 +129,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
     {
         try
         {
-            var result = await _bll.PostAsync(id, UserId, ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
+                return await bll.PostAsync(id, UserId, ct);
+            });
             return result.IsSuccess
                 ? Result.Success()
                 : Result.Failure(result.Error!, result.ErrorCode);
@@ -127,7 +149,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
     {
         try
         {
-            var result = await _bll.CancelAsync(id, UserId, ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
+                return await bll.CancelAsync(id, UserId, ct);
+            });
             return result.IsSuccess
                 ? Result.Success()
                 : Result.Failure(result.Error!, result.ErrorCode);

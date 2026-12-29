@@ -179,7 +179,7 @@ public static class DbSeeder
             return;
         }
 
-        string adminPasswordHash = BCrypt.Net.BCrypt.HashPassword("12345678", workFactor: 12);
+        string adminPasswordHash = BCrypt.Net.BCrypt.HashPassword(User.DefaultPassword, workFactor: 12);
         var adminUser = User.CreateWithPassword(
             userName: "admin",
             passwordHash: adminPasswordHash,

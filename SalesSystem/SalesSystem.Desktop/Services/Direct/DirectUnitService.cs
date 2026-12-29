@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,11 +13,11 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectUnitService : IUnitDesktopService
 {
-    private readonly BizInterfaces.IUnitService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectUnitService(BizInterfaces.IUnitService bll)
+    public DirectUnitService(IServiceScopeFactory scopeFactory)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<IReadOnlyList<UnitDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
@@ -23,10 +25,14 @@ public class DirectUnitService : IUnitDesktopService
         try
         {
             // PagedResult<UnitDto> → IReadOnlyList<UnitDto>
-            var r = await _bll.GetAllAsync(null, 1, int.MaxValue, includeInactive, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<UnitDto>>.Success(r.Value!.Items.ToList())
-                : Result<IReadOnlyList<UnitDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الوحدات", r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
+                var r = await bll.GetAllAsync(null, 1, int.MaxValue, includeInactive, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<UnitDto>>.Success(r.Value!.Items.ToList())
+                    : Result<IReadOnlyList<UnitDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الوحدات", r.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -39,7 +45,11 @@ public class DirectUnitService : IUnitDesktopService
     {
         try
         {
-            return await _bll.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
+                return await bll.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -52,7 +62,11 @@ public class DirectUnitService : IUnitDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(r, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
+                return await bll.CreateAsync(r, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -65,7 +79,11 @@ public class DirectUnitService : IUnitDesktopService
     {
         try
         {
-            return await _bll.UpdateAsync(id, r, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
+                return await bll.UpdateAsync(id, r, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -78,7 +96,11 @@ public class DirectUnitService : IUnitDesktopService
     {
         try
         {
-            return await _bll.DeleteAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
+                return await bll.DeleteAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -91,7 +113,11 @@ public class DirectUnitService : IUnitDesktopService
     {
         try
         {
-            return await _bll.ReactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
+                return await bll.ReactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {

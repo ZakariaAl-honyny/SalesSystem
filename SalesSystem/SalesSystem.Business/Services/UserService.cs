@@ -74,6 +74,10 @@ public class UserService : IUserService
 
     public async Task<Result<UserDto>> CreateAsync(CreateUserRequest request, CancellationToken ct)
     {
+        // حارس مبكر: اسم المستخدم مطلوب — قبل أي وصول لخصائص الطلب (TASK-094).
+        if (request is null || string.IsNullOrWhiteSpace(request.UserName))
+            return Result<UserDto>.Failure("اسم المستخدم مطلوب", ErrorCodes.ValidationError);
+
         try
         {
             // 1. Check duplicate username
@@ -84,9 +88,8 @@ public class UserService : IUserService
                 return Result<UserDto>.Failure("اسم المستخدم موجود بالفعل", ErrorCodes.DuplicateEntry);
             }
 
-            // 2. Hash the provided password or fall back to the default password.
-            string passwordToHash = string.IsNullOrWhiteSpace(request.Password) ? User.DefaultPassword : request.Password;
-            string passwordHash = BCrypt.Net.BCrypt.HashPassword(passwordToHash, workFactor: 12);
+            // 2. الهاش دائماً لكلمة المرور الافتراضية من البيت الواحد (TASK-094) مع إلزام التغيير عند أول دخول.
+            string passwordHash = BCrypt.Net.BCrypt.HashPassword(User.DefaultPassword, workFactor: 12);
 
             // 3. Create user
             var user = User.CreateWithPassword(
@@ -148,16 +151,8 @@ public class UserService : IUserService
                 else user.Deactivate();
             }
 
-            // Update password if provided — إعادة تعيين إدارية، مسار (1): كلمة مرور يكتبها المسؤول هنا.
-            // User.ChangePassword يصفّر MustChangePassword (لا يُطلب تغييرها عند أول دخول) ويصفّر المحاولات الفاشلة.
-            // يفرق عن ResetPasswordAsync — المسار (2) الإعادة إلى كلمة المرور الافتراضية: User.ResetPassword يرفع
-            // MustChangePassword=true (إلزام التغيير عند أول دخول) ويفتح الحساب المقفل ويصفّر المحاولات.
-            // توضيح فرق المسارين فقط — لا تغيير سلوك (RULE-N222).
-            if (!string.IsNullOrWhiteSpace(request.Password))
-            {
-                string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password, workFactor: 12);
-                user.ChangePassword(passwordHash);
-            }
+            // كلمة المرور لا تُغيَّر من التعديل إطلاقاً (TASK-094 — قرار المالك 2026-12-29):
+            // التغيير فقط من شاشة تغيير كلمة المرور أو إعادة التعيين الإدارية (ResetPasswordAsync).
 
             await _uow.SaveChangesAsync(ct);
             _logger.LogInformation("Updated user: {UserName} (Id={UserId})",

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,12 +13,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSupplierPaymentService : ISupplierPaymentDesktopService
 {
-    private readonly BizInterfaces.ISupplierPaymentService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectSupplierPaymentService(BizInterfaces.ISupplierPaymentService bll, ISessionService session)
+    public DirectSupplierPaymentService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -28,7 +30,11 @@ public class DirectSupplierPaymentService : ISupplierPaymentDesktopService
         try
         {
             // BLL filters by search text only; supplier filtering is applied client-side on the returned set.
-            var result = await _bll.GetAllAsync(null, from, to, 1, int.MaxValue, ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
+                return await bll.GetAllAsync(null, from, to, 1, int.MaxValue, ct);
+            });
             if (!result.IsSuccess)
                 return Result<IReadOnlyList<SupplierPaymentDto>>.Failure(
                     result.Error ?? "تعذر تحميل مدفوعات الموردين.", result.ErrorCode);
@@ -51,7 +57,11 @@ public class DirectSupplierPaymentService : ISupplierPaymentDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(r, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
+                return await bll.CreateAsync(r, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -64,7 +74,11 @@ public class DirectSupplierPaymentService : ISupplierPaymentDesktopService
     {
         try
         {
-            return await _bll.CancelAsync(id, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
+                return await bll.CancelAsync(id, UserId, ct);
+            });
         }
         catch (Exception ex)
         {

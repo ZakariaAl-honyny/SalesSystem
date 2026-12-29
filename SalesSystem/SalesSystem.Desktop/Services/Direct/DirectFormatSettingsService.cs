@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using BizInterfaces = SalesSystem.Business.Interfaces.Services;
@@ -20,11 +22,11 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
     /// <summary>بادئة مفاتيح إعدادات التنسيق في جدول <c>SystemSettings</c> — المصدر الوحيد لهذه البادئة.</summary>
     private const string KeyPrefix = "UI.Format.";
 
-    private readonly BizInterfaces.IStoreSettingsService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectFormatSettingsService(BizInterfaces.IStoreSettingsService bll)
+    public DirectFormatSettingsService(IServiceScopeFactory scopeFactory)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
     }
 
     /// <inheritdoc />
@@ -32,7 +34,11 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
     {
         try
         {
-            var result = await _bll.GetAllSystemSettingsAsync(ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.GetAllSystemSettingsAsync(ct);
+            });
             if (!result.IsSuccess)
             {
                 return Result<FormatSettings>.Failure(
@@ -87,7 +93,11 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
             foreach (var pair in settings.Values)
                 storage[KeyPrefix + pair.Key] = pair.Value;
 
-            var persistResult = await _bll.UpdateSystemSettingsAsync(storage, ct);
+            var persistResult = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.UpdateSystemSettingsAsync(storage, ct);
+            });
             if (!persistResult.IsSuccess)
             {
                 return Result.Failure(
@@ -118,7 +128,11 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
             foreach (var definition in clsFormat.Definitions)
                 storage[KeyPrefix + definition.Key] = definition.DefaultValue;
 
-            var persistResult = await _bll.UpdateSystemSettingsAsync(storage, ct);
+            var persistResult = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.UpdateSystemSettingsAsync(storage, ct);
+            });
             if (!persistResult.IsSuccess)
             {
                 return Result.Failure(

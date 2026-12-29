@@ -481,7 +481,14 @@ public static class GreenThemeHelper
 
     private sealed class GridHeaderState
     {
+        /// <summary>حساب/ضبط جارٍ الآن — يمنع إعادة الدخول والحلقات.</summary>
         public bool IsUpdating;
+
+        /// <summary>يوجد حساب مؤجَّل مُنتظر التنفيذ (Pending).</summary>
+        public bool Pending;
+
+        /// <summary>تمت جدولة تنفيذ مؤجَّل عبر BeginInvoke (حارس تكرار لكل شبكة).</summary>
+        public bool Scheduled;
     }
 
     /// <summary>
@@ -553,24 +560,124 @@ public static class GreenThemeHelper
         dgv.Layout += OnGridHeaderLayoutChanged;
     }
 
-    /// <summary>معالج موحّد لأحداث تخطيط الشبكة: يُعيد حساب ارتفاع رؤوس الأعمدة.</summary>
+    /// <summary>
+    /// معالج موحّد لأحداث تخطيط الشبكة: **لا يضبط الارتفاع داخل حدث التخطيط متزامناً**
+    /// (ضبط <c>ColumnHeadersHeight</c> أثناء تخطيط/تغيير عرض عمود تلقائي يرمي
+    /// <c>InvalidOperationException: This operation cannot be performed while an auto-filled
+    /// column is being resized</c>) — بل يُجدوِل الحساب بعد انتهاء التخطيط عبر
+    /// <c>BeginInvoke</c> مع حارس تكرار واحد لكل شبكة.
+    /// </summary>
     private static void OnGridHeaderLayoutChanged(object? sender, EventArgs e)
     {
         if (sender is DataGridView dgv)
-            RecalculateGridHeaderHeight(dgv);
+            ScheduleGridHeaderRecalculation(dgv);
+    }
+
+    /// <summary>
+    /// جدولة إعادة حساب ارتفاع رؤوس الأعمدة **بعد** انتهاء التخطيط/تغيير العرض
+    /// (مسار آمن لكل أحداث Layout/Resize/ColumnWidthChanged/ColumnAdded/ColumnRemoved/DataBindingComplete).
+    /// حارس تكرار (<see cref="GridHeaderState.Scheduled"/> · <see cref="GridHeaderState.Pending"/>)،
+    /// وحماية من الشبكة المُفرَّغة/بلا مقبض/من خيط آخر.
+    /// </summary>
+    private static void ScheduleGridHeaderRecalculation(DataGridView dgv)
+    {
+        if (dgv is null || dgv.IsDisposed || dgv.Disposing) return;
+        if (!GridHeaderStates.TryGetValue(dgv, out var state)) return;
+
+        // داخل حساب جارٍ (منه انطلقت أحداث التخطيط نفسها) — لا نُعيد الجدولة فلا حلقة
+        if (state.IsUpdating) return;
+
+        state.Pending = true;
+
+        // طلب مؤجَّل مسبقاً — يستهلك كل الأحداث المتقاربة في تنفيذ واحد
+        if (state.Scheduled) return;
+
+        // بلا مقبض بعد: الحساب المباشر في ApplyGrid يُغطي أول تطبيق، وأول حدث بعد
+        // إنشاء المقبض يُعيد الجدولة تلقائياً.
+        if (!dgv.IsHandleCreated) return;
+
+        state.Scheduled = true;
+        try
+        {
+            dgv.BeginInvoke(new Action(() =>
+            {
+                state.Scheduled = false;
+
+                if (dgv.IsDisposed || dgv.Disposing)
+                {
+                    state.Pending = false;
+                    return;
+                }
+
+                if (!state.Pending) return;
+                state.Pending = false;
+
+                if (state.IsUpdating) return;
+
+                bool applied;
+                state.IsUpdating = true;
+                try
+                {
+                    applied = ApplyMeasuredGridHeaderHeight(dgv);
+                }
+                finally
+                {
+                    state.IsUpdating = false;
+                }
+
+                // تعذّر الضبط المباشر (تخطيط/تغيير عرض جارٍ): أَعِد الجدولة بعد انتهائه
+                if (!applied) ScheduleGridHeaderRecalculation(dgv);
+            }));
+        }
+        catch (ObjectDisposedException)
+        {
+            // ObjectDisposedException مشتق من InvalidOperationException — يُلتقط أولاً
+            // أُغلق المقبض أو فُرِّغت الشبكة بين الفحص والجدولة
+            state.Scheduled = false;
+        }
+        catch (InvalidOperationException)
+        {
+            // أُغلق المقبض أو فُرِّغت الشبكة بين الفحص والجدولة
+            state.Scheduled = false;
+        }
     }
 
     /// <summary>
     /// يحسب ارتفاع رؤوس الأعمدة من أطول نص عنوان بعد التفاف سطره على عرض عموده
     /// (بحدّ أدنى <see cref="MinGridHeaderHeight"/> وحدّ أعلى <see cref="MaxGridHeaderHeight"/>).
     /// يقيس بالنص الفعلي لكل عمود — فلا يُقطع عنوان عربي طويل بلا حاجة.
+    /// <para>
+    /// يُستدعى من التطبيق الأولي (<see cref="ApplyGrid"/>) فقط؛ وإن رفضت الشبكة الضبط المباشر
+    /// (لأنها في منتصف تغيير عرض عمود تلقائي) يُعاد عبر المسار المؤجَّل بلا تسجيل استثناء.
+    /// </para>
     /// </summary>
     private static void RecalculateGridHeaderHeight(DataGridView dgv)
     {
-        if (dgv is null || dgv.IsDisposed || !dgv.ColumnHeadersVisible) return;
+        if (dgv is null || dgv.IsDisposed || dgv.Disposing || !dgv.ColumnHeadersVisible) return;
         if (!GridHeaderStates.TryGetValue(dgv, out var state) || state.IsUpdating) return;
 
+        bool applied;
         state.IsUpdating = true;
+        try
+        {
+            applied = ApplyMeasuredGridHeaderHeight(dgv);
+        }
+        finally
+        {
+            state.IsUpdating = false;
+        }
+
+        // تعذّر الضبط المباشر (تخطيط/تغيير عرض جارٍ): يُؤجَّل الحساب إلى ما بعد انتهائه
+        if (!applied) ScheduleGridHeaderRecalculation(dgv);
+    }
+
+    /// <summary>
+    /// قياس رؤوس الأعمدة وضبط <c>ColumnHeadersHeight</c>. يُعيد <c>false</c> إن كانت الشبكة
+    /// في منتصف تخطيط/تغيير عرض عمود تلقائي (استثناء إطار العمل المتوقع) — فيُؤجَّل الحساب
+    /// بدل تسجيله كخطأ. الاستثناءات الأخرى تُسجَّل مرة واحدة وتُستهلك بلا إعادة محاولة.
+    /// </summary>
+    private static bool ApplyMeasuredGridHeaderHeight(DataGridView dgv)
+    {
         try
         {
             var defaultHeaderFont = dgv.ColumnHeadersDefaultCellStyle.Font ?? dgv.Font;
@@ -605,14 +712,18 @@ public static class GreenThemeHelper
 
             if (dgv.ColumnHeadersHeight != targetHeight)
                 dgv.ColumnHeadersHeight = targetHeight;
+
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            // الشبكة في منتصف تغيير عرض عمود تلقائي/تخطيط — نؤجل بدل تسجيل استثناء
+            return false;
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر ضبط ارتفاع رؤوس الشبكة تلقائياً: {Grid}", dgv?.Name);
-        }
-        finally
-        {
-            state.IsUpdating = false;
+            return true;
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Common;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
@@ -515,8 +516,8 @@ public partial class frmCRUDUserMaster : Form
         // UpdateUserRequest لا يحتوي على اسم المستخدم → الاسم للقراءة فقط في وضع التعديل.
         txtUserName.Text = u.UserName;
 
-        // كلمة المرور لا تُعرض أبداً — تُترك فارغة، ويُحدَّث بها فقط عند إدخال قيمة جديدة.
-        txtPassword.Clear();
+        // كلمة المرور الافتراضية للقراءة فقط — تظهر «111» دائماً بلا نجوم (TASK-094) ولا تُرسل في أي طلب.
+        txtPassword.Text = DefaultCredentials.DefaultPassword;
 
         chkIsLocked.Checked = u.IsLocked;
         chkIsActive.Checked = u.IsActive;
@@ -546,6 +547,10 @@ public partial class frmCRUDUserMaster : Form
 
         // «يجب تغيير كلمة المرور» للقراءة فقط في كل الأوضاع.
         chkMustChangePassword.Enabled = false;
+
+        // كلمة المرور للقراءة فقط وخارج حقول المحرر في كل الأوضاع — لا تُفعَّل ولا تُعدَّل من الشاشة (TASK-094).
+        txtPassword.ReadOnly = true;
+        txtPassword.TabStop = false;
 
         // في وضع الإضافة يُنشأ المستخدم نشطاً وبلا قفل — فتُعطَّل خانة «نشط/مقفل» (قيمتهما الافتراضية).
         if (_mode == EntryMode.Adding)
@@ -617,7 +622,7 @@ public partial class frmCRUDUserMaster : Form
     /// <summary>حقول المحرر التي تُعطَّل في وضع العرض وتُفعَّل عند «جديد» أو عند تحديد سجل.</summary>
     private Control[] _EditorInputs() => new Control[]
     {
-        txtUserName, txtPassword, chkIsLocked, chkIsActive
+        txtUserName, chkIsLocked, chkIsActive
     };
 
     /// <summary>تفعيل أو تعطيل كل حقول المحرر دفعة واحدة (txtId يبقى للقراءة دائماً).</summary>
@@ -655,7 +660,7 @@ public partial class frmCRUDUserMaster : Form
         txtId.Clear();
         txtUserName.Clear();
         txtUserName.ReadOnly = false;
-        txtPassword.Clear();
+        txtPassword.Text = DefaultCredentials.DefaultPassword;   // لا يُفرَّغ أبداً — القيمة الافتراضية للقراءة فقط (TASK-094)
 
         chkIsLocked.Checked = false;
         chkIsActive.Checked = true;
@@ -735,15 +740,13 @@ public partial class frmCRUDUserMaster : Form
         try
         {
             string userName = txtUserName.Text.Trim();
-            string? password = string.IsNullOrWhiteSpace(txtPassword.Text)
-                ? null
-                : txtPassword.Text;
 
             Result<UserDto> result;
 
             if (edit)
             {
-                // UpdateUserRequest لا يحتوي على اسم المستخدم — يُحفظ عبر CreateUserRequest فقط.
+                // UpdateUserRequest لا يحتوي على اسم المستخدم ولا كلمة المرور (TASK-094) —
+                // التعديل لا يغيّر كلمة المرور إطلاقاً.
                 // تنبيه: لا يُمرَّر DefaultCashBoxId = null — الحقل غير معروض في هذه الشاشة،
                 // وتمرير null كان يمحو الصندوق الافتراضي المحفوظ صامتاً (فقد بيانات — RULE-N167).
                 int? defaultCashBoxId = _usersById.TryGetValue(_editId!.Value, out var existing)
@@ -753,17 +756,16 @@ public partial class frmCRUDUserMaster : Form
                 var request = new UpdateUserRequest(
                     chkIsLocked.Checked,
                     chkIsActive.Checked,
-                    password,
                     DefaultCashBoxId: defaultCashBoxId);
 
                 result = await UserService.UpdateAsync(_editId!.Value, request);
             }
             else
             {
-                // CreateUserRequest: كلمة المرور اختيارية — عند تركها فارغة يفرض النظام تغييرها عند أول دخول.
+                // CreateUserRequest بلا كلمة مرور (TASK-094) — الخدمة تهشّر الافتراضية
+                // وتُلزم تغييرها عند أول دخول.
                 var request = new CreateUserRequest(
                     userName,
-                    password,
                     DefaultCashBoxId: null);
 
                 result = await UserService.CreateAsync(request);
@@ -773,9 +775,7 @@ public partial class frmCRUDUserMaster : Form
             {
                 string successMessage = edit
                     ? "تم تعديل المستخدم بنجاح."
-                    : password is null
-                        ? "تمت إضافة المستخدم بنجاح. كلمة المرور الافتراضية — يجب تغييرها عند أول دخول."
-                        : "تمت إضافة المستخدم بنجاح.";
+                    : $"تمت إضافة المستخدم بنجاح. كلمة المرور الافتراضية {DefaultCredentials.DefaultPassword} — يجب تغييرها عند أول دخول.";
                 clsDialogs.Success(successMessage);
 
                 // بعد الحفظ الناجح (إضافة أو تعديل): يصبح السجل محفوظاً ومحدداً → وضع التعديل،
@@ -884,7 +884,7 @@ public partial class frmCRUDUserMaster : Form
             return;
         }
 
-        if (!clsDialogs.Confirm($"هل تريد إعادة تعيين كلمة مرور المستخدم \"{user.UserName}\" إلى الافتراضية؟\nسيُطلب منه تغييرها تلقائياً عند أول تسجيل دخول."))
+        if (!clsDialogs.Confirm($"هل تريد إعادة تعيين كلمة مرور المستخدم \"{user.UserName}\" إلى الافتراضية ({DefaultCredentials.DefaultPassword})؟\nسيُطلب منه تغييرها تلقائياً عند أول تسجيل دخول."))
             return;
 
         Cursor = Cursors.WaitCursor;
@@ -902,7 +902,7 @@ public partial class frmCRUDUserMaster : Form
                 _mode = EntryMode.Editing;
                 _FillForm(id);
                 _SelectGridRow(id);
-                clsDialogs.Success(result.Value?.Message ?? "أُعيدت كلمة المرور إلى الافتراضية — يجب تغييرها عند أول دخول.");
+                clsDialogs.Success(result.Value?.Message ?? $"أُعيدت كلمة المرور إلى الافتراضية ({DefaultCredentials.DefaultPassword}) — يجب تغييرها عند أول دخول.");
             }
             else
             {

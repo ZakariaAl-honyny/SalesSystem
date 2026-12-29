@@ -62,9 +62,8 @@ public class MockUserDesktopService : IUserDesktopService
 
             MockSecurityData.Users.Add(user);
 
-            // 3) كلمة المرور المكتوبة في الشاشة هي كلمة المرور الفعلية للدخول (والمخزن يعيد
-            //    الافتراضية «123456» إن تُركت فارغة) — فلا يسقط كل حساب جديد على الافتراضية.
-            MockSecurityData.SetPassword(user.Id, request.Password);
+            // 3) الإنشاء يخزّن كلمة المرور الافتراضية من البيت الواحد دائماً (TASK-094 — لا كلمة مرور في الطلب).
+            MockSecurityData.SetPassword(user.Id, MockSecurityData.DefaultPassword);
 
             return Task.FromResult(Result<UserDto>.Success(user));
         }
@@ -92,9 +91,7 @@ public class MockUserDesktopService : IUserDesktopService
 
             MockSecurityData.ReplaceUser(existing, updated);
 
-            // كلمة مرور جديدة واردة في الطلب (اختيارية) تُخزَّن هي بعينها — والفراغ يترك السابقة.
-            if (!string.IsNullOrWhiteSpace(request.Password))
-                MockSecurityData.SetPassword(id, request.Password);
+            // التعديل لا يغيّر كلمة المرور إطلاقاً (TASK-094 — التغيير من شاشة تغيير كلمة المرور أو إعادة التعيين).
 
             return Task.FromResult(Result<UserDto>.Success(updated));
         }
@@ -159,9 +156,9 @@ public class MockUserDesktopService : IUserDesktopService
             if (existing is null)
                 return Task.FromResult(Result<ResetPasswordResponse>.Failure("المستخدم غير موجود"));
 
-            // إعادة التعيين تكتب الكلمة الافتراضية في المخزن نفسه (لا رسالة بلا أثر)،
-            // وتعيد الكلمة المخزَّنة فعلاً كي تعرض الرسالة القيمة التي يُدخل بها المالك.
-            var password = MockSecurityData.SetPassword(existing.Id, null);
+            // إعادة التعيين تكتب الكلمة الافتراضية من البيت الواحد في المخزن نفسه (لا رسالة بلا أثر)
+            // وتفتح الحساب وتلزم التغيير عند أول دخول — وتعيد الكلمة المخزَّنة فعلاً.
+            var password = MockSecurityData.SetPassword(existing.Id, MockSecurityData.DefaultPassword);
 
             MockSecurityData.ReplaceUser(existing,
                 existing with { MustChangePassword = true, IsLocked = false, LoginAttempts = 0 });

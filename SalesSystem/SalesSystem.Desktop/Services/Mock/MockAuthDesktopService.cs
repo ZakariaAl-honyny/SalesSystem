@@ -3,8 +3,9 @@
 //
 // الوضع التجريبي يعمل بلا قاعدة بيانات وبلا Business/** وبلا HTTP (AGENTS.md §2.16):
 // يبحث عن المستخدم في MockSecurityData.Users ويطابق كلمة المرور مع مخزن كلمات المرور الواحد
-// في MockSecurityData (المفتاح UserId — لا هاش في الذاكرة): «123456» لكل حساب أولي، وكلمة
-// المرور التي كتبها المالك في frmUserMaster لحساب أنشأه هو، فلا يفرق ما يُكتب عمّا يُقبل.
+// في MockSecurityData (المفتاح UserId — لا هاش في الذاكرة): «111» لكل حساب أولي، وكلمة
+// المرور التي يضبطها المالك في frmCRUDUserMaster (أو يغيّرها من شاشة تغيير كلمة المرور)،
+// فلا يفرق ما يُكتب عمّا يُقبل.
 //
 // تكافؤ المحاكاة (RULE-N167) — يرفض ما ترفضه الخدمة الحقيقية/طبقة الأعمال، ولكل رفض رسالة عربية
 // صريحة + رمز تقني مختصر في Result.ErrorCode:
@@ -18,7 +19,7 @@
 //      (RULE-N37)
 //   6) النجاح                          ⇒ تصفير المحاولات + LastLoginAt = الآن + جلسة السجل المزروع نفسه
 //   وكلمة المرور الفارغة رفضها محلي في frmLogin، وهي هنا لا تساوي كلمة المستخدم ⇒ الرفض 5.
-//   ومن لا سطر له في المخزن (لا يحدث بعد الزرع) يُقبل بكلمة المرور الافتراضية «123456».
+//   ومن لا سطر له في المخزن (لا يحدث بعد الزرع) يُقبل بكلمة المرور الافتراضية «111».
 //
 // تغيير كلمة المرور — الخدمة الذاتية (المستخدم الحالي نفسه):
 //   الحالية فارغة · الحالية لا تطابق المخزن · الجديدة فارغة · الجديدة أقصر من الحد الأدنى
@@ -113,8 +114,8 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
 
     /// <summary>
     /// دخول تجريبي (AGENTS.md §2.16 — صف «Login»): اسم المستخدم المزروع وحده يُقبل، وكلمة مروره
-    /// من مخزن <see cref="MockSecurityData"/> (أولياً «123456»، أو ما كتبه المالك عند إنشاء/تعديل
-    /// الحساب) — لا قاعدة بيانات، ويُحدّث المحاولات/آخر دخول في <see cref="MockSecurityData"/>.
+    /// من مخزن <see cref="MockSecurityData"/> (أولياً «111»، أو ما يضبطه المالك عبر شاشة تغيير
+    /// كلمة المرور/إعادة التعيين) — لا قاعدة بيانات، ويُحدّث المحاولات/آخر دخول في <see cref="MockSecurityData"/>.
     /// </summary>
     public Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
@@ -141,8 +142,8 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
             if (!user.IsActive)
                 return Task.FromResult(Result<LoginResponse>.Failure(InactiveUserMessage, ErrorCodes.Forbidden));
 
-            // 5) كلمة المرور: كلمة المستخدم من المخزن الواحد (أولياً «123456»، أو ما كتبه المالك
-            //    عند إنشاء/تعديل الحساب) — ومن لا سطر له في المخزن يُقبل بالافتراضية «123456».
+            // 5) كلمة المرور: كلمة المستخدم من المخزن الواحد (أولياً «111»، أو ما يضبطه المالك
+            //    عبر شاشة تغيير كلمة المرور/إعادة التعيين) — ومن لا سطر له في المخزن يُقبل بالافتراضية «111».
             var storedPassword = MockSecurityData.TryGetPassword(user.Id, out var stored)
                 ? stored
                 : MockSecurityData.DefaultPassword;

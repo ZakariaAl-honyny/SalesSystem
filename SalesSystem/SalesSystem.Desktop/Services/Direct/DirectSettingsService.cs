@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,12 +13,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSettingsService : ISettingsDesktopService
 {
-    private readonly BizInterfaces.IStoreSettingsService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectSettingsService(BizInterfaces.IStoreSettingsService bll, ISessionService session)
+    public DirectSettingsService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -26,10 +28,14 @@ public class DirectSettingsService : ISettingsDesktopService
     {
         try
         {
-            var result = await _bll.GetSettingsAsync(ct);
-            return result.IsSuccess
-                ? Result<dynamic>.Success(result.Value!)
-                : Result<dynamic>.Failure(result.Error!, result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                var result = await bll.GetSettingsAsync(ct);
+                return result.IsSuccess
+                    ? Result<dynamic>.Success(result.Value!)
+                    : Result<dynamic>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception)
         {
@@ -45,7 +51,11 @@ public class DirectSettingsService : ISettingsDesktopService
             if (request is null)
                 return Result.Failure("بيانات الإعدادات غير صالحة.");
 
-            return await _bll.UpdateSettingsAsync(request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.UpdateSettingsAsync(request, UserId, ct);
+            });
         }
         catch (Exception)
         {
@@ -57,7 +67,11 @@ public class DirectSettingsService : ISettingsDesktopService
     {
         try
         {
-            return await _bll.GetAllSystemSettingsAsync(ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.GetAllSystemSettingsAsync(ct);
+            });
         }
         catch (Exception)
         {
@@ -69,7 +83,11 @@ public class DirectSettingsService : ISettingsDesktopService
     {
         try
         {
-            return await _bll.UpdateSystemSettingsAsync(settings, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.UpdateSystemSettingsAsync(settings, ct);
+            });
         }
         catch (Exception)
         {

@@ -107,10 +107,10 @@ public class User : ActivatableEntity
     }
 
     /// <summary>
-    /// كلمة المرور الافتراضية للمستخدمين الجدد ولإعادة التعيين الإدارية — قرار المالك 2026-12-28.
-    /// القيمة لا تُطبع نصّاً في أي رسالة للمستخدم.
+    /// كلمة المرور الافتراضية للمستخدمين الجدد ولإعادة التعيين الإدارية — قرار المالك 2026-12-29 (TASK-094).
+    /// تُستهلك من البيت الواحد <see cref="DefaultCredentials.DefaultPassword"/> ولا تُكتب نصّاً حرفياً في مكان آخر.
     /// </summary>
-    public const string DefaultPassword = "1";
+    public const string DefaultPassword = DefaultCredentials.DefaultPassword;
 
     /// <summary>
     /// Resets the password to a new hash (admin-initiated reset).

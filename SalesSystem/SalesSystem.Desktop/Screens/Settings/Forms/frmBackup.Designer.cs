@@ -30,6 +30,12 @@ partial class frmBackup
         btnRestoreBackup = new Button();
         btnRefresh = new Button();
         btnClose = new Button();
+        flpBackupFolder = new FlowLayoutPanel();
+        lblBackupFolder = new Label();
+        txtBackupFolderPath = new TextBox();
+        btnOpenBackupFolder = new Button();
+        btnChangeBackupFolder = new Button();
+        btnImportBackup = new Button();
         pnlFilters = new Panel();
         gbFilter = new GroupBox();
         label2 = new Label();
@@ -48,6 +54,8 @@ partial class frmBackup
         lblEmpty = new Label();
         gbBackups = new GroupBox();
         dgvBackups = new DataGridView();
+        colFileName = new DataGridViewTextBoxColumn();
+        colCreatedAt = new DataGridViewTextBoxColumn();
         cmsBackups = new ContextMenuStrip(components);
         createBackupToolStripMenuItem = new ToolStripMenuItem();
         restoreToolStripMenuItem = new ToolStripMenuItem();
@@ -64,6 +72,7 @@ partial class frmBackup
         pnlHeader.SuspendLayout();
         gbToolbar.SuspendLayout();
         flpToolbar.SuspendLayout();
+        flpBackupFolder.SuspendLayout();
         pnlFilters.SuspendLayout();
         gbFilter.SuspendLayout();
         pnlGrid.SuspendLayout();
@@ -120,13 +129,14 @@ partial class frmBackup
         // 
         gbToolbar.BackColor = Color.FromArgb(170, 220, 170);
         gbToolbar.Controls.Add(flpToolbar);
+        gbToolbar.Controls.Add(flpBackupFolder);
         gbToolbar.Dock = DockStyle.Top;
         gbToolbar.Font = new Font("Tahoma", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
         gbToolbar.ForeColor = Color.FromArgb(33, 37, 41);
         gbToolbar.Location = new Point(0, 76);
         gbToolbar.Name = "gbToolbar";
         gbToolbar.Padding = new Padding(6, 4, 6, 4);
-        gbToolbar.Size = new Size(1100, 83);
+        gbToolbar.Size = new Size(1100, 125);
         gbToolbar.TabIndex = 1;
         gbToolbar.TabStop = false;
         gbToolbar.Text = "أوامر الشاشة";
@@ -244,13 +254,128 @@ partial class frmBackup
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
         // 
+        // flpBackupFolder
+        // 
+        flpBackupFolder.BackColor = Color.FromArgb(170, 220, 170);
+        flpBackupFolder.Controls.Add(lblBackupFolder);
+        flpBackupFolder.Controls.Add(txtBackupFolderPath);
+        flpBackupFolder.Controls.Add(btnOpenBackupFolder);
+        flpBackupFolder.Controls.Add(btnChangeBackupFolder);
+        flpBackupFolder.Controls.Add(btnImportBackup);
+        flpBackupFolder.Dock = DockStyle.Bottom;
+        flpBackupFolder.FlowDirection = FlowDirection.RightToLeft;
+        flpBackupFolder.Location = new Point(6, 79);
+        flpBackupFolder.Margin = new Padding(0);
+        flpBackupFolder.Name = "flpBackupFolder";
+        flpBackupFolder.Padding = new Padding(6, 2, 6, 2);
+        flpBackupFolder.Size = new Size(1088, 42);
+        flpBackupFolder.TabIndex = 1;
+        flpBackupFolder.WrapContents = false;
+        // 
+        // lblBackupFolder
+        // 
+        lblBackupFolder.AutoSize = true;
+        lblBackupFolder.Font = new Font("Tahoma", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+        lblBackupFolder.ForeColor = Color.FromArgb(33, 37, 41);
+        lblBackupFolder.Location = new Point(996, 8);
+        lblBackupFolder.Margin = new Padding(0, 6, 0, 0);
+        lblBackupFolder.Name = "lblBackupFolder";
+        lblBackupFolder.Size = new Size(86, 22);
+        lblBackupFolder.TabIndex = 0;
+        lblBackupFolder.Text = "مجلد النسخ الاحتياطي:";
+        // 
+        // txtBackupFolderPath
+        // 
+        txtBackupFolderPath.BackColor = Color.White;
+        txtBackupFolderPath.BorderStyle = BorderStyle.FixedSingle;
+        txtBackupFolderPath.Font = new Font("Tahoma", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        txtBackupFolderPath.Location = new Point(466, 6);
+        txtBackupFolderPath.Margin = new Padding(0, 2, 6, 0);
+        txtBackupFolderPath.Name = "txtBackupFolderPath";
+        txtBackupFolderPath.ReadOnly = true;
+        txtBackupFolderPath.RightToLeft = RightToLeft.No;
+        txtBackupFolderPath.Size = new Size(524, 29);
+        txtBackupFolderPath.TabIndex = 1;
+        txtBackupFolderPath.TabStop = false;
+        txtBackupFolderPath.TextAlign = HorizontalAlignment.Left;
+        toolTip.SetToolTip(txtBackupFolderPath, "مجلد النسخ الاحتياطي الحالي");
+        // 
+        // btnOpenBackupFolder
+        // 
+        btnOpenBackupFolder.AutoSize = true;
+        btnOpenBackupFolder.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnOpenBackupFolder.BackColor = Color.FromArgb(108, 117, 125);
+        btnOpenBackupFolder.Cursor = Cursors.Hand;
+        btnOpenBackupFolder.FlatAppearance.BorderSize = 0;
+        btnOpenBackupFolder.FlatStyle = FlatStyle.Flat;
+        btnOpenBackupFolder.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnOpenBackupFolder.ForeColor = Color.White;
+        btnOpenBackupFolder.Location = new Point(313, 2);
+        btnOpenBackupFolder.Margin = new Padding(0, 0, 8, 0);
+        btnOpenBackupFolder.MaximumSize = new Size(0, 35);
+        btnOpenBackupFolder.MinimumSize = new Size(0, 35);
+        btnOpenBackupFolder.Name = "btnOpenBackupFolder";
+        btnOpenBackupFolder.Padding = new Padding(12, 0, 12, 0);
+        btnOpenBackupFolder.Size = new Size(145, 35);
+        btnOpenBackupFolder.TabIndex = 2;
+        btnOpenBackupFolder.Text = "📂 فتح المجلد";
+        toolTip.SetToolTip(btnOpenBackupFolder, "فتح مجلد النسخ الاحتياطي في مستكشف الملفات");
+        btnOpenBackupFolder.UseVisualStyleBackColor = false;
+        btnOpenBackupFolder.Click += btnOpenBackupFolder_Click;
+        // 
+        // btnChangeBackupFolder
+        // 
+        btnChangeBackupFolder.AutoSize = true;
+        btnChangeBackupFolder.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnChangeBackupFolder.BackColor = Color.FromArgb(108, 117, 125);
+        btnChangeBackupFolder.Cursor = Cursors.Hand;
+        btnChangeBackupFolder.FlatAppearance.BorderSize = 0;
+        btnChangeBackupFolder.FlatStyle = FlatStyle.Flat;
+        btnChangeBackupFolder.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnChangeBackupFolder.ForeColor = Color.White;
+        btnChangeBackupFolder.Location = new Point(116, 2);
+        btnChangeBackupFolder.Margin = new Padding(0, 0, 8, 0);
+        btnChangeBackupFolder.MaximumSize = new Size(0, 35);
+        btnChangeBackupFolder.MinimumSize = new Size(0, 35);
+        btnChangeBackupFolder.Name = "btnChangeBackupFolder";
+        btnChangeBackupFolder.Padding = new Padding(12, 0, 12, 0);
+        btnChangeBackupFolder.Size = new Size(189, 35);
+        btnChangeBackupFolder.TabIndex = 3;
+        btnChangeBackupFolder.Text = "✏️ تغيير المجلد…";
+        toolTip.SetToolTip(btnChangeBackupFolder, "اختيار مجلد آخر للنسخ الاحتياطي (يفضّل قرصاً غير قرص النظام)");
+        btnChangeBackupFolder.UseVisualStyleBackColor = false;
+        btnChangeBackupFolder.Click += btnChangeBackupFolder_Click;
+        // 
+        // btnImportBackup
+        // 
+        btnImportBackup.AutoSize = true;
+        btnImportBackup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        btnImportBackup.BackColor = Color.FromArgb(13, 110, 253);
+        btnImportBackup.Cursor = Cursors.Hand;
+        btnImportBackup.FlatAppearance.BorderSize = 0;
+        btnImportBackup.FlatStyle = FlatStyle.Flat;
+        btnImportBackup.Font = new Font("Tahoma", 10F, FontStyle.Bold);
+        btnImportBackup.ForeColor = Color.White;
+        btnImportBackup.Location = new Point(13, 2);
+        btnImportBackup.Margin = new Padding(0);
+        btnImportBackup.MaximumSize = new Size(0, 35);
+        btnImportBackup.MinimumSize = new Size(0, 35);
+        btnImportBackup.Name = "btnImportBackup";
+        btnImportBackup.Padding = new Padding(12, 0, 12, 0);
+        btnImportBackup.Size = new Size(95, 35);
+        btnImportBackup.TabIndex = 4;
+        btnImportBackup.Text = "📥 استيراد نسخة…";
+        toolTip.SetToolTip(btnImportBackup, "نسخ ملف نسخة احتياطية (.bak) من فلاشة أو قرص إلى مجلد النسخ الاحتياطي");
+        btnImportBackup.UseVisualStyleBackColor = false;
+        btnImportBackup.Click += btnImportBackup_Click;
+        // 
         // pnlFilters
         // 
         pnlFilters.BackColor = Color.FromArgb(170, 220, 170);
         pnlFilters.Controls.Add(gbFilter);
         pnlFilters.Controls.Add(btnToggleFilters);
         pnlFilters.Dock = DockStyle.Top;
-        pnlFilters.Location = new Point(0, 159);
+        pnlFilters.Location = new Point(0, 201);
         pnlFilters.Margin = new Padding(0);
         pnlFilters.Name = "pnlFilters";
         pnlFilters.Padding = new Padding(6, 4, 6, 4);
@@ -481,11 +606,11 @@ partial class frmBackup
         pnlGrid.Controls.Add(lblEmpty);
         pnlGrid.Controls.Add(gbBackups);
         pnlGrid.Dock = DockStyle.Fill;
-        pnlGrid.Location = new Point(0, 279);
+        pnlGrid.Location = new Point(0, 321);
         pnlGrid.Margin = new Padding(0);
         pnlGrid.Name = "pnlGrid";
         pnlGrid.Padding = new Padding(10);
-        pnlGrid.Size = new Size(1100, 375);
+        pnlGrid.Size = new Size(1100, 335);
         pnlGrid.TabIndex = 3;
         // 
         // lblEmpty
@@ -496,7 +621,7 @@ partial class frmBackup
         lblEmpty.ForeColor = Color.FromArgb(14, 82, 52);
         lblEmpty.Location = new Point(10, 10);
         lblEmpty.Name = "lblEmpty";
-        lblEmpty.Size = new Size(1080, 355);
+        lblEmpty.Size = new Size(1080, 315);
         lblEmpty.TabIndex = 0;
         lblEmpty.Text = "لا توجد نسخ احتياطية بعد — اضغط «إنشاء نسخة احتياطية الآن» لإنشاء أول نسخة.";
         lblEmpty.TextAlign = ContentAlignment.MiddleCenter;
@@ -512,7 +637,7 @@ partial class frmBackup
         gbBackups.Location = new Point(10, 10);
         gbBackups.Name = "gbBackups";
         gbBackups.Padding = new Padding(10);
-        gbBackups.Size = new Size(1080, 355);
+        gbBackups.Size = new Size(1080, 315);
         gbBackups.TabIndex = 1;
         gbBackups.TabStop = false;
         gbBackups.Text = "النسخ الاحتياطية المتاحة";
@@ -524,6 +649,7 @@ partial class frmBackup
         dgvBackups.AllowUserToResizeRows = false;
         dataGridViewCellStyle4.BackColor = Color.FromArgb(245, 252, 245);
         dgvBackups.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
+        dgvBackups.AutoGenerateColumns = false;
         dgvBackups.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         dgvBackups.BackgroundColor = Color.FromArgb(220, 240, 220);
         dgvBackups.BorderStyle = BorderStyle.None;
@@ -536,6 +662,7 @@ partial class frmBackup
         dataGridViewCellStyle5.SelectionForeColor = Color.White;
         dgvBackups.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
         dgvBackups.ColumnHeadersHeight = 45;
+        dgvBackups.Columns.AddRange(new DataGridViewColumn[] { colFileName, colCreatedAt });
         dgvBackups.ContextMenuStrip = cmsBackups;
         dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
         dataGridViewCellStyle6.BackColor = Color.White;
@@ -563,6 +690,26 @@ partial class frmBackup
         dgvBackups.CellDoubleClick += dgvBackups_CellDoubleClick;
         dgvBackups.CellFormatting += dgvBackups_CellFormatting;
         dgvBackups.SelectionChanged += dgvBackups_SelectionChanged;
+        // 
+        // colFileName
+        // 
+        colFileName.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        colFileName.DataPropertyName = "FileName";
+        colFileName.FillWeight = 60F;
+        colFileName.HeaderText = "اسم الملف";
+        colFileName.Name = "FileName";
+        colFileName.ReadOnly = true;
+        colFileName.Visible = true;
+        // 
+        // colCreatedAt
+        // 
+        colCreatedAt.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+        colCreatedAt.DataPropertyName = "CreatedAt";
+        colCreatedAt.FillWeight = 40F;
+        colCreatedAt.HeaderText = "تاريخ النسخة";
+        colCreatedAt.Name = "CreatedAt";
+        colCreatedAt.ReadOnly = true;
+        colCreatedAt.Visible = true;
         // 
         // cmsBackups
         // 
@@ -719,6 +866,8 @@ partial class frmBackup
         gbToolbar.ResumeLayout(false);
         flpToolbar.ResumeLayout(false);
         flpToolbar.PerformLayout();
+        flpBackupFolder.ResumeLayout(false);
+        flpBackupFolder.PerformLayout();
         pnlFilters.ResumeLayout(false);
         gbFilter.ResumeLayout(false);
         gbFilter.PerformLayout();
@@ -744,6 +893,12 @@ partial class frmBackup
     private System.Windows.Forms.Button btnCreateBackup;
     private System.Windows.Forms.Button btnRestoreBackup;
     private System.Windows.Forms.Button btnRefresh;
+    private System.Windows.Forms.FlowLayoutPanel flpBackupFolder;
+    private System.Windows.Forms.Label lblBackupFolder;
+    private System.Windows.Forms.TextBox txtBackupFolderPath;
+    private System.Windows.Forms.Button btnOpenBackupFolder;
+    private System.Windows.Forms.Button btnChangeBackupFolder;
+    private System.Windows.Forms.Button btnImportBackup;
     private System.Windows.Forms.Panel pnlFilters;
     private System.Windows.Forms.GroupBox gbFilter;
     private System.Windows.Forms.Label label2;

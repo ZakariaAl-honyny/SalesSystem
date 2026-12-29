@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Common.Enums;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,15 +15,11 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectProductService : IProductDesktopService
 {
-    private readonly BizInterfaces.IProductService _products;
-    private readonly BizInterfaces.IProductUnitService _productUnits;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectProductService(
-        BizInterfaces.IProductService products,
-        BizInterfaces.IProductUnitService productUnits)
+    public DirectProductService(IServiceScopeFactory scopeFactory)
     {
-        _products = products;
-        _productUnits = productUnits;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<IReadOnlyList<ProductDto>>> GetAllAsync(
@@ -30,10 +28,14 @@ public class DirectProductService : IProductDesktopService
         try
         {
             // PagedResult<ProductDto> → IReadOnlyList<ProductDto>
-            var r = await _products.GetAllAsync(search, categoryId, 1, int.MaxValue, includeInactive, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<ProductDto>>.Success(r.Value!.Items.ToList())
-                : Result<IReadOnlyList<ProductDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المنتجات", r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
+                var r = await products.GetAllAsync(search, categoryId, 1, int.MaxValue, includeInactive, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<ProductDto>>.Success(r.Value!.Items.ToList())
+                    : Result<IReadOnlyList<ProductDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المنتجات", r.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -46,7 +48,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _products.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
+                return await products.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -59,7 +65,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _products.GetByBarcodeAsync(barcode, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
+                return await products.GetByBarcodeAsync(barcode, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -72,7 +82,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _productUnits.ResolveBarcodeAsync(barcode, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
+                return await productUnits.ResolveBarcodeAsync(barcode, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -85,7 +99,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _products.CreateAsync(r, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
+                return await products.CreateAsync(r, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -98,7 +116,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _products.UpdateAsync(id, r, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
+                return await products.UpdateAsync(id, r, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -111,7 +133,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _products.DeleteAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
+                return await products.DeleteAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -124,7 +150,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _products.ReactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
+                return await products.ReactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -139,10 +169,14 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            var r = await _productUnits.GetByProductIdAsync(productId, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<ProductUnitDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<ProductUnitDto>>.Failure(r.Error ?? "تعذر تحميل وحدات المنتج", r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
+                var r = await productUnits.GetByProductIdAsync(productId, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<ProductUnitDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<ProductUnitDto>>.Failure(r.Error ?? "تعذر تحميل وحدات المنتج", r.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -155,7 +189,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _productUnits.AddUnitAsync(productId, r, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
+                return await productUnits.AddUnitAsync(productId, r, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -168,7 +206,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _productUnits.UpdateUnitAsync(productId, productUnitId, r, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
+                return await productUnits.UpdateUnitAsync(productId, productUnitId, r, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -181,7 +223,11 @@ public class DirectProductService : IProductDesktopService
     {
         try
         {
-            return await _productUnits.DeleteUnitAsync(productId, productUnitId, strategy, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
+                return await productUnits.DeleteUnitAsync(productId, productUnitId, strategy, ct);
+            });
         }
         catch (Exception ex)
         {

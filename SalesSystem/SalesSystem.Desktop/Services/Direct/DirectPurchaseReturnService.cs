@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,12 +13,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
 {
-    private readonly BizInterfaces.IPurchaseReturnService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectPurchaseReturnService(BizInterfaces.IPurchaseReturnService bll, ISessionService session)
+    public DirectPurchaseReturnService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -32,19 +34,23 @@ public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
     {
         try
         {
-            var result = await _bll.GetAllAsync(
-                supplierId: supplierId,
-                page: 1,
-                pageSize: int.MaxValue,
-                includeInactive: includeInactive,
-                search: search,
-                from: from,
-                to: to,
-                ct: ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReturnService>();
+                var result = await bll.GetAllAsync(
+                    supplierId: supplierId,
+                    page: 1,
+                    pageSize: int.MaxValue,
+                    includeInactive: includeInactive,
+                    search: search,
+                    from: from,
+                    to: to,
+                    ct: ct);
 
-            return result.IsSuccess
-                ? Result<IReadOnlyList<PurchaseReturnDto>>.Success(result.Value!.Items.ToList())
-                : Result<IReadOnlyList<PurchaseReturnDto>>.Failure(result.Error!, result.ErrorCode);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<PurchaseReturnDto>>.Success(result.Value!.Items.ToList())
+                    : Result<IReadOnlyList<PurchaseReturnDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -57,7 +63,11 @@ public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
     {
         try
         {
-            return await _bll.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReturnService>();
+                return await bll.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -70,7 +80,11 @@ public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(r, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReturnService>();
+                return await bll.CreateAsync(r, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -83,7 +97,11 @@ public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
     {
         try
         {
-            var result = await _bll.PostAsync(id, UserId, ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReturnService>();
+                return await bll.PostAsync(id, UserId, ct);
+            });
             return result.IsSuccess
                 ? Result.Success()
                 : Result.Failure(result.Error!, result.ErrorCode);
@@ -99,7 +117,11 @@ public class DirectPurchaseReturnService : IPurchaseReturnDesktopService
     {
         try
         {
-            var result = await _bll.CancelAsync(id, UserId, ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReturnService>();
+                return await bll.CancelAsync(id, UserId, ct);
+            });
             return result.IsSuccess
                 ? Result.Success()
                 : Result.Failure(result.Error!, result.ErrorCode);

@@ -22,8 +22,8 @@ public interface IUserService
     Task<Result<CurrentUserDto>> GetCurrentUserAsync(int userId, CancellationToken ct);
 
     /// <summary>
-    /// Resets a user's password (admin function) to the default "12345678"
-    /// and sets MustChangePassword = true.
+    /// Resets a user's password (admin function) to the default
+    /// <see cref="SalesSystem.Common.DefaultCredentials.DefaultPassword"/> and sets MustChangePassword = true.
     /// </summary>
     Task<Result<ResetPasswordResponse>> ResetPasswordAsync(int id, CancellationToken ct);
 }

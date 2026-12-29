@@ -19,6 +19,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Data;
+using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
 using SalesSystem.Desktop.Helpers;
@@ -57,6 +58,9 @@ public partial class frmBackup : Form
     /// <summary>هل فشل تحميل القائمة في آخر محاولة؟ (يمنع تأكيد «لا توجد نسخ» بعد فشل — RULE-N169).</summary>
     private bool _loadFailed;
 
+    /// <summary>مجلد النسخ الاحتياطي الحالي كما أعادته الخدمة (لزر «فتح المجلد»).</summary>
+    private string _backupFolderPath = string.Empty;
+
     /// <summary>
     /// حارس ضغطة Esc الواحدة: نفس الضغطة قد تُمرَّر على مسارين — KeyDown في
     /// <see cref="KeyboardHelper.WireGlobalShortcuts"/> و<c>ProcessDialogKey</c> الذي يُنفّذ
@@ -81,6 +85,10 @@ public partial class frmBackup : Form
     private const string BusyCreateText = "جارٍ إنشاء النسخة الاحتياطية…";
     private const string BusyRestoreText = "جارٍ استعادة النسخة…";
     private const string BusyRefreshText = "جارٍ تحديث قائمة النسخ الاحتياطية…";
+    private const string BusyChangeFolderText = "جارٍ تغيير مجلد النسخ الاحتياطي…";
+    private const string BusyImportText = "جارٍ استيراد النسخة الاحتياطية…";
+
+    private const string UnknownFolderText = "تعذر تحديد مجلد النسخ الاحتياطي.";
 
     // ── أعمدة البيانات (أسماء ثابتة — لا يُبنى منها اسم من إدخال المستخدم) ─────
     private const string ColumnFileName = "FileName";
@@ -100,7 +108,8 @@ public partial class frmBackup : Form
         KeyboardHelper.WireSelectAllOnFocus(this);
         KeyboardHelper.WireFocusHighlight(this, ThemePalette.DefaultFor(ThemePalette.SelectionRowColor)); // RULE-N54b — لون حيّ
         KeyboardHelper.WireArrowNavigation(this);                                                        // RULE-N45 — أسهم RTL
-        KeyboardHelper.WireButtonDisabledVisual(btnCreateBackup, btnRestoreBackup, btnRefresh, btnClearFilters); // RULE-N43
+        KeyboardHelper.WireButtonDisabledVisual(btnCreateBackup, btnRestoreBackup, btnRefresh, btnClearFilters,
+            btnOpenBackupFolder, btnChangeBackupFolder, btnImportBackup); // RULE-N43
         KeyboardHelper.WireGlobalShortcuts(this,                                                         // RULE-N47
             (Keys.F2, () => _PerformClick(btnCreateBackup)),
             (Keys.F4, () => _PerformClick(btnRestoreBackup)),
@@ -214,8 +223,12 @@ public partial class frmBackup : Form
         ThemeHelper.ApplyButtonStyle(btnRestoreBackup, ThemeHelper.ButtonType.Danger);
         ThemeHelper.ApplyButtonStyle(btnRefresh, ThemeHelper.ButtonType.Neutral);
         ThemeHelper.ApplyButtonStyle(btnClose, ThemeHelper.ButtonType.Neutral);
+        ThemeHelper.ApplyButtonStyle(btnImportBackup, ThemeHelper.ButtonType.Primary);
+        ThemeHelper.ApplyButtonStyle(btnChangeBackupFolder, ThemeHelper.ButtonType.Neutral);
+        ThemeHelper.ApplyButtonStyle(btnOpenBackupFolder, ThemeHelper.ButtonType.Neutral);
 
-        _ApplyTahomaFont(btnCreateBackup, btnRestoreBackup, btnRefresh, btnClose);
+        _ApplyTahomaFont(btnCreateBackup, btnRestoreBackup, btnRefresh, btnClose,
+            btnOpenBackupFolder, btnChangeBackupFolder, btnImportBackup);
 
         // أزرار النطاقات و«مسح التصفية» موضوعة بإحداثيات مطلقة داخل gbFilter:
         // لا تُمرّر على ThemeHelper (يفرض AutoSize فيُزحزح التخطيط)، وتأخذ لونها من الثيم.
@@ -271,6 +284,7 @@ public partial class frmBackup : Form
 
         try
         {
+            await _LoadBackupFolderPathAsync();
             await _LoadBackupListAsync();
         }
         catch (Exception ex)
@@ -328,6 +342,36 @@ public partial class frmBackup : Form
         }
 
         if (errorMessage is not null) clsDialogs.Error(errorMessage);
+    }
+
+    /// <summary>
+    /// يقرأ مجلد النسخ الاحتياطي الحالي من الخدمة ويعرضه في الحقل المخصص
+    /// (المصدر الأول: إعداد محفوظ ← appsettings ← قرص غير قرص النظام — داخل الخدمة وحدها).
+    /// </summary>
+    private async Task _LoadBackupFolderPathAsync()
+    {
+        try
+        {
+            var result = await BackupService.GetBackupFolderPathAsync();
+
+            if (result.IsSuccess && !string.IsNullOrWhiteSpace(result.Value))
+            {
+                _backupFolderPath = result.Value;
+                txtBackupFolderPath.Text = _backupFolderPath;
+                toolTip.SetToolTip(txtBackupFolderPath, _backupFolderPath);
+                return;
+            }
+
+            _backupFolderPath = string.Empty;
+            txtBackupFolderPath.Text = result.Error ?? UnknownFolderText;
+            Log.Warning("تعذر تحديد مجلد النسخ الاحتياطي: {Error}", result.Error);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء قراءة مجلد النسخ الاحتياطي");
+            _backupFolderPath = string.Empty;
+            txtBackupFolderPath.Text = UnknownFolderText;
+        }
     }
 
     private static DataTable _BuildTable()
@@ -602,6 +646,9 @@ public partial class frmBackup : Form
         btnRefresh.Enabled = !_isBusy;
         btnRestoreBackup.Enabled = !_isBusy && hasSelection;
         btnClearFilters.Enabled = !_isBusy && _IsFilterActive(); // RULE-N148
+        btnOpenBackupFolder.Enabled = !_isBusy;
+        btnChangeBackupFolder.Enabled = !_isBusy;
+        btnImportBackup.Enabled = !_isBusy;
 
         createBackupToolStripMenuItem.Enabled = btnCreateBackup.Enabled;
         refreshToolStripMenuItem.Enabled = btnRefresh.Enabled;
@@ -655,6 +702,34 @@ public partial class frmBackup : Form
         dgvBackups.Rows[0].Selected = true;
 
         _ApplyState();
+    }
+
+    /// <summary>
+    /// تحديد صف باسم ملف معيّن (يُستهلك بعد استيراد نسخة) — يتجاهل الصفوف المخفية تحت التصفية،
+    /// وإن لم يُوجد الاسم المعروض يعود إلى تحديد الصف الأول.
+    /// </summary>
+    private void _SelectRowByFileName(string? fileName)
+    {
+        if (!string.IsNullOrWhiteSpace(fileName)
+            && dgvBackups.Rows.Count > 0
+            && dgvBackups.Columns.Contains(ColumnFileName))
+        {
+            foreach (DataGridViewRow row in dgvBackups.Rows)
+            {
+                if (!row.Visible) continue;
+
+                var value = row.Cells[ColumnFileName].Value as string;
+                if (!string.Equals(value, fileName, StringComparison.OrdinalIgnoreCase)) continue;
+
+                dgvBackups.ClearSelection();
+                dgvBackups.CurrentCell = row.Cells[ColumnFileName];
+                row.Selected = true;
+                _ApplyState();
+                return;
+            }
+        }
+
+        _SelectFirstRow();
     }
 
     // ── الإجراءات ─────────────────────────────────────────────────────────────
@@ -786,6 +861,7 @@ public partial class frmBackup : Form
         try
         {
             _ClearFilterInputs();
+            await _LoadBackupFolderPathAsync();
             await _LoadBackupListAsync();
         }
         catch (Exception ex)
@@ -797,6 +873,139 @@ public partial class frmBackup : Form
         {
             Cursor = Cursors.Default;
             _SetBusy(false, null);   // يُعيد آلة الحالة (RULE-N43) ويُفرّغ نصّ الحالة
+        }
+    }
+
+    /// <summary>فتح مجلد النسخ الاحتياطي الحالي في مستكشف الملفات.</summary>
+    private void btnOpenBackupFolder_Click(object? sender, EventArgs e)
+    {
+        if (_isBusy) return;
+
+        var folder = _backupFolderPath;
+
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            clsDialogs.Warning("لم يتم تحديد مجلد النسخ الاحتياطي بعد.");
+            return;
+        }
+
+        if (!Directory.Exists(folder))
+        {
+            clsDialogs.Warning("مجلد النسخ الاحتياطي غير موجود: " + folder);
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = folder,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "تعذر فتح مجلد النسخ الاحتياطي: {Folder}", folder);
+            clsDialogs.Error("تعذر فتح مجلد النسخ الاحتياطي. تحقق من وجود المجلد وصلاحيات الوصول إليه.");
+        }
+    }
+
+    /// <summary>
+    /// تغيير مجلد النسخ الاحتياطي: اختيار مجلد ثم حفظه عبر الخدمة (التحقق من القرص والصلاحيات
+    /// داخل الخدمة) ثم تحديث المسار والقائمة.
+    /// </summary>
+    private async void btnChangeBackupFolder_Click(object? sender, EventArgs e)
+    {
+        if (_isBusy) return;
+
+        using var dialog = new FolderBrowserDialog
+        {
+            Description = "اختر مجلداً للنسخ الاحتياطي (يفضّل قرصاً غير قرص النظام).",
+            ShowNewFolderButton = true
+        };
+
+        if (!string.IsNullOrWhiteSpace(_backupFolderPath) && Directory.Exists(_backupFolderPath))
+            dialog.SelectedPath = _backupFolderPath;
+
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        if (string.IsNullOrWhiteSpace(dialog.SelectedPath)) return;
+
+        _SetBusy(true, BusyChangeFolderText);
+        Cursor = Cursors.WaitCursor;
+
+        try
+        {
+            var result = await BackupService.SetBackupFolderPathAsync(dialog.SelectedPath);
+
+            if (!result.IsSuccess)
+            {
+                clsDialogs.Error(result.Error ?? "تعذر حفظ مجلد النسخ الاحتياطي.");
+                return;
+            }
+
+            await _LoadBackupFolderPathAsync();
+            await _LoadBackupListAsync();
+            clsDialogs.Success("تم تغيير مجلد النسخ الاحتياطي بنجاح.");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء تغيير مجلد النسخ الاحتياطي");
+            clsDialogs.Error("تعذر تغيير مجلد النسخ الاحتياطي. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+            _SetBusy(false, null);
+        }
+    }
+
+    /// <summary>
+    /// استيراد ملف نسخة احتياطية (.bak) من فلاشة/قرص: تنسخه الخدمة إلى مجلد النسخ الحالي،
+    /// ثم تُحدَّث القائمة ويُحدَّد الملف المستورد.
+    /// </summary>
+    private async void btnImportBackup_Click(object? sender, EventArgs e)
+    {
+        if (_isBusy) return;
+
+        using var dialog = new OpenFileDialog
+        {
+            Title = "اختر ملف نسخة احتياطية لاستيراده",
+            Filter = "ملفات النسخ الاحتياطية (*.bak)|*.bak",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        if (string.IsNullOrWhiteSpace(dialog.FileName)) return;
+
+        _SetBusy(true, BusyImportText);
+        Cursor = Cursors.WaitCursor;
+
+        try
+        {
+            var result = await BackupService.ImportBackupFileAsync(dialog.FileName);
+
+            if (!result.IsSuccess)
+            {
+                clsDialogs.Error(result.Error ?? "تعذر استيراد النسخة الاحتياطية.");
+                return;
+            }
+
+            var importedFileName = Path.GetFileName(result.Value);
+            clsDialogs.Success("تم استيراد النسخة الاحتياطية بنجاح.");
+
+            await _LoadBackupListAsync();
+            _SelectRowByFileName(importedFileName);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "خطأ أثناء استيراد النسخة الاحتياطية");
+            clsDialogs.Error("تعذر استيراد النسخة الاحتياطية. يرجى إعادة المحاولة.");
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+            _SetBusy(false, null);
         }
     }
 

@@ -33,9 +33,57 @@ internal static class MockBackupData
     /// <summary>اسم قديم لا يطابق الاصطلاح — لتغطية مسار «—» (RULE-N167).</summary>
     private const string LegacyFileName = "backup-copy-old.bak";
 
+    /// <summary>
+    /// مجلد النسخ الاحتياطي الافتراضي في الوضع التجريبي — على قرص غير قرص النظام
+    /// (تكافؤ RULE-N167 مع الخدمة الحقيقية التي تختار أول قرص ثابت غير C).
+    /// </summary>
+    internal const string DefaultFolderPath = @"D:\SalesSystemBackups";
+
     private static readonly object Sync = new();
 
     private static readonly List<string> FileNames = BuildSeeds();
+
+    private static string _folderPath = DefaultFolderPath;
+
+    /// <summary>مجلد النسخ الاحتياطي الحالي في الذاكرة (يُغيَّر من الشاشة ويبقى ما دام التطبيق).</summary>
+    internal static string FolderPath
+    {
+        get
+        {
+            lock (Sync)
+            {
+                return _folderPath;
+            }
+        }
+    }
+
+    /// <summary>يحفظ مجلد النسخ الاحتياطي الجديد في الذاكرة (المحاكاة لا تلمس القرص).</summary>
+    internal static void SetFolderPath(string folderPath)
+    {
+        lock (Sync)
+        {
+            _folderPath = folderPath;
+        }
+    }
+
+    /// <summary>
+    /// اسم فريد لملف مستورد داخل المجلد: إن كان الاسم موجوداً يُضاف « (1)» … قبل الامتداد.
+    /// </summary>
+    internal static string BuildUniqueFileName(string fileName)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        var extension = Path.GetExtension(fileName);
+        var candidate = fileName;
+        var counter = 1;
+
+        while (Contains(candidate) && counter <= 1000)
+        {
+            candidate = $"{stem} ({counter}){extension}";
+            counter++;
+        }
+
+        return candidate;
+    }
 
     /// <summary>لقطة من القائمة الحالية مرتبةً بالأحدث أولاً (نسخة مستقلة — لا تُعدَّل من الخارج).</summary>
     internal static List<string> Snapshot()

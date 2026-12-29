@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -12,18 +14,22 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectUserService : IUserDesktopService
 {
-    private readonly BizInterfaces.IUserService _users;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectUserService(BizInterfaces.IUserService users)
+    public DirectUserService(IServiceScopeFactory scopeFactory)
     {
-        _users = users;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<IReadOnlyList<UserDto>>> GetAllAsync(CancellationToken ct = default)
     {
         try
         {
-            return await _users.GetAllAsync(includeInactive: true, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var users = sp.GetRequiredService<BizInterfaces.IUserService>();
+                return await users.GetAllAsync(includeInactive: true, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -36,7 +42,11 @@ public class DirectUserService : IUserDesktopService
     {
         try
         {
-            return await _users.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var users = sp.GetRequiredService<BizInterfaces.IUserService>();
+                return await users.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -49,7 +59,11 @@ public class DirectUserService : IUserDesktopService
     {
         try
         {
-            return await _users.CreateAsync(request, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var users = sp.GetRequiredService<BizInterfaces.IUserService>();
+                return await users.CreateAsync(request, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -62,7 +76,11 @@ public class DirectUserService : IUserDesktopService
     {
         try
         {
-            return await _users.UpdateAsync(id, request, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var users = sp.GetRequiredService<BizInterfaces.IUserService>();
+                return await users.UpdateAsync(id, request, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -75,7 +93,11 @@ public class DirectUserService : IUserDesktopService
     {
         try
         {
-            return await _users.DeleteAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var users = sp.GetRequiredService<BizInterfaces.IUserService>();
+                return await users.DeleteAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -88,7 +110,11 @@ public class DirectUserService : IUserDesktopService
     {
         try
         {
-            return await _users.ResetPasswordAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var users = sp.GetRequiredService<BizInterfaces.IUserService>();
+                return await users.ResetPasswordAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -101,7 +127,11 @@ public class DirectUserService : IUserDesktopService
     {
         try
         {
-            return await _users.ReactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var users = sp.GetRequiredService<BizInterfaces.IUserService>();
+                return await users.ReactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {

@@ -177,7 +177,7 @@ public partial class ctrlDashboard : UserControl
             if (result is null)
             {
                 Log.Warning("لوحة المعلومات: استجابة فارغة من خدمة الملخص");
-                ShowEmptyState();
+                ShowErrorState();
                 return;
             }
 
@@ -190,14 +190,14 @@ public partial class ctrlDashboard : UserControl
                     _errorDialogShown = true;
                     clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات اللوحة");
                 }
-                ShowEmptyState();
+                ShowErrorState();
                 return;
             }
 
             if (result.Value is null)
             {
                 Log.Warning("لوحة المعلومات: استجابة ناجحة بلا بيانات من خدمة الملخص");
-                ShowEmptyState();
+                ShowErrorState();
                 return;
             }
 
@@ -222,7 +222,7 @@ public partial class ctrlDashboard : UserControl
                     // الصندوق عُرض للحالة الفاشلة نفسها — نسجّل مرة واحدة بلا صندوق جديد
                     Log.Error(ex, "تعذر تحديث أرقام لوحة المعلومات");
                 }
-                ShowEmptyState();
+                ShowErrorState();
             }
             else
             {
@@ -255,6 +255,14 @@ public partial class ctrlDashboard : UserControl
     {
         _errorDialogShown = false; // نجاح التحميل يعيد تسليح صندوق الخطأ لأي فشل لاحق
 
+        // حالة قاعدة بيانات فارغة تماماً (لا أصناف/عملاء/موردين/فواتير): لا أرقام صفرية
+        // موحية بأنها بيانات حقيقية — «—» + رسالة بدء واضحة للمستخدم العادي.
+        if (IsEmptyDatabase(s))
+        {
+            ShowEmptyDatabaseState();
+            return;
+        }
+
         // المبالغ والأعداد من البيت الواحد فقط (RULE-N169): clsFormat.Money للمال (RULE-001)
         // وclsFormat.Number للعدادات — لا صيغة رقمية مكرّرة ولا ToString() داخل الشاشة.
         cardSalesValue.Text = clsFormat.Money(s.TotalSalesToday);
@@ -273,17 +281,29 @@ public partial class ctrlDashboard : UserControl
         // جدول «ملخص الأرقام» — الخلايا معلَنة في المصمّم وتُملأ بالترتيب (RULE-N145)
         FillDetailsTable(s);
 
-        // هل هناك حركة فعلاً؟ إن لا، نقولها للمستخدم بصراحة بدل أصفار صامتة
-        bool noMovement = s.TotalSalesToday == 0m
-                          && s.TotalPurchasesToday == 0m
-                          && s.NumberOfSalesToday == 0
-                          && s.TotalReceivables == 0m
-                          && s.TotalPayables == 0m;
+        // بيانات موجودة لكن لا حركة اليوم: نُبقي الأرقام الحقيقية مقابلها ونقولها بصراحة
+        bool noMovementToday = s.TotalSalesToday == 0m
+                               && s.TotalPurchasesToday == 0m
+                               && s.NumberOfSalesToday == 0;
 
-        SetStatus(noMovement
+        SetStatus(noMovementToday
             ? "لا توجد حركة اليوم — ستُحدَّث الأرقام تلقائياً عند أول فاتورة"
             : "آخر تحديث: " + DateTime.Now.ToString("HH:mm:ss"));
     }
+
+    /// <summary>قاعدة بيانات بلا أي بيانات بعد: كل العدادات/الإجماليات صفر.</summary>
+    private static bool IsEmptyDatabase(DashboardSummaryDto s)
+        => s.TotalProductsCount == 0
+           && s.ActiveCustomersCount == 0
+           && s.ActiveSuppliersCount == 0
+           && s.LowStockItemsCount == 0
+           && s.NumberOfSalesToday == 0
+           && s.TotalSalesToday == 0m
+           && s.TotalPurchasesToday == 0m
+           && s.TotalSalesMonth == 0m
+           && s.TotalPurchasesMonth == 0m
+           && s.TotalReceivables == 0m
+           && s.TotalPayables == 0m;
 
     /// <summary>
     /// يملأ جدول «ملخص الأرقام» (12 زوجاً [بيان | قيمة] = 6 صفوف × 4 أعمدة) بالترتيب،
@@ -375,15 +395,23 @@ public partial class ctrlDashboard : UserControl
         lblDetailsMessage.Visible = true;
     }
 
-    /// <summary>حالة «لا توجد بيانات» — تُعرض بدل أي استثناء أو نافذة خطأ.</summary>
-    private void ShowEmptyState()
+    /// <summary>حالة قاعدة البيانات الفارغة تماماً (أول تشغيل): «—» + دعوة بدء واضحة.</summary>
+    private void ShowEmptyDatabaseState()
     {
-        // لا نُبقي أرقام تحميل سابق: بطاقة تعرض رقماً لم تُرجعه الخدمة الآن = بيانات كاذبة
         ClearCards();
+        ShowDetailsMessage("لا توجد بيانات بعد — ابدأ بإضافة الأصناف والعملاء ثم تسجيل أول فاتورة.");
+        SetStatus("لا توجد بيانات بعد — ابدأ بإضافة الأصناف والعملاء");
+    }
 
-        // الجدول يُخفى وتُفرَّغ خلاياه وتظهر الرسالة في مكانه — لا أرقام قديمة عالقة
-        ShowDetailsMessage("لا توجد بيانات لعرضها حالياً.\nستُحدَّث الأرقام تلقائياً عند تسجيل أول حركة.");
-        SetStatus("لا توجد بيانات — آخر محاولة: " + DateTime.Now.ToString("HH:mm:ss"));
+    /// <summary>
+    /// حالة الفشل التقني: لا أرقام قديمة/صفر مُفترض، ورسالة عربية واضحة ترشد للتحديث.
+    /// (صندوق الخطأ يُعرض مرة واحدة لكل حالة فشل متصلة عبر <see cref="_errorDialogShown">.)
+    /// </summary>
+    private void ShowErrorState()
+    {
+        ClearCards();
+        ShowDetailsMessage("تعذر تحميل بيانات اللوحة — اضغط تحديث لإعادة المحاولة.");
+        SetStatus("تعذر تحميل بيانات اللوحة — اضغط تحديث لإعادة المحاولة.");
     }
 
     /// <summary>تفريغ أرقام البطاقات (تُستدعى عند الفشل وعند أول تحميل) — بلا أي رقم مُفترض.</summary>

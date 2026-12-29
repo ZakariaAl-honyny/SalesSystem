@@ -174,7 +174,7 @@ namespace SalesSystem.Desktop.Screens
             lblMockHint.Name = "lblMockHint";
             lblMockHint.Size = new Size(478, 24);
             lblMockHint.TabIndex = 4;
-            lblMockHint.Text = "وضع التجربة: كلمة المرور الافتراضية هي 1 — لا قاعدة بيانات.";
+            lblMockHint.Text = "وضع التجربة: كلمة المرور الافتراضية هي 111 — لا قاعدة بيانات.";
             lblMockHint.TextAlign = ContentAlignment.MiddleCenter;
             lblMockHint.Visible = false;
             // 

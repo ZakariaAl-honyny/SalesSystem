@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -10,11 +12,11 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectPurchaseReportService : IPurchaseReportDesktopService
 {
-    private readonly BizInterfaces.IPurchaseReportService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectPurchaseReportService(BizInterfaces.IPurchaseReportService bll)
+    public DirectPurchaseReportService(IServiceScopeFactory scopeFactory)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<IReadOnlyList<PurchasesBySupplierDto>>> GetPurchasesBySupplierAsync(
@@ -22,10 +24,14 @@ public class DirectPurchaseReportService : IPurchaseReportDesktopService
     {
         try
         {
-            var result = await _bll.GetPurchasesBySupplierAsync(from, to, ct);
-            return result.IsSuccess
-                ? Result<IReadOnlyList<PurchasesBySupplierDto>>.Success(result.Value!)
-                : Result<IReadOnlyList<PurchasesBySupplierDto>>.Failure(result.Error!, result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReportService>();
+                var result = await bll.GetPurchasesBySupplierAsync(from, to, ct);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<PurchasesBySupplierDto>>.Success(result.Value!)
+                    : Result<IReadOnlyList<PurchasesBySupplierDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -39,10 +45,14 @@ public class DirectPurchaseReportService : IPurchaseReportDesktopService
     {
         try
         {
-            var result = await _bll.GetPurchasesByProductAsync(from, to, ct);
-            return result.IsSuccess
-                ? Result<IReadOnlyList<PurchasesByProductDto>>.Success(result.Value!)
-                : Result<IReadOnlyList<PurchasesByProductDto>>.Failure(result.Error!, result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReportService>();
+                var result = await bll.GetPurchasesByProductAsync(from, to, ct);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<PurchasesByProductDto>>.Success(result.Value!)
+                    : Result<IReadOnlyList<PurchasesByProductDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {

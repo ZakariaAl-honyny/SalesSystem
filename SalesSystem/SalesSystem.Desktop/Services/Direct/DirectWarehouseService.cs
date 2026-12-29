@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,15 +13,11 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectWarehouseService : IWarehouseDesktopService
 {
-    private readonly BizInterfaces.IWarehouseService _warehouses;
-    private readonly BizInterfaces.IInventoryService _inventory;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectWarehouseService(
-        BizInterfaces.IWarehouseService warehouses,
-        BizInterfaces.IInventoryService inventory)
+    public DirectWarehouseService(IServiceScopeFactory scopeFactory)
     {
-        _warehouses = warehouses;
-        _inventory = inventory;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<IReadOnlyList<WarehouseDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
@@ -27,10 +25,14 @@ public class DirectWarehouseService : IWarehouseDesktopService
         try
         {
             // PagedResult<WarehouseDto> → IReadOnlyList<WarehouseDto>
-            var r = await _warehouses.GetAllAsync(null, 1, int.MaxValue, includeInactive, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<WarehouseDto>>.Success(r.Value!.Items.ToList())
-                : Result<IReadOnlyList<WarehouseDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المستودعات", r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
+                var r = await warehouses.GetAllAsync(null, 1, int.MaxValue, includeInactive, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<WarehouseDto>>.Success(r.Value!.Items.ToList())
+                    : Result<IReadOnlyList<WarehouseDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المستودعات", r.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -43,7 +45,11 @@ public class DirectWarehouseService : IWarehouseDesktopService
     {
         try
         {
-            return await _warehouses.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
+                return await warehouses.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -57,10 +63,14 @@ public class DirectWarehouseService : IWarehouseDesktopService
         try
         {
             // IEnumerable<WarehouseStockDto> → IReadOnlyList<WarehouseStockDto>
-            var r = await _inventory.GetWarehouseStockAsync(warehouseId, null, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<WarehouseStockDto>>.Success(r.Value!.ToList())
-                : Result<IReadOnlyList<WarehouseStockDto>>.Failure(r.Error ?? "تعذر تحميل أرصدة المستودع", r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var inventory = sp.GetRequiredService<BizInterfaces.IInventoryService>();
+                var r = await inventory.GetWarehouseStockAsync(warehouseId, null, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<WarehouseStockDto>>.Success(r.Value!.ToList())
+                    : Result<IReadOnlyList<WarehouseStockDto>>.Failure(r.Error ?? "تعذر تحميل أرصدة المستودع", r.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -73,7 +83,11 @@ public class DirectWarehouseService : IWarehouseDesktopService
     {
         try
         {
-            return await _warehouses.CreateAsync(r, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
+                return await warehouses.CreateAsync(r, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -86,7 +100,11 @@ public class DirectWarehouseService : IWarehouseDesktopService
     {
         try
         {
-            return await _warehouses.UpdateAsync(id, r, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
+                return await warehouses.UpdateAsync(id, r, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -99,7 +117,11 @@ public class DirectWarehouseService : IWarehouseDesktopService
     {
         try
         {
-            return await _warehouses.SetDefaultAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
+                return await warehouses.SetDefaultAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -112,7 +134,11 @@ public class DirectWarehouseService : IWarehouseDesktopService
     {
         try
         {
-            return await _warehouses.ReactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
+                return await warehouses.ReactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {

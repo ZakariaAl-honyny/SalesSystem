@@ -1,3 +1,4 @@
+using SalesSystem.Common;
 using SalesSystem.DTO;
 
 namespace SalesSystem.Desktop.Services.Mock;
@@ -10,17 +11,17 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// بل في مخزن واحد داخلي هنا (<see cref="Passwords"/>) — البيت الوحيد لكلمة مرور كل مستخدم،
 /// يستهلكه <c>MockUserDesktopService</c> (إنشاء/تعديل/إعادة تعيين) و<c>MockAuthDesktopService</c>
 /// (الدخول وتغيير كلمة المرور) معاً (<c>RULE-N169</c>/<c>RULE-N171</c>): فكلمة المرور المكتوبة في
-/// <c>frmUserMaster</c> هي بعينها التي يُقبل بها الدخول، ومسار الرفض «كلمة المرور غير صحيحة»
+/// <c>frmCRUDUserMaster</c>/<c>frmPasswordChange</c> هي بعينها التي يُقبل بها الدخول، ومسار الرفض «كلمة المرور غير صحيحة»
 /// يبقى قابلاً للاختبار (<c>RULE-N167</c>).
 /// </para>
 /// </summary>
 internal static class MockSecurityData
 {
     /// <summary>
-    /// كلمة المرور التجريبية الافتراضية لكل حساب أولي (قرار المالك 2026-12-26: «1» — يُلزم التغيير عند أول دخول).
-    /// قيمة واحدة معلنة صراحةً في مكانها الواحد، لا تُكتب حرفياً في أي شاشة أو خدمة.
+    /// كلمة المرور التجريبية الافتراضية لكل حساب أولي (قرار المالك 2026-12-29 — «111» — يُلزم التغيير عند أول دخول).
+    /// تُستهلك من البيت الواحد <see cref="DefaultCredentials.DefaultPassword"/>، لا تُكتب حرفياً في أي شاشة أو خدمة.
     /// </summary>
-    internal const string DefaultPassword = "1";
+    internal const string DefaultPassword = DefaultCredentials.DefaultPassword;
 
     // ═══════════════════════════════════════════════
     // المستخدمون — Users (6 مستخدمين)

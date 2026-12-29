@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,12 +13,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSupplierService : ISupplierDesktopService
 {
-    private readonly BizInterfaces.ISupplierService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectSupplierService(BizInterfaces.ISupplierService bll, ISessionService session)
+    public DirectSupplierService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -28,10 +30,14 @@ public class DirectSupplierService : ISupplierDesktopService
         try
         {
             // PagedResult<SupplierDto> → IReadOnlyList<SupplierDto>
-            var r = await _bll.GetAllAsync(search, 1, int.MaxValue, includeInactive, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<SupplierDto>>.Success(r.Value!.Items.ToList())
-                : Result<IReadOnlyList<SupplierDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الموردين", r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
+                var r = await bll.GetAllAsync(search, 1, int.MaxValue, includeInactive, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<SupplierDto>>.Success(r.Value!.Items.ToList())
+                    : Result<IReadOnlyList<SupplierDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الموردين", r.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -44,7 +50,11 @@ public class DirectSupplierService : ISupplierDesktopService
     {
         try
         {
-            return await _bll.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
+                return await bll.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -57,7 +67,11 @@ public class DirectSupplierService : ISupplierDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(r, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
+                return await bll.CreateAsync(r, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -70,7 +84,11 @@ public class DirectSupplierService : ISupplierDesktopService
     {
         try
         {
-            return await _bll.UpdateAsync(id, r, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
+                return await bll.UpdateAsync(id, r, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -83,7 +101,11 @@ public class DirectSupplierService : ISupplierDesktopService
     {
         try
         {
-            return await _bll.DeleteAsync(id, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
+                return await bll.DeleteAsync(id, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -96,7 +118,11 @@ public class DirectSupplierService : ISupplierDesktopService
     {
         try
         {
-            return await _bll.ReactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
+                return await bll.ReactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {

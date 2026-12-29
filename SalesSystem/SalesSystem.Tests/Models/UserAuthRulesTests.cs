@@ -1,3 +1,4 @@
+using SalesSystem.Common;
 using SalesSystem.Models;
 
 namespace SalesSystem.Tests.Models;
@@ -8,6 +9,13 @@ namespace SalesSystem.Tests.Models;
 /// </summary>
 public class UserAuthRulesTests
 {
+    [Fact]
+    public void DefaultPassword_IsTheUnifiedSharedConstant()
+    {
+        Assert.Equal("111", DefaultCredentials.DefaultPassword);
+        Assert.Equal(DefaultCredentials.DefaultPassword, User.DefaultPassword);
+    }
+
     [Fact]
     public void CreateWithPassword_WhenMustChangePasswordTrue_SetsExpectedState()
     {

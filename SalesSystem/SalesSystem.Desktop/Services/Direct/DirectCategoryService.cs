@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,21 +15,25 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectCategoryService : ICategoryDesktopService
 {
-    private readonly BizInterfaces.IProductCategoryService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectCategoryService(BizInterfaces.IProductCategoryService bll)
+    public DirectCategoryService(IServiceScopeFactory scopeFactory)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<IReadOnlyList<CategoryDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
     {
         try
         {
-            var r = await _bll.GetAllAsync(includeInactive, ct);
-            return r.IsSuccess
-                ? Result<IReadOnlyList<CategoryDto>>.Success(r.Value!.Select(MapToDto).ToList())
-                : Result<IReadOnlyList<CategoryDto>>.Failure(r.Error ?? "تعذر تحميل قائمة التصنيفات", r.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
+                var r = await bll.GetAllAsync(includeInactive, ct);
+                return r.IsSuccess
+                    ? Result<IReadOnlyList<CategoryDto>>.Success(r.Value!.Select(MapToDto).ToList())
+                    : Result<IReadOnlyList<CategoryDto>>.Failure(r.Error ?? "تعذر تحميل قائمة التصنيفات", r.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -41,10 +47,14 @@ public class DirectCategoryService : ICategoryDesktopService
         try
         {
             var bllRequest = new CreateProductCategoryRequest(r.Name, r.Description);
-            var result = await _bll.CreateAsync(bllRequest, ct);
-            return result.IsSuccess
-                ? Result<CategoryDto>.Success(MapToDto(result.Value!))
-                : Result<CategoryDto>.Failure(result.Error ?? "تعذر إضافة التصنيف", result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
+                var result = await bll.CreateAsync(bllRequest, ct);
+                return result.IsSuccess
+                    ? Result<CategoryDto>.Success(MapToDto(result.Value!))
+                    : Result<CategoryDto>.Failure(result.Error ?? "تعذر إضافة التصنيف", result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -58,11 +68,15 @@ public class DirectCategoryService : ICategoryDesktopService
         try
         {
             var bllRequest = new UpdateProductCategoryRequest(r.Name, r.Description, r.IsActive);
-            var result = await _bll.UpdateAsync(id, bllRequest, ct);
-            if (!result.IsSuccess)
-                return Result<CategoryDto>.Failure(result.Error ?? "تعذر تحديث التصنيف", result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
+                var result = await bll.UpdateAsync(id, bllRequest, ct);
+                if (!result.IsSuccess)
+                    return Result<CategoryDto>.Failure(result.Error ?? "تعذر تحديث التصنيف", result.ErrorCode);
 
-            return Result<CategoryDto>.Success(MapToDto(result.Value!));
+                return Result<CategoryDto>.Success(MapToDto(result.Value!));
+            });
         }
         catch (Exception ex)
         {
@@ -75,7 +89,11 @@ public class DirectCategoryService : ICategoryDesktopService
     {
         try
         {
-            return await _bll.DeactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
+                return await bll.DeactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -88,7 +106,11 @@ public class DirectCategoryService : ICategoryDesktopService
     {
         try
         {
-            return await _bll.ReactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
+                return await bll.ReactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
@@ -11,12 +13,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectInventoryBatchService : IInventoryBatchDesktopService
 {
-    private readonly BizInterfaces.IInventoryBatchService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectInventoryBatchService(BizInterfaces.IInventoryBatchService bll, ISessionService session)
+    public DirectInventoryBatchService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -27,10 +29,14 @@ public class DirectInventoryBatchService : IInventoryBatchDesktopService
     {
         try
         {
-            var result = await _bll.GetByProductAsync(productId, warehouseId, ct);
-            return result.IsSuccess
-                ? Result<IReadOnlyList<InventoryBatchDto>>.Success(result.Value!)
-                : Result<IReadOnlyList<InventoryBatchDto>>.Failure(result.Error!, result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryBatchService>();
+                var result = await bll.GetByProductAsync(productId, warehouseId, ct);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<InventoryBatchDto>>.Success(result.Value!)
+                    : Result<IReadOnlyList<InventoryBatchDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -43,7 +49,11 @@ public class DirectInventoryBatchService : IInventoryBatchDesktopService
     {
         try
         {
-            return await _bll.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryBatchService>();
+                return await bll.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -57,7 +67,11 @@ public class DirectInventoryBatchService : IInventoryBatchDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryBatchService>();
+                return await bll.CreateAsync(request, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -70,7 +84,11 @@ public class DirectInventoryBatchService : IInventoryBatchDesktopService
     {
         try
         {
-            return await _bll.DeactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryBatchService>();
+                return await bll.DeactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {

@@ -166,16 +166,18 @@ partial class frmCRUDUserMaster
         lblPassword.Name = "lblPassword";
         lblPassword.Size = new Size(186, 24);
         lblPassword.TabIndex = 8;
-        lblPassword.Text = "كلمة المرور (اختياري)";
+        lblPassword.Text = "كلمة المرور الافتراضية (111)";
         // 
         // txtPassword
         // 
         txtPassword.BackColor = Color.White;
         txtPassword.Location = new Point(495, 110);
         txtPassword.Name = "txtPassword";
-        txtPassword.PasswordChar = '●';
+        txtPassword.ReadOnly = true;
         txtPassword.Size = new Size(257, 32);
         txtPassword.TabIndex = 4;
+        txtPassword.TabStop = false;
+        txtPassword.TextAlign = HorizontalAlignment.Center;
         // 
         // chkMustChangePassword
         // 
@@ -358,7 +360,7 @@ partial class frmCRUDUserMaster
         btnResetPassword.Size = new Size(294, 35);
         btnResetPassword.TabIndex = 5;
         btnResetPassword.Text = "🔑 إعادة تعيين كلمة المرور";
-        toolTip.SetToolTip(btnResetPassword, "إعادة تعيين كلمة المرور إلى الافتراضية (1) مع إلزام تغييرها عند الدخول");
+        toolTip.SetToolTip(btnResetPassword, "إعادة تعيين كلمة المرور إلى الافتراضية (111) مع إلزام تغييرها عند الدخول — تغيير كلمة المرور متاح فقط من شاشة تغيير كلمة المرور");
         btnResetPassword.UseVisualStyleBackColor = false;
         btnResetPassword.Click += btnResetPassword_Click;
         // 

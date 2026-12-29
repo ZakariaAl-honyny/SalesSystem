@@ -1,4 +1,5 @@
 using Serilog;
+using SalesSystem.Common;
 using SalesSystem.Common.Enums;
 using SalesSystem.Desktop.Configuration;
 using SalesSystem.Desktop.Models;
@@ -59,7 +60,9 @@ public partial class frmLogin : Form
         this.AcceptButton = btnLogin;
         this.AutoValidate = AutoValidate.EnableAllowFocusChange;
 
-        // تلميح وضع التجربة يظهر فقط حين يعمل التطبيق على البيانات الوهمية (§2.16).
+        // تلميح وضع التجربة يظهر فقط حين يعمل التطبيق على البيانات الوهمية (§2.16) —
+        // نصّه يُبنى وقت التشغيل من البيت الواحد DefaultCredentials.DefaultPassword (TASK-094).
+        lblMockHint.Text = $"وضع التجربة: كلمة المرور الافتراضية هي {DefaultCredentials.DefaultPassword} — لا قاعدة بيانات.";
         lblMockHint.Visible = IsMockMode;
 
         // Enter داخل حقل كلمة المرور = تسجيل الدخول (RULE-N42) — يُوصَّل **قبل** WireEnterAsTab.

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -12,11 +14,11 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectProfitByCustomerReportService : IProfitByCustomerReportDesktopService
 {
-    private readonly BizInterfaces.ISalesReportService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectProfitByCustomerReportService(BizInterfaces.ISalesReportService bll)
+    public DirectProfitByCustomerReportService(IServiceScopeFactory scopeFactory)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task<Result<IReadOnlyList<ProfitByCustomerDto>>> GetProfitByCustomerAsync(
@@ -24,10 +26,14 @@ public class DirectProfitByCustomerReportService : IProfitByCustomerReportDeskto
     {
         try
         {
-            var result = await _bll.GetProfitByCustomerAsync(from, to, ct);
-            return result.IsSuccess
-                ? Result<IReadOnlyList<ProfitByCustomerDto>>.Success(result.Value!)
-                : Result<IReadOnlyList<ProfitByCustomerDto>>.Failure(result.Error!, result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ISalesReportService>();
+                var result = await bll.GetProfitByCustomerAsync(from, to, ct);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<ProfitByCustomerDto>>.Success(result.Value!)
+                    : Result<IReadOnlyList<ProfitByCustomerDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {

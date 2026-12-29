@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -12,12 +14,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
 {
-    private readonly BizInterfaces.ICustomerReceiptService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectCustomerReceiptService(BizInterfaces.ICustomerReceiptService bll, ISessionService session)
+    public DirectCustomerReceiptService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -27,12 +29,16 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
     {
         try
         {
-            var result = await _bll.GetAllAsync(ct);
-            return result.IsSuccess
-                ? Result<IReadOnlyList<CustomerReceiptDto>>.Success(
-                    result.Value?.ToList() ?? new List<CustomerReceiptDto>())
-                : Result<IReadOnlyList<CustomerReceiptDto>>.Failure(
-                    result.Error ?? "تعذر تحميل سندات القبض.", result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
+                var result = await bll.GetAllAsync(ct);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<CustomerReceiptDto>>.Success(
+                        result.Value?.ToList() ?? new List<CustomerReceiptDto>())
+                    : Result<IReadOnlyList<CustomerReceiptDto>>.Failure(
+                        result.Error ?? "تعذر تحميل سندات القبض.", result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -46,7 +52,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
     {
         try
         {
-            return await _bll.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
+                return await bll.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -59,7 +69,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
+                return await bll.CreateAsync(request, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -72,7 +86,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
     {
         try
         {
-            return await _bll.UpdateAsync(id, request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
+                return await bll.UpdateAsync(id, request, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -85,7 +103,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
     {
         try
         {
-            return await _bll.PostAsync(id, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
+                return await bll.PostAsync(id, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -99,7 +121,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
     {
         try
         {
-            return await _bll.AddApplicationAsync(receiptId, request, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
+                return await bll.AddApplicationAsync(receiptId, request, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -112,7 +138,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
     {
         try
         {
-            return await _bll.CancelAsync(id, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
+                return await bll.CancelAsync(id, UserId, ct);
+            });
         }
         catch (Exception ex)
         {

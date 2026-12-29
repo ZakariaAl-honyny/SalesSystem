@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -12,12 +14,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectCashBoxService : ICashBoxDesktopService
 {
-    private readonly BizInterfaces.ICashBoxService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectCashBoxService(BizInterfaces.ICashBoxService bll, ISessionService session)
+    public DirectCashBoxService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -27,12 +29,16 @@ public class DirectCashBoxService : ICashBoxDesktopService
     {
         try
         {
-            var result = await _bll.GetAllAsync(includeInactive, ct);
-            return result.IsSuccess
-                ? Result<IReadOnlyList<CashBoxDto>>.Success(
-                    result.Value?.ToList() ?? new List<CashBoxDto>())
-                : Result<IReadOnlyList<CashBoxDto>>.Failure(
-                    result.Error ?? "تعذر تحميل الصناديق.", result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
+                var result = await bll.GetAllAsync(includeInactive, ct);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<CashBoxDto>>.Success(
+                        result.Value?.ToList() ?? new List<CashBoxDto>())
+                    : Result<IReadOnlyList<CashBoxDto>>.Failure(
+                        result.Error ?? "تعذر تحميل الصناديق.", result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -45,7 +51,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
     {
         try
         {
-            return await _bll.GetByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
+                return await bll.GetByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -58,7 +68,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
     {
         try
         {
-            return await _bll.CreateAsync(request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
+                return await bll.CreateAsync(request, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -71,7 +85,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
     {
         try
         {
-            return await _bll.UpdateAsync(id, request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
+                return await bll.UpdateAsync(id, request, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -84,7 +102,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
     {
         try
         {
-            return await _bll.DeactivateAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
+                return await bll.DeactivateAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -104,7 +126,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
     {
         try
         {
-            return await _bll.RestoreAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
+                return await bll.RestoreAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -119,7 +145,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
     {
         try
         {
-            return await _bll.GetMovementsAsync(cashBoxId, from, to, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
+                return await bll.GetMovementsAsync(cashBoxId, from, to, ct);
+            });
         }
         catch (Exception ex)
         {

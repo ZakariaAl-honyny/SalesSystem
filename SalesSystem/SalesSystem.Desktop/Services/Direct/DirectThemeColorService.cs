@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
@@ -19,11 +20,11 @@ public sealed class DirectThemeColorService : IThemeColorDesktopService
     /// <summary>بادئة مفاتيح الألوان في جدول <c>SystemSettings</c> — المصدر الوحيد لهذه البادئة.</summary>
     private const string KeyPrefix = "UI.Color.";
 
-    private readonly BizInterfaces.IStoreSettingsService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public DirectThemeColorService(BizInterfaces.IStoreSettingsService bll)
+    public DirectThemeColorService(IServiceScopeFactory scopeFactory)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
     }
 
     /// <inheritdoc />
@@ -31,7 +32,11 @@ public sealed class DirectThemeColorService : IThemeColorDesktopService
     {
         try
         {
-            var result = await _bll.GetAllSystemSettingsAsync(ct);
+            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.GetAllSystemSettingsAsync(ct);
+            });
             if (!result.IsSuccess)
             {
                 return Result<ThemeColorSettings>.Failure(
@@ -81,7 +86,11 @@ public sealed class DirectThemeColorService : IThemeColorDesktopService
             foreach (var pair in settings.Colors)
                 storage[KeyPrefix + pair.Key] = pair.Value;
 
-            var persistResult = await _bll.UpdateSystemSettingsAsync(storage, ct);
+            var persistResult = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.UpdateSystemSettingsAsync(storage, ct);
+            });
             if (!persistResult.IsSuccess)
             {
                 return Result.Failure(
@@ -112,7 +121,11 @@ public sealed class DirectThemeColorService : IThemeColorDesktopService
             foreach (var definition in ThemePalette.Definitions)
                 storage[KeyPrefix + definition.Key] = ThemePalette.ToHex(definition.DefaultValue);
 
-            var persistResult = await _bll.UpdateSystemSettingsAsync(storage, ct);
+            var persistResult = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
+                return await bll.UpdateSystemSettingsAsync(storage, ct);
+            });
             if (!persistResult.IsSuccess)
             {
                 return Result.Failure(

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -11,12 +13,12 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectInventoryService : IInventoryDesktopService
 {
-    private readonly BizInterfaces.IInventoryService _bll;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISessionService _session;
 
-    public DirectInventoryService(BizInterfaces.IInventoryService bll, ISessionService session)
+    public DirectInventoryService(IServiceScopeFactory scopeFactory, ISessionService session)
     {
-        _bll = bll;
+        _scopeFactory = scopeFactory;
         _session = session;
     }
 
@@ -27,10 +29,14 @@ public class DirectInventoryService : IInventoryDesktopService
     {
         try
         {
-            var result = await _bll.GetWarehouseStockAsync(warehouseId, search: null, ct);
-            return result.IsSuccess
-                ? Result<IReadOnlyList<WarehouseStockDto>>.Success(result.Value!.ToList())
-                : Result<IReadOnlyList<WarehouseStockDto>>.Failure(result.Error!, result.ErrorCode);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryService>();
+                var result = await bll.GetWarehouseStockAsync(warehouseId, search: null, ct);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<WarehouseStockDto>>.Success(result.Value!.ToList())
+                    : Result<IReadOnlyList<WarehouseStockDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -44,16 +50,20 @@ public class DirectInventoryService : IInventoryDesktopService
     {
         try
         {
-            var result = await _bll.GetWarehouseStocksAsync(
-                warehouseId: null,
-                productId: productId,
-                page: 1,
-                pageSize: int.MaxValue,
-                ct: ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryService>();
+                var result = await bll.GetWarehouseStocksAsync(
+                    warehouseId: null,
+                    productId: productId,
+                    page: 1,
+                    pageSize: int.MaxValue,
+                    ct: ct);
 
-            return result.IsSuccess
-                ? Result<IReadOnlyList<WarehouseStockDto>>.Success(result.Value!.Items.ToList())
-                : Result<IReadOnlyList<WarehouseStockDto>>.Failure(result.Error!, result.ErrorCode);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<WarehouseStockDto>>.Success(result.Value!.Items.ToList())
+                    : Result<IReadOnlyList<WarehouseStockDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -74,19 +84,23 @@ public class DirectInventoryService : IInventoryDesktopService
     {
         try
         {
-            var result = await _bll.GetMovementsAsync(
-                productId: productId,
-                warehouseId: warehouseId,
-                transactionType: movementType,
-                from: from,
-                to: to,
-                page: page,
-                pageSize: pageSize,
-                ct: ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryService>();
+                var result = await bll.GetMovementsAsync(
+                    productId: productId,
+                    warehouseId: warehouseId,
+                    transactionType: movementType,
+                    from: from,
+                    to: to,
+                    page: page,
+                    pageSize: pageSize,
+                    ct: ct);
 
-            return result.IsSuccess
-                ? Result<IReadOnlyList<InventoryTransactionDto>>.Success(result.Value!.Items.ToList())
-                : Result<IReadOnlyList<InventoryTransactionDto>>.Failure(result.Error!, result.ErrorCode);
+                return result.IsSuccess
+                    ? Result<IReadOnlyList<InventoryTransactionDto>>.Success(result.Value!.Items.ToList())
+                    : Result<IReadOnlyList<InventoryTransactionDto>>.Failure(result.Error!, result.ErrorCode);
+            });
         }
         catch (Exception ex)
         {
@@ -100,7 +114,11 @@ public class DirectInventoryService : IInventoryDesktopService
     {
         try
         {
-            return await _bll.CreateTransactionAsync(request, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryService>();
+                return await bll.CreateTransactionAsync(request, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -114,7 +132,11 @@ public class DirectInventoryService : IInventoryDesktopService
     {
         try
         {
-            return await _bll.PostTransactionAsync(id, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryService>();
+                return await bll.PostTransactionAsync(id, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -128,7 +150,11 @@ public class DirectInventoryService : IInventoryDesktopService
     {
         try
         {
-            return await _bll.CancelTransactionAsync(id, UserId, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryService>();
+                return await bll.CancelTransactionAsync(id, UserId, ct);
+            });
         }
         catch (Exception ex)
         {
@@ -142,7 +168,11 @@ public class DirectInventoryService : IInventoryDesktopService
     {
         try
         {
-            return await _bll.GetTransactionByIdAsync(id, ct);
+            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            {
+                var bll = sp.GetRequiredService<BizInterfaces.IInventoryService>();
+                return await bll.GetTransactionByIdAsync(id, ct);
+            });
         }
         catch (Exception ex)
         {

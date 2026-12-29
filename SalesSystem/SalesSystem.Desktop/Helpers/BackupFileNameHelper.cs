@@ -3,6 +3,8 @@
 //
 // الاصطلاح الوحيد في النظام (تنتجه طبقة الأعمال فعلياً):
 //     {DatabaseName}_{yyyyMMdd_HHmmss}.bak      مثال: SalesSystemDb_20261114_153045.bak
+// والقراءة تقبل أيضاً الصيغة القديمة (أجزاء الثانية) للملفات الموجودة فعلاً على القرص:
+//     {DatabaseName}_{yyyyMMdd_HHmmss_fff}.bak  مثال: SalesSystemDb_20261114_153045_123.bak
 //
 // الاستهلاك:
 //   • الشاشة (frmBackup) — تقرأ منه تاريخ النسخة لعرضه في العمود وفي الملخّص وفي
@@ -43,6 +45,16 @@ public static class BackupFileNameHelper
     /// <summary>طول الطابع الزمني داخل الاسم: <c>yyyyMMdd_HHmmss</c> = 15 محرفاً.</summary>
     private const int TimestampLength = 15;
 
+    /// <summary>
+    /// الصيغة القديمة المدعومة قراءةً فقط: أجزاء الثانية (fff) —
+    /// <c>yyyyMMdd_HHmmss_fff</c> — للملفات القديمة الموجودة فعلاً على القرص.
+    /// <see cref="Build"/> يبقى على الصيغة الموحّدة بلا أجزاء ثانية.
+    /// </summary>
+    private const string LegacyTimestampFormatWithMilliseconds = "yyyyMMdd_HHmmss_fff";
+
+    /// <summary>طول الصيغة القديمة داخل الاسم: <c>yyyyMMdd_HHmmss_fff</c> = 19 محرفاً.</summary>
+    private const int LegacyTimestampLengthWithMilliseconds = 19;
+
     /// <summary>الفاصل بين اسم قاعدة البيانات والطابع الزمني، وداخل الطابع نفسه.</summary>
     private const char Separator = '_';
 
@@ -79,20 +91,9 @@ public static class BackupFileNameHelper
 
             var stem = name[..^Extension.Length];
 
-            // اسم قاعدة (محرف واحد على الأقل) + فاصل + الطابع الزمني = 17 محرفاً على الأقل.
-            if (stem.Length < TimestampLength + 2) return false;
-
-            var separatorIndex = stem.Length - TimestampLength - 1;
-            if (stem[separatorIndex] != Separator) return false;
-
-            var timestamp = stem.Substring(separatorIndex + 1, TimestampLength);
-
-            return DateTime.TryParseExact(
-                timestamp,
-                TimestampFormat,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out createdAt);
+            // الصيغة الموحّدة أولاً ({db}_{yyyyMMdd_HHmmss}) ثم الصيغة القديمة ({db}_{yyyyMMdd_HHmmss_fff}).
+            return TryParseTimestamp(stem, TimestampFormat, TimestampLength, out createdAt)
+                || TryParseTimestamp(stem, LegacyTimestampFormatWithMilliseconds, LegacyTimestampLengthWithMilliseconds, out createdAt);
         }
         catch (Exception ex)
         {
@@ -101,6 +102,29 @@ public static class BackupFileNameHelper
             createdAt = default;
             return false;
         }
+    }
+
+    /// <summary>
+    /// يحاول قراءة الطابع الزمني من نهاية الاسم (قبل امتداد <c>.bak</c>) بصيغة محددة.
+    /// </summary>
+    private static bool TryParseTimestamp(string stem, string format, int timestampLength, out DateTime createdAt)
+    {
+        createdAt = default;
+
+        // اسم قاعدة (محرف واحد على الأقل) + فاصل + الطابع الزمني.
+        if (stem.Length < timestampLength + 2) return false;
+
+        var separatorIndex = stem.Length - timestampLength - 1;
+        if (stem[separatorIndex] != Separator) return false;
+
+        var timestamp = stem.Substring(separatorIndex + 1, timestampLength);
+
+        return DateTime.TryParseExact(
+            timestamp,
+            format,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out createdAt);
     }
 
     /// <summary>
