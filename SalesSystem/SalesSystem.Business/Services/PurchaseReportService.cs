@@ -20,7 +20,7 @@ public class PurchaseReportService : IPurchaseReportService
         _logger = logger;
     }
 
-    public async Task<Result<List<PurchasesBySupplierDto>>> GetPurchasesBySupplierAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<PurchasesBySupplierDto>> GetPurchasesBySupplier(DateTime from, DateTime to)
     {
         try
         {
@@ -34,21 +34,20 @@ public class PurchaseReportService : IPurchaseReportService
 
             // G5-R5a (RULE-N251): المورد بفلتر HasQueryFilter(IsActive) ⇒ المعطَّل كان يسقط من Include فيظهر «غير معروف».
             // نقرأ الفواتير (نفس فلتر الحالة والتاريخ) ثم نجلب اسم المورد بـIgnoreQueryFilters — استعلام واحد للمعرّفات المطلوبة فقط.
-            var invoices = await _uow.PurchaseInvoices.ToListAsync(
-                pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= fromDateOnly && pi.InvoiceDate <= toDateOnly,
-                ct: ct);
+            var invoices = _uow.PurchaseInvoices.ToList(
+                pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= fromDateOnly && pi.InvoiceDate <= toDateOnly);
 
             var neededSupplierIds = invoices.Select(pi => pi.SupplierId).ToHashSet();
             var supplierNames = neededSupplierIds.Count == 0
                 ? new Dictionary<int, string>()
-                : (await _uow.Suppliers.ToListAsync(
-                        s => neededSupplierIds.Contains(s.Id), null, ct, ignoreQueryFilters: true))
+                : (_uow.Suppliers.ToList(
+                        s => neededSupplierIds.Contains(s.Id), null, ignoreQueryFilters: true))
                     .ToDictionary(s => s.Id, s => s.Name);
 
             // B1/B2: القيم الفعلية = المخزَّن عند الإنشاء + صافي تخصيصات سندات الصرف المرحّلة بعد العكوس المرحّلة
             // (استعلام الفواتير أعلاه + استعلامان داخل SupplierPaymentApplicationCalculator: التخصيصات ثم العكوس)
-            var postedAppliedByInvoice = await SupplierPaymentApplicationCalculator
-                .GetPostedAppliedByInvoiceAsync(_uow, invoices.Select(pi => pi.Id).ToList(), ct);
+            var postedAppliedByInvoice = SupplierPaymentApplicationCalculator
+                .GetPostedAppliedByInvoice(_uow, invoices.Select(pi => pi.Id).ToList());
 
             var rows = invoices.Select(pi =>
             {
@@ -88,7 +87,7 @@ public class PurchaseReportService : IPurchaseReportService
         }
     }
 
-    public async Task<Result<List<PurchasesByProductDto>>> GetPurchasesByProductAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<PurchasesByProductDto>> GetPurchasesByProduct(DateTime from, DateTime to)
     {
         try
         {
@@ -100,12 +99,11 @@ public class PurchaseReportService : IPurchaseReportService
             var fromDateOnly = ReportDateRange.ToDateOnly(from);
             var toDateOnly = ReportDateRange.ToDateOnly(to);
 
-            var invoiceItems = await _uow.PurchaseInvoiceLines.ToListAsync(
+            var invoiceItems = _uow.PurchaseInvoiceLines.ToList(
                 item => item.PurchaseInvoice!.Status == InvoiceStatus.Posted
                      && item.PurchaseInvoice!.InvoiceDate >= fromDateOnly
                      && item.PurchaseInvoice!.InvoiceDate <= toDateOnly,
-                q => q.Include(item => item.PurchaseInvoice),
-                ct);
+                q => q.Include(item => item.PurchaseInvoice));
 
             var grouped = new List<PurchasesByProductDto>();
             if (invoiceItems.Count > 0)
@@ -114,17 +112,15 @@ public class PurchaseReportService : IPurchaseReportService
                 // ونقرأ Units بـIgnoreFilters حتى لا تسقط وحدة معطّلة فيظهر «غير معروف»
                 // G9-F1 (أداء): قراءة الوحدات المطلوبة فقط بدل تحميل ProductUnits وUnits بالكامل (مع ignoreQueryFilters).
                 var neededProductUnitIds = invoiceItems.Select(item => item.ProductUnitId).ToHashSet();
-                var productUnits = await _uow.ProductUnits.ToListAsync(
+                var productUnits = _uow.ProductUnits.ToList(
                     pu => neededProductUnitIds.Contains(pu.Id),
-                    ignoreQueryFilters: true,
-                    ct: ct);
+                    ignoreQueryFilters: true);
                 var neededUnitIds = productUnits.Select(pu => pu.UnitId).ToHashSet();
                 var unitNames = neededUnitIds.Count == 0
                     ? new Dictionary<short, string>()
-                    : (await _uow.Units.ToListAsync(
+                    : (_uow.Units.ToList(
                             u => neededUnitIds.Contains(u.Id),
-                            ignoreQueryFilters: true,
-                            ct: ct))
+                            ignoreQueryFilters: true))
                         .ToDictionary(u => u.Id, u => u.Name);
                 var unitNameByProductUnitId = productUnits
                     .ToDictionary(
@@ -135,10 +131,9 @@ public class PurchaseReportService : IPurchaseReportService
 
                 // G5-R4: اسم الصنف بـIgnoreFilters (صنف معطّل كان يسقط من Include فيظهر «غير معروف») — استعلام واحد للأصناف المطلوبة فقط
                 var neededProductIds = invoiceItems.Select(item => item.ProductId).ToHashSet();
-                var productNames = (await _uow.Products.ToListAsync(
+                var productNames = (_uow.Products.ToList(
                         p => neededProductIds.Contains(p.Id),
-                        ignoreQueryFilters: true,
-                        ct: ct))
+                        ignoreQueryFilters: true))
                     .ToDictionary(p => p.Id, p => p.Name);
 
                 // G5-F9a: التجميع بمفتاح (ProductId + ProductUnitId) — كل سطر = صنف بوحدة إدخال واحدة (RULE-N207/N208)
@@ -175,7 +170,7 @@ public class PurchaseReportService : IPurchaseReportService
         }
     }
 
-    public async Task<Result<List<PurchaseTrendDto>>> GetPurchaseTrendsAsync(DateTime from, DateTime to, string groupBy, CancellationToken ct)
+    public Result<List<PurchaseTrendDto>> GetPurchaseTrends(DateTime from, DateTime to, string groupBy)
     {
         try
         {
@@ -187,15 +182,13 @@ public class PurchaseReportService : IPurchaseReportService
             var fromDateOnly = ReportDateRange.ToDateOnly(from);
             var toDateOnly = ReportDateRange.ToDateOnly(to);
 
-            var invoices = await _uow.PurchaseInvoices.ToListAsync(
-                pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= fromDateOnly && pi.InvoiceDate <= toDateOnly,
-                ct: ct);
+            var invoices = _uow.PurchaseInvoices.ToList(
+                pi => pi.Status == InvoiceStatus.Posted && pi.InvoiceDate >= fromDateOnly && pi.InvoiceDate <= toDateOnly);
 
             // F-20: التكلفة الفعلية للفترة = Σ (كمية سطور الشراء × LandedUnitCost) بدل تكرار NetTotal
             var invoiceIds = invoices.Select(pi => pi.Id).ToList();
-            var items = await _uow.PurchaseInvoiceLines.ToListAsync(
-                item => invoiceIds.Contains(item.PurchaseInvoiceId),
-                ct: ct);
+            var items = _uow.PurchaseInvoiceLines.ToList(
+                item => invoiceIds.Contains(item.PurchaseInvoiceId));
             var costByInvoice = items
                 .GroupBy(item => item.PurchaseInvoiceId)
                 .ToDictionary(

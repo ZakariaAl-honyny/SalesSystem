@@ -14,8 +14,8 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <para>
 /// <b>أثر المخزون (RULE-N167):</b> الثابت الملزم — رصيد بيانات التجربة يعكس المرتجعات
 /// <b>المرحّلة وغير الملغاة</b> فقط: حفظ المرتجع كمسودة (<c>Status = 1</c>) لا يخصم أي رصيد،
-/// و<see cref="PostAsync"/> هو ما يُخرج الكميات من المخزن (ولا يسمح برصيد سالب)،
-/// و<see cref="CancelAsync"/> يعيدها مرة واحدة فقط إن كان المرتجع مرحّلاً.
+/// و<see cref="Post"/> هو ما يُخرج الكميات من المخزن (ولا يسمح برصيد سالب)،
+/// و<see cref="Cancel"/> يعيدها مرة واحدة فقط إن كان المرتجع مرحّلاً.
 /// </para>
 /// </summary>
 public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
@@ -26,7 +26,7 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
     private const string OverPurchasedError = "كمية الإرجاع أكبر من الكمية المشتراة";
     private const string OriginalInvoiceNotPostedError =
         "لا يمكن إنشاء مرتجع على فاتورة شراء غير مرحّلة — يجب أن تكون الفاتورة الأصلية مرحّلة";
-    // G7-F2 (Major #2/Major #5) — نصوص PurchaseReturnService.CreateAsync/PostAsync حرفياً (RULE-N167)
+    // G7-F2 (Major #2/Major #5) — نصوص PurchaseReturnService.Create/Post حرفياً (RULE-N167)
     private const string OriginalInvoiceNotFoundError = "الفاتورة الأصلية غير موجودة";
     private const string CancelledOriginalInvoiceMessage = "الفاتورة الأصلية ملغاة — لا يمكن إنشاء مرتجع عليها";
     private const string CancelledOriginalInvoicePostMessage = "الفاتورة الأصلية ملغاة — لا يمكن ترحيل مرتجع عليها";
@@ -41,9 +41,9 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
 
     private const string UnexpectedError = "تعذر تنفيذ العملية على مرتجع المشتريات. يرجى إعادة المحاولة.";
 
-    public Task<Result<IReadOnlyList<PurchaseReturnDto>>> GetAllAsync(
+    public Result<IReadOnlyList<PurchaseReturnDto>> GetAll(
         string? search = null, DateTime? from = null, DateTime? to = null,
-        int? supplierId = null, bool includeInactive = false, CancellationToken ct = default)
+        int? supplierId = null, bool includeInactive = false)
     {
         try
         {
@@ -71,74 +71,74 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
                     (r.Notes != null && r.Notes.Contains(s, StringComparison.OrdinalIgnoreCase)));
             }
 
-            return Task.FromResult(Result<IReadOnlyList<PurchaseReturnDto>>.Success(
-                query.OrderByDescending(r => r.ReturnDate).ThenByDescending(r => r.ReturnNo).ToList().AsReadOnly()));
+            return Result<IReadOnlyList<PurchaseReturnDto>>.Success(
+                query.OrderByDescending(r => r.ReturnDate).ThenByDescending(r => r.ReturnNo).ToList().AsReadOnly());
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<IReadOnlyList<PurchaseReturnDto>>.Failure(UnexpectedError));
+            return Result<IReadOnlyList<PurchaseReturnDto>>.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result<PurchaseReturnDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<PurchaseReturnDto> GetById(int id)
     {
         try
         {
             var item = MockReturnsData.PurchaseReturns.FirstOrDefault(r => r.Id == id);
             return item is null
-                ? Task.FromResult(Result<PurchaseReturnDto>.Failure(NotFoundError))
-                : Task.FromResult(Result<PurchaseReturnDto>.Success(item));
+                ? Result<PurchaseReturnDto>.Failure(NotFoundError)
+                : Result<PurchaseReturnDto>.Success(item);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<PurchaseReturnDto>.Failure(UnexpectedError));
+            return Result<PurchaseReturnDto>.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result<PurchaseReturnDto>> CreateAsync(CreatePurchaseReturnRequest r, CancellationToken ct = default)
+    public Result<PurchaseReturnDto> Create(CreatePurchaseReturnRequest r)
     {
         try
         {
-            // RULE-N167 — الفاتورة الأصلية (عند الربط بها): موجودة · غير ملغاة · مرحّلة — نفس رفض PurchaseReturnService.CreateAsync.
-            // G7-F2 (Major #2/Major #5) — نظير PurchaseReturnService.CreateAsync:126-138
+            // RULE-N167 — الفاتورة الأصلية (عند الربط بها): موجودة · غير ملغاة · مرحّلة — نفس رفض PurchaseReturnService.Create.
+            // G7-F2 (Major #2/Major #5) — نظير PurchaseReturnService.Create:126-138
             if (r.PurchaseInvoiceId is int linkedInvoiceId)
             {
                 var originalInvoice = MockPurchasesData.Purchases.FirstOrDefault(p => p.Id == linkedInvoiceId);
                 if (originalInvoice is null)
-                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(OriginalInvoiceNotFoundError));
+                    return Result<PurchaseReturnDto>.Failure(OriginalInvoiceNotFoundError);
 
                 if (originalInvoice.Status == (byte)InvoiceStatus.Cancelled)
-                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(CancelledOriginalInvoiceMessage));
+                    return Result<PurchaseReturnDto>.Failure(CancelledOriginalInvoiceMessage);
 
                 if (originalInvoice.Status != (byte)InvoiceStatus.Posted)
-                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(OriginalInvoiceNotPostedError));
+                    return Result<PurchaseReturnDto>.Failure(OriginalInvoiceNotPostedError);
 
                 // G7-F2 (Major #5): المورد يُشتق من الفاتورة الأصلية — ورفض طلباً بمورد مختلف (أثر رصيد المورد)
                 if (r.SupplierId > 0 && r.SupplierId != originalInvoice.SupplierId)
-                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(SupplierMismatchMessage));
+                    return Result<PurchaseReturnDto>.Failure(SupplierMismatchMessage);
             }
 
             // RULE-N167 — الرفض نفسه الذي سيرفضه الباك-إند: كمية صفر/سالبة · إرجاع أكبر من المشترى.
             foreach (var line in r.Items)
             {
                 if (line.Quantity <= 0m)
-                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(ZeroQuantityError));
+                    return Result<PurchaseReturnDto>.Failure(ZeroQuantityError);
 
                 var purchasedQuantity = PurchasedQuantityOf(line);
                 if (purchasedQuantity <= 0m)
                     continue; // لا يوجد بند مشترى مرجعي في البيانات الأولية ⇒ لا مقارنة
 
                 if (ReturnedQuantityOf(line) + line.Quantity > purchasedQuantity)
-                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(OverPurchasedError));
+                    return Result<PurchaseReturnDto>.Failure(OverPurchasedError);
             }
 
             // D-08 — رقم المرتجع المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
             if (r.ReturnNo is int requestedReturnNo)
             {
                 if (requestedReturnNo <= 0)
-                    return Task.FromResult(Result<PurchaseReturnDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                    return Result<PurchaseReturnDto>.Failure(DocumentNumberHelper.InvalidNumberMessage);
                 if (MockReturnsData.PurchaseReturns.Any(x => x.ReturnNo == requestedReturnNo))
-                    return Task.FromResult(Result<PurchaseReturnDto>.Failure("رقم المرتجع مستخدم بالفعل"));
+                    return Result<PurchaseReturnDto>.Failure("رقم المرتجع مستخدم بالفعل");
             }
 
             var nextId = MockReturnsData.PurchaseReturns.Count == 0
@@ -197,58 +197,58 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
                 Items: items.AsReadOnly());
 
             MockReturnsData.PurchaseReturns.Add(purchaseReturn);
-            return Task.FromResult(Result<PurchaseReturnDto>.Success(purchaseReturn));
+            return Result<PurchaseReturnDto>.Success(purchaseReturn);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<PurchaseReturnDto>.Failure(UnexpectedError));
+            return Result<PurchaseReturnDto>.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result> PostAsync(int id, CancellationToken ct = default)
+    public Result Post(int id)
     {
         try
         {
             var existing = MockReturnsData.PurchaseReturns.FirstOrDefault(r => r.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure(NotFoundError));
+                return Result.Failure(NotFoundError);
 
-            // G7-F2 (Major #2) — نظير PurchaseReturnService.PostAsync:266-273: الملغى أولاً ثم «المسودة فقط»
+            // G7-F2 (Major #2) — نظير PurchaseReturnService.Post:266-273: الملغى أولاً ثم «المسودة فقط»
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure(CancelledReturnPostMessage));
+                return Result.Failure(CancelledReturnPostMessage);
 
             if (existing.Status != 1)
-                return Task.FromResult(Result.Failure("يمكن فقط ترحيل المرتجعات المسودة"));
+                return Result.Failure("يمكن فقط ترحيل المرتجعات المسودة");
 
             if (existing.Items.Count == 0)
-                return Task.FromResult(Result.Failure("لا يمكن ترحيل مرتجع بدون أصناف"));
+                return Result.Failure("لا يمكن ترحيل مرتجع بدون أصناف");
 
-            // G7-F2 (Major #2) — نظير PurchaseReturnService.PostAsync:276-289: الفاتورة الأصلية تُقرأ بلا فلتر
+            // G7-F2 (Major #2) — نظير PurchaseReturnService.Post:276-289: الفاتورة الأصلية تُقرأ بلا فلتر
             if (existing.PurchaseInvoiceId is int originalInvoiceId)
             {
                 var originalInvoice = MockPurchasesData.Purchases.FirstOrDefault(p => p.Id == originalInvoiceId);
                 if (originalInvoice is null)
-                    return Task.FromResult(Result.Failure(OriginalInvoiceNotFoundError));
+                    return Result.Failure(OriginalInvoiceNotFoundError);
 
                 if (originalInvoice.Status == (byte)InvoiceStatus.Cancelled)
-                    return Task.FromResult(Result.Failure(CancelledOriginalInvoicePostMessage));
+                    return Result.Failure(CancelledOriginalInvoicePostMessage);
 
                 // S-2 (Major #3) — لا يُرحَّل مرتجع على فاتورة شراء أصلية غير مرحّلة
                 if (originalInvoice.Status != (byte)InvoiceStatus.Posted)
-                    return Task.FromResult(Result.Failure(NonPostedOriginalInvoicePostError));
+                    return Result.Failure(NonPostedOriginalInvoicePostError);
             }
 
             // RULE-N167 + RULE-N217 — نفس حارس BLL: صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في سطر فاتورة
             // الشراء الأصلية (أو مرتجع مستقل بلا فاتورة) يُرفض ترحيله بنص الرفض الحرفي قبل أي كتابة.
             if (!_TryValidateReturnExpiry(existing, out var expiryError))
-                return Task.FromResult(Result.Failure(expiryError));
+                return Result.Failure(expiryError);
 
             var index = MockReturnsData.PurchaseReturns.IndexOf(existing);
 
             // التحقق أولاً ثم الحركة: لا خصم جزئي — الترحيل هو النقطة الوحيدة التي تُخرج بضاعة
             var quantities = QuantitiesOf(existing);
             if (!MockStockLedger.HasSufficientStock(quantities))
-                return Task.FromResult(Result.Failure(InsufficientStockMessage));
+                return Result.Failure(InsufficientStockMessage);
 
             // الحركة تحمل سياقها الحقيقي: نوع «مرتجع شراء» + مخزن المرتجع + رقمه + تاريخه
             MockStockLedger.Apply(quantities,
@@ -259,31 +259,31 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
                 date: existing.ReturnDate.ToDateTime(TimeOnly.MinValue));
 
             MockReturnsData.PurchaseReturns[index] = existing with { Status = 2 };
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception)
         {
-            return Task.FromResult(Result.Failure(UnexpectedError));
+            return Result.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result> CancelAsync(int id, CancellationToken ct = default)
+    public Result Cancel(int id)
     {
         try
         {
             var existing = MockReturnsData.PurchaseReturns.FirstOrDefault(r => r.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure(NotFoundError));
+                return Result.Failure(NotFoundError);
 
-            // G7-F2 — نظير PurchaseReturnService.CancelAsync:516 (لفظ «ملغي» للشراء)
+            // G7-F2 — نظير PurchaseReturnService.Cancel:516 (لفظ «ملغي» للشراء)
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure(CancelledReturnCancelMessage));
+                return Result.Failure(CancelledReturnCancelMessage);
 
-            // RULE-N167 + RULE-N217 — الحارس نفسه في الإلغاء (مطابق لـ PurchaseReturnService.CancelAsync:557-568):
+            // RULE-N167 + RULE-N217 — الحارس نفسه في الإلغاء (مطابق لـ PurchaseReturnService.Cancel:557-568):
             // استعادة دفعة المرتجع المرحّل تتطلّب تاريخ انتهاء سطر فاتورة الشراء الأصلية — للمرحّل (Status = 2) فقط؛
             // المسودة لم تُخرج شيئاً فلا يُشترط تاريخها (تماماً كما MockSalesReturnDesktopService.cs:280).
             if (existing.Status == 2 && !_TryValidateReturnExpiry(existing, out var expiryError))
-                return Task.FromResult(Result.Failure(expiryError));
+                return Result.Failure(expiryError);
 
             var index = MockReturnsData.PurchaseReturns.IndexOf(existing);
 
@@ -299,11 +299,11 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
                     date: existing.ReturnDate.ToDateTime(TimeOnly.MinValue));
 
             MockReturnsData.PurchaseReturns[index] = existing with { Status = 3 };
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception)
         {
-            return Task.FromResult(Result.Failure(UnexpectedError));
+            return Result.Failure(UnexpectedError);
         }
     }
 
@@ -340,9 +340,9 @@ public class MockPurchaseReturnDesktopService : IPurchaseReturnDesktopService
                 .Select(i => (i.ProductId, i.Quantity)));
 
     /// <summary>
-    /// RULE-N167 + RULE-N217 — الحارس الواحد للملف (يستهلكه <see cref="PostAsync"/> و<see cref="CancelAsync"/> معاً):
+    /// RULE-N167 + RULE-N217 — الحارس الواحد للملف (يستهلكه <see cref="Post"/> و<see cref="Cancel"/> معاً):
     /// صنف <c>TrackExpiry = true</c> بلا تاريخ انتهاء في سطر فاتورة الشراء الأصلية (أو مرتجع مستقل بلا
-    /// فاتورة أصل) يُرفض بنص BLL الحرفي (<c>PurchaseReturnService.ResolveLineExpiryAsync</c>) قبل أي كتابة.
+    /// فاتورة أصل) يُرفض بنص BLL الحرفي (<c>PurchaseReturnService.ResolveLineExpiry</c>) قبل أي كتابة.
     /// صنف «ينتهي؟ = لا» لا يُرفض.
     /// </summary>
     private static bool _TryValidateReturnExpiry(PurchaseReturnDto purchaseReturn, out string error)

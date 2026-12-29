@@ -21,9 +21,9 @@ public class AuditLogService : IAuditLogService
         _logger = logger;
     }
 
-    public async Task<Result> LogAsync(int? userId, string action, string entityType,
+    public Result Log(int? userId, string action, string entityType,
         int? entityId = null, string? details = null, string? ipAddress = null,
-        CancellationToken ct = default, bool autoSave = true)
+        bool autoSave = true)
     {
         try
         {
@@ -35,10 +35,10 @@ public class AuditLogService : IAuditLogService
             var auditLog = AuditLog.Create(userId, action, entityType,
                 entityId, oldValues: null, newValues: details, changedColumns: null, ipAddress);
 
-            await _uow.AuditLogs.AddAsync(auditLog, ct);
+            _uow.AuditLogs.Add(auditLog);
 
             if (autoSave)
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
             return Result.Success();
         }
@@ -49,18 +49,18 @@ public class AuditLogService : IAuditLogService
         }
     }
 
-    public async Task<Result<PaginatedResult<AuditLogDto>>> QueryAsync(AuditLogQuery query, CancellationToken ct = default)
+    public Result<PaginatedResult<AuditLogDto>> Query(AuditLogQuery query)
     {
         try
         {
             var predicate = BuildPredicate(query);
 
-            var (items, totalCount) = await _uow.AuditLogs.GetPagedAsync(
+            var (items, totalCount) = _uow.AuditLogs.GetPaged(
                 predicate,
                 orderConfig: q => q.OrderByDescending(l => l.Id),
                 query.Page,
                 query.PageSize,
-                ct: ct,
+                ignoreQueryFilters: false,
                 includePaths: new[] { "User" });
 
             var dtos = items.Select(MapToDto).ToList();
@@ -75,14 +75,14 @@ public class AuditLogService : IAuditLogService
         }
     }
 
-    public async Task<Result<IReadOnlyList<AuditLogDto>>> GetUserHistoryAsync(int userId, int limit = 50, CancellationToken ct = default)
+    public Result<IReadOnlyList<AuditLogDto>> GetUserHistory(int userId, int limit = 50)
     {
         try
         {
-            var items = await _uow.AuditLogs.ToListAsync(
+            var items = _uow.AuditLogs.ToList(
                 l => l.UserId == userId,
                 q => q.OrderByDescending(l => l.Id),
-                ct: ct,
+                ignoreQueryFilters: false,
                 includePaths: new[] { "User" });
 
             var dtos = items.Take(limit).Select(MapToDto).ToList();
@@ -95,7 +95,7 @@ public class AuditLogService : IAuditLogService
         }
     }
 
-    public async Task<Result<IReadOnlyList<AuditLogDto>>> GetLoginHistoryAsync(int? userId = null, int limit = 50, CancellationToken ct = default)
+    public Result<IReadOnlyList<AuditLogDto>> GetLoginHistory(int? userId = null, int limit = 50)
     {
         try
         {
@@ -103,19 +103,19 @@ public class AuditLogService : IAuditLogService
 
             if (userId.HasValue)
             {
-                items = await _uow.AuditLogs.ToListAsync(
+                items = _uow.AuditLogs.ToList(
                     l => l.UserId == userId &&
                          (l.Action == "LoginSuccess" || l.Action == "LoginFailed"),
                     q => q.OrderByDescending(l => l.Id),
-                    ct: ct,
+                    ignoreQueryFilters: false,
                     includePaths: new[] { "User" });
             }
             else
             {
-                items = await _uow.AuditLogs.ToListAsync(
+                items = _uow.AuditLogs.ToList(
                     l => l.Action == "LoginSuccess" || l.Action == "LoginFailed",
                     q => q.OrderByDescending(l => l.Id),
-                    ct: ct,
+                    ignoreQueryFilters: false,
                     includePaths: new[] { "User" });
             }
 

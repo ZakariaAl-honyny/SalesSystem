@@ -35,9 +35,9 @@ public class MockExpenseDesktopService : IExpenseDesktopService
     // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه (حذفاً أو إلغاءً) — نفس نص BLL حرفياً
     private const string CancelPostedError = "لا يمكن إلغاء مصروف مُرحَّل — يجب عكسه بمستند عكس";
 
-    public Task<Result<IReadOnlyList<ExpenseDto>>> GetAllAsync(
+    public Result<IReadOnlyList<ExpenseDto>> GetAll(
         string? search = null, DateTime? from = null, DateTime? to = null,
-        bool includeInactive = false, CancellationToken ct = default)
+        bool includeInactive = false)
     {
         try
         {
@@ -62,55 +62,55 @@ public class MockExpenseDesktopService : IExpenseDesktopService
             }
 
             var result = query.OrderByDescending(e => e.ExpenseDate).ThenByDescending(e => e.Id).ToList().AsReadOnly();
-            return Task.FromResult(Result<IReadOnlyList<ExpenseDto>>.Success(result));
+            return Result<IReadOnlyList<ExpenseDto>>.Success(result);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<IReadOnlyList<ExpenseDto>>.Failure(UnexpectedError));
+            return Result<IReadOnlyList<ExpenseDto>>.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result<ExpenseDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<ExpenseDto> GetById(int id)
     {
         try
         {
             var expense = MockExpensesData.Expenses.FirstOrDefault(e => e.Id == id);
             return expense is null
-                ? Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError))
-                : Task.FromResult(Result<ExpenseDto>.Success(expense));
+                ? Result<ExpenseDto>.Failure(NotFoundError)
+                : Result<ExpenseDto>.Success(expense);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<ExpenseDto>.Failure(UnexpectedError));
+            return Result<ExpenseDto>.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result<ExpenseDto>> CreateAsync(CreateExpenseRequest request, CancellationToken ct = default)
+    public Result<ExpenseDto> Create(CreateExpenseRequest request)
     {
         try
         {
             // RULE-N167 — الرفض نفسه الذي سيرفضه الباك-إند: صندوق مفقود/غير موجود · مبلغ صفر/سالب · بيان مفقود.
             // G8-F6 — حارس الصندوق أولاً كما ExpenseService.CreateAsync:35-40
             if (request.CashBoxId <= 0)
-                return Task.FromResult(Result<ExpenseDto>.Failure(CashBoxRequiredError));
+                return Result<ExpenseDto>.Failure(CashBoxRequiredError);
 
             // G8-R1 — الباك-إند يفحص بـAnyAsync المفلتر بـIsActive ⇒ الصندوق المعطَّل يُرفض «الصندوق غير موجود»
             if (!MockData.CashBoxes.Any(b => b.Id == request.CashBoxId && b.IsActive))
-                return Task.FromResult(Result<ExpenseDto>.Failure(CashBoxNotFoundError));
+                return Result<ExpenseDto>.Failure(CashBoxNotFoundError);
 
             if (request.Amount <= 0m)
-                return Task.FromResult(Result<ExpenseDto>.Failure(ZeroAmountError));
+                return Result<ExpenseDto>.Failure(ZeroAmountError);
 
             if (string.IsNullOrWhiteSpace(request.Notes))
-                return Task.FromResult(Result<ExpenseDto>.Failure(NotesRequiredError));
+                return Result<ExpenseDto>.Failure(NotesRequiredError);
 
             // D-08 — رقم المصروف المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
             if (request.ExpenseNo is int requestedExpenseNo)
             {
                 if (requestedExpenseNo <= 0)
-                    return Task.FromResult(Result<ExpenseDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                    return Result<ExpenseDto>.Failure(DocumentNumberHelper.InvalidNumberMessage);
                 if (MockExpensesData.Expenses.Any(e => e.ExpenseNo == requestedExpenseNo))
-                    return Task.FromResult(Result<ExpenseDto>.Failure("رقم المصروف مستخدم بالفعل"));
+                    return Result<ExpenseDto>.Failure("رقم المصروف مستخدم بالفعل");
             }
 
             var nextId = MockExpensesData.Expenses.Count > 0
@@ -140,44 +140,44 @@ public class MockExpenseDesktopService : IExpenseDesktopService
             );
 
             MockExpensesData.Expenses.Add(expense);
-            return Task.FromResult(Result<ExpenseDto>.Success(expense));
+            return Result<ExpenseDto>.Success(expense);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<ExpenseDto>.Failure(UnexpectedError));
+            return Result<ExpenseDto>.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result<ExpenseDto>> UpdateAsync(int id, UpdateExpenseRequest request, CancellationToken ct = default)
+    public Result<ExpenseDto> Update(int id, UpdateExpenseRequest request)
     {
         try
         {
             var existing = MockExpensesData.Expenses.FirstOrDefault(e => e.Id == id);
             if (existing is null)
-                return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
+                return Result<ExpenseDto>.Failure(NotFoundError);
 
             // G8-R1 — الملغى يُرفض بالنص الموحّد كما ExpenseService.UpdateAsync:169-170 (RULE-N167)
             if (existing.Status == 3)
-                return Task.FromResult(Result<ExpenseDto>.Failure(AlreadyCancelledError));
+                return Result<ExpenseDto>.Failure(AlreadyCancelledError);
 
             // G8-N6 — نفس نص حارس الـBLL (ExpenseService.UpdateAsync — F-31)
             if (existing.Status != 1)
-                return Task.FromResult(Result<ExpenseDto>.Failure(UpdateNonDraftError));
+                return Result<ExpenseDto>.Failure(UpdateNonDraftError);
 
             // RULE-N167 — صندوق مفقود/غير موجود · مبلغ صفر/سالب · بيان مفقود.
             // G8-F6 — حارس الصندوق كما Expense.Update:115-116 + وجود الصندوق
             if (request.CashBoxId <= 0)
-                return Task.FromResult(Result<ExpenseDto>.Failure(CashBoxRequiredError));
+                return Result<ExpenseDto>.Failure(CashBoxRequiredError);
 
             // G8-R1 — الباك-إند يفحص بـAnyAsync المفلتر بـIsActive ⇒ الصندوق المعطَّل يُرفض «الصندوق غير موجود»
             if (!MockData.CashBoxes.Any(b => b.Id == request.CashBoxId && b.IsActive))
-                return Task.FromResult(Result<ExpenseDto>.Failure(CashBoxNotFoundError));
+                return Result<ExpenseDto>.Failure(CashBoxNotFoundError);
 
             if (request.Amount <= 0m)
-                return Task.FromResult(Result<ExpenseDto>.Failure(ZeroAmountError));
+                return Result<ExpenseDto>.Failure(ZeroAmountError);
 
             if (string.IsNullOrWhiteSpace(request.Notes))
-                return Task.FromResult(Result<ExpenseDto>.Failure(NotesRequiredError));
+                return Result<ExpenseDto>.Failure(NotesRequiredError);
 
             var cashBox = MockData.CashBoxes.FirstOrDefault(c => c.Id == request.CashBoxId);
 
@@ -193,29 +193,29 @@ public class MockExpenseDesktopService : IExpenseDesktopService
 
             var index = MockExpensesData.Expenses.IndexOf(existing);
             MockExpensesData.Expenses[index] = updated;
-            return Task.FromResult(Result<ExpenseDto>.Success(updated));
+            return Result<ExpenseDto>.Success(updated);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<ExpenseDto>.Failure(UnexpectedError));
+            return Result<ExpenseDto>.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result> DeleteAsync(int id, CancellationToken ct = default)
+    public Result Delete(int id)
     {
         try
         {
             var existing = MockExpensesData.Expenses.FirstOrDefault(e => e.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure(NotFoundError));
+                return Result.Failure(NotFoundError);
 
             // G8-07 — حارس «ملغي بالفعل» قبل أي كتابة — نفس نص ExpenseService.DeleteAsync/الـMock
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure(AlreadyCancelledError));
+                return Result.Failure(AlreadyCancelledError);
 
             // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — نفس نص BLL حرفياً
             if (existing.Status == 2)
-                return Task.FromResult(Result.Failure(CancelPostedError));
+                return Result.Failure(CancelPostedError);
 
             var index = MockExpensesData.Expenses.IndexOf(existing);
             MockExpensesData.Expenses[index] = existing with
@@ -224,28 +224,28 @@ public class MockExpenseDesktopService : IExpenseDesktopService
                 StatusName = "ملغي",
                 IsActive = false
             };
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception)
         {
-            return Task.FromResult(Result.Failure(UnexpectedError));
+            return Result.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result<ExpenseDto>> PostAsync(int id, CancellationToken ct = default)
+    public Result<ExpenseDto> Post(int id)
     {
         try
         {
             var existing = MockExpensesData.Expenses.FirstOrDefault(e => e.Id == id);
             if (existing is null)
-                return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
+                return Result<ExpenseDto>.Failure(NotFoundError);
 
             // G8-R1 — الملغى يُرفض بالنص الموحّد كما ExpenseService.PostAsync:265-266 (RULE-N167)
             if (existing.Status == 3)
-                return Task.FromResult(Result<ExpenseDto>.Failure(AlreadyCancelledError));
+                return Result<ExpenseDto>.Failure(AlreadyCancelledError);
 
             if (existing.Status != 1)
-                return Task.FromResult(Result<ExpenseDto>.Failure(PostNonDraftError));
+                return Result<ExpenseDto>.Failure(PostNonDraftError);
 
             var index = MockExpensesData.Expenses.IndexOf(existing);
             MockExpensesData.Expenses[index] = existing with
@@ -254,28 +254,28 @@ public class MockExpenseDesktopService : IExpenseDesktopService
                 StatusName = "مرحّل"
             };
 
-            return Task.FromResult(Result<ExpenseDto>.Success(MockExpensesData.Expenses[index]));
+            return Result<ExpenseDto>.Success(MockExpensesData.Expenses[index]);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<ExpenseDto>.Failure(UnexpectedError));
+            return Result<ExpenseDto>.Failure(UnexpectedError);
         }
     }
 
-    public Task<Result<ExpenseDto>> CancelAsync(int id, CancellationToken ct = default)
+    public Result<ExpenseDto> Cancel(int id)
     {
         try
         {
             var existing = MockExpensesData.Expenses.FirstOrDefault(e => e.Id == id);
             if (existing is null)
-                return Task.FromResult(Result<ExpenseDto>.Failure(NotFoundError));
+                return Result<ExpenseDto>.Failure(NotFoundError);
 
             if (existing.Status == 3)
-                return Task.FromResult(Result<ExpenseDto>.Failure(AlreadyCancelledError));
+                return Result<ExpenseDto>.Failure(AlreadyCancelledError);
 
             // G8 (قرار المالك 2026-12-27): المرحّل ممنوع إلغاؤه — نفس نص BLL حرفياً (RULE-N167)
             if (existing.Status == 2)
-                return Task.FromResult(Result<ExpenseDto>.Failure(CancelPostedError));
+                return Result<ExpenseDto>.Failure(CancelPostedError);
 
             var index = MockExpensesData.Expenses.IndexOf(existing);
             MockExpensesData.Expenses[index] = existing with
@@ -285,11 +285,11 @@ public class MockExpenseDesktopService : IExpenseDesktopService
                 IsActive = false
             };
 
-            return Task.FromResult(Result<ExpenseDto>.Success(MockExpensesData.Expenses[index]));
+            return Result<ExpenseDto>.Success(MockExpensesData.Expenses[index]);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<ExpenseDto>.Failure(UnexpectedError));
+            return Result<ExpenseDto>.Failure(UnexpectedError);
         }
     }
 }

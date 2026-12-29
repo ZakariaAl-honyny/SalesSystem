@@ -10,7 +10,7 @@ namespace SalesSystem.Desktop.Screens.Purchases.Forms;
 /// منتقي فاتورة شراء (TASK-016): قائمة الفواتير + **بيانات الفاتورة الكاملة** (رأس + سطور)
 /// ثم «اختيار» يُعيد الفاتورة إلى شاشة مرتجع الشراء لتعبئتها.
 /// <para>
-/// لا مسار بيانات جديد: العقدان القائمان يكفيان (<c>GetAllAsync</c> للقائمة و<c>GetByIdAsync</c>
+/// لا مسار بيانات جديد: العقدان القائمان يكفيان (<c>GetAll</c> للقائمة و<c>GetById</c>
 /// للسطور) — فلا `Business/**` ولا `DataAccess/**` ولا `Services/**` (RULE-N165 مستثنى).
 /// </para>
 /// <para>
@@ -51,9 +51,6 @@ public partial class frmPurchaseInvoiceSelection : Form
     /// <summary>مورد آخر فاتورة محفوظة في <see cref="_lastSelectedInvoiceId"/> — يمنع تسرّب الاختيار بين الموردين.</summary>
     private static int? _lastSelectedInvoiceSupplierId;
 
-    private CancellationTokenSource? _listCts;
-    private CancellationTokenSource? _detailCts;
-
     // B-10: مهلة قصيرة قبل استدعاء الخدمة مع كل حرف (يُحرَّر المؤقّت مع components في Dispose).
     private const int SearchDebounceMilliseconds = 280;
     private System.Windows.Forms.Timer? _searchDebounceTimer;
@@ -63,7 +60,7 @@ public partial class frmPurchaseInvoiceSelection : Form
 
     private IServiceProvider? _serviceProvider;
 
-    /// <summary>الفاتورة الكاملة (بالسطور) بعد <c>GetByIdAsync</c> — هي ما يُعاد للمستدعي.</summary>
+    /// <summary>الفاتورة الكاملة (بالسطور) بعد <c>GetById</c> — هي ما يُعاد للمستدعي.</summary>
     private PurchaseInvoiceDto? _detailInvoice;
     private int? _detailInvoiceId;
 
@@ -227,10 +224,9 @@ public partial class frmPurchaseInvoiceSelection : Form
     // ── تحميل القائمة ──────────────────────────────────────────────────────────
 
     /// <summary>
-    /// قراءة القائمة من الخدمة بالمعايير الحالية (لا تصفية محلية — TASK-016 §5.2)،
-    /// مع إلغاء أي قراءة سابقة لم تكتمل حتى لا يتغلّب ردٌّ قديم على الأحدث.
+    /// قراءة القائمة من الخدمة بالمعايير الحالية (لا تصفية محلية — TASK-016 §5.2).
     /// </summary>
-    private async void _RefreshInvoicesList()
+    private void _RefreshInvoicesList()
     {
         if (_isInitializing || _serviceProvider is null)
             return;
@@ -248,11 +244,6 @@ public partial class frmPurchaseInvoiceSelection : Form
             return;
         }
 
-        _listCts?.Cancel();
-        _listCts?.Dispose();
-        _listCts = new CancellationTokenSource();
-        CancellationToken ct = _listCts.Token;
-
         Cursor = Cursors.WaitCursor;
         var loaded = new List<PurchaseInvoiceDto>();
         bool succeeded = false;
@@ -263,10 +254,7 @@ public partial class frmPurchaseInvoiceSelection : Form
             string? search = string.IsNullOrWhiteSpace(txtSearch.Text) ? null : txtSearch.Text.Trim();
 
             // «إلى» حدّ شامل في العقد والتنفيذين (`InvoiceDate <= to`) — فلا يُزاد يوماً.
-            var result = await PurchaseApi.GetAllAsync(search, from, to, status, ct);
-
-            if (ct.IsCancellationRequested)
-                return;
+            var result = PurchaseApi.GetAll(search, from, to, status);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -285,27 +273,19 @@ public partial class frmPurchaseInvoiceSelection : Form
                 _ShowListErrorOnce(result.Error ?? "تعذر تحميل فواتير الشراء. يرجى إعادة المحاولة.");
             }
         }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "فشل تحميل قائمة فواتير الشراء في شاشة اختيار الفاتورة");
-
-            if (!ct.IsCancellationRequested)
-            {
-                _ShowListErrorOnce("تعذر تحميل فواتير الشراء. يرجى إعادة المحاولة.");
-            }
+            _ShowListErrorOnce("تعذر تحميل فواتير الشراء. يرجى إعادة المحاولة.");
             return;
         }
         finally
         {
-            if (!IsDisposed && _listCts != null && _listCts.Token == ct)
+            if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
 
-        if (ct.IsCancellationRequested || IsDisposed || !succeeded)
+        if (IsDisposed || !succeeded)
             return;
 
         _invoices = loaded;
@@ -389,7 +369,7 @@ public partial class frmPurchaseInvoiceSelection : Form
 
         _UpdateActionButtons();
         _UpdateClearFiltersState();
-        _LoadInvoiceDetailsAsync(_GetSelectedInvoice()?.Id);   // تفاصيل واحدة بعد استقرار التحديد
+        _LoadInvoiceDetails(_GetSelectedInvoice()?.Id);   // تفاصيل واحدة بعد استقرار التحديد
     }
 
     /// <summary>يعيد التحديد على نفس الفاتورة (بالمعرّف) بعد إعادة تعبئة الشبكة.</summary>
@@ -426,32 +406,24 @@ public partial class frmPurchaseInvoiceSelection : Form
     // ── بيانات الفاتورة المحددة (الرأس + السطور) ───────────────────────────────
 
     /// <summary>
-    /// نداء <c>GetByIdAsync</c> واحد يعطي الفاتورة كاملة بسطورها (TASK-016 §5.3).
+    /// نداء <c>GetById</c> واحد يعطي الفاتورة كاملة بسطورها (TASK-016 §5.3).
     /// فشله ⇒ رسالة عربية والقائمة تبقى كما هي بلا مسح.
     /// </summary>
-    private async void _LoadInvoiceDetailsAsync(int? invoiceId)
+    private void _LoadInvoiceDetails(int? invoiceId)
     {
-        _detailCts?.Cancel();
-        _detailCts?.Dispose();
-        _detailCts = null;
-
         if (!invoiceId.HasValue || invoiceId.Value <= 0 || _serviceProvider is null)
         {
             _ClearDetails();
             return;
         }
 
-        var cts = new CancellationTokenSource();
-        _detailCts = cts;
-        CancellationToken ct = cts.Token;
-
         Cursor = Cursors.WaitCursor;
 
         try
         {
-            var result = await PurchaseApi.GetByIdAsync(invoiceId.Value, ct);
+            var result = PurchaseApi.GetById(invoiceId.Value);
 
-            if (ct.IsCancellationRequested || IsDisposed)
+            if (IsDisposed)
                 return;
 
             if (!result.IsSuccess || result.Value is null)
@@ -465,20 +437,16 @@ public partial class frmPurchaseInvoiceSelection : Form
             _detailInvoiceId = result.Value.Id;
             _ShowInvoiceDetails(result.Value);
         }
-        catch (OperationCanceledException)
-        {
-            // اختيار أحدث ألغى هذا النداء — لا رسالة.
-        }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "فشل تحميل تفاصيل فاتورة الشراء {InvoiceId} في شاشة الاختيار", invoiceId.Value);
 
-            if (!ct.IsCancellationRequested && !IsDisposed)
+            if (!IsDisposed)
                 clsDialogs.Error("تعذر تحميل بيانات الفاتورة المحددة. يرجى إعادة المحاولة.");
         }
         finally
         {
-            if (!IsDisposed && ReferenceEquals(_detailCts, cts))
+            if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
     }
@@ -639,9 +607,9 @@ public partial class frmPurchaseInvoiceSelection : Form
 
     /// <summary>
     /// «اختيار» — يرفض الفاتورة الملغاة برسالة عربية (RULE-N167)، ويُعيد الفاتورة **بسطورها**
-    /// (يُكمِل بالسطور من <c>GetByIdAsync</c> إن لم تكن محمّلة بعد) ثم يُغلق بـ <c>OK</c>.
+    /// (يُكمِل بالسطور من <c>GetById</c> إن لم تكن محمّلة بعد) ثم يُغلق بـ <c>OK</c>.
     /// </summary>
-    private async void btnSelect_Click(object? sender, EventArgs e)
+    private void btnSelect_Click(object? sender, EventArgs e)
     {
         var invoice = _GetSelectedInvoice();
 
@@ -678,7 +646,7 @@ public partial class frmPurchaseInvoiceSelection : Form
             Cursor = Cursors.WaitCursor;
             try
             {
-                var result = await PurchaseApi.GetByIdAsync(invoice.Id);
+                var result = PurchaseApi.GetById(invoice.Id);
 
                 if (!result.IsSuccess || result.Value is null)
                 {
@@ -732,7 +700,7 @@ public partial class frmPurchaseInvoiceSelection : Form
     /// (<c>LoadData</c> — المُرحّلة تُفتح للعرض فقط حسب منطق الشاشة نفسها)، ثم يُعيد تحميل
     /// القائمة بعد الإغلاق مع الحفاظ على التحديد لتظهر أي تعديلات/ترحيل/سداد.
     /// </summary>
-    private async void btnViewInvoice_Click(object? sender, EventArgs e)
+    private void btnViewInvoice_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
@@ -747,7 +715,7 @@ public partial class frmPurchaseInvoiceSelection : Form
 
             if (full is null)
             {
-                var result = await PurchaseApi.GetByIdAsync(invoice.Id);
+                var result = PurchaseApi.GetById(invoice.Id);
 
                 if (!result.IsSuccess || result.Value is null)
                 {
@@ -874,7 +842,7 @@ public partial class frmPurchaseInvoiceSelection : Form
             return;
 
         _UpdateClearFiltersState();
-        _LoadInvoiceDetailsAsync(invoice?.Id);
+        _LoadInvoiceDetails(invoice?.Id);
     }
 
     private void dgvInvoices_DoubleClick(object? sender, EventArgs e)
@@ -913,14 +881,6 @@ public partial class frmPurchaseInvoiceSelection : Form
             _searchDebounceTimer.Stop();
             _searchDebounceTimer.Tick -= _SearchDebounceTimer_Tick;
         }
-
-        _listCts?.Cancel();
-        _listCts?.Dispose();
-        _listCts = null;
-
-        _detailCts?.Cancel();
-        _detailCts?.Dispose();
-        _detailCts = null;
 
         base.OnFormClosed(e);
     }

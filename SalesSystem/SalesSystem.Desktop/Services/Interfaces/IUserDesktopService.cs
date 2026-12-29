@@ -8,12 +8,11 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface IUserDesktopService
 {
-    Task<Result<IReadOnlyList<UserDto>>> GetAllAsync(CancellationToken ct = default);
-    Task<Result<UserDto>> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<Result<UserDto>> CreateAsync(CreateUserRequest request, CancellationToken ct = default);
-    Task<Result<UserDto>> UpdateAsync(int id, UpdateUserRequest request, CancellationToken ct = default);
-    Task<Result> DeleteAsync(int id, CancellationToken ct = default);
-    Task<Result<ResetPasswordResponse>> ResetPasswordAsync(int id, CancellationToken ct = default);
-    Task<Result> ReactivateAsync(int id, CancellationToken ct = default);
+    Result<IReadOnlyList<UserDto>> GetAll();
+    Result<UserDto> GetById(int id);
+    Result<UserDto> Create(CreateUserRequest request);
+    Result<UserDto> Update(int id, UpdateUserRequest request);
+    Result Delete(int id);
+    Result<ResetPasswordResponse> ResetPassword(int id);
+    Result Reactivate(int id);
 }
-

@@ -15,7 +15,7 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 /// عرض طبقات المخزون (FIFO/FEFO) لصنف معيّن — شاشة عرض للقراءة فقط.
 /// الهيكل (RULE-N79 / RULE-N135…N138): العنوان ← بيانات الصنف ← الطبقات ← الإجماليات/شريط الأسفل.
 /// <para>
-/// <b>مصدر البيانات:</b> <see cref="IInventoryBatchDesktopService.GetByProductAsync"/> وحده —
+/// <b>مصدر البيانات:</b> <see cref="IInventoryBatchDesktopService.GetByProduct"/> وحده —
 /// تُعرض الطبقات كما أعادتها الخدمة (بلا صفوف مُختلقة داخل الشاشة)، ولا يُحسب أي رقم محلياً
 /// سوى مجموع الصفوف المعروضة نفسها في شريط الإجماليات.
 /// </para>
@@ -84,7 +84,7 @@ public partial class frmInventoryFifo : Form
 
         // RULE-N47 — F2 = اختيار الصنف (نفس اختصار شاشات المخزون الأخرى) · Esc يغلق الشاشة.
         KeyboardHelper.WireGlobalShortcuts(this,
-            (Keys.F2, () => _ = _ChooseProductAsync()),
+            (Keys.F2, () => _ChooseProduct()),
             (Keys.Escape, () => { if (btnClose.Enabled) btnClose.PerformClick(); }));
 
         // تغيير الصنف بالنقر المزدوج على الشبكة — لا عنصر جديد (RULE-N145).
@@ -339,7 +339,7 @@ public partial class frmInventoryFifo : Form
     /// يفتح منتقي الأصناف القائم ويحمّل طبقات الصنف المختار. الإلغاء يترك الشبكة فارغة
     /// (سطر «لا توجد بيانات») — لا تُختلق صفوف. يبتلع أخطاءه بنفسه لأنه يُستدعى من اختصار وحدث.
     /// </summary>
-    private async Task _ChooseProductAsync()
+    private void _ChooseProduct()
     {
         try
         {
@@ -361,7 +361,7 @@ public partial class frmInventoryFifo : Form
                 return;
             }
 
-            await _LoadLayersAsync(product);
+            _LoadLayers(product);
         }
         catch (Exception ex)
         {
@@ -374,8 +374,8 @@ public partial class frmInventoryFifo : Form
         }
     }
 
-    /// <summary>يقرأ طبقات صنف من <see cref="IInventoryBatchDesktopService.GetByProductAsync"/> ويملأ الشبكة.</summary>
-    private async Task _LoadLayersAsync(ProductDto product)
+    /// <summary>يقرأ طبقات صنف من <see cref="IInventoryBatchDesktopService.GetByProduct"/> ويملأ الشبكة.</summary>
+    private void _LoadLayers(ProductDto product)
     {
         try
         {
@@ -384,14 +384,14 @@ public partial class frmInventoryFifo : Form
             _product = product;
 
             // RULE-N208 — وحدات الصنف تُجلب مرة واحدة لكل صنف مختار لتفكيك الكميات هرمياً (البيت الواحد QuantityBreakdownHelper).
-            var unitsResult = await ProductService.GetProductUnitsAsync(product.Id);
+            var unitsResult = ProductService.GetProductUnits(product.Id);
             _productUnits = unitsResult.IsSuccess
                 ? unitsResult.Value ?? Array.Empty<ProductUnitDto>()
                 : Array.Empty<ProductUnitDto>();
             if (!unitsResult.IsSuccess)
                 Log.Warning("تعذر تحميل وحدات الصنف {ProductId}: {Error}", product.Id, unitsResult.Error);
 
-            var result = await BatchService.GetByProductAsync(product.Id);
+            var result = BatchService.GetByProduct(product.Id);
             if (!result.IsSuccess)
             {
                 Log.Warning("تعذر تحميل طبقات الصنف {ProductId}: {Error}", product.Id, result.Error);
@@ -460,7 +460,7 @@ public partial class frmInventoryFifo : Form
 
             // لا صفوف مُختلقة: تُقرأ الطبقات من الخدمة بعد اختيار الصنف.
             // يُؤجَّل نداء المنتقي حتى يكتمل عرض النموذج (ShowDialog داخل Load غير مستحسن).
-            BeginInvoke((Action)(() => { _ = _ChooseProductAsync(); }));
+            BeginInvoke((Action)(() => { _ChooseProduct(); }));
         }
         catch (Exception ex)
         {
@@ -476,7 +476,7 @@ public partial class frmInventoryFifo : Form
     private void dgvLayers_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
     {
         if (e.RowIndex < 0) return;   // النقر على رأس العمود لا يغيّر الصنف
-        _ = _ChooseProductAsync();
+        _ChooseProduct();
     }
 
     private void dgvLayers_RowPrePaint(object? sender, DataGridViewRowPrePaintEventArgs e)

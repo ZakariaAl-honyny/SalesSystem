@@ -17,16 +17,16 @@ public class SystemLogRepository : ISystemLogRepository
         _context = context;
     }
 
-    public async Task<SystemLog> AddAsync(SystemLog entity, CancellationToken ct = default)
+    public SystemLog Add(SystemLog entity)
     {
-        await _context.SystemLogs.AddAsync(entity, ct);
+        _context.SystemLogs.Add(entity);
         return entity;
     }
 
-    public async Task<(IReadOnlyList<SystemLog> Items, int TotalCount)> GetAllAsync(
+    public (IReadOnlyList<SystemLog> Items, int TotalCount) GetAll(
         int? level, string? source, string? search,
         DateTime? from, DateTime? to,
-        int page, int pageSize, CancellationToken ct = default)
+        int page, int pageSize)
     {
         var query = _context.SystemLogs.AsQueryable();
 
@@ -41,12 +41,12 @@ public class SystemLogRepository : ISystemLogRepository
         if (to.HasValue)
             query = query.Where(x => x.CreatedAt <= to.Value);
 
-        var totalCount = await query.CountAsync(ct);
-        var items = await query
+        var totalCount = query.Count();
+        var items = query
             .OrderByDescending(x => x.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync(ct);
+            .ToList();
 
         return (items.AsReadOnly(), totalCount);
     }

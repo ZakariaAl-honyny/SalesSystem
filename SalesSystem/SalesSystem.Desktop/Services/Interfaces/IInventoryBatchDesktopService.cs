@@ -8,8 +8,8 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface IInventoryBatchDesktopService
 {
-    Task<Result<IReadOnlyList<InventoryBatchDto>>> GetByProductAsync(int productId, int? warehouseId = null, CancellationToken ct = default);
-    Task<Result<InventoryBatchDto>> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<Result<InventoryBatchDto>> CreateAsync(CreateInventoryBatchRequest request, CancellationToken ct = default);
-    Task<Result> DeactivateAsync(int id, CancellationToken ct = default);
+    Result<IReadOnlyList<InventoryBatchDto>> GetByProduct(int productId, int? warehouseId = null);
+    Result<InventoryBatchDto> GetById(int id);
+    Result<InventoryBatchDto> Create(CreateInventoryBatchRequest request);
+    Result Deactivate(int id);
 }

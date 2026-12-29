@@ -24,7 +24,7 @@ public class MockCustomerDesktopService : ICustomerDesktopService
         _currentUser = currentUser;
     }
 
-    public Task<Result<IReadOnlyList<CustomerDto>>> GetAllAsync(string? search = null, bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<CustomerDto>> GetAll(string? search = null, bool includeInactive = false)
     {
         IEnumerable<CustomerDto> query = MockData.Customers;
 
@@ -40,15 +40,15 @@ public class MockCustomerDesktopService : ICustomerDesktopService
                 (c.Email != null && c.Email.Contains(s, StringComparison.OrdinalIgnoreCase)));
         }
 
-        return Task.FromResult(Result<IReadOnlyList<CustomerDto>>.Success(query.ToList().AsReadOnly()));
+        return Result<IReadOnlyList<CustomerDto>>.Success(query.ToList().AsReadOnly());
     }
 
-    public Task<Result<CustomerDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<CustomerDto> GetById(int id)
     {
         var customer = MockData.Customers.FirstOrDefault(c => c.Id == id);
         return customer is null
-            ? Task.FromResult(Result<CustomerDto>.Failure("العميل غير موجود"))
-            : Task.FromResult(Result<CustomerDto>.Success(customer));
+            ? Result<CustomerDto>.Failure("العميل غير موجود")
+            : Result<CustomerDto>.Success(customer);
     }
 
     // ── تكافؤ الرفض مع الـBLL (RULE-N167): المقارنة النصية في البيت الواحد StringExtensions.SameText ──
@@ -62,16 +62,16 @@ public class MockCustomerDesktopService : ICustomerDesktopService
            MockData.Customers.Any(c => c.Id != exceptId && !string.IsNullOrWhiteSpace(c.Phone) &&
                c.Phone.SameText(phone));
 
-    public Task<Result<CustomerDto>> CreateAsync(CreateCustomerRequest r, CancellationToken ct = default)
+    public Result<CustomerDto> Create(CreateCustomerRequest r)
     {
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<CustomerDto>.Failure("اسم العميل مطلوب"));
+            return Result<CustomerDto>.Failure("اسم العميل مطلوب");
 
         if (_NameExists(r.Name, null))
-            return Task.FromResult(Result<CustomerDto>.Failure("اسم العميل مستخدم بالفعل"));
+            return Result<CustomerDto>.Failure("اسم العميل مستخدم بالفعل");
 
         if (_PhoneExists(r.Phone, null))
-            return Task.FromResult(Result<CustomerDto>.Failure("رقم الهاتف مستخدم بالفعل"));
+            return Result<CustomerDto>.Failure("رقم الهاتف مستخدم بالفعل");
 
         var nextId = MockData.Customers.Max(c => c.Id) + 1;
         var customer = new CustomerDto(
@@ -80,23 +80,23 @@ public class MockCustomerDesktopService : ICustomerDesktopService
             IsActive: true, Notes: r.Notes,
             CreatedByUserName: _currentUser.UserName);
         MockData.Customers.Add(customer);
-        return Task.FromResult(Result<CustomerDto>.Success(customer));
+        return Result<CustomerDto>.Success(customer);
     }
 
-    public Task<Result<CustomerDto>> UpdateAsync(int id, UpdateCustomerRequest r, CancellationToken ct = default)
+    public Result<CustomerDto> Update(int id, UpdateCustomerRequest r)
     {
         var existing = MockData.Customers.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result<CustomerDto>.Failure("العميل غير موجود"));
+            return Result<CustomerDto>.Failure("العميل غير موجود");
 
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<CustomerDto>.Failure("اسم العميل مطلوب"));
+            return Result<CustomerDto>.Failure("اسم العميل مطلوب");
 
         if (_NameExists(r.Name, id))
-            return Task.FromResult(Result<CustomerDto>.Failure("اسم العميل مستخدم بالفعل"));
+            return Result<CustomerDto>.Failure("اسم العميل مستخدم بالفعل");
 
         if (_PhoneExists(r.Phone, id))
-            return Task.FromResult(Result<CustomerDto>.Failure("رقم الهاتف مستخدم بالفعل"));
+            return Result<CustomerDto>.Failure("رقم الهاتف مستخدم بالفعل");
 
         var updated = existing with
         {
@@ -113,28 +113,28 @@ public class MockCustomerDesktopService : ICustomerDesktopService
 
         var index = MockData.Customers.IndexOf(existing);
         MockData.Customers[index] = updated;
-        return Task.FromResult(Result<CustomerDto>.Success(updated));
+        return Result<CustomerDto>.Success(updated);
     }
 
-    public Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         var existing = MockData.Customers.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("العميل غير موجود"));
+            return Result.Failure("العميل غير موجود");
 
         var index = MockData.Customers.IndexOf(existing);
         MockData.Customers[index] = existing with { IsActive = false };
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
-    public Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         var existing = MockData.Customers.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("العميل غير موجود"));
+            return Result.Failure("العميل غير موجود");
 
         var index = MockData.Customers.IndexOf(existing);
         MockData.Customers[index] = existing with { IsActive = true };
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 }

@@ -120,7 +120,7 @@ public partial class frmCustomerSelection : Form
 
     // ── التحميل ───────────────────────────────────────────────────────────────
 
-    private async void _LoadCustomers()
+    private void _LoadCustomers()
     {
         if (_serviceProvider is null || _loadingBusy) return;
         _loadingBusy = true;
@@ -128,7 +128,7 @@ public partial class frmCustomerSelection : Form
         try
         {
             Cursor = dgvCustomers.Cursor = Cursors.WaitCursor;
-            var result = await Service.GetAllAsync();
+            var result = Service.GetAll();
 
             if (!result.IsSuccess || result.Value is null)
             {

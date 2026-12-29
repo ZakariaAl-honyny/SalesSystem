@@ -22,14 +22,13 @@ public class ProductUnitService : IProductUnitService
         _logger = logger;
     }
 
-    public async Task<Result<List<ProductUnitDto>>> GetByProductIdAsync(int productId, CancellationToken ct)
+    public Result<List<ProductUnitDto>> GetByProductId(int productId)
     {
         try
         {
-            var units = await _uow.ProductUnits.ToListAsync(
+            var units = _uow.ProductUnits.ToList(
                 u => u.ProductId == productId,
                 q => q.OrderBy(u => u.IsBaseUnit ? 0 : 1),
-                ct,
                 includePaths: new[] { "Unit" });
 
             var dtos = units.Select(MapToDto).ToList();
@@ -42,22 +41,22 @@ public class ProductUnitService : IProductUnitService
         }
     }
 
-    public async Task<Result<ProductUnitDto>> AddUnitAsync(int productId, AddProductUnitRequest req, CancellationToken ct)
+    public Result<ProductUnitDto> AddUnit(int productId, AddProductUnitRequest req)
     {
         try
         {
-            var product = await _uow.Products.FirstOrDefaultAsync(
-                p => p.Id == productId, ct, "Units");
+            var product = _uow.Products.FirstOrDefault(
+                p => p.Id == productId, "Units");
             if (product == null)
                 return Result<ProductUnitDto>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
-            if (req.IsBaseUnit && await _uow.ProductUnits.AnyAsync(u => u.ProductId == productId && u.IsBaseUnit, ct))
+            if (req.IsBaseUnit && _uow.ProductUnits.Any(u => u.ProductId == productId && u.IsBaseUnit))
                 return Result<ProductUnitDto>.Failure("يوجد وحدة أساسية للصنف بالفعل", ErrorCodes.ValidationError);
 
-            if (await _uow.ProductUnits.AnyAsync(u => u.ProductId == productId && u.UnitId == (short)req.UnitId, ct))
+            if (_uow.ProductUnits.Any(u => u.ProductId == productId && u.UnitId == (short)req.UnitId))
                 return Result<ProductUnitDto>.Failure("هذه الوحدة مضافة بالفعل لهذا الصنف", ErrorCodes.DuplicateEntry);
 
-            if (await BarcodeExistsAsync(req.Barcode, 0, ct))
+            if (BarcodeExists(req.Barcode, 0))
                 return Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى", ErrorCodes.DuplicateBarcode);
 
             if (req.Factor <= 0m)
@@ -70,14 +69,14 @@ public class ProductUnitService : IProductUnitService
             unit.UpdatePricing(req.Barcode, req.SalePrice, req.WholesalePrice, req.CostPrice, req.MaxDiscountAmount);
 
             product.AddUnit(unit);
-            await _uow.ProductUnits.AddAsync(unit, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.ProductUnits.Add(unit);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Unit (UnitId={UnitId}) added to product {ProductId}", req.UnitId, productId);
 
             // Reload with Unit navigation for DTO mapping
-            var savedUnit = await _uow.ProductUnits.FirstOrDefaultAsync(
-                u => u.Id == unit.Id, ct, "Unit");
+            var savedUnit = _uow.ProductUnits.FirstOrDefault(
+                u => u.Id == unit.Id, "Unit");
 
             return Result<ProductUnitDto>.Success(MapToDto(savedUnit ?? unit));
         }
@@ -98,26 +97,26 @@ public class ProductUnitService : IProductUnitService
         }
     }
 
-    public async Task<Result<ProductUnitDto>> UpdateUnitAsync(int productId, int unitId, UpdateProductUnitRequest req, CancellationToken ct)
+    public Result<ProductUnitDto> UpdateUnit(int productId, int unitId, UpdateProductUnitRequest req)
     {
         try
         {
-            var unit = await _uow.ProductUnits.FirstOrDefaultAsync(
-                u => u.Id == unitId && u.ProductId == productId, ct, "Unit");
+            var unit = _uow.ProductUnits.FirstOrDefault(
+                u => u.Id == unitId && u.ProductId == productId, "Unit");
             if (unit == null)
                 return Result<ProductUnitDto>.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
-            if (await _uow.ProductUnits.AnyAsync(u => u.ProductId == productId && u.UnitId == (short)req.UnitId && u.Id != unitId, ct))
+            if (_uow.ProductUnits.Any(u => u.ProductId == productId && u.UnitId == (short)req.UnitId && u.Id != unitId))
                 return Result<ProductUnitDto>.Failure("هذه الوحدة مضافة بالفعل لهذا الصنف", ErrorCodes.DuplicateEntry);
 
-            if (await BarcodeExistsAsync(req.Barcode, unitId, ct))
+            if (BarcodeExists(req.Barcode, unitId))
                 return Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى", ErrorCodes.DuplicateBarcode);
 
             unit.ChangeUnit((short)req.UnitId);
             unit.UpdatePricing(req.Barcode, req.SalePrice, req.WholesalePrice, req.CostPrice, req.MaxDiscountAmount);
 
-            await _uow.ProductUnits.UpdateAsync(unit, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.ProductUnits.Update(unit);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Unit {UnitId} updated for product {ProductId} -> UnitId={NewUnitId}", unitId, productId, req.UnitId);
 
@@ -140,15 +139,15 @@ public class ProductUnitService : IProductUnitService
         }
     }
 
-    public async Task<Result> DeleteUnitAsync(int productId, int unitId, DeleteStrategy strategy, CancellationToken ct)
+    public Result DeleteUnit(int productId, int unitId, DeleteStrategy strategy)
     {
         if (strategy != DeleteStrategy.Permanent)
             return Result.Failure("هذا النوع من وحدات الصنف يُحذف نهائياً فقط");
 
         try
         {
-            var product = await _uow.Products.FirstOrDefaultAsync(
-                p => p.Id == productId, ct, "Units");
+            var product = _uow.Products.FirstOrDefault(
+                p => p.Id == productId, "Units");
             if (product == null)
                 return Result.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
@@ -162,17 +161,17 @@ public class ProductUnitService : IProductUnitService
             if (product.Units.Count <= 1)
                 return Result.Failure("يجب أن يكون للمنتج وحدة قياس واحدة على الأقل");
 
-            var hasSales = await _uow.SalesInvoiceLines.AnyAsync(i => i.ProductId == productId, ct);
+            var hasSales = _uow.SalesInvoiceLines.Any(i => i.ProductId == productId);
             if (hasSales)
                 return Result.Failure("لا يمكن حذف الوحدة لأن المنتج مرتبط بعمليات بيع");
 
-            var hasPurchases = await _uow.PurchaseInvoiceLines.AnyAsync(i => i.ProductId == productId, ct);
+            var hasPurchases = _uow.PurchaseInvoiceLines.Any(i => i.ProductId == productId);
             if (hasPurchases)
                 return Result.Failure("لا يمكن حذف الوحدة لأن المنتج مرتبط بعمليات شراء");
 
             product.RemoveUnit(unit);
-            await _uow.ProductUnits.HardDeleteAsync(unitId, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.ProductUnits.HardDelete(unitId);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Unit {UnitId} deleted from product {ProductId} (strategy: {Strategy})", unitId, productId, strategy);
             return Result.Success();
@@ -194,15 +193,15 @@ public class ProductUnitService : IProductUnitService
         }
     }
 
-    public async Task<Result<BarcodeResolutionDto>> ResolveBarcodeAsync(string barcode, CancellationToken ct)
+    public Result<BarcodeResolutionDto> ResolveBarcode(string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode))
             return Result<BarcodeResolutionDto>.Failure("الباركود مطلوب");
 
         try
         {
-            var unit = await _uow.ProductUnits.FirstOrDefaultAsync(
-                u => u.Barcode != null && u.Barcode == barcode.Trim(), ct, "Product", "Unit");
+            var unit = _uow.ProductUnits.FirstOrDefault(
+                u => u.Barcode != null && u.Barcode == barcode.Trim(), "Product", "Unit");
 
             if (unit == null)
             {
@@ -229,7 +228,7 @@ public class ProductUnitService : IProductUnitService
         }
     }
 
-    private async Task<bool> BarcodeExistsAsync(string? barcode, int excludeProductUnitId, CancellationToken ct)
+    private bool BarcodeExists(string? barcode, int excludeProductUnitId)
     {
         if (string.IsNullOrWhiteSpace(barcode))
             return false;
@@ -237,10 +236,10 @@ public class ProductUnitService : IProductUnitService
         var trimmed = barcode.Trim();
 
         if (excludeProductUnitId == 0)
-            return await _uow.ProductUnits.AnyAsync(u => u.Barcode != null && u.Barcode == trimmed, ct);
+            return _uow.ProductUnits.Any(u => u.Barcode != null && u.Barcode == trimmed);
 
-        return await _uow.ProductUnits.AnyAsync(
-            u => u.Barcode != null && u.Barcode == trimmed && u.Id != excludeProductUnitId, ct);
+        return _uow.ProductUnits.Any(
+            u => u.Barcode != null && u.Barcode == trimmed && u.Id != excludeProductUnitId);
     }
 
     private static ProductUnitDto MapToDto(ProductUnit unit)

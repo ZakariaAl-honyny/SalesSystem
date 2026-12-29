@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,120 +11,96 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSupplierService : ISupplierDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ISupplierService _bll;
     private readonly ISessionService _session;
 
-    public DirectSupplierService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectSupplierService(BizInterfaces.ISupplierService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<SupplierDto>>> GetAllAsync(
-        string? search = null, bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<SupplierDto>> GetAll(
+        string? search = null, bool includeInactive = false)
     {
         try
         {
             // PagedResult<SupplierDto> → IReadOnlyList<SupplierDto>
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
-                var r = await bll.GetAllAsync(search, 1, int.MaxValue, includeInactive, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<SupplierDto>>.Success(r.Value!.Items.ToList())
-                    : Result<IReadOnlyList<SupplierDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الموردين", r.ErrorCode);
-            });
+            var r = _bll.GetAll(search, 1, int.MaxValue, includeInactive);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<SupplierDto>>.Success(r.Value!.Items.ToList())
+                : Result<IReadOnlyList<SupplierDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الموردين", r.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierService.GetAllAsync failed");
+            Serilog.Log.Error(ex, "DirectSupplierService.GetAll failed");
             return Result<IReadOnlyList<SupplierDto>>.Failure("تعذر تحميل قائمة الموردين", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<SupplierDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<SupplierDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierService.GetByIdAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectSupplierService.GetById failed for Id={Id}", id);
             return Result<SupplierDto>.Failure("تعذر تحميل بيانات المورد", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<SupplierDto>> CreateAsync(CreateSupplierRequest r, CancellationToken ct = default)
+    public Result<SupplierDto> Create(CreateSupplierRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
-                return await bll.CreateAsync(r, UserId, ct);
-            });
+            return _bll.Create(r, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierService.CreateAsync failed");
+            Serilog.Log.Error(ex, "DirectSupplierService.Create failed");
             return Result<SupplierDto>.Failure("تعذر إضافة المورد", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<SupplierDto>> UpdateAsync(int id, UpdateSupplierRequest r, CancellationToken ct = default)
+    public Result<SupplierDto> Update(int id, UpdateSupplierRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
-                return await bll.UpdateAsync(id, r, UserId, ct);
-            });
+            return _bll.Update(id, r, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierService.UpdateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectSupplierService.Update failed for Id={Id}", id);
             return Result<SupplierDto>.Failure("تعذر تحديث بيانات المورد", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
-                return await bll.DeleteAsync(id, UserId, ct);
-            });
+            return _bll.Delete(id, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierService.DeactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectSupplierService.Deactivate failed for Id={Id}", id);
             return Result.Failure("تعذر تعطيل المورد", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierService>();
-                return await bll.ReactivateAsync(id, ct);
-            });
+            return _bll.Reactivate(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierService.ReactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectSupplierService.Reactivate failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تفعيل المورد", ErrorCodes.InvalidOperation);
         }
     }

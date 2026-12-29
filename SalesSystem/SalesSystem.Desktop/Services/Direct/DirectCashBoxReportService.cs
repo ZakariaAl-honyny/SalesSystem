@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -12,26 +10,22 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectCashBoxReportService : ICashBoxReportDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ICashBoxReportService _bll;
 
-    public DirectCashBoxReportService(IServiceScopeFactory scopeFactory)
+    public DirectCashBoxReportService(BizInterfaces.ICashBoxReportService bll)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
     }
 
-    public async Task<Result<IReadOnlyList<CashBoxSummaryDto>>> GetCashBoxSummaryAsync(
-        DateTime? asOfDate = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashBoxSummaryDto>> GetCashBoxSummary(
+        DateTime? asOfDate = null)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var reports = sp.GetRequiredService<BizInterfaces.ICashBoxReportService>();
-                var r = await reports.GetCashBoxSummaryAsync(asOfDate, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<CashBoxSummaryDto>>.Success(r.Value!.ToList())
-                    : Result<IReadOnlyList<CashBoxSummaryDto>>.Failure(r.Error!, r.ErrorCode);
-            });
+            var r = _bll.GetCashBoxSummary(asOfDate);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<CashBoxSummaryDto>>.Success(r.Value!.ToList())
+                : Result<IReadOnlyList<CashBoxSummaryDto>>.Failure(r.Error!, r.ErrorCode);
         }
         catch (Exception)
         {

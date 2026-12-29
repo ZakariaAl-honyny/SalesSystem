@@ -148,18 +148,18 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
     /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>).
     /// تُستدعى من الشل ضمن تحميل/تحديث الشاشة (مرة لكل تحميل — نفس سلوك الشل القائم).
     /// </summary>
-    public override async Task InitializeAsync(CancellationToken ct = default)
+    public override void Initialize()
     {
         if (ServiceProvider is null) return;
 
-        var cashBoxes = await CashBoxService.GetAllAsync(ct: ct);
+        var cashBoxes = CashBoxService.GetAll();
 
         if (cashBoxes.IsSuccess && cashBoxes.Value is not null)
         {
             _cashBoxes.Clear();
             _cashBoxes.AddRange(cashBoxes.Value.Where(b => b.IsActive));
-            await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
-                ServiceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true, ct: ct);
+            DefaultSelectionHelper.BindCashBoxDefaultToggle(
+                ServiceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true);
         }
         else
         {
@@ -173,7 +173,7 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
     /// <c>null</c> ⇒ إعادة ضبط الحقول إلى حالة العرض الافتراضية (بلا قفل).
     /// مستند ⇒ تعبئة حقول T5 + قفل العرض (<see cref="IsEditLocked"/>) حتى «تعديل».
     /// </summary>
-    public override Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default)
+    public override void LoadDocument(CashDocumentDto? document)
     {
         BeginSuppressDirtyNotify();
         BeginSuppressAutoNotes();
@@ -188,7 +188,7 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
             {
                 _isLoadedDocument = false;
                 ResetFields();
-                return Task.CompletedTask;
+                return;
             }
 
             _isLoadedDocument = true;
@@ -219,8 +219,6 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
             EndSuppressAutoNotes();
             EndSuppressDirtyNotify();
         }
-
-        return Task.CompletedTask;
     }
 
     /// <summary>وضع «إضافة»: تفريغ + افتراضيات + إعادة حالة «افتراضي» (RULE-N149/N150).</summary>
@@ -274,11 +272,11 @@ public partial class ctrlExpenseEditor : CashDocumentEditorBase
     }
 
     /// <summary>رقم المصروف التالي المقترح في وضع الإضافة (نقل 2529–2538).</summary>
-    public override async Task LoadNextNumberAsync(CancellationToken ct = default)
+    public override void LoadNextNumber()
     {
         if (ServiceProvider is null) return;
 
-        var result = await CashDocumentsService.GetNextNumberAsync(CashDocumentKind.Expense, ct);
+        var result = CashDocumentsService.GetNextNumber(CashDocumentKind.Expense);
 
         if (result.IsSuccess && result.Value > 0
             && !txtExpenseNo.IsDisposed && string.IsNullOrWhiteSpace(txtExpenseNo.Text))

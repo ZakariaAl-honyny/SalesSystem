@@ -13,12 +13,12 @@ namespace SalesSystem.Business.Interfaces.Services;
 /// </summary>
 public interface IProductService
 {
-    Task<Result<ProductDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<PagedResult<ProductDto>>> GetAllAsync(string? search, int? categoryId, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<ProductDto>> CreateAsync(CreateProductRequest request, CancellationToken ct);
-    Task<Result<ProductDto>> UpdateAsync(int id, UpdateProductRequest request, CancellationToken ct);
-    Task<Result> DeleteAsync(int id, CancellationToken ct);
-    Task<Result> PermanentDeleteAsync(int id, CancellationToken ct);
-    Task<Result> ReactivateAsync(int id, CancellationToken ct = default);
-    Task<Result<ProductDto>> GetByBarcodeAsync(string barcode, CancellationToken ct);
+    Result<ProductDto> GetById(int id);
+    Result<PagedResult<ProductDto>> GetAll(string? search, int? categoryId, int page, int pageSize, bool includeInactive = false);
+    Result<ProductDto> Create(CreateProductRequest request);
+    Result<ProductDto> Update(int id, UpdateProductRequest request);
+    Result Delete(int id);
+    Result PermanentDelete(int id);
+    Result Reactivate(int id);
+    Result<ProductDto> GetByBarcode(string barcode);
 }

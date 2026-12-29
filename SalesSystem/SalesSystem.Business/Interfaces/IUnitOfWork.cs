@@ -42,26 +42,26 @@ public interface IUnitOfWork
     IGenericRepository<InventoryTransaction> InventoryTransactions { get; }
     IGenericRepository<InventoryTransactionLine> InventoryTransactionLines { get; }
 
-    Task<int> SaveChangesAsync(CancellationToken ct = default);
-    Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default);
-    Task<T> ExecuteAsync<T>(Func<Task<T>> operation, CancellationToken ct = default);
+    int SaveChanges();
+    IDbContextTransaction BeginTransaction();
+    T Execute<T>(Func<T> operation);
 
     /// <summary>
     /// Executes the given operation within an execution strategy + explicit transaction.
-    /// Use this when multiple SaveChangesAsync calls must be atomic.
+    /// Use this when multiple SaveChanges calls must be atomic.
     /// The execution strategy provides retry for transient failures; the transaction ensures atomicity.
     /// </summary>
-    Task ExecuteTransactionAsync(Func<Task> operation, CancellationToken ct = default);
+    void ExecuteTransaction(Action operation);
 
     /// <summary>
     /// Executes the given typed operation within an execution strategy + explicit transaction.
     /// Returns the operation's result. Use when the operation must return a value atomically.
     /// </summary>
-    Task<TResult> ExecuteTransactionAsync<TResult>(Func<Task<TResult>> operation, CancellationToken ct = default);
+    TResult ExecuteTransaction<TResult>(Func<TResult> operation);
 }
 
-public interface IDbContextTransaction : IAsyncDisposable, IDisposable
+public interface IDbContextTransaction : IDisposable
 {
-    Task CommitAsync(CancellationToken ct = default);
-    Task RollbackAsync(CancellationToken ct = default);
+    void Commit();
+    void Rollback();
 }

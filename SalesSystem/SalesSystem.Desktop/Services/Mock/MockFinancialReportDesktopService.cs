@@ -56,11 +56,11 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
     // ═══════════════════════════════════════════════
     // 1) قائمة الدخل — الصفوف الستة نفسها كـFinancialReportService (D-07-1 / F-26)
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<IncomeStatementDto>>> GetIncomeStatementAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<IncomeStatementDto>> GetIncomeStatement(
+        DateTime from, DateTime to)
     {
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<IncomeStatementDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<IncomeStatementDto>>.Failure(DateRangeError);
 
         try
         {
@@ -105,22 +105,22 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
                     Math.Abs(netProfit))
             };
 
-            return Task.FromResult(Result<IReadOnlyList<IncomeStatementDto>>.Success(rows));
+            return Result<IReadOnlyList<IncomeStatementDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<IncomeStatementDto>>.Failure(IncomeStatementError));
+            return Result<IReadOnlyList<IncomeStatementDto>>.Failure(IncomeStatementError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 2) التدفق النقدي — من بيت الحركة النقدية الموحّد في المحاكاة (D-07-2 / F-26)
     // ═══════════════════════════════════════════════
-    public Task<Result<CashFlowReportDto>> GetCashFlowReportAsync(
-        DateTime from, DateTime to, int? cashBoxId = null, CancellationToken ct = default)
+    public Result<CashFlowReportDto> GetCashFlowReport(
+        DateTime from, DateTime to, int? cashBoxId = null)
     {
         if (from.Date > to.Date)
-            return Task.FromResult(Result<CashFlowReportDto>.Failure(DateRangeError));
+            return Result<CashFlowReportDto>.Failure(DateRangeError);
 
         try
         {
@@ -137,26 +137,26 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
                 IncomeItems: summary.IncomeItems.ToList(),
                 ExpenseItems: summary.ExpenseItems.ToList());
 
-            return Task.FromResult(Result<CashFlowReportDto>.Success(report));
+            return Result<CashFlowReportDto>.Success(report);
         }
         catch
         {
-            return Task.FromResult(Result<CashFlowReportDto>.Failure(CashFlowError));
+            return Result<CashFlowReportDto>.Failure(CashFlowError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 3) كشف حساب العميل — نفس ترتيب PartyBalanceCalculator.BuildCustomerStatement (D-07-3 / F-32)
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<AccountStatementDto>>> GetAccountStatementAsync(
-        int customerId, DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<AccountStatementDto>> GetAccountStatement(
+        int customerId, DateTime from, DateTime to)
     {
         // Minor #6: ترتيب الرفض كما في FinancialReportService — نطاق التاريخ أولاً ثم المعرّف
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<AccountStatementDto>>.Failure(DateRangeError);
 
         if (customerId <= 0)
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(InvalidCustomer));
+            return Result<IReadOnlyList<AccountStatementDto>>.Failure(InvalidCustomer);
 
         try
         {
@@ -235,27 +235,27 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
                     reversal.Amount, 0m));
             }
 
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Success(
-                BuildStatement(rows, debitNormal: true)));
+            return Result<IReadOnlyList<AccountStatementDto>>.Success(
+                BuildStatement(rows, debitNormal: true));
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(CustomerStatementError));
+            return Result<IReadOnlyList<AccountStatementDto>>.Failure(CustomerStatementError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 4) كشف حساب المورد — نفس ترتيب PartyBalanceCalculator.BuildSupplierStatement (D-07-3 / F-32)
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<AccountStatementDto>>> GetSupplierStatementAsync(
-        int supplierId, DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<AccountStatementDto>> GetSupplierStatement(
+        int supplierId, DateTime from, DateTime to)
     {
         // Minor #6: ترتيب الرفض كما في FinancialReportService — نطاق التاريخ أولاً ثم المعرّف
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<AccountStatementDto>>.Failure(DateRangeError);
 
         if (supplierId <= 0)
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(InvalidSupplier));
+            return Result<IReadOnlyList<AccountStatementDto>>.Failure(InvalidSupplier);
 
         try
         {
@@ -337,12 +337,12 @@ public class MockFinancialReportDesktopService : IFinancialReportDesktopService
                     0m, reversal.Amount));
             }
 
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Success(
-                BuildStatement(rows, debitNormal: false)));
+            return Result<IReadOnlyList<AccountStatementDto>>.Success(
+                BuildStatement(rows, debitNormal: false));
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<AccountStatementDto>>.Failure(SupplierStatementError));
+            return Result<IReadOnlyList<AccountStatementDto>>.Failure(SupplierStatementError);
         }
     }
 

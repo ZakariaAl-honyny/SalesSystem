@@ -14,42 +14,38 @@ public interface IAuditLogRepository
     /// <summary>
     /// Adds a new audit log entry.
     /// </summary>
-    Task<AuditLog> AddAsync(AuditLog entity, CancellationToken ct = default);
+    AuditLog Add(AuditLog entity);
 
     /// <summary>
     /// Gets a page of audit logs matching the predicate with ordering and include paths.
     /// </summary>
-    Task<(List<AuditLog> Items, int TotalCount)> GetPagedAsync(
+    (List<AuditLog> Items, int TotalCount) GetPaged(
         Expression<Func<AuditLog, bool>>? predicate,
         Func<IQueryable<AuditLog>, IQueryable<AuditLog>>? orderConfig,
         int page,
         int pageSize,
-        CancellationToken ct = default,
         bool ignoreQueryFilters = false,
         params string[] includePaths);
 
     /// <summary>
     /// Gets audit logs matching optional predicate with optional query config and include paths.
     /// </summary>
-    Task<List<AuditLog>> ToListAsync(
+    List<AuditLog> ToList(
         Expression<Func<AuditLog, bool>>? predicate = null,
         Func<IQueryable<AuditLog>, IQueryable<AuditLog>>? queryConfig = null,
-        CancellationToken ct = default,
         bool ignoreQueryFilters = false,
         params string[] includePaths);
 
     /// <summary>
     /// Gets all audit logs with optional include paths.
     /// </summary>
-    Task<List<AuditLog>> ToListAsync(
-        CancellationToken ct = default,
+    List<AuditLog> ToList(
         params string[] includePaths);
 
     /// <summary>
     /// Gets the first audit log matching the predicate with optional include paths.
     /// </summary>
-    Task<AuditLog?> FirstOrDefaultAsync(
+    AuditLog? FirstOrDefault(
         Expression<Func<AuditLog, bool>> predicate,
-        CancellationToken ct = default,
         params string[] includePaths);
 }

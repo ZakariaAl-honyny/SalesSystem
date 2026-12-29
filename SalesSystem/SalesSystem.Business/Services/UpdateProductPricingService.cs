@@ -23,9 +23,8 @@ public class UpdateProductPricingService : IUpdateProductPricingService
         _logger = logger;
     }
 
-    public async Task<Result> UpdateFromPurchaseAsync(
-        UpdatePricingRequest request,
-        CancellationToken ct = default)
+    public Result UpdateFromPurchase(
+        UpdatePricingRequest request)
     {
         // Phase 25: Costing is handled entirely via InventoryBatches.
         // The Product entity no longer has a Cost property.

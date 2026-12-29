@@ -26,22 +26,21 @@ public class G8CustomerReceiptApplicationTests
     // ═══════════════════════════════════════════════
 
     [Fact]
-    public async Task AddApplication_AfterPostedReceiptAndHalfReversal_AllowsExactlyEffectiveRemaining()
+    public void AddApplication_AfterPostedReceiptAndHalfReversal_AllowsExactlyEffectiveRemaining()
     {
         // فاتورة 10,000 → قبض مرحّل 10,000 → عكس مرحّل 5,000 ⇒ المتاح للتخصيص = 5,000 (لا 0 ولا 10,000)
         var (service, uow) = CreateService();
         var invoice = SeedReversedInvoiceScenario(uow);
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 5000m);
 
-        var postedApplied = await CustomerReceiptApplicationCalculator.GetPostedAppliedAsync(uow, invoice.Id);
+        var postedApplied = CustomerReceiptApplicationCalculator.GetPostedApplied(uow, invoice.Id);
         var effectiveRemaining = CustomerReceiptApplicationCalculator.EffectiveRemaining(
             invoice.NetTotal, invoice.PaidAmount, postedApplied);
         Assert.Equal(5000m, effectiveRemaining);
 
-        var result = await service.AddApplicationAsync(
+        var result = service.AddApplication(
             draftReceipt.Id,
-            new AddReceiptApplicationRequest(draftReceipt.Id, invoice.Id, 5000m),
-            CancellationToken.None);
+            new AddReceiptApplicationRequest(draftReceipt.Id, invoice.Id, 5000m));
 
         Assert.True(result.IsSuccess, result.Error);
         var row = Assert.Single(result.Value!.Applications!);
@@ -50,16 +49,15 @@ public class G8CustomerReceiptApplicationTests
     }
 
     [Fact]
-    public async Task AddApplication_AfterHalfReversal_RejectsAmountAboveEffectiveRemaining()
+    public void AddApplication_AfterHalfReversal_RejectsAmountAboveEffectiveRemaining()
     {
         var (service, uow) = CreateService();
         var invoice = SeedReversedInvoiceScenario(uow);
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 6000m);
 
-        var result = await service.AddApplicationAsync(
+        var result = service.AddApplication(
             draftReceipt.Id,
-            new AddReceiptApplicationRequest(draftReceipt.Id, invoice.Id, 5000.01m),
-            CancellationToken.None);
+            new AddReceiptApplicationRequest(draftReceipt.Id, invoice.Id, 5000.01m));
 
         Assert.False(result.IsSuccess);
         Assert.Equal("المبلغ المطبق أكبر من متبقي الفاتورة", result.Error);
@@ -67,7 +65,7 @@ public class G8CustomerReceiptApplicationTests
     }
 
     [Fact]
-    public async Task AddApplication_SubtractsOtherDraftApplicationsOnTheSameInvoice()
+    public void AddApplication_SubtractsOtherDraftApplicationsOnTheSameInvoice()
     {
         // المتبقي الفعّال 5,000 − تخصيص مسودة جارية لسند آخر 1,000 ⇒ المتاح 4,000
         var (service, uow) = CreateService();
@@ -77,17 +75,15 @@ public class G8CustomerReceiptApplicationTests
         SeedDraftApplication(uow, otherDraft, invoice.Id, 1000m);
 
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 4000m);
-        var accepted = await service.AddApplicationAsync(
+        var accepted = service.AddApplication(
             draftReceipt.Id,
-            new AddReceiptApplicationRequest(draftReceipt.Id, invoice.Id, 4000m),
-            CancellationToken.None);
+            new AddReceiptApplicationRequest(draftReceipt.Id, invoice.Id, 4000m));
         Assert.True(accepted.IsSuccess, accepted.Error);
 
         var secondDraft = SeedDraftReceipt(uow, id: 4, customerId: 1, amount: 4001m);
-        var refused = await service.AddApplicationAsync(
+        var refused = service.AddApplication(
             secondDraft.Id,
-            new AddReceiptApplicationRequest(secondDraft.Id, invoice.Id, 4000.01m),
-            CancellationToken.None);
+            new AddReceiptApplicationRequest(secondDraft.Id, invoice.Id, 4000.01m));
 
         Assert.False(refused.IsSuccess);
         Assert.Equal("المبلغ المطبق أكبر من متبقي الفاتورة", refused.Error);
@@ -98,45 +94,45 @@ public class G8CustomerReceiptApplicationTests
     // ═══════════════════════════════════════════════
 
     [Fact]
-    public async Task ReplaceApplication_UpdatesAmount_ThenDeletesWhenNewAmountIsZero()
+    public void ReplaceApplication_UpdatesAmount_ThenDeletesWhenNewAmountIsZero()
     {
         var (service, uow) = CreateService();
         var invoice = SeedPostedInvoice(uow, id: 10, customerId: 1, total: 10000m);
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 10000m);
         SeedDraftApplication(uow, draftReceipt, invoice.Id, 4000m);
 
-        var replaced = await service.ReplaceApplicationAsync(
-            draftReceipt.Id, invoice.Id, 3000m, userId: 1, CancellationToken.None);
+        var replaced = service.ReplaceApplication(
+            draftReceipt.Id, invoice.Id, 3000m, userId: 1);
 
         Assert.True(replaced.IsSuccess, replaced.Error);
         var row = Assert.Single(replaced.Value!.Applications!);
         Assert.Equal(3000m, row.AppliedAmount);
         Assert.Equal(invoice.Id, row.SalesInvoiceId);
 
-        var removed = await service.ReplaceApplicationAsync(
-            draftReceipt.Id, invoice.Id, 0m, userId: 1, CancellationToken.None);
+        var removed = service.ReplaceApplication(
+            draftReceipt.Id, invoice.Id, 0m, userId: 1);
 
         Assert.True(removed.IsSuccess, removed.Error);
         Assert.Empty(removed.Value!.Applications!);
-        var remainingRows = await uow.CustomerReceiptApplicationsRepo.ToListAsync(CancellationToken.None);
+        var remainingRows = uow.CustomerReceiptApplicationsRepo.ToList();
         Assert.Empty(remainingRows);
     }
 
     [Fact]
-    public async Task ReplaceApplication_OnPostedReceipt_IsRejected()
+    public void ReplaceApplication_OnPostedReceipt_IsRejected()
     {
         var (service, uow) = CreateService();
         var invoice = SeedReversedInvoiceScenario(uow); // السند 1 مرحّل بتخصيص 10,000
 
-        var result = await service.ReplaceApplicationAsync(
-            receiptId: 1, invoice.Id, 5000m, userId: 1, CancellationToken.None);
+        var result = service.ReplaceApplication(
+            receiptId: 1, invoice.Id, 5000m, userId: 1);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("لا يمكن تعديل تخصيصات سند قبض مرحّل أو ملغي", result.Error);
     }
 
     [Fact]
-    public async Task ReplaceApplication_AfterHalfReversal_AllowsUpToEffectiveRemaining_ExcludingReplacedRow()
+    public void ReplaceApplication_AfterHalfReversal_AllowsUpToEffectiveRemaining_ExcludingReplacedRow()
     {
         // المتبقي الفعّال 5,000 · تخصيص المسودة 1,000 مستبدَل (يُستثنى من الحجز) ⇒ المتاح 5,000
         var (service, uow) = CreateService();
@@ -144,42 +140,42 @@ public class G8CustomerReceiptApplicationTests
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 6000m);
         SeedDraftApplication(uow, draftReceipt, invoice.Id, 1000m);
 
-        var accepted = await service.ReplaceApplicationAsync(
-            draftReceipt.Id, invoice.Id, 5000m, userId: 1, CancellationToken.None);
+        var accepted = service.ReplaceApplication(
+            draftReceipt.Id, invoice.Id, 5000m, userId: 1);
         Assert.True(accepted.IsSuccess, accepted.Error);
         Assert.Equal(5000m, Assert.Single(accepted.Value!.Applications!).AppliedAmount);
 
         // 5,001 > المتاح 5,000 رغم أن المبلغ ≤ مبلغ السند (6,000) ⇒ رفض من حارس متبقي الفاتورة
-        var refused = await service.ReplaceApplicationAsync(
-            draftReceipt.Id, invoice.Id, 5000.01m, userId: 1, CancellationToken.None);
+        var refused = service.ReplaceApplication(
+            draftReceipt.Id, invoice.Id, 5000.01m, userId: 1);
         Assert.False(refused.IsSuccess);
         Assert.Equal("المبلغ المطبق أكبر من متبقي الفاتورة", refused.Error);
     }
 
     [Fact]
-    public async Task ReplaceApplication_WithNoExistingRow_IsRejected()
+    public void ReplaceApplication_WithNoExistingRow_IsRejected()
     {
         var (service, uow) = CreateService();
         var invoice = SeedPostedInvoice(uow, id: 10, customerId: 1, total: 10000m);
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 1000m);
 
-        var result = await service.ReplaceApplicationAsync(
-            draftReceipt.Id, invoice.Id, 500m, userId: 1, CancellationToken.None);
+        var result = service.ReplaceApplication(
+            draftReceipt.Id, invoice.Id, 500m, userId: 1);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("لا يوجد تخصيص قائم لهذه الفاتورة على سند القبض", result.Error);
     }
 
     [Fact]
-    public async Task ReplaceApplication_AboveReceiptAmount_IsRejectedBeforeInvoiceCheck()
+    public void ReplaceApplication_AboveReceiptAmount_IsRejectedBeforeInvoiceCheck()
     {
         var (service, uow) = CreateService();
         var invoice = SeedPostedInvoice(uow, id: 10, customerId: 1, total: 20000m);
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 1000m);
         SeedDraftApplication(uow, draftReceipt, invoice.Id, 900m);
 
-        var result = await service.ReplaceApplicationAsync(
-            draftReceipt.Id, invoice.Id, 1001m, userId: 1, CancellationToken.None);
+        var result = service.ReplaceApplication(
+            draftReceipt.Id, invoice.Id, 1001m, userId: 1);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("مجموع تخصيصات السند أكبر من مبلغ السند", result.Error);
@@ -190,27 +186,25 @@ public class G8CustomerReceiptApplicationTests
     // ═══════════════════════════════════════════════
 
     [Fact]
-    public async Task UpdateAsync_WhenNewAmountBelowAllocatedTotal_IsRejected_AndEqualAmountPasses()
+    public void UpdateAsync_WhenNewAmountBelowAllocatedTotal_IsRejected_AndEqualAmountPasses()
     {
         var (service, uow) = CreateService();
         var invoice = SeedPostedInvoice(uow, id: 10, customerId: 1, total: 10000m);
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 1000m);
         SeedDraftApplication(uow, draftReceipt, invoice.Id, 600m);
 
-        var refused = await service.UpdateAsync(
+        var refused = service.Update(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(CashBoxId: 1, Amount: 500m, Notes: null, PaymentMethod: 1),
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.False(refused.IsSuccess);
         Assert.Equal("إجمالي التخصيص أكبر من مبلغ السند", refused.Error);
 
-        var accepted = await service.UpdateAsync(
+        var accepted = service.Update(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(CashBoxId: 1, Amount: 600m, Notes: null, PaymentMethod: 1),
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.True(accepted.IsSuccess, accepted.Error);
         Assert.Equal(600m, accepted.Value!.Amount);
@@ -221,7 +215,7 @@ public class G8CustomerReceiptApplicationTests
     // ═══════════════════════════════════════════════
 
     [Fact]
-    public async Task UpdateAsync_WithSixThousandAllocation_ReducingToFiveHundred_IsRejected()
+    public void UpdateAsync_WithSixThousandAllocation_ReducingToFiveHundred_IsRejected()
     {
         // سند مسودة 6,000 مخصَّص 6,000 على الفاتورة 10 ⇒ UpdateAsync بتخفيض المبلغ إلى 500 يُرفض
         var (service, uow) = CreateService();
@@ -229,11 +223,10 @@ public class G8CustomerReceiptApplicationTests
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 6000m);
         SeedDraftApplication(uow, draftReceipt, invoice.Id, 6000m);
 
-        var refused = await service.UpdateAsync(
+        var refused = service.Update(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(CashBoxId: 1, Amount: 500m, Notes: null, PaymentMethod: 1),
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.False(refused.IsSuccess);
         Assert.Equal("إجمالي التخصيص أكبر من مبلغ السند", refused.Error);
@@ -242,7 +235,7 @@ public class G8CustomerReceiptApplicationTests
     }
 
     [Fact]
-    public async Task UpdateDraftWithApplication_ReducingAmountBelowAllocatedTotal_WithSameApplication_IsRejected()
+    public void UpdateDraftWithApplication_ReducingAmountBelowAllocatedTotal_WithSameApplication_IsRejected()
     {
         // سند مسودة 6,000 مخصَّص 6,000 على الفاتورة 10 ⇒ تخفيض المبلغ إلى 500 مع الإبقاء على تخصيص 6,000 مرفوض
         var (service, uow) = CreateService();
@@ -250,13 +243,12 @@ public class G8CustomerReceiptApplicationTests
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 6000m);
         SeedDraftApplication(uow, draftReceipt, invoice.Id, 6000m);
 
-        var refused = await service.UpdateDraftWithApplicationAsync(
+        var refused = service.UpdateDraftWithApplication(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(CashBoxId: 1, Amount: 500m, Notes: null, PaymentMethod: 1),
             linkedInvoiceId: invoice.Id,
             applicationAmount: 6000m,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.False(refused.IsSuccess);
         Assert.Equal("مجموع تخصيصات السند أكبر من مبلغ السند", refused.Error);
@@ -268,7 +260,7 @@ public class G8CustomerReceiptApplicationTests
     }
 
     [Fact]
-    public async Task UpdateDraftWithApplication_ReducingAmountWithReallocation_IsAccepted_AndUnlinkClearsApplication()
+    public void UpdateDraftWithApplication_ReducingAmountWithReallocation_IsAccepted_AndUnlinkClearsApplication()
     {
         // Minor #1 — تخفيض المبلغ إلى 500 مع إعادة تخصيص إلى 500 (أو فصل التخصيص) لا يصطدم بحارس زائف
         // من التخصيص القديم المحذوف (DeleteRange ثم SaveChanges ثم receipt.Update).
@@ -277,13 +269,12 @@ public class G8CustomerReceiptApplicationTests
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 6000m);
         SeedDraftApplication(uow, draftReceipt, invoice.Id, 6000m);
 
-        var reallocated = await service.UpdateDraftWithApplicationAsync(
+        var reallocated = service.UpdateDraftWithApplication(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(CashBoxId: 1, Amount: 500m, Notes: null, PaymentMethod: 1),
             linkedInvoiceId: invoice.Id,
             applicationAmount: 500m,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.True(reallocated.IsSuccess, reallocated.Error);
         Assert.Equal(500m, reallocated.Value!.Amount);
@@ -294,13 +285,12 @@ public class G8CustomerReceiptApplicationTests
         Assert.Equal(500m, Assert.Single(uow.CustomerReceiptApplicationsRepo.Items).AppliedAmount);
 
         // فصل التخصيص (بلا فاتورة) مع المبلغ 500 ⇒ مقبول والتخصيص يُحذف
-        var unlinked = await service.UpdateDraftWithApplicationAsync(
+        var unlinked = service.UpdateDraftWithApplication(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(CashBoxId: 1, Amount: 500m, Notes: null, PaymentMethod: 1),
             linkedInvoiceId: null,
             applicationAmount: null,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.True(unlinked.IsSuccess, unlinked.Error);
         Assert.Empty(unlinked.Value!.Applications!);
@@ -312,17 +302,16 @@ public class G8CustomerReceiptApplicationTests
     // ═══════════════════════════════════════════════
 
     [Fact]
-    public async Task CreateDraftWithApplication_CreatesReceiptAndApplicationTogether()
+    public void CreateDraftWithApplication_CreatesReceiptAndApplicationTogether()
     {
         var (service, uow) = CreateService();
         var invoice = SeedPostedInvoice(uow, id: 10, customerId: 1, total: 10000m);
 
-        var created = await service.CreateDraftWithApplicationAsync(
+        var created = service.CreateDraftWithApplication(
             new CreateCustomerReceiptRequest(CustomerId: 1, CashBoxId: 1, Amount: 4000m),
             linkedInvoiceId: invoice.Id,
             applicationAmount: 4000m,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.True(created.IsSuccess, created.Error);
         Assert.Equal(1001, created.Value!.ReceiptNo);
@@ -339,18 +328,17 @@ public class G8CustomerReceiptApplicationTests
     }
 
     [Fact]
-    public async Task CreateDraftWithApplication_WhenAllocationRejected_LeavesNoReceiptAndDoesNotConsumeNumber()
+    public void CreateDraftWithApplication_WhenAllocationRejected_LeavesNoReceiptAndDoesNotConsumeNumber()
     {
         // Minor #3-ب — فشل التخصيص (5,000 > متبقي الفاتورة 1,000) يتراجع بالكامل: لا سند ولا رقم مستهلك
         var (service, uow) = CreateService();
         var invoice = SeedPostedInvoice(uow, id: 10, customerId: 1, total: 1000m);
 
-        var failed = await service.CreateDraftWithApplicationAsync(
+        var failed = service.CreateDraftWithApplication(
             new CreateCustomerReceiptRequest(CustomerId: 1, CashBoxId: 1, Amount: 5000m),
             linkedInvoiceId: invoice.Id,
             applicationAmount: 5000m,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.False(failed.IsSuccess);
         Assert.Equal("المبلغ المطبق أكبر من متبقي الفاتورة", failed.Error);
@@ -358,12 +346,11 @@ public class G8CustomerReceiptApplicationTests
         Assert.Empty(uow.CustomerReceiptApplicationsRepo.Items); // لا تخصيص
 
         // الرقم لم يُستهلك: السند التالي الصالح يأخذ 1001 (لا 1002)
-        var accepted = await service.CreateDraftWithApplicationAsync(
+        var accepted = service.CreateDraftWithApplication(
             new CreateCustomerReceiptRequest(CustomerId: 1, CashBoxId: 1, Amount: 1000m),
             linkedInvoiceId: invoice.Id,
             applicationAmount: 1000m,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.True(accepted.IsSuccess, accepted.Error);
         Assert.Equal(1001, accepted.Value!.ReceiptNo);
@@ -371,7 +358,7 @@ public class G8CustomerReceiptApplicationTests
     }
 
     [Fact]
-    public async Task UpdateDraftWithApplication_ChangingAmountAndInvoice_ReplacesApplicationAtomically()
+    public void UpdateDraftWithApplication_ChangingAmountAndInvoice_ReplacesApplicationAtomically()
     {
         // Minor #3-ج — تعديل السند وتخصيصه معاً (مبلغ 6,000/فاتورة 10 → 7,000/فاتورة 11) ذرّي
         var (service, uow) = CreateService();
@@ -381,13 +368,12 @@ public class G8CustomerReceiptApplicationTests
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 6000m);
         SeedDraftApplication(uow, draftReceipt, invoice10.Id, 6000m);
 
-        var moved = await service.UpdateDraftWithApplicationAsync(
+        var moved = service.UpdateDraftWithApplication(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(CashBoxId: 1, Amount: 7000m, Notes: "تعديل", PaymentMethod: 1),
             linkedInvoiceId: invoice11.Id,
             applicationAmount: 7000m,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.True(moved.IsSuccess, moved.Error);
         Assert.Equal(7000m, moved.Value!.Amount);
@@ -399,13 +385,12 @@ public class G8CustomerReceiptApplicationTests
         Assert.Equal(7000m, storedAfterMove.AppliedAmount);
 
         // رفض التخصيص (الفاتورة 12 متبقيها 500 فقط) لا يترك تعديلاً جزئياً على السند أو التخصيص
-        var refused = await service.UpdateDraftWithApplicationAsync(
+        var refused = service.UpdateDraftWithApplication(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(CashBoxId: 1, Amount: 7000m, Notes: null, PaymentMethod: 1),
             linkedInvoiceId: invoice12.Id,
             applicationAmount: 7000m,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.False(refused.IsSuccess);
         Assert.Equal("المبلغ المطبق أكبر من متبقي الفاتورة", refused.Error);
@@ -418,49 +403,46 @@ public class G8CustomerReceiptApplicationTests
     }
 
     [Fact]
-    public async Task UpdateDraftWithApplication_ThirdParty_NullClears_AndInvalidKindIsRejected()
+    public void UpdateDraftWithApplication_ThirdParty_NullClears_AndInvalidKindIsRejected()
     {
         // Minor #3-د — الطرف الثالث: null يمسح · النوع غير الصالح (3) يُرفض بنفس نص BLL/Mock/Direct
         var (service, uow) = CreateService();
         var draftReceipt = SeedDraftReceipt(uow, id: 2, customerId: 1, amount: 1000m);
 
-        var withThirdParty = await service.UpdateDraftWithApplicationAsync(
+        var withThirdParty = service.UpdateDraftWithApplication(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(
                 CashBoxId: 1, Amount: 1000m, Notes: null, PaymentMethod: 1,
                 ThirdPartyId: 1, ThirdPartyKind: 1),
             linkedInvoiceId: null,
             applicationAmount: null,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.True(withThirdParty.IsSuccess, withThirdParty.Error);
         Assert.Equal(1, withThirdParty.Value!.ThirdPartyId);
         Assert.Equal((byte)1, withThirdParty.Value.ThirdPartyKind);
 
-        var invalidKind = await service.UpdateDraftWithApplicationAsync(
+        var invalidKind = service.UpdateDraftWithApplication(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(
                 CashBoxId: 1, Amount: 1000m, Notes: null, PaymentMethod: 1,
                 ThirdPartyId: 1, ThirdPartyKind: 3),
             linkedInvoiceId: null,
             applicationAmount: null,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.False(invalidKind.IsSuccess);
         Assert.Equal("الطرف الثالث غير موجود.", invalidKind.Error);
         Assert.Equal((byte)1, uow.CustomerReceiptsRepo.Items.Single(r => r.Id == draftReceipt.Id).ThirdPartyKind);
 
-        var cleared = await service.UpdateDraftWithApplicationAsync(
+        var cleared = service.UpdateDraftWithApplication(
             draftReceipt.Id,
             new UpdateCustomerReceiptRequest(
                 CashBoxId: 1, Amount: 1000m, Notes: null, PaymentMethod: 1,
                 ThirdPartyId: null, ThirdPartyKind: null),
             linkedInvoiceId: null,
             applicationAmount: null,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.True(cleared.IsSuccess, cleared.Error);
         Assert.Null(cleared.Value!.ThirdPartyId);
@@ -468,14 +450,13 @@ public class G8CustomerReceiptApplicationTests
         Assert.Null(uow.CustomerReceiptsRepo.Items.Single(r => r.Id == draftReceipt.Id).ThirdPartyId);
 
         // الإنشاء كذلك يرفض النوع غير الصالح
-        var invalidCreate = await service.CreateDraftWithApplicationAsync(
+        var invalidCreate = service.CreateDraftWithApplication(
             new CreateCustomerReceiptRequest(
                 CustomerId: 1, CashBoxId: 1, Amount: 1000m,
                 ThirdPartyId: 1, ThirdPartyKind: 3),
             linkedInvoiceId: null,
             applicationAmount: null,
-            userId: 1,
-            CancellationToken.None);
+            userId: 1);
 
         Assert.False(invalidCreate.IsSuccess);
         Assert.Equal("الطرف الثالث غير موجود.", invalidCreate.Error);
@@ -605,23 +586,23 @@ public class G8CustomerReceiptApplicationTests
 
         public void RestoreNext(int next) => _next = next;
 
-        public Task<Result<int>> PeekNextAsync(string key, CancellationToken ct = default)
-            => Task.FromResult(Result<int>.Success(_next));
+        public Result<int> PeekNext(string key)
+            => Result<int>.Success(_next);
 
-        public Task<Result<int>> ReserveAsync(string key, int? requestedNumber, CancellationToken ct = default)
+        public Result<int> Reserve(string key, int? requestedNumber)
         {
             if (requestedNumber.HasValue && requestedNumber.Value <= 0)
-                return Task.FromResult(Result<int>.Failure("رقم المستند يجب أن يكون أكبر من الصفر"));
+                return Result<int>.Failure("رقم المستند يجب أن يكون أكبر من الصفر");
 
             var chosen = requestedNumber ?? _next;
             _next = Math.Max(_next, chosen + 1);
-            return Task.FromResult(Result<int>.Success(chosen));
+            return Result<int>.Success(chosen);
         }
 
-        public Task<Result<List<SalesSystem.DTO.DocumentSequenceDto>>> GetAllAsync(CancellationToken ct)
+        public Result<List<SalesSystem.DTO.DocumentSequenceDto>> GetAll()
             => throw new NotSupportedException();
 
-        public Task<Result<SalesSystem.DTO.DocumentSequenceDto>> UpdateSequenceAsync(int id, int nextNumber, CancellationToken ct)
+        public Result<SalesSystem.DTO.DocumentSequenceDto> UpdateSequence(int id, int nextNumber)
             => throw new NotSupportedException();
     }
 
@@ -636,13 +617,13 @@ public class G8CustomerReceiptApplicationTests
 
         public List<T> Items { get; } = new();
 
-        public Task<T> AddAsync(T entity, CancellationToken ct = default)
+        public T Add(T entity)
         {
             if (entity.Id == 0)
                 SetId(entity, Items.Count == 0 ? 1 : Items.Max(x => x.Id) + 1);
             Items.Add(entity);
             _onChanged?.Invoke();
-            return Task.FromResult(entity);
+            return entity;
         }
 
         public void DeleteRange(IEnumerable<T> entities)
@@ -652,60 +633,58 @@ public class G8CustomerReceiptApplicationTests
             _onChanged?.Invoke();
         }
 
-        public Task<T?> FirstOrDefaultAsync(
-            Expression<Func<T, bool>> predicate, CancellationToken ct = default, params string[] includePaths)
-            => Task.FromResult(Items.FirstOrDefault(predicate.Compile()));
+        public T? FirstOrDefault(
+            Expression<Func<T, bool>> predicate, params string[] includePaths)
+            => Items.FirstOrDefault(predicate.Compile());
 
-        public Task<T?> FirstOrDefaultIgnoreFiltersAsync(
-            Expression<Func<T, bool>> predicate, CancellationToken ct = default, params string[] includePaths)
-            => Task.FromResult(Items.FirstOrDefault(predicate.Compile()));
+        public T? FirstOrDefaultIgnoreFilters(
+            Expression<Func<T, bool>> predicate, params string[] includePaths)
+            => Items.FirstOrDefault(predicate.Compile());
 
-        public Task<List<T>> ToListAsync(CancellationToken ct = default, params string[] includePaths)
-            => Task.FromResult(Items.ToList());
+        public List<T> ToList(params string[] includePaths)
+            => Items.ToList();
 
-        public Task<List<T>> ToListAsync(
+        public List<T> ToList(
             Expression<Func<T, bool>>? predicate,
             Func<IQueryable<T>, IQueryable<T>>? queryConfig = null,
-            CancellationToken ct = default,
             bool ignoreQueryFilters = false,
             params string[] includePaths)
-            => Task.FromResult(predicate is null ? Items.ToList() : Items.Where(predicate.Compile()).ToList());
+            => predicate is null ? Items.ToList() : Items.Where(predicate.Compile()).ToList();
 
-        public Task<List<T>> ToListIgnoreFiltersAsync(CancellationToken ct = default, params string[] includePaths)
-            => Task.FromResult(Items.ToList());
+        public List<T> ToListIgnoreFilters(params string[] includePaths)
+            => Items.ToList();
 
-        public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default)
-            => Task.FromResult(Items.Any(predicate.Compile()));
+        public bool Any(Expression<Func<T, bool>> predicate)
+            => Items.Any(predicate.Compile());
 
-        public Task<bool> AnyIgnoreFiltersAsync(Expression<Func<T, bool>> predicate, CancellationToken ct = default)
-            => Task.FromResult(Items.Any(predicate.Compile()));
+        public bool AnyIgnoreFilters(Expression<Func<T, bool>> predicate)
+            => Items.Any(predicate.Compile());
 
-        public Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null, CancellationToken ct = default)
-            => Task.FromResult(predicate is null ? Items.Count : Items.Count(predicate.Compile()));
+        public int Count(Expression<Func<T, bool>>? predicate = null)
+            => predicate is null ? Items.Count : Items.Count(predicate.Compile());
 
-        public Task<int> CountIgnoreFiltersAsync(Expression<Func<T, bool>>? predicate = null, CancellationToken ct = default)
-            => Task.FromResult(predicate is null ? Items.Count : Items.Count(predicate.Compile()));
+        public int CountIgnoreFilters(Expression<Func<T, bool>>? predicate = null)
+            => predicate is null ? Items.Count : Items.Count(predicate.Compile());
 
-        public Task<T?> GetByIdAsync(int id, CancellationToken ct = default)
-            => Task.FromResult(Items.FirstOrDefault(x => x.Id == id));
+        public T? GetById(int id)
+            => Items.FirstOrDefault(x => x.Id == id);
 
-        public Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<T>>(Items.ToList());
+        public IReadOnlyList<T> GetAll()
+            => Items.ToList();
 
-        public Task UpdateAsync(T entity, CancellationToken ct = default) => Task.CompletedTask;
+        public void Update(T entity) { }
 
-        public Task SoftDeleteAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+        public void SoftDelete(int id) => throw new NotSupportedException();
 
-        public Task HardDeleteAsync(int id, CancellationToken ct = default) => throw new NotSupportedException();
+        public void HardDelete(int id) => throw new NotSupportedException();
 
         public IQueryable<T> Query() => Items.AsQueryable();
 
-        public Task<(List<T> Items, int TotalCount)> GetPagedAsync(
+        public (List<T> Items, int TotalCount) GetPaged(
             Expression<Func<T, bool>>? predicate,
             Func<IQueryable<T>, IQueryable<T>>? orderConfig,
             int page,
             int pageSize,
-            CancellationToken ct = default,
             bool ignoreQueryFilters = false,
             params string[] includePaths)
             => throw new NotSupportedException();
@@ -768,7 +747,7 @@ public class G8CustomerReceiptApplicationTests
         /// محاكاة EF save: التخصيصات المُضافة عبر الـnavigation (<c>CustomerReceipt.AddApplication</c>)
         /// تُحفظ كصفوف في المستودع ثم تُعاد مزامنة الـnavigation (نفس fixup الحقيقي).
         /// </summary>
-        public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+        public int SaveChanges()
         {
             foreach (var receipt in CustomerReceiptsRepo.Items.ToList())
             {
@@ -776,7 +755,7 @@ public class G8CustomerReceiptApplicationTests
                 foreach (var application in navApps)
                 {
                     if (!CustomerReceiptApplicationsRepo.Items.Contains(application))
-                        await CustomerReceiptApplicationsRepo.AddAsync(application, ct);
+                        CustomerReceiptApplicationsRepo.Add(application);
                 }
             }
 
@@ -784,25 +763,25 @@ public class G8CustomerReceiptApplicationTests
             return 0;
         }
 
-        public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default)
+        public IDbContextTransaction BeginTransaction()
             => throw new NotSupportedException();
 
-        public Task<T> ExecuteAsync<T>(Func<Task<T>> operation, CancellationToken ct = default)
+        public T Execute<T>(Func<T> operation)
             => operation();
 
-        public Task ExecuteTransactionAsync(Func<Task> operation, CancellationToken ct = default)
+        public void ExecuteTransaction(Action operation)
             => operation();
 
         /// <summary>
         /// محاكاة معاملة RULE-N213: أي <see cref="Result"/> فاشل أو استثناء يتراجع بالكامل
         /// (المستودعات + تسلسل أرقام المستندات) — لا كتابة جزئية ولا رقم مستهلك عند الفشل.
         /// </summary>
-        public async Task<TResult> ExecuteTransactionAsync<TResult>(Func<Task<TResult>> operation, CancellationToken ct = default)
+        public TResult ExecuteTransaction<TResult>(Func<TResult> operation)
         {
             var snapshot = TakeSnapshot();
             try
             {
-                var result = await operation();
+                var result = operation();
                 if (result is Result r && !r.IsSuccess)
                     Restore(snapshot);
                 return result;

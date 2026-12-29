@@ -117,13 +117,13 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
     /// من مخزن <see cref="MockSecurityData"/> (أولياً «111»، أو ما يضبطه المالك عبر شاشة تغيير
     /// كلمة المرور/إعادة التعيين) — لا قاعدة بيانات، ويُحدّث المحاولات/آخر دخول في <see cref="MockSecurityData"/>.
     /// </summary>
-    public Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    public Result<LoginResponse> Login(LoginRequest request)
     {
         try
         {
             // 1) اسم المستخدم مطلوب.
             if (request is null || string.IsNullOrWhiteSpace(request.UserName))
-                return Task.FromResult(Result<LoginResponse>.Failure(MissingUserNameMessage, ErrorCodes.ValidationError));
+                return Result<LoginResponse>.Failure(MissingUserNameMessage, ErrorCodes.ValidationError);
 
             var userName = request.UserName.Trim();
 
@@ -132,15 +132,15 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
                 .FirstOrDefault(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase));
 
             if (user is null)
-                return Task.FromResult(Result<LoginResponse>.Failure(UnknownUserMessage, ErrorCodes.NotFound));
+                return Result<LoginResponse>.Failure(UnknownUserMessage, ErrorCodes.NotFound);
 
             // 3) حساب مقفل مسبقاً.
             if (user.IsLocked)
-                return Task.FromResult(Result<LoginResponse>.Failure(LockedUserMessage, ErrorCodes.AccountLocked));
+                return Result<LoginResponse>.Failure(LockedUserMessage, ErrorCodes.AccountLocked);
 
             // 4) حساب معطّل.
             if (!user.IsActive)
-                return Task.FromResult(Result<LoginResponse>.Failure(InactiveUserMessage, ErrorCodes.Forbidden));
+                return Result<LoginResponse>.Failure(InactiveUserMessage, ErrorCodes.Forbidden);
 
             // 5) كلمة المرور: كلمة المستخدم من المخزن الواحد (أولياً «111»، أو ما يضبطه المالك
             //    عبر شاشة تغيير كلمة المرور/إعادة التعيين) — ومن لا سطر له في المخزن يُقبل بالافتراضية «111».
@@ -163,12 +163,12 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
                 MustChangePassword: user.MustChangePassword,
                 IsPasswordless: false);
 
-            return Task.FromResult(Result<LoginResponse>.Success(response));
+            return Result<LoginResponse>.Success(response);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "MockAuthDesktopService.LoginAsync failed");
-            return Task.FromResult(Result<LoginResponse>.Failure("حدث خطأ غير متوقع أثناء تسجيل الدخول."));
+            Serilog.Log.Error(ex, "MockAuthDesktopService.Login failed");
+            return Result<LoginResponse>.Failure("حدث خطأ غير متوقع أثناء تسجيل الدخول.");
         }
     }
 
@@ -176,8 +176,8 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
     /// تغيير كلمة المرور للمستخدم المُسجَّل دخوله (من <see cref="ISessionService"/> — لا
     /// <c>userId: 1</c> ثابتاً) — خدمة ذاتية تُلزم كلمة المرور الحالية.
     /// </summary>
-    public Task<Result> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct = default)
-        => ChangePasswordAsync(request, _sessionService.Current?.UserId ?? 0, ct);
+    public Result ChangePassword(ChangePasswordRequest request)
+        => ChangePassword(request, _sessionService.Current?.UserId ?? 0);
 
     /// <summary>
     /// تغيير/إعادة تعيين كلمة المرور لمستخدم محدد.
@@ -192,12 +192,12 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
     /// والنجاح يُخزَّن فعلياً في <see cref="MockSecurityData"/> (كلمة المرور الجديدة +
     /// <c>MustChangePassword = false</c> + تصفير المحاولات)، فلا تعود الشاشة تطلب التغيير.
     /// </summary>
-    public Task<Result> ChangePasswordAsync(ChangePasswordRequest request, int userId, CancellationToken ct = default)
+    public Result ChangePassword(ChangePasswordRequest request, int userId)
     {
         try
         {
             if (request is null)
-                return Task.FromResult(Result.Failure(InvalidRequestMessage, ErrorCodes.ValidationError));
+                return Result.Failure(InvalidRequestMessage, ErrorCodes.ValidationError);
 
             var sessionUserId = _sessionService.Current?.UserId;
 
@@ -206,43 +206,43 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
 
             var user = MockSecurityData.Users.FirstOrDefault(u => u.Id == userId);
             if (user is null)
-                return Task.FromResult(Result.Failure(UnknownUserIdMessage, ErrorCodes.NotFound));
+                return Result.Failure(UnknownUserIdMessage, ErrorCodes.NotFound);
 
             if (isSelfService)
             {
                 if (string.IsNullOrWhiteSpace(request.CurrentPassword))
-                    return Task.FromResult(Result.Failure(MissingCurrentPasswordMessage, ErrorCodes.ValidationError));
+                    return Result.Failure(MissingCurrentPasswordMessage, ErrorCodes.ValidationError);
 
                 var storedPassword = MockSecurityData.TryGetPassword(user.Id, out var stored)
                     ? stored
                     : MockSecurityData.DefaultPassword;
 
                 if (!string.Equals(request.CurrentPassword, storedPassword, StringComparison.Ordinal))
-                    return Task.FromResult(Result.Failure(WrongCurrentPasswordMessage, ErrorCodes.ValidationError));
+                    return Result.Failure(WrongCurrentPasswordMessage, ErrorCodes.ValidationError);
             }
 
             if (string.IsNullOrWhiteSpace(request.NewPassword))
-                return Task.FromResult(Result.Failure(MissingNewPasswordMessage, ErrorCodes.ValidationError));
+                return Result.Failure(MissingNewPasswordMessage, ErrorCodes.ValidationError);
 
             if (request.NewPassword.Length < clsValidation.PasswordMinLength)
-                return Task.FromResult(Result.Failure(ShortNewPasswordMessage, ErrorCodes.ValidationError));
+                return Result.Failure(ShortNewPasswordMessage, ErrorCodes.ValidationError);
 
             if (isSelfService && string.Equals(request.NewPassword, request.CurrentPassword, StringComparison.Ordinal))
-                return Task.FromResult(Result.Failure(SameNewPasswordMessage, ErrorCodes.ValidationError));
+                return Result.Failure(SameNewPasswordMessage, ErrorCodes.ValidationError);
 
             if (!string.Equals(request.ConfirmPassword, request.NewPassword, StringComparison.Ordinal))
-                return Task.FromResult(Result.Failure(PasswordMismatchMessage, ErrorCodes.ValidationError));
+                return Result.Failure(PasswordMismatchMessage, ErrorCodes.ValidationError);
 
             // الحفظ الحقيقي في الذاكرة: الكلمة الجديدة + إغلاق إلزام التغيير + تصفير المحاولات.
             MockSecurityData.SetPassword(user.Id, request.NewPassword);
             MockSecurityData.ReplaceUser(user, user with { MustChangePassword = false, LoginAttempts = 0 });
 
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "MockAuthDesktopService.ChangePasswordAsync failed for userId {UserId}", userId);
-            return Task.FromResult(Result.Failure("حدث خطأ غير متوقع أثناء تغيير كلمة المرور."));
+            Serilog.Log.Error(ex, "MockAuthDesktopService.ChangePassword failed for userId {UserId}", userId);
+            return Result.Failure("حدث خطأ غير متوقع أثناء تغيير كلمة المرور.");
         }
     }
 
@@ -252,7 +252,7 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
     /// <see cref="MaxFailedAttempts"/> تُقفل الحساب فتُبلَّغ برسالة القفل ورمز <see cref="ErrorCodes.AccountLocked"/>
     /// (فيصير الرفض بعدها رفض «حساب مقفل» — الخطوة 3) — سلوك <c>RULE-N37</c> نفسه.
     /// </summary>
-    private static Task<Result<LoginResponse>> RejectWrongPassword(UserDto user)
+    private static Result<LoginResponse> RejectWrongPassword(UserDto user)
     {
         var attempts = (short)Math.Min(user.LoginAttempts + 1, MaxFailedAttempts);
         bool lockNow = attempts >= MaxFailedAttempts;
@@ -264,7 +264,7 @@ public sealed class MockAuthDesktopService : IAuthDesktopService
         });
 
         return lockNow
-            ? Task.FromResult(Result<LoginResponse>.Failure(LockedUserMessage, ErrorCodes.AccountLocked))
-            : Task.FromResult(Result<LoginResponse>.Failure(WrongPasswordMessage, ErrorCodes.Unauthorized));
+            ? Result<LoginResponse>.Failure(LockedUserMessage, ErrorCodes.AccountLocked)
+            : Result<LoginResponse>.Failure(WrongPasswordMessage, ErrorCodes.Unauthorized);
     }
 }

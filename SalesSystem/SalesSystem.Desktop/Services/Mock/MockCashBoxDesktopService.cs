@@ -24,22 +24,22 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
         _currentUser = currentUser;
     }
 
-    public Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashBoxDto>> GetAll(bool includeInactive = false)
     {
         IEnumerable<CashBoxDto> query = MockData.CashBoxes;
 
         if (!includeInactive)
             query = query.Where(c => c.IsActive);
 
-        return Task.FromResult(Result<IReadOnlyList<CashBoxDto>>.Success(query.ToList().AsReadOnly()));
+        return Result<IReadOnlyList<CashBoxDto>>.Success(query.ToList().AsReadOnly());
     }
 
-    public Task<Result<CashBoxDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<CashBoxDto> GetById(int id)
     {
         var box = MockData.CashBoxes.FirstOrDefault(c => c.Id == id);
         return box is null
-            ? Task.FromResult(Result<CashBoxDto>.Failure("الصندوق النقدي غير موجود"))
-            : Task.FromResult(Result<CashBoxDto>.Success(box));
+            ? Result<CashBoxDto>.Failure("الصندوق النقدي غير موجود")
+            : Result<CashBoxDto>.Success(box);
     }
 
     // ── تكافؤ الرفض مع الـBLL (RULE-N167): المقارنة النصية في البيت الواحد StringExtensions.SameText ──
@@ -49,19 +49,19 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
            MockData.CashBoxes.Any(c => c.IsActive && c.Id != exceptId &&
                c.Name.SameText(name));
 
-    public Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest r, CancellationToken ct = default)
+    public Result<CashBoxDto> Create(CreateCashBoxRequest r)
     {
         // G8-R1 — الباك-إند هو المرجع (CashBoxService.CreateAsync:78-91 · RULE-N167):
         // تكرار الاسم على النشط فقط أولاً، ثم الرصيد الافتتاحي، ثم اسم الصندوق المطلوب (CashBox.Create)
         if (_NameExists(r.Name, null))
-            return Task.FromResult(Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل"));
+            return Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل");
 
         if (r.OpeningBalance > 0m)
-            return Task.FromResult(Result<CashBoxDto>.Failure(
-                "لا يمكن إنشاء صندوق برصيد افتتاحي — آلية استلام الرصيد غير متوفرة حالياً"));
+            return Result<CashBoxDto>.Failure(
+                "لا يمكن إنشاء صندوق برصيد افتتاحي — آلية استلام الرصيد غير متوفرة حالياً");
 
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<CashBoxDto>.Failure("اسم الصندوق مطلوب"));
+            return Result<CashBoxDto>.Failure("اسم الصندوق مطلوب");
 
         var nextId = MockData.CashBoxes.Count > 0 ? MockData.CashBoxes.Max(c => c.Id) + 1 : 1;
 
@@ -73,20 +73,20 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
             CreatedByUserName: _currentUser.UserName
         );
         MockData.CashBoxes.Add(box);
-        return Task.FromResult(Result<CashBoxDto>.Success(box));
+        return Result<CashBoxDto>.Success(box);
     }
 
-    public Task<Result<CashBoxDto>> UpdateAsync(int id, UpdateCashBoxRequest r, CancellationToken ct = default)
+    public Result<CashBoxDto> Update(int id, UpdateCashBoxRequest r)
     {
         var existing = MockData.CashBoxes.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result<CashBoxDto>.Failure("الصندوق النقدي غير موجود"));
+            return Result<CashBoxDto>.Failure("الصندوق النقدي غير موجود");
 
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<CashBoxDto>.Failure("اسم الصندوق مطلوب"));
+            return Result<CashBoxDto>.Failure("اسم الصندوق مطلوب");
 
         if (_NameExists(r.Name, id))
-            return Task.FromResult(Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل"));
+            return Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل");
 
         var updated = existing with
         {
@@ -98,44 +98,44 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
 
         var index = MockData.CashBoxes.IndexOf(existing);
         MockData.CashBoxes[index] = updated;
-        return Task.FromResult(Result<CashBoxDto>.Success(updated));
+        return Result<CashBoxDto>.Success(updated);
     }
 
-    public Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         var existing = MockData.CashBoxes.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("الصندوق النقدي غير موجود"));
+            return Result.Failure("الصندوق النقدي غير موجود");
 
         // G8-N6 — تكافؤ مع حارس CashBoxService.DeactivateAsync (RULE-N167)
         if (!existing.IsActive)
-            return Task.FromResult(Result.Failure("الصندوق النقدي معطّل بالفعل"));
+            return Result.Failure("الصندوق النقدي معطّل بالفعل");
 
         var index = MockData.CashBoxes.IndexOf(existing);
         MockData.CashBoxes[index] = existing with { IsActive = false };
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
-    public Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         var existing = MockData.CashBoxes.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("الصندوق النقدي غير موجود"));
+            return Result.Failure("الصندوق النقدي غير موجود");
 
         // G8-N6 — تكافؤ مع حارس CashBoxService.RestoreAsync (نص «نشط بالفعل» الحرفي)
         if (existing.IsActive)
-            return Task.FromResult(Result.Failure("الصندوق النقدي نشط بالفعل"));
+            return Result.Failure("الصندوق النقدي نشط بالفعل");
 
         var index = MockData.CashBoxes.IndexOf(existing);
         MockData.CashBoxes[index] = existing with { IsActive = true };
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
     // التحويل بين الصناديق غير مدعوم في هذا الإصدار — يُرفض بنفس نص الوضع الحقيقي.
-    public Task<Result> TransferAsync(CashTransferRequest request, CancellationToken ct = default)
+    public Result Transfer(CashTransferRequest request)
     {
-        return Task.FromResult(Result.Failure(
-            "التحويل بين الصناديق غير مدعوم في هذا الإصدار — لا يوجد مستند تحويل نقدية بين صندوقين"));
+        return Result.Failure(
+            "التحويل بين الصناديق غير مدعوم في هذا الإصدار — لا يوجد مستند تحويل نقدية بين صندوقين");
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -156,14 +156,14 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
     /// (نظير <c>CashMovementCalculator</c> في طبقة الأعمال): فواتير بيع/شراء مدفوعة · سندات قبض ·
     /// سندات صرف موردين · مصروفات · مردودات مرتجع بيع · استرداد مرتجع شراء — بنفس المجموعات ونفس
     /// صيغ صافي المرتجع من البيت الواحد (RULE-N169/N172). الصندوق غير الموجود يُرفض بنفس رسالة
-    /// <see cref="GetByIdAsync"/> الحرفية. مجموع صافي القائمة حتى تاريخ اليوم = رصيد المحاكاة.
+    /// <see cref="GetById"/> الحرفية. مجموع صافي القائمة حتى تاريخ اليوم = رصيد المحاكاة.
     /// </summary>
-    public Task<Result<IReadOnlyList<CashBoxMovementDto>>> GetMovementsAsync(
-        int cashBoxId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashBoxMovementDto>> GetMovements(
+        int cashBoxId, DateTime? from = null, DateTime? to = null)
     {
         var box = MockData.CashBoxes.FirstOrDefault(c => c.Id == cashBoxId);
         if (box is null)
-            return Task.FromResult(Result<IReadOnlyList<CashBoxMovementDto>>.Failure("الصندوق النقدي غير موجود"));
+            return Result<IReadOnlyList<CashBoxMovementDto>>.Failure("الصندوق النقدي غير موجود");
 
         DateTime? fromDate = from?.Date;
         DateTime? toDate = to?.Date;
@@ -175,7 +175,7 @@ public class MockCashBoxDesktopService : ICashBoxDesktopService
             .ThenBy(m => m.DocumentId)
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<CashBoxMovementDto>>.Success(movements));
+        return Result<IReadOnlyList<CashBoxMovementDto>>.Success(movements);
     }
 
     /// <summary>

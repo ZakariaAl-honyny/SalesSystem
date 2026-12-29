@@ -7,9 +7,9 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface IProductUnitService
 {
-    Task<Result<List<ProductUnitDto>>> GetByProductIdAsync(int productId, CancellationToken ct);
-    Task<Result<ProductUnitDto>> AddUnitAsync(int productId, AddProductUnitRequest req, CancellationToken ct);
-    Task<Result<ProductUnitDto>> UpdateUnitAsync(int productId, int unitId, UpdateProductUnitRequest req, CancellationToken ct);
-    Task<Result> DeleteUnitAsync(int productId, int unitId, DeleteStrategy strategy, CancellationToken ct);
-    Task<Result<BarcodeResolutionDto>> ResolveBarcodeAsync(string barcode, CancellationToken ct);
+    Result<List<ProductUnitDto>> GetByProductId(int productId);
+    Result<ProductUnitDto> AddUnit(int productId, AddProductUnitRequest req);
+    Result<ProductUnitDto> UpdateUnit(int productId, int unitId, UpdateProductUnitRequest req);
+    Result DeleteUnit(int productId, int unitId, DeleteStrategy strategy);
+    Result<BarcodeResolutionDto> ResolveBarcode(string barcode);
 }

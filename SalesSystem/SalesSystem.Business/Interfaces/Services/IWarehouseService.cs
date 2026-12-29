@@ -6,12 +6,12 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface IWarehouseService
 {
-    Task<Result<WarehouseDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<PagedResult<WarehouseDto>>> GetAllAsync(string? search, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<WarehouseDto>> CreateAsync(CreateWarehouseRequest request, CancellationToken ct);
-    Task<Result<WarehouseDto>> UpdateAsync(int id, UpdateWarehouseRequest request, CancellationToken ct);
-    Task<Result> DeleteAsync(int id, CancellationToken ct);
-    Task<Result> PermanentDeleteAsync(int id, CancellationToken ct);
-    Task<Result> SetDefaultAsync(int id, CancellationToken ct = default);
-    Task<Result> ReactivateAsync(int id, CancellationToken ct);
+    Result<WarehouseDto> GetById(int id);
+    Result<PagedResult<WarehouseDto>> GetAll(string? search, int page, int pageSize, bool includeInactive = false);
+    Result<WarehouseDto> Create(CreateWarehouseRequest request);
+    Result<WarehouseDto> Update(int id, UpdateWarehouseRequest request);
+    Result Delete(int id);
+    Result PermanentDelete(int id);
+    Result SetDefault(int id);
+    Result Reactivate(int id);
 }

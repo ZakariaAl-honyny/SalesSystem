@@ -27,26 +27,26 @@ public class SystemSettingsRepository : ISystemSettingsRepository
         _logger = logger;
     }
 
-    public async Task<string?> GetStringAsync(string key, string? defaultValue = null, CancellationToken ct = default)
+    public string? GetString(string key, string? defaultValue = null)
     {
         var cacheKey = $"sys:{key}";
-        return await _cache.GetOrCreateAsync(cacheKey, async entry =>
+        return _cache.GetOrCreate(cacheKey, entry =>
         {
             _cachedKeys.TryAdd(cacheKey, 0);
             entry.SlidingExpiration = CacheDuration;
 
-            var setting = await _context.SystemSettings
+            var setting = _context.SystemSettings
                 .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.SettingKey == key, ct);
+                .FirstOrDefault(s => s.SettingKey == key);
 
             return setting?.SettingValue ?? defaultValue;
         });
     }
 
-    public async Task SetStringAsync(string key, string value, string? category = null, int? userId = null, CancellationToken ct = default)
+    public void SetString(string key, string value, string? category = null, int? userId = null)
     {
-        var setting = await _context.SystemSettings
-            .FirstOrDefaultAsync(s => s.SettingKey == key, ct);
+        var setting = _context.SystemSettings
+            .FirstOrDefault(s => s.SettingKey == key);
 
         if (setting != null)
         {
@@ -63,9 +63,9 @@ public class SystemSettingsRepository : ISystemSettingsRepository
         _logger.LogInformation("SystemSetting {Key} updated to {Value}", key, value);
     }
 
-    public async Task<bool> GetBoolAsync(string key, bool defaultValue = false, CancellationToken ct = default)
+    public bool GetBool(string key, bool defaultValue = false)
     {
-        var raw = await GetStringAsync(key, null, ct);
+        var raw = GetString(key, null);
         if (raw == null)
             return defaultValue;
 
@@ -77,9 +77,9 @@ public class SystemSettingsRepository : ISystemSettingsRepository
         return defaultValue;
     }
 
-    public async Task<int> GetIntAsync(string key, int defaultValue = 0, CancellationToken ct = default)
+    public int GetInt(string key, int defaultValue = 0)
     {
-        var raw = await GetStringAsync(key, null, ct);
+        var raw = GetString(key, null);
         if (raw == null)
             return defaultValue;
 
@@ -91,9 +91,9 @@ public class SystemSettingsRepository : ISystemSettingsRepository
         return defaultValue;
     }
 
-    public async Task<decimal> GetDecimalAsync(string key, decimal defaultValue = 0m, CancellationToken ct = default)
+    public decimal GetDecimal(string key, decimal defaultValue = 0m)
     {
-        var raw = await GetStringAsync(key, null, ct);
+        var raw = GetString(key, null);
         if (raw == null)
             return defaultValue;
 
@@ -105,20 +105,20 @@ public class SystemSettingsRepository : ISystemSettingsRepository
         return defaultValue;
     }
 
-    public async Task<Dictionary<string, string>> GetAllSystemSettingsAsync(CancellationToken ct = default)
+    public Dictionary<string, string> GetAllSystemSettings()
     {
-        return await _context.SystemSettings
+        return _context.SystemSettings
             .AsNoTracking()
             .Select(s => new { s.SettingKey, s.SettingValue })
-            .ToDictionaryAsync(s => s.SettingKey, s => s.SettingValue, ct);
+            .ToDictionary(s => s.SettingKey, s => s.SettingValue);
     }
 
-    public async Task SetBatchSystemSettingsAsync(Dictionary<string, string> settings, CancellationToken ct = default)
+    public void SetBatchSystemSettings(Dictionary<string, string> settings)
     {
         foreach (var kvp in settings)
         {
-            var setting = await _context.SystemSettings
-                .FirstOrDefaultAsync(s => s.SettingKey == kvp.Key, ct);
+            var setting = _context.SystemSettings
+                .FirstOrDefault(s => s.SettingKey == kvp.Key);
 
             if (setting != null)
             {
@@ -131,7 +131,7 @@ public class SystemSettingsRepository : ISystemSettingsRepository
             }
         }
 
-        // NO SaveChangesAsync here — caller is responsible via IUnitOfWork (RULE-024)
+        // NO SaveChanges here — caller is responsible via IUnitOfWork (RULE-024)
         InvalidateCacheSync();
         _logger.LogInformation("Batch prepared {Count} SystemSettings for save", settings.Count);
     }
@@ -139,10 +139,9 @@ public class SystemSettingsRepository : ISystemSettingsRepository
     /// <summary>
     /// Invalidates the in-memory cache for the given key, or all SystemSettings keys if key is null.
     /// </summary>
-    public Task InvalidateCache(string? key = null)
+    public void InvalidateCache(string? key = null)
     {
         InvalidateCacheSync(key);
-        return Task.CompletedTask;
     }
 
     private void InvalidateCacheSync(string? key = null)

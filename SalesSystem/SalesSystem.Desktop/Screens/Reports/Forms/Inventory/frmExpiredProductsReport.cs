@@ -31,15 +31,15 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frmExpiredProductsReport_Load(object sender, EventArgs e)
+    private void frmExpiredProductsReport_Load(object sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
-            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            // LoadReport يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
             Log.Error(ex, "خطأ في تحميل تقرير المنتجات منتهية الصلاحية");
         }
     }
@@ -60,7 +60,7 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
         e.FormattingApplied = true;
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N229/المعيار: «خلال عدد أيام» — 0 = المنتهي حتى اليوم، 30 = ما ينتهي خلال 30 يوماً.
         var rawDays = txtThresholdDays.Text?.Trim();
@@ -74,7 +74,7 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetExpiredProductsAsync(thresholdDays, default);
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetExpiredProducts(thresholdDays);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();
@@ -113,7 +113,7 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -130,11 +130,11 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);
 
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -142,11 +142,11 @@ public partial class frmExpiredProductsReport : Form, IExportableReport
         }
     }
 
-    private async void btnExport_Click(object? sender, EventArgs e)
+    private void btnExport_Click(object? sender, EventArgs e)
     {
         try
         {
-            await ExportToExcelAsync();
+            ExportToExcel();
         }
         catch (Exception ex)
         {

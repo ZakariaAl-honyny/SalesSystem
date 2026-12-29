@@ -11,18 +11,18 @@ namespace SalesSystem.Business.Interfaces.Services;
 public interface ICashBoxService
 {
     // Cash Box CRUD
-    Task<Result<List<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<CashBoxDto>> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest request, int userId, CancellationToken ct = default);
-    Task<Result<CashBoxDto>> UpdateAsync(int id, UpdateCashBoxRequest request, int userId, CancellationToken ct = default);
-    Task<Result> DeactivateAsync(int id, CancellationToken ct = default);
-    Task<Result> PermanentDeleteAsync(int id, CancellationToken ct = default);
-    Task<Result> RestoreAsync(int id, CancellationToken ct = default);
+    Result<List<CashBoxDto>> GetAll(bool includeInactive = false);
+    Result<CashBoxDto> GetById(int id);
+    Result<CashBoxDto> Create(CreateCashBoxRequest request, int userId);
+    Result<CashBoxDto> Update(int id, UpdateCashBoxRequest request, int userId);
+    Result Deactivate(int id);
+    Result PermanentDelete(int id);
+    Result Restore(int id);
 
     // Balance query
-    Task<Result<decimal>> GetBalanceAsync(int cashBoxId, CancellationToken ct = default);
+    Result<decimal> GetBalance(int cashBoxId);
 
     // G8-N2 — حركات الصندوق التفصيلية من نفس مصدر الرصيد الموحّد (CashMovementCalculator)
-    Task<Result<IReadOnlyList<CashBoxMovementDto>>> GetMovementsAsync(
-        int cashBoxId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
+    Result<IReadOnlyList<CashBoxMovementDto>> GetMovements(
+        int cashBoxId, DateTime? from = null, DateTime? to = null);
 }

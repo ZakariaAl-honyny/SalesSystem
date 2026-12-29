@@ -269,7 +269,7 @@ public partial class frmPOS : Form
     {
         // RULE-N42 / RULE-N169 — البيت الواحد لسلوك حقل الباركود (Enter على فارغ/غير مسجّل ⇒ المنتقي الحالي،
         // وباركود مسجّل ⇒ الصنف بوحدة المسح). يُوصَّل قبل WireEnterAsTab فيستهلِك Enter (e.Handled = true).
-        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, OpenProductPickerAsync, ApplyScannedProductAsync, toolTip);
+        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, OpenProductPicker, ApplyScannedProduct, toolTip);
         txtBarcode.Enter += (s, e) => SyncAcceptButton();          // RULE-N153
         txtBarcode.Leave += (s, e) => SyncAcceptButton();
 
@@ -306,19 +306,19 @@ public partial class frmPOS : Form
             (numPaid, "المدفوع", LiveTafqeetHelper.ReadMode.Money));
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         try
         {
             base.OnLoad(e);
             Cursor = Cursors.WaitCursor;
 
-            await LoadCatalogAsync();
-            await LoadLookupsAsync();
-            _defaultCashCustomerId = await DefaultSelectionHelper.ReadDefaultCashCustomerIdAsync(_serviceProvider) ?? 0;
+            LoadCatalog();
+            LoadLookups();
+            _defaultCashCustomerId = DefaultSelectionHelper.ReadDefaultCashCustomerId(_serviceProvider) ?? 0;
             if (chkCashCustomer.Checked)
                 _ApplyDefaultCashCustomer();
-            await LoadNextInvoiceNumberAsync();       // رقم الفاتورة التالي للقراءة فقط (Peek بلا استهلاك)
+            LoadNextInvoiceNumber();       // رقم الفاتورة التالي للقراءة فقط (Peek بلا استهلاك)
             _isReady = true;
 
             UpdateInvoiceInfoLabel();
@@ -343,9 +343,9 @@ public partial class frmPOS : Form
     //  تحميل البيانات (Mock/Real بنفس المسار — RULE-N82)
     // ═════════════════════════════════════════════════════════════════
 
-    private async Task LoadCatalogAsync()
+    private void LoadCatalog()
     {
-        var result = await ProductApi.GetAllAsync();
+        var result = ProductApi.GetAll();
         if (!result.IsSuccess || result.Value is null)
         {
             clsDialogs.Error(result.Error ?? "تعذر تحميل قائمة الأصناف.");
@@ -388,10 +388,10 @@ public partial class frmPOS : Form
         }
     }
 
-    private async Task LoadLookupsAsync()
+    private void LoadLookups()
     {
         // ── المخازن ──
-        var warehousesResult = await WarehouseApi.GetAllAsync();
+        var warehousesResult = WarehouseApi.GetAll();
         if (warehousesResult.IsSuccess && warehousesResult.Value is not null)
         {
             var warehouses = warehousesResult.Value.Where(w => w.IsActive).ToList();
@@ -399,7 +399,7 @@ public partial class frmPOS : Form
             try
             {
                 // البيت الواحد: «الاسم (الرقم) — افتراضي» + اختيار المخزن الافتراضي (RULE-N169…N172)
-                await DefaultSelectionHelper.ApplyWarehouseDefaultAsync(_serviceProvider, cbWarehouse, warehouses);
+                DefaultSelectionHelper.ApplyWarehouseDefault(_serviceProvider, cbWarehouse, warehouses);
             }
             finally
             {
@@ -408,7 +408,7 @@ public partial class frmPOS : Form
         }
 
         // ── الصناديق النقدية ──
-        var cashBoxesResult = await CashBoxApi.GetAllAsync();
+        var cashBoxesResult = CashBoxApi.GetAll();
         if (cashBoxesResult.IsSuccess && cashBoxesResult.Value is not null)
         {
             var cashBoxes = cashBoxesResult.Value.Where(c => c.IsActive).ToList();
@@ -416,7 +416,7 @@ public partial class frmPOS : Form
             try
             {
                 // البيت الواحد: «الاسم (الرقم) — افتراضي» + اختيار الصندوق الافتراضي (RULE-N169…N172)
-                await DefaultSelectionHelper.ApplyCashBoxDefaultAsync(_serviceProvider, cbCashBox, cashBoxes);
+                DefaultSelectionHelper.ApplyCashBoxDefault(_serviceProvider, cbCashBox, cashBoxes);
             }
             finally
             {
@@ -549,7 +549,7 @@ public partial class frmPOS : Form
         return card;
     }
 
-    private async void ProductCard_Click(object? sender, EventArgs e)
+    private void ProductCard_Click(object? sender, EventArgs e)
     {
         if ((sender as Control)?.Tag is not ProductDto product) return;
         if (_isBusy) return;                      // حفظ جارٍ — لا تُعدَّل السلة المُرسَلة للخدمة
@@ -557,7 +557,7 @@ public partial class frmPOS : Form
         try
         {
             Cursor = Cursors.WaitCursor;
-            await AddProductToCartAsync(product, null);
+            AddProductToCart(product, null);
         }
         catch (Exception ex)
         {
@@ -580,12 +580,11 @@ public partial class frmPOS : Form
     /// <see cref="ProductEntryHelper"/>. في نقطة البيع المنتقي الحالي هو كروت الأصناف + حقل البحث
     /// <see cref="txtProductSearch"/> (RULE-N81: بلا نافذة منتقي منفصلة)، فيُركَّز حقل البحث لتُصفّى الكروت.
     /// </summary>
-    private Task OpenProductPickerAsync()
+    private void OpenProductPicker()
     {
-        if (_isBusy) return Task.CompletedTask;
+        if (_isBusy) return;
 
         txtProductSearch.Focus();
-        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -594,7 +593,7 @@ public partial class frmPOS : Form
     /// نفس مسار البيع القائم: إضافة للسلة بوحدة المسح والكمية 1 وسعر وحدتها (RULE-N80…N85)، والتركيز
     /// يبقى في السكانر.
     /// </summary>
-    private async Task ApplyScannedProductAsync(ProductDto product, ProductUnitDto? scannedUnit)
+    private void ApplyScannedProduct(ProductDto product, ProductUnitDto? scannedUnit)
     {
         // حفظ جارٍ: لا تُضاف بنود إلى سلة أُرسلت بالفعل — يبقى الباركود في الحقل ليُعاد بعد الحفظ
         if (_isBusy) return;
@@ -604,7 +603,7 @@ public partial class frmPOS : Form
 
         try
         {
-            await AddProductToCartAsync(product, scannedCode, scannedUnit?.Id);
+            AddProductToCart(product, scannedCode, scannedUnit?.Id);
         }
         finally
         {
@@ -632,9 +631,9 @@ public partial class frmPOS : Form
     /// <paramref name="scannedBarcode"/> هو الكود الممسوح فعلاً (باركود وحدة من <c>ProductUnits.Barcode</c>)
     /// ويُحفظ بباركود السطر نفسه؛ ولا يُستبدل أبداً بباركود الصنف المشتقّ من الوحدة الأساسية.
     /// </summary>
-    private async Task AddProductToCartAsync(ProductDto product, string? scannedBarcode, int? resolvedProductUnitId = null)
+    private void AddProductToCart(ProductDto product, string? scannedBarcode, int? resolvedProductUnitId = null)
     {
-        var (units, unitsError) = await GetUnitsAsync(product.Id);
+        var (units, unitsError) = GetUnits(product.Id);
         if (unitsError is not null)
         {
             // فشل الخدمة يُعلَن بصدق — ولا يُقدَّم للمستخدم على أنه «لا توجد وحدة» (RULE-N167)
@@ -703,12 +702,12 @@ public partial class frmPOS : Form
     /// وحدات الصنف وكاشها. تُعيد الخطأ منفصلاً عن النتيجة الفارغة: «لا توجد وحدة بيع معرّفة»
     /// حالة نجاح بلا وحدات، أما فشل الخدمة فيُعلَن برسالته العربية ولا يُخزَّن في الكاش (ليُعاد السؤال).
     /// </summary>
-    private async Task<(List<ProductUnitDto> Units, string? Error)> GetUnitsAsync(int productId)
+    private (List<ProductUnitDto> Units, string? Error) GetUnits(int productId)
     {
         if (_unitsCache.TryGetValue(productId, out var cached))
             return (cached, null);
 
-        var result = await ProductApi.GetProductUnitsAsync(productId);
+        var result = ProductApi.GetProductUnits(productId);
         if (!result.IsSuccess)
             return (new List<ProductUnitDto>(),
                     string.IsNullOrWhiteSpace(result.Error) ? "تعذر تحميل وحدات الصنف." : result.Error);
@@ -727,20 +726,20 @@ public partial class frmPOS : Form
     /// «ينتهي؟ = نعم» ⇒ أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار وإلا <see cref="DateTime.Today"/>؛
     /// «لا» ⇒ null؛ وحالة «غير معروفة» (فشل قراءة «هل الصنف ينتهي؟») ⇒ null بلا تلفيق تاريخ اليوم (نمط المحرر A-3).
     /// </summary>
-    private async Task<Dictionary<int, DateTime?>> ResolveExpiryDatesForCartAsync(int warehouseId)
+    private Dictionary<int, DateTime?> ResolveExpiryDatesForCart(int warehouseId)
     {
         var result = new Dictionary<int, DateTime?>();
 
         foreach (var productId in _cart.Select(l => l.ProductId).Distinct())
         {
-            bool? tracksExpiry = await ResolveTrackExpiryAsync(productId);
+            bool? tracksExpiry = ResolveTrackExpiry(productId);
             if (tracksExpiry != true)
             {
                 result[productId] = null;
                 continue;
             }
 
-            DateOnly? nearest = await GetNearestExpiryDateAsync(productId, warehouseId);
+            DateOnly? nearest = GetNearestExpiryDate(productId, warehouseId);
             result[productId] = nearest.HasValue
                 ? nearest.Value.ToDateTime(TimeOnly.MinValue)
                 : DateTime.Today;
@@ -754,7 +753,7 @@ public partial class frmPOS : Form
     /// مرة واحدة من <see cref="ProductApi"/>؛ فشل القراءة = «غير معروفة» (<c>null</c>) لا «لا ينتهي»
     /// — نمط المحرر A-3 فلا يُلفَّق تاريخ اليوم لصنف مجهول.
     /// </summary>
-    private async Task<bool?> ResolveTrackExpiryAsync(int productId)
+    private bool? ResolveTrackExpiry(int productId)
     {
         if (productId <= 0) return null;
         if (_trackExpiryByProduct.TryGetValue(productId, out bool cached)) return cached;
@@ -762,7 +761,7 @@ public partial class frmPOS : Form
 
         try
         {
-            var result = await ProductApi.GetByIdAsync(productId);
+            var result = ProductApi.GetById(productId);
             if (result.IsSuccess && result.Value is not null)
             {
                 _trackExpiryByProduct[productId] = result.Value.TrackExpiry;
@@ -786,7 +785,7 @@ public partial class frmPOS : Form
     /// <c>RULE-N217</c>) — كاش لكل (مستودع، صنف) فلا استعلام لكل سطر. النداء الفاشل يُسجَّل تحذيراً
     /// ويعيد <c>null</c> دون تخزينه في الكاش (كي تُعاد المحاولة ولا يُثبَّت فشل عابر).
     /// </summary>
-    private async Task<DateOnly?> GetNearestExpiryDateAsync(int productId, int warehouseId)
+    private DateOnly? GetNearestExpiryDate(int productId, int warehouseId)
     {
         if (productId <= 0 || warehouseId <= 0) return null;
 
@@ -796,7 +795,7 @@ public partial class frmPOS : Form
         DateOnly? nearest = null;
         try
         {
-            var result = await InventoryBatchApi.GetByProductAsync(productId, warehouseId);
+            var result = InventoryBatchApi.GetByProduct(productId, warehouseId);
             if (!result.IsSuccess || result.Value is null)
             {
                 Log.Warning("تعذر جلب دفعات الصنف {ProductId} من المستودع {WarehouseId}: {Error}",
@@ -1347,12 +1346,12 @@ public partial class frmPOS : Form
 
     private void cbCategory_SelectedIndexChanged(object? sender, EventArgs e) => RenderProductCards();
 
-    private async void btnRefreshCatalog_Click(object? sender, EventArgs e)
+    private void btnRefreshCatalog_Click(object? sender, EventArgs e)
     {
         try
         {
             Cursor = Cursors.WaitCursor;
-            await LoadCatalogAsync();
+            LoadCatalog();
         }
         catch (Exception ex)
         {
@@ -1608,11 +1607,11 @@ public partial class frmPOS : Form
     /// ويعرضه للقراءة فقط في شريط معلومات الفاتورة. أي فشل يُسجَّل تحذيراً ويُترك الرقم <c>null</c>
     /// (يُعرض «—») ولا يرمي — قراءة الرقم للعرض لا يجوز أن تُسقط شاشة البيع (RULE-N167).
     /// </summary>
-    private async Task LoadNextInvoiceNumberAsync()
+    private void LoadNextInvoiceNumber()
     {
         try
         {
-            var result = await DocumentSequenceApi.GetNextNumberAsync(SalesSystem.Common.DocumentSequenceKeys.SalesInvoice);
+            var result = DocumentSequenceApi.GetNextNumber(SalesSystem.Common.DocumentSequenceKeys.SalesInvoice);
             if (result.IsSuccess && result.Value > 0)
             {
                 _nextInvoiceNo = result.Value;
@@ -1782,7 +1781,7 @@ public partial class frmPOS : Form
     //  جديد / إغلاق
     // ═════════════════════════════════════════════════════════════════
 
-    private async void btnNew_Click(object? sender, EventArgs e)
+    private void btnNew_Click(object? sender, EventArgs e)
     {
         try
         {
@@ -1811,7 +1810,7 @@ public partial class frmPOS : Form
             }
 
             ClearCart();
-            await LoadNextInvoiceNumberAsync();      // الرقم التالي بعد تفريغ الشاشة لبيع جديد
+            LoadNextInvoiceNumber();      // الرقم التالي بعد تفريغ الشاشة لبيع جديد
             UpdateInvoiceInfoLabel();
         }
         catch (Exception ex)
@@ -1844,7 +1843,7 @@ public partial class frmPOS : Form
     //  حفظ وترحيل (RULE-N84/RULE-N85)
     // ═════════════════════════════════════════════════════════════════
 
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -1871,7 +1870,7 @@ public partial class frmPOS : Form
 
                 lblInvoiceInfo.Text = $"جارٍ ترحيل الفاتورة المحفوظة كمسودة رقم {pendingNo}…";
 
-                var retryPost = await SalesApi.PostAsync(pendingInvoiceId);
+                var retryPost = SalesApi.Post(pendingInvoiceId);
                 if (!retryPost.IsSuccess)
                 {
                     clsDialogs.Warning(
@@ -1887,7 +1886,7 @@ public partial class frmPOS : Form
                 clsDialogs.Success($"تم ترحيل الفاتورة المحفوظة كمسودة رقم {pendingNo} بنجاح.");
 
                 ClearCart();                                                   // RULE-N85 — الشاشة تبقى مفتوحة
-                await LoadNextInvoiceNumberAsync();                            // الرقم التالي بعد الترحيل
+                LoadNextInvoiceNumber();                            // الرقم التالي بعد الترحيل
                 UpdateInvoiceInfoLabel();
                 return;
             }
@@ -1913,7 +1912,7 @@ public partial class frmPOS : Form
 
             // RULE-N235 / ISS-054 — تاريخ انتهاء السطر لكل صنف في السلة: «ينتهي؟ = نعم» ⇒ أقرب تاريخ
             // انتهاء ساري من دفعاته في المستودع المختار وإلا اليوم؛ «لا» ⇒ null؛ «غير معروفة» ⇒ null.
-            var expiryByProduct = await ResolveExpiryDatesForCartAsync(warehouseId);
+            var expiryByProduct = ResolveExpiryDatesForCart(warehouseId);
 
             var items = _cart.Select(line => new CreateSalesInvoiceLineRequest(
                 ProductId: line.ProductId,
@@ -1939,7 +1938,7 @@ public partial class frmPOS : Form
                 DiscountType: DtoDiscountType.Amount,
                 DiscountRate: null);
 
-            var createResult = await SalesApi.CreateAsync(request);
+            var createResult = SalesApi.Create(request);
             if (!createResult.IsSuccess || createResult.Value is null)
             {
                 clsDialogs.Error(createResult.Error ?? "تعذر إنشاء الفاتورة.");
@@ -1948,7 +1947,7 @@ public partial class frmPOS : Form
 
             var created = createResult.Value;
 
-            // AutoPostInvoices قد تُرحّل الفاتورة أثناء CreateAsync — فتُعاد مرحّلة ولا يُنادى PostAsync
+            // AutoPostInvoices قد تُرحّل الفاتورة أثناء Create — فتُعاد مرحّلة ولا يُنادى Post
             // مرة أخرى (RULE-N167: لا رفض مضلِّل ولا مسودة معلّقة لفاتورة مرحّلة).
             if (created.Status == (byte)InvoiceStatus.Posted)
             {
@@ -1957,7 +1956,7 @@ public partial class frmPOS : Form
                 PublishInvoiceChanged(created.Id);                        // تحديث لوحة التحكم
                 clsDialogs.Success($"تم حفظ وترحيل الفاتورة رقم {created.InvoiceNo} بنجاح.");
                 ClearCart();                                               // RULE-N85 — الشاشة تبقى مفتوحة
-                await LoadNextInvoiceNumberAsync();                        // الرقم التالي بعد الحفظ
+                LoadNextInvoiceNumber();                        // الرقم التالي بعد الحفظ
                 UpdateInvoiceInfoLabel();
                 return;
             }
@@ -1965,7 +1964,7 @@ public partial class frmPOS : Form
             _pendingInvoiceId = created.Id;                                // لم تُرحَّل بعد — نحمي من إعادة الإنشاء
             _pendingInvoiceNo = created.InvoiceNo;                        // رقم الفاتورة الحقيقي للرسائل
 
-            var postResult = await SalesApi.PostAsync(created.Id);
+            var postResult = SalesApi.Post(created.Id);
             if (!postResult.IsSuccess)
             {
                 // لا نُسقط نجاح الإنشاء: الفاتورة محفوظة كمسودة، ونحتفظ بمعرّفها لإعادة الترحيل فقط
@@ -1983,7 +1982,7 @@ public partial class frmPOS : Form
             clsDialogs.Success($"تم حفظ وترحيل الفاتورة رقم {created.InvoiceNo} بنجاح.");
 
             ClearCart();                                                   // RULE-N85 — الشاشة تبقى مفتوحة
-            await LoadNextInvoiceNumberAsync();                            // الرقم التالي بعد الحفظ
+            LoadNextInvoiceNumber();                            // الرقم التالي بعد الحفظ
             UpdateInvoiceInfoLabel();
         }
         catch (Exception ex)

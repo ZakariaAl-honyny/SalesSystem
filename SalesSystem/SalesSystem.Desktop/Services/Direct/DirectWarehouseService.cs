@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,136 +11,112 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectWarehouseService : IWarehouseDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IWarehouseService _warehouses;
+    private readonly BizInterfaces.IInventoryService _inventory;
 
-    public DirectWarehouseService(IServiceScopeFactory scopeFactory)
+    public DirectWarehouseService(
+        BizInterfaces.IWarehouseService warehouses,
+        BizInterfaces.IInventoryService inventory)
     {
-        _scopeFactory = scopeFactory;
+        _warehouses = warehouses;
+        _inventory = inventory;
     }
 
-    public async Task<Result<IReadOnlyList<WarehouseDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<WarehouseDto>> GetAll(bool includeInactive = false)
     {
         try
         {
             // PagedResult<WarehouseDto> → IReadOnlyList<WarehouseDto>
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
-                var r = await warehouses.GetAllAsync(null, 1, int.MaxValue, includeInactive, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<WarehouseDto>>.Success(r.Value!.Items.ToList())
-                    : Result<IReadOnlyList<WarehouseDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المستودعات", r.ErrorCode);
-            });
+            var r = _warehouses.GetAll(null, 1, int.MaxValue, includeInactive);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<WarehouseDto>>.Success(r.Value!.Items.ToList())
+                : Result<IReadOnlyList<WarehouseDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المستودعات", r.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectWarehouseService.GetAllAsync failed");
+            Serilog.Log.Error(ex, "DirectWarehouseService.GetAll failed");
             return Result<IReadOnlyList<WarehouseDto>>.Failure("تعذر تحميل قائمة المستودعات", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<WarehouseDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<WarehouseDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
-                return await warehouses.GetByIdAsync(id, ct);
-            });
+            return _warehouses.GetById(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectWarehouseService.GetByIdAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectWarehouseService.GetById failed for Id={Id}", id);
             return Result<WarehouseDto>.Failure("تعذر تحميل بيانات المستودع", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<IReadOnlyList<WarehouseStockDto>>> GetStockAsync(int warehouseId, CancellationToken ct = default)
+    public Result<IReadOnlyList<WarehouseStockDto>> GetStock(int warehouseId)
     {
         try
         {
             // IEnumerable<WarehouseStockDto> → IReadOnlyList<WarehouseStockDto>
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var inventory = sp.GetRequiredService<BizInterfaces.IInventoryService>();
-                var r = await inventory.GetWarehouseStockAsync(warehouseId, null, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<WarehouseStockDto>>.Success(r.Value!.ToList())
-                    : Result<IReadOnlyList<WarehouseStockDto>>.Failure(r.Error ?? "تعذر تحميل أرصدة المستودع", r.ErrorCode);
-            });
+            var r = _inventory.GetWarehouseStock(warehouseId, null);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<WarehouseStockDto>>.Success(r.Value!.ToList())
+                : Result<IReadOnlyList<WarehouseStockDto>>.Failure(r.Error ?? "تعذر تحميل أرصدة المستودع", r.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectWarehouseService.GetStockAsync failed for WarehouseId={WarehouseId}", warehouseId);
+            Serilog.Log.Error(ex, "DirectWarehouseService.GetStock failed for WarehouseId={WarehouseId}", warehouseId);
             return Result<IReadOnlyList<WarehouseStockDto>>.Failure("تعذر تحميل أرصدة المستودع", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<WarehouseDto>> CreateAsync(CreateWarehouseRequest r, CancellationToken ct = default)
+    public Result<WarehouseDto> Create(CreateWarehouseRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
-                return await warehouses.CreateAsync(r, ct);
-            });
+            return _warehouses.Create(r);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectWarehouseService.CreateAsync failed");
+            Serilog.Log.Error(ex, "DirectWarehouseService.Create failed");
             return Result<WarehouseDto>.Failure("تعذر إضافة المستودع", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<WarehouseDto>> UpdateAsync(int id, UpdateWarehouseRequest r, CancellationToken ct = default)
+    public Result<WarehouseDto> Update(int id, UpdateWarehouseRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
-                return await warehouses.UpdateAsync(id, r, ct);
-            });
+            return _warehouses.Update(id, r);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectWarehouseService.UpdateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectWarehouseService.Update failed for Id={Id}", id);
             return Result<WarehouseDto>.Failure("تعذر تحديث بيانات المستودع", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> SetDefaultAsync(int id, CancellationToken ct = default)
+    public Result SetDefault(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
-                return await warehouses.SetDefaultAsync(id, ct);
-            });
+            return _warehouses.SetDefault(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectWarehouseService.SetDefaultAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectWarehouseService.SetDefault failed for Id={Id}", id);
             return Result.Failure("تعذر تعيين المستودع الافتراضي", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var warehouses = sp.GetRequiredService<BizInterfaces.IWarehouseService>();
-                return await warehouses.ReactivateAsync(id, ct);
-            });
+            return _warehouses.Reactivate(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectWarehouseService.ReactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectWarehouseService.Reactivate failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تنشيط المستودع", ErrorCodes.InvalidOperation);
         }
     }

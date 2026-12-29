@@ -134,50 +134,50 @@ public sealed record CashReversalInvoiceDto(
 public interface ICashDocumentsDesktopService
 {
     /// <summary>كل مستندات التركيبة المطلوبة (مع تصفية اختيارية بالطرف) — كل الحالات (مسودة/مرحّل/ملغي).</summary>
-    Task<Result<IReadOnlyList<CashDocumentDto>>> GetAllAsync(CashDocumentKind kind, int? partyId = null, CancellationToken ct = default);
+    Result<IReadOnlyList<CashDocumentDto>> GetAll(CashDocumentKind kind, int? partyId = null);
 
     /// <summary>المستند بالمعرّف من التركيبة المطلوبة.</summary>
-    Task<Result<CashDocumentDto>> GetByIdAsync(CashDocumentKind kind, int id, CancellationToken ct = default);
+    Result<CashDocumentDto> GetById(CashDocumentKind kind, int id);
 
     /// <summary>الرقم التالي المقترح لحقل «رقم السند» في وضع الإضافة (بلا استهلاك) — ترقيم مستقل لكل نوع.</summary>
-    Task<Result<int>> GetNextNumberAsync(CashDocumentKind kind, CancellationToken ct = default);
+    Result<int> GetNextNumber(CashDocumentKind kind);
 
     /// <summary>حفظ مستند جديد (T1: مسودة · T2: يُرحَّل فوراً · T3/T4: مسودة عكس).</summary>
-    Task<Result<CashDocumentDto>> CreateAsync(CashDocumentSaveRequest request, CancellationToken ct = default);
+    Result<CashDocumentDto> Create(CashDocumentSaveRequest request);
 
     /// <summary>تعديل مسودة محفوظة (T1 · T3/T4 — T2 لا يُعدَّل).</summary>
-    Task<Result<CashDocumentDto>> UpdateAsync(CashDocumentSaveRequest request, CancellationToken ct = default);
+    Result<CashDocumentDto> Update(CashDocumentSaveRequest request);
 
     /// <summary>ترحيل المسودة (T1 · T3/T4 — T2 يُرحَّل عند الإنشاء).</summary>
-    Task<Result> PostAsync(CashDocumentKind kind, int id, CancellationToken ct = default);
+    Result Post(CashDocumentKind kind, int id);
 
     /// <summary>إلغاء المستند <b>المسودة فقط</b> (RULE-N263: المُرحَّل لا يُلغى — يُعكس بمستند عكس).</summary>
-    Task<Result> CancelAsync(CashDocumentKind kind, int id, CancellationToken ct = default);
+    Result Cancel(CashDocumentKind kind, int id);
 
     /// <summary>تخصيص جزء من مبلغ سند قبض (مسودة) لفاتورة مبيعات مُرحَّلة — T1.</summary>
-    Task<Result<CashDocumentDto>> AddAllocationAsync(int receiptId, int salesInvoiceId, decimal appliedAmount, CancellationToken ct = default);
+    Result<CashDocumentDto> AddAllocation(int receiptId, int salesInvoiceId, decimal appliedAmount);
 
     /// <summary>
     /// خيارات «الطرف الثالث» الموحّدة (عملاء + موردون النشطون) بصيغة «الاسم (الرقم)» — جديد 2026-12-28 (R-12 · RULE-N264).
     /// </summary>
-    Task<Result<IReadOnlyList<CashThirdPartyOptionDto>>> GetThirdPartyOptionsAsync(CancellationToken ct = default);
+    Result<IReadOnlyList<CashThirdPartyOptionDto>> GetThirdPartyOptions();
 
     /// <summary>قائمة المستندات الأصلية القابلة للعكس (للعكس T3/T4): سندات الطرف المُرحَّلة ولها متبقٍّ قابل للعكس &gt; 0.</summary>
-    Task<Result<IReadOnlyList<CashReversalSourceDto>>> GetReversalSourcesAsync(
-        CashDocumentKind reversalKind, int partyId, CancellationToken ct = default);
+    Result<IReadOnlyList<CashReversalSourceDto>> GetReversalSources(
+        CashDocumentKind reversalKind, int partyId);
 
     /// <summary>
     /// تفاصيل المستند الأصلي (للعكس) — يُستهلك لعرض الأصل المختار في المحرر أو عند تحميل مسودة عكس.
     /// <paramref name="excludeReversalId"/> يستثني مسودة العكس نفسها من المُعكَس سابقاً (المتبقي القابل للعكس لها).
     /// </summary>
-    Task<Result<CashReversalSourceDto>> GetReversalSourceAsync(
-        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default);
+    Result<CashReversalSourceDto> GetReversalSource(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null);
 
     /// <summary>
     /// فواتير السند الأصلي المخصَّص عليها (R-20 — قرار المالك 2026-12-28): تُعرض فقط التي قابلها للعكس &gt; 0
     /// (التخصيص المستنفد لا يظهر ويُعامل كأنه بلا تخصيص — عكس على السند وحده).
     /// <paramref name="excludeReversalId"/> يستثني مسودة العكس الجاري تعديلها من المحجوز.
     /// </summary>
-    Task<Result<IReadOnlyList<CashReversalInvoiceDto>>> GetReversalInvoicesAsync(
-        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default);
+    Result<IReadOnlyList<CashReversalInvoiceDto>> GetReversalInvoices(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null);
 }

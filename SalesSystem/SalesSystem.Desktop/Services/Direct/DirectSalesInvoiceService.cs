@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,44 +11,38 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ISalesService _bll;
     private readonly ISessionService _session;
 
-    public DirectSalesInvoiceService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectSalesInvoiceService(BizInterfaces.ISalesService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<SalesInvoiceDto>>> GetAllAsync(
+    public Result<IReadOnlyList<SalesInvoiceDto>> GetAll(
         string? search = null,
         DateTime? from = null,
         DateTime? to = null,
-        byte? status = null,
-        CancellationToken ct = default)
+        byte? status = null)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
-                var result = await bll.GetAllAsync(
-                    customerId: null,
-                    status: status,
-                    search: search,
-                    from: from,
-                    to: to,
-                    page: 1,
-                    pageSize: int.MaxValue,
-                    includeInactive: false,
-                    ct: ct);
+            var result = _bll.GetAll(
+                customerId: null,
+                status: status,
+                search: search,
+                from: from,
+                to: to,
+                page: 1,
+                pageSize: int.MaxValue,
+                includeInactive: false);
 
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<SalesInvoiceDto>>.Success(result.Value!.Items.ToList())
-                    : Result<IReadOnlyList<SalesInvoiceDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            return result.IsSuccess
+                ? Result<IReadOnlyList<SalesInvoiceDto>>.Success(result.Value!.Items.ToList())
+                : Result<IReadOnlyList<SalesInvoiceDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -59,15 +51,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
         }
     }
 
-    public async Task<Result<SalesInvoiceDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<SalesInvoiceDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
@@ -76,15 +64,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
         }
     }
 
-    public async Task<Result<SalesInvoiceDto>> CreateAsync(CreateSalesInvoiceRequest r, CancellationToken ct = default)
+    public Result<SalesInvoiceDto> Create(CreateSalesInvoiceRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
-                return await bll.CreateAsync(r, UserId, ct);
-            });
+            return _bll.Create(r, UserId);
         }
         catch (Exception ex)
         {
@@ -93,7 +77,7 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
         }
     }
 
-    public async Task<Result<SalesInvoiceDto>> UpdateAsync(int id, CreateSalesInvoiceRequest r, CancellationToken ct = default)
+    public Result<SalesInvoiceDto> Update(int id, CreateSalesInvoiceRequest r)
     {
         try
         {
@@ -112,11 +96,7 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
                 DiscountType: r.DiscountType,
                 DiscountRate: r.DiscountRate);
 
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
-                return await bll.UpdateAsync(id, request, UserId, ct);
-            });
+            return _bll.Update(id, request, UserId);
         }
         catch (Exception ex)
         {
@@ -125,15 +105,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
         }
     }
 
-    public async Task<Result> PostAsync(int id, CancellationToken ct = default)
+    public Result Post(int id)
     {
         try
         {
-            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
-                return await bll.PostAsync(id, UserId, ct);
-            });
+            var result = _bll.Post(id, UserId);
             return result.IsSuccess
                 ? Result.Success()
                 : Result.Failure(result.Error!, result.ErrorCode);
@@ -145,15 +121,11 @@ public class DirectSalesInvoiceService : ISalesInvoiceDesktopService
         }
     }
 
-    public async Task<Result> CancelAsync(int id, CancellationToken ct = default)
+    public Result Cancel(int id)
     {
         try
         {
-            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesService>();
-                return await bll.CancelAsync(id, UserId, ct);
-            });
+            var result = _bll.Cancel(id, UserId);
             return result.IsSuccess
                 ? Result.Success()
                 : Result.Failure(result.Error!, result.ErrorCode);

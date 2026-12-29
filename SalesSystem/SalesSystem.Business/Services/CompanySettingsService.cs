@@ -24,11 +24,11 @@ public class CompanySettingsService : ICompanySettingsService
         _logger = logger;
     }
 
-    public async Task<Result<CompanySettingsDto>> GetAsync(CancellationToken ct = default)
+    public Result<CompanySettingsDto> Get()
     {
         try
         {
-            var settings = await _uow.CompanySettings.FirstOrDefaultAsync(s => s.Id == 1, ct);
+            var settings = _uow.CompanySettings.FirstOrDefault(s => s.Id == 1);
             if (settings == null)
                 return Result<CompanySettingsDto>.Failure("إعدادات الشركة غير موجودة", ErrorCodes.NotFound);
 
@@ -41,11 +41,11 @@ public class CompanySettingsService : ICompanySettingsService
         }
     }
 
-    public async Task<Result<CompanySettingsDto>> UpdateAsync(UpdateCompanySettingsRequest request, int? userId = null, CancellationToken ct = default)
+    public Result<CompanySettingsDto> Update(UpdateCompanySettingsRequest request, int? userId = null)
     {
         try
         {
-            var settings = await _uow.CompanySettings.FirstOrDefaultAsync(s => s.Id == 1, ct);
+            var settings = _uow.CompanySettings.FirstOrDefault(s => s.Id == 1);
             if (settings == null)
                 return Result<CompanySettingsDto>.Failure("إعدادات الشركة غير موجودة", ErrorCodes.NotFound);
 
@@ -56,7 +56,7 @@ public class CompanySettingsService : ICompanySettingsService
                 request.Address,
                 request.LogoPath);
 
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Company settings updated by user {UserId}", userId);
 

@@ -18,18 +18,17 @@ public class AuditLogRepository : IAuditLogRepository
         _context = context;
     }
 
-    public async Task<AuditLog> AddAsync(AuditLog entity, CancellationToken ct = default)
+    public AuditLog Add(AuditLog entity)
     {
-        await _context.AuditLogs.AddAsync(entity, ct);
+        _context.AuditLogs.Add(entity);
         return entity;
     }
 
-    public async Task<(List<AuditLog> Items, int TotalCount)> GetPagedAsync(
+    public (List<AuditLog> Items, int TotalCount) GetPaged(
         Expression<Func<AuditLog, bool>>? predicate,
         Func<IQueryable<AuditLog>, IQueryable<AuditLog>>? orderConfig,
         int page,
         int pageSize,
-        CancellationToken ct = default,
         bool ignoreQueryFilters = false,
         params string[] includePaths)
     {
@@ -43,21 +42,20 @@ public class AuditLogRepository : IAuditLogRepository
         if (predicate != null)
             query = query.Where(predicate);
 
-        var totalCount = await query.CountAsync(ct);
+        var totalCount = query.Count();
 
         IQueryable<AuditLog> ordered = orderConfig != null ? orderConfig(query) : query;
-        var items = await ordered
+        var items = ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync(ct);
+            .ToList();
 
         return (items, totalCount);
     }
 
-    public async Task<List<AuditLog>> ToListAsync(
+    public List<AuditLog> ToList(
         Expression<Func<AuditLog, bool>>? predicate = null,
         Func<IQueryable<AuditLog>, IQueryable<AuditLog>>? queryConfig = null,
-        CancellationToken ct = default,
         bool ignoreQueryFilters = false,
         params string[] includePaths)
     {
@@ -74,27 +72,25 @@ public class AuditLogRepository : IAuditLogRepository
         if (queryConfig != null)
             query = queryConfig(query);
 
-        return await query.ToListAsync(ct);
+        return query.ToList();
     }
 
-    public async Task<List<AuditLog>> ToListAsync(
-        CancellationToken ct = default,
+    public List<AuditLog> ToList(
         params string[] includePaths)
     {
         IQueryable<AuditLog> query = _context.AuditLogs;
         foreach (var path in includePaths)
             query = query.Include(path);
-        return await query.ToListAsync(ct);
+        return query.ToList();
     }
 
-    public async Task<AuditLog?> FirstOrDefaultAsync(
+    public AuditLog? FirstOrDefault(
         Expression<Func<AuditLog, bool>> predicate,
-        CancellationToken ct = default,
         params string[] includePaths)
     {
         IQueryable<AuditLog> query = _context.AuditLogs;
         foreach (var path in includePaths)
             query = query.Include(path);
-        return await query.FirstOrDefaultAsync(predicate, ct);
+        return query.FirstOrDefault(predicate);
     }
 }

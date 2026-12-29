@@ -25,17 +25,17 @@ public class PrintService : IPrintService
     // ═══════════════════════════════════════════════
     // SHOW PREVIEW
     // ═══════════════════════════════════════════════
-    public async Task<PrintResult> PreviewA4Async(InvoicePrintDto invoice)
+    public PrintResult PreviewA4(InvoicePrintDto invoice)
     {
         try
         {
-            var pdfBytes = await GeneratePdfBytesAsync(invoice);
+            var pdfBytes = GeneratePdfBytes(invoice);
 
             var tempPath = Path.Combine(
                 Path.GetTempPath(),
                 $"Invoice_{invoice.InvoiceNumber}_{DateTime.Now:HHmmss}.pdf");
 
-            await File.WriteAllBytesAsync(tempPath, pdfBytes);
+            File.WriteAllBytes(tempPath, pdfBytes);
 
             _logger.LogInformation(
                 "Preview PDF generated for invoice {InvoiceNumber} at {Path}",
@@ -55,11 +55,11 @@ public class PrintService : IPrintService
     // ═══════════════════════════════════════════════
     // PRINT A4
     // ═══════════════════════════════════════════════
-    public async Task<PrintResult> PrintA4Async(InvoicePrintDto invoice)
+    public PrintResult PrintA4(InvoicePrintDto invoice)
     {
         try
         {
-            var printerName = await GetA4PrinterNameAsync();
+            var printerName = GetA4PrinterName();
 
             if (string.IsNullOrWhiteSpace(printerName))
             {
@@ -68,43 +68,37 @@ public class PrintService : IPrintService
                     "يرجى الذهاب إلى الإعدادات ← إعداد الطباعة وتحديد الطابعة.");
             }
 
-            var pdfBytes = await GeneratePdfBytesAsync(invoice);
+            var pdfBytes = GeneratePdfBytes(invoice);
             var tempPath = Path.GetTempFileName() + ".pdf";
-            await File.WriteAllBytesAsync(tempPath, pdfBytes);
+            File.WriteAllBytes(tempPath, pdfBytes);
 
-            await Task.Run(() =>
+            var startInfo = new System.Diagnostics.ProcessStartInfo
             {
-                var startInfo = new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = tempPath,
-                    Verb = "printto",
-                    Arguments = $"\"{printerName}\"",
-                    CreateNoWindow = true,
-                    WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-                    UseShellExecute = true
-                };
-                System.Diagnostics.Process.Start(startInfo);
-            });
+                FileName = tempPath,
+                Verb = "printto",
+                Arguments = $"\"{printerName}\"",
+                CreateNoWindow = true,
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+                UseShellExecute = true
+            };
+            System.Diagnostics.Process.Start(startInfo);
 
-            var copies = await _settingsRepo.GetIntAsync("PrintCopies", 1, ct: default);
+            var copies = _settingsRepo.GetInt("PrintCopies", 1);
             if (copies > 1)
             {
                 for (int i = 1; i < copies; i++)
                 {
-                    await Task.Delay(500);
-                    await Task.Run(() =>
+                    WaitMilliseconds(500);
+                    var copyStartInfo = new System.Diagnostics.ProcessStartInfo
                     {
-                        var startInfo = new System.Diagnostics.ProcessStartInfo
-                        {
-                            FileName = tempPath,
-                            Verb = "printto",
-                            Arguments = $"\"{printerName}\"",
-                            CreateNoWindow = true,
-                            WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-                            UseShellExecute = true
-                        };
-                        System.Diagnostics.Process.Start(startInfo);
-                    });
+                        FileName = tempPath,
+                        Verb = "printto",
+                        Arguments = $"\"{printerName}\"",
+                        CreateNoWindow = true,
+                        WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+                        UseShellExecute = true
+                    };
+                    System.Diagnostics.Process.Start(copyStartInfo);
                 }
                 _logger.LogInformation("Printed {Copies} copies of A4 invoice {InvoiceNumber}", copies, invoice.InvoiceNumber);
             }
@@ -113,7 +107,7 @@ public class PrintService : IPrintService
                 "A4 invoice {InvoiceNumber} sent to printer {Printer}",
                 invoice.InvoiceNumber, printerName);
 
-            TryDeleteFile(tempPath, delayMs: 3000);
+            TryDeleteFile(tempPath);
             return PrintResult.Success();
         }
         catch (Exception ex)
@@ -128,11 +122,11 @@ public class PrintService : IPrintService
     // ═══════════════════════════════════════════════
     // PRINT THERMAL
     // ═══════════════════════════════════════════════
-    public async Task<PrintResult> PrintThermalAsync(InvoicePrintDto invoice)
+    public PrintResult PrintThermal(InvoicePrintDto invoice)
     {
         try
         {
-            var printerName = await GetThermalPrinterNameAsync();
+            var printerName = GetThermalPrinterName();
 
             if (string.IsNullOrWhiteSpace(printerName))
             {
@@ -141,18 +135,18 @@ public class PrintService : IPrintService
                     "يرجى الذهاب إلى الإعدادات ← إعداد الطباعة وتحديد الطابعة الحرارية.");
             }
 
-            var escPosCodePage = await GetEscPosCodePageAsync();
+            var escPosCodePage = GetEscPosCodePage();
             var escPosData = _thermalGenerator.GenerateEscPosCommands(invoice, escPosCodePage);
 
-            await Task.Run(() => SendRawToPrinter(printerName, escPosData));
+            SendRawToPrinter(printerName, escPosData);
 
-            var copies = await _settingsRepo.GetIntAsync("PrintCopies", 1, ct: default);
+            var copies = _settingsRepo.GetInt("PrintCopies", 1);
             if (copies > 1)
             {
                 for (int i = 1; i < copies; i++)
                 {
-                    await Task.Delay(500);
-                    await Task.Run(() => SendRawToPrinter(printerName, escPosData));
+                    WaitMilliseconds(500);
+                    SendRawToPrinter(printerName, escPosData);
                 }
                 _logger.LogInformation("Printed {Copies} copies of thermal receipt {InvoiceNumber}", copies, invoice.InvoiceNumber);
             }
@@ -175,12 +169,12 @@ public class PrintService : IPrintService
     // ═══════════════════════════════════════════════
     // SAVE PDF
     // ═══════════════════════════════════════════════
-    public async Task<PrintResult> SavePdfAsync(InvoicePrintDto invoice, string filePath)
+    public PrintResult SavePdf(InvoicePrintDto invoice, string filePath)
     {
         try
         {
-            var pdfBytes = await GeneratePdfBytesAsync(invoice);
-            await File.WriteAllBytesAsync(filePath, pdfBytes);
+            var pdfBytes = GeneratePdfBytes(invoice);
+            File.WriteAllBytes(filePath, pdfBytes);
 
             _logger.LogInformation("PDF saved to {Path}", filePath);
             return PrintResult.Success(filePath);
@@ -197,15 +191,12 @@ public class PrintService : IPrintService
     // ═══════════════════════════════════════════════
     // GENERATE A4 PDF BYTES
     // ═══════════════════════════════════════════════
-    public async Task<Result<byte[]>> GenerateA4PdfBytesAsync(InvoicePrintDto invoice)
+    public Result<byte[]> GenerateA4PdfBytes(InvoicePrintDto invoice)
     {
         try
         {
-            var bytes = await Task.Run(() =>
-            {
-                var document = new A4InvoiceDocument(invoice);
-                return document.GeneratePdf();
-            });
+            var document = new A4InvoiceDocument(invoice);
+            var bytes = document.GeneratePdf();
             return Result<byte[]>.Success(bytes);
         }
         catch (Exception ex)
@@ -217,21 +208,18 @@ public class PrintService : IPrintService
 
     // ─── Private Helpers ──────────────────────────
 
-    private Task<byte[]> GeneratePdfBytesAsync(InvoicePrintDto invoice)
+    private byte[] GeneratePdfBytes(InvoicePrintDto invoice)
     {
-        return Task.Run(() =>
-        {
-            var document = new A4InvoiceDocument(invoice);
-            return document.GeneratePdf();
-        });
+        var document = new A4InvoiceDocument(invoice);
+        return document.GeneratePdf();
     }
 
     /// <summary>
     /// Gets the ESC/POS code page from settings (default 1256 for Arabic Windows).
     /// </summary>
-    protected virtual async Task<int> GetEscPosCodePageAsync()
+    protected virtual int GetEscPosCodePage()
     {
-        var codePageStr = await _settingsRepo.GetStringAsync("EscPosCodePage", "1256");
+        var codePageStr = _settingsRepo.GetString("EscPosCodePage", "1256");
         if (int.TryParse(codePageStr, out var codePage) && codePage > 0 && codePage <= 65535)
             return codePage;
         return 1256;
@@ -241,9 +229,9 @@ public class PrintService : IPrintService
     /// Gets the A4 printer name. 
     /// Override this method to read from settings repository.
     /// </summary>
-    protected virtual async Task<string?> GetA4PrinterNameAsync()
+    protected virtual string? GetA4PrinterName()
     {
-        var printerName = await _settingsRepo.GetStringAsync("A4PrinterName");
+        var printerName = _settingsRepo.GetString("A4PrinterName");
         if (!string.IsNullOrWhiteSpace(printerName))
             return printerName;
         // Fallback to system default
@@ -256,9 +244,9 @@ public class PrintService : IPrintService
     /// Gets the thermal printer name.
     /// Override this method to read from settings repository.
     /// </summary>
-    protected virtual async Task<string?> GetThermalPrinterNameAsync()
+    protected virtual string? GetThermalPrinterName()
     {
-        var printerName = await _settingsRepo.GetStringAsync("ThermalPrinterName");
+        var printerName = _settingsRepo.GetString("ThermalPrinterName");
         if (!string.IsNullOrWhiteSpace(printerName))
             return printerName;
         // Fallback to system default
@@ -313,15 +301,42 @@ public class PrintService : IPrintService
         _ => "حدث خطأ غير متوقع. يرجى إعادة المحاولة."
     };
 
-    private static void TryDeleteFile(string path, int delayMs = 0)
+    /// <summary>
+    /// حذف الملف المؤقت بعد إرسال الطباعة بأفضل جهد متزامن.
+    /// نعيد المحاولة عند فشل الحذف (IOException) بحد أقصى 3 محاولات بفاصل 250ms
+    /// لأن عملية الطباعة عبر shell قد تُبقي الملف مفتوحاً لحظات — بلا تجميد طويل للواجهة.
+    /// </summary>
+    private static void TryDeleteFile(string path)
     {
-        Task.Run(async () =>
+        for (int attempt = 0; attempt < 3; attempt++)
         {
-            if (delayMs > 0) await Task.Delay(delayMs);
-            try { File.Delete(path); }
-            catch { /* Best-effort cleanup */ }
-        });
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+                return;
+            }
+            catch (IOException)
+            {
+                if (attempt < 2)
+                    WaitMilliseconds(250);
+            }
+            catch
+            {
+                return; /* Best-effort cleanup */
+            }
+        }
     }
+
+    // ─── Synchronous wait (P/Invoke) for multi-copy printing ─────────
+
+    [DllImport("kernel32.dll")]
+    private static extern void Sleep(uint dwMilliseconds);
+
+    /// <summary>
+    /// انتظار متزامن بين النسخ المتعددة (500ms) بديلاً عن المؤقّت غير المتزامن السابق.
+    /// </summary>
+    private static void WaitMilliseconds(uint milliseconds) => Sleep(milliseconds);
 
     // ─── Win32 API for raw printer access ─────────
 

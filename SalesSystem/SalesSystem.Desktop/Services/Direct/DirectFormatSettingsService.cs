@@ -1,6 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Desktop.GlobalClasses;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using BizInterfaces = SalesSystem.Business.Interfaces.Services;
@@ -22,23 +20,19 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
     /// <summary>بادئة مفاتيح إعدادات التنسيق في جدول <c>SystemSettings</c> — المصدر الوحيد لهذه البادئة.</summary>
     private const string KeyPrefix = "UI.Format.";
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IStoreSettingsService _storeSettings;
 
-    public DirectFormatSettingsService(IServiceScopeFactory scopeFactory)
+    public DirectFormatSettingsService(BizInterfaces.IStoreSettingsService storeSettings)
     {
-        _scopeFactory = scopeFactory;
+        _storeSettings = storeSettings;
     }
 
     /// <inheritdoc />
-    public async Task<Result<FormatSettings>> GetAsync(CancellationToken ct = default)
+    public Result<FormatSettings> Get()
     {
         try
         {
-            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
-                return await bll.GetAllSystemSettingsAsync(ct);
-            });
+            var result = _storeSettings.GetAllSystemSettings();
             if (!result.IsSuccess)
             {
                 return Result<FormatSettings>.Failure(
@@ -76,7 +70,7 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
     }
 
     /// <inheritdoc />
-    public async Task<Result> SaveAsync(FormatSettings settings, CancellationToken ct = default)
+    public Result Save(FormatSettings settings)
     {
         try
         {
@@ -93,11 +87,7 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
             foreach (var pair in settings.Values)
                 storage[KeyPrefix + pair.Key] = pair.Value;
 
-            var persistResult = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
-                return await bll.UpdateSystemSettingsAsync(storage, ct);
-            });
+            var persistResult = _storeSettings.UpdateSystemSettings(storage);
             if (!persistResult.IsSuccess)
             {
                 return Result.Failure(
@@ -120,7 +110,7 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
     }
 
     /// <inheritdoc />
-    public async Task<Result> ResetToDefaultsAsync(CancellationToken ct = default)
+    public Result ResetToDefaults()
     {
         try
         {
@@ -128,11 +118,7 @@ public sealed class DirectFormatSettingsService : IFormatSettingsDesktopService
             foreach (var definition in clsFormat.Definitions)
                 storage[KeyPrefix + definition.Key] = definition.DefaultValue;
 
-            var persistResult = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
-                return await bll.UpdateSystemSettingsAsync(storage, ct);
-            });
+            var persistResult = _storeSettings.UpdateSystemSettings(storage);
             if (!persistResult.IsSuccess)
             {
                 return Result.Failure(

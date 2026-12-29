@@ -31,48 +31,48 @@ public class UserService : IUserService
 
     private int CurrentUserId => _currentUser?.UserId ?? 0;
 
-    private async Task<bool> IsLastActiveUserAsync(int userId, CancellationToken ct)
-        => await _uow.Users.CountIgnoreFiltersAsync(u => u.IsActive && u.Id != userId, ct) == 0;
+    private bool IsLastActiveUser(int userId)
+        => _uow.Users.CountIgnoreFilters(u => u.IsActive && u.Id != userId) == 0;
 
-    public async Task<Result<UserDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<UserDto> GetById(int id)
     {
-        var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+        var user = _uow.Users.FirstOrDefaultIgnoreFilters(u => u.Id == id);
         if (user == null)
             return Result<UserDto>.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
         return Result<UserDto>.Success(MapToDto(user));
     }
 
-    public async Task<Result<UserDto>> GetByUserNameAsync(string userName, CancellationToken ct)
+    public Result<UserDto> GetByUserName(string userName)
     {
         if (string.IsNullOrWhiteSpace(userName))
             return Result<UserDto>.Failure("اسم المستخدم مطلوب", ErrorCodes.ValidationError);
 
-        var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(
-            u => u.UserName == userName, ct);
+        var user = _uow.Users.FirstOrDefaultIgnoreFilters(
+            u => u.UserName == userName);
         if (user == null)
             return Result<UserDto>.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
         return Result<UserDto>.Success(MapToDto(user));
     }
 
-    public async Task<Result<IReadOnlyList<UserDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<UserDto>> GetAll(bool includeInactive = false)
     {
         List<User> users;
         if (includeInactive)
         {
-            users = await _uow.Users.ToListIgnoreFiltersAsync(ct);
+            users = _uow.Users.ToListIgnoreFilters();
         }
         else
         {
-            users = await _uow.Users.ToListAsync(ct);
+            users = _uow.Users.ToList();
         }
 
         var dtos = users.Select(MapToDto).OrderByDescending(x => x.Id).ToList();
         return Result<IReadOnlyList<UserDto>>.Success(dtos);
     }
 
-    public async Task<Result<UserDto>> CreateAsync(CreateUserRequest request, CancellationToken ct)
+    public Result<UserDto> Create(CreateUserRequest request)
     {
         // حارس مبكر: اسم المستخدم مطلوب — قبل أي وصول لخصائص الطلب (TASK-094).
         if (request is null || string.IsNullOrWhiteSpace(request.UserName))
@@ -81,8 +81,8 @@ public class UserService : IUserService
         try
         {
             // 1. Check duplicate username
-            var duplicateExists = await _uow.Users.AnyIgnoreFiltersAsync(
-                u => u.UserName.ToLower() == request.UserName.ToLower().Trim(), ct);
+            var duplicateExists = _uow.Users.AnyIgnoreFilters(
+                u => u.UserName.ToLower() == request.UserName.ToLower().Trim());
             if (duplicateExists)
             {
                 return Result<UserDto>.Failure("اسم المستخدم موجود بالفعل", ErrorCodes.DuplicateEntry);
@@ -98,8 +98,8 @@ public class UserService : IUserService
                 mustChangePassword: true
             );
 
-            await _uow.Users.AddAsync(user, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Users.Add(user);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Created new user: {UserName} (Id={UserId})",
                 user.UserName, user.Id);
@@ -117,11 +117,11 @@ public class UserService : IUserService
         }
     }
 
-    public async Task<Result<UserDto>> UpdateAsync(int id, UpdateUserRequest request, CancellationToken ct)
+    public Result<UserDto> Update(int id, UpdateUserRequest request)
     {
         try
         {
-            var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+            var user = _uow.Users.FirstOrDefaultIgnoreFilters(u => u.Id == id);
             if (user == null)
                 return Result<UserDto>.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
@@ -130,7 +130,7 @@ public class UserService : IUserService
             {
                 if (id == CurrentUserId)
                     return Result<UserDto>.Failure("لا يمكن تعطيل حساب المستخدم الحالي", ErrorCodes.Forbidden);
-                if (user.IsActive && await IsLastActiveUserAsync(id, ct))
+                if (user.IsActive && IsLastActiveUser(id))
                     return Result<UserDto>.Failure("لا يمكن تعطيل آخر مستخدم نشط في النظام", ErrorCodes.Forbidden);
             }
 
@@ -152,9 +152,9 @@ public class UserService : IUserService
             }
 
             // كلمة المرور لا تُغيَّر من التعديل إطلاقاً (TASK-094 — قرار المالك 2026-12-29):
-            // التغيير فقط من شاشة تغيير كلمة المرور أو إعادة التعيين الإدارية (ResetPasswordAsync).
+            // التغيير فقط من شاشة تغيير كلمة المرور أو إعادة التعيين الإدارية (ResetPassword).
 
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
             _logger.LogInformation("Updated user: {UserName} (Id={UserId})",
                 user.UserName, user.Id);
 
@@ -171,22 +171,22 @@ public class UserService : IUserService
         }
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct)
+    public Result Delete(int id)
     {
         try
         {
-            var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+            var user = _uow.Users.FirstOrDefaultIgnoreFilters(u => u.Id == id);
             if (user == null)
                 return Result.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
             // حارس الحذف/التعطيل: لا يُحذف المستخدم الحالي ولا آخر مستخدم نشط في النظام.
             if (id == CurrentUserId)
                 return Result.Failure("لا يمكن حذف حساب المستخدم الحالي", ErrorCodes.Forbidden);
-            if (user.IsActive && await IsLastActiveUserAsync(id, ct))
+            if (user.IsActive && IsLastActiveUser(id))
                 return Result.Failure("لا يمكن حذف آخر مستخدم نشط في النظام", ErrorCodes.Forbidden);
 
-            await _uow.Users.SoftDeleteAsync(id, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Users.SoftDelete(id);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Deactivated user: {UserName} (Id={UserId})", user.UserName, user.Id);
             return Result.Success();
@@ -198,25 +198,25 @@ public class UserService : IUserService
         }
     }
 
-    public async Task<Result> PermanentDeleteAsync(int id, CancellationToken ct)
+    public Result PermanentDelete(int id)
     {
         _logger.LogWarning("Attempt to hard-delete user {UserId} blocked — soft delete only", id);
         return Result.Failure("لا يمكن حذف المستخدمين بشكل نهائي — استخدم خاصية تعطيل الحساب بدلاً من ذلك",
             ErrorCodes.InvalidOperation);
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct)
+    public Result Reactivate(int id)
     {
         try
         {
-            var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+            var user = _uow.Users.FirstOrDefaultIgnoreFilters(u => u.Id == id);
             if (user == null)
                 return Result.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
             user.Restore();
             // إعادة التنشيط تفتح الحساب وتصفّر محاولات الدخول الفاشلة (RULE-N37)
             user.Unlock();
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("User reactivated: {UserName} (ID: {Id})", user.UserName, id);
             return Result.Success();
@@ -233,21 +233,21 @@ public class UserService : IUserService
         }
     }
 
-    public async Task<Result<ResetPasswordResponse>> ResetPasswordAsync(int id, CancellationToken ct = default)
+    public Result<ResetPasswordResponse> ResetPassword(int id)
     {
         try
         {
-            var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+            var user = _uow.Users.FirstOrDefaultIgnoreFilters(u => u.Id == id);
             if (user == null)
                 return Result<ResetPasswordResponse>.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 
             string defaultPasswordHash = BCrypt.Net.BCrypt.HashPassword(User.DefaultPassword, workFactor: 12);
             user.ResetPassword(defaultPasswordHash);
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Password reset for user {UserName} (Id={UserId}) to default", user.UserName, user.Id);
-            await _auditLogService.LogAsync(null, "AdminForcePasswordChange", "User", user.Id,
-                $"تم إعادة تعيين كلمة المرور للمستخدم {user.UserName} إلى الافتراضية من قبل المسؤول", null, ct);
+            _auditLogService.Log(null, "AdminForcePasswordChange", "User", user.Id,
+                $"تم إعادة تعيين كلمة المرور للمستخدم {user.UserName} إلى الافتراضية من قبل المسؤول", null);
 
             return Result<ResetPasswordResponse>.Success(new ResetPasswordResponse(
                 user.Id, "أُعيدت كلمة المرور إلى الافتراضية — يجب تغييرها عند أول دخول"));
@@ -259,11 +259,11 @@ public class UserService : IUserService
         }
     }
 
-    public async Task<Result<CurrentUserDto>> GetCurrentUserAsync(int id, CancellationToken ct = default)
+    public Result<CurrentUserDto> GetCurrentUser(int id)
     {
         try
         {
-            var user = await _uow.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+            var user = _uow.Users.FirstOrDefault(u => u.Id == id);
             if (user == null)
                 return Result<CurrentUserDto>.Failure("المستخدم غير موجود", ErrorCodes.NotFound);
 

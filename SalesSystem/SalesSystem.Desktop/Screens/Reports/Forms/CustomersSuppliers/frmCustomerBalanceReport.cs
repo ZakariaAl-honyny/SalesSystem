@@ -42,23 +42,23 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        await LoadReportAsync();
+        LoadReport();
     }
 
     private void btnClose_Click(object sender, EventArgs e) => Close();
 
-    private void btnRefresh_Click(object? sender, EventArgs e) => _ = LoadReportAsync();
+    private void btnRefresh_Click(object? sender, EventArgs e) => LoadReport();
 
-    private void btnExport_Click(object? sender, EventArgs e) => _ = ExportToExcelAsync();
+    private void btnExport_Click(object? sender, EventArgs e) => ExportToExcel();
 
     /// <summary>
     /// «اختيار عميل» — يفتح منتقي العملاء القائم <see cref="frmCustomerSelection"/> نمطياً.
     /// الإلغاء يترك الاختيار الحالي كما هو. الاختيار يعيد تحميل التقرير للعميل المحدد فقط.
     /// </summary>
-    private async void btnPickCustomer_Click(object? sender, EventArgs e)
+    private void btnPickCustomer_Click(object? sender, EventArgs e)
     {
         try
         {
@@ -74,7 +74,7 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
             _selectedCustomer = customer;
             _UpdateCustomerDisplay();
 
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -96,7 +96,7 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
         _selectedCustomer = null;
         _UpdateCustomerDisplay();
 
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     /// <summary>يعرض العميل المختار في التسمية المقروءة — «جميع العملاء» عند عدم الاختيار.</summary>
@@ -115,7 +115,7 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
             : string.Empty;
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         int generation = ++_loadGeneration;
 
@@ -123,7 +123,7 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
         {
             ShowLoading(true);
             int? customerId = GetSelectedCustomerId();
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetCustomerBalancesAsync(customerId);
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetCustomerBalances(customerId);
 
             // اختيار أحدث سبق هذا النداء ⇒ تُهمل النتيجة القديمة ولا تمسّ الشبكة (RULE-N25).
             if (generation != _loadGeneration) return;
@@ -210,7 +210,7 @@ public partial class frmCustomerBalanceReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (_bindingSource.DataSource is not List<CustomerBalanceReportDto> data || data.Count == 0)
         {

@@ -31,7 +31,7 @@ public partial class frmSalesByProductReport : Form, IExportableReport
         dtpTo.Value = DateTime.Today;
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
 
-        this.Load += async (s, e) => await LoadReportAsync();
+        this.Load += (s, e) => LoadReport();
         // G9-F3 (R5c) — الصفوف هي (صنف × وحدة) ⇒ تسمية العدّاد توضّح ذلك (مثل frmPurchasesByProductReport).
         label1.Text = "عدد الصفوف (صنف × وحدة):";
         ReportUiStandardizer.ApplyForm(this);
@@ -43,15 +43,15 @@ public partial class frmSalesByProductReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -63,7 +63,7 @@ public partial class frmSalesByProductReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<ISalesReportDesktopService>().GetSalesByProductAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
+            var result = _serviceProvider.GetRequiredService<ISalesReportDesktopService>().GetSalesByProduct(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess && result.Value != null)
             {
                 _bindingSource.DataSource = result.Value.ToList();
@@ -130,7 +130,7 @@ public partial class frmSalesByProductReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try

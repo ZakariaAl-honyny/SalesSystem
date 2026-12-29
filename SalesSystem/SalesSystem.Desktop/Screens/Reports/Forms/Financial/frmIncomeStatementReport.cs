@@ -35,11 +35,11 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frm_Load(object? sender, EventArgs e)
+    private void frm_Load(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -53,15 +53,15 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -73,7 +73,7 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetIncomeStatementAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
+            var result = _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetIncomeStatement(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -126,12 +126,12 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (_bindingSource.DataSource is not List<IncomeStatementDto> data || data.Count == 0)
         {
             clsDialogs.Warning("لا توجد بيانات للتصدير");
-            return Task.CompletedTask;
+            return;
         }
 
         try
@@ -153,8 +153,6 @@ public partial class frmIncomeStatementReport : Form, IExportableReport
             Log.Error(ex, "خطأ في تصدير قائمة الدخل");
             clsDialogs.Error("حدث خطأ أثناء التصدير.");
         }
-
-        return Task.CompletedTask;
     }
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);

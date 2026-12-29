@@ -9,7 +9,6 @@ namespace SalesSystem.Desktop.Products.Forms
             if (disposing)
             {
                 components?.Dispose();
-                _scope?.Dispose();
             }
             base.Dispose(disposing);
         }

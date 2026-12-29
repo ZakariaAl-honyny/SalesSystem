@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -14,33 +12,29 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectExpenseService : IExpenseDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IExpenseService _bll;
     private readonly ISessionService _session;
 
-    public DirectExpenseService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectExpenseService(BizInterfaces.IExpenseService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<ExpenseDto>>> GetAllAsync(
+    public Result<IReadOnlyList<ExpenseDto>> GetAll(
         string? search = null, DateTime? from = null, DateTime? to = null,
-        bool includeInactive = false, CancellationToken ct = default)
+        bool includeInactive = false)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                var result = await bll.GetAllAsync(search, from, to, 1, int.MaxValue, includeInactive, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<ExpenseDto>>.Success(
-                        result.Value?.Items.ToList() ?? new List<ExpenseDto>())
-                    : Result<IReadOnlyList<ExpenseDto>>.Failure(
-                        result.Error ?? "تعذر تحميل المصروفات.", result.ErrorCode);
-            });
+            var result = _bll.GetAll(search, from, to, 1, int.MaxValue, includeInactive);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<ExpenseDto>>.Success(
+                    result.Value?.Items.ToList() ?? new List<ExpenseDto>())
+                : Result<IReadOnlyList<ExpenseDto>>.Failure(
+                    result.Error ?? "تعذر تحميل المصروفات.", result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -49,15 +43,11 @@ public class DirectExpenseService : IExpenseDesktopService
         }
     }
 
-    public async Task<Result<ExpenseDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<ExpenseDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
@@ -66,15 +56,11 @@ public class DirectExpenseService : IExpenseDesktopService
         }
     }
 
-    public async Task<Result<ExpenseDto>> CreateAsync(CreateExpenseRequest request, CancellationToken ct = default)
+    public Result<ExpenseDto> Create(CreateExpenseRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                return await bll.CreateAsync(request, UserId, ct);
-            });
+            return _bll.Create(request, UserId);
         }
         catch (Exception ex)
         {
@@ -83,15 +69,11 @@ public class DirectExpenseService : IExpenseDesktopService
         }
     }
 
-    public async Task<Result<ExpenseDto>> UpdateAsync(int id, UpdateExpenseRequest request, CancellationToken ct = default)
+    public Result<ExpenseDto> Update(int id, UpdateExpenseRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                return await bll.UpdateAsync(id, request, UserId, ct);
-            });
+            return _bll.Update(id, request, UserId);
         }
         catch (Exception ex)
         {
@@ -100,15 +82,11 @@ public class DirectExpenseService : IExpenseDesktopService
         }
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct = default)
+    public Result Delete(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                return await bll.DeleteAsync(id, ct);
-            });
+            return _bll.Delete(id);
         }
         catch (Exception ex)
         {
@@ -117,15 +95,11 @@ public class DirectExpenseService : IExpenseDesktopService
         }
     }
 
-    public async Task<Result<ExpenseDto>> PostAsync(int id, CancellationToken ct = default)
+    public Result<ExpenseDto> Post(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                return await bll.PostAsync(id, UserId, ct);
-            });
+            return _bll.Post(id, UserId);
         }
         catch (Exception ex)
         {
@@ -134,15 +108,11 @@ public class DirectExpenseService : IExpenseDesktopService
         }
     }
 
-    public async Task<Result<ExpenseDto>> CancelAsync(int id, CancellationToken ct = default)
+    public Result<ExpenseDto> Cancel(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                return await bll.CancelAsync(id, ct);
-            });
+            return _bll.Cancel(id);
         }
         catch (Exception ex)
         {

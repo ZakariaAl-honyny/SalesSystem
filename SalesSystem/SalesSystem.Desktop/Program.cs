@@ -258,7 +258,7 @@ static class Program
                     services.AddTransient<frmListPurchases>();
 
                     // TASK-016 — منتقيا الفواتير: قائمة الفواتير + بياناتها الكاملة (رأس + سطور) لبناء مرتجع.
-                    // الفاتورة الكاملة تأتي من GetByIdAsync في العقد القائم — لا مسار بيانات جديد.
+                    // الفاتورة الكاملة تأتي من GetById في العقد القائم — لا مسار بيانات جديد.
                     services.AddTransient<frmSalesInvoiceSelection>();
                     // Fully-qualified: الشاشتان في مجلدين مختلفين — والاسم صريح لا يعتمد على using.
                     services.AddTransient<SalesSystem.Desktop.Screens.Purchases.Forms.frmPurchaseInvoiceSelection>();
@@ -387,7 +387,7 @@ static class Program
                     using var initScope = host.Services.CreateScope();
                     var initializer = initScope.ServiceProvider
                         .GetRequiredService<SalesSystem.Business.Infrastructure.IApplicationInitializer>();
-                    var initResult = initializer.InitializeAsync().GetAwaiter().GetResult();
+                    var initResult = initializer.Initialize();
 
                     initFailed = !initResult.IsSuccess;
 
@@ -422,12 +422,12 @@ static class Program
                     using var prefScope = host.Services.CreateScope();
 
                     var themeService = prefScope.ServiceProvider.GetRequiredService<IThemeColorDesktopService>();
-                    var themeResult = themeService.GetAsync().GetAwaiter().GetResult();
+                    var themeResult = themeService.Get();
                     if (themeResult.IsSuccess && themeResult.Value is not null)
                         ThemePalette.TryApplyStored(themeResult.Value.Colors);
 
                     var formatService = prefScope.ServiceProvider.GetRequiredService<IFormatSettingsDesktopService>();
-                    var formatResult = formatService.GetAsync().GetAwaiter().GetResult();
+                    var formatResult = formatService.Get();
                     if (formatResult.IsSuccess && formatResult.Value is not null)
                     {
                         var formatApplyError = clsFormat.TryApplyAll(formatResult.Value.Values);
@@ -461,7 +461,7 @@ static class Program
 
     private static void GlobalUIExceptionHandler(object sender, ThreadExceptionEventArgs e)
     {
-        Log.Error(e.Exception, "Unhandled UI Thread Exception");
+        Log.Error(e.Exception, "Unhandled UI Exception");
         clsDialogs.Error("عذراً، حدث خطأ غير متوقع في واجهة المستخدم. تم تسجيل التفاصيل للدعم الفني.", "خطأ بالنظام");
     }
 

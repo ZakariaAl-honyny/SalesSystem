@@ -52,9 +52,6 @@ public partial class ctrlCustomerCardWithFilter : UserControl
     /// <summary>آخر معرّف طُلب أثناء تحميل جارٍ — يُنفَّذ بعد اكتماله (آخر طلب يفوز).</summary>
     private int? _pendingCustomerId;
 
-    /// <summary>رمز الإلغاء المرافق للطلب المعلَّق (يُمرَّر إلى الاستدعاء المؤجَّل — لا يُسقط).</summary>
-    private CancellationToken _pendingCt;
-
     /// <summary>منع إعادة الدخول: نضبط الاختيار برمجياً فلا يجب أن يُطلق تحميلاً.</summary>
     private bool _syncingCombo;
 
@@ -123,7 +120,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
     }
 
     /// <summary>تحميل بطاقة عميل بمعرّفه (مع مزامنة صندوق البحث إن كان السجل في القائمة).</summary>
-    public async Task LoadCustomerAsync(int id, CancellationToken ct = default)
+    public void LoadCustomer(int id)
     {
         if (!_EnsureAttached()) return;
 
@@ -136,7 +133,6 @@ public partial class ctrlCustomerCardWithFilter : UserControl
         if (_isSearching)
         {
             _pendingCustomerId = id;
-            _pendingCt = ct;
             return;
         }
 
@@ -144,10 +140,10 @@ public partial class ctrlCustomerCardWithFilter : UserControl
         _pendingCustomerId = null;
         try
         {
-            await _EnsureListAsync(ct);   // تملك مؤشر الانتظار الخاص بها
+            _EnsureList();   // تملك مؤشر الانتظار الخاص بها
 
             Cursor = Cursors.WaitCursor;
-            var result = await Service.GetByIdAsync(id, ct);
+            var result = Service.GetById(id);
 
             if (!result.IsSuccess || result.Value is null)
             {
@@ -170,19 +166,17 @@ public partial class ctrlCustomerCardWithFilter : UserControl
             // آخر طلب أثناء التحميل الجاري يُنفَّذ بعده (لا يُهمَل الطلب الثاني).
             if (_pendingCustomerId is int pendingId)
             {
-                var pendingCt = _pendingCt;
                 _pendingCustomerId = null;
-                _pendingCt = default;
-                _ = LoadCustomerAsync(pendingId, pendingCt);
+                LoadCustomer(pendingId);
             }
         }
     }
 
     /// <summary>
     /// البحث داخل القائمة المحمّلة بالاسم أو الهاتف (بلا طلب قائمة جديد)، ثم طلب واحد
-    /// للسجل عبر <c>GetByIdAsync</c> — فالبيانات المعروضة هي بيانات الخدمة لا نص القائمة.
+    /// للسجل عبر <c>GetById</c> — فالبيانات المعروضة هي بيانات الخدمة لا نص القائمة.
     /// </summary>
-    public async Task LoadCustomerAsync(string name, CancellationToken ct = default)
+    public void LoadCustomer(string name)
     {
         string typed = name?.Trim() ?? string.Empty;
 
@@ -196,7 +190,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
         {
             if (!_EnsureAttached()) return;
 
-            if (!await _EnsureListAsync(ct))
+            if (!_EnsureList())
             {
                 _ClearSelection(ListLoadFailedMessage);
                 return;
@@ -209,7 +203,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
                 return;
             }
 
-            await LoadCustomerAsync(pick.Id, ct);
+            LoadCustomer(pick.Id);
         }
         catch (Exception ex)
         {
@@ -244,7 +238,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
     /// تحميل القائمة مرة واحدة (كسول). تُعيد <c>false</c> عند فشل القراءة — والمتصل هو من
     /// يُظهر الرسالة العربية، فالدالة نفسها بلا <c>catch</c> (RULE-N205: الحدّ عند المستدعي).
     /// </summary>
-    private async Task<bool> _EnsureListAsync(CancellationToken ct)
+    private bool _EnsureList()
     {
         if (_listLoaded) return true;
         if (_serviceProvider is null) return false;
@@ -252,7 +246,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
         Cursor = Cursors.WaitCursor;
         try
         {
-            var result = await Service.GetAllAsync(search: null, includeInactive: true, ct);
+            var result = Service.GetAll(search: null, includeInactive: true);
 
             if (!result.IsSuccess || result.Value is null) return false;
 
@@ -377,8 +371,8 @@ public partial class ctrlCustomerCardWithFilter : UserControl
         if (_syncingCombo) return;
         if (cbCustomer.SelectedItem is not CustomerPick pick) return;
 
-        // حدّ الخطأ موجود داخل LoadCustomerAsync (RULE-N205) ⇒ لا حارس ثانٍ هنا.
-        _ = LoadCustomerAsync(pick.Id);
+        // حدّ الخطأ موجود داخل LoadCustomer (RULE-N205) ⇒ لا حارس ثانٍ هنا.
+        LoadCustomer(pick.Id);
     }
 
     /// <summary>
@@ -392,11 +386,11 @@ public partial class ctrlCustomerCardWithFilter : UserControl
         e.Handled = true;
         e.SuppressKeyPress = true;
 
-        _ = _SearchTypedAsync();
+        _SearchTyped();
     }
 
     /// <summary>«تحديث القائمة»: يُفرّغ القائمة ويُعيد تحميلها ويُعيد تحديد العميل الحالي إن بقي.</summary>
-    private async void btnReload_Click(object? sender, EventArgs e)
+    private void btnReload_Click(object? sender, EventArgs e)
     {
         if (_isSearching) return;
         if (!_EnsureAttached()) return;
@@ -408,7 +402,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
             _listLoaded = false;
             _BindCombo(null);
 
-            if (!await _EnsureListAsync(CancellationToken.None))
+            if (!_EnsureList())
             {
                 clsDialogs.Error(ListLoadFailedMessage);
                 return;
@@ -426,7 +420,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
             }
 
             // إعادة تحميل البطاقة نفسها حتى تظهر تعديلات السجل (الاسم/الهاتف) بعد تحديث القائمة.
-            await LoadCustomerAsync(id);
+            LoadCustomer(id);
         }
         catch (Exception ex)
         {
@@ -475,10 +469,10 @@ public partial class ctrlCustomerCardWithFilter : UserControl
     }
 
     /// <summary>
-    /// بحث Enter على النص المكتوب — يُستدعى بلا انتظار من معالج متزامن ⇒ <b>هو</b> حدّ الخطأ
+    /// بحث Enter على النص المكتوب — يُستدعى من معالج متزامن ⇒ <b>هو</b> حدّ الخطأ
     /// (RULE-N205). نجاحه يُطلق مساراً واحداً: تحديد الاقتراح ⇒ <c>SelectedIndexChanged</c> ⇒ تحميل.
     /// </summary>
-    private async Task _SearchTypedAsync()
+    private void _SearchTyped()
     {
         try
         {
@@ -492,7 +486,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
                 return;
             }
 
-            if (!await _EnsureListAsync(CancellationToken.None))
+            if (!_EnsureList())
             {
                 _ClearSelection(ListLoadFailedMessage);
                 return;
@@ -507,7 +501,7 @@ public partial class ctrlCustomerCardWithFilter : UserControl
             }
 
             if (ReferenceEquals(cbCustomer.SelectedItem, pick))
-                await LoadCustomerAsync(pick.Id);   // مُحدَّد أصلاً ⇒ لا حدث تغيير ليُعتمد عليه
+                LoadCustomer(pick.Id);   // مُحدَّد أصلاً ⇒ لا حدث تغيير ليُعتمد عليه
             else
                 cbCustomer.SelectedItem = pick;     // يُطلق المسار الواحد
         }

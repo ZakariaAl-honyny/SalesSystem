@@ -45,13 +45,12 @@ public class CashReversalService : ICashReversalService
     // Queries
     // ═══════════════════════════════════════════════
 
-    public async Task<Result<List<CashReversalDto>>> GetAllAsync(
+    public Result<List<CashReversalDto>> GetAll(
         byte? direction = null,
         byte? status = null,
         DateTime? from = null,
         DateTime? to = null,
-        string? search = null,
-        CancellationToken ct = default)
+        string? search = null)
     {
         try
         {
@@ -60,16 +59,15 @@ public class CashReversalService : ICashReversalService
             CashReversalDirection? directionFilter = direction.HasValue ? (CashReversalDirection)direction.Value : null;
             InvoiceStatus? statusFilter = status.HasValue ? (InvoiceStatus)status.Value : null;
 
-            var reversals = await _uow.CashReversals.ToListAsync(
+            var reversals = _uow.CashReversals.ToList(
                 r => (!directionFilter.HasValue || r.Direction == directionFilter.Value)
                   && (!statusFilter.HasValue || r.Status == statusFilter.Value)
                   && (!fromDate.HasValue || r.ReversalDate >= fromDate.Value)
                   && (!toDate.HasValue || r.ReversalDate <= toDate.Value),
                 q => q.OrderByDescending(r => r.ReversalDate).ThenByDescending(r => r.Id),
-                ct,
                 ignoreQueryFilters: true);
 
-            var dtos = await BuildDtosAsync(reversals, ct);
+            var dtos = BuildDtos(reversals);
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -93,15 +91,15 @@ public class CashReversalService : ICashReversalService
         }
     }
 
-    public async Task<Result<CashReversalDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<CashReversalDto> GetById(int id)
     {
         try
         {
-            var reversal = await _uow.CashReversals.FirstOrDefaultIgnoreFiltersAsync(r => r.Id == id, ct);
+            var reversal = _uow.CashReversals.FirstOrDefaultIgnoreFilters(r => r.Id == id);
             if (reversal == null)
                 return Result<CashReversalDto>.Failure("سند العكس غير موجود", ErrorCodes.NotFound);
 
-            var dto = (await BuildDtosAsync(new[] { reversal }, ct))[0];
+            var dto = BuildDtos(new[] { reversal })[0];
             return Result<CashReversalDto>.Success(dto);
         }
         catch (Exception ex)
@@ -111,11 +109,11 @@ public class CashReversalService : ICashReversalService
         }
     }
 
-    public async Task<Result<int>> GetNextNumberAsync(CancellationToken ct = default)
+    public Result<int> GetNextNumber()
     {
         try
         {
-            var result = await _sequenceService.PeekNextAsync(DocumentSequenceKeys.CashReversal, ct);
+            var result = _sequenceService.PeekNext(DocumentSequenceKeys.CashReversal);
             return result.IsSuccess
                 ? Result<int>.Success(result.Value)
                 : Result<int>.Failure(result.Error ?? "حدث خطأ أثناء قراءة الرقم المتسلسل");
@@ -131,37 +129,37 @@ public class CashReversalService : ICashReversalService
     // Commands
     // ═══════════════════════════════════════════════
 
-    public async Task<Result<CashReversalDto>> CreateAsync(
-        CreateCashReversalRequest request, int userId, CancellationToken ct = default)
+    public Result<CashReversalDto> Create(
+        CreateCashReversalRequest request, int userId)
     {
         try
         {
             var direction = (CashReversalDirection)request.Direction;
 
-            return await _uow.ExecuteTransactionAsync<Result<CashReversalDto>>(async () =>
+            return _uow.ExecuteTransaction<Result<CashReversalDto>>(() =>
             {
                 // S-? (Major #5 · Minor #14-a): التحقق كاملاً داخل المعاملة — لا نافذة سباق بين التحقق والحفظ
                 // (ولا كتابة عند أي رفض — RULE-N213 يتراجع عند Failure)
-                var validation = await ValidateAsync(
+                var validation = Validate(
                     direction, request.OriginalDocumentId, request.PartyId, request.Amount,
                     request.CashBoxId, request.PaymentMethod, request.OriginalInvoiceId,
                     request.ThirdPartyId, request.ThirdPartyKind,
                     existingThirdPartyId: null, existingThirdPartyKind: null,
-                    excludeReversalId: null, ct);
+                    excludeReversalId: null);
                 if (validation.Error != null)
                     return Result<CashReversalDto>.Failure(validation.Error, validation.ErrorCode);
 
                 var input = validation.Input!;
 
-                // D-08: رقم سند العكس — المُدخل من الشاشة إن أُرسل (ReserveAsync يرفض ≤ 0 ويرفع التسلسل)، وإلا من التسلسل
-                var seqResult = await _sequenceService.ReserveAsync(
-                    DocumentSequenceKeys.CashReversal, request.DocumentNo, ct);
+                // D-08: رقم سند العكس — المُدخل من الشاشة إن أُرسل (Reserve يرفض ≤ 0 ويرفع التسلسل)، وإلا من التسلسل
+                var seqResult = _sequenceService.Reserve(
+                    DocumentSequenceKeys.CashReversal, request.DocumentNo);
                 if (!seqResult.IsSuccess)
                     return Result<CashReversalDto>.Failure(seqResult.Error ?? "فشل في توليد رقم سند العكس");
 
                 var documentNo = seqResult.Value;
 
-                var duplicateNo = await _uow.CashReversals.AnyIgnoreFiltersAsync(r => r.DocumentNo == documentNo, ct);
+                var duplicateNo = _uow.CashReversals.AnyIgnoreFilters(r => r.DocumentNo == documentNo);
                 if (duplicateNo)
                     return Result<CashReversalDto>.Failure("رقم سند العكس مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
@@ -179,16 +177,16 @@ public class CashReversalService : ICashReversalService
                     thirdPartyId: input.ThirdPartyId,
                     thirdPartyKind: input.ThirdPartyKind);
 
-                await _uow.CashReversals.AddAsync(reversal, ct);
-                await _uow.SaveChangesAsync(ct);
+                _uow.CashReversals.Add(reversal);
+                _uow.SaveChanges();
 
                 _logger.LogInformation(
                     "Cash reversal created (No: {DocumentNo}, ID: {Id}, Direction: {Direction}, Original: {OriginalId}, Amount: {Amount}) by User {UserId}",
                     reversal.DocumentNo, reversal.Id, reversal.Direction, reversal.OriginalDocumentId, reversal.Amount, userId);
 
-                var dto = (await BuildDtosAsync(new[] { reversal }, ct))[0];
+                var dto = BuildDtos(new[] { reversal })[0];
                 return Result<CashReversalDto>.Success(dto);
-            }, ct);
+            });
         }
         catch (DomainException ex)
         {
@@ -202,15 +200,15 @@ public class CashReversalService : ICashReversalService
         }
     }
 
-    public async Task<Result<CashReversalDto>> UpdateAsync(
-        int id, UpdateCashReversalRequest request, int userId, CancellationToken ct = default)
+    public Result<CashReversalDto> Update(
+        int id, UpdateCashReversalRequest request, int userId)
     {
         try
         {
             // S-? (Minor #14-a): التحقق + التحديث داخل معاملة واحدة (لا نافذة سباق بين التحقق والحفظ)
-            return await _uow.ExecuteTransactionAsync<Result<CashReversalDto>>(async () =>
+            return _uow.ExecuteTransaction<Result<CashReversalDto>>(() =>
             {
-                var reversal = await _uow.CashReversals.FirstOrDefaultIgnoreFiltersAsync(r => r.Id == id, ct);
+                var reversal = _uow.CashReversals.FirstOrDefaultIgnoreFilters(r => r.Id == id);
                 if (reversal == null)
                     return Result<CashReversalDto>.Failure("سند العكس غير موجود", ErrorCodes.NotFound);
 
@@ -232,17 +230,17 @@ public class CashReversalService : ICashReversalService
                     return Result<CashReversalDto>.Failure(
                         "لا يمكن تغيير الصندوق لسند عكس محفوظ.", ErrorCodes.ValidationError);
 
-                // S-? (Minor #7 — توحيد الدلالة مع سندات القبض/الصرف: CustomerReceiptService.UpdateAsync
+                // S-? (Minor #7 — توحيد الدلالة مع سندات القبض/الصرف: CustomerReceiptService.Update
                 // يمرّر القيمة المرسلة كما هي ⇒ null يمسح الطرف الثالث، ولا يُبقى القديم)
                 var thirdPartyId = request.ThirdPartyId;
                 var thirdPartyKind = request.ThirdPartyKind;
 
-                var validation = await ValidateAsync(
+                var validation = Validate(
                     direction, reversal.OriginalDocumentId, reversal.PartyId, request.Amount,
                     request.CashBoxId, request.PaymentMethod, request.OriginalInvoiceId,
                     thirdPartyId, thirdPartyKind,
                     existingThirdPartyId: reversal.ThirdPartyId, existingThirdPartyKind: reversal.ThirdPartyKind,
-                    excludeReversalId: id, ct);
+                    excludeReversalId: id);
                 if (validation.Error != null)
                     return Result<CashReversalDto>.Failure(validation.Error, validation.ErrorCode);
 
@@ -256,12 +254,12 @@ public class CashReversalService : ICashReversalService
                     thirdPartyId: input.ThirdPartyId,
                     thirdPartyKind: input.ThirdPartyKind);
 
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Cash reversal {Id} updated by User {UserId}", id, userId);
-                var dto = (await BuildDtosAsync(new[] { reversal }, ct))[0];
+                var dto = BuildDtos(new[] { reversal })[0];
                 return Result<CashReversalDto>.Success(dto);
-            }, ct);
+            });
         }
         catch (DomainException ex)
         {
@@ -275,35 +273,35 @@ public class CashReversalService : ICashReversalService
         }
     }
 
-    public async Task<Result> PostAsync(int id, int userId, CancellationToken ct = default)
+    public Result Post(int id, int userId)
     {
         try
         {
-            var reversal = await _uow.CashReversals.FirstOrDefaultIgnoreFiltersAsync(r => r.Id == id, ct);
+            var reversal = _uow.CashReversals.FirstOrDefaultIgnoreFilters(r => r.Id == id);
             if (reversal == null)
                 return Result.Failure("سند العكس غير موجود", ErrorCodes.NotFound);
 
             if (reversal.Status != InvoiceStatus.Draft)
                 return Result.Failure("فقط سندات العكس المسودة يمكن ترحيلها.", ErrorCodes.InvalidOperation);
 
-            return await _uow.ExecuteTransactionAsync<Result>(async () =>
+            return _uow.ExecuteTransaction<Result>(() =>
             {
                 // تحقق أخير قبل الترحيل — قد تتغيّر المبالغ القابلة للعكس إذا رُحّل عكس آخر بعد حفظ المسودة
-                var validation = await ValidateAsync(
+                var validation = Validate(
                     reversal.Direction, reversal.OriginalDocumentId, reversal.PartyId, reversal.Amount,
                     reversal.CashBoxId, (byte)reversal.PaymentMethod, reversal.OriginalInvoiceId,
                     reversal.ThirdPartyId, reversal.ThirdPartyKind,
                     existingThirdPartyId: reversal.ThirdPartyId, existingThirdPartyKind: reversal.ThirdPartyKind,
-                    excludeReversalId: reversal.Id, ct);
+                    excludeReversalId: reversal.Id);
                 if (validation.Error != null)
                     return Result.Failure(validation.Error, validation.ErrorCode);
 
                 reversal.Post();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Cash reversal {Id} posted by User {UserId}", id, userId);
                 return Result.Success();
-            }, ct);
+            });
         }
         catch (DomainException ex)
         {
@@ -317,11 +315,11 @@ public class CashReversalService : ICashReversalService
         }
     }
 
-    public async Task<Result> CancelAsync(int id, int userId, CancellationToken ct = default)
+    public Result Cancel(int id, int userId)
     {
         try
         {
-            var reversal = await _uow.CashReversals.FirstOrDefaultIgnoreFiltersAsync(r => r.Id == id, ct);
+            var reversal = _uow.CashReversals.FirstOrDefaultIgnoreFilters(r => r.Id == id);
             if (reversal == null)
                 return Result.Failure("سند العكس غير موجود", ErrorCodes.NotFound);
 
@@ -333,14 +331,14 @@ public class CashReversalService : ICashReversalService
                 return Result.Failure(
                     "لا يمكن إلغاء سند عكس مُرحَّل — المُرحَّل يُعكس لا يُلغى.", ErrorCodes.InvalidOperation);
 
-            return await _uow.ExecuteTransactionAsync<Result>(async () =>
+            return _uow.ExecuteTransaction<Result>(() =>
             {
                 reversal.Cancel();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Cash reversal {Id} cancelled by User {UserId}", id, userId);
                 return Result.Success();
-            }, ct);
+            });
         }
         catch (DomainException ex)
         {
@@ -366,7 +364,7 @@ public class CashReversalService : ICashReversalService
     private const byte ThirdPartyKindCustomer = 1;
     private const byte ThirdPartyKindSupplier = 2;
 
-    private async Task<ValidationResult> ValidateAsync(
+    private ValidationResult Validate(
         CashReversalDirection direction,
         int originalDocumentId,
         int partyId,
@@ -378,8 +376,7 @@ public class CashReversalService : ICashReversalService
         byte? thirdPartyKind,
         int? existingThirdPartyId,
         byte? existingThirdPartyKind,
-        int? excludeReversalId,
-        CancellationToken ct)
+        int? excludeReversalId)
     {
         if (direction != CashReversalDirection.CustomerReceiptReversal &&
             direction != CashReversalDirection.SupplierPaymentReversal)
@@ -391,7 +388,7 @@ public class CashReversalService : ICashReversalService
         if (cashBoxId <= 0)
             return Fail("الصندوق مطلوب.", ErrorCodes.ValidationError);
 
-        var cashBox = await _uow.CashBoxes.FirstOrDefaultAsync(b => b.Id == cashBoxId, ct);
+        var cashBox = _uow.CashBoxes.FirstOrDefault(b => b.Id == cashBoxId);
         if (cashBox == null)
             return Fail("الصندوق غير موجود", ErrorCodes.NotFound);
 
@@ -431,11 +428,11 @@ public class CashReversalService : ICashReversalService
                 Supplier? tpSupplier = null;
 
                 if (!thirdPartyKind.HasValue || thirdPartyKind.Value == ThirdPartyKindCustomer)
-                    tpCustomer = await _uow.Customers.FirstOrDefaultAsync(
-                        c => c.Id == thirdPartyId.Value && c.IsActive, ct);
+                    tpCustomer = _uow.Customers.FirstOrDefault(
+                        c => c.Id == thirdPartyId.Value && c.IsActive);
                 if (!thirdPartyKind.HasValue || thirdPartyKind.Value == ThirdPartyKindSupplier)
-                    tpSupplier = await _uow.Suppliers.FirstOrDefaultAsync(
-                        s => s.Id == thirdPartyId.Value && s.IsActive, ct);
+                    tpSupplier = _uow.Suppliers.FirstOrDefault(
+                        s => s.Id == thirdPartyId.Value && s.IsActive);
 
                 if (tpCustomer == null && tpSupplier == null)
                     return Fail("الطرف الثالث غير موجود.", ErrorCodes.NotFound);
@@ -452,10 +449,10 @@ public class CashReversalService : ICashReversalService
 
         if (direction == CashReversalDirection.CustomerReceiptReversal)
         {
-            var receipt = await _uow.CustomerReceipts.FirstOrDefaultIgnoreFiltersAsync(
-                r => r.Id == originalDocumentId, ct, "Customer", "Applications");
+            var receipt = _uow.CustomerReceipts.FirstOrDefaultIgnoreFilters(
+                r => r.Id == originalDocumentId, "Customer", "Applications");
             if (receipt == null)
-                return await NotFoundOrReversalAsync(originalDocumentId, ct);
+                return NotFoundOrReversal(originalDocumentId);
 
             if (receipt.Status == InvoiceStatus.Draft)
                 return Fail("لا يمكن عكس مستند غير مُرحَّل — العكس يكون للمستندات المُرحَّلة فقط.", ErrorCodes.InvalidOperation);
@@ -473,10 +470,10 @@ public class CashReversalService : ICashReversalService
         }
         else
         {
-            var payment = await _uow.SupplierPayments.FirstOrDefaultIgnoreFiltersAsync(
-                p => p.Id == originalDocumentId, ct, "Supplier", "Applications");
+            var payment = _uow.SupplierPayments.FirstOrDefaultIgnoreFilters(
+                p => p.Id == originalDocumentId, "Supplier", "Applications");
             if (payment == null)
-                return await NotFoundOrReversalAsync(originalDocumentId, ct);
+                return NotFoundOrReversal(originalDocumentId);
 
             if (payment.Status == InvoiceStatus.Draft)
                 return Fail("لا يمكن عكس مستند غير مُرحَّل — العكس يكون للمستندات المُرحَّلة فقط.", ErrorCodes.InvalidOperation);
@@ -501,9 +498,9 @@ public class CashReversalService : ICashReversalService
                 ErrorCodes.ValidationError);
 
         // ─── Σ العكوس غير الملغاة للأصل (الفلتر العام يُسقط الملغى) — مع استثناء المسودة الجاري تعديلها/ترحيلها ───
-        var existingReversals = await _uow.CashReversals.ToListAsync(
+        var existingReversals = _uow.CashReversals.ToList(
             r => r.Direction == direction && r.OriginalDocumentId == originalDocumentId,
-            null, ct);
+            null);
         var otherReversals = existingReversals
             .Where(r => !excludeReversalId.HasValue || r.Id != excludeReversalId.Value)
             .ToList();
@@ -552,9 +549,9 @@ public class CashReversalService : ICashReversalService
             new ValidatedInput(chosenInvoiceId, normalizedThirdPartyId, normalizedThirdPartyKind));
     }
 
-    private async Task<ValidationResult> NotFoundOrReversalAsync(int originalDocumentId, CancellationToken ct)
+    private ValidationResult NotFoundOrReversal(int originalDocumentId)
     {
-        var isReversal = await _uow.CashReversals.AnyIgnoreFiltersAsync(r => r.Id == originalDocumentId, ct);
+        var isReversal = _uow.CashReversals.AnyIgnoreFilters(r => r.Id == originalDocumentId);
         return isReversal
             ? Fail("لا يمكن عكس مستند عاكس — العكس يكون للسندات الأصلية فقط.", ErrorCodes.InvalidOperation)
             : Fail("المستند الأصلي غير موجود", ErrorCodes.NotFound);
@@ -577,8 +574,8 @@ public class CashReversalService : ICashReversalService
     // DTO Mapping
     // ═══════════════════════════════════════════════
 
-    private async Task<List<CashReversalDto>> BuildDtosAsync(
-        IReadOnlyList<CashReversal> reversals, CancellationToken ct)
+    private List<CashReversalDto> BuildDtos(
+        IReadOnlyList<CashReversal> reversals)
     {
         if (reversals.Count == 0)
             return new List<CashReversalDto>();
@@ -608,55 +605,55 @@ public class CashReversalService : ICashReversalService
 
         var customerNames = new Dictionary<int, string>();
         if (customerPartyIds.Count > 0)
-            customerNames = (await _uow.Customers.ToListAsync(
-                c => customerPartyIds.Contains(c.Id), null, ct, ignoreQueryFilters: true))
+            customerNames = _uow.Customers.ToList(
+                c => customerPartyIds.Contains(c.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(c => c.Id, c => c.Name);
 
         var supplierNames = new Dictionary<int, string>();
         if (supplierPartyIds.Count > 0)
-            supplierNames = (await _uow.Suppliers.ToListAsync(
-                s => supplierPartyIds.Contains(s.Id), null, ct, ignoreQueryFilters: true))
+            supplierNames = _uow.Suppliers.ToList(
+                s => supplierPartyIds.Contains(s.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(s => s.Id, s => s.Name);
 
         var cashBoxNames = new Dictionary<int, string>();
         if (cashBoxIds.Count > 0)
-            cashBoxNames = (await _uow.CashBoxes.ToListAsync(
-                b => cashBoxIds.Contains(b.Id), null, ct, ignoreQueryFilters: true))
+            cashBoxNames = _uow.CashBoxes.ToList(
+                b => cashBoxIds.Contains(b.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(b => b.Id, b => b.Name);
 
         var receiptNos = new Dictionary<int, int>();
         if (receiptIds.Count > 0)
-            receiptNos = (await _uow.CustomerReceipts.ToListAsync(
-                r => receiptIds.Contains(r.Id), null, ct, ignoreQueryFilters: true))
+            receiptNos = _uow.CustomerReceipts.ToList(
+                r => receiptIds.Contains(r.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(r => r.Id, r => r.ReceiptNo);
 
         var paymentNos = new Dictionary<int, int>();
         if (paymentIds.Count > 0)
-            paymentNos = (await _uow.SupplierPayments.ToListAsync(
-                p => paymentIds.Contains(p.Id), null, ct, ignoreQueryFilters: true))
+            paymentNos = _uow.SupplierPayments.ToList(
+                p => paymentIds.Contains(p.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(p => p.Id, p => p.PaymentNo);
 
         var salesInvoiceNos = new Dictionary<int, int>();
         if (salesInvoiceIds.Count > 0)
-            salesInvoiceNos = (await _uow.SalesInvoices.ToListAsync(
-                i => salesInvoiceIds.Contains(i.Id), null, ct, ignoreQueryFilters: true))
+            salesInvoiceNos = _uow.SalesInvoices.ToList(
+                i => salesInvoiceIds.Contains(i.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(i => i.Id, i => i.InvoiceNo);
 
         var purchaseInvoiceNos = new Dictionary<int, int>();
         if (purchaseInvoiceIds.Count > 0)
-            purchaseInvoiceNos = (await _uow.PurchaseInvoices.ToListAsync(
-                i => purchaseInvoiceIds.Contains(i.Id), null, ct, ignoreQueryFilters: true))
+            purchaseInvoiceNos = _uow.PurchaseInvoices.ToList(
+                i => purchaseInvoiceIds.Contains(i.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(i => i.Id, i => i.InvoiceNo);
 
         var thirdPartyCustomerNames = new Dictionary<int, string>();
         var thirdPartySupplierNames = new Dictionary<int, string>();
         if (thirdPartyIds.Count > 0)
         {
-            thirdPartyCustomerNames = (await _uow.Customers.ToListAsync(
-                c => thirdPartyIds.Contains(c.Id), null, ct, ignoreQueryFilters: true))
+            thirdPartyCustomerNames = _uow.Customers.ToList(
+                c => thirdPartyIds.Contains(c.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(c => c.Id, c => c.Name);
-            thirdPartySupplierNames = (await _uow.Suppliers.ToListAsync(
-                s => thirdPartyIds.Contains(s.Id), null, ct, ignoreQueryFilters: true))
+            thirdPartySupplierNames = _uow.Suppliers.ToList(
+                s => thirdPartyIds.Contains(s.Id), null, ignoreQueryFilters: true)
                 .ToDictionary(s => s.Id, s => s.Name);
         }
 

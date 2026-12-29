@@ -40,12 +40,12 @@ public partial class frmStockBalanceReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frmStockBalanceReport_Load(object sender, EventArgs e)
+    private void frmStockBalanceReport_Load(object sender, EventArgs e)
     {
         try
         {
-            await LoadWarehousesAsync();
-            await LoadReportAsync();
+            LoadWarehouses();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -54,11 +54,11 @@ public partial class frmStockBalanceReport : Form, IExportableReport
         }
     }
 
-    private async Task LoadWarehousesAsync()
+    private void LoadWarehouses()
     {
         try
         {
-            var whResult = await _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAllAsync(true);
+            var whResult = _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAll(true);
             if (whResult.IsSuccess)
             {
                 _warehouses = whResult.Value;
@@ -93,7 +93,7 @@ public partial class frmStockBalanceReport : Form, IExportableReport
     private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressWarehouseReload) return;
-        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
+        LoadReport();   // LoadReport يحمي نفسه بـ try/catch/finally
     }
 
     private int? GetSelectedWarehouseId()
@@ -111,13 +111,13 @@ public partial class frmStockBalanceReport : Form, IExportableReport
         return null;
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         try
         {
             ShowLoading(true);
             int? warehouseId = GetSelectedWarehouseId();
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetStockBalanceAsync(warehouseId, default);
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetStockBalance(warehouseId);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();
@@ -220,7 +220,7 @@ public partial class frmStockBalanceReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -239,12 +239,12 @@ public partial class frmStockBalanceReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
     private void btnClose_Click(object sender, EventArgs e)

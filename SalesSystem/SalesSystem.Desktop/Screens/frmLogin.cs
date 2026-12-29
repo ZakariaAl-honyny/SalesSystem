@@ -20,9 +20,9 @@ namespace SalesSystem.Desktop.Screens;
 /// شاشة تسجيل الدخول: يختار المستخدم **حسابه** من قائمة <c>cmbUsers</c> ثم يكتب كلمة مرور
 /// ذلك الحساب في <c>txtPassword</c> — ولا يوجد أي دخول تلقائي في أي وضع.
 /// <list type="bullet">
-/// <item>قائمة المستخدمين تأتي من <see cref="IUserDesktopService.GetAllAsync"/> (بيانات تجريبية في وضع التجربة)،
+/// <item>قائمة المستخدمين تأتي من <see cref="IUserDesktopService.GetAll"/> (بيانات تجريبية في وضع التجربة)،
 /// والمقفل يظهر بلاحقة «— مقفل» ويبقى قابلاً للاختيار ليُرفض بسبب واضح.</item>
-/// <item>المصادقة دائماً عبر <see cref="IAuthDesktopService.LoginAsync"/> — لا مقارنة محلية لكلمة المرور
+/// <item>المصادقة دائماً عبر <see cref="IAuthDesktopService.Login"/> — لا مقارنة محلية لكلمة المرور
 /// ولا اختلاق جلسة في الواجهة (تكافؤ المحاكاة RULE-N167).</item>
 /// </list>
 /// </summary>
@@ -117,16 +117,16 @@ public partial class frmLogin : Form
     /// بعد ظهور الشاشة: تحميل قائمة المستخدمين ثم وضع المؤشر في كلمة المرور
     /// (لأن المستخدم الافتراضي مُختار)، أو في القائمة إن تعذّر الاختيار. **لا دخول تلقائي**.
     /// </summary>
-    protected override async void OnShown(EventArgs e)
+    protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
 
-        // RULE-N25: معالج async void بلا try/catch يُسقط التطبيق عند أي خطأ غير متوقع.
+        // RULE-N25: معالج الحدث بلا try/catch يترك خطأً غير متوقع يخرج من الحدث.
         try
         {
             errorProvider1.BlinkStyle = ErrorBlinkStyle.NeverBlink;
 
-            await LoadUsersAsync();
+            LoadUsers();
 
             if (IsDisposed) return;
 
@@ -148,10 +148,10 @@ public partial class frmLogin : Form
     // ── تحميل قائمة المستخدمين ──────────────────────────────────────────────
 
     /// <summary>
-    /// يملأ <c>cmbUsers</c> من <see cref="IUserDesktopService.GetAllAsync"/> ويختار «admin» إن وُجد،
+    /// يملأ <c>cmbUsers</c> من <see cref="IUserDesktopService.GetAll"/> ويختار «admin» إن وُجد،
     /// وإلا أول مستخدم. عند الفشل: رسالة عربية + تعطيل زر الدخول + إبقاء الشاشة قابلة للاستخدام.
     /// </summary>
-    private async Task LoadUsersAsync()
+    private void LoadUsers()
     {
         bool loaded = false;
 
@@ -160,7 +160,7 @@ public partial class frmLogin : Form
             Cursor = Cursors.WaitCursor;
             SetLoading(true);
 
-            var result = await UserService.GetAllAsync();
+            var result = UserService.GetAll();
 
             if (!result.IsSuccess || result.Value is null || result.Value.Count == 0)
             {
@@ -279,11 +279,11 @@ public partial class frmLogin : Form
         }));
     }
 
-    private async void btnLogin_Click(object? sender, EventArgs e)
+    private void btnLogin_Click(object? sender, EventArgs e)
     {
         try
         {
-            await PerformLoginAsync();
+            PerformLogin();
         }
         catch (Exception ex)
         {
@@ -296,12 +296,12 @@ public partial class frmLogin : Form
 
     /// <summary>
     /// التحقق المحلي أولاً (اختيار المستخدم + كلمة المرور إلزامية) ثم المصادقة عبر
-    /// <see cref="IAuthDesktopService.LoginAsync"/>. الفشل يظهر في <c>lblError</c> + رمزه التقني في
+    /// <see cref="IAuthDesktopService.Login"/>. الفشل يظهر في <c>lblError</c> + رمزه التقني في
     /// <c>lblErrorCode</c> + أيقونة على الحقل المسؤول (قائمة المستخدمين لحالة الحساب، وإلا كلمة المرور
     /// مع تفريغها) ونقل المؤشر إليه، ويُسجَّل في Serilog **باسم المستخدم فقط**
     /// (لا كلمة المرور ولا نص الاستثناء للمستخدم).
     /// </summary>
-    private async Task PerformLoginAsync()
+    private void PerformLogin()
     {
         ClearErrors();
 
@@ -320,7 +320,7 @@ public partial class frmLogin : Form
             Cursor = Cursors.WaitCursor;
             SetLoading(true);
 
-            var result = await _authService.LoginAsync(new LoginRequest(userName, password));
+            var result = _authService.Login(new LoginRequest(userName, password));
 
             // قد تكون الشاشة أُغلقت أثناء الانتظار — لا تلمس عناصر مُحرَّرة.
             if (IsDisposed) return;

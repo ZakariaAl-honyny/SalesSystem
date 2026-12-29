@@ -6,19 +6,19 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface ISalesReturnService
 {
-    Task<Result<SalesReturnDto>> CreateAsync(CreateSalesReturnRequest request, int userId, CancellationToken ct);
-    Task<Result<SalesReturnDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<PagedResult<SalesReturnDto>>> GetAllAsync(int? customerId, int page, int pageSize, bool includeInactive = false, string? search = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
-    Task<Result<SalesReturnDto>> PostAsync(int id, int userId, CancellationToken ct);
-    Task<Result<SalesReturnDto>> PostAsync(int id, PostSalesReturnRequest request, int userId, CancellationToken ct);
-    Task<Result<SalesReturnDto>> CancelAsync(int id, int userId, CancellationToken ct);
+    Result<SalesReturnDto> Create(CreateSalesReturnRequest request, int userId);
+    Result<SalesReturnDto> GetById(int id);
+    Result<PagedResult<SalesReturnDto>> GetAll(int? customerId, int page, int pageSize, bool includeInactive = false, string? search = null, DateTime? from = null, DateTime? to = null);
+    Result<SalesReturnDto> Post(int id, int userId);
+    Result<SalesReturnDto> Post(int id, PostSalesReturnRequest request, int userId);
+    Result<SalesReturnDto> Cancel(int id, int userId);
 }
 
 public interface IPurchaseReturnService
 {
-    Task<Result<PurchaseReturnDto>> CreateAsync(CreatePurchaseReturnRequest request, int userId, CancellationToken ct);
-    Task<Result<PurchaseReturnDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<PagedResult<PurchaseReturnDto>>> GetAllAsync(int? supplierId, int page, int pageSize, bool includeInactive = false, string? search = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
-    Task<Result<PurchaseReturnDto>> PostAsync(int id, int userId, CancellationToken ct);
-    Task<Result<PurchaseReturnDto>> CancelAsync(int id, int userId, CancellationToken ct);
+    Result<PurchaseReturnDto> Create(CreatePurchaseReturnRequest request, int userId);
+    Result<PurchaseReturnDto> GetById(int id);
+    Result<PagedResult<PurchaseReturnDto>> GetAll(int? supplierId, int page, int pageSize, bool includeInactive = false, string? search = null, DateTime? from = null, DateTime? to = null);
+    Result<PurchaseReturnDto> Post(int id, int userId);
+    Result<PurchaseReturnDto> Cancel(int id, int userId);
 }

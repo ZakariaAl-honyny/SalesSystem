@@ -22,10 +22,10 @@
 //   • حدث من خيط آخر يُمرَّر إلى خيط الواجهة قبل أي لمس لعنصر (InvokeRequired).
 //   • تحديث واحد في الوقت (لا نتيجتان متعاكستان تكتبان فوق بعضهما) + تجميع
 //     الأحداث المتقاربة بدل إسقاطها (حتى لا تبقى أرقام قديمة بعد ترحيل فاتورة).
-//   • Dispose يلغي التحميل الجاري ويوقف المؤقّت ويفكّ الاشتراكات كلها.
+//   • Dispose يوقف المؤقّت ويفكّ الاشتراكات كلها.
 //
 // ملاحظة الاختصارات (RULE-N47): `KeyboardHelper.WireGlobalShortcuts` يعمل على
-// النماذج فقط (Form)، لذا F5 يُوصَّل في النموذج الحاضن على `RefreshAsync` —
+// النماذج فقط (Form)، لذا F5 يُوصَّل في النموذج الحاضن على `Refresh` —
 // كل حاضن (frmDashboard الآن، وأي حاضن آخر لاحقاً) يسطّر استدعاءً واحداً.
 // -----------------------------------------------------------------------------
 
@@ -75,9 +75,6 @@ public partial class ctrlDashboard : UserControl
     // (يُصفَّر عند نجاح التحميل أو عند طلب تحديث يدوي بـF5/الزر — RULE-N267)
     private bool _errorDialogShown;
     private System.Windows.Forms.Timer? _refreshTimer;
-
-    /// <summary>يُلغى عند تفريغ المكوّن فيوقف أي تحميل جارٍ بدل أن يكتب في عناصر مُنتهية.</summary>
-    private CancellationTokenSource? _lifetimeCts = new();
 
     private DateTime _lastRefreshUtc = DateTime.MinValue;
 
@@ -147,7 +144,7 @@ public partial class ctrlDashboard : UserControl
     /// الفشل التقني يُعرض برسالة خطأ عربية واحدة (BLL يسجّل مرة واحدة — O-008)
     /// ثم تظهر حالة «لا توجد بيانات» بدل أرقام قديمة (RULE-N29).
     /// </summary>
-    public async Task RefreshAsync()
+    public new void Refresh()
     {
         // الحاضن قد يغلق الشاشة قبل وصول الرد — لا نلمس عناصر مُنتهية
         if (IsDisposed || Disposing) return;
@@ -170,7 +167,7 @@ public partial class ctrlDashboard : UserControl
 
             _lastRefreshUtc = DateTime.UtcNow;
 
-            var result = await DesktopService.GetSummaryAsync(RefreshToken).ConfigureAwait(true);
+            var result = DesktopService.GetSummary();
 
             if (IsDisposed || Disposing) return;
 
@@ -203,10 +200,6 @@ public partial class ctrlDashboard : UserControl
 
             ApplySummary(result.Value);
         }
-        catch (OperationCanceledException)
-        {
-            // الشاشة أُغلقت أثناء التحميل — لا شيء لعرضه
-        }
         catch (Exception ex)
         {
             // فشل تقني: clsDialogs.Error يسجّل مرة واحدة (O-008) ثم حالة «لا توجد بيانات»
@@ -238,14 +231,10 @@ public partial class ctrlDashboard : UserControl
             if (_refreshPending)
             {
                 _refreshPending = false;
-                if (!IsDisposed && !Disposing) _ = RefreshAsync();
+                if (!IsDisposed && !Disposing) Refresh();
             }
         }
     }
-
-    /// <summary>رمز إلغاء عمر المكوّن — يبقى صالحاً (ملغى) بعد تفريغ المكوّن بلا استثناء.</summary>
-    private CancellationToken RefreshToken
-        => _lifetimeCts?.Token ?? new CancellationToken(canceled: true);
 
     // ═════════════════════════════════════════════════════════════════
     //  عرض البيانات
@@ -436,17 +425,17 @@ public partial class ctrlDashboard : UserControl
     //  الأوامر
     // ═════════════════════════════════════════════════════════════════
 
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         _errorDialogShown = false; // طلب يدوي (F5/الزر) — يُعيد تسليح صندوق الخطأ
 
         try
         {
-            await RefreshAsync();
+            Refresh();
         }
         catch (Exception ex)
         {
-            // RefreshAsync لا يرمي، لكن نلتزم بقاعدة async void (RULE-N25)
+            // Refresh لا يرمي، لكن نلتزم بقاعدة المعالج (RULE-N25)
             Log.Error(ex, "لوحة المعلومات: تعذر تنفيذ التحديث اليدوي");
             clsDialogs.Error("تعذر تحديث أرقام اللوحة. حاول مرة أخرى.");
         }
@@ -510,7 +499,7 @@ public partial class ctrlDashboard : UserControl
         if (DesignMode || _serviceProvider is null) return;
 
         SubscribeToEvents();
-        _ = RefreshAsync();
+        Refresh();
     }
 
     protected override void OnParentChanged(EventArgs e)
@@ -592,7 +581,7 @@ public partial class ctrlDashboard : UserControl
 
         if (remainingMs <= 0)
         {
-            _ = RefreshAsync();
+            Refresh();
             return;
         }
 
@@ -622,7 +611,7 @@ public partial class ctrlDashboard : UserControl
             return;
         }
 
-        _ = RefreshAsync();
+        Refresh();
     }
 
     // ═════════════════════════════════════════════════════════════════
@@ -633,11 +622,6 @@ public partial class ctrlDashboard : UserControl
     {
         if (disposing)
         {
-            // إيقاف أي تحميل جارٍ أولاً — فلا يكتب في عناصر فُرِّغت بعد قليل
-            _lifetimeCts?.Cancel();
-            _lifetimeCts?.Dispose();
-            _lifetimeCts = null;
-
             if (_refreshTimer != null)
             {
                 _refreshTimer.Stop();

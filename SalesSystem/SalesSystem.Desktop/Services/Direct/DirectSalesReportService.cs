@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -12,26 +10,22 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSalesReportService : ISalesReportDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ISalesReportService _bll;
 
-    public DirectSalesReportService(IServiceScopeFactory scopeFactory)
+    public DirectSalesReportService(BizInterfaces.ISalesReportService bll)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
     }
 
-    public async Task<Result<IReadOnlyList<SalesByCustomerDto>>> GetSalesByCustomerAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<SalesByCustomerDto>> GetSalesByCustomer(
+        DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesReportService>();
-                var result = await bll.GetSalesByCustomerAsync(from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<SalesByCustomerDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<SalesByCustomerDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _bll.GetSalesByCustomer(from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<SalesByCustomerDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<SalesByCustomerDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -40,19 +34,15 @@ public class DirectSalesReportService : ISalesReportDesktopService
         }
     }
 
-    public async Task<Result<IReadOnlyList<SalesByProductDto>>> GetSalesByProductAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<SalesByProductDto>> GetSalesByProduct(
+        DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesReportService>();
-                var result = await bll.GetSalesByProductAsync(from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<SalesByProductDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<SalesByProductDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _bll.GetSalesByProduct(from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<SalesByProductDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<SalesByProductDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -61,19 +51,15 @@ public class DirectSalesReportService : ISalesReportDesktopService
         }
     }
 
-    public async Task<Result<IReadOnlyList<SalesByCategoryDto>>> GetSalesByCategoryAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<SalesByCategoryDto>> GetSalesByCategory(
+        DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesReportService>();
-                var result = await bll.GetSalesByCategoryAsync(from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<SalesByCategoryDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<SalesByCategoryDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _bll.GetSalesByCategory(from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<SalesByCategoryDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<SalesByCategoryDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -82,19 +68,15 @@ public class DirectSalesReportService : ISalesReportDesktopService
         }
     }
 
-    public async Task<Result<IReadOnlyList<DailySalesSummaryDto>>> GetDailySalesSummaryAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<DailySalesSummaryDto>> GetDailySalesSummary(
+        DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISalesReportService>();
-                var result = await bll.GetDailySalesSummaryAsync(from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<DailySalesSummaryDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<DailySalesSummaryDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _bll.GetDailySalesSummary(from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<DailySalesSummaryDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<DailySalesSummaryDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {

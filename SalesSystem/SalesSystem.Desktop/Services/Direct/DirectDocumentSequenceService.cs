@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using BizInterfaces = SalesSystem.Business.Interfaces.Services;
@@ -9,22 +7,18 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// <summary>قراءة الرقم التالي للمستند (Peek) من طبقة الأعمال — لا استهلاك للرقم.</summary>
 public class DirectDocumentSequenceService : IDocumentSequenceDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IDocumentSequenceService _bll;
 
-    public DirectDocumentSequenceService(IServiceScopeFactory scopeFactory)
+    public DirectDocumentSequenceService(BizInterfaces.IDocumentSequenceService bll)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
     }
 
-    public async Task<Result<int>> GetNextNumberAsync(string documentKey, CancellationToken ct = default)
+    public Result<int> GetNextNumber(string documentKey)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IDocumentSequenceService>();
-                return await bll.PeekNextAsync(documentKey, ct);
-            });
+            return _bll.PeekNext(documentKey);
         }
         catch (Exception ex)
         {

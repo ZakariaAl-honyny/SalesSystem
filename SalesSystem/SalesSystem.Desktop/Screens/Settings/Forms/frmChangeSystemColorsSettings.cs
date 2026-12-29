@@ -149,11 +149,11 @@ public partial class frmChangeSystemColorsSettings : Form
 
     // ── Load / Reload ─────────────────────────────────────────────────────────
 
-    private async void frmChangeSystemColorsSettings_Load(object? sender, EventArgs e)
+    private void frmChangeSystemColorsSettings_Load(object? sender, EventArgs e)
     {
         try
         {
-            await _LoadAsync();
+            _Load();
         }
         catch (Exception ex)
         {
@@ -191,12 +191,12 @@ public partial class frmChangeSystemColorsSettings : Form
     /// يقرأ الألوان من المخزن ويبني الشبكة والمعاينة وكل الحالات. لا يرمي استثناءً
     /// (كل المسارات محمية) لذلك يصلح للاستدعاء من «تحديث»/F5 مباشرة.
     /// </summary>
-    private async Task _LoadAsync()
+    private void _Load()
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            var result = await DesktopService.GetAsync();
+            var result = DesktopService.Get();
             var settings = result.Value;
 
             if (!result.IsSuccess || settings is null)
@@ -881,7 +881,7 @@ public partial class frmChangeSystemColorsSettings : Form
         }
     }
 
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -900,7 +900,7 @@ public partial class frmChangeSystemColorsSettings : Form
             foreach (var definition in _definitions)
                 colors[definition.Key] = ThemePalette.ToHex(_Color(definition.Key));
 
-            var result = await DesktopService.SaveAsync(new ThemeColorSettings(colors));
+            var result = DesktopService.Save(new ThemeColorSettings(colors));
 
             if (!result.IsSuccess)
             {
@@ -913,7 +913,7 @@ public partial class frmChangeSystemColorsSettings : Form
             ThemePalette.ApplyToOpenForms();
 
             string? selected = _selectedKey;
-            await _LoadAsync();          // إعادة القراءة من المخزن (المصدر الوحيد للحقيقة)
+            _Load();          // إعادة القراءة من المخزن (المصدر الوحيد للحقيقة)
             _RestoreSelection(selected);
             _UpdateSelectedColorPanel();
             _ApplyPreviewColors();
@@ -933,7 +933,7 @@ public partial class frmChangeSystemColorsSettings : Form
         }
     }
 
-    private async void btnReset_Click(object? sender, EventArgs e)
+    private void btnReset_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -947,7 +947,7 @@ public partial class frmChangeSystemColorsSettings : Form
         _ApplyModeState();
         try
         {
-            var result = await DesktopService.ResetToDefaultsAsync();
+            var result = DesktopService.ResetToDefaults();
 
             if (!result.IsSuccess)
             {
@@ -958,7 +958,7 @@ public partial class frmChangeSystemColorsSettings : Form
             ThemePalette.ApplyToOpenForms();
 
             _selectedKey = null;
-            await _LoadAsync();
+            _Load();
             _UpdateSelectedColorPanel();
             _ApplyPreviewColors();
 
@@ -981,7 +981,7 @@ public partial class frmChangeSystemColorsSettings : Form
     /// «تحديث» (F5): إعادة تحميل كاملة + مسح التصفية والتحديد (RULE-N148).
     /// عملية جارية ⇒ تُهمل؛ ومسودّة غير محفوظة ⇒ تأكيد صريح قبل إهمالها (لا فقدان صامت — RULE-N25).
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -993,7 +993,7 @@ public partial class frmChangeSystemColorsSettings : Form
         {
             _selectedKey = null;
             _ClearFilterInputs();
-            await _LoadAsync();
+            _Load();
             _UpdateSelectedColorPanel();
         }
         catch (Exception ex)

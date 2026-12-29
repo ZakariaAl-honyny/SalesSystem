@@ -33,11 +33,11 @@ public partial class frmDailyClosureReport : Form, IExportableReport
 
     private void frmDailyClosureReport_Load(object sender, EventArgs e)
     {
-        // بلا async void: لا استثناء غير ملحوظ يصل إلى Application.ThreadException (نمط التقارير المرجعي).
-        _ = LoadReportAsync();
+        // بلا معالج غير متزامن: لا استثناء غير ملحوظ يصل إلى Application.ThreadException (نمط التقارير المرجعي).
+        LoadReport();
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         try
         {
@@ -45,7 +45,7 @@ public partial class frmDailyClosureReport : Form, IExportableReport
 
             // لا عقد إقفال يومي بعد (T-41 مجمَّد) ⇒ نفس خدمة ملخص الصناديق. ولا يُصنع فلتر يومي على العميل.
             DateTime asOfDate = dtpAsOfDate.Value.Date;
-            var result = await _serviceProvider.GetRequiredService<ICashBoxReportDesktopService>().GetCashBoxSummaryAsync(asOfDate);
+            var result = _serviceProvider.GetRequiredService<ICashBoxReportDesktopService>().GetCashBoxSummary(asOfDate);
 
             if (!result.IsSuccess)
             {
@@ -92,7 +92,7 @@ public partial class frmDailyClosureReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -111,12 +111,12 @@ public partial class frmDailyClosureReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
     private void btnClose_Click(object sender, EventArgs e)

@@ -24,25 +24,25 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
         _currentUser = currentUser;
     }
 
-    public Task<Result<IReadOnlyList<WarehouseDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<WarehouseDto>> GetAll(bool includeInactive = false)
     {
         IEnumerable<WarehouseDto> query = MockData.Warehouses;
 
         if (!includeInactive)
             query = query.Where(w => w.IsActive);
 
-        return Task.FromResult(Result<IReadOnlyList<WarehouseDto>>.Success(query.ToList().AsReadOnly()));
+        return Result<IReadOnlyList<WarehouseDto>>.Success(query.ToList().AsReadOnly());
     }
 
-    public Task<Result<WarehouseDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<WarehouseDto> GetById(int id)
     {
         var warehouse = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)id);
         return warehouse is null
-            ? Task.FromResult(Result<WarehouseDto>.Failure("المخزن غير موجود"))
-            : Task.FromResult(Result<WarehouseDto>.Success(warehouse));
+            ? Result<WarehouseDto>.Failure("المخزن غير موجود")
+            : Result<WarehouseDto>.Success(warehouse);
     }
 
-    public Task<Result<IReadOnlyList<WarehouseStockDto>>> GetStockAsync(int warehouseId, CancellationToken ct = default)
+    public Result<IReadOnlyList<WarehouseStockDto>> GetStock(int warehouseId)
     {
         // إرجاع مخزون تجريبي للمنتجات
         var stocks = MockData.Products
@@ -58,7 +58,7 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
             .ToList()
             .AsReadOnly();
 
-        return Task.FromResult(Result<IReadOnlyList<WarehouseStockDto>>.Success(stocks));
+        return Result<IReadOnlyList<WarehouseStockDto>>.Success(stocks);
     }
 
     // ── تكافؤ الرفض مع الـBLL (RULE-N167): المقارنة النصية في البيت الواحد StringExtensions.SameText ──
@@ -67,13 +67,13 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
            MockData.Warehouses.Any(w => w.Id != exceptId &&
                w.Name.SameText(name));
 
-    public Task<Result<WarehouseDto>> CreateAsync(CreateWarehouseRequest r, CancellationToken ct = default)
+    public Result<WarehouseDto> Create(CreateWarehouseRequest r)
     {
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<WarehouseDto>.Failure("اسم المخزن مطلوب"));
+            return Result<WarehouseDto>.Failure("اسم المخزن مطلوب");
 
         if (_NameExists(r.Name, null))
-            return Task.FromResult(Result<WarehouseDto>.Failure("اسم المخزن مستخدم بالفعل"));
+            return Result<WarehouseDto>.Failure("اسم المخزن مستخدم بالفعل");
 
         var nextId = (short)(MockData.Warehouses.Max(w => w.Id) + 1);
         var warehouse = new WarehouseDto(
@@ -81,7 +81,7 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
             Address: r.Address, Notes: r.Notes, IsActive: true,
             CreatedByUserName: _currentUser.UserName);
         MockData.Warehouses.Add(warehouse);
-        return Task.FromResult(Result<WarehouseDto>.Success(warehouse));
+        return Result<WarehouseDto>.Success(warehouse);
     }
 
     /// <summary>
@@ -89,23 +89,23 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
     /// في الـBLL — RULE-N167). الأرصدة المخزنية الوحيدة المرتبطة بمخزن في بيانات التجربة
     /// هي كميات <see cref="MockInventoryData.Batches"/> المتبقية لكل مخزن.
     /// </summary>
-    public Task<Result<WarehouseDto>> UpdateAsync(int id, UpdateWarehouseRequest r, CancellationToken ct = default)
+    public Result<WarehouseDto> Update(int id, UpdateWarehouseRequest r)
     {
         try
         {
             var existing = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)id);
             if (existing is null)
-                return Task.FromResult(Result<WarehouseDto>.Failure("المخزن غير موجود"));
+                return Result<WarehouseDto>.Failure("المخزن غير موجود");
 
             if (string.IsNullOrWhiteSpace(r.Name))
-                return Task.FromResult(Result<WarehouseDto>.Failure("اسم المخزن مطلوب"));
+                return Result<WarehouseDto>.Failure("اسم المخزن مطلوب");
 
             if (_NameExists(r.Name, (short)id))
-                return Task.FromResult(Result<WarehouseDto>.Failure("اسم المخزن مستخدم بالفعل"));
+                return Result<WarehouseDto>.Failure("اسم المخزن مستخدم بالفعل");
 
             // رفض التعطيل حين يوجد رصيد متبقٍ في دفعات هذا المخزن — والتحقق قبل أي تغيير
             if (!r.IsActive && existing.IsActive && _RemainingStockInWarehouse((short)id) > 0m)
-                return Task.FromResult(Result<WarehouseDto>.Failure("لا يمكن تعطيل مخزن عليه أرصدة."));
+                return Result<WarehouseDto>.Failure("لا يمكن تعطيل مخزن عليه أرصدة.");
 
             var updated = existing with
             {
@@ -120,11 +120,11 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
 
             var index = MockData.Warehouses.IndexOf(existing);
             MockData.Warehouses[index] = updated;
-            return Task.FromResult(Result<WarehouseDto>.Success(updated));
+            return Result<WarehouseDto>.Success(updated);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<WarehouseDto>.Failure("تعذر تعديل المخزن"));
+            return Result<WarehouseDto>.Failure("تعذر تعديل المخزن");
         }
     }
 
@@ -143,35 +143,35 @@ public class MockWarehouseDesktopService : IWarehouseDesktopService
     /// بلا أثر هو زرّ يكذب على المالك، فالمحاكاة ترفض بوضوح حتى يُتاح العَلَم في العقد.
     /// </para>
     /// </summary>
-    public Task<Result> SetDefaultAsync(int id, CancellationToken ct = default)
+    public Result SetDefault(int id)
     {
         try
         {
             var existing = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)id);
             if (existing is null)
-                return Task.FromResult(Result.Failure("المخزن غير موجود"));
+                return Result.Failure("المخزن غير موجود");
 
             if (!existing.IsActive)
-                return Task.FromResult(Result.Failure("لا يمكن تعيين مخزن معطّل كمخزن افتراضي"));
+                return Result.Failure("لا يمكن تعيين مخزن معطّل كمخزن افتراضي");
 
-            return Task.FromResult(Result.Failure(
-                "تعيين المخزن الافتراضي غير مدعوم في وضع التجربة بعد.", ErrorCodes.InvalidOperation));
+            return Result.Failure(
+                "تعيين المخزن الافتراضي غير مدعوم في وضع التجربة بعد.", ErrorCodes.InvalidOperation);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result.Failure("تعذر تعيين المخزن الافتراضي"));
+            return Result.Failure("تعذر تعيين المخزن الافتراضي");
         }
     }
 
-    public Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         var existing = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("المخزن غير موجود"));
+            return Result.Failure("المخزن غير موجود");
 
         var index = MockData.Warehouses.IndexOf(existing);
         MockData.Warehouses[index] = existing with { IsActive = true };
 
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 }

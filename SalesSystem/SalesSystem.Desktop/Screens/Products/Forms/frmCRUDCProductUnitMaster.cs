@@ -161,13 +161,13 @@ public partial class frmCRUDCProductUnitMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmProductUnitMaster_Load(object? sender, EventArgs e)
+    private void frmProductUnitMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadUnitLookupAsync();
-            await _LoadUnitsAsync();
+            _LoadUnitLookup();
+            _LoadUnits();
             _ResetForm();
 
             ApplyGreenTheme(); // الثيم الأخضر آخر خطوة في مسار التحميل (RULE-N50)
@@ -199,11 +199,11 @@ public partial class frmCRUDCProductUnitMaster : Form
         GreenThemeHelper.Apply(this); // الثيم الأخضر آخر سطر دائماً (RULE-N50)
     }
 
-    private async Task _LoadUnitLookupAsync(bool includeInactive = false)
+    private void _LoadUnitLookup(bool includeInactive = false)
     {
         try
         {
-            var result = await UnitService.GetAllAsync(includeInactive: includeInactive);
+            var result = UnitService.GetAll(includeInactive: includeInactive);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -242,7 +242,7 @@ public partial class frmCRUDCProductUnitMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadUnitsAsync()
+    private void _LoadUnits()
     {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
@@ -259,7 +259,7 @@ public partial class frmCRUDCProductUnitMaster : Form
 
         try
         {
-            var result = await ProductService.GetProductUnitsAsync(_productId);
+            var result = ProductService.GetProductUnits(_productId);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -511,7 +511,7 @@ public partial class frmCRUDCProductUnitMaster : Form
 
     // ── Grid Selection ────────────────────────────────────────────────────────
 
-    private async void dgvUnits_CellClick(object? sender, DataGridViewCellEventArgs e)
+    private void dgvUnits_CellClick(object? sender, DataGridViewCellEventArgs e)
     {
         try
         {
@@ -519,7 +519,7 @@ public partial class frmCRUDCProductUnitMaster : Form
             if (dgvUnits.Rows[e.RowIndex].DataBoundItem is not DataRowView row) return;
             if (row["Id"] is not int id || id <= 0) return;
 
-            await _FillFormAsync(id);
+            _FillForm(id);
         }
         catch (Exception ex)
         {
@@ -528,7 +528,7 @@ public partial class frmCRUDCProductUnitMaster : Form
         }
     }
 
-    private async void dgvUnits_SelectionChanged(object? sender, EventArgs e)
+    private void dgvUnits_SelectionChanged(object? sender, EventArgs e)
     {
         if (_isBinding) return;
 
@@ -538,7 +538,7 @@ public partial class frmCRUDCProductUnitMaster : Form
             if (row["Id"] is not int id || id <= 0) return;
             if (_editId == id) return;
 
-            await _FillFormAsync(id);
+            _FillForm(id);
         }
         catch (Exception ex)
         {
@@ -547,7 +547,7 @@ public partial class frmCRUDCProductUnitMaster : Form
         }
     }
 
-    private async Task _FillFormAsync(int productUnitId)
+    private void _FillForm(int productUnitId)
     {
         if (!_unitsById.TryGetValue(productUnitId, out var unit))
             return;
@@ -562,7 +562,7 @@ public partial class frmCRUDCProductUnitMaster : Form
 
             // وحدة السجل قد تكون معطّلة فلا تظهر في قائمة الإضافة (النشط فقط) — نُحمّل القائمة كاملة عند التعديل.
             if (!cmbUnit.Items.OfType<UnitDto>().Any(u => u.Id == unit.UnitId))
-                await _LoadUnitLookupAsync(includeInactive: true);
+                _LoadUnitLookup(includeInactive: true);
 
             _isBinding = true;
             try
@@ -844,11 +844,11 @@ public partial class frmCRUDCProductUnitMaster : Form
     }
 
     /// <summary>زر الإضافة: يُضيف وحدة جديدة دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         try
         {
-            await _SaveAsync(edit: false);
+            _Save(edit: false);
         }
         catch (Exception ex)
         {
@@ -858,11 +858,11 @@ public partial class frmCRUDCProductUnitMaster : Form
     }
 
     /// <summary>زر التعديل: يُحدّث الوحدة المحددة فقط.</summary>
-    private async void btnEdit_Click(object? sender, EventArgs e)
+    private void btnEdit_Click(object? sender, EventArgs e)
     {
         try
         {
-            await _SaveAsync(edit: true);
+            _Save(edit: true);
         }
         catch (Exception ex)
         {
@@ -875,14 +875,14 @@ public partial class frmCRUDCProductUnitMaster : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← الدلائل (الوحدات) ← وحدات الصنف ← المحرر ووضع العرض.
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي
-            await _LoadUnitLookupAsync();  // قد تتغيّر من شاشة الوحدات
-            await _LoadUnitsAsync();       // إعادة قراءة وحدات الصنف (يعيد تطبيق التصفية والملخّص)
+            _LoadUnitLookup();             // قد تتغيّر من شاشة الوحدات
+            _LoadUnits();                  // إعادة قراءة وحدات الصنف (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                  // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -899,7 +899,7 @@ public partial class frmCRUDCProductUnitMaster : Form
     /// <summary>
     /// حفظ وحدة الصنف: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// </summary>
-    private async Task _SaveAsync(bool edit)
+    private void _Save(bool edit)
     {
         // التعديل بدون سجل محدد لا معنى له.
         if (edit && _editId is null) return;
@@ -956,7 +956,7 @@ public partial class frmCRUDCProductUnitMaster : Form
                     CostPrice: costPrice,
                     MaxDiscountAmount: maxDiscount);
 
-                result = await ProductService.UpdateProductUnitAsync(_productId, _editId!.Value, request);
+                result = ProductService.UpdateProductUnit(_productId, _editId!.Value, request);
             }
             else
             {
@@ -972,7 +972,7 @@ public partial class frmCRUDCProductUnitMaster : Form
                     CostPrice: costPrice,
                     MaxDiscountAmount: maxDiscount);
 
-                result = await ProductService.AddProductUnitAsync(_productId, request);
+                result = ProductService.AddProductUnit(_productId, request);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -984,8 +984,8 @@ public partial class frmCRUDCProductUnitMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadUnitsAsync();
-                await _FillFormAsync(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
+                _LoadUnits();
+                _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();                       // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
             }
@@ -1017,7 +1017,7 @@ public partial class frmCRUDCProductUnitMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         if (_editId is not int productUnitId)
         {
@@ -1043,7 +1043,7 @@ public partial class frmCRUDCProductUnitMaster : Form
 
         try
         {
-            var result = await ProductService.DeleteProductUnitAsync(
+            var result = ProductService.DeleteProductUnit(
                 _productId, productUnitId, DeleteStrategy.Permanent);
 
             if (result.IsSuccess)
@@ -1052,7 +1052,7 @@ public partial class frmCRUDCProductUnitMaster : Form
 
                 // بعد الحذف: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث الشبكة تلقائياً.
                 _ResetForm();
-                await _LoadUnitsAsync();
+                _LoadUnits();
                 _ApplyModeState();   // يضمن بقاء الحقول معطّلة بعد إعادة التحميل
             }
             else

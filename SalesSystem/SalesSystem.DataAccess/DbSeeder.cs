@@ -9,11 +9,11 @@ namespace SalesSystem.DataAccess;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(SalesDbContext db, ILogger? logger = null, CancellationToken ct = default)
+    public static void Seed(SalesDbContext db, ILogger? logger = null)
     {
-        await NormalizeLegacyPaymentTypesAsync(db, logger, ct);
+        NormalizeLegacyPaymentTypes(db, logger);
 
-        if (!await db.Set<ProductCategory>().AnyAsync(ct))
+        if (!db.Set<ProductCategory>().Any())
         {
             db.Set<ProductCategory>().AddRange(
                 ProductCategory.Create("عام", description: "التصنيف الافتراضي لجميع المنتجات"),
@@ -26,74 +26,74 @@ public static class DbSeeder
 
         // RULE-N264 — معرّفات الافتراضيات تُقرأ من الكيان المُنشأ فعلاً بعد الحفظ (لا "1" حرفياً)
         var defaultCashCustomerId = 1;
-        if (!await db.Customers.AnyAsync(ct))
+        if (!db.Customers.Any())
         {
             var defaultCustomer = Customer.Create(
                 name: "عميل نقدي"
             );
             db.Customers.Add(defaultCustomer);
-            await db.SaveChangesAsync(ct);
+            db.SaveChanges();
             defaultCashCustomerId = defaultCustomer.Id;
             logger?.LogInformation("Seeded default customer.");
         }
         else
         {
             // قاعدة غير فارغة — أول معرّف حقيقي قائم بدل الثابت "1"
-            defaultCashCustomerId = await db.Customers.OrderBy(c => c.Id).Select(c => c.Id).FirstAsync(ct);
+            defaultCashCustomerId = db.Customers.OrderBy(c => c.Id).Select(c => c.Id).First();
         }
 
         var defaultCashSupplierId = 1;
-        if (!await db.Suppliers.AnyAsync(ct))
+        if (!db.Suppliers.Any())
         {
             var defaultSupplier = Supplier.Create(
                 name: "المورد الافتراضي في النظام"
             );
             db.Suppliers.Add(defaultSupplier);
-            await db.SaveChangesAsync(ct);
+            db.SaveChanges();
             defaultCashSupplierId = defaultSupplier.Id;
             logger?.LogInformation("Seeded default supplier.");
         }
         else
         {
-            defaultCashSupplierId = await db.Suppliers.OrderBy(s => s.Id).Select(s => s.Id).FirstAsync(ct);
+            defaultCashSupplierId = db.Suppliers.OrderBy(s => s.Id).Select(s => s.Id).First();
         }
 
         // ─── Default CashBox ────────
         var defaultCashBoxId = 1;
-        if (!await db.CashBoxes.AnyAsync(ct))
+        if (!db.CashBoxes.Any())
         {
             var defaultCashBox = CashBox.Create(
                 name: "الصندوق الرئيسي",
                 description: "الصندوق النقدي الافتراضي للمنشأة"
             );
             db.CashBoxes.Add(defaultCashBox);
-            await db.SaveChangesAsync(ct);
+            db.SaveChanges();
             defaultCashBoxId = defaultCashBox.Id;
             logger?.LogInformation("Seeded default CashBox 'الصندوق الرئيسي'.");
         }
         else
         {
-            defaultCashBoxId = await db.CashBoxes.OrderBy(c => c.Id).Select(c => c.Id).FirstAsync(ct);
+            defaultCashBoxId = db.CashBoxes.OrderBy(c => c.Id).Select(c => c.Id).First();
         }
 
         // ─── Default Warehouse (must be before early return) ────────
         var defaultWarehouseId = 1;
-        if (!await db.Warehouses.AnyAsync(ct))
+        if (!db.Warehouses.Any())
         {
             var defaultWarehouse = Warehouse.Create(
                 name: "المخزن الرئيسي"
             );
             db.Warehouses.Add(defaultWarehouse);
-            await db.SaveChangesAsync(ct);
+            db.SaveChanges();
             defaultWarehouseId = defaultWarehouse.Id;
             logger?.LogInformation("Seeded default Warehouse 'المخزن الرئيسي'.");
         }
         else
         {
-            defaultWarehouseId = await db.Warehouses.OrderBy(w => w.Id).Select(w => w.Id).FirstAsync(ct);
+            defaultWarehouseId = db.Warehouses.OrderBy(w => w.Id).Select(w => w.Id).First();
         }
 
-        if (!await db.SystemSettings.AnyAsync(ct))
+        if (!db.SystemSettings.Any())
         {
             var settings = new List<SystemSetting>
             {
@@ -148,11 +148,11 @@ public static class DbSeeder
             };
             db.SystemSettings.AddRange(settings);
             // حفظ فوري — لا تُترك الإعدادات معلّقة في المتتبِّع فيضيعها أي return لاحق على قاعدة غير فارغة
-            await db.SaveChangesAsync(ct);
+            db.SaveChanges();
             logger?.LogInformation("Seeded {Count} SystemSettings key-value pairs.", settings.Count);
         }
 
-        if (!await db.Set<SystemSetting>().AnyAsync(s => s.SettingKey == "Store.Name", ct))
+        if (!db.Set<SystemSetting>().Any(s => s.SettingKey == "Store.Name"))
         {
             var storeSettings = new List<SystemSetting>
             {
@@ -167,13 +167,13 @@ public static class DbSeeder
             };
             db.Set<SystemSetting>().AddRange(storeSettings);
             // حفظ فوري — نفس السبب: لا تُفقد إعدادات المتجر على قاعدة غير فارغة
-            await db.SaveChangesAsync(ct);
+            db.SaveChanges();
             logger?.LogInformation("Seeded Store settings into SystemSettings.");
         }
 
         // ProductCategories — التصنيفات الأربعة (عام + الثلاثة) تُزرع في الكتلة الأولى أعلى الملف
 
-        if (await db.Users.AnyAsync(ct))
+        if (db.Users.Any())
         {
             logger?.LogInformation("Database already seeded. Skipping...");
             return;
@@ -186,7 +186,7 @@ public static class DbSeeder
             mustChangePassword: true
         );
         db.Users.Add(adminUser);
-        await db.SaveChangesAsync(ct);
+        db.SaveChanges();
         logger?.LogInformation("Created admin user 'admin'.");
 
         var unitPiece = Unit.Create(name: "حبة", symbol: "pcs", isSystem: false);
@@ -197,7 +197,7 @@ public static class DbSeeder
         var unitBox = Unit.Create(name: "علبة", symbol: "box", isSystem: false);
         var unitGram = Unit.Create(name: "جرام", symbol: "g", isSystem: false);
         db.Units.AddRange(unitPiece, unitKg, unitLiter, unitMeter, unitCarton, unitBox, unitGram);
-        await db.SaveChangesAsync(ct);
+        db.SaveChanges();
         logger?.LogInformation("Seeded {Count} base units of measure.", 7);
 
         // D-08 — المفاتيح الموحّدة من البيت الواحد SalesSystem.Common.DocumentSequenceKeys (D-08):
@@ -205,9 +205,9 @@ public static class DbSeeder
         foreach (var sequenceKey in DocumentSequenceKeys.All)
             db.DocumentSequences.Add(DocumentSequence.Create(sequenceKey));
 
-        var productsWithoutUnits = await db.Products
+        var productsWithoutUnits = db.Products
             .Where(p => !db.ProductUnits.Any(pu => pu.ProductId == p.Id))
-            .ToListAsync(ct);
+            .ToList();
 
         foreach (var product in productsWithoutUnits)
         {
@@ -219,7 +219,7 @@ public static class DbSeeder
         if (productsWithoutUnits.Any())
             logger?.LogInformation("Seeded base ProductUnits for {Count} products", productsWithoutUnits.Count);
 
-        await db.SaveChangesAsync(ct);
+        db.SaveChanges();
 
         logger?.LogInformation("Seed data completed successfully.");
     }
@@ -231,31 +231,31 @@ public static class DbSeeder
     /// لا تحذف الصفوف القديمة بأسماء قديمة (مثل Transfer / CustomerPayment) — تُترك كما هي.
     /// تحسب الأقصى مع <c>IgnoreQueryFilters</c> لأن المستندات الملغاة ما زالت تشغل أرقامها الفريدة.
     /// </summary>
-    public static async Task SyncDocumentSequencesAsync(SalesDbContext db, ILogger? logger = null, CancellationToken ct = default)
+    public static void SyncDocumentSequences(SalesDbContext db, ILogger? logger = null)
     {
         var maxima = new Dictionary<string, int>(StringComparer.Ordinal)
         {
-            [DocumentSequenceKeys.SalesInvoice] = await db.SalesInvoices.IgnoreQueryFilters().AsNoTracking()
-                .MaxAsync(x => (int?)x.InvoiceNo, ct) ?? 0,
-            [DocumentSequenceKeys.PurchaseInvoice] = await db.PurchaseInvoices.IgnoreQueryFilters().AsNoTracking()
-                .MaxAsync(x => (int?)x.InvoiceNo, ct) ?? 0,
-            [DocumentSequenceKeys.SalesReturn] = await db.SalesReturns.IgnoreQueryFilters().AsNoTracking()
-                .MaxAsync(x => (int?)x.ReturnNo, ct) ?? 0,
-            [DocumentSequenceKeys.PurchaseReturn] = await db.PurchaseReturns.IgnoreQueryFilters().AsNoTracking()
-                .MaxAsync(x => (int?)x.ReturnNo, ct) ?? 0,
-            [DocumentSequenceKeys.CustomerReceipt] = await db.CustomerReceipts.IgnoreQueryFilters().AsNoTracking()
-                .MaxAsync(x => (int?)x.ReceiptNo, ct) ?? 0,
-            [DocumentSequenceKeys.SupplierPayment] = await db.SupplierPayments.IgnoreQueryFilters().AsNoTracking()
-                .MaxAsync(x => (int?)x.PaymentNo, ct) ?? 0,
-            [DocumentSequenceKeys.Expense] = await db.Set<Expense>().IgnoreQueryFilters().AsNoTracking()
-                .MaxAsync(x => (int?)x.ExpenseNo, ct) ?? 0,
-            [DocumentSequenceKeys.InventoryAdjustment] = await MaxNumericStringAsync(
-                db.InventoryAdjustments.IgnoreQueryFilters().AsNoTracking().Select(x => x.AdjustmentNo), ct),
-            [DocumentSequenceKeys.InventoryTransaction] = await MaxNumericStringAsync(
-                db.InventoryTransactions.AsNoTracking().Select(x => x.TransactionNo), ct),
+            [DocumentSequenceKeys.SalesInvoice] = db.SalesInvoices.IgnoreQueryFilters().AsNoTracking()
+                .Max(x => (int?)x.InvoiceNo) ?? 0,
+            [DocumentSequenceKeys.PurchaseInvoice] = db.PurchaseInvoices.IgnoreQueryFilters().AsNoTracking()
+                .Max(x => (int?)x.InvoiceNo) ?? 0,
+            [DocumentSequenceKeys.SalesReturn] = db.SalesReturns.IgnoreQueryFilters().AsNoTracking()
+                .Max(x => (int?)x.ReturnNo) ?? 0,
+            [DocumentSequenceKeys.PurchaseReturn] = db.PurchaseReturns.IgnoreQueryFilters().AsNoTracking()
+                .Max(x => (int?)x.ReturnNo) ?? 0,
+            [DocumentSequenceKeys.CustomerReceipt] = db.CustomerReceipts.IgnoreQueryFilters().AsNoTracking()
+                .Max(x => (int?)x.ReceiptNo) ?? 0,
+            [DocumentSequenceKeys.SupplierPayment] = db.SupplierPayments.IgnoreQueryFilters().AsNoTracking()
+                .Max(x => (int?)x.PaymentNo) ?? 0,
+            [DocumentSequenceKeys.Expense] = db.Set<Expense>().IgnoreQueryFilters().AsNoTracking()
+                .Max(x => (int?)x.ExpenseNo) ?? 0,
+            [DocumentSequenceKeys.InventoryAdjustment] = MaxNumericString(
+                db.InventoryAdjustments.IgnoreQueryFilters().AsNoTracking().Select(x => x.AdjustmentNo)),
+            [DocumentSequenceKeys.InventoryTransaction] = MaxNumericString(
+                db.InventoryTransactions.AsNoTracking().Select(x => x.TransactionNo)),
         };
 
-        var existing = await db.DocumentSequences.ToListAsync(ct);
+        var existing = db.DocumentSequences.ToList();
         var byType = new Dictionary<string, DocumentSequence>(StringComparer.Ordinal);
         foreach (var seq in existing)
             byType[seq.DocumentType] = seq;
@@ -283,7 +283,7 @@ public static class DbSeeder
 
         if (changed > 0)
         {
-            await db.SaveChangesAsync(ct);
+            db.SaveChanges();
             logger?.LogInformation("Synchronized {Count} DocumentSequences from document maxima.", changed);
         }
     }
@@ -293,28 +293,28 @@ public static class DbSeeder
     /// تُصحَّح إلى Mixed (3) إن كان المدفوع جزئياً، أو إلى Cash (1) إن كان كاملاً.
     /// idempotent: التشغيل التالي لا يجد صفوفاً — بلا Migration وبلا تغيير هيكل (موافقة المالك §8).
     /// </summary>
-    private static async Task NormalizeLegacyPaymentTypesAsync(SalesDbContext db, ILogger? logger, CancellationToken ct = default)
+    private static void NormalizeLegacyPaymentTypes(SalesDbContext db, ILogger? logger)
     {
         // TASK-070 (review Minor #10) — المعالجة الأربع في معاملة واحدة حتى لا يترك فشلٌ في المنتصف تطبيعاً جزئياً
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        using var transaction = db.Database.BeginTransaction();
 
-        var salesToMixed = await db.SalesInvoices.IgnoreQueryFilters()
+        var salesToMixed = db.SalesInvoices.IgnoreQueryFilters()
             .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount < i.NetTotal)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed), ct);
+            .ExecuteUpdate(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed));
 
-        var salesToCash = await db.SalesInvoices.IgnoreQueryFilters()
+        var salesToCash = db.SalesInvoices.IgnoreQueryFilters()
             .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount >= i.NetTotal)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash), ct);
+            .ExecuteUpdate(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash));
 
-        var purchasesToMixed = await db.PurchaseInvoices.IgnoreQueryFilters()
+        var purchasesToMixed = db.PurchaseInvoices.IgnoreQueryFilters()
             .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount < i.NetTotal)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed), ct);
+            .ExecuteUpdate(s => s.SetProperty(i => i.PaymentType, PaymentType.Mixed));
 
-        var purchasesToCash = await db.PurchaseInvoices.IgnoreQueryFilters()
+        var purchasesToCash = db.PurchaseInvoices.IgnoreQueryFilters()
             .Where(i => i.PaymentType == PaymentType.Credit && i.PaidAmount > 0m && i.PaidAmount >= i.NetTotal)
-            .ExecuteUpdateAsync(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash), ct);
+            .ExecuteUpdate(s => s.SetProperty(i => i.PaymentType, PaymentType.Cash));
 
-        await transaction.CommitAsync(ct);
+        transaction.Commit();
 
         var fixedToMixed = salesToMixed + purchasesToMixed;
         var fixedToCash = salesToCash + purchasesToCash;
@@ -326,9 +326,9 @@ public static class DbSeeder
         }
     }
 
-    private static async Task<int> MaxNumericStringAsync(IQueryable<string> values, CancellationToken ct)
+    private static int MaxNumericString(IQueryable<string> values)
     {
-        var list = await values.ToListAsync(ct);
+        var list = values.ToList();
         var max = 0;
         foreach (var value in list)
         {

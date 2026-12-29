@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Business.Helpers;
 using SalesSystem.Common;
 using SalesSystem.Common.Enums;
@@ -16,7 +15,7 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// <summary>
 /// الغلاف المباشر للشاشة العامة للسندات النقدية (<c>frmCashDocumentsMaster</c> — <c>TASK-084</c> · Stage B):
 /// يفوّض كل تركيب إلى خدمة BLL التي تملكه بلا منطق عمل خاص (<c>RULE-N11</c>/<c>RULE-N12</c>)
-/// ويمرّر <c>UserId</c> من الجلسة و<see cref="CancellationToken"/> (<c>RULE-N13</c>):
+/// ويمرّر <c>UserId</c> من الجلسة (<c>RULE-N13</c>):
 /// <list type="bullet">
 /// <item><c>T1</c> عميل+قبض ⇒ <see cref="BizInterfaces.ICustomerReceiptService"/>.</item>
 /// <item><c>T2</c> مورد+صرف ⇒ <see cref="BizInterfaces.ISupplierPaymentService"/> (يُنشأ مُرحَّلاً فور الحفظ).</item>
@@ -25,7 +24,7 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </list>
 /// <para>
 /// <b>المستندات القابلة للعكس وفواتير التخصيص:</b> عقد BLL لا يعرّض دالة مستقلة لهذه القراءات،
-/// فتقرأ الخدمة سندات القبض/الصرف من خدمتيهما والمُعكَس من <c>ICashReversalService.GetAllAsync</c>
+/// فتقرأ الخدمة سندات القبض/الصرف من خدمتيهما والمُعكَس من <c>ICashReversalService.GetAll</c>
 /// (بنفس شرط «غير الملغى») — والتحقق الحاكم يبقى في <c>CashReversalService</c> داخل المعاملة عند الحفظ/الترحيل.
 /// </para>
 /// </summary>
@@ -42,14 +41,41 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     private const string UnknownKindError = "نوع المستند غير معروف.";
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ICustomerReceiptService _customerReceipts;
+    private readonly BizInterfaces.ISupplierPaymentService _supplierPayments;
+    private readonly BizInterfaces.ICashReversalService _cashReversals;
+    private readonly BizInterfaces.IExpenseService _expenses;
+    private readonly BizInterfaces.ICashBoxService _cashBoxes;
+    private readonly BizInterfaces.IDocumentSequenceService _sequences;
+    private readonly BizInterfaces.ICustomerService _customers;
+    private readonly BizInterfaces.ISupplierService _suppliers;
+    private readonly BizInterfaces.ISalesService _sales;
+    private readonly BizInterfaces.IPurchaseService _purchases;
     private readonly ISessionService _session;
 
     public DirectCashDocumentsService(
-        IServiceScopeFactory scopeFactory,
+        BizInterfaces.ICustomerReceiptService customerReceipts,
+        BizInterfaces.ISupplierPaymentService supplierPayments,
+        BizInterfaces.ICashReversalService cashReversals,
+        BizInterfaces.IExpenseService expenses,
+        BizInterfaces.ICashBoxService cashBoxes,
+        BizInterfaces.IDocumentSequenceService sequences,
+        BizInterfaces.ICustomerService customers,
+        BizInterfaces.ISupplierService suppliers,
+        BizInterfaces.ISalesService sales,
+        BizInterfaces.IPurchaseService purchases,
         ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _customerReceipts = customerReceipts;
+        _supplierPayments = supplierPayments;
+        _cashReversals = cashReversals;
+        _expenses = expenses;
+        _cashBoxes = cashBoxes;
+        _sequences = sequences;
+        _customers = customers;
+        _suppliers = suppliers;
+        _sales = sales;
+        _purchases = purchases;
         _session = session;
     }
 
@@ -57,89 +83,83 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── قراءة المستندات ───
 
-    public async Task<Result<IReadOnlyList<CashDocumentDto>>> GetAllAsync(
-        CashDocumentKind kind, int? partyId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashDocumentDto>> GetAll(
+        CashDocumentKind kind, int? partyId = null)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            switch (kind)
             {
-                switch (kind)
+                case CashDocumentKind.CustomerReceipt:
                 {
-                    case CashDocumentKind.CustomerReceipt:
+                    var result = _customerReceipts.GetAll();
+                    if (!result.IsSuccess || result.Value is null)
+                        return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل سندات القبض.");
+
+                    var cache = new Dictionary<int, string>();
+                    var rows = new List<CashDocumentDto>();
+                    foreach (var receipt in result.Value)
                     {
-                        var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                        var result = await receipts.GetAllAsync(ct);
-                        if (!result.IsSuccess || result.Value is null)
-                            return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل سندات القبض.");
-
-                        var cache = new Dictionary<int, string>();
-                        var rows = new List<CashDocumentDto>();
-                        foreach (var receipt in result.Value)
-                        {
-                            if (partyId is int customerId && receipt.CustomerId != customerId) continue;
-                            rows.Add(await MapReceiptAsync(receipt, cache, sp, ct));
-                        }
-
-                        return Result<IReadOnlyList<CashDocumentDto>>.Success(rows.AsReadOnly());
+                        if (partyId is int customerId && receipt.CustomerId != customerId) continue;
+                        rows.Add(MapReceipt(receipt, cache));
                     }
 
-                    case CashDocumentKind.SupplierPayment:
-                    {
-                        var payments = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-                        var result = await payments.GetAllAsync(null, null, null, 1, int.MaxValue, ct);
-                        if (!result.IsSuccess || result.Value is null)
-                            return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل سندات الصرف.");
-
-                        var thirdPartyCache = new Dictionary<int, string>();
-                        var cashBoxCache = new Dictionary<int, string?>();
-                        var rows = new List<CashDocumentDto>();
-                        foreach (var payment in result.Value.Items)
-                        {
-                            if (partyId is int supplierId && payment.SupplierId != supplierId) continue;
-                            rows.Add(await MapPaymentAsync(payment, thirdPartyCache, cashBoxCache, sp, ct));
-                        }
-
-                        return Result<IReadOnlyList<CashDocumentDto>>.Success(rows.AsReadOnly());
-                    }
-
-                    case CashDocumentKind.CustomerReceiptReversal:
-                    case CashDocumentKind.SupplierPaymentReversal:
-                    {
-                        var reversalsResult = await LoadReversalsAsync(kind, sp, ct);
-                        if (!reversalsResult.IsSuccess || reversalsResult.Value is null)
-                            return Result<IReadOnlyList<CashDocumentDto>>.Failure(
-                                reversalsResult.Error ?? "تعذر تحميل سندات العكس.");
-
-                        IEnumerable<CashDocumentDto> rows = reversalsResult.Value
-                            .Select(r => MapReversal(r, kind));
-                        if (partyId is int id)
-                            rows = rows.Where(d => d.PartyId == id);
-
-                        return Result<IReadOnlyList<CashDocumentDto>>.Success(rows.ToList().AsReadOnly());
-                    }
-
-                    case CashDocumentKind.Expense:
-                    {
-                        // T5 — المصروف بلا طرف، والملغى يظهر في الشبكة (includeInactive: true) كبقية المستندات.
-                        var expenses = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                        var result = await expenses.GetAllAsync(null, null, null, 1, int.MaxValue, includeInactive: true, ct);
-                        if (!result.IsSuccess || result.Value is null)
-                            return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل المصروفات.");
-
-                        var thirdPartyCache = new Dictionary<int, string>();
-                        var cashBoxCache = new Dictionary<int, string?>();
-                        var rows = new List<CashDocumentDto>();
-                        foreach (var expense in result.Value.Items)
-                            rows.Add(await MapExpenseAsync(expense, thirdPartyCache, cashBoxCache, sp, ct));
-
-                        return Result<IReadOnlyList<CashDocumentDto>>.Success(rows.AsReadOnly());
-                    }
-
-                    default:
-                        return Result<IReadOnlyList<CashDocumentDto>>.Failure(UnknownKindError);
+                    return Result<IReadOnlyList<CashDocumentDto>>.Success(rows.AsReadOnly());
                 }
-            });
+
+                case CashDocumentKind.SupplierPayment:
+                {
+                    var result = _supplierPayments.GetAll(null, null, null, 1, int.MaxValue);
+                    if (!result.IsSuccess || result.Value is null)
+                        return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل سندات الصرف.");
+
+                    var thirdPartyCache = new Dictionary<int, string>();
+                    var cashBoxCache = new Dictionary<int, string?>();
+                    var rows = new List<CashDocumentDto>();
+                    foreach (var payment in result.Value.Items)
+                    {
+                        if (partyId is int supplierId && payment.SupplierId != supplierId) continue;
+                        rows.Add(MapPayment(payment, thirdPartyCache, cashBoxCache));
+                    }
+
+                    return Result<IReadOnlyList<CashDocumentDto>>.Success(rows.AsReadOnly());
+                }
+
+                case CashDocumentKind.CustomerReceiptReversal:
+                case CashDocumentKind.SupplierPaymentReversal:
+                {
+                    var reversalsResult = LoadReversals(kind);
+                    if (!reversalsResult.IsSuccess || reversalsResult.Value is null)
+                        return Result<IReadOnlyList<CashDocumentDto>>.Failure(
+                            reversalsResult.Error ?? "تعذر تحميل سندات العكس.");
+
+                    IEnumerable<CashDocumentDto> rows = reversalsResult.Value
+                        .Select(r => MapReversal(r, kind));
+                    if (partyId is int id)
+                        rows = rows.Where(d => d.PartyId == id);
+
+                    return Result<IReadOnlyList<CashDocumentDto>>.Success(rows.ToList().AsReadOnly());
+                }
+
+                case CashDocumentKind.Expense:
+                {
+                    // T5 — المصروف بلا طرف، والملغى يظهر في الشبكة (includeInactive: true) كبقية المستندات.
+                    var result = _expenses.GetAll(null, null, null, 1, int.MaxValue, includeInactive: true);
+                    if (!result.IsSuccess || result.Value is null)
+                        return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل المصروفات.");
+
+                    var thirdPartyCache = new Dictionary<int, string>();
+                    var cashBoxCache = new Dictionary<int, string?>();
+                    var rows = new List<CashDocumentDto>();
+                    foreach (var expense in result.Value.Items)
+                        rows.Add(MapExpense(expense, thirdPartyCache, cashBoxCache));
+
+                    return Result<IReadOnlyList<CashDocumentDto>>.Success(rows.AsReadOnly());
+                }
+
+                default:
+                    return Result<IReadOnlyList<CashDocumentDto>>.Failure(UnknownKindError);
+            }
         }
         catch (Exception ex)
         {
@@ -148,68 +168,61 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         }
     }
 
-    public async Task<Result<CashDocumentDto>> GetByIdAsync(
-        CashDocumentKind kind, int id, CancellationToken ct = default)
+    public Result<CashDocumentDto> GetById(
+        CashDocumentKind kind, int id)
     {
         try
         {
             if (id <= 0)
                 return Result<CashDocumentDto>.Failure("المستند غير موجود");
 
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            switch (kind)
             {
-                switch (kind)
+                case CashDocumentKind.CustomerReceipt:
                 {
-                    case CashDocumentKind.CustomerReceipt:
-                    {
-                        var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                        var result = await receipts.GetByIdAsync(id, ct);
-                        if (!result.IsSuccess || result.Value is null)
-                            return Result<CashDocumentDto>.Failure(result.Error ?? "سند القبض غير موجود");
+                    var result = _customerReceipts.GetById(id);
+                    if (!result.IsSuccess || result.Value is null)
+                        return Result<CashDocumentDto>.Failure(result.Error ?? "سند القبض غير موجود");
 
-                        return Result<CashDocumentDto>.Success(
-                            await MapReceiptAsync(result.Value, new Dictionary<int, string>(), sp, ct));
-                    }
-
-                    case CashDocumentKind.SupplierPayment:
-                    {
-                        var payments = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-                        var result = await payments.GetByIdAsync(id, ct);
-                        if (!result.IsSuccess || result.Value is null)
-                            return Result<CashDocumentDto>.Failure(result.Error ?? "سند الصرف غير موجود");
-
-                        return Result<CashDocumentDto>.Success(await MapPaymentAsync(
-                            result.Value, new Dictionary<int, string>(), new Dictionary<int, string?>(), sp, ct));
-                    }
-
-                    case CashDocumentKind.CustomerReceiptReversal:
-                    case CashDocumentKind.SupplierPaymentReversal:
-                    {
-                        var reversals = sp.GetRequiredService<BizInterfaces.ICashReversalService>();
-                        var result = await reversals.GetByIdAsync(id, ct);
-                        if (!result.IsSuccess || result.Value is null)
-                            return Result<CashDocumentDto>.Failure(result.Error ?? "المستند غير موجود");
-                        if (!MatchesReversalKind(kind, result.Value))
-                            return Result<CashDocumentDto>.Failure("المستند غير موجود");
-
-                        return Result<CashDocumentDto>.Success(MapReversal(result.Value, kind));
-                    }
-
-                    case CashDocumentKind.Expense:
-                    {
-                        var expenses = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                        var result = await expenses.GetByIdAsync(id, ct);
-                        if (!result.IsSuccess || result.Value is null)
-                            return Result<CashDocumentDto>.Failure(result.Error ?? "المصروف غير موجود");
-
-                        return Result<CashDocumentDto>.Success(await MapExpenseAsync(
-                            result.Value, new Dictionary<int, string>(), new Dictionary<int, string?>(), sp, ct));
-                    }
-
-                    default:
-                        return Result<CashDocumentDto>.Failure(UnknownKindError);
+                    return Result<CashDocumentDto>.Success(
+                        MapReceipt(result.Value, new Dictionary<int, string>()));
                 }
-            });
+
+                case CashDocumentKind.SupplierPayment:
+                {
+                    var result = _supplierPayments.GetById(id);
+                    if (!result.IsSuccess || result.Value is null)
+                        return Result<CashDocumentDto>.Failure(result.Error ?? "سند الصرف غير موجود");
+
+                    return Result<CashDocumentDto>.Success(MapPayment(
+                        result.Value, new Dictionary<int, string>(), new Dictionary<int, string?>()));
+                }
+
+                case CashDocumentKind.CustomerReceiptReversal:
+                case CashDocumentKind.SupplierPaymentReversal:
+                {
+                    var result = _cashReversals.GetById(id);
+                    if (!result.IsSuccess || result.Value is null)
+                        return Result<CashDocumentDto>.Failure(result.Error ?? "المستند غير موجود");
+                    if (!MatchesReversalKind(kind, result.Value))
+                        return Result<CashDocumentDto>.Failure("المستند غير موجود");
+
+                    return Result<CashDocumentDto>.Success(MapReversal(result.Value, kind));
+                }
+
+                case CashDocumentKind.Expense:
+                {
+                    var result = _expenses.GetById(id);
+                    if (!result.IsSuccess || result.Value is null)
+                        return Result<CashDocumentDto>.Failure(result.Error ?? "المصروف غير موجود");
+
+                    return Result<CashDocumentDto>.Success(MapExpense(
+                        result.Value, new Dictionary<int, string>(), new Dictionary<int, string?>()));
+                }
+
+                default:
+                    return Result<CashDocumentDto>.Failure(UnknownKindError);
+            }
         }
         catch (Exception ex)
         {
@@ -218,34 +231,28 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         }
     }
 
-    public async Task<Result<int>> GetNextNumberAsync(CashDocumentKind kind, CancellationToken ct = default)
+    public Result<int> GetNextNumber(CashDocumentKind kind)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            switch (kind)
             {
-                switch (kind)
-                {
-                    case CashDocumentKind.CustomerReceipt:
-                        return await sp.GetRequiredService<BizInterfaces.IDocumentSequenceService>()
-                            .PeekNextAsync(DocumentSequenceKeys.CustomerReceipt, ct);
+                case CashDocumentKind.CustomerReceipt:
+                    return _sequences.PeekNext(DocumentSequenceKeys.CustomerReceipt);
 
-                    case CashDocumentKind.SupplierPayment:
-                        return await sp.GetRequiredService<BizInterfaces.IDocumentSequenceService>()
-                            .PeekNextAsync(DocumentSequenceKeys.SupplierPayment, ct);
+                case CashDocumentKind.SupplierPayment:
+                    return _sequences.PeekNext(DocumentSequenceKeys.SupplierPayment);
 
-                    case CashDocumentKind.CustomerReceiptReversal:
-                    case CashDocumentKind.SupplierPaymentReversal:
-                        return await sp.GetRequiredService<BizInterfaces.ICashReversalService>().GetNextNumberAsync(ct);
+                case CashDocumentKind.CustomerReceiptReversal:
+                case CashDocumentKind.SupplierPaymentReversal:
+                    return _cashReversals.GetNextNumber();
 
-                    case CashDocumentKind.Expense:
-                        return await sp.GetRequiredService<BizInterfaces.IDocumentSequenceService>()
-                            .PeekNextAsync(DocumentSequenceKeys.Expense, ct);
+                case CashDocumentKind.Expense:
+                    return _sequences.PeekNext(DocumentSequenceKeys.Expense);
 
-                    default:
-                        return Result<int>.Failure(UnknownKindError);
-                }
-            });
+                default:
+                    return Result<int>.Failure(UnknownKindError);
+            }
         }
         catch (Exception ex)
         {
@@ -256,38 +263,35 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── الحفظ والتعديل ───
 
-    public async Task<Result<CashDocumentDto>> CreateAsync(CashDocumentSaveRequest request, CancellationToken ct = default)
+    public Result<CashDocumentDto> Create(CashDocumentSaveRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            var (thirdPartyError, thirdPartyKind) =
+                ResolveThirdPartyRequest(
+                    request.ThirdPartyId, request.ThirdPartyDisplay,
+                    existingThirdPartyId: null, existingThirdPartyKind: null);
+            if (thirdPartyError is not null)
+                return Result<CashDocumentDto>.Failure(thirdPartyError);
+
+            switch (request.Kind)
             {
-                var (thirdPartyError, thirdPartyKind) =
-                    await ResolveThirdPartyRequestAsync(
-                        request.ThirdPartyId, request.ThirdPartyDisplay,
-                        existingThirdPartyId: null, existingThirdPartyKind: null, sp, ct);
-                if (thirdPartyError is not null)
-                    return Result<CashDocumentDto>.Failure(thirdPartyError);
+                case CashDocumentKind.CustomerReceipt:
+                    return CreateCustomerReceipt(request, thirdPartyKind);
 
-                switch (request.Kind)
-                {
-                    case CashDocumentKind.CustomerReceipt:
-                        return await CreateCustomerReceiptAsync(request, thirdPartyKind, sp, ct);
+                case CashDocumentKind.SupplierPayment:
+                    return CreateSupplierPayment(request, thirdPartyKind);
 
-                    case CashDocumentKind.SupplierPayment:
-                        return await CreateSupplierPaymentAsync(request, thirdPartyKind, sp, ct);
+                case CashDocumentKind.CustomerReceiptReversal:
+                case CashDocumentKind.SupplierPaymentReversal:
+                    return CreateReversal(request, thirdPartyKind);
 
-                    case CashDocumentKind.CustomerReceiptReversal:
-                    case CashDocumentKind.SupplierPaymentReversal:
-                        return await CreateReversalAsync(request, thirdPartyKind, sp, ct);
+                case CashDocumentKind.Expense:
+                    return CreateExpense(request, thirdPartyKind);
 
-                    case CashDocumentKind.Expense:
-                        return await CreateExpenseAsync(request, thirdPartyKind, sp, ct);
-
-                    default:
-                        return Result<CashDocumentDto>.Failure(UnknownKindError);
-                }
-            });
+                default:
+                    return Result<CashDocumentDto>.Failure(UnknownKindError);
+            }
         }
         catch (Exception ex)
         {
@@ -296,41 +300,38 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         }
     }
 
-    public async Task<Result<CashDocumentDto>> UpdateAsync(CashDocumentSaveRequest request, CancellationToken ct = default)
+    public Result<CashDocumentDto> Update(CashDocumentSaveRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            // Minor #8 — الطرف الثالث المرتبط سابقاً ولم يتغير يُقبل ولو صار غير نشط (نفس قاعدة BLL)
+            var (existingThirdPartyId, existingThirdPartyKind) =
+                FindExistingThirdParty(request.Kind, request.Id);
+            var (thirdPartyError, thirdPartyKind) =
+                ResolveThirdPartyRequest(
+                    request.ThirdPartyId, request.ThirdPartyDisplay,
+                    existingThirdPartyId, existingThirdPartyKind);
+            if (thirdPartyError is not null)
+                return Result<CashDocumentDto>.Failure(thirdPartyError);
+
+            switch (request.Kind)
             {
-                // Minor #8 — الطرف الثالث المرتبط سابقاً ولم يتغير يُقبل ولو صار غير نشط (نفس قاعدة BLL)
-                var (existingThirdPartyId, existingThirdPartyKind) =
-                    await FindExistingThirdPartyAsync(request.Kind, request.Id, sp, ct);
-                var (thirdPartyError, thirdPartyKind) =
-                    await ResolveThirdPartyRequestAsync(
-                        request.ThirdPartyId, request.ThirdPartyDisplay,
-                        existingThirdPartyId, existingThirdPartyKind, sp, ct);
-                if (thirdPartyError is not null)
-                    return Result<CashDocumentDto>.Failure(thirdPartyError);
+                case CashDocumentKind.CustomerReceipt:
+                    return UpdateCustomerReceipt(request, thirdPartyKind);
 
-                switch (request.Kind)
-                {
-                    case CashDocumentKind.CustomerReceipt:
-                        return await UpdateCustomerReceiptAsync(request, thirdPartyKind, sp, ct);
+                case CashDocumentKind.SupplierPayment:
+                    return Result<CashDocumentDto>.Failure("لا يمكن تعديل سند صرف مرحّل — يجب عكسه بمستند عكس");
 
-                    case CashDocumentKind.SupplierPayment:
-                        return Result<CashDocumentDto>.Failure("لا يمكن تعديل سند صرف مرحّل — يجب عكسه بمستند عكس");
+                case CashDocumentKind.CustomerReceiptReversal:
+                case CashDocumentKind.SupplierPaymentReversal:
+                    return UpdateReversal(request, thirdPartyKind);
 
-                    case CashDocumentKind.CustomerReceiptReversal:
-                    case CashDocumentKind.SupplierPaymentReversal:
-                        return await UpdateReversalAsync(request, thirdPartyKind, sp, ct);
+                case CashDocumentKind.Expense:
+                    return UpdateExpense(request, thirdPartyKind);
 
-                    case CashDocumentKind.Expense:
-                        return await UpdateExpenseAsync(request, thirdPartyKind, sp, ct);
-
-                    default:
-                        return Result<CashDocumentDto>.Failure(UnknownKindError);
-                }
-            });
+                default:
+                    return Result<CashDocumentDto>.Failure(UnknownKindError);
+            }
         }
         catch (Exception ex)
         {
@@ -339,14 +340,12 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         }
     }
 
-    private async Task<Result<CashDocumentDto>> CreateCustomerReceiptAsync(
-        CashDocumentSaveRequest r, byte? thirdPartyKind, IServiceProvider sp, CancellationToken ct)
+    private Result<CashDocumentDto> CreateCustomerReceipt(
+        CashDocumentSaveRequest r, byte? thirdPartyKind)
     {
-        var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-
         // TASK-084 — Major #3: السند + تخصيصه في معاملة BLL واحدة (RULE-N213: فشل التخصيص يتراجع بالكامل
         // فلا يبقى سند ملغى برقم مستهلك — ولا تعويض يدوي هنا: الغلاف رقيق RULE-N11)
-        var created = await receipts.CreateDraftWithApplicationAsync(
+        var created = _customerReceipts.CreateDraftWithApplication(
             new CreateCustomerReceiptRequest(
                 CustomerId: r.PartyId,
                 CashBoxId: r.CashBoxId,
@@ -359,45 +358,42 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
                 ThirdPartyKind: thirdPartyKind),
             r.LinkedInvoiceId,
             r.LinkedInvoiceId.HasValue ? r.Amount : null,
-            UserId, ct);
+            UserId);
 
         if (!created.IsSuccess || created.Value is null)
             return Result<CashDocumentDto>.Failure(created.Error ?? "تعذر حفظ سند القبض.");
 
         return Result<CashDocumentDto>.Success(
-            await MapReceiptAsync(created.Value, new Dictionary<int, string>(), sp, ct));
+            MapReceipt(created.Value, new Dictionary<int, string>()));
     }
 
-    private async Task<Result<CashDocumentDto>> UpdateCustomerReceiptAsync(
-        CashDocumentSaveRequest r, byte? thirdPartyKind, IServiceProvider sp, CancellationToken ct)
+    private Result<CashDocumentDto> UpdateCustomerReceipt(
+        CashDocumentSaveRequest r, byte? thirdPartyKind)
     {
         if (r.Id is not int id || id <= 0)
             return Result<CashDocumentDto>.Failure("سند القبض غير موجود");
 
-        var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-
         // TASK-084 — Major #3: تحديث السند + إدارة التخصيص (حذف القديم/إنشاء الجديد/إزالة عند عدم الربط)
         // في معاملة BLL واحدة — لا 3–4 معاملات ولا تعويض يدوي هنا (RULE-N11/N12).
-        var updated = await receipts.UpdateDraftWithApplicationAsync(
+        var updated = _customerReceipts.UpdateDraftWithApplication(
             id,
             new UpdateCustomerReceiptRequest(
                 r.CashBoxId, r.Amount, r.Notes, r.PaymentMethod, r.ThirdPartyId, thirdPartyKind),
             r.LinkedInvoiceId,
             r.LinkedInvoiceId.HasValue ? r.Amount : null,
-            UserId, ct);
+            UserId);
 
         if (!updated.IsSuccess || updated.Value is null)
             return Result<CashDocumentDto>.Failure(updated.Error ?? "تعذر تحديث سند القبض.");
 
         return Result<CashDocumentDto>.Success(
-            await MapReceiptAsync(updated.Value, new Dictionary<int, string>(), sp, ct));
+            MapReceipt(updated.Value, new Dictionary<int, string>()));
     }
 
-    private async Task<Result<CashDocumentDto>> CreateSupplierPaymentAsync(
-        CashDocumentSaveRequest r, byte? thirdPartyKind, IServiceProvider sp, CancellationToken ct)
+    private Result<CashDocumentDto> CreateSupplierPayment(
+        CashDocumentSaveRequest r, byte? thirdPartyKind)
     {
-        var payments = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-        var created = await payments.CreateAsync(
+        var created = _supplierPayments.Create(
             new CreateSupplierPaymentRequest(
                 SupplierId: r.PartyId,
                 Amount: r.Amount,
@@ -409,61 +405,58 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
                 PaymentNo: r.DocumentNo,
                 ThirdPartyId: r.ThirdPartyId,
                 ThirdPartyKind: thirdPartyKind),
-            UserId, ct);
+            UserId);
 
         if (!created.IsSuccess || created.Value is null)
             return Result<CashDocumentDto>.Failure(created.Error ?? "تعذر حفظ سند الصرف.");
 
-        return Result<CashDocumentDto>.Success(await MapPaymentAsync(
-            created.Value, new Dictionary<int, string>(), new Dictionary<int, string?>(), sp, ct));
+        return Result<CashDocumentDto>.Success(MapPayment(
+            created.Value, new Dictionary<int, string>(), new Dictionary<int, string?>()));
     }
 
-    private async Task<Result<CashDocumentDto>> CreateExpenseAsync(
-        CashDocumentSaveRequest r, byte? thirdPartyKind, IServiceProvider sp, CancellationToken ct)
+    private Result<CashDocumentDto> CreateExpense(
+        CashDocumentSaveRequest r, byte? thirdPartyKind)
     {
-        var expenses = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-        var created = await expenses.CreateAsync(
+        var created = _expenses.Create(
             new CreateExpenseRequest(
                 r.DocumentDate, r.CashBoxId, r.Amount, r.Notes, r.DocumentNo, r.ThirdPartyId, thirdPartyKind),
-            UserId, ct);
+            UserId);
 
         if (!created.IsSuccess || created.Value is null)
             return Result<CashDocumentDto>.Failure(created.Error ?? "تعذر حفظ المصروف.");
 
-        return Result<CashDocumentDto>.Success(await MapExpenseAsync(
-            created.Value, new Dictionary<int, string>(), new Dictionary<int, string?>(), sp, ct));
+        return Result<CashDocumentDto>.Success(MapExpense(
+            created.Value, new Dictionary<int, string>(), new Dictionary<int, string?>()));
     }
 
-    private async Task<Result<CashDocumentDto>> UpdateExpenseAsync(
-        CashDocumentSaveRequest r, byte? thirdPartyKind, IServiceProvider sp, CancellationToken ct)
+    private Result<CashDocumentDto> UpdateExpense(
+        CashDocumentSaveRequest r, byte? thirdPartyKind)
     {
         if (r.Id is not int id || id <= 0)
             return Result<CashDocumentDto>.Failure("المصروف غير موجود");
 
-        var expenses = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-        var updated = await expenses.UpdateAsync(
+        var updated = _expenses.Update(
             id,
             new UpdateExpenseRequest(
                 r.DocumentDate, r.CashBoxId, r.Amount, r.Notes, r.ThirdPartyId, thirdPartyKind),
-            UserId, ct);
+            UserId);
 
         if (!updated.IsSuccess || updated.Value is null)
             return Result<CashDocumentDto>.Failure(
                 updated.Error ?? "لا يمكن تعديل مصروف غير مسودة — يمكن تعديل المصروفات المسودة فقط");
 
-        return Result<CashDocumentDto>.Success(await MapExpenseAsync(
-            updated.Value, new Dictionary<int, string>(), new Dictionary<int, string?>(), sp, ct));
+        return Result<CashDocumentDto>.Success(MapExpense(
+            updated.Value, new Dictionary<int, string>(), new Dictionary<int, string?>()));
     }
 
-    private async Task<Result<CashDocumentDto>> CreateReversalAsync(
-        CashDocumentSaveRequest r, byte? thirdPartyKind, IServiceProvider sp, CancellationToken ct)
+    private Result<CashDocumentDto> CreateReversal(
+        CashDocumentSaveRequest r, byte? thirdPartyKind)
     {
         byte? direction = ReversalDirectionOf(r.Kind);
         if (direction is null)
             return Result<CashDocumentDto>.Failure(UnknownKindError);
 
-        var reversals = sp.GetRequiredService<BizInterfaces.ICashReversalService>();
-        var created = await reversals.CreateAsync(
+        var created = _cashReversals.Create(
             new CreateCashReversalRequest(
                 Direction: direction.Value,
                 OriginalDocumentId: r.OriginalDocumentId ?? 0,
@@ -477,7 +470,7 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
                 ThirdPartyId: r.ThirdPartyId,
                 ThirdPartyKind: thirdPartyKind,
                 DocumentNo: r.DocumentNo),
-            UserId, ct);
+            UserId);
 
         if (!created.IsSuccess || created.Value is null)
             return Result<CashDocumentDto>.Failure(created.Error ?? "تعذر حفظ مستند العكس.");
@@ -485,8 +478,8 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         return Result<CashDocumentDto>.Success(MapReversal(created.Value, r.Kind));
     }
 
-    private async Task<Result<CashDocumentDto>> UpdateReversalAsync(
-        CashDocumentSaveRequest r, byte? thirdPartyKind, IServiceProvider sp, CancellationToken ct)
+    private Result<CashDocumentDto> UpdateReversal(
+        CashDocumentSaveRequest r, byte? thirdPartyKind)
     {
         if (r.Id is not int id || id <= 0)
             return Result<CashDocumentDto>.Failure("المستند غير موجود");
@@ -495,8 +488,7 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         if (direction is null)
             return Result<CashDocumentDto>.Failure(UnknownKindError);
 
-        var reversals = sp.GetRequiredService<BizInterfaces.ICashReversalService>();
-        var updated = await reversals.UpdateAsync(
+        var updated = _cashReversals.Update(
             id,
             new UpdateCashReversalRequest(
                 Direction: direction.Value,
@@ -510,7 +502,7 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
                 Notes: r.Notes,
                 ThirdPartyId: r.ThirdPartyId,
                 ThirdPartyKind: thirdPartyKind),
-            UserId, ct);
+            UserId);
 
         if (!updated.IsSuccess || updated.Value is null)
             return Result<CashDocumentDto>.Failure(updated.Error ?? "تعذر تحديث مستند العكس.");
@@ -520,36 +512,33 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── الترحيل والإلغاء ───
 
-    public async Task<Result> PostAsync(CashDocumentKind kind, int id, CancellationToken ct = default)
+    public Result Post(CashDocumentKind kind, int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            switch (kind)
             {
-                switch (kind)
+                case CashDocumentKind.CustomerReceipt:
+                    return _customerReceipts.Post(id, UserId);
+
+                case CashDocumentKind.SupplierPayment:
+                    return Result.Failure("سند الصرف يُرحَّل فور الحفظ ولا يحتاج ترحيلاً.");
+
+                case CashDocumentKind.CustomerReceiptReversal:
+                case CashDocumentKind.SupplierPaymentReversal:
+                    return _cashReversals.Post(id, UserId);
+
+                case CashDocumentKind.Expense:
                 {
-                    case CashDocumentKind.CustomerReceipt:
-                        return await sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>().PostAsync(id, UserId, ct);
-
-                    case CashDocumentKind.SupplierPayment:
-                        return Result.Failure("سند الصرف يُرحَّل فور الحفظ ولا يحتاج ترحيلاً.");
-
-                    case CashDocumentKind.CustomerReceiptReversal:
-                    case CashDocumentKind.SupplierPaymentReversal:
-                        return await sp.GetRequiredService<BizInterfaces.ICashReversalService>().PostAsync(id, UserId, ct);
-
-                    case CashDocumentKind.Expense:
-                    {
-                        var result = await sp.GetRequiredService<BizInterfaces.IExpenseService>().PostAsync(id, UserId, ct);
-                        return result.IsSuccess
-                            ? Result.Success()
-                            : Result.Failure(result.Error ?? "فقط المصروفات المسودة يمكن ترحيلها.");
-                    }
-
-                    default:
-                        return Result.Failure(UnknownKindError);
+                    var result = _expenses.Post(id, UserId);
+                    return result.IsSuccess
+                        ? Result.Success()
+                        : Result.Failure(result.Error ?? "فقط المصروفات المسودة يمكن ترحيلها.");
                 }
-            });
+
+                default:
+                    return Result.Failure(UnknownKindError);
+            }
         }
         catch (Exception ex)
         {
@@ -558,36 +547,33 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         }
     }
 
-    public async Task<Result> CancelAsync(CashDocumentKind kind, int id, CancellationToken ct = default)
+    public Result Cancel(CashDocumentKind kind, int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            switch (kind)
             {
-                switch (kind)
+                case CashDocumentKind.CustomerReceipt:
+                    return _customerReceipts.Cancel(id, UserId);
+
+                case CashDocumentKind.SupplierPayment:
+                    return _supplierPayments.Cancel(id, UserId);
+
+                case CashDocumentKind.CustomerReceiptReversal:
+                case CashDocumentKind.SupplierPaymentReversal:
+                    return _cashReversals.Cancel(id, UserId);
+
+                case CashDocumentKind.Expense:
                 {
-                    case CashDocumentKind.CustomerReceipt:
-                        return await sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>().CancelAsync(id, UserId, ct);
-
-                    case CashDocumentKind.SupplierPayment:
-                        return await sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>().CancelAsync(id, UserId, ct);
-
-                    case CashDocumentKind.CustomerReceiptReversal:
-                    case CashDocumentKind.SupplierPaymentReversal:
-                        return await sp.GetRequiredService<BizInterfaces.ICashReversalService>().CancelAsync(id, UserId, ct);
-
-                    case CashDocumentKind.Expense:
-                    {
-                        var result = await sp.GetRequiredService<BizInterfaces.IExpenseService>().CancelAsync(id, ct);
-                        return result.IsSuccess
-                            ? Result.Success()
-                            : Result.Failure(result.Error ?? "تعذر إلغاء المصروف.");
-                    }
-
-                    default:
-                        return Result.Failure(UnknownKindError);
+                    var result = _expenses.Cancel(id);
+                    return result.IsSuccess
+                        ? Result.Success()
+                        : Result.Failure(result.Error ?? "تعذر إلغاء المصروف.");
                 }
-            });
+
+                default:
+                    return Result.Failure(UnknownKindError);
+            }
         }
         catch (Exception ex)
         {
@@ -598,25 +584,20 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── التخصيص (T1) ───
 
-    public async Task<Result<CashDocumentDto>> AddAllocationAsync(
-        int receiptId, int salesInvoiceId, decimal appliedAmount, CancellationToken ct = default)
+    public Result<CashDocumentDto> AddAllocation(
+        int receiptId, int salesInvoiceId, decimal appliedAmount)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                var result = await receipts.AddApplicationAsync(
-                    receiptId,
-                    new AddReceiptApplicationRequest(receiptId, salesInvoiceId, appliedAmount),
-                    ct);
+            var result = _customerReceipts.AddApplication(
+                receiptId,
+                new AddReceiptApplicationRequest(receiptId, salesInvoiceId, appliedAmount));
 
-                if (!result.IsSuccess || result.Value is null)
-                    return Result<CashDocumentDto>.Failure(result.Error ?? "تعذر تخصيص المبلغ.");
+            if (!result.IsSuccess || result.Value is null)
+                return Result<CashDocumentDto>.Failure(result.Error ?? "تعذر تخصيص المبلغ.");
 
-                return Result<CashDocumentDto>.Success(
-                    await MapReceiptAsync(result.Value, new Dictionary<int, string>(), sp, ct));
-            });
+            return Result<CashDocumentDto>.Success(
+                MapReceipt(result.Value, new Dictionary<int, string>()));
         }
         catch (Exception ex)
         {
@@ -627,38 +608,31 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── خيارات الطرف الثالث الموحّدة (عملاء + موردون نشطون — R-12 · RULE-N264) ───
 
-    public async Task<Result<IReadOnlyList<CashThirdPartyOptionDto>>> GetThirdPartyOptionsAsync(
-        CancellationToken ct = default)
+    public Result<IReadOnlyList<CashThirdPartyOptionDto>> GetThirdPartyOptions()
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var customerService = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-                var supplierService = sp.GetRequiredService<BizInterfaces.ISupplierService>();
+            var options = new List<CashThirdPartyOptionDto>();
 
-                var options = new List<CashThirdPartyOptionDto>();
+            var customers = _customers.GetAll(null, 1, int.MaxValue, includeInactive: false);
+            if (!customers.IsSuccess || customers.Value is null)
+                return Result<IReadOnlyList<CashThirdPartyOptionDto>>.Failure(
+                    customers.Error ?? "تعذر تحميل قائمة العملاء.");
 
-                var customers = await customerService.GetAllAsync(null, 1, int.MaxValue, includeInactive: false, ct);
-                if (!customers.IsSuccess || customers.Value is null)
-                    return Result<IReadOnlyList<CashThirdPartyOptionDto>>.Failure(
-                        customers.Error ?? "تعذر تحميل قائمة العملاء.");
+            foreach (var customer in customers.Value.Items.Where(c => c.IsActive))
+                options.Add(new CashThirdPartyOptionDto(
+                    customer.Id, customer.Id, false, FormatParty(customer.Name, customer.Id)));
 
-                foreach (var customer in customers.Value.Items.Where(c => c.IsActive))
-                    options.Add(new CashThirdPartyOptionDto(
-                        customer.Id, customer.Id, false, FormatParty(customer.Name, customer.Id)));
+            var suppliers = _suppliers.GetAll(null, 1, int.MaxValue, includeInactive: false);
+            if (!suppliers.IsSuccess || suppliers.Value is null)
+                return Result<IReadOnlyList<CashThirdPartyOptionDto>>.Failure(
+                    suppliers.Error ?? "تعذر تحميل قائمة الموردين.");
 
-                var suppliers = await supplierService.GetAllAsync(null, 1, int.MaxValue, includeInactive: false, ct);
-                if (!suppliers.IsSuccess || suppliers.Value is null)
-                    return Result<IReadOnlyList<CashThirdPartyOptionDto>>.Failure(
-                        suppliers.Error ?? "تعذر تحميل قائمة الموردين.");
+            foreach (var supplier in suppliers.Value.Items.Where(s => s.IsActive))
+                options.Add(new CashThirdPartyOptionDto(
+                    -supplier.Id, supplier.Id, true, FormatParty(supplier.Name, supplier.Id)));
 
-                foreach (var supplier in suppliers.Value.Items.Where(s => s.IsActive))
-                    options.Add(new CashThirdPartyOptionDto(
-                        -supplier.Id, supplier.Id, true, FormatParty(supplier.Name, supplier.Id)));
-
-                return Result<IReadOnlyList<CashThirdPartyOptionDto>>.Success(options.AsReadOnly());
-            });
+            return Result<IReadOnlyList<CashThirdPartyOptionDto>>.Success(options.AsReadOnly());
         }
         catch (Exception ex)
         {
@@ -674,9 +648,9 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
     /// Minor #8: النوع المُشتق/المحفوظ يجب أن يكون ∈ {1,2}، وإن كان المعرّف نفسه مرتبطاً سابقاً
     /// بالمستند ولم يتغير يُقبل ولو صار غير نشط (نفس قاعدة CashReversalService.ValidateAsync).
     /// </summary>
-    private async Task<(string? Error, byte? Kind)> ResolveThirdPartyRequestAsync(
+    private (string? Error, byte? Kind) ResolveThirdPartyRequest(
         int? thirdPartyId, string? thirdPartyDisplay,
-        int? existingThirdPartyId, byte? existingThirdPartyKind, IServiceProvider sp, CancellationToken ct)
+        int? existingThirdPartyId, byte? existingThirdPartyKind)
     {
         if (thirdPartyId is not int id || id <= 0)
             return (null, null);
@@ -688,16 +662,13 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
                 : ("الطرف الثالث غير موجود.", null);
         }
 
-        var customerService = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-        var supplierService = sp.GetRequiredService<BizInterfaces.ISupplierService>();
-
         var candidates = new List<(string Display, byte Kind)>();
 
-        var customer = await customerService.GetByIdAsync(id, ct);
+        var customer = _customers.GetById(id);
         if (customer.IsSuccess && customer.Value is { IsActive: true } c)
             candidates.Add((FormatParty(c.Name, c.Id), ThirdPartyKindCustomer));
 
-        var supplier = await supplierService.GetByIdAsync(id, ct);
+        var supplier = _suppliers.GetById(id);
         if (supplier.IsSuccess && supplier.Value is { IsActive: true } s)
             candidates.Add((FormatParty(s.Name, s.Id), ThirdPartyKindSupplier));
 
@@ -721,8 +692,8 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
     /// الطرف الثالث المحفوظ حالياً على المستند (Minor #8): يُقرأ من خدمته حسب النوع —
     /// ويُقبل كما هو عند التعديل إن لم يتغير (حتى لو صار الطرف غير نشط).
     /// </summary>
-    private async Task<(int? Id, byte? Kind)> FindExistingThirdPartyAsync(
-        CashDocumentKind kind, int? id, IServiceProvider sp, CancellationToken ct)
+    private (int? Id, byte? Kind) FindExistingThirdParty(
+        CashDocumentKind kind, int? id)
     {
         if (id is not int documentId || documentId <= 0)
             return (null, null);
@@ -731,8 +702,7 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         {
             case CashDocumentKind.CustomerReceipt:
             {
-                var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                var result = await receipts.GetByIdAsync(documentId, ct);
+                var result = _customerReceipts.GetById(documentId);
                 return result.IsSuccess && result.Value is not null
                     ? (result.Value.ThirdPartyId, result.Value.ThirdPartyKind)
                     : (null, null);
@@ -741,8 +711,7 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
             case CashDocumentKind.CustomerReceiptReversal:
             case CashDocumentKind.SupplierPaymentReversal:
             {
-                var reversals = sp.GetRequiredService<BizInterfaces.ICashReversalService>();
-                var result = await reversals.GetByIdAsync(documentId, ct);
+                var result = _cashReversals.GetById(documentId);
                 return result.IsSuccess && result.Value is not null && MatchesReversalKind(kind, result.Value)
                     ? (result.Value.ThirdPartyId, result.Value.ThirdPartyKind)
                     : (null, null);
@@ -750,8 +719,7 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
             case CashDocumentKind.Expense:
             {
-                var expenses = sp.GetRequiredService<BizInterfaces.IExpenseService>();
-                var result = await expenses.GetByIdAsync(documentId, ct);
+                var result = _expenses.GetById(documentId);
                 return result.IsSuccess && result.Value is not null
                     ? (result.Value.ThirdPartyId, result.Value.ThirdPartyKind)
                     : (null, null);
@@ -764,75 +732,70 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── المستندات القابلة للعكس (T3/T4) ───
 
-    public async Task<Result<IReadOnlyList<CashReversalSourceDto>>> GetReversalSourcesAsync(
-        CashDocumentKind reversalKind, int partyId, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashReversalSourceDto>> GetReversalSources(
+        CashDocumentKind reversalKind, int partyId)
     {
         try
         {
             if (partyId <= 0)
                 return Result<IReadOnlyList<CashReversalSourceDto>>.Failure("يرجى اختيار الطرف أولاً.");
 
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            var reversalsResult = LoadReversals(reversalKind);
+            if (!reversalsResult.IsSuccess || reversalsResult.Value is null)
+                return Result<IReadOnlyList<CashReversalSourceDto>>.Failure(
+                    reversalsResult.Error ?? UnknownKindError);
+            var reversals = reversalsResult.Value;
+
+            if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
             {
-                var reversalsResult = await LoadReversalsAsync(reversalKind, sp, ct);
-                if (!reversalsResult.IsSuccess || reversalsResult.Value is null)
+                var result = _customerReceipts.GetAll();
+                if (!result.IsSuccess || result.Value is null)
                     return Result<IReadOnlyList<CashReversalSourceDto>>.Failure(
-                        reversalsResult.Error ?? UnknownKindError);
-                var reversals = reversalsResult.Value;
+                        result.Error ?? "تعذر تحميل سندات القبض.");
 
-                if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
-                {
-                    var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                    var result = await receipts.GetAllAsync(ct);
-                    if (!result.IsSuccess || result.Value is null)
-                        return Result<IReadOnlyList<CashReversalSourceDto>>.Failure(
-                            result.Error ?? "تعذر تحميل سندات القبض.");
+                var sources = result.Value
+                    .Where(r => r.Status == PostedStatus && r.CustomerId == partyId)
+                    .Select(r => BuildReversalSource(
+                        r.Id,
+                        r.ReceiptNo.ToString(CultureInfo.InvariantCulture),
+                        r.ReceiptDate,
+                        r.CustomerId,
+                        r.CustomerName,
+                        r.Amount,
+                        reversals,
+                        excludeReversalId: null))
+                    .Where(s => s.ReversibleRemaining > 0m)
+                    .ToList();
 
-                    var sources = result.Value
-                        .Where(r => r.Status == PostedStatus && r.CustomerId == partyId)
-                        .Select(r => BuildReversalSource(
-                            r.Id,
-                            r.ReceiptNo.ToString(CultureInfo.InvariantCulture),
-                            r.ReceiptDate,
-                            r.CustomerId,
-                            r.CustomerName,
-                            r.Amount,
-                            reversals,
-                            excludeReversalId: null))
-                        .Where(s => s.ReversibleRemaining > 0m)
-                        .ToList();
+                return Result<IReadOnlyList<CashReversalSourceDto>>.Success(sources.AsReadOnly());
+            }
 
-                    return Result<IReadOnlyList<CashReversalSourceDto>>.Success(sources.AsReadOnly());
-                }
+            if (reversalKind == CashDocumentKind.SupplierPaymentReversal)
+            {
+                // BLL يرشّح بالبحث النصي فقط ⇒ الجلب كامل والترشيح بالطرف في الذاكرة (نفس DirectSupplierPaymentService).
+                var result = _supplierPayments.GetAll(null, null, null, 1, int.MaxValue);
+                if (!result.IsSuccess || result.Value is null)
+                    return Result<IReadOnlyList<CashReversalSourceDto>>.Failure(
+                        result.Error ?? "تعذر تحميل سندات الصرف.");
 
-                if (reversalKind == CashDocumentKind.SupplierPaymentReversal)
-                {
-                    // BLL يرشّح بالبحث النصي فقط ⇒ الجلب كامل والترشيح بالطرف في الذاكرة (نفس DirectSupplierPaymentService).
-                    var payments = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-                    var result = await payments.GetAllAsync(null, null, null, 1, int.MaxValue, ct);
-                    if (!result.IsSuccess || result.Value is null)
-                        return Result<IReadOnlyList<CashReversalSourceDto>>.Failure(
-                            result.Error ?? "تعذر تحميل سندات الصرف.");
+                var sources = result.Value.Items
+                    .Where(p => p.Status == PostedStatus && p.SupplierId == partyId)
+                    .Select(p => BuildReversalSource(
+                        p.Id,
+                        p.PaymentNo ?? string.Empty,
+                        p.PaymentDate.ToDateTime(TimeOnly.MinValue),
+                        p.SupplierId,
+                        p.SupplierName,
+                        p.Amount,
+                        reversals,
+                        excludeReversalId: null))
+                    .Where(s => s.ReversibleRemaining > 0m)
+                    .ToList();
 
-                    var sources = result.Value.Items
-                        .Where(p => p.Status == PostedStatus && p.SupplierId == partyId)
-                        .Select(p => BuildReversalSource(
-                            p.Id,
-                            p.PaymentNo ?? string.Empty,
-                            p.PaymentDate.ToDateTime(TimeOnly.MinValue),
-                            p.SupplierId,
-                            p.SupplierName,
-                            p.Amount,
-                            reversals,
-                            excludeReversalId: null))
-                        .Where(s => s.ReversibleRemaining > 0m)
-                        .ToList();
+                return Result<IReadOnlyList<CashReversalSourceDto>>.Success(sources.AsReadOnly());
+            }
 
-                    return Result<IReadOnlyList<CashReversalSourceDto>>.Success(sources.AsReadOnly());
-                }
-
-                return Result<IReadOnlyList<CashReversalSourceDto>>.Failure("نوع المستند العاكس غير معروف.");
-            });
+            return Result<IReadOnlyList<CashReversalSourceDto>>.Failure("نوع المستند العاكس غير معروف.");
         }
         catch (Exception ex)
         {
@@ -842,62 +805,57 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         }
     }
 
-    public async Task<Result<CashReversalSourceDto>> GetReversalSourceAsync(
-        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default)
+    public Result<CashReversalSourceDto> GetReversalSource(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            var reversalsResult = LoadReversals(reversalKind);
+            if (!reversalsResult.IsSuccess || reversalsResult.Value is null)
+                return Result<CashReversalSourceDto>.Failure(reversalsResult.Error ?? UnknownKindError);
+            var reversals = reversalsResult.Value;
+
+            if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
             {
-                var reversalsResult = await LoadReversalsAsync(reversalKind, sp, ct);
-                if (!reversalsResult.IsSuccess || reversalsResult.Value is null)
-                    return Result<CashReversalSourceDto>.Failure(reversalsResult.Error ?? UnknownKindError);
-                var reversals = reversalsResult.Value;
+                var result = _customerReceipts.GetById(originalId);
+                if (!result.IsSuccess || result.Value is null)
+                    return SourceNotFoundOrReversal(originalId);
 
-                if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
-                {
-                    var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                    var result = await receipts.GetByIdAsync(originalId, ct);
-                    if (!result.IsSuccess || result.Value is null)
-                        return await SourceNotFoundOrReversalAsync(originalId, sp, ct);
+                if (ReversalStatusError(result.Value.Status) is { } statusError)
+                    return Result<CashReversalSourceDto>.Failure(statusError);
 
-                    if (ReversalStatusError(result.Value.Status) is { } statusError)
-                        return Result<CashReversalSourceDto>.Failure(statusError);
+                return Result<CashReversalSourceDto>.Success(BuildReversalSource(
+                    result.Value.Id,
+                    result.Value.ReceiptNo.ToString(CultureInfo.InvariantCulture),
+                    result.Value.ReceiptDate,
+                    result.Value.CustomerId,
+                    result.Value.CustomerName,
+                    result.Value.Amount,
+                    reversals,
+                    excludeReversalId));
+            }
 
-                    return Result<CashReversalSourceDto>.Success(BuildReversalSource(
-                        result.Value.Id,
-                        result.Value.ReceiptNo.ToString(CultureInfo.InvariantCulture),
-                        result.Value.ReceiptDate,
-                        result.Value.CustomerId,
-                        result.Value.CustomerName,
-                        result.Value.Amount,
-                        reversals,
-                        excludeReversalId));
-                }
+            if (reversalKind == CashDocumentKind.SupplierPaymentReversal)
+            {
+                var result = _supplierPayments.GetById(originalId);
+                if (!result.IsSuccess || result.Value is null)
+                    return SourceNotFoundOrReversal(originalId);
 
-                if (reversalKind == CashDocumentKind.SupplierPaymentReversal)
-                {
-                    var payments = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-                    var result = await payments.GetByIdAsync(originalId, ct);
-                    if (!result.IsSuccess || result.Value is null)
-                        return await SourceNotFoundOrReversalAsync(originalId, sp, ct);
+                if (ReversalStatusError(result.Value.Status) is { } statusError)
+                    return Result<CashReversalSourceDto>.Failure(statusError);
 
-                    if (ReversalStatusError(result.Value.Status) is { } statusError)
-                        return Result<CashReversalSourceDto>.Failure(statusError);
+                return Result<CashReversalSourceDto>.Success(BuildReversalSource(
+                    result.Value.Id,
+                    result.Value.PaymentNo ?? string.Empty,
+                    result.Value.PaymentDate.ToDateTime(TimeOnly.MinValue),
+                    result.Value.SupplierId,
+                    result.Value.SupplierName,
+                    result.Value.Amount,
+                    reversals,
+                    excludeReversalId));
+            }
 
-                    return Result<CashReversalSourceDto>.Success(BuildReversalSource(
-                        result.Value.Id,
-                        result.Value.PaymentNo ?? string.Empty,
-                        result.Value.PaymentDate.ToDateTime(TimeOnly.MinValue),
-                        result.Value.SupplierId,
-                        result.Value.SupplierName,
-                        result.Value.Amount,
-                        reversals,
-                        excludeReversalId));
-                }
-
-                return Result<CashReversalSourceDto>.Failure("نوع المستند العاكس غير معروف.");
-            });
+            return Result<CashReversalSourceDto>.Failure("نوع المستند العاكس غير معروف.");
         }
         catch (Exception ex)
         {
@@ -906,8 +864,8 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         }
     }
 
-    public async Task<Result<IReadOnlyList<CashReversalInvoiceDto>>> GetReversalInvoicesAsync(
-        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashReversalInvoiceDto>> GetReversalInvoices(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null)
     {
         try
         {
@@ -917,75 +875,68 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
             if (reversalKind is not (CashDocumentKind.CustomerReceiptReversal or CashDocumentKind.SupplierPaymentReversal))
                 return Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure("نوع المستند العاكس غير معروف.");
 
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
+            var reversalsResult = LoadReversals(reversalKind);
+            if (!reversalsResult.IsSuccess || reversalsResult.Value is null)
+                return Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure(
+                    reversalsResult.Error ?? UnknownKindError);
+            var reversals = reversalsResult.Value;
+
+            var rows = new List<CashReversalInvoiceDto>();
+
+            if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
             {
-                var reversalsResult = await LoadReversalsAsync(reversalKind, sp, ct);
-                if (!reversalsResult.IsSuccess || reversalsResult.Value is null)
-                    return Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure(
-                        reversalsResult.Error ?? UnknownKindError);
-                var reversals = reversalsResult.Value;
-
-                var rows = new List<CashReversalInvoiceDto>();
-
-                if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
+                var result = _customerReceipts.GetById(originalId);
+                if (result.IsSuccess && result.Value is not null)
                 {
-                    var receipts = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                    var sales = sp.GetRequiredService<BizInterfaces.ISalesService>();
-                    var result = await receipts.GetByIdAsync(originalId, ct);
-                    if (result.IsSuccess && result.Value is not null)
-                    {
-                        var receipt = result.Value;
-                        var activeApplications = (receipt.Applications ?? new List<CustomerReceiptApplicationDto>())
-                            .Where(a => a.IsActive)
-                            .ToList();
+                    var receipt = result.Value;
+                    var activeApplications = (receipt.Applications ?? new List<CustomerReceiptApplicationDto>())
+                        .Where(a => a.IsActive)
+                        .ToList();
 
-                        foreach (var group in activeApplications.GroupBy(a => a.SalesInvoiceId))
-                        {
-                            var invoiceResult = await sales.GetByIdAsync(group.Key, ct);
-                            int? applicationInvoiceNo = group.Select(a => a.InvoiceNo).FirstOrDefault(n => n.HasValue);
-                            int? resolvedInvoiceNo = applicationInvoiceNo
-                                ?? (invoiceResult.IsSuccess && invoiceResult.Value is not null
-                                    ? invoiceResult.Value.InvoiceNo
-                                    : null);
-                            string invoiceNo = resolvedInvoiceNo?.ToString(CultureInfo.InvariantCulture)
-                                ?? group.Key.ToString(CultureInfo.InvariantCulture);
-                            DateTime invoiceDate = invoiceResult.IsSuccess && invoiceResult.Value is not null
-                                ? invoiceResult.Value.InvoiceDate.Date
-                                : receipt.ReceiptDate.Date;
-
-                            rows.Add(BuildReversalInvoiceRow(
-                                group.Key, invoiceNo, invoiceDate,
-                                group.Sum(a => a.AppliedAmount),
-                                reversals, originalId, excludeReversalId));
-                        }
-                    }
-                }
-                else
-                {
-                    var payments = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-                    var purchases = sp.GetRequiredService<BizInterfaces.IPurchaseService>();
-                    var result = await payments.GetByIdAsync(originalId, ct);
-                    if (result.IsSuccess && result.Value is not null
-                        && result.Value.PurchaseInvoiceId is int purchaseInvoiceId && purchaseInvoiceId > 0)
+                    foreach (var group in activeApplications.GroupBy(a => a.SalesInvoiceId))
                     {
-                        var payment = result.Value;
-                        var invoiceResult = await purchases.GetByIdAsync(purchaseInvoiceId, ct);
-                        string invoiceNo = invoiceResult.IsSuccess && invoiceResult.Value is not null
-                            ? invoiceResult.Value.InvoiceNo.ToString(CultureInfo.InvariantCulture)
-                            : purchaseInvoiceId.ToString(CultureInfo.InvariantCulture);
+                        var invoiceResult = _sales.GetById(group.Key);
+                        int? applicationInvoiceNo = group.Select(a => a.InvoiceNo).FirstOrDefault(n => n.HasValue);
+                        int? resolvedInvoiceNo = applicationInvoiceNo
+                            ?? (invoiceResult.IsSuccess && invoiceResult.Value is not null
+                                ? invoiceResult.Value.InvoiceNo
+                                : null);
+                        string invoiceNo = resolvedInvoiceNo?.ToString(CultureInfo.InvariantCulture)
+                            ?? group.Key.ToString(CultureInfo.InvariantCulture);
                         DateTime invoiceDate = invoiceResult.IsSuccess && invoiceResult.Value is not null
-                            ? invoiceResult.Value.InvoiceDate.ToDateTime(TimeOnly.MinValue)
-                            : payment.PaymentDate.ToDateTime(TimeOnly.MinValue);
+                            ? invoiceResult.Value.InvoiceDate.Date
+                            : receipt.ReceiptDate.Date;
 
                         rows.Add(BuildReversalInvoiceRow(
-                            purchaseInvoiceId, invoiceNo, invoiceDate, payment.Amount,
+                            group.Key, invoiceNo, invoiceDate,
+                            group.Sum(a => a.AppliedAmount),
                             reversals, originalId, excludeReversalId));
                     }
                 }
+            }
+            else
+            {
+                var result = _supplierPayments.GetById(originalId);
+                if (result.IsSuccess && result.Value is not null
+                    && result.Value.PurchaseInvoiceId is int purchaseInvoiceId && purchaseInvoiceId > 0)
+                {
+                    var payment = result.Value;
+                    var invoiceResult = _purchases.GetById(purchaseInvoiceId);
+                    string invoiceNo = invoiceResult.IsSuccess && invoiceResult.Value is not null
+                        ? invoiceResult.Value.InvoiceNo.ToString(CultureInfo.InvariantCulture)
+                        : purchaseInvoiceId.ToString(CultureInfo.InvariantCulture);
+                    DateTime invoiceDate = invoiceResult.IsSuccess && invoiceResult.Value is not null
+                        ? invoiceResult.Value.InvoiceDate.ToDateTime(TimeOnly.MinValue)
+                        : payment.PaymentDate.ToDateTime(TimeOnly.MinValue);
 
-                var filtered = rows.Where(x => x.Reversible > 0m).ToList();
-                return Result<IReadOnlyList<CashReversalInvoiceDto>>.Success(filtered.AsReadOnly());
-            });
+                    rows.Add(BuildReversalInvoiceRow(
+                        purchaseInvoiceId, invoiceNo, invoiceDate, payment.Amount,
+                        reversals, originalId, excludeReversalId));
+                }
+            }
+
+            var filtered = rows.Where(x => x.Reversible > 0m).ToList();
+            return Result<IReadOnlyList<CashReversalInvoiceDto>>.Success(filtered.AsReadOnly());
         }
         catch (Exception ex)
         {
@@ -997,26 +948,24 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── مساعدات المستند العاكس ───
 
-    private async Task<Result<List<CashReversalDto>>> LoadReversalsAsync(
-        CashDocumentKind reversalKind, IServiceProvider sp, CancellationToken ct)
+    private Result<List<CashReversalDto>> LoadReversals(
+        CashDocumentKind reversalKind)
     {
         byte? direction = ReversalDirectionOf(reversalKind);
         if (direction is null)
             return Result<List<CashReversalDto>>.Failure("نوع المستند العاكس غير معروف.");
 
-        var reversals = sp.GetRequiredService<BizInterfaces.ICashReversalService>();
-        var result = await reversals.GetAllAsync(direction: direction, ct: ct);
+        var result = _cashReversals.GetAll(direction: direction);
         if (!result.IsSuccess || result.Value is null)
             return Result<List<CashReversalDto>>.Failure(result.Error ?? "تعذر تحميل سندات العكس.");
 
         return Result<List<CashReversalDto>>.Success(result.Value);
     }
 
-    private async Task<Result<CashReversalSourceDto>> SourceNotFoundOrReversalAsync(
-        int originalId, IServiceProvider sp, CancellationToken ct)
+    private Result<CashReversalSourceDto> SourceNotFoundOrReversal(
+        int originalId)
     {
-        var reversals = sp.GetRequiredService<BizInterfaces.ICashReversalService>();
-        var reversal = await reversals.GetByIdAsync(originalId, ct);
+        var reversal = _cashReversals.GetById(originalId);
         return Result<CashReversalSourceDto>.Failure(reversal.IsSuccess
             ? "لا يمكن عكس مستند عاكس — العكس يكون للسندات الأصلية فقط."
             : "المستند الأصلي غير موجود");
@@ -1103,8 +1052,8 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── الخرائط: BLL DTO → صف المستند الموحّد ───
 
-    private async Task<CashDocumentDto> MapReceiptAsync(
-        CustomerReceiptDto r, Dictionary<int, string> thirdPartyCache, IServiceProvider sp, CancellationToken ct)
+    private CashDocumentDto MapReceipt(
+        CustomerReceiptDto r, Dictionary<int, string> thirdPartyCache)
     {
         return new CashDocumentDto(
             Id: r.Id,
@@ -1132,19 +1081,17 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
             OriginalDocumentNo: null,
             Applications: r.Applications,
             ThirdPartyId: r.ThirdPartyId,
-            ThirdPartyDisplay: await ResolveThirdPartyDisplayAsync(
-                r.ThirdPartyId, r.ThirdPartyKind, thirdPartyCache, sp, ct));
+            ThirdPartyDisplay: ResolveThirdPartyDisplay(
+                r.ThirdPartyId, r.ThirdPartyKind, thirdPartyCache));
     }
 
-    private async Task<CashDocumentDto> MapPaymentAsync(
+    private CashDocumentDto MapPayment(
         SupplierPaymentDto p,
         Dictionary<int, string> thirdPartyCache,
-        Dictionary<int, string?> cashBoxCache,
-        IServiceProvider sp,
-        CancellationToken ct)
+        Dictionary<int, string?> cashBoxCache)
     {
         string? cashBoxName = p.CashBoxId is int boxId
-            ? await ResolveCashBoxNameAsync(boxId, cashBoxCache, sp, ct)
+            ? ResolveCashBoxName(boxId, cashBoxCache)
             : null;
 
         return new CashDocumentDto(
@@ -1171,24 +1118,22 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
             OriginalDocumentNo: null,
             Applications: null,
             ThirdPartyId: p.ThirdPartyId,
-            ThirdPartyDisplay: await ResolveThirdPartyDisplayAsync(
-                p.ThirdPartyId, p.ThirdPartyKind, thirdPartyCache, sp, ct));
+            ThirdPartyDisplay: ResolveThirdPartyDisplay(
+                p.ThirdPartyId, p.ThirdPartyKind, thirdPartyCache));
     }
 
     /// <summary>
     /// T5 — خريطة المصروف إلى صف المستند الموحّد: بلا طرف (PartyId = 0) وبلا طريقة دفع
     /// (PaymentMethod = 0) — المصروف لا يحملهما (R-11-9).
     /// </summary>
-    private async Task<CashDocumentDto> MapExpenseAsync(
+    private CashDocumentDto MapExpense(
         ExpenseDto e,
         Dictionary<int, string> thirdPartyCache,
-        Dictionary<int, string?> cashBoxCache,
-        IServiceProvider sp,
-        CancellationToken ct)
+        Dictionary<int, string?> cashBoxCache)
     {
         string? cashBoxName = !string.IsNullOrWhiteSpace(e.CashBoxName)
             ? e.CashBoxName
-            : await ResolveCashBoxNameAsync(e.CashBoxId, cashBoxCache, sp, ct);
+            : ResolveCashBoxName(e.CashBoxId, cashBoxCache);
 
         return new CashDocumentDto(
             Id: e.Id,
@@ -1214,8 +1159,8 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
             OriginalDocumentNo: null,
             Applications: null,
             ThirdPartyId: e.ThirdPartyId,
-            ThirdPartyDisplay: await ResolveThirdPartyDisplayAsync(
-                e.ThirdPartyId, e.ThirdPartyKind, thirdPartyCache, sp, ct));
+            ThirdPartyDisplay: ResolveThirdPartyDisplay(
+                e.ThirdPartyId, e.ThirdPartyKind, thirdPartyCache));
     }
 
     private static CashDocumentDto MapReversal(CashReversalDto r, CashDocumentKind kind) => new(
@@ -1250,31 +1195,28 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
 
     // ─── مساعدات الاسم/الإظهار ───
 
-    private async Task<string?> ResolveThirdPartyDisplayAsync(
-        int? thirdPartyId, byte? kind, Dictionary<int, string> cache, IServiceProvider sp, CancellationToken ct)
+    private string? ResolveThirdPartyDisplay(
+        int? thirdPartyId, byte? kind, Dictionary<int, string> cache)
     {
         if (thirdPartyId is not int id || id <= 0) return null;
         if (cache.TryGetValue(id, out var cached)) return cached;
 
-        var supplierService = sp.GetRequiredService<BizInterfaces.ISupplierService>();
-        var customerService = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-
         string? name = null;
         if (kind == ThirdPartyKindSupplier)
         {
-            var supplier = await supplierService.GetByIdAsync(id, ct);
+            var supplier = _suppliers.GetById(id);
             if (supplier.IsSuccess && supplier.Value is not null) name = supplier.Value.Name;
         }
         else
         {
-            var customer = await customerService.GetByIdAsync(id, ct);
+            var customer = _customers.GetById(id);
             if (customer.IsSuccess && customer.Value is not null)
             {
                 name = customer.Value.Name;
             }
             else
             {
-                var supplier = await supplierService.GetByIdAsync(id, ct);
+                var supplier = _suppliers.GetById(id);
                 if (supplier.IsSuccess && supplier.Value is not null) name = supplier.Value.Name;
             }
         }
@@ -1284,13 +1226,12 @@ public class DirectCashDocumentsService : ICashDocumentsDesktopService
         return display;
     }
 
-    private async Task<string?> ResolveCashBoxNameAsync(
-        int cashBoxId, Dictionary<int, string?> cache, IServiceProvider sp, CancellationToken ct)
+    private string? ResolveCashBoxName(
+        int cashBoxId, Dictionary<int, string?> cache)
     {
         if (cache.TryGetValue(cashBoxId, out var cached)) return cached;
 
-        var cashBoxService = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
-        var result = await cashBoxService.GetByIdAsync(cashBoxId, ct);
+        var result = _cashBoxes.GetById(cashBoxId);
         string? name = result.IsSuccess && result.Value is not null ? result.Value.Name : null;
         cache[cashBoxId] = name;
         return name;

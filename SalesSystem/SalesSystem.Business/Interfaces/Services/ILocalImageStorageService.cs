@@ -17,13 +17,13 @@ public interface ILocalImageStorageService
     /// <param name="fileName">Original file name (used to determine extension).</param>
     /// <param name="productId">The product ID for folder organization.</param>
     /// <returns>Result with the relative image path (e.g., "product_42/abc.jpg").</returns>
-    Task<Result<string>> SaveImageAsync(byte[] imageBytes, string fileName, int productId);
+    Result<string> SaveImage(byte[] imageBytes, string fileName, int productId);
 
     /// <summary>
     /// Deletes an image from the local file system by its relative path.
     /// Returns success if the path is null, empty, or the file does not exist.
     /// </summary>
-    Task<Result> DeleteImageAsync(string? imagePath);
+    Result DeleteImage(string? imagePath);
 
     /// <summary>
     /// Gets the absolute file system path for a relative image path.

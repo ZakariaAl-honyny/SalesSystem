@@ -16,8 +16,8 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 /// والحقول المطلوبة تُغذّى من البيت الواحد <see cref="RequiredFieldHelper"/> (لا حكم محلي في الشاشة).
 /// <para>
 /// <b>مصدر البيانات:</b> منتقي الأصناف <c>frmProductSelection</c> (يُفتح من DI) للاختيار اليدوي،
-/// و<see cref="IProductDesktopService.ResolveBarcodeAsync"/> للبحث بالباركود،
-/// و<see cref="IProductDesktopService.GetByIdAsync"/> لتحميل الصنف الممسوح. الباركود لم يعد على
+/// و<see cref="IProductDesktopService.ResolveBarcode"/> للبحث بالباركود،
+/// و<see cref="IProductDesktopService.GetById"/> لتحميل الصنف الممسوح. الباركود لم يعد على
 /// مستوى الصنف (قرار المالك 2026-11-20): مصدره الوحيد <c>ProductUnits.Barcode</c>، فالبحث يعيد
 /// الصنف **ووحدته** (الكرتون/العلبة/الوحدة الأساسية) ومعامل تحويلها، والملصق يطبع باركود تلك الوحدة
 /// نفسها ولا يُستبدل أبداً بباركود الوحدة الأساسية.
@@ -241,13 +241,13 @@ public partial class frmInventoryBarcode : Form
         e.Handled = true;
         e.SuppressKeyPress = true;
 
-        _FindByBarcodeAsync();
+        _FindByBarcode();
     }
 
     /// <summary>
     /// يبحث عن الصنف بالباركود عبر العقد: يُحدَّد فوراً إن وُجد، وإلا رسالة عربية ويُبقى النص للتعديل.
     /// </summary>
-    private async void _FindByBarcodeAsync()
+    private void _FindByBarcode()
     {
         try
         {
@@ -262,7 +262,7 @@ public partial class frmInventoryBarcode : Form
             string code = txtBarcode.Text.Trim();
 
             // حرس باركود فارغ: نجاح حكم «مطلوب» لا يعني أن الحقل يحمل نصاً — فحين يكون _labelBarcode
-            // باركوداً صالحاً (من مسح/اختيار سابق) يمرّ الحقل الفارغ، ونداء ResolveBarcodeAsync("")
+            // باركوداً صالحاً (من مسح/اختيار سابق) يمرّ الحقل الفارغ، ونداء ResolveBarcode("")
             // يُظهر خطأً مضللاً «لا يوجد صنف بهذا الباركود: ». الأقل تعطيلاً: لا نداء بلا نص، ولا رسالة
             // إن كانت حالة الملصق سليمة أصلاً؛ وإلا تلميح عربي واضح.
             if (string.IsNullOrEmpty(code))
@@ -276,8 +276,8 @@ public partial class frmInventoryBarcode : Form
 
             // المصدر الوحيد للباركود هو ProductUnits.Barcode — الصنف نفسه لا يملك باركوداً (قرار المالك
             // 2026-11-20). الحلّ يعيد الصنف **و** الوحدة التي يخصّها الكود واسمها ومعامل تحويلها، بدل
-            // GetByBarcodeAsync الذي كان يعتمد على باركود الصنف المشتقّ من الوحدة الأساسية فقط.
-            var result = await ProductService.ResolveBarcodeAsync(code);
+            // GetByBarcode الذي كان يعتمد على باركود الصنف المشتقّ من الوحدة الأساسية فقط.
+            var result = ProductService.ResolveBarcode(code);
             if (!result.IsSuccess || result.Value is null)
             {
                 errorProvider.SetError(txtBarcode, "لا يوجد صنف بهذا الباركود");
@@ -293,7 +293,7 @@ public partial class frmInventoryBarcode : Form
 
             // يُجلب الصنف بالمعرّف عبر العقد (لا قائمة أصناف محلية في الشاشة). الصنف غير النشط لا يظهر
             // في منتقي الأصناف، لكن مسح باركوده يبقى مقبولاً مع تنبيه صريح (نفس سلوك الشاشة السابق).
-            var lookup = await ProductService.GetByIdAsync(resolution.ProductId);
+            var lookup = ProductService.GetById(resolution.ProductId);
             if (lookup.IsSuccess && lookup.Value is not null)
             {
                 _selectedProduct = lookup.Value;

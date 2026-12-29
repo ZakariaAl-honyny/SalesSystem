@@ -16,7 +16,7 @@ public interface IProductCostService
     /// Formula: SUM(QuantityRemaining * UnitCost) / SUM(QuantityRemaining)
     /// Returns 0 if no batches exist or all batches are empty.
     /// </summary>
-    Task<Result<decimal>> GetAverageCostAsync(int productId, CancellationToken ct = default);
+    Result<decimal> GetAverageCost(int productId);
 
     /// <summary>
     /// Returns the FIFO layers consumed to cover the requested quantity.
@@ -24,12 +24,12 @@ public interface IProductCostService
     /// If total remaining quantity across all batches is less than the
     /// requested quantity, returns what is available.
     /// </summary>
-    Task<Result<List<FifoLayerDto>>> GetFifoLayersAsync(int productId, decimal quantity, CancellationToken ct = default);
+    Result<List<FifoLayerDto>> GetFifoLayers(int productId, decimal quantity);
 
     /// <summary>
     /// Returns the unit cost of the most recent batch (by CreatedAt DESC).
     /// This represents the latest purchase cost for the product.
     /// Returns 0 if no batches exist.
     /// </summary>
-    Task<Result<decimal>> GetLatestCostAsync(int productId, CancellationToken ct = default);
+    Result<decimal> GetLatestCost(int productId);
 }

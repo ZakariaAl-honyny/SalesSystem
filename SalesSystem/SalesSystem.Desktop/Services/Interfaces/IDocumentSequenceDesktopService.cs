@@ -13,5 +13,5 @@ public interface IDocumentSequenceDesktopService
     /// يعيد الرقم التالي للمستند المسجَّل تحت <paramref name="documentKey"/>
     /// (ثوابت <c>SalesSystem.Common.DocumentSequenceKeys</c>) دون استهلاكه.
     /// </summary>
-    Task<Result<int>> GetNextNumberAsync(string documentKey, CancellationToken ct = default);
+    Result<int> GetNextNumber(string documentKey);
 }

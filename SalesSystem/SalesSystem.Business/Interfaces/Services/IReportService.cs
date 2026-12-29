@@ -8,53 +8,53 @@ public interface IReportService
     /// <summary>
     /// Get sales report for a date range (Posted invoices only)
     /// </summary>
-    Task<Result<IEnumerable<SalesReportDto>>> GetSalesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct);
+    Result<IEnumerable<SalesReportDto>> GetSalesReport(int? warehouseId, DateTime from, DateTime to);
 
     /// Get purchases report for a date range (Posted invoices only)
-    Task<Result<IEnumerable<PurchaseReportDto>>> GetPurchasesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct);
+    Result<IEnumerable<PurchaseReportDto>> GetPurchasesReport(int? warehouseId, DateTime from, DateTime to);
     /// Get stock report for a specific warehouse or all warehouses
-    Task<Result<IEnumerable<StockReportDto>>> GetStockReportAsync(int? warehouseId, CancellationToken ct);
+    Result<IEnumerable<StockReportDto>> GetStockReport(int? warehouseId);
     /// Get customer balances report
-    Task<Result<IEnumerable<CustomerFinancialBalanceDto>>> GetCustomerBalancesReportAsync(int? customerId, CancellationToken ct);
+    Result<IEnumerable<CustomerFinancialBalanceDto>> GetCustomerBalancesReport(int? customerId);
     /// Get supplier balances report
-    Task<Result<IEnumerable<SupplierBalanceReportDto>>> GetSupplierBalancesReportAsync(int? supplierId, CancellationToken ct);
+    Result<IEnumerable<SupplierBalanceReportDto>> GetSupplierBalancesReport(int? supplierId);
     /// Get product movements report for a specific product
-    Task<Result<IEnumerable<ProductMovementReportDto>>> GetProductMovementsReportAsync(int? productId, DateTime? from, DateTime? to, CancellationToken ct);
+    Result<IEnumerable<ProductMovementReportDto>> GetProductMovementsReport(int? productId, DateTime? from, DateTime? to);
     /// Get low stock products (below reorder level)
-    Task<Result<IEnumerable<LowStockReportDto>>> GetLowStockReportAsync(int? warehouseId, CancellationToken ct);
+    Result<IEnumerable<LowStockReportDto>> GetLowStockReport(int? warehouseId);
     /// Get dashboard summary statistics
-    Task<Result<DashboardSummaryDto>> GetDashboardSummaryAsync(CancellationToken ct);
+    Result<DashboardSummaryDto> GetDashboardSummary();
 
     /// <summary>
     /// Get expired products report with optional threshold (0 = already expired)
     /// </summary>
-    Task<Result<IEnumerable<ExpiredProductDto>>> GetExpiredProductsReportAsync(int thresholdDays, CancellationToken ct);
+    Result<IEnumerable<ExpiredProductDto>> GetExpiredProductsReport(int thresholdDays);
 
     /// <summary>
     /// Get stock balance report — shows current stock, reorder level, average cost, and total value per product/warehouse
     /// </summary>
-    Task<Result<List<StockBalanceReportDto>>> GetStockBalanceReportAsync(int? warehouseId, CancellationToken ct);
+    Result<List<StockBalanceReportDto>> GetStockBalanceReport(int? warehouseId);
 
     /// <summary>
     /// Get warehouse movement report — shows inventory movements with quantities before/after
     /// </summary>
-    Task<Result<List<WarehouseMovementReportDto>>> GetWarehouseMovementsAsync(int? warehouseId, DateTime? from, DateTime? to, CancellationToken ct);
+    Result<List<WarehouseMovementReportDto>> GetWarehouseMovements(int? warehouseId, DateTime? from, DateTime? to);
 
     // ─── Detailed Stock Ledger ──────────────────────────────────────────
     /// <summary>
     /// Get detailed stock ledger — full audit trail of inventory movements with running balances.
     /// </summary>
-    Task<Result<List<DetailedStockLedgerDto>>> GetDetailedStockLedgerAsync(int? productId, int? warehouseId, DateTime? from, DateTime? to, CancellationToken ct);
+    Result<List<DetailedStockLedgerDto>> GetDetailedStockLedger(int? productId, int? warehouseId, DateTime? from, DateTime? to);
 
     // ─── Returns Report ─────────────────────────────────────────────────
     /// <summary>
     /// Get combined sales/purchase returns report.
     /// </summary>
-    Task<Result<List<ReturnsReportDto>>> GetReturnsReportAsync(string? returnType, DateTime? from, DateTime? to, int? productId, CancellationToken ct);
+    Result<List<ReturnsReportDto>> GetReturnsReport(string? returnType, DateTime? from, DateTime? to, int? productId);
 
     // ─── Aging Report ───────────────────────────────────────────────────
     /// <summary>
     /// Get customer/supplier aging report — balance aging buckets.
     /// </summary>
-    Task<Result<List<AgingReportDto>>> GetAgingReportAsync(string partyType, int? partyId, CancellationToken ct);
+    Result<List<AgingReportDto>> GetAgingReport(string partyType, int? partyId);
 }

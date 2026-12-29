@@ -15,7 +15,7 @@ public class MockInventoryDesktopService : IInventoryDesktopService
     // ═══════════════════════════════════════════════
     // الأرصدة — Stock
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<WarehouseStockDto>>> GetStockByWarehouseAsync(int warehouseId, CancellationToken ct = default)
+    public Result<IReadOnlyList<WarehouseStockDto>> GetStockByWarehouse(int warehouseId)
     {
         var warehouseName = MockData.Warehouses.FirstOrDefault(w => w.Id == (short)warehouseId)?.Name;
 
@@ -32,14 +32,14 @@ public class MockInventoryDesktopService : IInventoryDesktopService
             .ToList()
             .AsReadOnly();
 
-        return Task.FromResult(Result<IReadOnlyList<WarehouseStockDto>>.Success(stocks));
+        return Result<IReadOnlyList<WarehouseStockDto>>.Success(stocks);
     }
 
-    public Task<Result<IReadOnlyList<WarehouseStockDto>>> GetStockByProductAsync(int productId, CancellationToken ct = default)
+    public Result<IReadOnlyList<WarehouseStockDto>> GetStockByProduct(int productId)
     {
         var product = MockData.Products.FirstOrDefault(p => p.Id == productId);
         if (product is null)
-            return Task.FromResult(Result<IReadOnlyList<WarehouseStockDto>>.Failure("المنتج غير موجود"));
+            return Result<IReadOnlyList<WarehouseStockDto>>.Failure("المنتج غير موجود");
 
         var unitName = MockData.ProductUnits
             .FirstOrDefault(u => u.ProductId == productId && u.IsBaseUnit)?.UnitName;
@@ -56,7 +56,7 @@ public class MockInventoryDesktopService : IInventoryDesktopService
             .ToList()
             .AsReadOnly();
 
-        return Task.FromResult(Result<IReadOnlyList<WarehouseStockDto>>.Success(stocks));
+        return Result<IReadOnlyList<WarehouseStockDto>>.Success(stocks);
     }
 
     // ═══════════════════════════════════════════════
@@ -71,10 +71,10 @@ public class MockInventoryDesktopService : IInventoryDesktopService
     /// التصفية الزمنية: من بداية يوم <c>from</c> شاملةً إلى نهاية يوم <c>to</c> بحدّ أعلى غير شامل،
     /// والفلترة بالصنف تُحلّ من وحدة الصنف في البنود لأن الحركة تحمل وحدات لا أصنافاً.
     /// </remarks>
-    public Task<Result<IReadOnlyList<InventoryTransactionDto>>> GetMovementsAsync(
+    public Result<IReadOnlyList<InventoryTransactionDto>> GetMovements(
         int? productId = null, int? warehouseId = null, int? movementType = null,
         DateTime? from = null, DateTime? to = null,
-        int page = 1, int pageSize = 50, CancellationToken ct = default)
+        int page = 1, int pageSize = 50)
     {
         try
         {
@@ -116,41 +116,41 @@ public class MockInventoryDesktopService : IInventoryDesktopService
                 .ToList()
                 .AsReadOnly();
 
-            return Task.FromResult(Result<IReadOnlyList<InventoryTransactionDto>>.Success(rows));
+            return Result<IReadOnlyList<InventoryTransactionDto>>.Success(rows);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<IReadOnlyList<InventoryTransactionDto>>.Failure("تعذر تحميل حركات المخزون"));
+            return Result<IReadOnlyList<InventoryTransactionDto>>.Failure("تعذر تحميل حركات المخزون");
         }
     }
 
-    public Task<Result<InventoryTransactionDto>> CreateInventoryTransactionAsync(
-        CreateInventoryTransactionRequest request, CancellationToken ct = default)
-        => Task.FromResult(Result<InventoryTransactionDto>.Failure(UnsupportedMessage, ErrorCodes.InvalidOperation));
+    public Result<InventoryTransactionDto> CreateInventoryTransaction(
+        CreateInventoryTransactionRequest request)
+        => Result<InventoryTransactionDto>.Failure(UnsupportedMessage, ErrorCodes.InvalidOperation);
 
-    public Task<Result<InventoryTransactionDto>> PostInventoryTransactionAsync(int id, CancellationToken ct = default)
-        => Task.FromResult(Result<InventoryTransactionDto>.Failure(UnsupportedMessage, ErrorCodes.InvalidOperation));
+    public Result<InventoryTransactionDto> PostInventoryTransaction(int id)
+        => Result<InventoryTransactionDto>.Failure(UnsupportedMessage, ErrorCodes.InvalidOperation);
 
-    public Task<Result<InventoryTransactionDto>> CancelInventoryTransactionAsync(int id, CancellationToken ct = default)
-        => Task.FromResult(Result<InventoryTransactionDto>.Failure(UnsupportedMessage, ErrorCodes.InvalidOperation));
+    public Result<InventoryTransactionDto> CancelInventoryTransaction(int id)
+        => Result<InventoryTransactionDto>.Failure(UnsupportedMessage, ErrorCodes.InvalidOperation);
 
     /// <summary>
     /// حركة واحدة بالمعرّف من بيت البيانات الواحد <see cref="MockInventoryData.Movements"/> —
     /// يستهلكها نقر «التفاصيل» المزدوج في شاشة حركات المخزون.
     /// </summary>
-    public Task<Result<InventoryTransactionDto>> GetInventoryTransactionByIdAsync(int id, CancellationToken ct = default)
+    public Result<InventoryTransactionDto> GetInventoryTransactionById(int id)
     {
         try
         {
             var transaction = MockInventoryData.Movements.FirstOrDefault(t => t.Id == id);
 
             return transaction is null
-                ? Task.FromResult(Result<InventoryTransactionDto>.Failure("حركة المخزون غير موجودة"))
-                : Task.FromResult(Result<InventoryTransactionDto>.Success(transaction));
+                ? Result<InventoryTransactionDto>.Failure("حركة المخزون غير موجودة")
+                : Result<InventoryTransactionDto>.Success(transaction);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<InventoryTransactionDto>.Failure("تعذر تحميل حركة المخزون"));
+            return Result<InventoryTransactionDto>.Failure("تعذر تحميل حركة المخزون");
         }
     }
 }

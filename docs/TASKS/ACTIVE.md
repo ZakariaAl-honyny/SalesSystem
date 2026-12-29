@@ -8,7 +8,7 @@
 
 | المؤشر | المسار |
 |---|---|
-| المهمة الكبيرة الجارية | **`TASK-094` — Production Readiness** (مفتوحة 2026-12-29 — الحالة الرسمية والتفاصيل في `docs/TASKS/INDEX.md` و`docs/TASKS/TASK-094-production-readiness-defaults-backup-sync.md`) · آخر دورة مغلقة: `TASK-093` — أُغلقت 2026-12-28 · آخر سجل مُؤرشف في `docs/TASKS/ARCHIVE/`: `docs/TASKS/ARCHIVE/TASK-083-content-width-follows-form.md` (2026-12-24) |
+| المهمة الكبيرة الجارية | **`TASK-095` — Full Sync Conversion** — الحالة **`awaiting-owner`**: اكتمل التنفيذ والتحقق والمراجعة (2026-12-29) · **بانتظار اختبار المالك اليدوي واعتماد الرفع** (لا `commit`/`push`) — الحالة الرسمية والتفاصيل في `docs/TASKS/INDEX.md` و`docs/TASKS/TASK-095-full-sync-conversion.md` §16 · `TASK-094` — في **`awaiting-owner`** ومثبَّتة محلياً في `6c511b1` بلا `push` (نسخة الرجوع للتحويل) · آخر دورة مغلقة: `TASK-093` — أُغلقت 2026-12-28 · آخر سجل مُؤرشف في `docs/TASKS/ARCHIVE/`: `docs/TASKS/ARCHIVE/TASK-083-content-width-follows-form.md` (2026-12-24) |
 
 ## برنامج الفحص المُجزَّأ — الشريحة الحالية
 

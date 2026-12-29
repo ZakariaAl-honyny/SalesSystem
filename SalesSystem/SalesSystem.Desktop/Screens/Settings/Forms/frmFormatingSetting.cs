@@ -86,7 +86,7 @@ public partial class frmFormatingSetting : Form
 
         // RULE-N47 — الاختصارات الموحّدة: F5 تحديث · Esc إغلاق (Esc يمرّ بـFormClosing فيسأل عن المسودّة)
         KeyboardHelper.WireGlobalShortcuts(this,
-            (Keys.F5, _RefreshAsync),
+            (Keys.F5, _Refresh),
             (Keys.Escape, Close));
 
         // RULE-N147 — Enter = الزر الأساسي (خارج حقول الإدخال: Enter هناك = الحقل التالي)
@@ -183,11 +183,11 @@ public partial class frmFormatingSetting : Form
 
     // ── Load / Reload ─────────────────────────────────────────────────────────
 
-    private async void frmFormatingSetting_Load(object? sender, EventArgs e)
+    private void frmFormatingSetting_Load(object? sender, EventArgs e)
     {
         try
         {
-            await _LoadAsync();
+            _Load();
         }
         catch (Exception ex)
         {
@@ -200,12 +200,12 @@ public partial class frmFormatingSetting : Form
     /// يقرأ الإعدادات من المخزن ويملأ المسودّة والأساس ويوزّع القيم على العناصر ثم يحدّث
     /// المعاينة والتحقق والحالة والملخص. لا يرمي استثناءً (كل المسارات محمية) فيصلح لـ«تحديث»/F5.
     /// </summary>
-    private async Task _LoadAsync()
+    private void _Load()
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            var result = await DesktopService.GetAsync();
+            var result = DesktopService.Get();
             var settings = result.Value;
 
             if (!result.IsSuccess || settings is null)
@@ -507,7 +507,7 @@ public partial class frmFormatingSetting : Form
 
     // ── Actions ───────────────────────────────────────────────────────────────
 
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         if (_isBusy || _loadFailed) return;
 
@@ -525,7 +525,7 @@ public partial class frmFormatingSetting : Form
             // نسخة مستقلة من المسودّة — لا يُلمس _draft بعد الإرسال.
             var batch = new Dictionary<string, string>(_draft, StringComparer.Ordinal);
 
-            var result = await DesktopService.SaveAsync(new FormatSettings(batch));
+            var result = DesktopService.Save(new FormatSettings(batch));
 
             if (!result.IsSuccess)
             {
@@ -538,7 +538,7 @@ public partial class frmFormatingSetting : Form
             }
 
             // النجاح فقط: إعادة القراءة من المخزن (المصدر الوحيد للحقيقة).
-            await _LoadAsync();
+            _Load();
 
             // فشل إعادة القراءة بعد نجاح الخدمة: ظهرت رسالة الخطأ — لا رسالة نجاح فوقها.
             if (_loadFailed) return;
@@ -562,7 +562,7 @@ public partial class frmFormatingSetting : Form
         }
     }
 
-    private async void btnReset_Click(object? sender, EventArgs e)
+    private void btnReset_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -578,7 +578,7 @@ public partial class frmFormatingSetting : Form
             _SetEditorsEnabled(false);
             _ApplyState();             // تعطيل أزرار العملية أثناء التنفيذ (RULE-N43)
 
-            var result = await DesktopService.ResetToDefaultsAsync();
+            var result = DesktopService.ResetToDefaults();
 
             if (!result.IsSuccess)
             {
@@ -586,7 +586,7 @@ public partial class frmFormatingSetting : Form
                 return;
             }
 
-            await _LoadAsync();
+            _Load();
 
             // فشل إعادة القراءة بعد نجاح الخدمة: ظهرت رسالة الخطأ — لا رسالة نجاح فوقها.
             if (_loadFailed) return;
@@ -613,7 +613,7 @@ public partial class frmFormatingSetting : Form
     /// إعادة تحميل كل الإعدادات من المخزن (F5). عملية جارية ⇒ تُهمل؛ ومسودّة غير محفوظة ⇒ تأكيد
     /// صريح قبل إهمالها (لا فقدان صامت لتغيير — `RULE-N25`).
     /// </summary>
-    private async void _RefreshAsync()
+    private void _Refresh()
     {
         if (_isBusy) return;
 
@@ -621,7 +621,7 @@ public partial class frmFormatingSetting : Form
 
         try
         {
-            await _LoadAsync();
+            _Load();
         }
         catch (Exception ex)
         {

@@ -33,15 +33,15 @@ public partial class frmPurchasesReport : Form, IExportableReport
         dtpTo.Value = DateTime.Today;
         dtpFrom.Value = DateTime.Today.AddMonths(-1);
 
-        this.Load += async (s, e) =>
+        this.Load += (s, e) =>
         {
             try
             {
-                await LoadReportAsync();
+                LoadReport();
             }
             catch (Exception ex)
             {
-                // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+                // LoadReport يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
                 Log.Error(ex, "حدث خطأ في تحميل تقرير المشتريات");
             }
         };
@@ -53,33 +53,33 @@ public partial class frmPurchasesReport : Form, IExportableReport
     private void btnClose_Click(object sender, EventArgs e)
         => Close();
 
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
-            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            // LoadReport يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
             Log.Error(ex, "حدث خطأ في تحديث تقرير المشتريات");
         }
     }
 
-    private async void btnExport_Click(object? sender, EventArgs e)
+    private void btnExport_Click(object? sender, EventArgs e)
     {
         try
         {
-            await ExportToExcelAsync();
+            ExportToExcel();
         }
         catch (Exception ex)
         {
-            // ExportToExcelAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            // ExportToExcel يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
             Log.Error(ex, "حدث خطأ في تصدير تقرير المشتريات");
         }
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -91,8 +91,8 @@ public partial class frmPurchasesReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            // نهاية اليوم شاملة: ReportRepository.GetPurchasesReportAsync يقارن InvoiceDate بـ DateOnly شاملةً (InvoiceDate <= DateOnly(to.Date))، فقيمة EndOfDay لا تُسقط اليوم الأخير.
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetPurchasesAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
+            // نهاية اليوم شاملة: ReportRepository.GetPurchasesReport يقارن InvoiceDate بـ DateOnly شاملةً (InvoiceDate <= DateOnly(to.Date))، فقيمة EndOfDay لا تُسقط اليوم الأخير.
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetPurchases(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
 
             if (result.IsSuccess)
             {
@@ -179,7 +179,7 @@ public partial class frmPurchasesReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (_bindingSource.DataSource is not List<PurchaseReportDto> data || data.Count == 0)
         {

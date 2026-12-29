@@ -94,78 +94,83 @@ public class UnitOfWork : IUnitOfWork
     public IGenericRepository<InventoryTransaction> InventoryTransactions => _inventoryTransactions ??= new GenericRepository<InventoryTransaction>(_context);
     public IGenericRepository<InventoryTransactionLine> InventoryTransactionLines => _inventoryTransactionLines ??= new GenericRepository<InventoryTransactionLine>(_context);
 
-    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+    public int SaveChanges()
     {
-        return await _context.SaveChangesAsync(ct);
+        try
+        {
+            return _context.SaveChanges();
+        }
+        catch
+        {
+            _context.ChangeTracker.Clear();
+            throw;
+        }
     }
 
-    public async Task<AppTransaction> BeginTransactionAsync(CancellationToken ct = default)
+    public AppTransaction BeginTransaction()
     {
-        var transaction = await _context.Database.BeginTransactionAsync(ct);
+        var transaction = _context.Database.BeginTransaction();
         return new DbContextTransactionWrapper(transaction);
     }
 
-    public async Task<T> ExecuteAsync<T>(Func<Task<T>> operation, CancellationToken ct = default)
+    public T Execute<T>(Func<T> operation)
     {
         var strategy = _context.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(operation);
+        return strategy.Execute(operation);
     }
 
-    public async Task ExecuteTransactionAsync(Func<Task> operation, CancellationToken ct = default)
+    public void ExecuteTransaction(Action operation)
     {
         var strategy = _context.Database.CreateExecutionStrategy();
-        await strategy.ExecuteAsync<Func<Task>, object?>(
-            operation,
-            async (ctx, op, token) =>
+        strategy.Execute<Action, bool>(operation, (ctx, op) =>
+        {
+            using var transaction = ctx.Database.BeginTransaction();
+            try
             {
-                await using var transaction = await ctx.Database.BeginTransactionAsync(token);
-                try
-                {
-                    await op();
-                    await transaction.CommitAsync(token);
-                    return null;
-                }
-                catch
-                {
-                    await transaction.RollbackAsync(token);
-                    throw;
-                }
-            },
-            null,
-            ct).ConfigureAwait(false);
+                op();
+                transaction.Commit();
+            }
+            catch
+            {
+                transaction.Rollback();
+                _context.ChangeTracker.Clear();
+                throw;
+            }
+
+            return true;
+        }, null);
     }
 
-    public async Task<TResult> ExecuteTransactionAsync<TResult>(Func<Task<TResult>> operation, CancellationToken ct = default)
+    public TResult ExecuteTransaction<TResult>(Func<TResult> operation)
     {
         var strategy = _context.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync<Func<Task<TResult>>, TResult>(
+        return strategy.Execute<Func<TResult>, TResult>(
             operation,
-            async (ctx, op, token) =>
+            (ctx, op) =>
             {
-                await using var transaction = await ctx.Database.BeginTransactionAsync(token);
+                using var transaction = ctx.Database.BeginTransaction();
                 try
                 {
-                    var result = await op();
+                    var result = op();
 
                     // RULE-N213 — a failed Result must roll back: services return Failure instead of throwing.
                     if (result is SalesSystem.DTO.Common.Result failed && !failed.IsSuccess)
                     {
-                        await transaction.RollbackAsync(token);
+                        transaction.Rollback();
                         _context.ChangeTracker.Clear(); // discard mutations tracked during the aborted operation
                         return result;
                     }
 
-                    await transaction.CommitAsync(token);
+                    transaction.Commit();
                     return result;
                 }
                 catch
                 {
-                    await transaction.RollbackAsync(token);
+                    transaction.Rollback();
+                    _context.ChangeTracker.Clear();
                     throw;
                 }
-            },
-            null,
-            ct).ConfigureAwait(false);
+            }, null);
     }
 
     /// <summary>
@@ -180,19 +185,14 @@ public class UnitOfWork : IUnitOfWork
             _innerTransaction = innerTransaction;
         }
 
-        public Task CommitAsync(CancellationToken ct = default)
+        public void Commit()
         {
-            return _innerTransaction.CommitAsync(ct);
+            _innerTransaction.Commit();
         }
 
-        public Task RollbackAsync(CancellationToken ct = default)
+        public void Rollback()
         {
-            return _innerTransaction.RollbackAsync(ct);
-        }
-
-        public ValueTask DisposeAsync()
-        {
-            return _innerTransaction.DisposeAsync();
+            _innerTransaction.Rollback();
         }
 
         public void Dispose()

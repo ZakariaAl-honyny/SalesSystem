@@ -2,36 +2,36 @@
 
 public interface ISystemSettingsRepository
 {
-    Task<string?> GetStringAsync(string key, string? defaultValue = null, CancellationToken ct = default);
-    Task SetStringAsync(string key, string value, string? category = null, int? userId = null, CancellationToken ct = default);
+    string? GetString(string key, string? defaultValue = null);
+    void SetString(string key, string value, string? category = null, int? userId = null);
 
     /// <summary>
     /// Reads a boolean setting with safe parsing. Logs a warning on parse failure and returns defaultValue.
     /// </summary>
-    Task<bool> GetBoolAsync(string key, bool defaultValue = false, CancellationToken ct = default);
+    bool GetBool(string key, bool defaultValue = false);
 
     /// <summary>
     /// Reads an integer setting with safe parsing. Logs a warning on parse failure and returns defaultValue.
     /// </summary>
-    Task<int> GetIntAsync(string key, int defaultValue = 0, CancellationToken ct = default);
+    int GetInt(string key, int defaultValue = 0);
 
     /// <summary>
     /// Reads a decimal setting with safe parsing. Logs a warning on parse failure and returns defaultValue.
     /// </summary>
-    Task<decimal> GetDecimalAsync(string key, decimal defaultValue = 0m, CancellationToken ct = default);
+    decimal GetDecimal(string key, decimal defaultValue = 0m);
 
     /// <summary>
     /// Gets ALL system settings as a key-value dictionary.
     /// </summary>
-    Task<Dictionary<string, string>> GetAllSystemSettingsAsync(CancellationToken ct = default);
+    Dictionary<string, string> GetAllSystemSettings();
 
     /// <summary>
     /// Batch updates multiple system settings and persists changes.
     /// </summary>
-    Task SetBatchSystemSettingsAsync(Dictionary<string, string> settings, CancellationToken ct = default);
+    void SetBatchSystemSettings(Dictionary<string, string> settings);
 
     /// <summary>
     /// Invalidates the in-memory cache for the given key, or all SystemSettings keys if key is null.
     /// </summary>
-    Task InvalidateCache(string? key = null);
+    void InvalidateCache(string? key = null);
 }

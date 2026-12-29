@@ -26,7 +26,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </summary>
 public sealed class MockThemeColorDesktopService : IThemeColorDesktopService
 {
-    public Task<Result<ThemeColorSettings>> GetAsync(CancellationToken ct = default)
+    public Result<ThemeColorSettings> Get()
     {
         try
         {
@@ -48,17 +48,17 @@ public sealed class MockThemeColorDesktopService : IThemeColorDesktopService
                 colors[definition.Key] = ThemePalette.ToHex(color);
             }
 
-            return Task.FromResult(Result<ThemeColorSettings>.Success(new ThemeColorSettings(colors)));
+            return Result<ThemeColorSettings>.Success(new ThemeColorSettings(colors));
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر قراءة ألوان النظام (محاكاة)");
-            return Task.FromResult(Result<ThemeColorSettings>.Failure(
-                "تعذر تحميل ألوان النظام. يرجى إعادة المحاولة."));
+            return Result<ThemeColorSettings>.Failure(
+                "تعذر تحميل ألوان النظام. يرجى إعادة المحاولة.");
         }
     }
 
-    public Task<Result> SaveAsync(ThemeColorSettings settings, CancellationToken ct = default)
+    public Result Save(ThemeColorSettings settings)
     {
         try
         {
@@ -70,28 +70,28 @@ public sealed class MockThemeColorDesktopService : IThemeColorDesktopService
             //     ورسالة الرفض العربية تأتي من البيت الواحد نفسه.
             string? applyError = ThemePalette.TryApplyAll(colors);
             if (applyError is not null)
-                return Task.FromResult(Result.Failure(applyError));
+                return Result.Failure(applyError);
 
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر حفظ ألوان النظام (محاكاة)");
-            return Task.FromResult(Result.Failure("تعذر حفظ ألوان النظام. يرجى إعادة المحاولة."));
+            return Result.Failure("تعذر حفظ ألوان النظام. يرجى إعادة المحاولة.");
         }
     }
 
-    public Task<Result> ResetToDefaultsAsync(CancellationToken ct = default)
+    public Result ResetToDefaults()
     {
         try
         {
             ThemePalette.ResetToDefaults();
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر استعادة ألوان النظام الافتراضية (محاكاة)");
-            return Task.FromResult(Result.Failure("تعذر استعادة الألوان الافتراضية. يرجى إعادة المحاولة."));
+            return Result.Failure("تعذر استعادة الألوان الافتراضية. يرجى إعادة المحاولة.");
         }
     }
 }

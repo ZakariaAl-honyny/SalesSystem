@@ -20,8 +20,8 @@ public partial class frmProductSelection : Form
     /// </summary>
     private const int MaxBreakdownProducts = 300;
 
-    private readonly IServiceScope _scope;
-    private IServiceProvider ServiceProvider => _scope.ServiceProvider;
+    private readonly IServiceProvider _serviceProvider;
+    private IServiceProvider ServiceProvider => _serviceProvider;
     private DataTable _productsTable;
     private DataView _productsView;
 
@@ -144,9 +144,9 @@ public partial class frmProductSelection : Form
         btnSelect.Enabled = _CurrentProductId() > 0 && !_unitsLoadFailed;
     }
 
-    public frmProductSelection(IServiceScopeFactory scopeFactory) : this()
+    public frmProductSelection(IServiceProvider serviceProvider) : this()
     {
-        _scope = scopeFactory.CreateScope();
+        _serviceProvider = serviceProvider;
 
         // RULE-N63/RULE-N145: يتبنّى btnToggleFilters المُعلَن في المصمّم ويوصِّل طيّ التصفية + F9
         // وحفظ الحالة. آخر سطر في المُنشئ العام — الأداة null-safe.
@@ -196,7 +196,7 @@ public partial class frmProductSelection : Form
     }
 
     // ── تحميل المنتجات + أرصدة المخزن ──────────────────────────────────────
-    private async void _LoadProducts()
+    private void _LoadProducts()
     {
         // حارس إعادة دخول: ضغطتا F5 سريعتان لا تُطلقان تحميلين متوازيين — يُصفَّر دائماً في finally.
         if (_loadingProductsBusy) return;
@@ -205,9 +205,9 @@ public partial class frmProductSelection : Form
         try
         {
             Cursor = dgvProducts.Cursor = Cursors.WaitCursor;
-            await _LoadStockAsync();
+            _LoadStock();
 
-            var result = await ServiceProvider.GetRequiredService<IProductDesktopService>().GetAllAsync();
+            var result = ServiceProvider.GetRequiredService<IProductDesktopService>().GetAll();
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -245,13 +245,13 @@ public partial class frmProductSelection : Form
 
                 // الشبكة ظهرت بالكميات الرقمية الخام، ثم يُرسم التفكيك الهرمي فوقها فلا يتأخر فتح الشاشة
                 // (BR-200…BR-204 · RULE-N169 — الخوارزمية في QuantityBreakdownHelper وحده).
-                await _EnrichBreakdownAsync();
+                _EnrichBreakdown();
 
                 _loadingProducts = false;
 
                 // تحديث الأرصدة يجب أن يصل إلى شبكة الوحدات أيضاً — وإلا بقيت كمياتها المتاحة قديمة (F5).
                 _unitsProductId = 0;
-                await _RefreshUnitsAsync();
+                _RefreshUnits();
             }
             else if (!result.IsSuccess)
             {
@@ -272,13 +272,13 @@ public partial class frmProductSelection : Form
     }
 
     /// <summary>نداء واحد لأرصدة المخزن الحالي — يبني خريطة ProductId → الكمية (وحدة أساسية).</summary>
-    private async Task _LoadStockAsync()
+    private void _LoadStock()
     {
         if (WarehouseId <= 0)
             return;
 
-        var result = await ServiceProvider.GetRequiredService<IInventoryDesktopService>()
-            .GetStockByWarehouseAsync(WarehouseId);
+        var result = ServiceProvider.GetRequiredService<IInventoryDesktopService>()
+            .GetStockByWarehouse(WarehouseId);
 
         if (result.IsSuccess && result.Value != null)
         {
@@ -300,11 +300,10 @@ public partial class frmProductSelection : Form
 
     /// <summary>
     /// يُرسم عمود «المتاح» تفكيكاً هرمياً لكل صنف رصيده أكبر من صفر (<c>BR-200</c>…<c>BR-204</c>)،
-    /// **بعد** ربط الشبكة كي تظهر الشاشة سريعاً. النداءات تُنفَّذ **متتالية** لأن الـ<c>DbContext</c>
-    /// واحد وغير آمن للتزامن — ممنوع <c>Task.WhenAll</c> على نفس النطاق. والخوارزمية نفسها في
-    /// <see cref="QuantityBreakdownHelper"/> وحده فلا نسخة ثانية هنا (<c>RULE-N172</c>).
+    /// **بعد** ربط الشبكة كي تظهر الشاشة سريعاً. النداءات تُنفَّذ **متتالية** على النطاق نفسه.
+    /// والخوارزمية نفسها في <see cref="QuantityBreakdownHelper"/> وحده فلا نسخة ثانية هنا (<c>RULE-N172</c>).
     /// </summary>
-    private async Task _EnrichBreakdownAsync()
+    private void _EnrichBreakdown()
     {
         if (WarehouseId <= 0 || _productsTable == null) return;
 
@@ -338,8 +337,8 @@ public partial class frmProductSelection : Form
         {
             if (!_unitsByProduct.TryGetValue(productId, out var units))
             {
-                var result = await ServiceProvider.GetRequiredService<IProductDesktopService>()
-                    .GetProductUnitsAsync(productId);
+                var result = ServiceProvider.GetRequiredService<IProductDesktopService>()
+                    .GetProductUnits(productId);
 
                 if (!result.IsSuccess || result.Value == null)
                 {
@@ -372,7 +371,7 @@ public partial class frmProductSelection : Form
         => _stockByProduct.TryGetValue(productId, out decimal quantity) ? quantity : 0m;
 
     // ── شبكة الوحدات (التفصيل) ───────────────────────────────────────────────
-    private async Task _RefreshUnitsAsync()
+    private void _RefreshUnits()
     {
         int productId = _CurrentProductId();
 
@@ -396,10 +395,10 @@ public partial class frmProductSelection : Form
         {
             _unitsLoadFailed = false;
 
-            var result = await ServiceProvider.GetRequiredService<IProductDesktopService>()
-                .GetProductUnitsAsync(productId);
+            var result = ServiceProvider.GetRequiredService<IProductDesktopService>()
+                .GetProductUnits(productId);
 
-            // سباق: تغيّر الصنف المحدد أثناء انتظار الاستجابة ⇒ تُهمل النتيجة القديمة بلا كتابة.
+            // تغيّر الصنف المحدد أثناء النداء ⇒ تُهمل النتيجة القديمة بلا كتابة.
             if (_CurrentProductId() != productId) return;
 
             if (result.IsSuccess && result.Value != null)
@@ -592,7 +591,7 @@ public partial class frmProductSelection : Form
         txtSearch.Focus();
     }
 
-    private async void txtSearch_KeyDown(object sender, KeyEventArgs e)
+    private void txtSearch_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.Enter) return;
 
@@ -601,7 +600,7 @@ public partial class frmProductSelection : Form
 
         try
         {
-            await _AdvanceToUnitsAsync();
+            _AdvanceToUnits();
         }
         catch (Exception ex)
         {
@@ -611,13 +610,13 @@ public partial class frmProductSelection : Form
     }
 
     // ── أحداث شبكة المنتجات ──────────────────────────────────────────────────
-    private async void dgvProducts_SelectionChanged(object sender, EventArgs e)
+    private void dgvProducts_SelectionChanged(object sender, EventArgs e)
     {
         if (_loadingProducts) return;
 
         try
         {
-            await _RefreshUnitsAsync();
+            _RefreshUnits();
         }
         catch (Exception ex)
         {
@@ -626,11 +625,11 @@ public partial class frmProductSelection : Form
         }
     }
 
-    private async void dgvProducts_DoubleClick(object sender, EventArgs e)
+    private void dgvProducts_DoubleClick(object sender, EventArgs e)
     {
         try
         {
-            await _AdvanceToUnitsAsync();
+            _AdvanceToUnits();
         }
         catch (Exception ex)
         {
@@ -639,7 +638,7 @@ public partial class frmProductSelection : Form
         }
     }
 
-    private async void dgvProducts_KeyDown(object sender, KeyEventArgs e)
+    private void dgvProducts_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.Enter) return;
 
@@ -648,7 +647,7 @@ public partial class frmProductSelection : Form
 
         try
         {
-            await _AdvanceToUnitsAsync();
+            _AdvanceToUnits();
         }
         catch (Exception ex)
         {
@@ -658,14 +657,11 @@ public partial class frmProductSelection : Form
     }
 
     /// <summary>الانتقال من شبكة المنتجات إلى شبكة الوحدات — أو الإغلاق مباشرة إن لم توجد وحدات.</summary>
-    private async Task _AdvanceToUnitsAsync()
+    private void _AdvanceToUnits()
     {
         if (_CurrentProductId() <= 0) return;
 
-        await _RefreshUnitsAsync();
-
-        // ننتظر دورة رسائل واحدة حتى تنتهي معالجة Enter الحالية (WireEnterAsTab) قبل نقل التركيز
-        await Task.Yield();
+        _RefreshUnits();
 
         if (_unitsLoadFailed) return;
 
@@ -686,11 +682,11 @@ public partial class frmProductSelection : Form
     }
 
     // ── أحداث شبكة الوحدات ───────────────────────────────────────────────────
-    private async void dgvUnits_DoubleClick(object sender, EventArgs e)
+    private void dgvUnits_DoubleClick(object sender, EventArgs e)
     {
         try
         {
-            await _CommitFromUnitsAsync();
+            _CommitFromUnits();
         }
         catch (Exception ex)
         {
@@ -699,7 +695,7 @@ public partial class frmProductSelection : Form
         }
     }
 
-    private async void dgvUnits_KeyDown(object sender, KeyEventArgs e)
+    private void dgvUnits_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.Enter) return;
 
@@ -708,7 +704,7 @@ public partial class frmProductSelection : Form
 
         try
         {
-            await _CommitFromUnitsAsync();
+            _CommitFromUnits();
         }
         catch (Exception ex)
         {
@@ -717,11 +713,11 @@ public partial class frmProductSelection : Form
         }
     }
 
-    private async void btnSelect_Click(object sender, EventArgs e)
+    private void btnSelect_Click(object sender, EventArgs e)
     {
         try
         {
-            await _CommitFromUnitsAsync();
+            _CommitFromUnits();
         }
         catch (Exception ex)
         {
@@ -731,11 +727,11 @@ public partial class frmProductSelection : Form
     }
 
     /// <summary>اختيار الوحدة الحالية في شبكة الوحدات والتأكيد.</summary>
-    private async Task _CommitFromUnitsAsync()
+    private void _CommitFromUnits()
     {
         if (_CurrentProductId() <= 0) return;
 
-        await _RefreshUnitsAsync();
+        _RefreshUnits();
 
         if (_unitsLoadFailed) return;
 

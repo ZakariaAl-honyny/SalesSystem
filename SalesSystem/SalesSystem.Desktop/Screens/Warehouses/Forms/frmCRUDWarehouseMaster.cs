@@ -130,13 +130,13 @@ public partial class frmCRUDWarehouseMaster : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← المخازن ← المحرر ووضع العرض. وليس بديلاً عن «مسح التصفية».
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي
-            await _LoadWarehousesAsync();  // إعادة قراءة المخازن (يعيد تطبيق التصفية والملخّص)
+            _LoadWarehouses();  // إعادة قراءة المخازن (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                  // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -155,12 +155,12 @@ public partial class frmCRUDWarehouseMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmWarehouseMaster_Load(object? sender, EventArgs e)
+    private void frmWarehouseMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadWarehousesAsync();
+            _LoadWarehouses();
             _ResetForm();
             ApplyGreenTheme(); // RULE-N50 — آخر خطوة في مسار التحميل
         }
@@ -193,7 +193,7 @@ public partial class frmCRUDWarehouseMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadWarehousesAsync()
+    private void _LoadWarehouses()
     {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
@@ -204,7 +204,7 @@ public partial class frmCRUDWarehouseMaster : Form
 
         try
         {
-            var result = await WarehouseService.GetAllAsync(includeInactive: true);
+            var result = WarehouseService.GetAll(includeInactive: true);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -650,15 +650,15 @@ public partial class frmCRUDWarehouseMaster : Form
     private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
 
     /// <summary>زر الإضافة: يُضيف مخزناً جديداً دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: false);
+    private void btnSave_Click(object? sender, EventArgs e) => _Save(edit: false);
 
     /// <summary>زر التعديل: يُحدّث المخزن المحدد فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: true);
+    private void btnEdit_Click(object? sender, EventArgs e) => _Save(edit: true);
 
     /// <summary>
     /// حفظ المخزن: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// </summary>
-    private async Task _SaveAsync(bool edit)
+    private void _Save(bool edit)
     {
         if (_busy) return;
 
@@ -706,12 +706,12 @@ public partial class frmCRUDWarehouseMaster : Form
                     : true;
 
                 var request = new UpdateWarehouseRequest(name, phone, address, notes, IsActive: isActive);
-                result = await WarehouseService.UpdateAsync(_editId!.Value, request);
+                result = WarehouseService.Update(_editId!.Value, request);
             }
             else
             {
                 var request = new CreateWarehouseRequest(name, phone, address, notes);
-                result = await WarehouseService.CreateAsync(request);
+                result = WarehouseService.Create(request);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -725,7 +725,7 @@ public partial class frmCRUDWarehouseMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadWarehousesAsync();
+                _LoadWarehouses();
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
@@ -754,7 +754,7 @@ public partial class frmCRUDWarehouseMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -776,7 +776,7 @@ public partial class frmCRUDWarehouseMaster : Form
         try
         {
             // لا توجد عملية حذف مخصصة في IWarehouseDesktopService — التعطيل يتم عبر Update مع IsActive = false.
-            var current = await WarehouseService.GetByIdAsync(id);
+            var current = WarehouseService.GetById(id);
             if (!current.IsSuccess || current.Value is null)
             {
                 clsDialogs.Error($"لم يتم تعطيل المخزن.\n{current.Error}");
@@ -786,7 +786,7 @@ public partial class frmCRUDWarehouseMaster : Form
             var w = current.Value;
             var request = new UpdateWarehouseRequest(w.Name, w.Phone, w.Address, w.Notes, IsActive: false);
 
-            var result = await WarehouseService.UpdateAsync(id, request);
+            var result = WarehouseService.Update(id, request);
 
             if (result.IsSuccess)
             {
@@ -796,7 +796,7 @@ public partial class frmCRUDWarehouseMaster : Form
 
                 // بعد الحذف: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث القائمة تلقائياً.
                 _ResetForm();
-                await _LoadWarehousesAsync();
+                _LoadWarehouses();
                 _ApplyModeState();   // يضمن بقاء الحقول معطّلة بعد إعادة التحميل
             }
             else
@@ -818,7 +818,7 @@ public partial class frmCRUDWarehouseMaster : Form
         }
     }
 
-    private async void btnSetDefault_Click(object? sender, EventArgs e)
+    private void btnSetDefault_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -839,7 +839,7 @@ public partial class frmCRUDWarehouseMaster : Form
 
         try
         {
-            var result = await WarehouseService.SetDefaultAsync(id);
+            var result = WarehouseService.SetDefault(id);
 
             if (result.IsSuccess)
             {
@@ -869,7 +869,7 @@ public partial class frmCRUDWarehouseMaster : Form
     /// إعادة تنشيط المخزن المعطَّل (RULE-N90…RULE-N94): الزر مفعّل فقط على سطر غير نشط،
     /// والتنفيذ داخل الخدمة (BLL) داخل معاملة.
     /// </summary>
-    private async void btnReactivate_Click(object? sender, EventArgs e)
+    private void btnReactivate_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -904,7 +904,7 @@ public partial class frmCRUDWarehouseMaster : Form
 
         try
         {
-            var result = await WarehouseService.ReactivateAsync(id);
+            var result = WarehouseService.Reactivate(id);
 
             if (result.IsSuccess)
             {
@@ -912,7 +912,7 @@ public partial class frmCRUDWarehouseMaster : Form
 
                 EventBus.Publish(new WarehouseChangedMessage(id));
 
-                await _LoadWarehousesAsync();
+                _LoadWarehouses();
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً وتُعاد تعبئة المحرر بالبيانات المحدَّثة.
                 _FillForm(id);

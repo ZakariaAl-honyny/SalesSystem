@@ -6,8 +6,8 @@
 // (RULE-N169…RULE-N172)، وتُقرأ مفاتيحه وافتراضياته حيّة من DefaultSelectionOptions.
 //
 // الاستهلاك (سطر لكل شاشة):
-//     await DefaultSelectionHelper.ApplyWarehouseDefaultAsync(_serviceProvider, cmbWarehouse, warehouses);
-//     await DefaultSelectionHelper.ApplyCashBoxDefaultAsync(_serviceProvider, cmbCashBox, cashBoxes);
+//     DefaultSelectionHelper.ApplyWarehouseDefault(_serviceProvider, cmbWarehouse, warehouses);
+//     DefaultSelectionHelper.ApplyCashBoxDefault(_serviceProvider, cmbCashBox, cashBoxes);
 //     if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
 //
 // قواعد ملزمة:
@@ -81,19 +81,18 @@ public static class DefaultSelectionHelper
     /// يبني قائمة المخازن بنمط «الاسم (الرقم)» ووسم «— افتراضي» للافتراضي النشط،
     /// ويربط <paramref name="combo"/> بها ثم يختار الافتراضي (أو أول نشط بالأصغر <c>Id</c> عند التفعيل).
     /// </summary>
-    public static async Task ApplyWarehouseDefaultAsync(
+    public static void ApplyWarehouseDefault(
         IServiceProvider serviceProvider,
         ComboBox combo,
         IEnumerable<WarehouseDto> warehouses,
-        bool applySelection = true,
-        CancellationToken ct = default)
+        bool applySelection = true)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
         ArgumentNullException.ThrowIfNull(combo);
         ArgumentNullException.ThrowIfNull(warehouses);
 
-        var defaultId = await ReadDefaultIdAsync(
-            serviceProvider, DefaultSelectionOptions.WarehouseSettingKey, ct);
+        var defaultId = ReadDefaultId(
+            serviceProvider, DefaultSelectionOptions.WarehouseSettingKey);
 
         var options = new List<WarehouseOption>();
         var defaultActiveIndex = -1;
@@ -133,19 +132,18 @@ public static class DefaultSelectionHelper
     /// يبني قائمة الصناديق بنمط «الاسم (الرقم)» ووسم «— افتراضي» للافتراضي النشط،
     /// ويربط <paramref name="combo"/> بها ثم يختار الافتراضي (أو أول نشط بالأصغر <c>Id</c> عند التفعيل).
     /// </summary>
-    public static async Task ApplyCashBoxDefaultAsync(
+    public static void ApplyCashBoxDefault(
         IServiceProvider serviceProvider,
         ComboBox combo,
         IEnumerable<CashBoxDto> cashBoxes,
-        bool applySelection = true,
-        CancellationToken ct = default)
+        bool applySelection = true)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
         ArgumentNullException.ThrowIfNull(combo);
         ArgumentNullException.ThrowIfNull(cashBoxes);
 
-        var defaultId = await ReadDefaultIdAsync(
-            serviceProvider, DefaultSelectionOptions.CashBoxSettingKey, ct);
+        var defaultId = ReadDefaultId(
+            serviceProvider, DefaultSelectionOptions.CashBoxSettingKey);
 
         var options = new List<CashBoxOption>();
         var defaultActiveIndex = -1;
@@ -187,42 +185,42 @@ public static class DefaultSelectionHelper
     /// غير ذلك ⇒ المربع غير محدد والقائمة مفعّلة (وفي التعديل لا يُصفَّر الاختيار — الشاشة تضبطه).
     /// يُوصِّل حدث <c>CheckedChanged</c> مرة واحدة لكل مربع بلا تكرار عند إعادة التحميل.
     /// </summary>
-    public static async Task<bool> BindWarehouseDefaultToggleAsync(
+    public static bool BindWarehouseDefaultToggle(
         IServiceProvider serviceProvider, CheckBox chkDefault, ComboBox cmbWarehouse,
-        IReadOnlyList<WarehouseDto> warehouses, bool isNewDocument, CancellationToken ct = default)
+        IReadOnlyList<WarehouseDto> warehouses, bool isNewDocument)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
         ArgumentNullException.ThrowIfNull(chkDefault);
         ArgumentNullException.ThrowIfNull(cmbWarehouse);
         ArgumentNullException.ThrowIfNull(warehouses);
 
-        await ApplyWarehouseDefaultAsync(
+        ApplyWarehouseDefault(
             serviceProvider, cmbWarehouse, warehouses,
-            applySelection: isNewDocument, ct: ct);
+            applySelection: isNewDocument);
 
-        var defaultId = await ReadDefaultWarehouseIdAsync(serviceProvider, ct);
+        var defaultId = ReadDefaultWarehouseId(serviceProvider);
         return BindToggleCore(
             chkDefault, cmbWarehouse, warehouses, defaultId,
             w => w.Id, w => w.IsActive, isNewDocument);
     }
 
     /// <summary>
-    /// يربط قائمة الصناديق بمربع اختيار «افتراضي» بنفس سلوك <see cref="BindWarehouseDefaultToggleAsync"/>.
+    /// يربط قائمة الصناديق بمربع اختيار «افتراضي» بنفس سلوك <see cref="BindWarehouseDefaultToggle"/>.
     /// </summary>
-    public static async Task<bool> BindCashBoxDefaultToggleAsync(
+    public static bool BindCashBoxDefaultToggle(
         IServiceProvider serviceProvider, CheckBox chkDefault, ComboBox cmbCashBox,
-        IReadOnlyList<CashBoxDto> cashBoxes, bool isNewDocument, CancellationToken ct = default)
+        IReadOnlyList<CashBoxDto> cashBoxes, bool isNewDocument)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
         ArgumentNullException.ThrowIfNull(chkDefault);
         ArgumentNullException.ThrowIfNull(cmbCashBox);
         ArgumentNullException.ThrowIfNull(cashBoxes);
 
-        await ApplyCashBoxDefaultAsync(
+        ApplyCashBoxDefault(
             serviceProvider, cmbCashBox, cashBoxes,
-            applySelection: isNewDocument, ct: ct);
+            applySelection: isNewDocument);
 
-        var defaultId = await ReadDefaultCashBoxIdAsync(serviceProvider, ct);
+        var defaultId = ReadDefaultCashBoxId(serviceProvider);
         return BindToggleCore(
             chkDefault, cmbCashBox, cashBoxes, defaultId,
             b => b.Id, b => b.IsActive, isNewDocument);
@@ -302,44 +300,40 @@ public static class DefaultSelectionHelper
 
     /// <summary>
     /// يقرأ معرّف المخزن الافتراضي من <c>SystemSettings</c> (مفتاح <see cref="DefaultSelectionOptions.WarehouseSettingKey"/>)
-    /// — نفس سلوك <see cref="ReadDefaultIdAsync"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب.
+    /// — نفس سلوك <see cref="ReadDefaultId"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب.
     /// يُستهلك في شاشات الماستر لعمود «الافتراضي ✓» بلا قراءة/تحليل مكرّر للإعداد (<c>RULE-N172</c>).
     /// </summary>
-    public static Task<int?> ReadDefaultWarehouseIdAsync(
-        IServiceProvider serviceProvider, CancellationToken ct = default)
-        => ReadDefaultIdAsync(serviceProvider, DefaultSelectionOptions.WarehouseSettingKey, ct);
+    public static int? ReadDefaultWarehouseId(IServiceProvider serviceProvider)
+        => ReadDefaultId(serviceProvider, DefaultSelectionOptions.WarehouseSettingKey);
 
     /// <summary>
     /// يقرأ معرّف الصندوق الافتراضي من <c>SystemSettings</c> (مفتاح <see cref="DefaultSelectionOptions.CashBoxSettingKey"/>)
-    /// — نفس سلوك <see cref="ReadDefaultIdAsync"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب.
+    /// — نفس سلوك <see cref="ReadDefaultId"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب.
     /// يُستهلك في شاشات الماستر لعمود «الافتراضي ✓» بلا قراءة/تحليل مكرّر للإعداد (<c>RULE-N172</c>).
     /// </summary>
-    public static Task<int?> ReadDefaultCashBoxIdAsync(
-        IServiceProvider serviceProvider, CancellationToken ct = default)
-        => ReadDefaultIdAsync(serviceProvider, DefaultSelectionOptions.CashBoxSettingKey, ct);
+    public static int? ReadDefaultCashBoxId(IServiceProvider serviceProvider)
+        => ReadDefaultId(serviceProvider, DefaultSelectionOptions.CashBoxSettingKey);
 
     /// <summary>
     /// يقرأ معرّف العميل النقدي الافتراضي من <c>SystemSettings</c> (مفتاح <see cref="DefaultSelectionOptions.CashCustomerSettingKey"/>)
-    /// — نفس سلوك <see cref="ReadDefaultIdAsync"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب/قيمة غير موجبة.
+    /// — نفس سلوك <see cref="ReadDefaultId"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب/قيمة غير موجبة.
     /// </summary>
-    public static Task<int?> ReadDefaultCashCustomerIdAsync(
-        IServiceProvider serviceProvider, CancellationToken ct = default)
-        => ReadDefaultIdAsync(serviceProvider, DefaultSelectionOptions.CashCustomerSettingKey, ct);
+    public static int? ReadDefaultCashCustomerId(IServiceProvider serviceProvider)
+        => ReadDefaultId(serviceProvider, DefaultSelectionOptions.CashCustomerSettingKey);
 
     /// <summary>
     /// يقرأ معرّف المورد النقدي الافتراضي من <c>SystemSettings</c> (مفتاح <see cref="DefaultSelectionOptions.CashSupplierSettingKey"/>)
-    /// — نفس سلوك <see cref="ReadDefaultIdAsync"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب/قيمة غير موجبة.
+    /// — نفس سلوك <see cref="ReadDefaultId"/>: بلا رمي، و<c>null</c> عند أي فشل/غياب/قيمة غير موجبة.
     /// </summary>
-    public static Task<int?> ReadDefaultCashSupplierIdAsync(
-        IServiceProvider serviceProvider, CancellationToken ct = default)
-        => ReadDefaultIdAsync(serviceProvider, DefaultSelectionOptions.CashSupplierSettingKey, ct);
+    public static int? ReadDefaultCashSupplierId(IServiceProvider serviceProvider)
+        => ReadDefaultId(serviceProvider, DefaultSelectionOptions.CashSupplierSettingKey);
 
     /// <summary>
     /// يقرأ قيمة المفتاح من <c>SystemSettings</c> ويعيدها رقماً موجباً؛
     /// أي فشل/غياب/قيمة غير صالحة ⇒ <c>null</c> بلا رمي وبلا رسالة.
     /// </summary>
-    private static async Task<int?> ReadDefaultIdAsync(
-        IServiceProvider serviceProvider, string settingKey, CancellationToken ct)
+    private static int? ReadDefaultId(
+        IServiceProvider serviceProvider, string settingKey)
     {
         try
         {
@@ -347,7 +341,7 @@ public static class DefaultSelectionHelper
                 return null;
 
             var settingsService = serviceProvider.GetRequiredService<ISettingsDesktopService>();
-            var result = await settingsService.GetAllSystemSettingsAsync(ct);
+            var result = settingsService.GetAllSystemSettings();
 
             if (!result.IsSuccess || result.Value is null)
                 return null;

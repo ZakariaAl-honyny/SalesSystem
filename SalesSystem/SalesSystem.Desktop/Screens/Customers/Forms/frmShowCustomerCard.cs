@@ -8,7 +8,7 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms;
 
 /// <summary>
 /// نموذج عرض بطاقة العميل (F-002) — غلاف <b>رقيق</b> حول <c>ctrlCustomerCard</c>:
-/// يجلب السجل عبر <c>ICustomerDesktopService.GetByIdAsync</c> ويمرّره للبطاقة،
+/// يجلب السجل عبر <c>ICustomerDesktopService.GetById</c> ويمرّره للبطاقة،
 /// ويُغلقه/يفتح شاشة الدليل عبر البيت الواحد <see cref="clsGlobal._OpenForm"/> (RULE-N132).
 /// </summary>
 public partial class frmShowCustomerCard : Form
@@ -52,7 +52,7 @@ public partial class frmShowCustomerCard : Form
     /// يحمّل بطاقة العميل بمعرّفه. عند فشل القراءة: رسالة عربية عبر <see cref="clsDialogs"/> + تصفير البطاقة
     /// (لا يُعرض نصف سجل ولا يُسرَّب نص استثناء للمستخدم).
     /// </summary>
-    public async Task LoadCustomerAsync(int id, CancellationToken ct = default)
+    public void LoadCustomer(int id)
     {
         if (_serviceProvider is null) return;
 
@@ -67,7 +67,7 @@ public partial class frmShowCustomerCard : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            var result = await Service.GetByIdAsync(id, ct);
+            var result = Service.GetById(id);
 
             if (!result.IsSuccess || result.Value is null)
             {

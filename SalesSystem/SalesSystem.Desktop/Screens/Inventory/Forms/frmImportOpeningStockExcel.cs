@@ -313,7 +313,7 @@ public partial class frmImportOpeningStockExcel : Form
 
     // ── التحميل ────────────────────────────────────────────────────────────────
 
-    private async void frmImportOpeningStockExcel_Load(object? sender, EventArgs e)
+    private void frmImportOpeningStockExcel_Load(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -321,7 +321,7 @@ public partial class frmImportOpeningStockExcel : Form
         _SetBusy(true);
         try
         {
-            if (!await _LoadLookupsAsync()) return;
+            if (!_LoadLookups()) return;
 
             _RefreshProductFilter();
             _UpdateModeHeader();
@@ -348,11 +348,11 @@ public partial class frmImportOpeningStockExcel : Form
     /// تحميل التصنيفات النشطة والمخازن النشطة والأصناف النشطة عبر العقود المكتبية فقط، وملء الكومبوهات.
     /// يُرجع <c>false</c> عند فشل أي تحميل (مع رسالة عربية) فلا تُفتح الشاشة بدلائل ناقصة.
     /// </summary>
-    private async Task<bool> _LoadLookupsAsync()
+    private bool _LoadLookups()
     {
-        var categoryRes = await CategoryService.GetAllAsync();
-        var warehouseRes = await WarehouseService.GetAllAsync();
-        var productRes = await ProductService.GetAllAsync(includeInactive: false);
+        var categoryRes = CategoryService.GetAll();
+        var warehouseRes = WarehouseService.GetAll();
+        var productRes = ProductService.GetAll(includeInactive: false);
 
         if (!categoryRes.IsSuccess || categoryRes.Value is null ||
             !warehouseRes.IsSuccess || warehouseRes.Value is null ||
@@ -372,7 +372,7 @@ public partial class frmImportOpeningStockExcel : Form
             // TASK-075 (قرار المالك 2026-12-23): لا عنصر نائب — القائمة تعرض المخازن النشطة فقط بلا صفر،
             // ويُختار المخزن الافتراضي تلقائياً ويُربط مربع «افتراضي» عبر البيت الواحد DefaultSelectionHelper
             // (RULE-N169…RULE-N172).
-            await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+            DefaultSelectionHelper.BindWarehouseDefaultToggle(
                 _serviceProvider, chkDefaultWarehouse, cmbWarehouse,
                 warehouseRes.Value.Where(w => w.IsActive).ToList(), isNewDocument: true);
 
@@ -404,7 +404,7 @@ public partial class frmImportOpeningStockExcel : Form
     private string _SelectedWarehouseName
         => cmbWarehouse.SelectedItem is WarehouseOption warehouse ? warehouse.Name : "مخزن";
 
-    private async void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressFilterEvents || _isBusy) return;
 
@@ -429,7 +429,7 @@ public partial class frmImportOpeningStockExcel : Form
                 clsDialogs.Info("تم تغيير المخزن — أعد استيراد ملف الأرصدة الافتتاحية للمخزن الجديد.");
             }
 
-            if (!await _LoadStockForWarehouseAsync(warehouseId))
+            if (!_LoadStockForWarehouse(warehouseId))
             {
                 clsDialogs.Warning("تعذر تحميل أرصدة المخزن المختار — قد لا تُستبعد الأصناف التي لها رصيد.");
             }
@@ -452,11 +452,11 @@ public partial class frmImportOpeningStockExcel : Form
     /// تحميل رصيد مخزن واحد إلى الكاش (<c>ProductId</c> ⇒ الكمية بالوحدة الأساسية).
     /// لا يلمس حالة الانشغال — المستدعي يدير <see cref="_SetBusy"/> وحده.
     /// </summary>
-    private async Task<bool> _LoadStockForWarehouseAsync(short warehouseId, bool force = false)
+    private bool _LoadStockForWarehouse(short warehouseId, bool force = false)
     {
         if (!force && _cachedStockWarehouseId == warehouseId) return true;
 
-        var stockRes = await WarehouseService.GetStockAsync(warehouseId);
+        var stockRes = WarehouseService.GetStock(warehouseId);
         if (!stockRes.IsSuccess || stockRes.Value is null)
         {
             Log.Warning("تعذر تحميل رصيد المخزن {WarehouseId}: {Error}", warehouseId, stockRes.Error);
@@ -574,7 +574,7 @@ public partial class frmImportOpeningStockExcel : Form
 
     // ── تنزيل ملف الأرصدة الافتتاحية ───────────────────────────────────────────
 
-    private async void btnDownloadTemplate_Click(object? sender, EventArgs e)
+    private void btnDownloadTemplate_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -585,13 +585,13 @@ public partial class frmImportOpeningStockExcel : Form
         _SetBusy(true);
         try
         {
-            if (!await _LoadStockForWarehouseAsync(warehouseId))
+            if (!_LoadStockForWarehouse(warehouseId))
             {
                 clsDialogs.Error("تعذر تحميل أرصدة المخزن المختار — لا يمكن بناء ملف الأرصدة الافتتاحية الآن.");
                 return;
             }
 
-            var (rowsLoaded, rows, skippedNoUnit) = await _BuildTemplateRowsAsync();
+            var (rowsLoaded, rows, skippedNoUnit) = _BuildTemplateRows();
             if (!rowsLoaded)
             {
                 // Minor #4 — فشل خدمة الوحدات ≠ «صنف بلا وحدات»: تُجهَض العملية بلا إعلان تخطي مضلّل.
@@ -627,7 +627,7 @@ public partial class frmImportOpeningStockExcel : Form
             Cursor = Cursors.WaitCursor;
 
             // قائمتا التصنيفات والوحدات المسجلة لورقة «القيم المتاحة» — فشل التحميل لا يفشل تنزيل القالب.
-            var (categoryNames, unitNames) = await _LoadAllowedLookupNamesAsync();
+            var (categoryNames, unitNames) = _LoadAllowedLookupNames();
 
             _WriteTemplateWorkbook(filePath, rows, warehouseName, categoryNames, unitNames);
 
@@ -654,14 +654,14 @@ public partial class frmImportOpeningStockExcel : Form
     /// «تم تخطي صنف بلا وحدات» على عطل خدمة؛ والتخطي يبقى للنجاح بقائمة وحدات فارغة فعلاً.
     /// </para>
     /// </summary>
-    private async Task<(bool Success, List<TemplateRow> Rows, int SkippedNoUnit)> _BuildTemplateRowsAsync()
+    private (bool Success, List<TemplateRow> Rows, int SkippedNoUnit) _BuildTemplateRows()
     {
         var rows = new List<TemplateRow>();
         int skipped = 0;
 
         foreach (var product in _GetFilteredProducts())
         {
-            var (unitsLoaded, units) = await _TryGetUnitsAsync(product.Id);
+            var (unitsLoaded, units) = _TryGetUnits(product.Id);
             if (!unitsLoaded)
             {
                 Log.Warning("تعذر بناء قالب الأرصدة الافتتاحية — فشل تحميل وحدات الصنف {ProductId} ({ProductName})",
@@ -830,14 +830,14 @@ public partial class frmImportOpeningStockExcel : Form
     /// أسماء التصنيفات والوحدات النشطة لورقة «القيم المتاحة» — عند فشل أي نداء يُسجَّل تحذير
     /// ويُتابع تنزيل القالب بقائمة فارغة (لا يُفشل التنزيل).
     /// </summary>
-    private async Task<(IReadOnlyList<string> Categories, IReadOnlyList<string> Units)> _LoadAllowedLookupNamesAsync()
+    private (IReadOnlyList<string> Categories, IReadOnlyList<string> Units) _LoadAllowedLookupNames()
     {
         var categories = new List<string>();
         var units = new List<string>();
 
         try
         {
-            var categoryRes = await CategoryService.GetAllAsync();
+            var categoryRes = CategoryService.GetAll();
             if (categoryRes.IsSuccess && categoryRes.Value is not null)
                 categories = ExcelTemplateStyleHelper.DistinctLookupNames(categoryRes.Value.Select(c => c.Name));
             else
@@ -850,7 +850,7 @@ public partial class frmImportOpeningStockExcel : Form
 
         try
         {
-            var unitRes = await UnitService.GetAllAsync();
+            var unitRes = UnitService.GetAll();
             if (unitRes.IsSuccess && unitRes.Value is not null)
             {
                 // Minor #4 — القائمة المرجعية تضم اسم الوحدة ورمزها غير الفارغين (قاعدة «وحدة مسجلة بالاسم أو الرمز»).
@@ -870,7 +870,7 @@ public partial class frmImportOpeningStockExcel : Form
 
     // ── استيراد ملف الأرصدة (معاينة) ───────────────────────────────────────────
 
-    private async void btnSelectFile_Click(object? sender, EventArgs e)
+    private void btnSelectFile_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -889,7 +889,7 @@ public partial class frmImportOpeningStockExcel : Form
         try
         {
             // رصيد المخزن المختار يُحدَّث قبل التحقق (حكم «له رصيد حالي» يعتمد عليه).
-            if (!await _LoadStockForWarehouseAsync(warehouseId, force: true))
+            if (!_LoadStockForWarehouse(warehouseId, force: true))
             {
                 _ClearPreview(clearPath: true);
                 clsDialogs.Error("تعذر تحميل أرصدة المخزن المختار — لا يمكن التحقق من الملف الآن.");
@@ -898,7 +898,7 @@ public partial class frmImportOpeningStockExcel : Form
 
             txtFilePath.Text = ofd.SafeFileName;
 
-            if (!await _ProcessExcelFileAsync(ofd.FileName))
+            if (!_ProcessExcelFile(ofd.FileName))
             {
                 _ClearPreview(clearPath: true);
                 return;
@@ -944,7 +944,7 @@ public partial class frmImportOpeningStockExcel : Form
     /// قراءة ملف Excel وبناء صفوف المعاينة والتحقق منها. يُرجع <c>false</c> عند فشل القراءة
     /// أو الملف الفارغ أو غياب صف الرؤوس/نقص الأعمدة الإلزامية أو غياب صفوف الكميات.
     /// </summary>
-    private async Task<bool> _ProcessExcelFileAsync(string filePath)
+    private bool _ProcessExcelFile(string filePath)
     {
         _dtPreview.Clear();
         _fileWarehouseName = null;
@@ -1045,7 +1045,7 @@ public partial class frmImportOpeningStockExcel : Form
             ProductUnitDto? unit = null;
             if (product is not null && productUnitId > 0)
             {
-                var (unitsLoaded, units) = await _TryGetUnitsAsync(product.Id);
+                var (unitsLoaded, units) = _TryGetUnits(product.Id);
                 if (!unitsLoaded)
                 {
                     // Minor #4 — عطل خدمة الوحدات لا يُفسَّر كـ«الوحدة لا تتبع الصنف»: يُجهَض استيراد الملف كله.
@@ -1204,11 +1204,11 @@ public partial class frmImportOpeningStockExcel : Form
     /// الفشل لا يُكاش (<c>Success = false</c>) فيُعاد السؤال لاحقاً، والنجاح بقائمة فارغة يُكاش
     /// ويعني حقاً «لا وحدات مسجّلة لهذا الصنف».
     /// </summary>
-    private async Task<(bool Success, List<ProductUnitDto> Units)> _TryGetUnitsAsync(int productId)
+    private (bool Success, List<ProductUnitDto> Units) _TryGetUnits(int productId)
     {
         if (_productUnitsCache.TryGetValue(productId, out var cached)) return (true, cached);
 
-        var result = await ProductService.GetProductUnitsAsync(productId);
+        var result = ProductService.GetProductUnits(productId);
         if (!result.IsSuccess || result.Value is null)
         {
             Log.Warning("تعذر تحميل وحدات الصنف {ProductId}: {Error}", productId, result.Error);
@@ -1285,7 +1285,7 @@ public partial class frmImportOpeningStockExcel : Form
 
     // ── الترحيل ────────────────────────────────────────────────────────────────
 
-    private async void btnPost_Click(object? sender, EventArgs e)
+    private void btnPost_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -1321,12 +1321,12 @@ public partial class frmImportOpeningStockExcel : Form
         _SetBusy(true);
         int? createdAdjustmentId = null;
         string draftNo = string.Empty;       // N1 — رقم المسودة المعروض للمستخدم (AdjustmentNo لا Id الداخلي)
-        bool posted = false;                 // Minor #7 — يُثبَّت فور نجاح PostAsync فلا يُعلن «لم يُرحَّل» بعد ترحيل ناجح
+        bool posted = false;                 // Minor #7 — يُثبَّت فور نجاح Post فلا يُعلن «لم يُرحَّل» بعد ترحيل ناجح
         string successMessage = string.Empty;
         try
         {
             // تحقق نهائي من رصيد المخزن المختار قبل الترحيل (حماية من رصيد أُضيف بعد بناء المعاينة).
-            if (!await _LoadStockForWarehouseAsync(warehouseId, force: true))
+            if (!_LoadStockForWarehouse(warehouseId, force: true))
             {
                 clsDialogs.Error("تعذر التحقق من أرصدة المخزن قبل الترحيل. يرجى إعادة المحاولة.");
                 return;
@@ -1375,7 +1375,7 @@ public partial class frmImportOpeningStockExcel : Form
             Cursor = Cursors.WaitCursor;
             if (!confirmed) return;
 
-            var createResult = await AdjustmentService.CreateAsync(new CreateInventoryAdjustmentRequest(
+            var createResult = AdjustmentService.Create(new CreateInventoryAdjustmentRequest(
                 WarehouseId: warehouseId,
                 AdjustmentType: (byte)InventoryAdjustmentType.Opening));
 
@@ -1405,12 +1405,12 @@ public partial class frmImportOpeningStockExcel : Form
                     UnitCost: ExcelCellReadHelper.DecimalOf(row, "UnitCost"),
                     ExpiryDate: row["ExpiryDate"] is DateTime expiry ? expiry : null);
 
-                var lineResult = await AdjustmentService.AddLineAsync(adjustmentId, lineRequest);
+                var lineResult = AdjustmentService.AddLine(adjustmentId, lineRequest);
                 if (!lineResult.IsSuccess)
                 {
                     // لا ترحيل بمستند ناقص: تُلغى المسودة بهدوء فلا أثر جزئي (RULE-N213).
                     // Minor #5 — فشل الإلغاء يُبلَّغ برقم المسودة ليبقى المستخدم قادراً على إلغائها يدوياً.
-                    bool cancelled = await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentService, adjustmentId);
+                    bool cancelled = InventoryAdjustmentDraftHelper.CancelDraftQuietly(AdjustmentService, adjustmentId);
                     createdAdjustmentId = null;
                     string draftWarning = cancelled ? string.Empty : " " + _DraftCancelWarning(draftNo);
                     clsDialogs.Error(
@@ -1419,10 +1419,10 @@ public partial class frmImportOpeningStockExcel : Form
                 }
             }
 
-            var postResult = await AdjustmentService.PostAsync(adjustmentId);
+            var postResult = AdjustmentService.Post(adjustmentId);
             if (!postResult.IsSuccess)
             {
-                bool cancelled = await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentService, adjustmentId);
+                bool cancelled = InventoryAdjustmentDraftHelper.CancelDraftQuietly(AdjustmentService, adjustmentId);
                 createdAdjustmentId = null;
                 string draftWarning = cancelled ? string.Empty : " " + _DraftCancelWarning(draftNo);
                 clsDialogs.Error((postResult.Error ?? "تعذر ترحيل مستند الأرصدة الافتتاحية.") + draftWarning);
@@ -1459,7 +1459,7 @@ public partial class frmImportOpeningStockExcel : Form
                 if (createdAdjustmentId is int orphanId)
                 {
                     createdAdjustmentId = null;
-                    bool cancelled = await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentService, orphanId);
+                    bool cancelled = InventoryAdjustmentDraftHelper.CancelDraftQuietly(AdjustmentService, orphanId);
                     string warningNo = draftNo.Length > 0 ? draftNo : orphanId.ToString(CultureInfo.InvariantCulture);
                     if (!cancelled) draftWarning = " " + _DraftCancelWarning(warningNo);
                 }

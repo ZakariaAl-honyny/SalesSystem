@@ -31,14 +31,13 @@ public class CashBoxService : ICashBoxService
     // Cash Box CRUD
     // ═══════════════════════════════════════════════════════════
 
-    public async Task<Result<List<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<List<CashBoxDto>> GetAll(bool includeInactive = false)
     {
         try
         {
-            var boxes = await _uow.CashBoxes.ToListAsync(
+            var boxes = _uow.CashBoxes.ToList(
                 predicate: null,
                 queryConfig: null,
-                ct: ct,
                 ignoreQueryFilters: includeInactive);
             var dtos = boxes.Select(MapToDto).ToList();
             return Result<List<CashBoxDto>>.Success(dtos);
@@ -50,12 +49,12 @@ public class CashBoxService : ICashBoxService
         }
     }
 
-    public async Task<Result<CashBoxDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<CashBoxDto> GetById(int id)
     {
         try
         {
-            var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(
-                b => b.Id == id, ct);
+            var box = _uow.CashBoxes.FirstOrDefaultIgnoreFilters(
+                b => b.Id == id);
             if (box == null)
                 return Result<CashBoxDto>.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
@@ -68,16 +67,16 @@ public class CashBoxService : ICashBoxService
         }
     }
 
-    public async Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest request, int userId, CancellationToken ct)
+    public Result<CashBoxDto> Create(CreateCashBoxRequest request, int userId)
     {
-        return await _uow.ExecuteTransactionAsync<Result<CashBoxDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<CashBoxDto>>(() =>
         {
             try
             {
                 // G8-F1b (قرار المالك): فحص تكرار الاسم — نفس نص الـMock (RULE-N167)
                 var nameToCheck = request.Name?.Trim() ?? string.Empty;
                 if (nameToCheck.Length > 0 &&
-                    await _uow.CashBoxes.AnyAsync(b => b.Name == nameToCheck, ct))
+                    _uow.CashBoxes.Any(b => b.Name == nameToCheck))
                     return Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
                 // Opening balance cannot be stored without a receipt mechanism
@@ -95,8 +94,8 @@ public class CashBoxService : ICashBoxService
                     description: request.Description,
                     createdByUserName: userId.ToString());
 
-                await _uow.CashBoxes.AddAsync(box, ct);
-                await _uow.SaveChangesAsync(ct);
+                _uow.CashBoxes.Add(box);
+                _uow.SaveChanges();
 
                 _logger.LogInformation(
                     "CashBox created: {Name} (ID: {Id}) by User {UserId}",
@@ -114,31 +113,31 @@ public class CashBoxService : ICashBoxService
                 _logger.LogError(ex, "Error creating cash box");
                 return Result<CashBoxDto>.Failure("حدث خطأ أثناء إنشاء الصندوق النقدي");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<CashBoxDto>> UpdateAsync(int id, UpdateCashBoxRequest request, int userId, CancellationToken ct)
+    public Result<CashBoxDto> Update(int id, UpdateCashBoxRequest request, int userId)
     {
-        var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(
-            b => b.Id == id, ct);
+        var box = _uow.CashBoxes.FirstOrDefaultIgnoreFilters(
+            b => b.Id == id);
         if (box == null)
             return Result<CashBoxDto>.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
-        return await _uow.ExecuteTransactionAsync<Result<CashBoxDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<CashBoxDto>>(() =>
         {
             try
             {
                 // G8-F1b (قرار المالك): فحص تكرار الاسم مع استثناء السجل نفسه
                 var nameToCheck = request.Name?.Trim() ?? string.Empty;
                 if (nameToCheck.Length > 0 &&
-                    await _uow.CashBoxes.AnyAsync(b => b.Name == nameToCheck && b.Id != id, ct))
+                    _uow.CashBoxes.Any(b => b.Name == nameToCheck && b.Id != id))
                     return Result<CashBoxDto>.Failure("اسم الصندوق مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
                 box.Update(
                     request.Name,
                     description: request.Description);
 
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation(
                     "CashBox updated: {Name} (ID: {Id}) by User {UserId}",
@@ -156,14 +155,14 @@ public class CashBoxService : ICashBoxService
                 _logger.LogError(ex, "Error updating cash box {Id}", id);
                 return Result<CashBoxDto>.Failure("حدث خطأ أثناء تحديث بيانات الصندوق النقدي");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result> DeactivateAsync(int id, CancellationToken ct)
+    public Result Deactivate(int id)
     {
         // G8-07: قراءة IgnoreFilters صريحة (لا FindAsync — غير محسوم تجاه الفلتر العام)
-        var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(
-            b => b.Id == id, ct);
+        var box = _uow.CashBoxes.FirstOrDefaultIgnoreFilters(
+            b => b.Id == id);
         if (box == null)
             return Result.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
@@ -171,12 +170,12 @@ public class CashBoxService : ICashBoxService
         if (!box.IsActive)
             return Result.Failure("الصندوق النقدي معطّل بالفعل");
 
-        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        return _uow.ExecuteTransaction<Result>(() =>
         {
             try
             {
                 box.MarkAsDeleted();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation(
                     "CashBox deactivated: {Name} (ID: {Id})",
@@ -193,54 +192,54 @@ public class CashBoxService : ICashBoxService
                 _logger.LogError(ex, "Error deactivating cash box {Id}", id);
                 return Result.Failure("حدث خطأ أثناء إلغاء تنشيط الصندوق النقدي");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result> PermanentDeleteAsync(int id, CancellationToken ct)
+    public Result PermanentDelete(int id)
     {
-        var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(
-            b => b.Id == id, ct);
+        var box = _uow.CashBoxes.FirstOrDefaultIgnoreFilters(
+            b => b.Id == id);
         if (box == null)
             return Result.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
         // Check for operational references
-        var hasSales = await _uow.SalesInvoices.AnyAsync(
-            si => si.CashBoxId == id, ct);
+        var hasSales = _uow.SalesInvoices.Any(
+            si => si.CashBoxId == id);
         if (hasSales)
             return Result.Failure(
                 "لا يمكن حذف الصندوق نهائياً — لديه فواتير مبيعات مرتبطة");
 
-        var hasReceipts = await _uow.CustomerReceipts.AnyAsync(
-            cr => cr.CashBoxId == id, ct);
+        var hasReceipts = _uow.CustomerReceipts.Any(
+            cr => cr.CashBoxId == id);
         if (hasReceipts)
             return Result.Failure(
                 "لا يمكن حذف الصندوق نهائياً — لديه سندات قبض مرتبطة");
 
-        var hasPayments = await _uow.SupplierPayments.AnyAsync(
-            sp => sp.CashBoxId == id, ct);
+        var hasPayments = _uow.SupplierPayments.Any(
+            sp => sp.CashBoxId == id);
         if (hasPayments)
             return Result.Failure(
                 "لا يمكن حذف الصندوق نهائياً — لديه مدفوعات مرتبطة");
 
-        var hasExpenses = await _uow.Expenses.AnyAsync(
-            e => e.CashBoxId == id, ct);
+        var hasExpenses = _uow.Expenses.Any(
+            e => e.CashBoxId == id);
         if (hasExpenses)
             return Result.Failure(
                 "لا يمكن حذف الصندوق نهائياً — لديه مصروفات مرتبطة");
 
         // TASK-084: سندات العكس النقدي تشير إلى الصندوق بـFK Restrict ⇒ لا حذف نهائي بصندوق له عكوس
-        var hasReversals = await _uow.CashReversals.AnyAsync(
-            r => r.CashBoxId == id, ct);
+        var hasReversals = _uow.CashReversals.Any(
+            r => r.CashBoxId == id);
         if (hasReversals)
             return Result.Failure(
                 "لا يمكن حذف الصندوق نهائياً — لديه سندات عكس مرتبطة");
 
-        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        return _uow.ExecuteTransaction<Result>(() =>
         {
             try
             {
                 _uow.CashBoxes.DeleteRange(new[] { box });
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation(
                     "CashBox permanently deleted: {Name} (ID: {Id})",
@@ -257,25 +256,25 @@ public class CashBoxService : ICashBoxService
                 _logger.LogError(ex, "Error permanently deleting cash box {Id}", id);
                 return Result.Failure("حدث خطأ أثناء حذف الصندوق النقدي نهائياً");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result> RestoreAsync(int id, CancellationToken ct)
+    public Result Restore(int id)
     {
-        var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(
-            b => b.Id == id, ct);
+        var box = _uow.CashBoxes.FirstOrDefaultIgnoreFilters(
+            b => b.Id == id);
         if (box == null)
             return Result.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
         if (box.IsActive)
             return Result.Failure("الصندوق النقدي نشط بالفعل");
 
-        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        return _uow.ExecuteTransaction<Result>(() =>
         {
             try
             {
                 box.Restore();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation(
                     "CashBox restored: {Name} (ID: {Id})",
@@ -287,7 +286,7 @@ public class CashBoxService : ICashBoxService
                 _logger.LogError(ex, "Error restoring cash box {Id}", id);
                 return Result.Failure("حدث خطأ أثناء استعادة الصندوق النقدي");
             }
-        }, ct);
+        });
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -300,16 +299,16 @@ public class CashBoxService : ICashBoxService
     /// دفعات موردين · فواتير شراء مدفوعة من الصندوق · مصروفات · استرداد مرتجع شراء).
     /// يتطابق مع <c>CashBoxReportService.GetCashBoxSummaryAsync</c> لنفس الصندوق/التاريخ.
     /// </summary>
-    public async Task<Result<decimal>> GetBalanceAsync(int cashBoxId, CancellationToken ct)
+    public Result<decimal> GetBalance(int cashBoxId)
     {
         try
         {
             // G8-F1b: قراءة شاملة (الصندوق المعطَّل يبقى مرئياً — كـGetByIdAsync)
-            var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(b => b.Id == cashBoxId, ct);
+            var box = _uow.CashBoxes.FirstOrDefaultIgnoreFilters(b => b.Id == cashBoxId);
             if (box == null)
                 return Result<decimal>.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
-            var summary = await CashMovementCalculator.ComputeAsync(_uow, cashBoxId, from: null, to: DateTime.Today, ct: ct);
+            var summary = CashMovementCalculator.Compute(_uow, cashBoxId, from: null, to: DateTime.Today);
             var balance = summary.ClosingBalance;
 
             _logger.LogInformation(
@@ -327,20 +326,20 @@ public class CashBoxService : ICashBoxService
 
     /// <summary>
     /// G8-N2: حركات الصندوق **التفصيلية** للفترة [from، to] من نفس المصدر الموحّد
-    /// <see cref="CashMovementCalculator"/> الذي يحسب منه <see cref="GetBalanceAsync"/> —
+    /// <see cref="CashMovementCalculator"/> الذي يحسب منه <see cref="GetBalance"/> —
     /// لا حساب ثانٍ ولا نسخة من المعادلة (RULE-N172). مجموع صافيها حتى اليوم = الرصيد المُعيد أدناه.
     /// </summary>
-    public async Task<Result<IReadOnlyList<CashBoxMovementDto>>> GetMovementsAsync(
-        int cashBoxId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashBoxMovementDto>> GetMovements(
+        int cashBoxId, DateTime? from = null, DateTime? to = null)
     {
         try
         {
             // G8-F1b: قراءة شاملة (الصندوق المعطَّل يبقى مرئياً — كـGetByIdAsync)
-            var box = await _uow.CashBoxes.FirstOrDefaultIgnoreFiltersAsync(b => b.Id == cashBoxId, ct);
+            var box = _uow.CashBoxes.FirstOrDefaultIgnoreFilters(b => b.Id == cashBoxId);
             if (box == null)
                 return Result<IReadOnlyList<CashBoxMovementDto>>.Failure("الصندوق النقدي غير موجود", ErrorCodes.NotFound);
 
-            var movements = await CashMovementCalculator.GetMovementsAsync(_uow, cashBoxId, from, to, ct);
+            var movements = CashMovementCalculator.GetMovements(_uow, cashBoxId, from, to);
 
             return Result<IReadOnlyList<CashBoxMovementDto>>.Success(movements);
         }
@@ -359,14 +358,14 @@ public class CashBoxService : ICashBoxService
     /// Transfer between cash boxes is not supported without a voucher or transaction mechanism.
     /// Returns a failure with an Arabic message explaining the limitation.
     /// </summary>
-    public Task<Result> TransferAsync(CashTransferRequest request, int userId, CancellationToken ct)
+    public Result Transfer(CashTransferRequest request, int userId)
     {
         _logger.LogWarning(
             "TransferAsync called but is not supported — no voucher mechanism available. Request: {Amount} from {SourceId} to {DestId}",
             request.Amount, request.SourceCashBoxId, request.DestinationCashBoxId);
 
-        return Task.FromResult(Result.Failure(
-            "التحويل بين الصناديق غير مدعوم في هذا الإصدار — لا يوجد مستند تحويل نقدية بين صندوقين"));
+        return Result.Failure(
+            "التحويل بين الصناديق غير مدعوم في هذا الإصدار — لا يوجد مستند تحويل نقدية بين صندوقين");
     }
 
     // ═══════════════════════════════════════════════════════════

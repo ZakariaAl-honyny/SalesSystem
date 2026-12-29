@@ -50,8 +50,6 @@ public partial class frmListReturns : Form
     private List<PurchaseReturnDto> _allPurchaseReturns = new();
     private List<PurchaseReturnDto> _filteredPurchaseReturns = new();
 
-    private CancellationTokenSource? _refreshCts;
-
     private int? _selectedSalesReturnId;
     private int? _selectedPurchaseReturnId;
 
@@ -274,15 +272,10 @@ public partial class frmListReturns : Form
     /// (<c>Status == 3</c>) عند <c>false</c> — فبدونه لا تعمل «الملغاة فقط» ولا عرض الملغاة.
     /// </para>
     /// </summary>
-    private async void _RefreshReturns()
+    private void _RefreshReturns()
     {
         if (_isInitializing)
             return;
-
-        _refreshCts?.Cancel();
-        _refreshCts?.Dispose();
-        _refreshCts = new CancellationTokenSource();
-        CancellationToken ct = _refreshCts.Token;
 
         Cursor = Cursors.WaitCursor;
 
@@ -295,10 +288,7 @@ public partial class frmListReturns : Form
 
         try
         {
-            var salesResult = await SalesReturnService.GetAllAsync(includeInactive: true, ct: ct);
-
-            if (ct.IsCancellationRequested)
-                return;
+            var salesResult = SalesReturnService.GetAll(includeInactive: true);
 
             if (salesResult.IsSuccess && salesResult.Value != null)
             {
@@ -310,10 +300,7 @@ public partial class frmListReturns : Form
                 clsDialogs.Error(salesResult.Error ?? "تعذر تحميل مرتجعات المبيعات. يرجى إعادة المحاولة.");
             }
 
-            var purchaseResult = await PurchaseReturnService.GetAllAsync(includeInactive: true, ct: ct);
-
-            if (ct.IsCancellationRequested)
-                return;
+            var purchaseResult = PurchaseReturnService.GetAll(includeInactive: true);
 
             if (purchaseResult.IsSuccess && purchaseResult.Value != null)
             {
@@ -325,27 +312,19 @@ public partial class frmListReturns : Form
                 clsDialogs.Error(purchaseResult.Error ?? "تعذر تحميل مرتجعات المشتريات. يرجى إعادة المحاولة.");
             }
         }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "فشل تحميل قائمة المرتجعات في شاشة دليل المرتجعات");
-
-            if (!ct.IsCancellationRequested)
-            {
-                clsDialogs.Error("تعذر تحميل المرتجعات. يرجى إعادة المحاولة.");
-            }
+            clsDialogs.Error("تعذر تحميل المرتجعات. يرجى إعادة المحاولة.");
             return;
         }
         finally
         {
-            if (!IsDisposed && _refreshCts != null && _refreshCts.Token == ct)
+            if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
 
-        if (ct.IsCancellationRequested || IsDisposed)
+        if (IsDisposed)
             return;
 
         if (salesLoaded)
@@ -658,9 +637,6 @@ public partial class frmListReturns : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        _refreshCts?.Cancel();
-        _refreshCts?.Dispose();
-        _refreshCts = null;
         base.OnFormClosed(e);
     }
 

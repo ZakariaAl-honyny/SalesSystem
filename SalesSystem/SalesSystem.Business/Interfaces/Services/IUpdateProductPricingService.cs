@@ -4,9 +4,8 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface IUpdateProductPricingService
 {
-    Task<Result> UpdateFromPurchaseAsync(
-        UpdatePricingRequest request,
-        CancellationToken ct = default);
+    Result UpdateFromPurchase(
+        UpdatePricingRequest request);
 }
 
 public record UpdatePricingRequest(

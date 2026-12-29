@@ -28,15 +28,15 @@ public class AuthService : IAuthService
         _logger = logger;
     }
 
-    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    public Result<LoginResponse> Login(LoginRequest request)
     {
         try
         {
             _logger.LogInformation("Login attempt for user: {UserName}", request.UserName);
 
             // 1. Find user (ignore query filters so an inactive account is reported as «الحساب معطل»)
-            var user = await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(
-                u => u.UserName.ToLower() == request.UserName.ToLower().Trim(), ct);
+            var user = _uow.Users.FirstOrDefaultIgnoreFilters(
+                u => u.UserName.ToLower() == request.UserName.ToLower().Trim());
 
             if (user == null)
             {
@@ -48,9 +48,9 @@ public class AuthService : IAuthService
             if (user.IsLocked)
             {
                 _logger.LogWarning("Login failed: User {UserName} account is locked", request.UserName);
-                await _auditLogService.LogAsync(user.Id, "LoginFailed_Locked", "User", user.Id,
-                    "محاولة دخول لحساب مقفول", null, ct, autoSave: false);
-                await _uow.SaveChangesAsync(ct);
+                _auditLogService.Log(user.Id, "LoginFailed_Locked", "User", user.Id,
+                    "محاولة دخول لحساب مقفول", null, autoSave: false);
+                _uow.SaveChanges();
                 return Result<LoginResponse>.Failure("الحساب مقفول — يرجى الاتصال بالمسؤول", ErrorCodes.AccountLocked);
             }
 
@@ -68,15 +68,15 @@ public class AuthService : IAuthService
 
             // 5. Record login attempt (always, regardless of success/failure)
             user.RecordLoginAttempt(isPasswordValid);
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             if (!isPasswordValid)
             {
                 _logger.LogWarning("Login failed: Incorrect password for user {UserName} (attempt {LoginAttempts})",
                     request.UserName, user.LoginAttempts);
-                await _auditLogService.LogAsync(user.Id, "LoginFailed", "User", user.Id,
-                    $"محاولة دخول فاشلة — المحاولة {user.LoginAttempts}", null, ct, autoSave: false);
-                await _uow.SaveChangesAsync(ct);
+                _auditLogService.Log(user.Id, "LoginFailed", "User", user.Id,
+                    $"محاولة دخول فاشلة — المحاولة {user.LoginAttempts}", null, autoSave: false);
+                _uow.SaveChanges();
 
                 // المحاولة الخامسة تُقفل الحساب — تُعاد رسالة الإقفال نفسها بدل «بيانات الاعتماد غير صالحة».
                 if (user.IsLocked)
@@ -93,14 +93,14 @@ public class AuthService : IAuthService
             if (user.MustChangePassword)
             {
                 _logger.LogInformation("Login requires password change for user: {UserName}", request.UserName);
-                await _auditLogService.LogAsync(user.Id, "LoginRequiresPasswordChange", "User", user.Id,
-                    "تسجيل الدخول يتطلب تغيير كلمة المرور", null, ct, autoSave: false);
+                _auditLogService.Log(user.Id, "LoginRequiresPasswordChange", "User", user.Id,
+                    "تسجيل الدخول يتطلب تغيير كلمة المرور", null, autoSave: false);
 
                 // Return a session token so the client can navigate to password change screen
                 string token = Guid.NewGuid().ToString("N");
                 var expiresAt = DateTime.UtcNow.AddHours(8);
 
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 return Result<LoginResponse>.Success(new LoginResponse(
                     user.Id, user.UserName, IsAdmin: true,
@@ -113,11 +113,11 @@ public class AuthService : IAuthService
             var sessionExpiresAt = DateTime.UtcNow.AddHours(8);
 
             _logger.LogInformation("Login successful for user: {UserName} (Id={UserId})", user.UserName, user.Id);
-            await _auditLogService.LogAsync(user.Id, "LoginSuccess", "User", user.Id,
-                "تسجيل دخول ناجح", null, ct, autoSave: false);
+            _auditLogService.Log(user.Id, "LoginSuccess", "User", user.Id,
+                "تسجيل دخول ناجح", null, autoSave: false);
 
             // 8. Persist all changes (user session + audit log) atomically
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             // 9. Return success
             return Result<LoginResponse>.Success(new LoginResponse(
@@ -131,11 +131,11 @@ public class AuthService : IAuthService
         }
     }
 
-    public async Task<Result> ChangePasswordAsync(ChangePasswordRequest request, int userId, CancellationToken ct = default)
+    public Result ChangePassword(ChangePasswordRequest request, int userId)
     {
         try
         {
-            var user = await _uow.Users.GetByIdAsync(userId, ct);
+            var user = _uow.Users.GetById(userId);
             if (user == null)
             {
                 _logger.LogWarning("ChangePassword failed: User {UserId} not found", userId);
@@ -153,9 +153,9 @@ public class AuthService : IAuthService
                 if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
                 {
                     _logger.LogWarning("ChangePassword failed: Incorrect current password for user {UserId}", userId);
-                    await _auditLogService.LogAsync(userId, "PasswordChangeFailed", "User", userId,
-                        "محاولة تغيير كلمة المرور — كلمة المرور الحالية غير صحيحة", null, ct, autoSave: false);
-                    await _uow.SaveChangesAsync(ct);
+                    _auditLogService.Log(userId, "PasswordChangeFailed", "User", userId,
+                        "محاولة تغيير كلمة المرور — كلمة المرور الحالية غير صحيحة", null, autoSave: false);
+                    _uow.SaveChanges();
                     return Result.Failure("كلمة المرور الحالية غير صحيحة", ErrorCodes.Unauthorized);
                 }
             }
@@ -168,11 +168,11 @@ public class AuthService : IAuthService
             user.ChangePassword(newPasswordHash);
 
             _logger.LogInformation("Password changed for user {UserId}", userId);
-            await _auditLogService.LogAsync(userId, "PasswordChanged", "User", userId,
-                "تم تغيير كلمة المرور بنجاح", null, ct, autoSave: false);
+            _auditLogService.Log(userId, "PasswordChanged", "User", userId,
+                "تم تغيير كلمة المرور بنجاح", null, autoSave: false);
 
             // Persist all changes (user state + audit log) atomically
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             return Result.Success();
         }

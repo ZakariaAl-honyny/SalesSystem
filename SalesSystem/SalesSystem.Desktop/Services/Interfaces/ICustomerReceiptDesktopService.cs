@@ -8,11 +8,11 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface ICustomerReceiptDesktopService
 {
-    Task<Result<IReadOnlyList<CustomerReceiptDto>>> GetAllAsync(CancellationToken ct = default);
-    Task<Result<CustomerReceiptDto>> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<Result<CustomerReceiptDto>> CreateAsync(CreateCustomerReceiptRequest request, CancellationToken ct = default);
-    Task<Result<CustomerReceiptDto>> UpdateAsync(int id, UpdateCustomerReceiptRequest request, CancellationToken ct = default);
-    Task<Result> PostAsync(int id, CancellationToken ct = default);
-    Task<Result<CustomerReceiptDto>> AddApplicationAsync(int receiptId, AddReceiptApplicationRequest request, CancellationToken ct = default);
-    Task<Result> CancelAsync(int id, CancellationToken ct = default);
+    Result<IReadOnlyList<CustomerReceiptDto>> GetAll();
+    Result<CustomerReceiptDto> GetById(int id);
+    Result<CustomerReceiptDto> Create(CreateCustomerReceiptRequest request);
+    Result<CustomerReceiptDto> Update(int id, UpdateCustomerReceiptRequest request);
+    Result Post(int id);
+    Result<CustomerReceiptDto> AddApplication(int receiptId, AddReceiptApplicationRequest request);
+    Result Cancel(int id);
 }

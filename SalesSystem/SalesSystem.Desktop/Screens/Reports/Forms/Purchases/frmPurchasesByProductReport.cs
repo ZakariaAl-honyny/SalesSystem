@@ -32,20 +32,20 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frmPurchasesByProductReport_Load(object sender, EventArgs e)
+    private void frmPurchasesByProductReport_Load(object sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
-            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            // LoadReport يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
             Log.Error(ex, "حدث خطأ في تحميل تقرير المشتريات حسب المنتج");
         }
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -57,7 +57,7 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IPurchaseReportDesktopService>().GetPurchasesByProductAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
+            var result = _serviceProvider.GetRequiredService<IPurchaseReportDesktopService>().GetPurchasesByProduct(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();      // قائمة واحدة للشبكة والملخص معاً (RULE-N61)
@@ -117,7 +117,7 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -134,28 +134,28 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);
 
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
-            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            // LoadReport يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
             Log.Error(ex, "خطأ في تحديث المشتريات حسب المنتج");
         }
     }
 
-    private async void btnExport_Click(object? sender, EventArgs e)
+    private void btnExport_Click(object? sender, EventArgs e)
     {
         try
         {
-            await ExportToExcelAsync();
+            ExportToExcel();
         }
         catch (Exception ex)
         {
-            // ExportToExcelAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            // ExportToExcel يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
             Log.Error(ex, "خطأ في تصدير المشتريات حسب المنتج");
         }
     }
@@ -163,4 +163,3 @@ public partial class frmPurchasesByProductReport : Form, IExportableReport
     private void btnClose_Click(object sender, EventArgs e)
         => Close();
 }
-

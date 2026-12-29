@@ -4,7 +4,7 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface IBarcodeLookupService
 {
-    Task<Result<BarcodeSearchResult>> LookupByBarcodeAsync(string barcode, CancellationToken ct = default);
+    Result<BarcodeSearchResult> LookupByBarcode(string barcode);
 }
 
 public record BarcodeSearchResult(

@@ -29,36 +29,36 @@ public class SupplierPaymentService : ISupplierPaymentService
         _logger = logger;
     }
 
-    public async Task<Result<SupplierPaymentDto>> CreateAsync(CreateSupplierPaymentRequest request, int userId, CancellationToken ct)
+    public Result<SupplierPaymentDto> Create(CreateSupplierPaymentRequest request, int userId)
     {
         try
         {
-            return await _uow.ExecuteTransactionAsync<Result<SupplierPaymentDto>>(async () =>
+            return _uow.ExecuteTransaction<Result<SupplierPaymentDto>>(() =>
             {
                 // G8-F1a: حرّاس الصندوق/طريقة الدفع قبل أي كتابة — نفس نص CustomerReceiptService (RULE-N167)
                 if (request.CashBoxId is not int cashBoxId || cashBoxId <= 0)
                     return Result<SupplierPaymentDto>.Failure("الصندوق مطلوب.", ErrorCodes.ValidationError);
-                var cashBoxExists = await _uow.CashBoxes.AnyAsync(b => b.Id == cashBoxId, ct);
+                var cashBoxExists = _uow.CashBoxes.Any(b => b.Id == cashBoxId);
                 if (!cashBoxExists)
                     return Result<SupplierPaymentDto>.Failure("الصندوق غير موجود", ErrorCodes.NotFound);
                 if ((int)request.PaymentMethod < 1 || (int)request.PaymentMethod > 4)
                     return Result<SupplierPaymentDto>.Failure("طريقة الدفع غير صالحة", ErrorCodes.ValidationError);
 
                 // D-08: reserve the document number inside the save transaction
-                var seqResult = await _sequenceService.ReserveAsync(
-                    DocumentSequenceKeys.SupplierPayment, request.PaymentNo, ct);
+                var seqResult = _sequenceService.Reserve(
+                    DocumentSequenceKeys.SupplierPayment, request.PaymentNo);
                 if (!seqResult.IsSuccess)
                     return Result<SupplierPaymentDto>.Failure(seqResult.Error ?? "فشل في توليد رقم السداد");
 
                 var paymentNo = seqResult.Value;
 
                 // M1: يشمل السند الملغى أيضاً (الفهرس الفريد على الرقم يغطيه) فلا يُعاد استخدام الرقم
-                var duplicateNo = await _uow.SupplierPayments.AnyIgnoreFiltersAsync(p => p.PaymentNo == paymentNo, ct);
+                var duplicateNo = _uow.SupplierPayments.AnyIgnoreFilters(p => p.PaymentNo == paymentNo);
                 if (duplicateNo)
                     return Result<SupplierPaymentDto>.Failure("رقم سند الصرف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
                 // Validate supplier exists
-                var supplier = await _uow.Suppliers.FirstOrDefaultAsync(s => s.Id == request.SupplierId, ct);
+                var supplier = _uow.Suppliers.FirstOrDefault(s => s.Id == request.SupplierId);
                 if (supplier == null)
                     return Result<SupplierPaymentDto>.Failure("المورد غير موجود", ErrorCodes.NotFound);
 
@@ -67,7 +67,7 @@ public class SupplierPaymentService : ISupplierPaymentService
                 if (request.PurchaseInvoiceId is int invoiceId)
                 {
                     // Nit #9: لا حاجة لتحميل "Items" هنا — الفاتورة تُستخدم للتحقق من المتبقي فقط
-                    invoice = await _uow.PurchaseInvoices.FirstOrDefaultAsync(i => i.Id == invoiceId, ct);
+                    invoice = _uow.PurchaseInvoices.FirstOrDefault(i => i.Id == invoiceId);
                     if (invoice == null)
                         return Result<SupplierPaymentDto>.Failure("فاتورة الشراء غير موجودة", ErrorCodes.NotFound);
 
@@ -78,8 +78,8 @@ public class SupplierPaymentService : ISupplierPaymentService
                         return Result<SupplierPaymentDto>.Failure("لا يمكن سداد إلا فاتورة شراء مُرحّلة", ErrorCodes.InvalidOperation);
 
                     // B1/B2: المتبقي الفعلي = NetTotal − (PaidAmount المخزَّن + تخصيصات السندات المرحّلة)
-                    var postedApplied = await SupplierPaymentApplicationCalculator
-                        .GetPostedAppliedAsync(_uow, invoice.Id, ct);
+                    var postedApplied = SupplierPaymentApplicationCalculator
+                        .GetPostedApplied(_uow, invoice.Id);
                     var effectiveRemaining = SupplierPaymentApplicationCalculator
                         .EffectiveRemaining(invoice.NetTotal, invoice.PaidAmount, postedApplied);
                     if (request.Amount > effectiveRemaining)
@@ -103,14 +103,14 @@ public class SupplierPaymentService : ISupplierPaymentService
                 // R-1: سند صرف المورد يُرحَّل فور الإنشاء ليؤثر في الصندوق/رصيد المورد (الواجهة لا تعرض زر ترحيل)
                 payment.Post();
 
-                await _uow.SupplierPayments.AddAsync(payment, ct);
-                await _uow.SaveChangesAsync(ct);
+                _uow.SupplierPayments.Add(payment);
+                _uow.SaveChanges();
 
                 if (invoice != null)
                 {
                     var application = SupplierPaymentApplication.Create(payment.Id, invoice.Id, request.Amount);
-                    await _uow.SupplierPaymentApplications.AddAsync(application, ct);
-                    await _uow.SaveChangesAsync(ct);
+                    _uow.SupplierPaymentApplications.Add(application);
+                    _uow.SaveChanges();
 
                     _logger.LogInformation(
                         "Supplier payment {PaymentId} applied to purchase invoice {InvoiceId} — Amount: {Amount}",
@@ -122,7 +122,7 @@ public class SupplierPaymentService : ISupplierPaymentService
                     payment.PaymentNo, payment.Id, userId);
 
                 return Result<SupplierPaymentDto>.Success(MapToDto(payment, supplier, invoice?.Id));
-            }, ct);
+            });
         }
         catch (DomainException ex)
         {
@@ -136,8 +136,8 @@ public class SupplierPaymentService : ISupplierPaymentService
         }
     }
 
-    public async Task<Result<PagedResult<SupplierPaymentDto>>> GetAllAsync(
-        string? search, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct)
+    public Result<PagedResult<SupplierPaymentDto>> GetAll(
+        string? search, DateTime? from, DateTime? to, int page, int pageSize)
     {
         try
         {
@@ -148,7 +148,7 @@ public class SupplierPaymentService : ISupplierPaymentService
 
             var fromDate = from.ToDateOnlyOrNull();
             var toDate = to.ToDateOnlyOrNull();
-            var (items, totalCount) = await _uow.SupplierPayments.GetPagedAsync(
+            var (items, totalCount) = _uow.SupplierPayments.GetPaged(
                 predicate: p =>
                     (string.IsNullOrEmpty(search) ||
                      (searchPaymentNo.HasValue && p.PaymentNo == searchPaymentNo.Value) ||
@@ -158,7 +158,6 @@ public class SupplierPaymentService : ISupplierPaymentService
                 orderConfig: q => q.OrderByDescending(p => p.PaymentDate),
                 page,
                 pageSize,
-                ct,
                 ignoreQueryFilters: true,
                 includePaths: new[] { "Supplier", "Applications" });
 
@@ -174,13 +173,13 @@ public class SupplierPaymentService : ISupplierPaymentService
         }
     }
 
-    public async Task<Result<SupplierPaymentDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<SupplierPaymentDto> GetById(int id)
     {
         try
         {
-            // Minor #6: توحيد السياسة مع GetAllAsync/CancelAsync — يشمل السند الملغي
-            var payment = await _uow.SupplierPayments.FirstOrDefaultIgnoreFiltersAsync(
-                p => p.Id == id, ct, "Supplier", "Applications");
+            // Minor #6: توحيد السياسة مع GetAll/Cancel — يشمل السند الملغي
+            var payment = _uow.SupplierPayments.FirstOrDefaultIgnoreFilters(
+                p => p.Id == id, "Supplier", "Applications");
             if (payment == null)
                 return Result<SupplierPaymentDto>.Failure("سند الصرف غير موجود", ErrorCodes.NotFound);
 
@@ -193,13 +192,13 @@ public class SupplierPaymentService : ISupplierPaymentService
         }
     }
 
-    public async Task<Result<SupplierPaymentDto>> UpdateAsync(int id, UpdateSupplierPaymentRequest request, int userId, CancellationToken ct)
+    public Result<SupplierPaymentDto> Update(int id, UpdateSupplierPaymentRequest request, int userId)
     {
         try
         {
             // G8-F1a: الإلغاء مُفلتر من الاستعلام العام — يُقرأ بـIgnoreQueryFilters ليُرفض بالحالة لا «غير موجود»
-            var payment = await _uow.SupplierPayments.FirstOrDefaultIgnoreFiltersAsync(
-                p => p.Id == id, ct, "Supplier");
+            var payment = _uow.SupplierPayments.FirstOrDefaultIgnoreFilters(
+                p => p.Id == id, "Supplier");
             if (payment == null)
                 return Result<SupplierPaymentDto>.Failure("سند الصرف غير موجود", ErrorCodes.NotFound);
 
@@ -216,7 +215,7 @@ public class SupplierPaymentService : ISupplierPaymentService
                 thirdPartyId: request.ThirdPartyId,
                 thirdPartyKind: request.ThirdPartyKind);
 
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Supplier payment {Id} updated by User {UserId}", id, userId);
             return Result<SupplierPaymentDto>.Success(MapToDto(payment, payment.Supplier));
@@ -233,13 +232,13 @@ public class SupplierPaymentService : ISupplierPaymentService
         }
     }
 
-    public async Task<Result> PostAsync(int id, int userId, CancellationToken ct)
+    public Result Post(int id, int userId)
     {
         try
         {
             // G8-F1a: الإلغاء مُفلتر من الاستعلام العام — يُقرأ بـIgnoreQueryFilters ليُرفض بالحالة لا «غير موجود»
-            var payment = await _uow.SupplierPayments.FirstOrDefaultIgnoreFiltersAsync(
-                p => p.Id == id, ct, "Supplier");
+            var payment = _uow.SupplierPayments.FirstOrDefaultIgnoreFilters(
+                p => p.Id == id, "Supplier");
             if (payment == null)
                 return Result.Failure("سند الصرف غير موجود", ErrorCodes.NotFound);
 
@@ -247,15 +246,15 @@ public class SupplierPaymentService : ISupplierPaymentService
             if (payment.Status == InvoiceStatus.Cancelled)
                 return Result.Failure("سند الصرف ملغي بالفعل.", ErrorCodes.InvalidOperation);
 
-            return await _uow.ExecuteTransactionAsync<Result>(async () =>
+            return _uow.ExecuteTransaction<Result>(() =>
             {
                 payment.Post();
 
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Supplier payment {Id} posted by User {UserId}", id, userId);
                 return Result.Success();
-            }, ct);
+            });
         }
         catch (DomainException ex)
         {
@@ -269,13 +268,13 @@ public class SupplierPaymentService : ISupplierPaymentService
         }
     }
 
-    public async Task<Result> CancelAsync(int id, int userId, CancellationToken ct)
+    public Result Cancel(int id, int userId)
     {
         try
         {
             // m1: شمل السند الملغى (الفهرس الفريد على الرقم يغطيه) حتى تُرفض إعادة الإلغاء بوضوح
-            var payment = await _uow.SupplierPayments.FirstOrDefaultIgnoreFiltersAsync(
-                p => p.Id == id, ct, "Supplier");
+            var payment = _uow.SupplierPayments.FirstOrDefaultIgnoreFilters(
+                p => p.Id == id, "Supplier");
             if (payment == null)
                 return Result.Failure("سند الصرف غير موجود", ErrorCodes.NotFound);
 
@@ -286,18 +285,18 @@ public class SupplierPaymentService : ISupplierPaymentService
             if (payment.Status == InvoiceStatus.Posted)
                 return Result.Failure("لا يمكن إلغاء سند صرف مُرحَّل — يجب عكسه بمستند عكس", ErrorCodes.InvalidOperation);
 
-            return await _uow.ExecuteTransactionAsync<Result>(async () =>
+            return _uow.ExecuteTransaction<Result>(() =>
             {
                 // M2: لا تُحذف التخصيصات ولا تُمسّ الفواتير — تبقى التخصيصات للسجل التاريخي،
                 // والحسابات تستثنيها تلقائياً لأن الحاسبة تشترط Status == Posted.
                 payment.Cancel();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation(
                     "Supplier payment {Id} cancelled by User {UserId} (applications retained for history)",
                     id, userId);
                 return Result.Success();
-            }, ct);
+            });
         }
         catch (DomainException ex)
         {
@@ -312,7 +311,7 @@ public class SupplierPaymentService : ISupplierPaymentService
     }
 
     // m2 (قرار المالك): لا حذف فعلي لسندات الصرف — التفويض الكامل إلى الإلغاء (الذي يستبقي التخصيصات)
-    public Task<Result> DeleteAsync(int id, int userId, CancellationToken ct) => CancelAsync(id, userId, ct);
+    public Result Delete(int id, int userId) => Cancel(id, userId);
 
     // ─── Private Helpers ─────────────────────────────────
 

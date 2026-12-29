@@ -41,9 +41,9 @@ public partial class frmAgingReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frmAgingReport_Load(object sender, EventArgs e)
+    private void frmAgingReport_Load(object sender, EventArgs e)
     {
-        await LoadReportAsync();
+        LoadReport();
     }
 
     /// <summary>يُعيد نوع الطرف المطلوب من الخدمة: "Customers" أو "Suppliers".</summary>
@@ -70,7 +70,7 @@ public partial class frmAgingReport : Form, IExportableReport
         _selectedPartyId = 0;
         _selectedPartyName = string.Empty;
         _UpdatePartyDisplay();
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ public partial class frmAgingReport : Form, IExportableReport
     /// <see cref="frmSupplierSelection"/> حسب نوع الطرف المحدد. الإلغاء يترك الحالة كما هي،
     /// والاختيار يعيد تحميل التقرير للطرف المحدد فقط.
     /// </summary>
-    private async void btnPickParty_Click(object? sender, EventArgs e)
+    private void btnPickParty_Click(object? sender, EventArgs e)
     {
         try
         {
@@ -110,7 +110,7 @@ public partial class frmAgingReport : Form, IExportableReport
             }
 
             _UpdatePartyDisplay();
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -130,17 +130,17 @@ public partial class frmAgingReport : Form, IExportableReport
         _selectedPartyId = 0;
         _selectedPartyName = string.Empty;
         _UpdatePartyDisplay();
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         try
         {
             ShowLoading(true);
             string partyType = SelectedPartyType;
             int? partyId = _selectedPartyId > 0 ? _selectedPartyId : (int?)null;
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetAgingReportAsync(partyType, partyId, default);
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetAgingReport(partyType, partyId);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();
@@ -174,7 +174,7 @@ public partial class frmAgingReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -193,12 +193,12 @@ public partial class frmAgingReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
     private void btnClose_Click(object sender, EventArgs e)

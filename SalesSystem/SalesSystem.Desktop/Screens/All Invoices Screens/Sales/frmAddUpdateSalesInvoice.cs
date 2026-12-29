@@ -58,7 +58,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// </summary>
     private bool _expiryDateTouched;
 
-    /// <summary>حارس «حفظ جارٍ» (G6-F3 M3): يمنع تكرار الحفظ عبر F12 / Ctrl+S / Ctrl+Enter خلال الـawait.</summary>
+    /// <summary>حارس «حفظ جارٍ» (G6-F3 M3): يمنع تكرار الحفظ عبر F12 / Ctrl+S / Ctrl+Enter أثناء الحفظ.</summary>
     private bool _isSaving;
 
     // ── رصيد المستودع الحالي بالوحدات الأساسية (productId → qty) ──
@@ -66,7 +66,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     private int _warehouseStockForWarehouseId = -1;   // -1 = غير محمّل
     private bool _warehouseStockAvailable;            // false = تعذّر التحقق ⇒ اسمح
 
-    // ── Task 1/2/3/4 state ───────────────────────────────────────────
+    // ── حالة حراس التسابق (race guards) ─────────────────────────────
     private int _stockLookupToken;                // حارس التسابق (race guard) لاستعلام المخزون
     private int _expiryLookupToken;               // حارس التسابق (race guard) لاستعلام أقرب تاريخ انتهاء
 
@@ -119,7 +119,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// <summary>
     /// المستند مقفل للتحرير:
     /// فاتورة بيع ⇒ مرتّحلة/ملغاة (السلوك القائم حرفياً)،
-    /// مرتجع بيع ⇒ أي مرتجع محفوظ (العقد بلا <c>UpdateAsync</c> فلا تحرير بعد الإنشاء).
+    /// مرتجع بيع ⇒ أي مرتجع محفوظ (العقد بلا <c>Update</c> فلا تحرير بعد الإنشاء).
     /// </summary>
     private bool IsLocked => _documentMode == SalesDocumentMode.SaleReturn
         ? _returnDoc != null
@@ -293,7 +293,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         // باركود ⇒ حلّ الوحدة المسحوبة ثم تطبيق الصنف). يُوصَّل **قبل** WireEnterAsTab حتى يسبق معالج
         // التنقل العام (e.Handled = true)، والـHelper يدير busy/Cursor. تفريغ الحقل بعد النجاح يبقى في
         // موضعه الواحد (ClearEntryPanel عبر ResetEntryState) كما كان — لا تغيير مرئي.
-        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, OpenProductSelectionPopupAsync,
+        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, OpenProductSelectionPopup,
             (product, scannedUnit) => FillProductDetails(product, scannedUnit), tooltip);
         cmbUnit.KeyDown += cmbUnit_KeyDown;
         txtQuantity.KeyDown += txtQuantity_KeyDown;
@@ -406,15 +406,15 @@ public partial class frmAddUpdateSalesInvoice : Form
         errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         try
         {
             base.OnLoad(e);
             Cursor = Cursors.WaitCursor;
 
-            await LoadLookups();
-            _defaultCashCustomerId = await DefaultSelectionHelper.ReadDefaultCashCustomerIdAsync(_serviceProvider) ?? 0;
+            LoadLookups();
+            _defaultCashCustomerId = DefaultSelectionHelper.ReadDefaultCashCustomerId(_serviceProvider) ?? 0;
 
             if (_documentMode == SalesDocumentMode.SaleReturn)
             {
@@ -422,7 +422,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 if (_returnDoc != null)
                 {
                     BindReturn();
-                    await LoadAllUnitsForLinesAsync();
+                    LoadAllUnitsForLines();
                 }
                 else
                 {
@@ -433,7 +433,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             {
                 BindInvoice();
                 // انتظار حلّ الوحدات ومعاملات التحويل قبل تمكين التحرير (يمنع حفظ كمية بمعامل 1 خطأً)
-                await LoadAllUnitsForLinesAsync();
+                LoadAllUnitsForLines();
             }
             else
             {
@@ -656,7 +656,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// وسطوره من الفاتورة المختارة. السطور الحالية تُستبدل بعد تأكيد عربي، ثم تُحلّ وحدات الأصناف
     /// ومعاملات التحويل قبل التمكين — فلا يُحفظ سطر بمعامل ١ خطأً (نفس شرط <see cref="BindInvoice"/>).
     /// </summary>
-    private async void btnPickInvoice_Click(object? sender, EventArgs e)
+    private void btnPickInvoice_Click(object? sender, EventArgs e)
     {
         try
         {
@@ -722,7 +722,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
 
             // حلّ وحدات الأصناف ومعاملات التحويل قبل أي حفظ (LEP-1: لا سقوط إلى الوحدة ١)
-            await LoadAllUnitsForLinesAsync();
+            LoadAllUnitsForLines();
 
             errorProvider.SetError(dgvItems, string.Empty);
             UpdateUIState();
@@ -808,7 +808,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     //  DATA LOADING
     // ═════════════════════════════════════════════════════════════════
 
-    private async Task LoadLookups()
+    private void LoadLookups()
     {
         try
         {
@@ -819,19 +819,19 @@ public partial class frmAddUpdateSalesInvoice : Form
             // عبر البيت الواحد DefaultSelectionHelper (RULE-N169…RULE-N172):
             // فاتورة/مرتجع جديد ⇒ الافتراضي النشط (أو أول مخزن نشط عند غيابه)، والمستند المحفوظ لا يُغيّر
             // اختياره هنا (تضبطه BindInvoice/BindReturn).
-            var warehouseRes = await _warehouseApi.GetAllAsync(includeInactive: true);
+            var warehouseRes = _warehouseApi.GetAll(includeInactive: true);
             if (!warehouseRes.IsSuccess || warehouseRes.Value == null)
                 throw new InvalidOperationException(warehouseRes.Error ?? "فشل تحميل قائمة المستودعات");
-            await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+            DefaultSelectionHelper.BindWarehouseDefaultToggle(
                 _serviceProvider, chkDefaultWarehouse, cmbWarehouse,
                 warehouseRes.Value.ToList(), isNewDocument: _invoice == null && _returnDoc == null);
 
             // الصناديق (نشطة فقط) — تُستخدم لتحديد صندوق قبض الفاتورة
-            var cashBoxRes = await _cashBoxApi.GetAllAsync(default);
+            var cashBoxRes = _cashBoxApi.GetAll();
             if (cashBoxRes.IsSuccess && cashBoxRes.Value != null)
             {
                 _cashBoxes = cashBoxRes.Value.Where(c => c.IsActive).ToList();
-                await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
+                DefaultSelectionHelper.BindCashBoxDefaultToggle(
                     _serviceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes,
                     isNewDocument: _invoice == null && _returnDoc == null);
             }
@@ -852,7 +852,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private async Task<List<ProductUnitDto>> LoadProductUnitsAsync(int productId)
+    private List<ProductUnitDto> LoadProductUnits(int productId)
     {
         if (_productUnitsCache.TryGetValue(productId, out var cached))
             return cached;
@@ -860,7 +860,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         try
         {
             // وحدات المنتج عبر واجهة Desktop (IProductDesktopService) — تعمل في الوضع الحقيقي ووضع التجربة
-            var unitsResult = await _productApi.GetProductUnitsAsync(productId, default);
+            var unitsResult = _productApi.GetProductUnits(productId);
             if (unitsResult.IsSuccess && unitsResult.Value != null)
             {
                 var units = unitsResult.Value.ToList();
@@ -883,10 +883,10 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// Loads product units and picks the best default:
     /// preferred unit id → base unit → first available.
     /// </summary>
-    private async Task<(List<ProductUnitDto> Units, ProductUnitDto? Selected)> GetUnitsWithDefaultAsync(
+    private (List<ProductUnitDto> Units, ProductUnitDto? Selected) GetUnitsWithDefault(
         int productId, int preferredUnitId = 0, string? preferredUnitName = null)
     {
-        var units = await LoadProductUnitsAsync(productId);
+        var units = LoadProductUnits(productId);
         var selected =
             (preferredUnitId > 0 ? units.FirstOrDefault(u => u.Id == preferredUnitId) : null)
             ?? (preferredUnitName != null ? units.FirstOrDefault(u => u.UnitName == preferredUnitName) : null)
@@ -912,14 +912,14 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// <summary>
     /// يضمن تحميل أرصدة المستودع المختار مرة واحدة ويعيد false عند تعذّر التحقق.
     /// </summary>
-    private async Task<bool> EnsureWarehouseStockAsync(int warehouseId, CancellationToken ct = default)
+    private bool EnsureWarehouseStock(int warehouseId)
     {
         if (warehouseId <= 0) return false;
         if (_warehouseStockForWarehouseId == warehouseId) return _warehouseStockAvailable;
 
         try
         {
-            var res = await _inventoryApi.GetStockByWarehouseAsync(warehouseId, ct);
+            var res = _inventoryApi.GetStockByWarehouse(warehouseId);
             _warehouseStockBase.Clear();
 
             if (res.IsSuccess && res.Value != null)
@@ -947,7 +947,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     /// <summary>
     /// تقييم نقّي واحد لكفاية المخزون من كاش أرصدة المستودع المختار — يستهلكه المسار غير المتزامن
-    /// (<see cref="IsStockSufficientAsync"/>) والمسار المتزامن (تحرير الخلية <see cref="IsStockSufficientSync"/>)
+    /// (<see cref="IsStockSufficient"/>) والمسار المتزامن (تحرير الخلية <see cref="IsStockSufficientSync"/>)
     /// فلا تتكرر المعادلة في موضعين (RULE-N172).
     /// يُرجع false عندما يتعذّر التقييم (وضع المرتجع · كمية ≤ 0 · مستودع غير صالح · كاش غير محمَّل)
     /// فيسمح المستدعي بالمرور — الخادم يحكم عند الترحيل.
@@ -995,10 +995,10 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// <summary>
     /// التحقق من كفاية المخزون بوحدات أساسية (مسار لوحة الإدخال غير المتزامن):
     ///   neededBase = Σ(كميات السطور الأخرى لنفس المنتج × معامل تحويلها) + (الكمية الجديدة × معامل تحويلها)
-    /// ويُقارن بالرصيد المخزني الأساسي للمستودع (من أرصدة IInventoryDesktopService.GetStockByWarehouseAsync).
+    /// ويُقارن بالرصيد المخزني الأساسي للمستودع (من أرصدة IInventoryDesktopService.GetStockByWarehouse).
     /// يُرجع true (السماح) عند تعذّر التحقق — الخادم يحكم عند الترحيل.
     /// </summary>
-    private async Task<bool> IsStockSufficientAsync(
+    private bool IsStockSufficient(
         int productId, decimal newQty, decimal newConversionFactor, Guid? excludeLineKey = null)
     {
         if (_documentMode == SalesDocumentMode.SaleReturn) return true;
@@ -1006,7 +1006,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         if (newConversionFactor <= 0m) newConversionFactor = 1m;
         if (cmbWarehouse.SelectedValue is not short wid || wid <= 0) return true;
 
-        if (!await EnsureWarehouseStockAsync(wid)) return true; // can't verify here — server decides at posting
+        if (!EnsureWarehouseStock(wid)) return true; // can't verify here — server decides at posting
 
         if (!TryEvaluateStock(productId, newQty, newConversionFactor, excludeLineKey,
                 out bool sufficient, out decimal neededBase, out decimal availableBase, out decimal availableInUnit))
@@ -1102,9 +1102,9 @@ public partial class frmAddUpdateSalesInvoice : Form
                 ProductName = item.ProductName,
                 Quantity = item.Quantity,
                 UnitPrice = item.UnitPrice,
-                UnitName = "", // will be loaded async
+                UnitName = "", // will be loaded later
                 ProductUnitId = item.ProductUnitId,
-                ConversionFactor = 1m, // يُصحَّح عند تحميل الوحدات (LoadAllUnitsForLinesAsync)
+                ConversionFactor = 1m, // يُصحَّح عند تحميل الوحدات (LoadAllUnitsForLines)
                 Barcode = item.ProductCode ?? "",
                 DiscountAmount = item.DiscountAmount, // خصم السطر (مبلغ) — يعيد إجمالي السطر كما حُفظ
                 ExpiryDate = item.ExpiryDate          // تاريخ انتهاء السطر (اختياري)
@@ -1117,14 +1117,14 @@ public partial class frmAddUpdateSalesInvoice : Form
             && string.Equals(_invoice.Notes!.Trim(), _BuildAutoNote(), StringComparison.Ordinal);
 
         // تحميل الوحدات ومعاملات التحويل لا يتم هنا — يستدعيه المستدعي وينتظره
-        // (LoadAllUnitsForLinesAsync) قبل تمكين التحرير، حتى لا يُحفظ سطر بمعامل 1 خطأً.
+        // (LoadAllUnitsForLines) قبل تمكين التحرير، حتى لا يُحفظ سطر بمعامل 1 خطأً.
         _isUpdating = false;
         CaptureSavedSignature();
     }
 
     /// <summary>
     /// ربط مرتجع بيع محمَّل بالشاشة (نظير <see cref="BindInvoice"/>). الـDTO لا يحمل كود الصنف ولا اسم
-    /// الوحدة، فيبقيان فارغين ويُحلّان من كاش الوحدات في <see cref="LoadAllUnitsForLinesAsync"/>.
+    /// الوحدة، فيبقيان فارغين ويُحلّان من كاش الوحدات في <see cref="LoadAllUnitsForLines"/>.
     /// </summary>
     private void BindReturn()
     {
@@ -1174,12 +1174,12 @@ public partial class frmAddUpdateSalesInvoice : Form
         CaptureSavedSignature();
     }
 
-    private async Task LoadAllUnitsForLinesAsync()
+    private void LoadAllUnitsForLines()
     {
         foreach (var line in _lines.Where(l => l.ProductId > 0))
         {
             // حلّ الوحدة المحفوظة (by id ثم by name ثم الأساسية) وتثبيت معامل التحويل
-            var (_, savedUnit) = await GetUnitsWithDefaultAsync(line.ProductId, line.ProductUnitId, line.UnitName);
+            var (_, savedUnit) = GetUnitsWithDefault(line.ProductId, line.ProductUnitId, line.UnitName);
             if (savedUnit == null) continue;
 
             if (string.IsNullOrEmpty(line.UnitName))
@@ -1204,7 +1204,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     /// <summary>
     /// يجهّز قائمة وحدات خلية العمود <c>colUnit</c> متزامناً من كاش وحدات الصنف ويعيّن قيمتها الحالية
-    /// إن كانت ضمن القائمة. البيت الواحد لتجهيز خلية الوحدة (يستهلكه تحميل السطور وبدء التحرير و<b>ApplyProductToDgvRowAsync</b>).
+    /// إن كانت ضمن القائمة. البيت الواحد لتجهيز خلية الوحدة (يستهلكه تحميل السطور وبدء التحرير و<b>ApplyProductToDgvRow</b>).
     /// </summary>
     private void PrepareUnitComboCell(int rowIndex, IReadOnlyList<ProductUnitDto> units, string? unitName)
     {
@@ -1258,7 +1258,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         txtInvoiceNo.Clear();
         if (loadNextNumber)
         {
-            _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
+            DocumentNumberHelper.LoadNext(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
         }
         dtpDate.Value = DateTime.Now;
         _ClearSelectedCustomer();
@@ -1469,7 +1469,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         cmbUnitPrice.SelectionLength = cmbUnitPrice.Text.Length;
     }
 
-    private async Task FillProductDetails(ProductDto product, ProductUnitDto? preferredUnit = null)
+    private void FillProductDetails(ProductDto product, ProductUnitDto? preferredUnit = null)
     {
         try
         {
@@ -1482,7 +1482,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
 
             // Load units (الوحدة المختارة في نافذة البحث أولاً، ثم الوحدة الأساسية)
-            var (units, baseUnit) = await GetUnitsWithDefaultAsync(product.Id);
+            var (units, baseUnit) = GetUnitsWithDefault(product.Id);
             var unitToSelect =
                 (preferredUnit != null ? units.FirstOrDefault(u => u.Id == preferredUnit.Id) : null)
                 ?? baseUnit;
@@ -1528,7 +1528,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             _expiryDateTouched = false;   // A-3 — تعبئة برمجية عند اختيار الصنف لا لمسة مستخدم
 
             // عرض المتاح في المخزون للوحدة المختارة
-            _ = RefreshAvailableStockAsync();
+            RefreshAvailableStock();
 
             // Focus unit combo
             cmbUnit.Focus();
@@ -1540,7 +1540,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private async Task OpenProductSelectionPopupAsync()
+    private void OpenProductSelectionPopup()
     {
         // G6-F3 Minor 5 — لا يُفتح منتقي الأصناف في وضع العرض ولا على مستند مقفل/غير قابل للتحرير (F3 لا يُنتج شيئاً حينها).
         if (!_documentStarted || !IsEditable) return;
@@ -1573,7 +1573,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         // If invoked from DGV (F3 while on a DGV cell), apply product to that DGV row
         if (_dgvSearchReturnRow >= 0 && _dgvSearchReturnRow < dgvItems.Rows.Count)
         {
-            await ApplyProductToDgvRowAsync(_dgvSearchReturnRow, product, pickedUnit);
+            ApplyProductToDgvRow(_dgvSearchReturnRow, product, pickedUnit);
             _dgvSearchReturnCol = -1;
             _dgvSearchReturnRow = -1;
             return;
@@ -1586,7 +1586,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             return;
         }
 
-        await FillProductDetails(product, pickedUnit);
+        FillProductDetails(product, pickedUnit);
     }
 
     private void ReturnFocusToDgvIfPending()
@@ -1699,7 +1699,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private async void txtLineDiscount_KeyDown(object? sender, KeyEventArgs e)
+    private void txtLineDiscount_KeyDown(object? sender, KeyEventArgs e)
     {
         try
         {
@@ -1711,7 +1711,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 // الحقل المعطّل لا يستقبل تركيزاً ⇒ يُثبَّت السطر مباشرةً من حقل الخصم.
                 if (!dtpLineExpiry.Enabled)
                 {
-                    await AddOrUpdateRowAsync();
+                    AddOrUpdateRow();
                     return;
                 }
 
@@ -1734,7 +1734,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// <summary>
     /// Enter على تاريخ الانتهاء ⇒ إضافة/تعديل السطر، و Escape ⇒ إلغاء التحرير.
     /// </summary>
-    private async void dtpLineExpiry_KeyDown(object? sender, KeyEventArgs e)
+    private void dtpLineExpiry_KeyDown(object? sender, KeyEventArgs e)
     {
         try
         {
@@ -1742,7 +1742,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             {
                 e.Handled = true;                // RULE-N153 — Enter في لوحة الإدخال يضيف السطر ولا ينقله محرّك التنقل
                 e.SuppressKeyPress = true;
-                await AddOrUpdateRowAsync();
+                AddOrUpdateRow();
             }
             else if (e.KeyCode == Keys.Escape)
             {
@@ -1794,11 +1794,11 @@ public partial class frmAddUpdateSalesInvoice : Form
         lblLineTotal.Text = clsFormat.Money(total);
     }
 
-    private async void btnAddLine_Click(object? sender, EventArgs? e)
+    private void btnAddLine_Click(object? sender, EventArgs? e)
     {
         try
         {
-            await AddOrUpdateRowAsync();
+            AddOrUpdateRow();
         }
         catch (Exception ex)
         {
@@ -1899,7 +1899,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// <summary>
     /// "تحديث بيانات الأصناف" — يعيد تحميل القوائم والأسعار وأرصدة المستودع (مسح الكاش).
     /// </summary>
-    private async void btnRefreshCatalog_Click(object? sender, EventArgs e)
+    private void btnRefreshCatalog_Click(object? sender, EventArgs e)
     {
         try
         {
@@ -1918,7 +1918,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             short warehouseIdBefore = cmbWarehouse.SelectedValue is short savedWarehouseId ? savedWarehouseId : (short)0;
             int cashBoxIdBefore = cmbCashBox.SelectedValue is int savedCashBoxId ? savedCashBoxId : 0;
 
-            await LoadLookups();                 // إعادة تحميل المستودعات والصناديق
+            LoadLookups();                 // إعادة تحميل المستودعات والصناديق
 
             // إعادة تطبيق اختيارات الفاتورة المفتوحة بعد إعادة تحميل القوائم (مسودة قيد التعديل)
             // (العميل المختار في _selectedCustomerId/_selectedCustomerName فلا يتأثر بإعادة تحميل القوائم)
@@ -1955,7 +1955,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 }
             }
 
-            await RefreshAvailableStockAsync();  // إعادة قراءة رصيد المستودع الحالي
+            RefreshAvailableStock();  // إعادة قراءة رصيد المستودع الحالي
 
             dgvItems.Refresh();
             clsDialogs.Success("تم تحديث بيانات الأصناف والأرصدة.");
@@ -1971,7 +1971,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private async Task AddOrUpdateRowAsync()
+    private void AddOrUpdateRow()
     {
         if (IsLocked)
         {
@@ -2019,7 +2019,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             {
                 decimal newQty = existingRow.Quantity + quantity;
                 existingRow.ConversionFactor = conversionFactor;
-                if (!await IsStockSufficientAsync(productId, newQty, conversionFactor, existingRow.LineKey))
+                if (!IsStockSufficient(productId, newQty, conversionFactor, existingRow.LineKey))
                 {
                     txtQuantity.Focus();
                     txtQuantity.SelectAll();
@@ -2040,7 +2040,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
 
         // ── Early stock validation (وحدات أساسية) ──
-        if (!await IsStockSufficientAsync(productId, quantity, conversionFactor, _editingLineKey))
+        if (!IsStockSufficient(productId, quantity, conversionFactor, _editingLineKey))
         {
             txtQuantity.Focus();
             txtQuantity.SelectAll();
@@ -2288,7 +2288,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
     private const string ExpiryDateFormat = "yyyy/MM/dd";
 
-    private async Task ApplyProductToDgvRowAsync(int rowIndex, ProductDto product, ProductUnitDto? preferredUnit = null)
+    private void ApplyProductToDgvRow(int rowIndex, ProductDto product, ProductUnitDto? preferredUnit = null)
     {
         // Check duplicate: skip if editing the same row that already has this product
         if (rowIndex >= _lines.Count || _lines[rowIndex].ProductId != product.Id)
@@ -2300,7 +2300,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
         }
 
-        var (units, baseUnit) = await GetUnitsWithDefaultAsync(product.Id);
+        var (units, baseUnit) = GetUnitsWithDefault(product.Id);
 
         // ── الوحدة المختارة في نافذة البحث (إن وُجدت) وإلا الوحدة الأساسية ──
         var preferred = preferredUnit != null ? units.FirstOrDefault(u => u.Id == preferredUnit.Id) : null;
@@ -2312,7 +2312,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         Guid? excludeKey = rowIndex < _lines.Count ? _lines[rowIndex].LineKey : null;
         decimal conversionFactor = chosenUnit != null && chosenUnit.ConversionFactor > 0m ? chosenUnit.ConversionFactor : 1m;
 
-        if (!await IsStockSufficientAsync(product.Id, requestedQty, conversionFactor, excludeKey))
+        if (!IsStockSufficient(product.Id, requestedQty, conversionFactor, excludeKey))
             return;
 
         InvoiceLineItem line;
@@ -2349,7 +2349,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             _trackExpiryByProduct[product.Id] = product.TrackExpiry;
             _unknownTrackExpiry.Remove(product.Id);   // صارت القيمة معروفة — تزول حالة «غير معروفة»
             DateOnly? nearestExpiryForProduct = product.TrackExpiry
-                ? await GetNearestExpiryDateAsync(product.Id)
+                ? GetNearestExpiryDate(product.Id)
                 : null;
             // RULE-N235 — صنف «ينتهي؟ = نعم» بلا دفعة سارية بتاريخ ⇒ اليوم (كما مسارَي الإدخال الآخرَين).
             line.ExpiryDate = product.TrackExpiry
@@ -2691,7 +2691,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 _dgvSearchReturnCol = -1;
                 _dgvSearchReturnRow = -1;
             }
-            _ = OpenProductSelectionPopupAsync();
+            OpenProductSelectionPopup();
             return true;
         }
 
@@ -2704,7 +2704,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         if (keyData == Keys.F12)
         {
-            _ = SaveInvoiceAsync(false);
+            SaveInvoice(false);
             return true;
         }
 
@@ -2809,7 +2809,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         base.OnMouseWheel(e);
     }
 
-    private async void LoadRowForEditing(int rowIndex)
+    private void LoadRowForEditing(int rowIndex)
     {
         try
         {
@@ -2827,7 +2827,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             _editingLineKey = row.LineKey;
 
             // Load units (prefer saved unit id, then saved unit name)
-            var (units, selectedUnit) = await GetUnitsWithDefaultAsync(productId, row.ProductUnitId, row.UnitName);
+            var (units, selectedUnit) = GetUnitsWithDefault(productId, row.ProductUnitId, row.UnitName);
 
             // Fill entry panel
             txtBarcode.Text = barcode;
@@ -2857,7 +2857,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             txtLineDiscount.Text = row.DiscountAmount.ToString("G");
 
             // تاريخ انتهاء السطر — كاش «هل الصنف ينتهي؟» مرة واحدة (A-3: فشل القراءة = «غير معروفة» فلا يُعطَّل الحقل ولا يُمحى التاريخ)
-            await CacheTrackExpiryAsync(productId);
+            CacheTrackExpiry(productId);
             dtpLineExpiry.Value = row.ExpiryDate ?? DateTime.Today;
             _entryTracksExpiry = EntryTracksExpiryFor(productId);
             dtpLineExpiry.Enabled = _entryTracksExpiry && _documentMode == SalesDocumentMode.Sale;
@@ -2866,7 +2866,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             RecalculateLineTotal(null, null);
 
             // تحديث المتاح في المخزون للوحدة المحفوظة
-            _ = RefreshAvailableStockAsync();
+            RefreshAvailableStock();
 
             // Set editing mode
             btnAddLine.Text = "✏️ تعديل";
@@ -2920,15 +2920,15 @@ public partial class frmAddUpdateSalesInvoice : Form
     //  BUTTON HANDLERS (Designer wires these to Click)
     // ═════════════════════════════════════════════════════════════════
 
-    private async void btnSaveDraft_Click(object? sender, EventArgs e) => await SaveInvoiceAsync(false);
-    private async void btnPost_Click(object? sender, EventArgs e) => await SaveInvoiceAsync(true);
+    private void btnSaveDraft_Click(object? sender, EventArgs e) => SaveInvoice(false);
+    private void btnPost_Click(object? sender, EventArgs e) => SaveInvoice(true);
 
-    private async void btnCancelInvoice_Click(object? sender, EventArgs e)
+    private void btnCancelInvoice_Click(object? sender, EventArgs e)
     {
-        // TASK-017 — الإلغاء يتبع وضع المستند: المرتجع بعقده (_returnApi.CancelAsync).
+        // TASK-017 — الإلغاء يتبع وضع المستند: المرتجع بعقده (_returnApi.Cancel).
         if (_documentMode == SalesDocumentMode.SaleReturn)
         {
-            await CancelReturnAsync();
+            CancelReturn();
             return;
         }
 
@@ -2937,24 +2937,24 @@ public partial class frmAddUpdateSalesInvoice : Form
         clsDialogs.Info("لا يمكن إلغاء فاتورة مُرحَّلة — استخدم مرتجع بيع (كامل أو جزئي)");
     }
 
-    private async void btnPrintA4_Click(object? sender, EventArgs e)
-        => await PrintInvoiceAsync(_invoicePrinter, "A4", summary: chkPrintSummary.Checked);
+    private void btnPrintA4_Click(object? sender, EventArgs e)
+        => PrintInvoice(_invoicePrinter, "A4", summary: chkPrintSummary.Checked);
 
-    private async void btnPrintReceipt_Click(object? sender, EventArgs e)
-        => await PrintInvoiceAsync(_receiptPrinter, "القصيرة");
+    private void btnPrintReceipt_Click(object? sender, EventArgs e)
+        => PrintInvoice(_receiptPrinter, "القصيرة");
 
     /// <summary>
     /// طباعة الفاتورة. عندما يكون الطابعة A4 (IInvoicePrinter) وخيار "طباعة فاتورة إجمالية" مفعّلاً
     /// تُطبع نسخة إجمالية مختصرة، وإلا تُطبع المعاينة العادية. الإيصال القصير لا يدعم النسخة الإجمالية.
     /// </summary>
-    private async Task PrintInvoiceAsync(IPrinterService printer, string label, bool summary = false)
+    private void PrintInvoice(IPrinterService printer, string label, bool summary = false)
     {
         if (_invoice == null) return;
 
         try
         {
             Cursor = Cursors.WaitCursor;
-            var settingsRes = await _settingsApi.GetSettingsAsync();
+            var settingsRes = _settingsApi.GetSettings();
             if (!settingsRes.IsSuccess)
             {
                 clsDialogs.Error("فشل تحميل إعدادات الطباعة: " + settingsRes.Error);
@@ -3089,7 +3089,7 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// ويضم بجانبه أقرب تاريخ انتهاء ساري لدفعات الصنف في المستودع المختار.
     /// مثال: "المتوفر في المخزن: 12 كرتون (144 حبة) | أقرب انتهاء: 2027/01/01" — ويتجاهل النتائج القديمة (race guard).
     /// </summary>
-    private async Task RefreshAvailableStockAsync()
+    private void RefreshAvailableStock()
     {
         if (lblAvailable == null || IsDisposed) return;
 
@@ -3113,13 +3113,13 @@ public partial class frmAddUpdateSalesInvoice : Form
         int expiryToken = ++_expiryLookupToken;
 
         // أقرب تاريخ انتهاء ساري للصنف في المستودع المختار — لا يكسر مسار الإدخال عند فشله.
-        DateOnly? nearestExpiry = await GetNearestExpiryDateAsync(productId);
+        DateOnly? nearestExpiry = GetNearestExpiryDate(productId);
         string expirySuffix = nearestExpiry.HasValue
             ? $" | أقرب انتهاء: {nearestExpiry.Value.ToString(ExpiryDateFormat, System.Globalization.CultureInfo.InvariantCulture)}"
             : " | بلا تاريخ انتهاء";
 
         // رصيد المستودع بالوحدات الأساسية — يُحمَّل مرة واحدة لكل مستودع
-        if (!await EnsureWarehouseStockAsync(wid))
+        if (!EnsureWarehouseStock(wid))
         {
             if (token == _stockLookupToken)
             {
@@ -3152,13 +3152,13 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// أقرب تاريخ انتهاء ساري (غير منتهٍ) لدفعات الصنف ذات رصيد متبقٍ في المستودع المختار
     /// (<c>cmbWarehouse.SelectedValue</c>) — النداء الفاشل يُسجَّل تحذيراً ويُعيد <c>null</c> فلا يكسر الإدخال.
     /// </summary>
-    private async Task<DateOnly?> GetNearestExpiryDateAsync(int productId)
+    private DateOnly? GetNearestExpiryDate(int productId)
     {
         try
         {
             if (productId <= 0 || cmbWarehouse.SelectedValue is not short wid || wid <= 0) return null;
 
-            var result = await _inventoryBatchApi.GetByProductAsync(productId, wid);
+            var result = _inventoryBatchApi.GetByProduct(productId, wid);
             if (!result.IsSuccess || result.Value is null)
             {
                 Log.Warning("تعذر جلب دفعات الصنف {ProductId} من المستودع {WarehouseId}: {Error}",
@@ -3190,15 +3190,15 @@ public partial class frmAddUpdateSalesInvoice : Form
     }
 
     /// <summary>
-    /// يحفظ «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لمعرّف صنف **مرة واحدة** — لا نداء متكرّر ولا
-    /// <c>Task.WhenAll</c>. فشل القراءة لا يكسر الشاشة **ولا يُسجَّل «لا ينتهي»**: يُسجَّل في
+    /// يحفظ «هل الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) لمعرّف صنف **مرة واحدة** — لا نداء متكرّر.
+    /// فشل القراءة لا يكسر الشاشة **ولا يُسجَّل «لا ينتهي»**: يُسجَّل في
     /// <see cref="_unknownTrackExpiry"/> (A-3) فلا يُعطَّل حقل الانتهاء ولا يُمحى تاريخ محفوظ.
     /// </summary>
-    private async Task CacheTrackExpiryAsync(int productId)
+    private void CacheTrackExpiry(int productId)
     {
         if (productId <= 0 || _trackExpiryByProduct.ContainsKey(productId) || _unknownTrackExpiry.Contains(productId)) return;
 
-        var result = await _productApi.GetByIdAsync(productId, default);
+        var result = _productApi.GetById(productId);
         if (result.IsSuccess && result.Value is not null)
         {
             _trackExpiryByProduct[productId] = result.Value.TrackExpiry;
@@ -3291,7 +3291,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private async void cmbUnit_SelectedIndexChanged(object? sender, EventArgs e)
+    private void cmbUnit_SelectedIndexChanged(object? sender, EventArgs e)
     {
         try
         {
@@ -3301,7 +3301,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                 FillUnitPriceChoices(unit, setRetailPrice: true);   // قيم الوحدة الجديدة + عودة للتجزئة
 
             if (_isUpdating) return;
-            await RefreshAvailableStockAsync();
+            RefreshAvailableStock();
         }
         catch (Exception ex)
         {
@@ -3309,12 +3309,12 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private async void cmbWarehouse_SelectedIndexChanged_RefreshAvailable(object? sender, EventArgs e)
+    private void cmbWarehouse_SelectedIndexChanged_RefreshAvailable(object? sender, EventArgs e)
     {
         try
         {
             if (_isUpdating || IsDisposed) return;
-            await RefreshAvailableStockAsync();
+            RefreshAvailableStock();
         }
         catch (Exception ex)
         {
@@ -3373,13 +3373,13 @@ public partial class frmAddUpdateSalesInvoice : Form
     /// <summary>
     /// قواعد **النطاق** فقط — المال · المخزون · القفل: لا حكم «حقل مطلوب فارغ» هنا إطلاقاً
     /// (ذلك ملك <see cref="RequiredFieldHelper"/> وحده — RULE-N172): العميل والمستودع يُعلنان في
-    /// <c>RequiredFieldHelper.Attach</c> بالمُنشئ ويُقيَّمان قبل هذه الدالة في <see cref="SaveInvoiceAsync"/>.
+    /// <c>RequiredFieldHelper.Attach</c> بالمُنشئ ويُقيَّمان قبل هذه الدالة في <see cref="SaveInvoice"/>.
     /// <para>
     /// <b>قواعد النطاق</b>: وجود سطر واحد على الأقل · كمية &gt; 0 للسطر · سعر غير سالب ·
     /// خصم الفاتورة ≤ الإجمالي · قواعد أنواع الدفع الثلاثة (نقدي/آجل/مختلط) والعميل الحقيقي
     /// للآجل/المختلط عبر البيت الواحد <see cref="PaymentEntryHelper"/> (TASK-069). وحكم «الوحدة» صار في
     /// <see cref="_ValidateLineUnits"/> (LEP-1) ويُقيَّم قبلها. والترحيل يحرسه
-    /// <see cref="IsLocked"/> قبلها في <see cref="SaveInvoiceAsync"/> (فاتورة مرحّلة/ملغاة لا تُحفظ).
+    /// <see cref="IsLocked"/> قبلها في <see cref="SaveInvoice"/> (فاتورة مرحّلة/ملغاة لا تُحفظ).
     /// </para>
     /// </summary>
     private bool _ValidateRangeRules()
@@ -3649,7 +3649,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    private async Task SaveInvoiceAsync(bool post)
+    private void SaveInvoice(bool post)
     {
         // حارس «وضع العرض» (RULE-N149): Ctrl+Enter / Ctrl+S / F12 تستدعي الدالة مباشرة رغم تعطيل الزرّين —
         // فلا حفظ لمستند لم يبدأه المستخدم بزر «فاتورة جديدة» ولا لمستند محفوظ لم يُربط.
@@ -3661,14 +3661,14 @@ public partial class frmAddUpdateSalesInvoice : Form
         // TASK-017 — الشاشة نفسها لمستندين: وضع المرتجع يذهب إلى مساره الخاص ولا يلمس مسار الفاتورة.
         if (_documentMode == SalesDocumentMode.SaleReturn)
         {
-            await SaveReturnAsync(post);
+            SaveReturn(post);
             return;
         }
 
         // ثبّت أي تحرير خلية جارٍ قبل التحقق (CellEndEdit متزامن الآن)
         if (dgvItems.IsCurrentCellInEditMode) dgvItems.EndEdit();
 
-        // ── ما قبل الحفظ (تحقق + تأكيد) داخل حارس: المستدعي async void فلا يجوز تسريب استثناء ──
+        // ── ما قبل الحفظ (تحقق + تأكيد) داخل حارس: المستدعي معالج واجهة فلا يجوز تسريب استثناء ──
         int enteredInvoiceNo = 0;
         try
         {
@@ -3793,7 +3793,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
             if (isUpdate)
             {
-                var updateResult = await _salesApi.UpdateAsync(_invoice!.Id, createRequest, default);
+                var updateResult = _salesApi.Update(_invoice!.Id, createRequest);
                 if (!updateResult.IsSuccess)
                 {
                     clsDialogs.Error(updateResult.Error ?? "فشل تعديل الفاتورة");
@@ -3804,7 +3804,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             }
             else
             {
-                var createResult = await _salesApi.CreateAsync(createRequest, default);
+                var createResult = _salesApi.Create(createRequest);
                 if (!createResult.IsSuccess)
                 {
                     clsDialogs.Error(createResult.Error ?? "فشل إنشاء الفاتورة");
@@ -3817,7 +3817,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             // ── Post if requested ──
             if (post)
             {
-                // AutoPostInvoices may have already posted during CreateAsync —
+                // AutoPostInvoices may have already posted during Create —
                 // only post when the invoice is still a Draft (avoids double-post error)
                 bool alreadyPosted = _invoice != null && _invoice.Status != (byte)InvoiceStatus.Draft;
 
@@ -3828,19 +3828,19 @@ public partial class frmAddUpdateSalesInvoice : Form
                 }
                 else
                 {
-                    var postResult = await _salesApi.PostAsync(invoiceId, default);
+                    var postResult = _salesApi.Post(invoiceId);
                     if (!postResult.IsSuccess)
                     {
                         clsDialogs.Warning($"تم الحفظ كمسودة ولكن فشل الترحيل: {postResult.Error}");
                         // Refresh state from server — the invoice may still be a draft
-                        var fresh = await _salesApi.GetByIdAsync(invoiceId, default);
+                        var fresh = _salesApi.GetById(invoiceId);
                         if (fresh.IsSuccess) _invoice = fresh.Value;
                     }
                     else
                     {
-                        // PostAsync يعيد Result (بلا قيمة) — نعيد تحميل الفاتورة لتحديث الحالة
+                        // Post يعيد Result (بلا قيمة) — نعيد تحميل الفاتورة لتحديث الحالة
                         // (المرحّل ⇒ IsLocked = true فيُقفل التعديل تلقائياً)
-                        var posted = await _salesApi.GetByIdAsync(invoiceId, default);
+                        var posted = _salesApi.GetById(invoiceId);
                         if (posted.IsSuccess && posted.Value != null)
                         {
                             _invoice = posted.Value;
@@ -3970,16 +3970,16 @@ public partial class frmAddUpdateSalesInvoice : Form
     }
 
     /// <summary>
-    /// حفظ/ترحيل مرتجع البيع. لا <c>UpdateAsync</c> في العقد ⇒ المرتجع يُنشأ مرة واحدة ويُرحَّل بمعرّفه
+    /// حفظ/ترحيل مرتجع البيع. لا <c>Update</c> في العقد ⇒ المرتجع يُنشأ مرة واحدة ويُرحَّل بمعرّفه
     /// (<see cref="_createdReturnId"/> يمنع مستنداً ثانياً عند إعادة محاولة الترحيل)، ثم تُغلق الشاشة
     /// بـ<see cref="DialogResult.OK"/> كما كانت شاشة المرتجع تفعل.
     /// </summary>
-    private async Task SaveReturnAsync(bool post)
+    private void SaveReturn(bool post)
     {
         // حارس «وضع العرض» (RULE-N149): لا حفظ/ترحيل قبل بدء المرتجع بزر «فاتورة جديدة» أو تحميل مستند محفوظ.
         if (!_documentStarted) return;
 
-        // G6-F3 M3 — حارس «حفظ جارٍ»: لا يُنفَّذ الحفظ/الترحيل مرتين خلال الـawait (F12 · Ctrl+S · Ctrl+Enter).
+        // G6-F3 M3 — حارس «حفظ جارٍ»: لا يُنفَّذ الحفظ/الترحيل مرتين أثناء الحفظ (F12 · Ctrl+S · Ctrl+Enter).
         if (_isSaving) return;
 
         // ثبّت أي تحرير خلية جارٍ قبل التحقق (CellEndEdit متزامن الآن)
@@ -4076,7 +4076,7 @@ public partial class frmAddUpdateSalesInvoice : Form
                     Items: items,
                     ReturnNo: enteredReturnNo);
 
-                var result = await _returnApi.CreateAsync(request);
+                var result = _returnApi.Create(request);
                 if (!result.IsSuccess || result.Value is not { } created)
                 {
                     clsDialogs.Error(result.Error ?? "تعذر حفظ مرتجع البيع.");
@@ -4093,7 +4093,7 @@ public partial class frmAddUpdateSalesInvoice : Form
             // (5) الترحيل — فشله لا يُلغي المسودة ولا يُنشئ مستنداً ثانياً.
             if (post)
             {
-                var postResult = await _returnApi.PostAsync(documentId);
+                var postResult = _returnApi.Post(documentId);
                 if (!postResult.IsSuccess)
                 {
                     clsDialogs.Warning(
@@ -4147,8 +4147,8 @@ public partial class frmAddUpdateSalesInvoice : Form
         }
     }
 
-    /// <summary>إلغاء مرتجع بيع مرحَّل — بالعقد الخاص بالمرتجعات (<c>_returnApi.CancelAsync</c>).</summary>
-    private async Task CancelReturnAsync()
+    /// <summary>إلغاء مرتجع بيع مرحَّل — بالعقد الخاص بالمرتجعات (<c>_returnApi.Cancel</c>).</summary>
+    private void CancelReturn()
     {
         if (_returnDoc == null) return;
         if (!clsDialogs.Confirm("هل أنت متأكد من إلغاء هذا المرتجع؟"))
@@ -4157,7 +4157,7 @@ public partial class frmAddUpdateSalesInvoice : Form
         try
         {
             Cursor = Cursors.WaitCursor;
-            var cancelResult = await _returnApi.CancelAsync(_returnDoc.Id, default);
+            var cancelResult = _returnApi.Cancel(_returnDoc.Id);
             if (!cancelResult.IsSuccess)
             {
                 // لا نجاح وهمي — المرتجع لم يُلغَ فعلاً، تبقى الشاشة مفتوحة برسالة الخدمة العربية
@@ -4384,7 +4384,7 @@ public partial class frmAddUpdateSalesInvoice : Form
 
         // زرّا الحفظ يظهران معطّلين قبل بدء المستند وعند القفل (RULE-N43) — ويُبقيان كذلك لظهورهما بلا فتح الحقول.
         // G6-F3b — مسودة مرتجع محفوظة (Status = Draft): زر «ترحيل» يبقى مفعّلاً لإعادة محاولة ترحيلها
-        // (الحقول تبقى معطّلة — المسودة المحفوظة لا تُعدَّل — والمسار `SaveReturnAsync` يبني المستند من `_returnDoc.Id`).
+        // (الحقول تبقى معطّلة — المسودة المحفوظة لا تُعدَّل — والمسار `SaveReturn` يبني المستند من `_returnDoc.Id`).
         bool returnDraftPostable = isReturn && _returnDoc is { Status: (byte)InvoiceStatus.Draft };
         btnSaveDraft.Enabled = fieldsEnabled && !_isSaving;
         btnPost.Enabled = (fieldsEnabled || returnDraftPostable) && !_isSaving;
@@ -4502,13 +4502,13 @@ public partial class frmAddUpdateSalesInvoice : Form
         {
             e.Handled = true;
             e.SuppressKeyPress = true;
-            _ = SaveInvoiceAsync(true);
+            SaveInvoice(true);
         }
         else if (e.Control && e.KeyCode == Keys.S)
         {
             e.Handled = true;
             e.SuppressKeyPress = true;
-            _ = SaveInvoiceAsync(false);
+            SaveInvoice(false);
         }
     }
 

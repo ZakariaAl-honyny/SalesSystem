@@ -26,7 +26,6 @@ public partial class frmListSales : Form
     private readonly Dictionary<int, SalesInvoiceDto> _invoicesById = new();
     private List<SalesInvoiceDto> _allInvoices = new();
     private List<SalesInvoiceDto> _filteredInvoices = new();
-    private CancellationTokenSource? _refreshCts;
 
     private int? _selectedInvoiceId;
 
@@ -38,7 +37,7 @@ public partial class frmListSales : Form
     private bool _isInitializing = true;
     private bool _toolbarStyled;
 
-    // حارس انشغال حول await (ترحيل/إلغاء) — يمنع النداء المزدوج بالنقر المتكرر.
+    // حارس انشغال حول الترحيل/الإلغاء — يمنع النداء المزدوج بالنقر المتكرر.
     private bool _isBusy;
 
     public frmListSales(IServiceProvider serviceProvider)
@@ -251,7 +250,7 @@ public partial class frmListSales : Form
 
     // ── Data Loading ───────────────────────────────────────────────────────────
 
-    private async void _RefreshSalesList()
+    private void _RefreshSalesList()
     {
         if (_isInitializing)
             return;
@@ -266,11 +265,6 @@ public partial class frmListSales : Form
             return;
         }
 
-        _refreshCts?.Cancel();
-        _refreshCts?.Dispose();
-        _refreshCts = new CancellationTokenSource();
-        CancellationToken ct = _refreshCts.Token;
-
         Cursor = Cursors.WaitCursor;
         var loaded = new List<SalesInvoiceDto>();
         bool succeeded = false;
@@ -279,10 +273,7 @@ public partial class frmListSales : Form
         {
             byte? status = cbStatus.SelectedValue as byte?;
 
-            var result = await _salesApi.GetAllAsync(null, from, to, status, ct);
-
-            if (ct.IsCancellationRequested)
-                return;
+            var result = _salesApi.GetAll(null, from, to, status);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -294,27 +285,19 @@ public partial class frmListSales : Form
                 clsDialogs.Error(result.Error ?? "تعذر تحميل فواتير البيع. يرجى إعادة المحاولة.");
             }
         }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "فشل تحميل قائمة فواتير البيع في شاشة دليل المبيعات");
-
-            if (!ct.IsCancellationRequested)
-            {
-                clsDialogs.Error("تعذر تحميل فواتير البيع. يرجى إعادة المحاولة.");
-            }
+            clsDialogs.Error("تعذر تحميل فواتير البيع. يرجى إعادة المحاولة.");
             return;
         }
         finally
         {
-            if (!IsDisposed && _refreshCts != null && _refreshCts.Token == ct)
+            if (!IsDisposed)
                 Cursor = Cursors.Default;
         }
 
-        if (ct.IsCancellationRequested || IsDisposed)
+        if (IsDisposed)
             return;
 
         // فشل القراءة لا يمسح القائمة المعروضة — تبقى البيانات السابقة والشبكة كما هي
@@ -525,7 +508,7 @@ public partial class frmListSales : Form
             _ReloadForm();
     }
 
-    private async void _PostSelectedAsync()
+    private void _PostSelected()
     {
         if (_isBusy)
             return;
@@ -547,7 +530,7 @@ public partial class frmListSales : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            var res = await _salesApi.PostAsync(inv.Id);
+            var res = _salesApi.Post(inv.Id);
 
             if (res.IsSuccess)
             {
@@ -572,7 +555,7 @@ public partial class frmListSales : Form
         }
     }
 
-    private async void _CancelSelectedAsync()
+    private void _CancelSelected()
     {
         if (_isBusy)
             return;
@@ -602,7 +585,7 @@ public partial class frmListSales : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            var res = await _salesApi.CancelAsync(inv.Id);
+            var res = _salesApi.Cancel(inv.Id);
 
             if (res.IsSuccess)
             {
@@ -629,9 +612,6 @@ public partial class frmListSales : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        _refreshCts?.Cancel();
-        _refreshCts?.Dispose();
-        _refreshCts = null;
         base.OnFormClosed(e);
     }
 
@@ -832,7 +812,7 @@ public partial class frmListSales : Form
         _OpenForm(editor);
     }
 
-    private void btnPost_Click(object sender, EventArgs e) => _PostSelectedAsync();
+    private void btnPost_Click(object sender, EventArgs e) => _PostSelected();
 
-    private void btnCancel_Click(object sender, EventArgs e) => _CancelSelectedAsync();
+    private void btnCancel_Click(object sender, EventArgs e) => _CancelSelected();
 }

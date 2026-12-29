@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,120 +11,96 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectCustomerService : ICustomerDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ICustomerService _bll;
     private readonly ISessionService _session;
 
-    public DirectCustomerService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectCustomerService(BizInterfaces.ICustomerService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<CustomerDto>>> GetAllAsync(
-        string? search = null, bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<CustomerDto>> GetAll(
+        string? search = null, bool includeInactive = false)
     {
         try
         {
             // PagedResult<CustomerDto> → IReadOnlyList<CustomerDto>
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-                var r = await bll.GetAllAsync(search, 1, int.MaxValue, includeInactive, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<CustomerDto>>.Success(r.Value!.Items.ToList())
-                    : Result<IReadOnlyList<CustomerDto>>.Failure(r.Error ?? "تعذر تحميل قائمة العملاء", r.ErrorCode);
-            });
+            var r = _bll.GetAll(search, 1, int.MaxValue, includeInactive);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<CustomerDto>>.Success(r.Value!.Items.ToList())
+                : Result<IReadOnlyList<CustomerDto>>.Failure(r.Error ?? "تعذر تحميل قائمة العملاء", r.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCustomerService.GetAllAsync failed");
+            Serilog.Log.Error(ex, "DirectCustomerService.GetAll failed");
             return Result<IReadOnlyList<CustomerDto>>.Failure("تعذر تحميل قائمة العملاء", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<CustomerDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<CustomerDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCustomerService.GetByIdAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectCustomerService.GetById failed for Id={Id}", id);
             return Result<CustomerDto>.Failure("تعذر تحميل بيانات العميل", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<CustomerDto>> CreateAsync(CreateCustomerRequest r, CancellationToken ct = default)
+    public Result<CustomerDto> Create(CreateCustomerRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-                return await bll.CreateAsync(r, UserId, ct);
-            });
+            return _bll.Create(r, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCustomerService.CreateAsync failed");
+            Serilog.Log.Error(ex, "DirectCustomerService.Create failed");
             return Result<CustomerDto>.Failure("تعذر إضافة العميل", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<CustomerDto>> UpdateAsync(int id, UpdateCustomerRequest r, CancellationToken ct = default)
+    public Result<CustomerDto> Update(int id, UpdateCustomerRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-                return await bll.UpdateAsync(id, r, UserId, ct);
-            });
+            return _bll.Update(id, r, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCustomerService.UpdateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectCustomerService.Update failed for Id={Id}", id);
             return Result<CustomerDto>.Failure("تعذر تحديث بيانات العميل", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-                return await bll.DeleteAsync(id, UserId, ct);
-            });
+            return _bll.Delete(id, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCustomerService.DeactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectCustomerService.Deactivate failed for Id={Id}", id);
             return Result.Failure("تعذر تعطيل العميل", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerService>();
-                return await bll.ReactivateAsync(id, ct);
-            });
+            return _bll.Reactivate(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCustomerService.ReactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectCustomerService.Reactivate failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تفعيل العميل", ErrorCodes.InvalidOperation);
         }
     }

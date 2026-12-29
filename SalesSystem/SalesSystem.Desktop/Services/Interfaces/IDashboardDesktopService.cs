@@ -6,6 +6,5 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface IDashboardDesktopService
 {
-    Task<Result<DashboardSummaryDto>> GetSummaryAsync(CancellationToken ct = default);
+    Result<DashboardSummaryDto> GetSummary();
 }
-

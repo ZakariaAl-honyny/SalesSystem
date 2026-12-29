@@ -37,7 +37,7 @@ namespace SalesSystem.Desktop.Screens.CashDocuments.Forms;
 /// تُستدعى بعد كل انتقال، و<see cref="CashDocumentKind"/> + <c>_ApplyKindLayout()</c> لعناصر التركيبة.
 /// </para>
 /// <para>
-/// <b>حدّ الأخطاء واحد (<c>RULE-N205</c>):</b> <c>try/catch</c> في معالجات <c>async void</c> فقط
+/// <b>حدّ الأخطاء واحد (<c>RULE-N205</c>):</b> <c>try/catch</c> في معالجات الأحداث فقط
 /// (استثناءها يُسقط التطبيق — <c>RULE-N25</c>)، ورسائل <c>Result</c> تُعرض عربية في مكانها.
 /// </para>
 /// </summary>
@@ -341,12 +341,12 @@ public partial class frmCashDocumentsMaster : Form
         if (_dataLoaded && !_isSaving) _ApplyPendingSelectionSafe();
     }
 
-    /// <summary>غلاف <c>async void</c> محمي لحدّ الخطأ الواحد (RULE-N25).</summary>
-    private async void _ApplyPendingSelectionSafe()
+    /// <summary>غلاف محمي لحدّ الخطأ الواحد (RULE-N25).</summary>
+    private void _ApplyPendingSelectionSafe()
     {
         try
         {
-            await _ApplyPendingSelectionAsync();
+            _ApplyPendingSelection();
         }
         catch (Exception ex)
         {
@@ -357,9 +357,9 @@ public partial class frmCashDocumentsMaster : Form
 
     /// <summary>
     /// يطبّق التحديد المطلوب على البيانات المحمَّلة — نفس ما يفعله نقر المستخدم على السطر
-    /// (<see cref="_FillFormAsync"/>). السجل غير الموجود لا يُظهر رسالة: التنقّل لا يُفشل الشاشة.
+    /// (<see cref="_FillForm"/>). السجل غير الموجود لا يُظهر رسالة: التنقّل لا يُفشل الشاشة.
     /// </summary>
-    private async Task _ApplyPendingSelectionAsync()
+    private void _ApplyPendingSelection()
     {
         if (_pendingSelectId is not int documentId) return;
 
@@ -370,7 +370,7 @@ public partial class frmCashDocumentsMaster : Form
 
         _WidenRangeToInclude(documentId);
 
-        await _FillFormAsync(documentId);
+        _FillForm(documentId);
     }
 
     /// <summary>
@@ -445,9 +445,9 @@ public partial class frmCashDocumentsMaster : Form
         int partyFilterId = _CurrentPartyFilterId();
         if (!IsExpense && partyFilterId > 0 && document.PartyId != partyFilterId)
         {
-            if (IsCustomerReceipt) _ = _customerReceiptEditor?.LoadDocumentAsync(null);
-            else if (IsSupplierPayment) _ = _supplierPaymentEditor?.LoadDocumentAsync(null);
-            else if (IsReversal) _ = ActiveReversalEditor?.LoadDocumentAsync(null);
+            if (IsCustomerReceipt) _customerReceiptEditor?.LoadDocument(null);
+            else if (IsSupplierPayment) _supplierPaymentEditor?.LoadDocument(null);
+            else if (IsReversal) ActiveReversalEditor?.LoadDocument(null);
             relaxed = true;
         }
 
@@ -489,7 +489,7 @@ public partial class frmCashDocumentsMaster : Form
 
     // ── التحميل ───────────────────────────────────────────────────────────────
 
-    private async void frmCashDocumentsMaster_Load(object? sender, EventArgs e)
+    private void frmCashDocumentsMaster_Load(object? sender, EventArgs e)
     {
         if (_isSaving) return;
 
@@ -498,8 +498,8 @@ public partial class frmCashDocumentsMaster : Form
         try
         {
             _ApplyKindLayout();
-            await _LoadLookupsAsync();
-            await _LoadDocumentsAsync();
+            _LoadLookups();
+            _LoadDocuments();
             _ResetForm();
 
             _dataLoaded = true;
@@ -520,7 +520,7 @@ public partial class frmCashDocumentsMaster : Form
     }
 
     /// <summary>«تحديث» (F5) — إعادة تحميل كل بيانات الشاشة وإرجاعها لافتراضياتها (RULE-N148).</summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         if (_isSaving) return;
 
@@ -532,8 +532,8 @@ public partial class frmCashDocumentsMaster : Form
         try
         {
             // التصفية تُمسح بعد نجاح التحميلين فقط — فلا تُفقد مدخلات المستخدم إن فشل التحديث.
-            await _LoadLookupsAsync();
-            await _LoadDocumentsAsync();
+            _LoadLookups();
+            _LoadDocuments();
             _ClearFilterInputs();
             _ApplyFilter();
             _ResetForm();
@@ -551,34 +551,34 @@ public partial class frmCashDocumentsMaster : Form
     }
 
     /// <summary>تحميل القوائم المرجعية لعناصر المحرّرات الأربعة عبر العقد (RULE-N169…N172).</summary>
-    private async Task _LoadLookupsAsync()
+    private void _LoadLookups()
     {
         // T5 — عنصر المصروف يملك قوائمه المرجعية (صناديق) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
         if (_expenseEditor is not null)
-            await _expenseEditor.InitializeAsync();
+            _expenseEditor.Initialize();
 
         // T1 — عنصر سند القبض يملك قوائمه المرجعية (صناديق) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
         if (_customerReceiptEditor is not null)
-            await _customerReceiptEditor.InitializeAsync();
+            _customerReceiptEditor.Initialize();
 
         // T2 — عنصر سند صرف المورد يملك قوائمه المرجعية (صناديق) ويُعاد تحميلها مع تحميل الشاشة/تحديثها.
         if (_supplierPaymentEditor is not null)
-            await _supplierPaymentEditor.InitializeAsync();
+            _supplierPaymentEditor.Initialize();
 
         // T3/T4 — عنصرا عكس السند يملكان قوائمهما المرجعية (صناديق).
         if (_customerReversalEditor is not null)
-            await _customerReversalEditor.InitializeAsync();
+            _customerReversalEditor.Initialize();
 
         if (_supplierReversalEditor is not null)
-            await _supplierReversalEditor.InitializeAsync();
+            _supplierReversalEditor.Initialize();
     }
 
     /// <summary>قراءة مستندات التركيبة الحالية من الخدمة ثم تطبيق التصفية (بلا تفريغ الذاكرة قبل النجاح).</summary>
-    private async Task _LoadDocumentsAsync()
+    private void _LoadDocuments()
     {
         try
         {
-            var result = await CashDocumentsService.GetAllAsync(_kind);
+            var result = CashDocumentsService.GetAll(_kind);
 
             if (result.IsSuccess && result.Value is not null)
             {
@@ -596,8 +596,8 @@ public partial class frmCashDocumentsMaster : Form
         }
     }
 
-    /// <summary>غلاف <c>async void</c> محمي لإعادة تحميل المستندات بعد تبديل التركيبة (RULE-N25).</summary>
-    private async void _ReloadDocumentsSafe()
+    /// <summary>غلاف محمي لإعادة تحميل المستندات بعد تبديل التركيبة (RULE-N25).</summary>
+    private void _ReloadDocumentsSafe()
     {
         if (_isSaving) return;
 
@@ -605,7 +605,7 @@ public partial class frmCashDocumentsMaster : Form
         _isSaving = true;
         try
         {
-            await _LoadDocumentsAsync();
+            _LoadDocuments();
         }
         catch (Exception ex)
         {
@@ -1204,7 +1204,7 @@ public partial class frmCashDocumentsMaster : Form
         dgvMain.ClearSelection();
     }
 
-    private async void dgvMain_CellClick(object? sender, DataGridViewCellEventArgs e)
+    private void dgvMain_CellClick(object? sender, DataGridViewCellEventArgs e)
     {
         if (_isSaving) return;
         if (e.RowIndex < 0) return;
@@ -1221,7 +1221,7 @@ public partial class frmCashDocumentsMaster : Form
         _isSaving = true;
         try
         {
-            await _FillFormAsync(documentId);
+            _FillForm(documentId);
         }
         catch (Exception ex)
         {
@@ -1264,9 +1264,9 @@ public partial class frmCashDocumentsMaster : Form
 
     // ── تحميل السجل في المحرر ─────────────────────────────────────────────────
 
-    private async Task _FillFormAsync(int documentId)
+    private void _FillForm(int documentId)
     {
-        var result = await CashDocumentsService.GetByIdAsync(_kind, documentId);
+        var result = CashDocumentsService.GetById(_kind, documentId);
 
         if (!result.IsSuccess || result.Value is null)
         {
@@ -1274,60 +1274,59 @@ public partial class frmCashDocumentsMaster : Form
             return;
         }
 
-        await _ApplyDocumentToEditorAsync(result.Value);
+        _ApplyDocumentToEditor(result.Value);
         _SelectGridRow(documentId);
     }
 
-    private async Task _ApplyDocumentToEditorAsync(CashDocumentDto doc)
+    private void _ApplyDocumentToEditor(CashDocumentDto doc)
     {
         // T5 — حقول المصروف وقفل عرضه في عنصره عبر العقد (RULE-N169…N172).
         if (IsExpense)
         {
-            await _ApplyExpenseDocumentAsync(doc);
+            _ApplyExpenseDocument(doc);
             return;
         }
 
         // TASK-089 (المرحلة 2-أ — T1): حقول سند القبض وربط فاتورته في عنصره عبر العقد (RULE-N169…N172).
         if (IsCustomerReceipt)
         {
-            await _ApplyCustomerReceiptDocumentAsync(doc);
+            _ApplyCustomerReceiptDocument(doc);
             return;
         }
 
         // TASK-089 (المرحلة 2-ب — T2): حقول سند صرف المورد وربط فاتورة الشراء في عنصره عبر العقد (RULE-N169…N172).
         if (IsSupplierPayment && _supplierPaymentEditor is not null)
         {
-            await _ApplySupplierPaymentDocumentAsync(doc);
+            _ApplySupplierPaymentDocument(doc);
             return;
         }
 
         // TASK-089 (المرحلة 2-ج — T3/T4): حقول عكس السند ومستنده الأصلي وفاتورة التخصيص في عنصره عبر العقد (RULE-N169…N172).
         if (IsReversal && ActiveReversalEditor is not null)
         {
-            await _ApplyReversalDocumentAsync(doc);
+            _ApplyReversalDocument(doc);
         }
     }
 
     /// <summary>
     /// تحميل مستند T5 في عنصره: حالة الشل (المعرّف/الحالة/الوضع) + حقول العنصر وقفل عرضه عبر العقد.
     /// </summary>
-    private async Task _ApplyExpenseDocumentAsync(CashDocumentDto doc)
+    private void _ApplyExpenseDocument(CashDocumentDto doc)
     {
         _editId = doc.Id;
         _loadedStatus = doc.Status;
         _loadedStatusName = doc.StatusName ?? DocumentTextHelper.StatusText(doc.Status);
 
         _mode = EntryMode.Editing;
-        var loadTask = _expenseEditor!.LoadDocumentAsync(doc);
-        _ApplyModeState();   // تعطيل المحرر قبل أي انتظار
-        await loadTask;
+        _expenseEditor!.LoadDocument(doc);
+        _ApplyModeState();
     }
 
     /// <summary>
     /// تحميل مستند T1 في عنصره: حالة الشل (المعرّف/الحالة/الوضع) + نوع الربط في الـradio + حقول العنصر
-    /// وربط فاتورة المبيعات المحفوظة (كما كان فرع T1 في <see cref="_ApplyDocumentToEditorAsync"/>).
+    /// وربط فاتورة المبيعات المحفوظة (كما كان فرع T1 في <see cref="_ApplyDocumentToEditor"/>).
     /// </summary>
-    private async Task _ApplyCustomerReceiptDocumentAsync(CashDocumentDto doc)
+    private void _ApplyCustomerReceiptDocument(CashDocumentDto doc)
     {
         _editId = doc.Id;
         _loadedStatus = doc.Status;
@@ -1340,16 +1339,15 @@ public partial class frmCashDocumentsMaster : Form
         _SetLinkMode(linkedSalesInvoiceId is not null);
 
         _mode = EntryMode.Editing;
-        var loadTask = _customerReceiptEditor!.LoadDocumentAsync(doc);
-        _ApplyModeState();   // تعطيل المحرر قبل أي انتظار
-        await loadTask;
+        _customerReceiptEditor!.LoadDocument(doc);
+        _ApplyModeState();
     }
 
     /// <summary>
     /// تحميل مستند T2 في عنصره: حالة الشل (المعرّف/الحالة/الوضع) + نوع الربط في الـradio + حقول العنصر
-    /// وربط فاتورة الشراء المحفوظة (كما كان فرع T2 في <see cref="_ApplyDocumentToEditorAsync"/>).
+    /// وربط فاتورة الشراء المحفوظة (كما كان فرع T2 في <see cref="_ApplyDocumentToEditor"/>).
     /// </summary>
-    private async Task _ApplySupplierPaymentDocumentAsync(CashDocumentDto doc)
+    private void _ApplySupplierPaymentDocument(CashDocumentDto doc)
     {
         _editId = doc.Id;
         _loadedStatus = doc.Status;
@@ -1359,25 +1357,23 @@ public partial class frmCashDocumentsMaster : Form
         _SetLinkMode(doc.PurchaseInvoiceId is not null);
 
         _mode = EntryMode.Editing;
-        var loadTask = _supplierPaymentEditor!.LoadDocumentAsync(doc);
-        _ApplyModeState();   // تعطيل المحرر قبل أي انتظار
-        await loadTask;
+        _supplierPaymentEditor!.LoadDocument(doc);
+        _ApplyModeState();
     }
 
     /// <summary>
     /// تحميل مستند عكس السند (T3/T4) في عنصره: حالة الشل (المعرّف/الحالة/الوضع) + حقول العنصر
-    /// والمستند الأصلي وفاتورة التخصيص كما كانت فروع T3/T4 في <see cref="_ApplyDocumentToEditorAsync"/>.
+    /// والمستند الأصلي وفاتورة التخصيص كما كانت فروع T3/T4 في <see cref="_ApplyDocumentToEditor"/>.
     /// </summary>
-    private async Task _ApplyReversalDocumentAsync(CashDocumentDto doc)
+    private void _ApplyReversalDocument(CashDocumentDto doc)
     {
         _editId = doc.Id;
         _loadedStatus = doc.Status;
         _loadedStatusName = doc.StatusName ?? DocumentTextHelper.StatusText(doc.Status);
 
         _mode = EntryMode.Editing;
-        var loadTask = ActiveReversalEditor!.LoadDocumentAsync(doc);
-        _ApplyModeState();   // تعطيل المحرر قبل أي انتظار
-        await loadTask;
+        ActiveReversalEditor!.LoadDocument(doc);
+        _ApplyModeState();
     }
 
     // ── مجموعة «نوع الربط» (T1/T2 — R-14) ─────────────────────────────────────
@@ -1583,17 +1579,17 @@ public partial class frmCashDocumentsMaster : Form
     /// <summary>إعادة الشاشة إلى وضع العرض الافتراضي: تفريغ المحرر + تعطيل الحقول (RULE-N149).</summary>
     private void _ResetForm()
     {
-        // TASK-089 (Pilot T5) — إعادة ضبط عنصر المصروف عبر العقد (ينفّذها متزامنةً).
-        if (IsExpense) _ = _expenseEditor?.LoadDocumentAsync(null);
+        // TASK-089 (Pilot T5) — إعادة ضبط عنصر المصروف عبر العقد.
+        if (IsExpense) _expenseEditor?.LoadDocument(null);
 
-        // TASK-089 (المرحلة 2-أ — T1) — إعادة ضبط عنصر سند القبض عبر العقد (ينفّذها متزامنةً).
-        if (IsCustomerReceipt) _ = _customerReceiptEditor?.LoadDocumentAsync(null);
+        // TASK-089 (المرحلة 2-أ — T1) — إعادة ضبط عنصر سند القبض عبر العقد.
+        if (IsCustomerReceipt) _customerReceiptEditor?.LoadDocument(null);
 
-        // TASK-089 (المرحلة 2-ب — T2) — إعادة ضبط عنصر سند صرف المورد عبر العقد (ينفّذها متزامنةً).
-        if (IsSupplierPayment) _ = _supplierPaymentEditor?.LoadDocumentAsync(null);
+        // TASK-089 (المرحلة 2-ب — T2) — إعادة ضبط عنصر سند صرف المورد عبر العقد.
+        if (IsSupplierPayment) _supplierPaymentEditor?.LoadDocument(null);
 
-        // TASK-089 (المرحلة 2-ج — T3/T4) — إعادة ضبط عنصر عكس السند عبر العقد (ينفّذها متزامنةً).
-        if (IsReversal) _ = ActiveReversalEditor?.LoadDocumentAsync(null);
+        // TASK-089 (المرحلة 2-ج — T3/T4) — إعادة ضبط عنصر عكس السند عبر العقد.
+        if (IsReversal) ActiveReversalEditor?.LoadDocument(null);
 
         _editId = null;
         _mode = EntryMode.Browsing;
@@ -1627,7 +1623,7 @@ public partial class frmCashDocumentsMaster : Form
         _ApplyModeState();
     }
 
-    private async void _StartNewEntrySafe()
+    private void _StartNewEntrySafe()
     {
         if (_isSaving) return;
 
@@ -1635,7 +1631,7 @@ public partial class frmCashDocumentsMaster : Form
         _isSaving = true;
         try
         {
-            await _BeginNewEntryAsync();
+            _BeginNewEntry();
         }
         catch (Exception ex)
         {
@@ -1650,10 +1646,10 @@ public partial class frmCashDocumentsMaster : Form
     }
 
     /// <summary>تفريغ المحرر لمستند جديد + جلب الرقم التالي + تركيز أول حقل (RULE-N191).</summary>
-    private async Task _BeginNewEntryAsync()
+    private void _BeginNewEntry()
     {
         _StartNewEntry();
-        await _LoadNextNumberAsync();
+        _LoadNextNumber();
 
         // أول حقل في ترتيب العرض لكل تركيبة (RULE-N191): T5 = التاريخ · غيرها = منتقي الطرف.
         if (IsExpense)
@@ -1676,9 +1672,9 @@ public partial class frmCashDocumentsMaster : Form
 
     /// <summary>
     /// بعد تبديل التركيبة في وضع الإضافة: إعادة تحميل مستندات التركيبة الجديدة ثم تفريغ المحرر
-    /// لمستند جديد (RULE-N25 — غلاف async void محمي).
+    /// لمستند جديد (RULE-N25 — غلاف محمي).
     /// </summary>
-    private async void _ReloadThenStartNewSafe()
+    private void _ReloadThenStartNewSafe()
     {
         if (_isSaving) return;
 
@@ -1686,8 +1682,8 @@ public partial class frmCashDocumentsMaster : Form
         _isSaving = true;
         try
         {
-            await _LoadDocumentsAsync();
-            await _BeginNewEntryAsync();
+            _LoadDocuments();
+            _BeginNewEntry();
         }
         catch (Exception ex)
         {
@@ -1701,13 +1697,13 @@ public partial class frmCashDocumentsMaster : Form
         }
     }
 
-    private async Task _LoadNextNumberAsync()
+    private void _LoadNextNumber()
     {
         // T5 — رقم المصروف حقل في عنصر المصروف (RULE-N169…N172).
         if (IsExpense)
         {
             if (_expenseEditor is not null)
-                await _expenseEditor.LoadNextNumberAsync();
+                _expenseEditor.LoadNextNumber();
             return;
         }
 
@@ -1715,7 +1711,7 @@ public partial class frmCashDocumentsMaster : Form
         if (IsCustomerReceipt)
         {
             if (_customerReceiptEditor is not null)
-                await _customerReceiptEditor.LoadNextNumberAsync();
+                _customerReceiptEditor.LoadNextNumber();
             return;
         }
 
@@ -1723,14 +1719,14 @@ public partial class frmCashDocumentsMaster : Form
         if (IsSupplierPayment)
         {
             if (_supplierPaymentEditor is not null)
-                await _supplierPaymentEditor.LoadNextNumberAsync();
+                _supplierPaymentEditor.LoadNextNumber();
             return;
         }
 
         // T3/T4 — رقم السند حقل في عنصر عكس السند (RULE-N169…N172).
         if (IsReversal && ActiveReversalEditor is not null)
         {
-            await ActiveReversalEditor.LoadNextNumberAsync();
+            ActiveReversalEditor.LoadNextNumber();
         }
     }
 
@@ -1758,7 +1754,7 @@ public partial class frmCashDocumentsMaster : Form
 
     // ── الحفظ (التركيبتان القائمتان + العكس) ──────────────────────────────────
 
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         if (_isSaving || _mode == EntryMode.Browsing) return;
 
@@ -1814,13 +1810,13 @@ public partial class frmCashDocumentsMaster : Form
             // قرار المالك (G8-F3): تحذير رصيد الصندوق السالب قبل أي عملية نقدية فورية —
             // «إضافة» سند الصرف (T2) تُرحَّل فور الحفظ (R-1) فتُخصم من الصندوق الآن.
             if (isNew && IsSupplierPayment
-                && !await _ConfirmCashBoxBalanceAllowsAsync(
+                && !_ConfirmCashBoxBalanceAllows(
                     request.CashBoxId, _CashEffect(request.Kind, request.Amount)))
                 return;
 
             var result = isNew
-                ? await CashDocumentsService.CreateAsync(request)
-                : await CashDocumentsService.UpdateAsync(request);
+                ? CashDocumentsService.Create(request)
+                : CashDocumentsService.Update(request);
 
             if (!result.IsSuccess || result.Value is null)
             {
@@ -1833,7 +1829,7 @@ public partial class frmCashDocumentsMaster : Form
             if (IsSupplierPayment)
                 EventBus.Publish(new SupplierPaymentChangedMessage(result.Value.Id));
 
-            await _ReloadAndSelectBrowsingAsync(result.Value.Id);
+            _ReloadAndSelectBrowsing(result.Value.Id);
         }
         catch (Exception ex)
         {
@@ -1929,7 +1925,7 @@ public partial class frmCashDocumentsMaster : Form
 
     // ── الترحيل والإلغاء ──────────────────────────────────────────────────────
 
-    private async void btnPost_Click(object? sender, EventArgs e)
+    private void btnPost_Click(object? sender, EventArgs e)
     {
         if (_isSaving || IsSupplierPayment) return;
 
@@ -1956,7 +1952,7 @@ public partial class frmCashDocumentsMaster : Form
         // قرار المالك (G8-F3): تحذير رصيد الصندوق السالب قبل الترحيل (إشعار/تأكيد — لا منع صلب).
         var documentToPost = _allDocuments.FirstOrDefault(d => d.Id == id);
         if (documentToPost is not null
-            && !await _ConfirmCashBoxBalanceAllowsAsync(
+            && !_ConfirmCashBoxBalanceAllows(
                 documentToPost.CashBoxId ?? 0, _CashEffect(_kind, documentToPost.Amount)))
             return;
 
@@ -1966,14 +1962,14 @@ public partial class frmCashDocumentsMaster : Form
 
         try
         {
-            var result = await CashDocumentsService.PostAsync(_kind, id);
+            var result = CashDocumentsService.Post(_kind, id);
 
             if (result.IsSuccess)
             {
                 clsDialogs.Success(IsExpense
                     ? "تم ترحيل المصروف بنجاح."
                     : IsReversal ? "تم ترحيل السند بنجاح." : "تم ترحيل سند القبض بنجاح.");
-                await _ReloadAndSelectBrowsingAsync(id);
+                _ReloadAndSelectBrowsing(id);
             }
             else
             {
@@ -2001,7 +1997,7 @@ public partial class frmCashDocumentsMaster : Form
         _ => "لا يمكن إلغاء مستند عكس مُرحَّل — المستندات العاكسة لا تُلغى بعد الترحيل."
     };
 
-    private async void btnCancelDocument_Click(object? sender, EventArgs e)
+    private void btnCancelDocument_Click(object? sender, EventArgs e)
     {
         if (_isSaving) return;
 
@@ -2038,7 +2034,7 @@ public partial class frmCashDocumentsMaster : Form
 
         try
         {
-            var result = await CashDocumentsService.CancelAsync(_kind, id);
+            var result = CashDocumentsService.Cancel(_kind, id);
 
             if (result.IsSuccess)
             {
@@ -2046,7 +2042,7 @@ public partial class frmCashDocumentsMaster : Form
                 if (IsSupplierPayment)
                     EventBus.Publish(new SupplierPaymentChangedMessage(id));
 
-                await _ReloadAndSelectBrowsingAsync(id);
+                _ReloadAndSelectBrowsing(id);
             }
             else
             {
@@ -2067,9 +2063,9 @@ public partial class frmCashDocumentsMaster : Form
     }
 
     /// <summary>تحديث تلقائي بعد أي كتابة ناجحة: إعادة قراءة الشبكة + العودة لوضع العرض + تحديد السطر (RULE-N151).</summary>
-    private async Task _ReloadAndSelectBrowsingAsync(int documentId)
+    private void _ReloadAndSelectBrowsing(int documentId)
     {
-        await _LoadDocumentsAsync();
+        _LoadDocuments();
         _ResetForm();
         _WidenRangeToInclude(documentId);
         _SelectGridRow(documentId);
@@ -2097,14 +2093,14 @@ public partial class frmCashDocumentsMaster : Form
     /// يظهر تحذير تأكيد (افتراضه «لا») — ولا يُمنع صلباً بعد الموافقة.
     /// فشل قراءة الرصيد لا يحجب العملية (فشل-open — إشعار لا منع).
     /// </summary>
-    private async Task<bool> _ConfirmCashBoxBalanceAllowsAsync(int cashBoxId, decimal cashDelta)
+    private bool _ConfirmCashBoxBalanceAllows(int cashBoxId, decimal cashDelta)
     {
         if (cashBoxId <= 0 || cashDelta == 0m) return true;
 
         decimal currentBalance;
         try
         {
-            var summaryResult = await CashBoxReportService.GetCashBoxSummaryAsync(DateTime.Today);
+            var summaryResult = CashBoxReportService.GetCashBoxSummary(DateTime.Today);
             if (!summaryResult.IsSuccess || summaryResult.Value is null) return true;
 
             var box = summaryResult.Value.FirstOrDefault(b => b.CashBoxId == cashBoxId);
@@ -2128,7 +2124,7 @@ public partial class frmCashDocumentsMaster : Form
 
     // ── قائمة السياق (RULE-N23) ───────────────────────────────────────────────
 
-    private async void cmsEdit_Click(object? sender, EventArgs e)
+    private void cmsEdit_Click(object? sender, EventArgs e)
     {
         if (_isSaving) return;
         if (dgvMain.CurrentRow?.Tag is not int documentId || documentId <= 0) return;
@@ -2144,7 +2140,7 @@ public partial class frmCashDocumentsMaster : Form
         _isSaving = true;
         try
         {
-            await _FillFormAsync(documentId);
+            _FillForm(documentId);
         }
         catch (Exception ex)
         {
@@ -2174,7 +2170,7 @@ public partial class frmCashDocumentsMaster : Form
     /// «↩ عكس السند» (R-04-12 — معتمد س-3): على سطر مُرحَّل في T1/T2 فقط — يفتح تركيبة العكس
     /// (T1 ⇒ T3 · T2 ⇒ T4) بوضع الإضافة والمستند الأصلي مختاراً مسبقاً وسقف المبلغ = متبقيه.
     /// </summary>
-    private async void cmsReverse_Click(object? sender, EventArgs e)
+    private void cmsReverse_Click(object? sender, EventArgs e)
     {
         if (_isSaving) return;
         if (IsReversal) return;
@@ -2196,7 +2192,7 @@ public partial class frmCashDocumentsMaster : Form
         _isSaving = true;
         try
         {
-            var sourcesResult = await CashDocumentsService.GetReversalSourcesAsync(reversalKind, document.PartyId);
+            var sourcesResult = CashDocumentsService.GetReversalSources(reversalKind, document.PartyId);
 
             if (!sourcesResult.IsSuccess || sourcesResult.Value is null)
             {
@@ -2212,7 +2208,7 @@ public partial class frmCashDocumentsMaster : Form
             }
 
             _SwitchKind(reversalKind);
-            await _LoadDocumentsAsync();
+            _LoadDocuments();
 
             _mode = EntryMode.Adding;
             _ApplyModeState();
@@ -2222,11 +2218,11 @@ public partial class frmCashDocumentsMaster : Form
             var reversalEditor = ActiveReversalEditor;
             if (reversalEditor is not null)
             {
-                await reversalEditor.ApplyReversalSourceAsync(document.PartyId, document.PartyName, source);
+                reversalEditor.ApplyReversalSource(document.PartyId, document.PartyName, source);
             }
 
             _ApplyModeState();
-            await _LoadNextNumberAsync();
+            _LoadNextNumber();
         }
         catch (Exception ex)
         {

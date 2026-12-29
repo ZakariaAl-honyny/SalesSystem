@@ -24,20 +24,6 @@ public static class FileHelper
     }
 
     /// <summary>
-    /// يقرأ محتوى الملف النصي بالكامل بشكل غير متزامن.
-    /// إذا كان المسار فارغاً أو الملف غير موجود يُرجع <c>null</c>.
-    /// </summary>
-    /// <param name="filePath">المسار الكامل للملف المراد قراءته.</param>
-    /// <param name="ct">رمز الإلغاء لإلغاء العملية.</param>
-    /// <returns>محتوى الملف كنص أو <c>null</c> في حال عدم وجود الملف.</returns>
-    public static async Task<string?> ReadAllTextAsync(string? filePath, CancellationToken ct = default)
-    {
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
-            return null;
-        return await File.ReadAllTextAsync(filePath, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>
     /// يحاول كتابة نص إلى ملف مع إنشاء المجلدات الفرعية تلقائياً عند الحاجة.
     /// </summary>
     /// <param name="filePath">المسار الكامل للملف المراد الكتابة إليه.</param>
@@ -57,31 +43,6 @@ public static class FileHelper
         catch (Exception ex)
         {
             logger?.LogError(ex, "فشل في كتابة الملف: {FilePath}", filePath);
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// يحاول كتابة نص إلى ملف بشكل غير متزامن مع إنشاء المجلدات الفرعية تلقائياً.
-    /// </summary>
-    /// <param name="filePath">المسار الكامل للملف المراد الكتابة إليه.</param>
-    /// <param name="contents">محتوى النص المراد كتابته.</param>
-    /// <param name="ct">رمز الإلغاء لإلغاء العملية.</param>
-    /// <param name="logger">مُسجل الأخطاء اختياري — يُستخدم لتسجيل الاستثناءات في حال فشلت العملية.</param>
-    /// <returns><c>true</c> إذا تمت الكتابة بنجاح، وإلا <c>false</c>.</returns>
-    public static async Task<bool> TryWriteAllTextAsync(string filePath, string contents, CancellationToken ct = default, ILogger? logger = null)
-    {
-        try
-        {
-            var dir = Path.GetDirectoryName(filePath);
-            if (!string.IsNullOrWhiteSpace(dir) && !Directory.Exists(dir))
-                Directory.CreateDirectory(dir);
-            await File.WriteAllTextAsync(filePath, contents, ct).ConfigureAwait(false);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            logger?.LogError(ex, "فشل في كتابة الملف بشكل غير متزامن: {FilePath}", filePath);
             return false;
         }
     }

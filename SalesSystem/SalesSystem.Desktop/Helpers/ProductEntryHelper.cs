@@ -16,7 +16,7 @@ namespace SalesSystem.Desktop.Helpers;
 /// </para>
 /// <list type="bullet">
 /// <item><c>Enter</c> على حقل فارغ ⇒ <c>openSelection</c> (منتقي الأصناف).</item>
-/// <item><c>Enter</c> (بلا معدِّل) على باركود مكتوب ⇒ <see cref="IProductDesktopService.ResolveBarcodeAsync"/> ثم يُعاد
+/// <item><c>Enter</c> (بلا معدِّل) على باركود مكتوب ⇒ <see cref="IProductDesktopService.ResolveBarcode"/> ثم يُعاد
 /// الصنف <b>ووحدة المسح</b> (<c>ProductUnits.Barcode</c> هو مصدر الباركود الوحيد) إلى <c>onProductFound</c> —
 /// وإن لم يوجد الباركود ⇒ <c>openSelection</c>. وتفريغ الحقل بعد النجاح مسؤولية <c>onProductFound</c> وحدها
 /// (لا يُفرَّغ هنا فلا فراغ مزدوج — <c>RULE-N172</c>).</item>
@@ -45,8 +45,8 @@ public static class ProductEntryHelper
     public static void Attach(
         TextBox barcodeBox,
         IServiceProvider serviceProvider,
-        Func<Task> openSelection,
-        Func<ProductDto, ProductUnitDto?, Task> onProductFound,
+        Action openSelection,
+        Action<ProductDto, ProductUnitDto?> onProductFound,
         ToolTip? tip = null)
     {
         ArgumentNullException.ThrowIfNull(barcodeBox);
@@ -58,7 +58,7 @@ public static class ProductEntryHelper
 
         bool busy = false;
 
-        barcodeBox.KeyDown += async (_, e) =>
+        barcodeBox.KeyDown += (_, e) =>
         {
             // Esc لا يُعالج هنا: اختصار الشاشة العام (KeyPreview) يسبقه ويسأل TryClearOnEscape — منطق واحد لا موضعان.
             if (e.KeyCode != Keys.Enter || e.Modifiers != Keys.None) return;
@@ -72,11 +72,11 @@ public static class ProductEntryHelper
 
             try
             {
-                await HandleEnterAsync(barcodeBox, serviceProvider, openSelection, onProductFound, tip);
+                HandleEnter(barcodeBox, serviceProvider, openSelection, onProductFound, tip);
             }
             catch (Exception ex)
             {
-                // RULE-N205 — حدّ catch واحد لمعالج async void (البيت الواحد للرسالة).
+                // RULE-N205 — حدّ catch واحد لمعالج الحدث (البيت الواحد للرسالة).
                 Log.Error(ex, "خطأ أثناء معالجة باركود الصنف");
                 if (barcodeBox.FindForm() is { IsDisposed: false } form) form.Cursor = Cursors.Default;
                 clsDialogs.Error("حدث خطأ أثناء البحث عن الصنف. يرجى إعادة المحاولة.");
@@ -116,18 +116,18 @@ public static class ProductEntryHelper
     }
 
     /// <summary>معالجة Enter: فارغ ⇒ المنتقي · باركود ⇒ بحث ثم تطبيق أو المنتقي.</summary>
-    private static async Task HandleEnterAsync(
+    private static void HandleEnter(
         TextBox barcodeBox,
         IServiceProvider serviceProvider,
-        Func<Task> openSelection,
-        Func<ProductDto, ProductUnitDto?, Task> onProductFound,
+        Action openSelection,
+        Action<ProductDto, ProductUnitDto?> onProductFound,
         ToolTip? tip)
     {
         string barcode = barcodeBox.Text.Trim();
 
         if (string.IsNullOrWhiteSpace(barcode))
         {
-            await openSelection();
+            openSelection();
             return;
         }
 
@@ -138,11 +138,11 @@ public static class ProductEntryHelper
         {
             if (form is { IsDisposed: false }) form.Cursor = Cursors.WaitCursor;
 
-            var (product, scannedUnit) = await ResolveBarcodeAsync(productService, barcode);
+            var (product, scannedUnit) = ResolveBarcode(productService, barcode);
             if (product is not null)
             {
                 // تفريغ الحقل بعد النجاح مسؤولية onProductFound وحدها (موضع واحد — RULE-N172).
-                await onProductFound(product, scannedUnit);
+                onProductFound(product, scannedUnit);
                 return;
             }
         }
@@ -155,21 +155,21 @@ public static class ProductEntryHelper
         if (tip is not null)
             clsInputFeedback.ShowInfoTooltip(barcodeBox, "الباركود غير مسجّل — سيُفتح منتقي الأصناف", tip);
 
-        await openSelection();
+        openSelection();
     }
 
     /// <summary>
-    /// يحلّ الباركود الممسوح إلى الصنف <b>ووحدة المسح</b> عبر <see cref="IProductDesktopService.ResolveBarcodeAsync"/>
+    /// يحلّ الباركود الممسوح إلى الصنف <b>ووحدة المسح</b> عبر <see cref="IProductDesktopService.ResolveBarcode"/>
     /// (مصدر الباركود <c>ProductUnits.Barcode</c> لا <c>ProductDto.Barcode</c> المشتق).
     /// </summary>
-    private static async Task<(ProductDto? Product, ProductUnitDto? ScannedUnit)> ResolveBarcodeAsync(
+    private static (ProductDto? Product, ProductUnitDto? ScannedUnit) ResolveBarcode(
         IProductDesktopService productService,
         string barcode)
     {
-        var resolution = await productService.ResolveBarcodeAsync(barcode, default);
+        var resolution = productService.ResolveBarcode(barcode);
         if (!resolution.IsSuccess || resolution.Value is not { } hit) return (null, null);
 
-        var productResult = await productService.GetByIdAsync(hit.ProductId, default);
+        var productResult = productService.GetById(hit.ProductId);
         if (!productResult.IsSuccess || productResult.Value is not { } product)
         {
             Log.Warning("حُلّ الباركود {Barcode} إلى الصنف {ProductId} لكن تعذر تحميل بياناته: {Error}",
@@ -178,7 +178,7 @@ public static class ProductEntryHelper
         }
 
         ProductUnitDto? scannedUnit = null;
-        var unitsResult = await productService.GetProductUnitsAsync(hit.ProductId, default);
+        var unitsResult = productService.GetProductUnits(hit.ProductId);
         if (unitsResult.IsSuccess && unitsResult.Value is { } units)
             scannedUnit = units.FirstOrDefault(u => u.Id == hit.ProductUnitId);
 

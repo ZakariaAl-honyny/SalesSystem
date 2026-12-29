@@ -19,33 +19,33 @@ public class MockUserDesktopService : IUserDesktopService
         _currentUser = currentUser;
     }
 
-    public Task<Result<IReadOnlyList<UserDto>>> GetAllAsync(CancellationToken ct = default)
+    public Result<IReadOnlyList<UserDto>> GetAll()
     {
-        return Task.FromResult(Result<IReadOnlyList<UserDto>>.Success(
-            MockSecurityData.Users.ToList().AsReadOnly()));
+        return Result<IReadOnlyList<UserDto>>.Success(
+            MockSecurityData.Users.ToList().AsReadOnly());
     }
 
-    public Task<Result<UserDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<UserDto> GetById(int id)
     {
         var user = MockSecurityData.Users.FirstOrDefault(u => u.Id == id);
         return user is null
-            ? Task.FromResult(Result<UserDto>.Failure("المستخدم غير موجود"))
-            : Task.FromResult(Result<UserDto>.Success(user));
+            ? Result<UserDto>.Failure("المستخدم غير موجود")
+            : Result<UserDto>.Success(user);
     }
 
-    public Task<Result<UserDto>> CreateAsync(CreateUserRequest request, CancellationToken ct = default)
+    public Result<UserDto> Create(CreateUserRequest request)
     {
         try
         {
             // 1) اسم المستخدم مطلوب — الرفض الأول قبل أي فحص آخر (RULE-N167).
             if (request is null || string.IsNullOrWhiteSpace(request.UserName))
-                return Task.FromResult(Result<UserDto>.Failure("اسم المستخدم مطلوب"));
+                return Result<UserDto>.Failure("اسم المستخدم مطلوب");
 
             var userName = request.UserName.Trim();
 
             // 2) التحقق من عدم تكرار اسم المستخدم
             if (MockSecurityData.Users.Any(u => u.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase)))
-                return Task.FromResult(Result<UserDto>.Failure("اسم المستخدم موجود مسبقاً"));
+                return Result<UserDto>.Failure("اسم المستخدم موجود مسبقاً");
 
             var nextId = MockSecurityData.Users.Max(u => u.Id) + 1;
 
@@ -65,22 +65,22 @@ public class MockUserDesktopService : IUserDesktopService
             // 3) الإنشاء يخزّن كلمة المرور الافتراضية من البيت الواحد دائماً (TASK-094 — لا كلمة مرور في الطلب).
             MockSecurityData.SetPassword(user.Id, MockSecurityData.DefaultPassword);
 
-            return Task.FromResult(Result<UserDto>.Success(user));
+            return Result<UserDto>.Success(user);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "MockUserDesktopService.CreateAsync failed for user {UserName}", request?.UserName);
-            return Task.FromResult(Result<UserDto>.Failure("حدث خطأ غير متوقع أثناء إضافة المستخدم."));
+            Serilog.Log.Error(ex, "MockUserDesktopService.Create failed for user {UserName}", request?.UserName);
+            return Result<UserDto>.Failure("حدث خطأ غير متوقع أثناء إضافة المستخدم.");
         }
     }
 
-    public Task<Result<UserDto>> UpdateAsync(int id, UpdateUserRequest request, CancellationToken ct = default)
+    public Result<UserDto> Update(int id, UpdateUserRequest request)
     {
         try
         {
             var existing = MockSecurityData.Users.FirstOrDefault(u => u.Id == id);
             if (existing is null)
-                return Task.FromResult(Result<UserDto>.Failure("المستخدم غير موجود"));
+                return Result<UserDto>.Failure("المستخدم غير موجود");
 
             var updated = existing with
             {
@@ -93,68 +93,68 @@ public class MockUserDesktopService : IUserDesktopService
 
             // التعديل لا يغيّر كلمة المرور إطلاقاً (TASK-094 — التغيير من شاشة تغيير كلمة المرور أو إعادة التعيين).
 
-            return Task.FromResult(Result<UserDto>.Success(updated));
+            return Result<UserDto>.Success(updated);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "MockUserDesktopService.UpdateAsync failed for userId {UserId}", id);
-            return Task.FromResult(Result<UserDto>.Failure("حدث خطأ غير متوقع أثناء تعديل المستخدم."));
+            Serilog.Log.Error(ex, "MockUserDesktopService.Update failed for userId {UserId}", id);
+            return Result<UserDto>.Failure("حدث خطأ غير متوقع أثناء تعديل المستخدم.");
         }
     }
 
-    public Task<Result> DeleteAsync(int id, CancellationToken ct = default)
+    public Result Delete(int id)
     {
         try
         {
             var existing = MockSecurityData.Users.FirstOrDefault(u => u.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure("المستخدم غير موجود"));
+                return Result.Failure("المستخدم غير موجود");
 
             // لا يمكن حذف مدير النظام (المستخدم الجذري)
             if (existing.UserName.Equals("admin", StringComparison.OrdinalIgnoreCase))
-                return Task.FromResult(Result.Failure("لا يمكن حذف حساب مدير النظام."));
+                return Result.Failure("لا يمكن حذف حساب مدير النظام.");
 
             MockSecurityData.ReplaceUser(existing, existing with { IsActive = false });
 
-            // التعطيل (SoftDelete) لا يمسّ كلمة المرور المخزَّنة — نفس سلوك UserService.DeleteAsync.
-            return Task.FromResult(Result.Success());
+            // التعطيل (SoftDelete) لا يمسّ كلمة المرور المخزَّنة — نفس سلوك UserService.Delete.
+            return Result.Success();
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "MockUserDesktopService.DeleteAsync failed for userId {UserId}", id);
-            return Task.FromResult(Result.Failure("حدث خطأ غير متوقع أثناء تعطيل المستخدم."));
+            Serilog.Log.Error(ex, "MockUserDesktopService.Delete failed for userId {UserId}", id);
+            return Result.Failure("حدث خطأ غير متوقع أثناء تعطيل المستخدم.");
         }
     }
 
-    public Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         try
         {
             var existing = MockSecurityData.Users.FirstOrDefault(u => u.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure("المستخدم غير موجود"));
+                return Result.Failure("المستخدم غير موجود");
 
             // إعادة التنشيط تُرجع الحساب نشطاً وتفتح القفل وتصفّر محاولات الدخول مع إبقاء كلمة المرور
-            // — نفس UserService.ReactivateAsync (Restore + Unlock).
+            // — نفس UserService.Reactivate (Restore + Unlock).
             MockSecurityData.ReplaceUser(existing,
                 existing with { IsActive = true, IsLocked = false, LoginAttempts = 0 });
 
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "MockUserDesktopService.ReactivateAsync failed for userId {UserId}", id);
-            return Task.FromResult(Result.Failure("حدث خطأ غير متوقع أثناء إعادة تنشيط المستخدم."));
+            Serilog.Log.Error(ex, "MockUserDesktopService.Reactivate failed for userId {UserId}", id);
+            return Result.Failure("حدث خطأ غير متوقع أثناء إعادة تنشيط المستخدم.");
         }
     }
 
-    public Task<Result<ResetPasswordResponse>> ResetPasswordAsync(int id, CancellationToken ct = default)
+    public Result<ResetPasswordResponse> ResetPassword(int id)
     {
         try
         {
             var existing = MockSecurityData.Users.FirstOrDefault(u => u.Id == id);
             if (existing is null)
-                return Task.FromResult(Result<ResetPasswordResponse>.Failure("المستخدم غير موجود"));
+                return Result<ResetPasswordResponse>.Failure("المستخدم غير موجود");
 
             // إعادة التعيين تكتب الكلمة الافتراضية من البيت الواحد في المخزن نفسه (لا رسالة بلا أثر)
             // وتفتح الحساب وتلزم التغيير عند أول دخول — وتعيد الكلمة المخزَّنة فعلاً.
@@ -167,12 +167,12 @@ public class MockUserDesktopService : IUserDesktopService
                 UserId: id,
                 Message: $"تم إعادة تعيين كلمة المرور إلى الافتراضية ({password}). يجب على المستخدم تغييرها عند تسجيل الدخول التالي.");
 
-            return Task.FromResult(Result<ResetPasswordResponse>.Success(response));
+            return Result<ResetPasswordResponse>.Success(response);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "MockUserDesktopService.ResetPasswordAsync failed for userId {UserId}", id);
-            return Task.FromResult(Result<ResetPasswordResponse>.Failure("حدث خطأ غير متوقع أثناء إعادة تعيين كلمة المرور."));
+            Serilog.Log.Error(ex, "MockUserDesktopService.ResetPassword failed for userId {UserId}", id);
+            return Result<ResetPasswordResponse>.Failure("حدث خطأ غير متوقع أثناء إعادة تعيين كلمة المرور.");
         }
     }
 }

@@ -19,12 +19,7 @@ public class GenericRepository<T> : IGenericRepository<T> where T : Entity
         _context = context;
     }
 
-    //public async Task<T?> GetByIdAsync(int id, CancellationToken ct = default)
-    //{
-    //    return await _context.Set<T>().FindAsync([id], ct);
-    //}
-
-    public async Task<T?> GetByIdAsync(int id, CancellationToken ct = default)
+    public T? GetById(int id)
     {
         // 1. جلب نوع المفتاح الأساسي للـ Entity الحالية من موديل EF Core
         var keyType = _context.Model.FindEntityType(typeof(T))
@@ -37,31 +32,30 @@ public class GenericRepository<T> : IGenericRepository<T> where T : Entity
         if (keyType != null && keyType != typeof(int))
         {
             var convertedId = Convert.ChangeType(id, keyType);
-            return await _context.Set<T>().FindAsync([convertedId], ct);
+            return _context.Set<T>().Find([convertedId]);
         }
 
         // 3. إذا كان int، ابحث مباشرة بالـ id الحالي
-        return await _context.Set<T>().FindAsync([id], ct);
+        return _context.Set<T>().Find([id]);
     }
 
-    public async Task<IReadOnlyList<T>> GetAllAsync(CancellationToken ct = default)
+    public IReadOnlyList<T> GetAll()
     {
-        return await _context.Set<T>().ToListAsync(ct);
+        return _context.Set<T>().ToList();
     }
 
-    public async Task<T> AddAsync(T entity, CancellationToken ct = default)
+    public T Add(T entity)
     {
-        await _context.Set<T>().AddAsync(entity, ct);
+        _context.Set<T>().Add(entity);
         return entity;
     }
 
-    public Task UpdateAsync(T entity, CancellationToken ct = default)
+    public void Update(T entity)
     {
         _context.Entry(entity).State = EntityState.Modified;
-        return Task.CompletedTask;
     }
 
-    public async Task SoftDeleteAsync(int id, CancellationToken ct = default)
+    public void SoftDelete(int id)
     {
         var keyType = _context.Model.FindEntityType(typeof(T))
             ?.FindPrimaryKey()
@@ -73,11 +67,11 @@ public class GenericRepository<T> : IGenericRepository<T> where T : Entity
         if (keyType != null && keyType != typeof(int))
         {
             var convertedId = Convert.ChangeType(id, keyType);
-            entity = await _context.Set<T>().FindAsync([convertedId], ct);
+            entity = _context.Set<T>().Find([convertedId]);
         }
         else
         {
-            entity = await _context.Set<T>().FindAsync([id], ct);
+            entity = _context.Set<T>().Find([id]);
         }
 
         if (entity != null && entity is ActivatableEntity activatable)
@@ -87,9 +81,9 @@ public class GenericRepository<T> : IGenericRepository<T> where T : Entity
         }
     }
 
-    public async Task HardDeleteAsync(int id, CancellationToken ct = default)
+    public void HardDelete(int id)
     {
-        var entity = await _context.Set<T>().IgnoreQueryFilters().FirstOrDefaultAsync(e => ((Entity)e).Id == id, ct);
+        var entity = _context.Set<T>().IgnoreQueryFilters().FirstOrDefault(e => ((Entity)e).Id == id);
         if (entity != null)
         {
             _context.Set<T>().Remove(entity);
@@ -106,44 +100,40 @@ public class GenericRepository<T> : IGenericRepository<T> where T : Entity
         return _context.Set<T>().AsQueryable();
     }
 
-    // ─── Async query methods ─────────────────────────────────────────
+    // ─── Sync query methods ─────────────────────────────────────────
 
-    public async Task<T?> FirstOrDefaultAsync(
+    public T? FirstOrDefault(
         Expression<Func<T, bool>> predicate,
-        CancellationToken ct = default,
         params string[] includePaths)
     {
         IQueryable<T> query = _context.Set<T>();
         foreach (var path in includePaths)
             query = query.Include(path);
-        return await query.FirstOrDefaultAsync(predicate, ct);
+        return query.FirstOrDefault(predicate);
     }
 
-    public async Task<T?> FirstOrDefaultIgnoreFiltersAsync(
+    public T? FirstOrDefaultIgnoreFilters(
         Expression<Func<T, bool>> predicate,
-        CancellationToken ct = default,
         params string[] includePaths)
     {
         IQueryable<T> query = _context.Set<T>().IgnoreQueryFilters();
         foreach (var path in includePaths)
             query = query.Include(path);
-        return await query.FirstOrDefaultAsync(predicate, ct);
+        return query.FirstOrDefault(predicate);
     }
 
-    public async Task<List<T>> ToListAsync(
-        CancellationToken ct = default,
+    public List<T> ToList(
         params string[] includePaths)
     {
         IQueryable<T> query = _context.Set<T>();
         foreach (var path in includePaths)
             query = query.Include(path);
-        return await query.ToListAsync(ct);
+        return query.ToList();
     }
 
-    public async Task<List<T>> ToListAsync(
+    public List<T> ToList(
         Expression<Func<T, bool>>? predicate,
         Func<IQueryable<T>, IQueryable<T>>? queryConfig = null,
-        CancellationToken ct = default,
         bool ignoreQueryFilters = false,
         params string[] includePaths)
     {
@@ -154,15 +144,14 @@ public class GenericRepository<T> : IGenericRepository<T> where T : Entity
             query = query.Where(predicate);
         if (queryConfig != null)
             query = queryConfig(query);
-        return await query.ToListAsync(ct);
+        return query.ToList();
     }
 
-    public async Task<(List<T> Items, int TotalCount)> GetPagedAsync(
+    public (List<T> Items, int TotalCount) GetPaged(
         Expression<Func<T, bool>>? predicate,
         Func<IQueryable<T>, IQueryable<T>>? orderConfig,
         int page,
         int pageSize,
-        CancellationToken ct = default,
         bool ignoreQueryFilters = false,
         params string[] includePaths)
     {
@@ -172,58 +161,53 @@ public class GenericRepository<T> : IGenericRepository<T> where T : Entity
         if (predicate != null)
             query = query.Where(predicate);
 
-        var totalCount = await query.CountAsync(ct);
+        var totalCount = query.Count();
 
         IQueryable<T> ordered = orderConfig != null ? orderConfig(query) : query;
-        var items = await ordered
+        var items = ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync(ct);
+            .ToList();
 
         return (items, totalCount);
     }
 
-    public async Task<List<T>> ToListIgnoreFiltersAsync(
-        CancellationToken ct = default,
+    public List<T> ToListIgnoreFilters(
         params string[] includePaths)
     {
         IQueryable<T> query = _context.Set<T>().IgnoreQueryFilters();
         foreach (var path in includePaths)
             query = query.Include(path);
-        return await query.ToListAsync(ct);
+        return query.ToList();
     }
 
-    public async Task<int> CountAsync(
-        Expression<Func<T, bool>>? predicate = null,
-        CancellationToken ct = default)
+    public int Count(
+        Expression<Func<T, bool>>? predicate = null)
     {
         IQueryable<T> query = _context.Set<T>();
         if (predicate != null)
             query = query.Where(predicate);
-        return await query.CountAsync(ct);
+        return query.Count();
     }
 
-    public async Task<bool> AnyAsync(
-        Expression<Func<T, bool>> predicate,
-        CancellationToken ct = default)
+    public bool Any(
+        Expression<Func<T, bool>> predicate)
     {
-        return await _context.Set<T>().AnyAsync(predicate, ct);
+        return _context.Set<T>().Any(predicate);
     }
 
-    public async Task<bool> AnyIgnoreFiltersAsync(
-        Expression<Func<T, bool>> predicate,
-        CancellationToken ct = default)
+    public bool AnyIgnoreFilters(
+        Expression<Func<T, bool>> predicate)
     {
-        return await _context.Set<T>().IgnoreQueryFilters().AnyAsync(predicate, ct);
+        return _context.Set<T>().IgnoreQueryFilters().Any(predicate);
     }
 
-    public async Task<int> CountIgnoreFiltersAsync(
-        Expression<Func<T, bool>>? predicate = null,
-        CancellationToken ct = default)
+    public int CountIgnoreFilters(
+        Expression<Func<T, bool>>? predicate = null)
     {
         IQueryable<T> query = _context.Set<T>().IgnoreQueryFilters();
         if (predicate != null)
             query = query.Where(predicate);
-        return await query.CountAsync(ct);
+        return query.Count();
     }
 }

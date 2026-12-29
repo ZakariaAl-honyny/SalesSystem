@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,28 +11,24 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSupplierPaymentService : ISupplierPaymentDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ISupplierPaymentService _bll;
     private readonly ISessionService _session;
 
-    public DirectSupplierPaymentService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectSupplierPaymentService(BizInterfaces.ISupplierPaymentService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<SupplierPaymentDto>>> GetAllAsync(
-        int? supplierId = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<SupplierPaymentDto>> GetAll(
+        int? supplierId = null, DateTime? from = null, DateTime? to = null)
     {
         try
         {
             // BLL filters by search text only; supplier filtering is applied client-side on the returned set.
-            var result = await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-                return await bll.GetAllAsync(null, from, to, 1, int.MaxValue, ct);
-            });
+            var result = _bll.GetAll(null, from, to, 1, int.MaxValue);
             if (!result.IsSuccess)
                 return Result<IReadOnlyList<SupplierPaymentDto>>.Failure(
                     result.Error ?? "تعذر تحميل مدفوعات الموردين.", result.ErrorCode);
@@ -47,42 +41,34 @@ public class DirectSupplierPaymentService : ISupplierPaymentDesktopService
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierPaymentService.GetAllAsync failed");
+            Serilog.Log.Error(ex, "DirectSupplierPaymentService.GetAll failed");
             return Result<IReadOnlyList<SupplierPaymentDto>>.Failure(
                 "حدث خطأ غير متوقع أثناء تحميل مدفوعات الموردين.");
         }
     }
 
-    public async Task<Result<SupplierPaymentDto>> CreateAsync(CreateSupplierPaymentRequest r, CancellationToken ct = default)
+    public Result<SupplierPaymentDto> Create(CreateSupplierPaymentRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-                return await bll.CreateAsync(r, UserId, ct);
-            });
+            return _bll.Create(r, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierPaymentService.CreateAsync failed");
+            Serilog.Log.Error(ex, "DirectSupplierPaymentService.Create failed");
             return Result<SupplierPaymentDto>.Failure("حدث خطأ غير متوقع أثناء إضافة دفعة المورد.");
         }
     }
 
-    public async Task<Result> CancelAsync(int id, CancellationToken ct = default)
+    public Result Cancel(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ISupplierPaymentService>();
-                return await bll.CancelAsync(id, UserId, ct);
-            });
+            return _bll.Cancel(id, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectSupplierPaymentService.CancelAsync failed");
+            Serilog.Log.Error(ex, "DirectSupplierPaymentService.Cancel failed");
             return Result.Failure("تعذر إلغاء سند الصرف.");
         }
     }

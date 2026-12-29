@@ -6,6 +6,6 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface IPurchaseReportDesktopService
 {
-    Task<Result<IReadOnlyList<PurchasesBySupplierDto>>> GetPurchasesBySupplierAsync(DateTime from, DateTime to, CancellationToken ct = default);
-    Task<Result<IReadOnlyList<PurchasesByProductDto>>> GetPurchasesByProductAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<IReadOnlyList<PurchasesBySupplierDto>> GetPurchasesBySupplier(DateTime from, DateTime to);
+    Result<IReadOnlyList<PurchasesByProductDto>> GetPurchasesByProduct(DateTime from, DateTime to);
 }

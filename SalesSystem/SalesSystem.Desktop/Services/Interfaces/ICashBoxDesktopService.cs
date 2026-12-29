@@ -8,15 +8,15 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface ICashBoxDesktopService
 {
-    Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<CashBoxDto>> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest request, CancellationToken ct = default);
-    Task<Result<CashBoxDto>> UpdateAsync(int id, UpdateCashBoxRequest request, CancellationToken ct = default);
-    Task<Result> DeactivateAsync(int id, CancellationToken ct = default);
-    Task<Result> TransferAsync(CashTransferRequest request, CancellationToken ct = default);
-    Task<Result> ReactivateAsync(int id, CancellationToken ct = default);
+    Result<IReadOnlyList<CashBoxDto>> GetAll(bool includeInactive = false);
+    Result<CashBoxDto> GetById(int id);
+    Result<CashBoxDto> Create(CreateCashBoxRequest request);
+    Result<CashBoxDto> Update(int id, UpdateCashBoxRequest request);
+    Result Deactivate(int id);
+    Result Transfer(CashTransferRequest request);
+    Result Reactivate(int id);
 
     // G8-N2 — حركات الصندوق التفصيلية من المصدر الموحّد (RULE-N167/N173: الـMock بنفس الشكل)
-    Task<Result<IReadOnlyList<CashBoxMovementDto>>> GetMovementsAsync(
-        int cashBoxId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default);
+    Result<IReadOnlyList<CashBoxMovementDto>> GetMovements(
+        int cashBoxId, DateTime? from = null, DateTime? to = null);
 }

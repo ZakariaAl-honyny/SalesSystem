@@ -9,5 +9,5 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 /// </summary>
 public interface IProfitByCustomerReportDesktopService
 {
-    Task<Result<IReadOnlyList<ProfitByCustomerDto>>> GetProfitByCustomerAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<IReadOnlyList<ProfitByCustomerDto>> GetProfitByCustomer(DateTime from, DateTime to);
 }

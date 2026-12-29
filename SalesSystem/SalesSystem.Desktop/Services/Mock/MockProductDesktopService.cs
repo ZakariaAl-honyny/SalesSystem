@@ -20,7 +20,7 @@ public class MockProductDesktopService : IProductDesktopService
         _currentUser = currentUser;
     }
 
-    public Task<Result<IReadOnlyList<ProductDto>>> GetAllAsync(string? search = null, int? categoryId = null, bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<ProductDto>> GetAll(string? search = null, int? categoryId = null, bool includeInactive = false)
     {
         IEnumerable<ProductDto> query = MockData.Products;
 
@@ -40,21 +40,21 @@ public class MockProductDesktopService : IProductDesktopService
 
         // ProductDto.Barcode قيمة مشتقة من باركود الوحدة الأساسية — لا باركود على الصنف نفسه (TASK-031)
         var products = query.Select(p => p with { Barcode = _BaseUnitBarcode(p.Id) }).ToList().AsReadOnly();
-        return Task.FromResult(Result<IReadOnlyList<ProductDto>>.Success(products));
+        return Result<IReadOnlyList<ProductDto>>.Success(products);
     }
 
-    public Task<Result<ProductDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<ProductDto> GetById(int id)
     {
         var product = MockData.Products.FirstOrDefault(p => p.Id == id);
         return product is null
-            ? Task.FromResult(Result<ProductDto>.Failure("المنتج غير موجود"))
-            : Task.FromResult(Result<ProductDto>.Success(product with { Barcode = _BaseUnitBarcode(product.Id) }));
+            ? Result<ProductDto>.Failure("المنتج غير موجود")
+            : Result<ProductDto>.Success(product with { Barcode = _BaseUnitBarcode(product.Id) });
     }
 
-    public Task<Result<ProductDto>> GetByBarcodeAsync(string barcode, CancellationToken ct = default)
+    public Result<ProductDto> GetByBarcode(string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode))
-            return Task.FromResult(Result<ProductDto>.Failure("الباركود مطلوب"));
+            return Result<ProductDto>.Failure("الباركود مطلوب");
 
         var code = barcode.Trim();
 
@@ -63,14 +63,14 @@ public class MockProductDesktopService : IProductDesktopService
         var product = unit is null ? null : MockData.Products.FirstOrDefault(p => p.Id == unit.ProductId);
 
         return unit is null || product is null
-            ? Task.FromResult(Result<ProductDto>.Failure("الباركود غير موجود"))
-            : Task.FromResult(Result<ProductDto>.Success(product with { Barcode = unit.Barcode }));
+            ? Result<ProductDto>.Failure("الباركود غير موجود")
+            : Result<ProductDto>.Success(product with { Barcode = unit.Barcode });
     }
 
-    public Task<Result<BarcodeResolutionDto>> ResolveBarcodeAsync(string barcode, CancellationToken ct = default)
+    public Result<BarcodeResolutionDto> ResolveBarcode(string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode))
-            return Task.FromResult(Result<BarcodeResolutionDto>.Failure("الباركود مطلوب"));
+            return Result<BarcodeResolutionDto>.Failure("الباركود مطلوب");
 
         var code = barcode.Trim();
 
@@ -78,16 +78,16 @@ public class MockProductDesktopService : IProductDesktopService
         var product = unit is null ? null : MockData.Products.FirstOrDefault(p => p.Id == unit.ProductId);
 
         if (unit is null || product is null)
-            return Task.FromResult(Result<BarcodeResolutionDto>.Failure("الباركود غير موجود", ErrorCodes.NotFound));
+            return Result<BarcodeResolutionDto>.Failure("الباركود غير موجود", ErrorCodes.NotFound);
 
-        return Task.FromResult(Result<BarcodeResolutionDto>.Success(new BarcodeResolutionDto(
+        return Result<BarcodeResolutionDto>.Success(new BarcodeResolutionDto(
             ProductId: product.Id,
             ProductName: product.Name,
             ProductUnitId: unit.Id,
             UnitId: unit.UnitId,
             UnitName: unit.UnitName,
             ConversionFactor: unit.ConversionFactor,
-            Barcode: unit.Barcode)));
+            Barcode: unit.Barcode));
     }
 
     // ── تكافؤ الرفض مع الـBLL (RULE-N167): المقارنة النصية في البيت الواحد StringExtensions.SameText ──
@@ -115,13 +115,13 @@ public class MockProductDesktopService : IProductDesktopService
            MockData.ProductUnits.Any(u => u.Id != exceptUnitId &&
                !string.IsNullOrWhiteSpace(u.Barcode) && u.Barcode.SameText(barcode));
 
-    public Task<Result<ProductDto>> CreateAsync(CreateProductRequest r, CancellationToken ct = default)
+    public Result<ProductDto> Create(CreateProductRequest r)
     {
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<ProductDto>.Failure("اسم الصنف مطلوب"));
+            return Result<ProductDto>.Failure("اسم الصنف مطلوب");
 
         if (_NameExists(r.Name, null))
-            return Task.FromResult(Result<ProductDto>.Failure("اسم الصنف مستخدم بالفعل"));
+            return Result<ProductDto>.Failure("اسم الصنف مستخدم بالفعل");
 
         var nextId = MockData.Products.Count == 0 ? 1 : MockData.Products.Max(p => p.Id) + 1;
 
@@ -139,20 +139,20 @@ public class MockProductDesktopService : IProductDesktopService
             CreatedByUserName: _currentUser.UserName,
             UpdatedByUserName: _currentUser.UserName);
         MockData.Products.Add(product);
-        return Task.FromResult(Result<ProductDto>.Success(product));
+        return Result<ProductDto>.Success(product);
     }
 
-    public Task<Result<ProductDto>> UpdateAsync(int id, UpdateProductRequest r, CancellationToken ct = default)
+    public Result<ProductDto> Update(int id, UpdateProductRequest r)
     {
         var existing = MockData.Products.FirstOrDefault(p => p.Id == id);
         if (existing is null)
-            return Task.FromResult(Result<ProductDto>.Failure("المنتج غير موجود"));
+            return Result<ProductDto>.Failure("المنتج غير موجود");
 
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<ProductDto>.Failure("اسم الصنف مطلوب"));
+            return Result<ProductDto>.Failure("اسم الصنف مطلوب");
 
         if (_NameExists(r.Name, id))
-            return Task.FromResult(Result<ProductDto>.Failure("اسم الصنف مستخدم بالفعل"));
+            return Result<ProductDto>.Failure("اسم الصنف مستخدم بالفعل");
 
         var categoryName = MockLookupsData.Categories.FirstOrDefault(c => c.Id == r.CategoryId)?.Name;
 
@@ -177,52 +177,52 @@ public class MockProductDesktopService : IProductDesktopService
 
         var index = MockData.Products.IndexOf(existing);
         MockData.Products[index] = updated;
-        return Task.FromResult(Result<ProductDto>.Success(updated));
+        return Result<ProductDto>.Success(updated);
     }
 
-    public Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         var existing = MockData.Products.FirstOrDefault(p => p.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("المنتج غير موجود"));
+            return Result.Failure("المنتج غير موجود");
 
         var index = MockData.Products.IndexOf(existing);
         MockData.Products[index] = existing with { IsActive = false };
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
-    public Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         var existing = MockData.Products.FirstOrDefault(p => p.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("المنتج غير موجود"));
+            return Result.Failure("المنتج غير موجود");
 
         var index = MockData.Products.IndexOf(existing);
         MockData.Products[index] = existing with { IsActive = true };
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
     // ── Product Units ────────────────────────────────────────────────────
-    public Task<Result<IReadOnlyList<ProductUnitDto>>> GetProductUnitsAsync(int productId, CancellationToken ct = default)
+    public Result<IReadOnlyList<ProductUnitDto>> GetProductUnits(int productId)
     {
         var units = MockData.ProductUnits
             .Where(u => u.ProductId == productId)
             .ToList()
             .AsReadOnly();
-        return Task.FromResult(Result<IReadOnlyList<ProductUnitDto>>.Success(units));
+        return Result<IReadOnlyList<ProductUnitDto>>.Success(units);
     }
 
-    public Task<Result<ProductUnitDto>> AddProductUnitAsync(int productId, AddProductUnitRequest r, CancellationToken ct = default)
+    public Result<ProductUnitDto> AddProductUnit(int productId, AddProductUnitRequest r)
     {
         if (!MockData.Products.Any(p => p.Id == productId))
-            return Task.FromResult(Result<ProductUnitDto>.Failure("المنتج غير موجود"));
+            return Result<ProductUnitDto>.Failure("المنتج غير موجود");
 
         if (MockData.ProductUnits.Any(u => u.ProductId == productId && u.UnitId == r.UnitId))
-            return Task.FromResult(Result<ProductUnitDto>.Failure("هذه الوحدة مضافة بالفعل للمنتج"));
+            return Result<ProductUnitDto>.Failure("هذه الوحدة مضافة بالفعل للمنتج");
 
         // الفهرس الفريد IX_ProductUnits_Barcode: باركود الوحدة فريد على مستوى النظام (RULE-N167)
         if (_UnitBarcodeExists(r.Barcode, null))
-            return Task.FromResult(Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى"));
+            return Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى");
 
         var unitName = MockLookupsData.Units.FirstOrDefault(u => u.Id == r.UnitId)?.Name;
         var nextId = MockData.ProductUnits.Count == 0 ? 1 : MockData.ProductUnits.Max(u => u.Id) + 1;
@@ -241,18 +241,18 @@ public class MockProductDesktopService : IProductDesktopService
             MaxDiscountAmount: r.MaxDiscountAmount);
 
         MockData.ProductUnits.Add(productUnit);
-        return Task.FromResult(Result<ProductUnitDto>.Success(productUnit));
+        return Result<ProductUnitDto>.Success(productUnit);
     }
 
-    public Task<Result<ProductUnitDto>> UpdateProductUnitAsync(int productId, int productUnitId, UpdateProductUnitRequest r, CancellationToken ct = default)
+    public Result<ProductUnitDto> UpdateProductUnit(int productId, int productUnitId, UpdateProductUnitRequest r)
     {
         var existing = MockData.ProductUnits.FirstOrDefault(u => u.Id == productUnitId && u.ProductId == productId);
         if (existing is null)
-            return Task.FromResult(Result<ProductUnitDto>.Failure("وحدة المنتج غير موجودة"));
+            return Result<ProductUnitDto>.Failure("وحدة المنتج غير موجودة");
 
         // الفهرس الفريد IX_ProductUnits_Barcode: الباركود مستثنى منه السجل نفسه عند التعديل (RULE-N167)
         if (_UnitBarcodeExists(r.Barcode, productUnitId))
-            return Task.FromResult(Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى"));
+            return Result<ProductUnitDto>.Failure("الباركود مستخدم لوحدة أخرى");
 
         var unitName = MockLookupsData.Units.FirstOrDefault(u => u.Id == r.UnitId)?.Name;
 
@@ -267,19 +267,19 @@ public class MockProductDesktopService : IProductDesktopService
             MaxDiscountAmount = r.MaxDiscountAmount
         };
         MockData.ProductUnits[MockData.ProductUnits.IndexOf(existing)] = updated;
-        return Task.FromResult(Result<ProductUnitDto>.Success(updated));
+        return Result<ProductUnitDto>.Success(updated);
     }
 
-    public Task<Result> DeleteProductUnitAsync(int productId, int productUnitId, DeleteStrategy strategy = DeleteStrategy.Permanent, CancellationToken ct = default)
+    public Result DeleteProductUnit(int productId, int productUnitId, DeleteStrategy strategy = DeleteStrategy.Permanent)
     {
         var existing = MockData.ProductUnits.FirstOrDefault(u => u.Id == productUnitId && u.ProductId == productId);
         if (existing is null)
-            return Task.FromResult(Result.Failure("وحدة المنتج غير موجودة"));
+            return Result.Failure("وحدة المنتج غير موجودة");
 
         if (MockData.ProductUnits.Count(u => u.ProductId == productId) <= 1)
-            return Task.FromResult(Result.Failure("يجب أن يكون للمنتج وحدة قياس واحدة على الأقل"));
+            return Result.Failure("يجب أن يكون للمنتج وحدة قياس واحدة على الأقل");
 
         MockData.ProductUnits.Remove(existing);
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 }

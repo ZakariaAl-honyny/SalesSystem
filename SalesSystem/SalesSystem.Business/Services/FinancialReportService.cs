@@ -26,7 +26,7 @@ public class FinancialReportService : IFinancialReportService
     /// <summary>
     /// D-07-1 (F-01): صافي الإيرادات (مبيعات − مرتجعات) − تكلفة البضاعة المباعة (COGS) − المصروفات.
     /// </summary>
-    public async Task<Result<List<IncomeStatementDto>>> GetIncomeStatementAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<IncomeStatementDto>> GetIncomeStatement(DateTime from, DateTime to)
     {
         try
         {
@@ -38,23 +38,21 @@ public class FinancialReportService : IFinancialReportService
             var fromDate = ReportDateRange.StartDate(from);
             var toExclusive = ReportDateRange.EndExclusive(to);
 
-            var salesInvoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
-                ct: ct);
+            var salesInvoices = _uow.SalesInvoices.ToList(
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive);
             var grossSales = FinancialRounding.Money(salesInvoices.Sum(si => si.NetTotal));
 
-            var salesReturns = await _uow.SalesReturns.ToListAsync(
+            var salesReturns = _uow.SalesReturns.ToList(
                 sr => sr.Status == InvoiceStatus.Posted && sr.ReturnDate >= fromDate && sr.ReturnDate < toExclusive,
-                null, ct, false, "Lines.SalesInvoiceLine");
+                null, false, "Lines.SalesInvoiceLine");
             var salesReturnsNet = FinancialRounding.Money(
                 salesReturns.Sum(sr => Math.Max(0m, PartyBalanceCalculator.SalesReturnNetAmount(sr))));
 
             // COGS المبيعات = Σ (الكمية × UnitCost المُدخلة بعد TASK-059) لسطور الفواتير المرحّلة في الفترة
-            var salesInvoiceLines = await _uow.SalesInvoiceLines.ToListAsync(
+            var salesInvoiceLines = _uow.SalesInvoiceLines.ToList(
                 l => l.SalesInvoice!.Status == InvoiceStatus.Posted
                   && l.SalesInvoice.InvoiceDate >= fromDate
-                  && l.SalesInvoice.InvoiceDate < toExclusive,
-                null, ct);
+                  && l.SalesInvoice.InvoiceDate < toExclusive);
             var cogsSales = FinancialRounding.Money(salesInvoiceLines.Sum(l => l.Quantity * l.UnitCost));
 
             // COGS المرتجعات = Σ (كمية المرتجع × تكلفة سطر الفاتورة الأصلي)
@@ -62,9 +60,8 @@ public class FinancialReportService : IFinancialReportService
                 salesReturns.SelectMany(sr => sr.Lines)
                     .Sum(l => l.Quantity * (l.SalesInvoiceLine?.UnitCost ?? 0m)));
 
-            var expenseRows = await _uow.Expenses.ToListAsync(
-                e => e.Status == InvoiceStatus.Posted && e.ExpenseDate >= fromDate && e.ExpenseDate < toExclusive,
-                ct: ct);
+            var expenseRows = _uow.Expenses.ToList(
+                e => e.Status == InvoiceStatus.Posted && e.ExpenseDate >= fromDate && e.ExpenseDate < toExclusive);
             var expenses = FinancialRounding.Money(expenseRows.Sum(e => e.Amount));
 
             var netRevenue = FinancialRounding.Money(grossSales - salesReturnsNet);
@@ -101,7 +98,7 @@ public class FinancialReportService : IFinancialReportService
     /// <summary>
     /// D-07-2 (F-02): تدفق نقدي من المصدر الموحّد <see cref="CashMovementCalculator"/> برصيد افتتاحي محسوب.
     /// </summary>
-    public async Task<Result<CashFlowReportDto>> GetCashFlowReportAsync(DateTime from, DateTime to, int? cashBoxId, CancellationToken ct)
+    public Result<CashFlowReportDto> GetCashFlowReport(DateTime from, DateTime to, int? cashBoxId)
     {
         try
         {
@@ -116,7 +113,7 @@ public class FinancialReportService : IFinancialReportService
             else
                 _logger.LogInformation("Generating cash flow report from {From} to {To}", from, to);
 
-            var summary = await CashMovementCalculator.ComputeAsync(_uow, cashBoxId, from, to, ct);
+            var summary = CashMovementCalculator.Compute(_uow, cashBoxId, from, to);
 
             var dto = new CashFlowReportDto(
                 OpeningBalance: summary.OpeningBalance,
@@ -144,7 +141,7 @@ public class FinancialReportService : IFinancialReportService
     // ─── Account Statements ──────────────────────────────────────────────────────
 
     /// <summary>D-07-3 (F-04): كشف عميل يشمل الفواتير والسندات والمرتجعات والرصيد الافتتاحي.</summary>
-    public async Task<Result<List<AccountStatementDto>>> GetAccountStatementAsync(int customerId, DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<AccountStatementDto>> GetAccountStatement(int customerId, DateTime from, DateTime to)
     {
         try
         {
@@ -155,7 +152,7 @@ public class FinancialReportService : IFinancialReportService
 
             _logger.LogInformation("Generating account statement for customer {CustomerId} from {From} to {To}", customerId, from, to);
 
-            var entries = await PartyBalanceCalculator.BuildCustomerStatementAsync(_uow, customerId, from, to, ct);
+            var entries = PartyBalanceCalculator.BuildCustomerStatement(_uow, customerId, from, to);
             var finalBalance = entries.Count > 0 ? entries[^1].Balance : 0m;
 
             _logger.LogInformation("Account statement for customer {CustomerId}: {Count} entries, final balance {Balance}",
@@ -171,7 +168,7 @@ public class FinancialReportService : IFinancialReportService
     }
 
     /// <summary>D-07-3 (F-05): كشف مورد يشمل مرتجعات الشراء والدفعات المرحّلة والرصيد الافتتاحي.</summary>
-    public async Task<Result<List<AccountStatementDto>>> GetSupplierStatementAsync(int supplierId, DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<AccountStatementDto>> GetSupplierStatement(int supplierId, DateTime from, DateTime to)
     {
         try
         {
@@ -182,7 +179,7 @@ public class FinancialReportService : IFinancialReportService
 
             _logger.LogInformation("Generating account statement for supplier {SupplierId} from {From} to {To}", supplierId, from, to);
 
-            var entries = await PartyBalanceCalculator.BuildSupplierStatementAsync(_uow, supplierId, from, to, ct);
+            var entries = PartyBalanceCalculator.BuildSupplierStatement(_uow, supplierId, from, to);
             var finalBalance = entries.Count > 0 ? entries[^1].Balance : 0m;
 
             _logger.LogInformation("Account statement for supplier {SupplierId}: {Count} entries, final balance {Balance}",

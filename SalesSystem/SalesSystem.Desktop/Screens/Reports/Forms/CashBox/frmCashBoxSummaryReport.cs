@@ -32,11 +32,11 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
 
     private void frmCashBoxSummaryReport_Load(object sender, EventArgs e)
     {
-        // بلا async void: لا استثناء غير ملحوظ يصل إلى Application.ThreadException (نمط التقارير المرجعي).
-        _ = LoadReportAsync();
+        // بلا معالج غير متزامن: لا استثناء غير ملحوظ يصل إلى Application.ThreadException (نمط التقارير المرجعي).
+        LoadReport();
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         try
         {
@@ -45,7 +45,7 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
             // نطاق البيانات: العقد يمنح تاريخاً واحداً (asOfDate) لا مدى، والقيمة تأتي من حقل «حتى تاريخ»
             // (وافتراضه DateTime.Today في BLL وMock) ⇒ لا يوجد «نطاق مقلوب» هنا، ولا يُصنع فلتر على العميل.
             DateTime asOfDate = dtpAsOfDate.Value.Date;
-            var result = await _serviceProvider.GetRequiredService<ICashBoxReportDesktopService>().GetCashBoxSummaryAsync(asOfDate);
+            var result = _serviceProvider.GetRequiredService<ICashBoxReportDesktopService>().GetCashBoxSummary(asOfDate);
 
             if (!result.IsSuccess)
             {
@@ -65,7 +65,7 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
     /// <summary>
     /// شريط الإجماليات: العدد والتاريخ من البيت الواحد <c>clsFormat</c> (<c>RULE-N169</c>) فلا تُتجاهل
     /// منازل الأعداد ولا الأرقام العربية ٠-٩ ولا صيغة التاريخ المحفوظة — بدل <c>ToString()</c> الخام.
-    /// ويُعلن نطاق البيانات صراحةً (تراكمي حتى التاريخ المختار في «حتى تاريخ») لأن العقد <c>GetCashBoxSummaryAsync(asOfDate)</c>
+    /// ويُعلن نطاق البيانات صراحةً (تراكمي حتى التاريخ المختار في «حتى تاريخ») لأن العقد <c>GetCashBoxSummary(asOfDate)</c>
     /// افتراضه <c>DateTime.Today</c> — فلا يقرأ المستخدم الرقم على أنه حركة يوم واحد.
     /// </summary>
     private void UpdateSummary(List<CashBoxSummaryDto> list, DateTime asOfDate)
@@ -84,7 +84,7 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -103,12 +103,12 @@ public partial class frmCashBoxSummaryReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
     private void btnClose_Click(object sender, EventArgs e)

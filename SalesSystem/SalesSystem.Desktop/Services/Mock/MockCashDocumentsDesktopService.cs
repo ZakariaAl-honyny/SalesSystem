@@ -65,14 +65,14 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     // قراءة المستندات
     // ═══════════════════════════════════════════════
 
-    public async Task<Result<IReadOnlyList<CashDocumentDto>>> GetAllAsync(
-        CashDocumentKind kind, int? partyId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashDocumentDto>> GetAll(
+        CashDocumentKind kind, int? partyId = null)
     {
         switch (kind)
         {
             case CashDocumentKind.CustomerReceipt:
             {
-                var result = await _customerReceipts.GetAllAsync(ct);
+                var result = _customerReceipts.GetAll();
                 if (!result.IsSuccess || result.Value is null)
                     return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل سندات القبض.");
 
@@ -86,7 +86,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
             case CashDocumentKind.SupplierPayment:
             {
-                var result = await _supplierPayments.GetAllAsync(null, null, null, ct);
+                var result = _supplierPayments.GetAll(null, null, null);
                 if (!result.IsSuccess || result.Value is null)
                     return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل سندات الصرف.");
 
@@ -111,7 +111,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             case CashDocumentKind.Expense:
             {
                 // T5 — المصروف بلا طرف، والملغى يظهر في الشبكة (includeInactive: true) كبقية المستندات.
-                var result = await _expenses.GetAllAsync(null, null, null, includeInactive: true, ct);
+                var result = _expenses.GetAll(null, null, null, includeInactive: true);
                 if (!result.IsSuccess || result.Value is null)
                     return Result<IReadOnlyList<CashDocumentDto>>.Failure(result.Error ?? "تعذر تحميل المصروفات.");
 
@@ -127,8 +127,8 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         }
     }
 
-    public async Task<Result<CashDocumentDto>> GetByIdAsync(
-        CashDocumentKind kind, int id, CancellationToken ct = default)
+    public Result<CashDocumentDto> GetById(
+        CashDocumentKind kind, int id)
     {
         if (id <= 0)
             return Result<CashDocumentDto>.Failure("المستند غير موجود");
@@ -137,7 +137,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         {
             case CashDocumentKind.CustomerReceipt:
             {
-                var result = await _customerReceipts.GetByIdAsync(id, ct);
+                var result = _customerReceipts.GetById(id);
                 if (!result.IsSuccess || result.Value is null)
                     return Result<CashDocumentDto>.Failure(result.Error ?? "سند القبض غير موجود");
 
@@ -147,7 +147,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
             case CashDocumentKind.SupplierPayment:
             {
-                var result = await _supplierPayments.GetAllAsync(null, null, null, ct);
+                var result = _supplierPayments.GetAll(null, null, null);
                 if (!result.IsSuccess || result.Value is null)
                     return Result<CashDocumentDto>.Failure(result.Error ?? "تعذر تحميل سندات الصرف.");
 
@@ -169,7 +169,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
             case CashDocumentKind.Expense:
             {
-                var expense = await _expenses.GetByIdAsync(id, ct);
+                var expense = _expenses.GetById(id);
                 if (!expense.IsSuccess || expense.Value is null)
                     return Result<CashDocumentDto>.Failure(expense.Error ?? "المصروف غير موجود");
 
@@ -182,15 +182,15 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         }
     }
 
-    public async Task<Result<int>> GetNextNumberAsync(CashDocumentKind kind, CancellationToken ct = default)
+    public Result<int> GetNextNumber(CashDocumentKind kind)
     {
         switch (kind)
         {
             case CashDocumentKind.CustomerReceipt:
-                return await _sequences.GetNextNumberAsync(DocumentSequenceKeys.CustomerReceipt, ct);
+                return _sequences.GetNextNumber(DocumentSequenceKeys.CustomerReceipt);
 
             case CashDocumentKind.SupplierPayment:
-                return await _sequences.GetNextNumberAsync(DocumentSequenceKeys.SupplierPayment, ct);
+                return _sequences.GetNextNumber(DocumentSequenceKeys.SupplierPayment);
 
             case CashDocumentKind.CustomerReceiptReversal:
                 return Result<int>.Success(NextReversalNumber(CustomerReceiptReversalStart));
@@ -199,7 +199,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
                 return Result<int>.Success(NextReversalNumber(SupplierPaymentReversalStart));
 
             case CashDocumentKind.Expense:
-                return await _sequences.GetNextNumberAsync(DocumentSequenceKeys.Expense, ct);
+                return _sequences.GetNextNumber(DocumentSequenceKeys.Expense);
 
             default:
                 return Result<int>.Failure("نوع المستند غير معروف.");
@@ -210,7 +210,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     // الحفظ والتعديل
     // ═══════════════════════════════════════════════
 
-    public async Task<Result<CashDocumentDto>> CreateAsync(CashDocumentSaveRequest request, CancellationToken ct = default)
+    public Result<CashDocumentDto> Create(CashDocumentSaveRequest request)
     {
         string? thirdPartyError = ValidateThirdParty(
             request.ThirdPartyId, request.ThirdPartyDisplay, existingThirdPartyId: null, existingThirdPartyDisplay: null,
@@ -222,20 +222,20 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         switch (request.Kind)
         {
             case CashDocumentKind.CustomerReceipt:
-                result = await CreateCustomerReceiptAsync(request, ct);
+                result = CreateCustomerReceipt(request);
                 break;
 
             case CashDocumentKind.SupplierPayment:
-                result = await CreateSupplierPaymentAsync(request, ct);
+                result = CreateSupplierPayment(request);
                 break;
 
             case CashDocumentKind.CustomerReceiptReversal:
             case CashDocumentKind.SupplierPaymentReversal:
-                result = await CreateReversalAsync(request);
+                result = CreateReversal(request);
                 break;
 
             case CashDocumentKind.Expense:
-                result = await CreateExpenseAsync(request, ct);
+                result = CreateExpense(request);
                 break;
 
             default:
@@ -249,7 +249,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             AttachThirdParty(request.Kind, result.Value, request.ThirdPartyId, thirdPartyDisplay));
     }
 
-    public async Task<Result<CashDocumentDto>> UpdateAsync(CashDocumentSaveRequest request, CancellationToken ct = default)
+    public Result<CashDocumentDto> Update(CashDocumentSaveRequest request)
     {
         // Minor #8 — الطرف الثالث المرتبط سابقاً ولم يتغير يُقبل ولو صار غير نشط (نفس قاعدة BLL/Direct)
         var (existingThirdPartyId, existingThirdPartyDisplay) = FindStoredThirdParty(request.Kind, request.Id);
@@ -263,7 +263,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         switch (request.Kind)
         {
             case CashDocumentKind.CustomerReceipt:
-                result = await UpdateCustomerReceiptAsync(request, ct);
+                result = UpdateCustomerReceipt(request);
                 break;
 
             case CashDocumentKind.SupplierPayment:
@@ -273,11 +273,11 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
             case CashDocumentKind.CustomerReceiptReversal:
             case CashDocumentKind.SupplierPaymentReversal:
-                result = await UpdateReversalAsync(request);
+                result = UpdateReversal(request);
                 break;
 
             case CashDocumentKind.Expense:
-                result = await UpdateExpenseAsync(request, ct);
+                result = UpdateExpense(request);
                 break;
 
             default:
@@ -291,8 +291,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             AttachThirdParty(request.Kind, result.Value, request.ThirdPartyId, thirdPartyDisplay));
     }
 
-    private async Task<Result<CashDocumentDto>> CreateCustomerReceiptAsync(
-        CashDocumentSaveRequest r, CancellationToken ct)
+    private Result<CashDocumentDto> CreateCustomerReceipt(CashDocumentSaveRequest r)
     {
         // TASK-086 (R-18-4 · T1) + TASK-084 (Major #3/#9): «ربط بفاتورة» — التحقق الكامل قبل أي إنشاء،
         // فرفض الربط يتوقّف بلا إنشاء سند إطلاقاً (مطابق لمعاملة BLL الواحدة: لا سند ملغى برقم مستهلك).
@@ -303,7 +302,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
                 return Result<CashDocumentDto>.Failure(linkError);
         }
 
-        var created = await _customerReceipts.CreateAsync(
+        var created = _customerReceipts.Create(
             new CreateCustomerReceiptRequest(
                 r.PartyId,
                 r.CashBoxId,
@@ -311,8 +310,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
                 r.Notes,
                 r.PaymentMethod,
                 r.DocumentNo,
-                r.DocumentDate),
-            ct);
+                r.DocumentDate));
 
         if (!created.IsSuccess || created.Value is null)
             return Result<CashDocumentDto>.Failure(created.Error ?? "تعذر حفظ سند القبض.");
@@ -320,23 +318,21 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (r.LinkedInvoiceId is not int linkedInvoiceId)
             return Result<CashDocumentDto>.Success(MapReceipt(created.Value));
 
-        var applied = await _customerReceipts.AddApplicationAsync(
+        var applied = _customerReceipts.AddApplication(
             created.Value.Id,
-            new AddReceiptApplicationRequest(created.Value.Id, linkedInvoiceId, r.Amount),
-            ct);
+            new AddReceiptApplicationRequest(created.Value.Id, linkedInvoiceId, r.Amount));
 
         if (applied.IsSuccess && applied.Value is not null)
             return Result<CashDocumentDto>.Success(MapReceipt(applied.Value));
 
         // Minor #9: عند فشل التخصيص يُلغى السند (Cancel) ولا يُحذف من القائمة حذفاً نهائياً
         // (RULE-004 — لا حذف نهائي للمستندات) — نفس سلوك السند المُرحَّل في الوضع الحقيقي.
-        await _customerReceipts.CancelAsync(created.Value.Id, ct);
+        _customerReceipts.Cancel(created.Value.Id);
         return Result<CashDocumentDto>.Failure(
             applied.Error ?? "تعذر تخصيص المبلغ للفاتورة المرتبطة.");
     }
 
-    private async Task<Result<CashDocumentDto>> UpdateCustomerReceiptAsync(
-        CashDocumentSaveRequest r, CancellationToken ct)
+    private Result<CashDocumentDto> UpdateCustomerReceipt(CashDocumentSaveRequest r)
     {
         if (r.Id is not int id || id <= 0)
             return Result<CashDocumentDto>.Failure("سند القبض غير موجود");
@@ -362,10 +358,9 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             MockCustomerReceiptsData.Receipts[index] =
                 original with { Applications = new List<CustomerReceiptApplicationDto>() };
 
-        var updated = await _customerReceipts.UpdateAsync(
+        var updated = _customerReceipts.Update(
             id,
-            new UpdateCustomerReceiptRequest(r.CashBoxId, r.Amount, r.Notes, r.PaymentMethod),
-            ct);
+            new UpdateCustomerReceiptRequest(r.CashBoxId, r.Amount, r.Notes, r.PaymentMethod));
 
         if (!updated.IsSuccess || updated.Value is null)
         {
@@ -377,9 +372,9 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
         // «ربط بفاتورة» ⇒ تخصيص كامل المبلغ للسند على الفاتورة المرتبطة الواحدة ·
         // «مبلغ مفتوح (بدون ربط)» ⇒ بلا فاتورة ولا تخصيص (R-16-4 · R-18-5).
-        if (r.LinkedInvoiceId is int linkedInvoiceId)
+        if (r.LinkedInvoiceId is int linkedInvoiceId2)
         {
-            var invoice = MockData.Invoices.First(i => i.Id == linkedInvoiceId);
+            var invoice = MockData.Invoices.First(i => i.Id == linkedInvoiceId2);
 
             int nextApplicationId = MockCustomerReceiptsData.Receipts
                 .SelectMany(x => x.Applications ?? new List<CustomerReceiptApplicationDto>())
@@ -452,10 +447,9 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return Math.Max(0m, MockInvoiceMath.Money(invoice.RemainingAmount - applied + reversed));
     }
 
-    private async Task<Result<CashDocumentDto>> CreateSupplierPaymentAsync(
-        CashDocumentSaveRequest r, CancellationToken ct)
+    private Result<CashDocumentDto> CreateSupplierPayment(CashDocumentSaveRequest r)
     {
-        var created = await _supplierPayments.CreateAsync(
+        var created = _supplierPayments.Create(
             new CreateSupplierPaymentRequest(
                 r.PartyId,
                 r.Amount,
@@ -464,8 +458,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
                 r.PurchaseInvoiceId,
                 r.CashBoxId,
                 r.Notes,
-                r.DocumentNo),
-            ct);
+                r.DocumentNo));
 
         if (!created.IsSuccess || created.Value is null)
             return Result<CashDocumentDto>.Failure(created.Error ?? "تعذر حفظ سند الصرف.");
@@ -475,15 +468,13 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
     // ─── T5 — مصروف (يُفوَّض لـIExpenseDesktopService القائم — قرار المالك 2026-12-27) ───
 
-    private async Task<Result<CashDocumentDto>> CreateExpenseAsync(
-        CashDocumentSaveRequest r, CancellationToken ct)
+    private Result<CashDocumentDto> CreateExpense(CashDocumentSaveRequest r)
     {
         if (ValidateExpenseCashBox(r.CashBoxId) is { } cashBoxError)
             return Result<CashDocumentDto>.Failure(cashBoxError);
 
-        var created = await _expenses.CreateAsync(
-            new CreateExpenseRequest(r.DocumentDate, r.CashBoxId, r.Amount, r.Notes, r.DocumentNo),
-            ct);
+        var created = _expenses.Create(
+            new CreateExpenseRequest(r.DocumentDate, r.CashBoxId, r.Amount, r.Notes, r.DocumentNo));
 
         if (!created.IsSuccess || created.Value is null)
             return Result<CashDocumentDto>.Failure(created.Error ?? "تعذر حفظ المصروف.");
@@ -491,8 +482,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return Result<CashDocumentDto>.Success(MapExpense(created.Value));
     }
 
-    private async Task<Result<CashDocumentDto>> UpdateExpenseAsync(
-        CashDocumentSaveRequest r, CancellationToken ct)
+    private Result<CashDocumentDto> UpdateExpense(CashDocumentSaveRequest r)
     {
         if (r.Id is not int id || id <= 0)
             return Result<CashDocumentDto>.Failure("المصروف غير موجود");
@@ -500,10 +490,9 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (ValidateExpenseCashBox(r.CashBoxId) is { } cashBoxError)
             return Result<CashDocumentDto>.Failure(cashBoxError);
 
-        var updated = await _expenses.UpdateAsync(
+        var updated = _expenses.Update(
             id,
-            new UpdateExpenseRequest(r.DocumentDate, r.CashBoxId, r.Amount, r.Notes),
-            ct);
+            new UpdateExpenseRequest(r.DocumentDate, r.CashBoxId, r.Amount, r.Notes));
 
         if (!updated.IsSuccess || updated.Value is null)
             return Result<CashDocumentDto>.Failure(
@@ -522,17 +511,17 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return MockData.CashBoxes.Any(b => b.Id == cashBoxId && b.IsActive) ? null : "الصندوق غير موجود";
     }
 
-    private async Task<Result> PostExpenseAsync(int id, CancellationToken ct)
+    private Result PostExpense(int id)
     {
-        var result = await _expenses.PostAsync(id, ct);
+        var result = _expenses.Post(id);
         return result.IsSuccess
             ? Result.Success()
             : Result.Failure(result.Error ?? "فقط المصروفات المسودة يمكن ترحيلها.");
     }
 
-    private async Task<Result> CancelExpenseAsync(int id, CancellationToken ct)
+    private Result CancelExpense(int id)
     {
-        var result = await _expenses.CancelAsync(id, ct);
+        var result = _expenses.Cancel(id);
         return result.IsSuccess
             ? Result.Success()
             : Result.Failure(result.Error ?? "تعذر إلغاء المصروف.");
@@ -542,47 +531,47 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     // الترحيل والإلغاء
     // ═══════════════════════════════════════════════
 
-    public Task<Result> PostAsync(CashDocumentKind kind, int id, CancellationToken ct = default)
+    public Result Post(CashDocumentKind kind, int id)
     {
         switch (kind)
         {
             case CashDocumentKind.CustomerReceipt:
-                return _customerReceipts.PostAsync(id, ct);
+                return _customerReceipts.Post(id);
 
             case CashDocumentKind.SupplierPayment:
-                return Task.FromResult(Result.Failure("سند الصرف يُرحَّل فور الحفظ ولا يحتاج ترحيلاً."));
+                return Result.Failure("سند الصرف يُرحَّل فور الحفظ ولا يحتاج ترحيلاً.");
 
             case CashDocumentKind.CustomerReceiptReversal:
             case CashDocumentKind.SupplierPaymentReversal:
-                return PostReversalAsync(kind, id);
+                return PostReversal(kind, id);
 
             case CashDocumentKind.Expense:
-                return PostExpenseAsync(id, ct);
+                return PostExpense(id);
 
             default:
-                return Task.FromResult(Result.Failure("نوع المستند غير معروف."));
+                return Result.Failure("نوع المستند غير معروف.");
         }
     }
 
-    public Task<Result> CancelAsync(CashDocumentKind kind, int id, CancellationToken ct = default)
+    public Result Cancel(CashDocumentKind kind, int id)
     {
         switch (kind)
         {
             case CashDocumentKind.CustomerReceipt:
-                return _customerReceipts.CancelAsync(id, ct);
+                return _customerReceipts.Cancel(id);
 
             case CashDocumentKind.SupplierPayment:
-                return _supplierPayments.CancelAsync(id, ct);
+                return _supplierPayments.Cancel(id);
 
             case CashDocumentKind.CustomerReceiptReversal:
             case CashDocumentKind.SupplierPaymentReversal:
-                return Task.FromResult(CancelReversalAsync(kind, id));
+                return CancelReversal(kind, id);
 
             case CashDocumentKind.Expense:
-                return CancelExpenseAsync(id, ct);
+                return CancelExpense(id);
 
             default:
-                return Task.FromResult(Result.Failure("نوع المستند غير معروف."));
+                return Result.Failure("نوع المستند غير معروف.");
         }
     }
 
@@ -590,13 +579,12 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     // التخصيص (T1 فقط)
     // ═══════════════════════════════════════════════
 
-    public async Task<Result<CashDocumentDto>> AddAllocationAsync(
-        int receiptId, int salesInvoiceId, decimal appliedAmount, CancellationToken ct = default)
+    public Result<CashDocumentDto> AddAllocation(
+        int receiptId, int salesInvoiceId, decimal appliedAmount)
     {
-        var result = await _customerReceipts.AddApplicationAsync(
+        var result = _customerReceipts.AddApplication(
             receiptId,
-            new AddReceiptApplicationRequest(receiptId, salesInvoiceId, appliedAmount),
-            ct);
+            new AddReceiptApplicationRequest(receiptId, salesInvoiceId, appliedAmount));
 
         if (!result.IsSuccess || result.Value is null)
             return Result<CashDocumentDto>.Failure(result.Error ?? "تعذر تخصيص المبلغ.");
@@ -608,8 +596,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     // الطرف الثالث (جديد 2026-12-28 — R-12 · Stage A محاكاة)
     // ═══════════════════════════════════════════════
 
-    public Task<Result<IReadOnlyList<CashThirdPartyOptionDto>>> GetThirdPartyOptionsAsync(
-        CancellationToken ct = default)
+    public Result<IReadOnlyList<CashThirdPartyOptionDto>> GetThirdPartyOptions()
     {
         var options = new List<CashThirdPartyOptionDto>();
 
@@ -621,7 +608,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
             options.Add(new CashThirdPartyOptionDto(
                 -supplier.Id, supplier.Id, true, FormatParty(supplier.Name, supplier.Id)));
 
-        return Task.FromResult(Result<IReadOnlyList<CashThirdPartyOptionDto>>.Success(options.AsReadOnly()));
+        return Result<IReadOnlyList<CashThirdPartyOptionDto>>.Success(options.AsReadOnly());
     }
 
     /// <summary>
@@ -736,15 +723,15 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     // المستند العاكس (T3/T4 — قواعد R-04)
     // ═══════════════════════════════════════════════
 
-    public async Task<Result<IReadOnlyList<CashReversalSourceDto>>> GetReversalSourcesAsync(
-        CashDocumentKind reversalKind, int partyId, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashReversalSourceDto>> GetReversalSources(
+        CashDocumentKind reversalKind, int partyId)
     {
         if (partyId <= 0)
             return Result<IReadOnlyList<CashReversalSourceDto>>.Failure("يرجى اختيار الطرف أولاً.");
 
         if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
         {
-            var result = await _customerReceipts.GetAllAsync(ct);
+            var result = _customerReceipts.GetAll();
             if (!result.IsSuccess || result.Value is null)
                 return Result<IReadOnlyList<CashReversalSourceDto>>.Failure(result.Error ?? "تعذر تحميل سندات القبض.");
 
@@ -767,7 +754,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
         if (reversalKind == CashDocumentKind.SupplierPaymentReversal)
         {
-            var result = await _supplierPayments.GetAllAsync(partyId, null, null, ct);
+            var result = _supplierPayments.GetAll(partyId, null, null);
             if (!result.IsSuccess || result.Value is null)
                 return Result<IReadOnlyList<CashReversalSourceDto>>.Failure(result.Error ?? "تعذر تحميل سندات الصرف.");
 
@@ -791,12 +778,12 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return Result<IReadOnlyList<CashReversalSourceDto>>.Failure("نوع المستند العاكس غير معروف.");
     }
 
-    public async Task<Result<CashReversalSourceDto>> GetReversalSourceAsync(
-        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default)
+    public Result<CashReversalSourceDto> GetReversalSource(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null)
     {
         if (reversalKind == CashDocumentKind.CustomerReceiptReversal)
         {
-            var result = await _customerReceipts.GetAllAsync(ct);
+            var result = _customerReceipts.GetAll();
             if (!result.IsSuccess || result.Value is null)
                 return Result<CashReversalSourceDto>.Failure(result.Error ?? "تعذر تحميل سندات القبض.");
 
@@ -825,7 +812,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
 
         if (reversalKind == CashDocumentKind.SupplierPaymentReversal)
         {
-            var result = await _supplierPayments.GetAllAsync(null, null, null, ct);
+            var result = _supplierPayments.GetAll(null, null, null);
             if (!result.IsSuccess || result.Value is null)
                 return Result<CashReversalSourceDto>.Failure(result.Error ?? "تعذر تحميل سندات الصرف.");
 
@@ -859,25 +846,25 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     /// فواتير السند الأصلي المخصَّص عليها (R-20 — قرار المالك 2026-12-28): التخصيص الذي قابل للعكس = 0
     /// (مستنفد) لا يظهر — فيُعامل السند كأنه بلا تخصيص (عكس على السند وحده).
     /// </summary>
-    public Task<Result<IReadOnlyList<CashReversalInvoiceDto>>> GetReversalInvoicesAsync(
-        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashReversalInvoiceDto>> GetReversalInvoices(
+        CashDocumentKind reversalKind, int originalId, int? excludeReversalId = null)
     {
         if (originalId <= 0)
-            return Task.FromResult(Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure("يرجى اختيار المستند الأصلي."));
+            return Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure("يرجى اختيار المستند الأصلي.");
 
         if (reversalKind is not (CashDocumentKind.CustomerReceiptReversal or CashDocumentKind.SupplierPaymentReversal))
-            return Task.FromResult(Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure("نوع المستند العاكس غير معروف."));
+            return Result<IReadOnlyList<CashReversalInvoiceDto>>.Failure("نوع المستند العاكس غير معروف.");
 
         var rows = BuildReversalInvoiceRows(reversalKind, originalId, excludeReversalId)
             .Where(x => x.Reversible > 0m)
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<CashReversalInvoiceDto>>.Success(rows.AsReadOnly()));
+        return Result<IReadOnlyList<CashReversalInvoiceDto>>.Success(rows.AsReadOnly());
     }
 
-    private async Task<Result<CashDocumentDto>> CreateReversalAsync(CashDocumentSaveRequest r)
+    private Result<CashDocumentDto> CreateReversal(CashDocumentSaveRequest r)
     {
-        var (error, source, cashBoxName, invoice) = await ValidateReversalRequestAsync(r, excludeReversalId: null);
+        var (error, source, cashBoxName, invoice) = ValidateReversalRequest(r, excludeReversalId: null);
         if (error is not null)
             return Result<CashDocumentDto>.Failure(error);
 
@@ -937,7 +924,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return Result<CashDocumentDto>.Success(doc);
     }
 
-    private async Task<Result<CashDocumentDto>> UpdateReversalAsync(CashDocumentSaveRequest r)
+    private Result<CashDocumentDto> UpdateReversal(CashDocumentSaveRequest r)
     {
         if (r.Id is not int id || id <= 0)
             return Result<CashDocumentDto>.Failure("سند العكس غير موجود");
@@ -963,7 +950,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (existing.CashBoxId != r.CashBoxId)
             return Result<CashDocumentDto>.Failure("لا يمكن تغيير الصندوق لسند عكس محفوظ.");
 
-        var (error, source, cashBoxName, invoice) = await ValidateReversalRequestAsync(r, excludeReversalId: id);
+        var (error, source, cashBoxName, invoice) = ValidateReversalRequest(r, excludeReversalId: id);
         if (error is not null)
             return Result<CashDocumentDto>.Failure(error);
 
@@ -990,7 +977,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return Result<CashDocumentDto>.Success(updated);
     }
 
-    private async Task<Result> PostReversalAsync(CashDocumentKind kind, int id)
+    private Result PostReversal(CashDocumentKind kind, int id)
     {
         var list = MockCashDocumentsData.Reversals;
         int index = list.FindIndex(x => x.Kind == kind && x.Id == id);
@@ -1008,7 +995,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (existing.OriginalDocumentId is not int originalId || originalId <= 0)
             return Result.Failure("يرجى اختيار المستند الأصلي.");
 
-        var sourceResult = await GetReversalSourceAsync(kind, originalId, excludeReversalId: existing.Id);
+        var sourceResult = GetReversalSource(kind, originalId, excludeReversalId: existing.Id);
         if (!sourceResult.IsSuccess || sourceResult.Value is null)
             return Result.Failure(sourceResult.Error ?? "المستند الأصلي غير متاح.");
 
@@ -1031,7 +1018,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         return Result.Success();
     }
 
-    private static Result CancelReversalAsync(CashDocumentKind kind, int id)
+    private static Result CancelReversal(CashDocumentKind kind, int id)
     {
         var list = MockCashDocumentsData.Reversals;
         int index = list.FindIndex(x => x.Kind == kind && x.Id == id);
@@ -1058,7 +1045,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
     // مساعدات المستند العاكس
     // ═══════════════════════════════════════════════
 
-    private async Task<(string? Error, CashReversalSourceDto? Source, string? CashBoxName, CashReversalInvoiceDto? Invoice)> ValidateReversalRequestAsync(
+    private (string? Error, CashReversalSourceDto? Source, string? CashBoxName, CashReversalInvoiceDto? Invoice) ValidateReversalRequest(
         CashDocumentSaveRequest r, int? excludeReversalId)
     {
         if (r.Amount <= 0m)
@@ -1078,7 +1065,7 @@ public class MockCashDocumentsDesktopService : ICashDocumentsDesktopService
         if (r.OriginalDocumentId is not int originalId || originalId <= 0)
             return ("يرجى اختيار المستند الأصلي.", null, null, null);
 
-        var sourceResult = await GetReversalSourceAsync(r.Kind, originalId, excludeReversalId);
+        var sourceResult = GetReversalSource(r.Kind, originalId, excludeReversalId);
         if (!sourceResult.IsSuccess || sourceResult.Value is null)
             return (sourceResult.Error ?? "المستند الأصلي غير متاح.", null, null, null);
 

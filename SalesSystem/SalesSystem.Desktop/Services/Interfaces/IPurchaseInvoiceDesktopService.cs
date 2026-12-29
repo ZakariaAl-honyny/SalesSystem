@@ -7,10 +7,10 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface IPurchaseInvoiceDesktopService
 {
-    Task<Result<IReadOnlyList<PurchaseInvoiceDto>>> GetAllAsync(string? search = null, DateTime? from = null, DateTime? to = null, byte? status = null, CancellationToken ct = default);
-    Task<Result<PurchaseInvoiceDto>> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<Result<PurchaseInvoiceDto>> CreateAsync(CreatePurchaseInvoiceRequest r, CancellationToken ct = default);
-    Task<Result<PurchaseInvoiceDto>> UpdateAsync(int id, CreatePurchaseInvoiceRequest r, CancellationToken ct = default);
-    Task<Result> PostAsync(int id, CancellationToken ct = default);
-    Task<Result> CancelAsync(int id, CancellationToken ct = default);
+    Result<IReadOnlyList<PurchaseInvoiceDto>> GetAll(string? search = null, DateTime? from = null, DateTime? to = null, byte? status = null);
+    Result<PurchaseInvoiceDto> GetById(int id);
+    Result<PurchaseInvoiceDto> Create(CreatePurchaseInvoiceRequest r);
+    Result<PurchaseInvoiceDto> Update(int id, CreatePurchaseInvoiceRequest r);
+    Result Post(int id);
+    Result Cancel(int id);
 }

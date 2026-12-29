@@ -43,12 +43,12 @@ public partial class frmInventoryReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frmInventoryReport_Load(object? sender, EventArgs e)
+    private void frmInventoryReport_Load(object? sender, EventArgs e)
     {
         try
         {
-            await LoadWarehousesAsync();
-            await LoadReportAsync();
+            LoadWarehouses();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -62,19 +62,19 @@ public partial class frmInventoryReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
-    private async Task LoadWarehousesAsync()
+    private void LoadWarehouses()
     {
         try
         {
-            var whResult = await _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAllAsync(true);
+            var whResult = _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAll(true);
             if (whResult.IsSuccess)
             {
                 _warehouses = whResult.Value;
@@ -106,13 +106,13 @@ public partial class frmInventoryReport : Form, IExportableReport
         }
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         try
         {
             ShowLoading(true);
             int? warehouseId = GetSelectedWarehouseId();
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetStockReportAsync(warehouseId);
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetStockReport(warehouseId);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -140,7 +140,7 @@ public partial class frmInventoryReport : Form, IExportableReport
     private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressWarehouseReload) return;
-        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
+        LoadReport();   // LoadReport يحمي نفسه بـ try/catch/finally
     }
 
     private int? GetSelectedWarehouseId()
@@ -265,7 +265,7 @@ public partial class frmInventoryReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (_bindingSource.DataSource is not List<StockReportDto> data || data.Count == 0)
         {

@@ -12,5 +12,5 @@ public interface ICashBoxReportService
     /// <summary>
     /// Gets cash box summary showing balance information per cash box.
     /// </summary>
-    Task<Result<List<CashBoxSummaryDto>>> GetCashBoxSummaryAsync(DateTime? asOfDate = null, CancellationToken ct = default);
+    Result<List<CashBoxSummaryDto>> GetCashBoxSummary(DateTime? asOfDate = null);
 }

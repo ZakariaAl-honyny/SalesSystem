@@ -17,7 +17,7 @@ public class UserReportService : IUserReportService
         _logger = logger;
     }
 
-    public async Task<Result<List<UserActivityReportDto>>> GetUserActivityAsync(int? userId, DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<UserActivityReportDto>> GetUserActivity(int? userId, DateTime from, DateTime to)
     {
         try
         {
@@ -26,16 +26,15 @@ public class UserReportService : IUserReportService
 
             _logger.LogInformation("Getting user activity for user {UserId} from {From} to {To}", userId, from, to);
 
-            var auditLogs = await _uow.AuditLogs.ToListAsync(
+            var auditLogs = _uow.AuditLogs.ToList(
                 al => al.CreatedAt >= from && al.CreatedAt <= to
                    && (!userId.HasValue || al.UserId == userId.Value),
-                q => q.OrderByDescending(al => al.CreatedAt),
-                ct);
+                q => q.OrderByDescending(al => al.CreatedAt));
 
             // Get user names
             var distinctUserIds = auditLogs.Where(al => al.UserId.HasValue).Select(al => al.UserId!.Value).Distinct().ToList();
             var users = distinctUserIds.Count > 0
-                ? await _uow.Users.ToListAsync(u => distinctUserIds.Contains(u.Id), ct: ct)
+                ? _uow.Users.ToList(u => distinctUserIds.Contains(u.Id))
                 : new List<SalesSystem.Models.User>();
             var userDict = users.ToDictionary(u => u.Id, u => u.UserName);
 
@@ -58,7 +57,7 @@ public class UserReportService : IUserReportService
         }
     }
 
-    public async Task<Result<List<LoginHistoryDto>>> GetLoginHistoryAsync(int? userId, DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<LoginHistoryDto>> GetLoginHistory(int? userId, DateTime from, DateTime to)
     {
         try
         {
@@ -68,16 +67,15 @@ public class UserReportService : IUserReportService
             _logger.LogInformation("Getting login history for user {UserId} from {From} to {To}", userId, from, to);
 
             // Get audit logs related to login actions
-            var loginLogs = await _uow.AuditLogs.ToListAsync(
+            var loginLogs = _uow.AuditLogs.ToList(
                 al => (al.Action == "LoginSuccess" || al.Action == "LoginFailed" || al.Action == "LoginBlocked_Locked")
                    && al.CreatedAt >= from && al.CreatedAt <= to
                    && (!userId.HasValue || al.UserId == userId.Value),
-                q => q.OrderByDescending(al => al.CreatedAt),
-                ct);
+                q => q.OrderByDescending(al => al.CreatedAt));
 
             var distinctUserIds = loginLogs.Where(al => al.UserId.HasValue).Select(al => al.UserId!.Value).Distinct().ToList();
             var users = distinctUserIds.Count > 0
-                ? await _uow.Users.ToListAsync(u => distinctUserIds.Contains(u.Id), ct: ct)
+                ? _uow.Users.ToList(u => distinctUserIds.Contains(u.Id))
                 : new List<SalesSystem.Models.User>();
             var userDict = users.ToDictionary(u => u.Id, u => u.UserName);
 
@@ -98,7 +96,7 @@ public class UserReportService : IUserReportService
         }
     }
 
-    public async Task<Result<List<AuditTrailSummaryDto>>> GetAuditTrailSummaryAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<AuditTrailSummaryDto>> GetAuditTrailSummary(DateTime from, DateTime to)
     {
         try
         {
@@ -107,14 +105,13 @@ public class UserReportService : IUserReportService
 
             _logger.LogInformation("Getting audit trail summary from {From} to {To}", from, to);
 
-            var auditLogs = await _uow.AuditLogs.ToListAsync(
+            var auditLogs = _uow.AuditLogs.ToList(
                 al => al.CreatedAt >= from && al.CreatedAt <= to,
-                q => q.OrderByDescending(al => al.CreatedAt),
-                ct);
+                q => q.OrderByDescending(al => al.CreatedAt));
 
             var distinctUserIds = auditLogs.Where(al => al.UserId.HasValue).Select(al => al.UserId!.Value).Distinct().ToList();
             var users = distinctUserIds.Count > 0
-                ? await _uow.Users.ToListAsync(u => distinctUserIds.Contains(u.Id), ct: ct)
+                ? _uow.Users.ToList(u => distinctUserIds.Contains(u.Id))
                 : new List<SalesSystem.Models.User>();
             var userDict = users.ToDictionary(u => u.Id, u => u.UserName);
 

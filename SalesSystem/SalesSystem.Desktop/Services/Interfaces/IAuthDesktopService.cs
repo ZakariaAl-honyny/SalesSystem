@@ -8,8 +8,7 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface IAuthDesktopService
 {
-    Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default);
-    Task<Result> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct = default);
-    Task<Result> ChangePasswordAsync(ChangePasswordRequest request, int userId, CancellationToken ct = default);
+    Result<LoginResponse> Login(LoginRequest request);
+    Result ChangePassword(ChangePasswordRequest request);
+    Result ChangePassword(ChangePasswordRequest request, int userId);
 }
-

@@ -11,35 +11,35 @@ public interface ISalesReportService
     /// <summary>
     /// Gets sales grouped by customer.
     /// </summary>
-    Task<Result<List<SalesByCustomerDto>>> GetSalesByCustomerAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<SalesByCustomerDto>> GetSalesByCustomer(DateTime from, DateTime to);
 
     /// <summary>
     /// Gets profit broken down by customer (TASK-092 — إجمالي المبيعات · التكلفة · الربح · هامش الربح).
     /// </summary>
-    Task<Result<List<ProfitByCustomerDto>>> GetProfitByCustomerAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<ProfitByCustomerDto>> GetProfitByCustomer(DateTime from, DateTime to);
 
     /// <summary>
     /// Gets sales grouped by product with profit analysis.
     /// </summary>
-    Task<Result<List<SalesByProductDto>>> GetSalesByProductAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<SalesByProductDto>> GetSalesByProduct(DateTime from, DateTime to);
 
     /// <summary>
     /// Gets sales grouped by product category.
     /// </summary>
-    Task<Result<List<SalesByCategoryDto>>> GetSalesByCategoryAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<SalesByCategoryDto>> GetSalesByCategory(DateTime from, DateTime to);
 
     /// <summary>
     /// Gets daily sales summary for a date range.
     /// </summary>
-    Task<Result<List<DailySalesSummaryDto>>> GetDailySalesSummaryAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<DailySalesSummaryDto>> GetDailySalesSummary(DateTime from, DateTime to);
 
     /// <summary>
     /// Gets sales trends grouped by period (monthly, quarterly).
     /// </summary>
-    Task<Result<List<SalesTrendDto>>> GetSalesTrendsAsync(DateTime from, DateTime to, string groupBy, CancellationToken ct = default);
+    Result<List<SalesTrendDto>> GetSalesTrends(DateTime from, DateTime to, string groupBy);
 
     /// <summary>
     /// Gets sales grouped by user (who created the invoice).
     /// </summary>
-    Task<Result<List<SalesByUserDto>>> GetSalesByUserAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<SalesByUserDto>> GetSalesByUser(DateTime from, DateTime to);
 }

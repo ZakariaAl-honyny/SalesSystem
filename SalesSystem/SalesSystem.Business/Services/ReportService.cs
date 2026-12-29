@@ -21,7 +21,7 @@ public class ReportService : IReportService
         _logger = logger;
     }
 
-    public async Task<Result<IEnumerable<SalesReportDto>>> GetSalesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct)
+    public Result<IEnumerable<SalesReportDto>> GetSalesReport(int? warehouseId, DateTime from, DateTime to)
     {
         try
         {
@@ -32,7 +32,7 @@ public class ReportService : IReportService
             }
 
             _logger.LogInformation("Generating sales report from {From} to {To} for warehouse {WarehouseId}", from, to, warehouseId);
-            var report = await _reportRepository.GetSalesReportAsync(warehouseId, from, to, ct);
+            var report = _reportRepository.GetSalesReport(warehouseId, from, to);
             return Result<IEnumerable<SalesReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -42,7 +42,7 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<IEnumerable<PurchaseReportDto>>> GetPurchasesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct)
+    public Result<IEnumerable<PurchaseReportDto>> GetPurchasesReport(int? warehouseId, DateTime from, DateTime to)
     {
         try
         {
@@ -50,7 +50,7 @@ public class ReportService : IReportService
                 return Result<IEnumerable<PurchaseReportDto>>.Failure("تاريخ البداية يجب أن يكون قبل تاريخ النهاية");
 
             _logger.LogInformation("Generating purchases report from {From} to {To} for warehouse {WarehouseId}", from, to, warehouseId);
-            var report = await _reportRepository.GetPurchasesReportAsync(warehouseId, from, to, ct);
+            var report = _reportRepository.GetPurchasesReport(warehouseId, from, to);
             return Result<IEnumerable<PurchaseReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -60,12 +60,12 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<IEnumerable<StockReportDto>>> GetStockReportAsync(int? warehouseId, CancellationToken ct)
+    public Result<IEnumerable<StockReportDto>> GetStockReport(int? warehouseId)
     {
         try
         {
             _logger.LogInformation("Generating stock report for warehouse: {WarehouseId}", warehouseId ?? 0);
-            var report = await _reportRepository.GetStockReportAsync(warehouseId, ct);
+            var report = _reportRepository.GetStockReport(warehouseId);
             return Result<IEnumerable<StockReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -75,12 +75,12 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<IEnumerable<CustomerFinancialBalanceDto>>> GetCustomerBalancesReportAsync(int? customerId, CancellationToken ct)
+    public Result<IEnumerable<CustomerFinancialBalanceDto>> GetCustomerBalancesReport(int? customerId)
     {
         try
         {
             _logger.LogInformation("Generating customer balances report for customer: {CustomerId}", customerId ?? 0);
-            var report = await _reportRepository.GetCustomerBalancesReportAsync(customerId, ct);
+            var report = _reportRepository.GetCustomerBalancesReport(customerId);
             return Result<IEnumerable<CustomerFinancialBalanceDto>>.Success(report);
         }
         catch (Exception ex)
@@ -90,12 +90,12 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<IEnumerable<SupplierBalanceReportDto>>> GetSupplierBalancesReportAsync(int? supplierId, CancellationToken ct)
+    public Result<IEnumerable<SupplierBalanceReportDto>> GetSupplierBalancesReport(int? supplierId)
     {
         try
         {
             _logger.LogInformation("Generating supplier balances report for supplier: {SupplierId}", supplierId ?? 0);
-            var report = await _reportRepository.GetSupplierBalancesReportAsync(supplierId, ct);
+            var report = _reportRepository.GetSupplierBalancesReport(supplierId);
             return Result<IEnumerable<SupplierBalanceReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -105,7 +105,7 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<IEnumerable<ProductMovementReportDto>>> GetProductMovementsReportAsync(int? productId, DateTime? from, DateTime? to, CancellationToken ct)
+    public Result<IEnumerable<ProductMovementReportDto>> GetProductMovementsReport(int? productId, DateTime? from, DateTime? to)
     {
         try
         {
@@ -114,7 +114,7 @@ public class ReportService : IReportService
                 return Result<IEnumerable<ProductMovementReportDto>>.Failure("معرف المنتج غير صالح");
 
             _logger.LogInformation("Generating product movements report for product: {ProductId}", productId);
-            var report = await _reportRepository.GetProductMovementsReportAsync(productId, from, to, ct);
+            var report = _reportRepository.GetProductMovementsReport(productId, from, to);
             return Result<IEnumerable<ProductMovementReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -124,12 +124,12 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<IEnumerable<LowStockReportDto>>> GetLowStockReportAsync(int? warehouseId, CancellationToken ct)
+    public Result<IEnumerable<LowStockReportDto>> GetLowStockReport(int? warehouseId)
     {
         try
         {
             _logger.LogInformation("Generating low stock report for warehouse: {WarehouseId}", warehouseId);
-            var report = await _reportRepository.GetLowStockReportAsync(warehouseId, ct);
+            var report = _reportRepository.GetLowStockReport(warehouseId);
             return Result<IEnumerable<LowStockReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -139,12 +139,12 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<DashboardSummaryDto>> GetDashboardSummaryAsync(CancellationToken ct)
+    public Result<DashboardSummaryDto> GetDashboardSummary()
     {
         try
         {
             _logger.LogInformation("Generating dashboard summary");
-            var summary = await _reportRepository.GetDashboardSummaryAsync(ct);
+            var summary = _reportRepository.GetDashboardSummary();
             return Result<DashboardSummaryDto>.Success(summary);
         }
         catch (Exception ex)
@@ -154,12 +154,12 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<List<StockBalanceReportDto>>> GetStockBalanceReportAsync(int? warehouseId, CancellationToken ct)
+    public Result<List<StockBalanceReportDto>> GetStockBalanceReport(int? warehouseId)
     {
         try
         {
             _logger.LogInformation("Generating stock balance report for warehouse: {WarehouseId}", warehouseId);
-            var report = await _reportRepository.GetStockBalanceReportAsync(warehouseId, ct);
+            var report = _reportRepository.GetStockBalanceReport(warehouseId);
             return Result<List<StockBalanceReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -169,12 +169,12 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<List<WarehouseMovementReportDto>>> GetWarehouseMovementsAsync(int? warehouseId, DateTime? from, DateTime? to, CancellationToken ct)
+    public Result<List<WarehouseMovementReportDto>> GetWarehouseMovements(int? warehouseId, DateTime? from, DateTime? to)
     {
         try
         {
             _logger.LogInformation("Generating warehouse movements report for warehouse: {WarehouseId} from {From} to {To}", warehouseId, from, to);
-            var report = await _reportRepository.GetWarehouseMovementsAsync(warehouseId, from, to, ct);
+            var report = _reportRepository.GetWarehouseMovements(warehouseId, from, to);
             return Result<List<WarehouseMovementReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -187,14 +187,14 @@ public class ReportService : IReportService
     // ─────────────────────────────────────────────────────────────────────
     // Detailed Stock Ledger
     // ─────────────────────────────────────────────────────────────────────
-    public async Task<Result<List<DetailedStockLedgerDto>>> GetDetailedStockLedgerAsync(
-        int? productId, int? warehouseId, DateTime? from, DateTime? to, CancellationToken ct)
+    public Result<List<DetailedStockLedgerDto>> GetDetailedStockLedger(
+        int? productId, int? warehouseId, DateTime? from, DateTime? to)
     {
         try
         {
             _logger.LogInformation("Generating detailed stock ledger — productId: {ProductId}, warehouseId: {WhId}, from: {From}, to: {To}",
                 productId, warehouseId, from, to);
-            var report = await _reportRepository.GetDetailedStockLedgerAsync(productId, warehouseId, from, to, ct);
+            var report = _reportRepository.GetDetailedStockLedger(productId, warehouseId, from, to);
             return Result<List<DetailedStockLedgerDto>>.Success(report);
         }
         catch (Exception ex)
@@ -207,14 +207,14 @@ public class ReportService : IReportService
     // ─────────────────────────────────────────────────────────────────────
     // Returns Report
     // ─────────────────────────────────────────────────────────────────────
-    public async Task<Result<List<ReturnsReportDto>>> GetReturnsReportAsync(
-        string? returnType, DateTime? from, DateTime? to, int? productId, CancellationToken ct)
+    public Result<List<ReturnsReportDto>> GetReturnsReport(
+        string? returnType, DateTime? from, DateTime? to, int? productId)
     {
         try
         {
             _logger.LogInformation("Generating returns report — returnType: {Type}, from: {From}, to: {To}, productId: {ProductId}",
                 returnType, from, to, productId);
-            var report = await _reportRepository.GetReturnsReportAsync(returnType, from, to, productId, ct);
+            var report = _reportRepository.GetReturnsReport(returnType, from, to, productId);
             return Result<List<ReturnsReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -227,8 +227,8 @@ public class ReportService : IReportService
     // ─────────────────────────────────────────────────────────────────────
     // Aging Report
     // ─────────────────────────────────────────────────────────────────────
-    public async Task<Result<List<AgingReportDto>>> GetAgingReportAsync(
-        string partyType, int? partyId, CancellationToken ct)
+    public Result<List<AgingReportDto>> GetAgingReport(
+        string partyType, int? partyId)
     {
         try
         {
@@ -244,7 +244,7 @@ public class ReportService : IReportService
             }
 
             // Major #2 (TASK-061): تقادم موحّد من PartyBalanceCalculator بمعادلة الرصيد نفسها (FIFO للسندات/المرتجعات/الدفعات)
-            var report = await PartyBalanceCalculator.BuildAgingReportAsync(_uow, partyType, partyId, ct);
+            var report = PartyBalanceCalculator.BuildAgingReport(_uow, partyType, partyId);
             return Result<List<AgingReportDto>>.Success(report);
         }
         catch (Exception ex)
@@ -254,7 +254,7 @@ public class ReportService : IReportService
         }
     }
 
-    public async Task<Result<IEnumerable<ExpiredProductDto>>> GetExpiredProductsReportAsync(int thresholdDays, CancellationToken ct)
+    public Result<IEnumerable<ExpiredProductDto>> GetExpiredProductsReport(int thresholdDays)
     {
         try
         {
@@ -272,9 +272,9 @@ public class ReportService : IReportService
             // Phase 25: ExpirationDate moved from Product to InventoryBatch.ExpiryDate
             // F-33: الدفعات المستهلكة (QuantityRemaining = 0) لا تُعدّ منتهية — الشرط QuantityRemaining > 0
             // G7-F3 (قرار المالك 2026-12-28 — «سطر لكل دفعة منتهية بمستودعها»): سطر لكل دفعة (لا تجميع بالصنف).
-            var batches = await _uow.InventoryBatches.ToListAsync(
+            var batches = _uow.InventoryBatches.ToList(
                 b => b.ExpiryDate.HasValue && b.ExpiryDate.Value <= cutoffDate && b.QuantityRemaining > 0,
-                null, ct, false);
+                null, false);
 
             if (batches.Count == 0)
             {
@@ -292,25 +292,25 @@ public class ReportService : IReportService
 
             // G7-F3 (RULE-N251): الأصناف/التصنيفات/المستودعات بـignoreQueryFilters: true
             // حتى لا يسقط صنف أو مستودع معطّل من التقرير صامتاً.
-            var products = await _uow.Products.ToListAsync(
+            var products = _uow.Products.ToList(
                 p => distinctProductIds.Contains(p.Id),
-                null, ct, true);
+                null, true);
 
             var productsById = products.ToDictionary(p => p.Id);
 
             var categoryIds = products.Select(p => p.CategoryId).Distinct().ToList();
             var categoryNames = categoryIds.Count == 0
                 ? new Dictionary<int, string>()
-                : (await _uow.ProductCategories.ToListAsync(
+                : (_uow.ProductCategories.ToList(
                         c => categoryIds.Contains(c.Id),
-                        null, ct, true))
+                        null, true))
                     .ToDictionary(c => c.Id, c => c.Name);
 
             var warehouseNames = distinctWarehouseIds.Count == 0
                 ? new Dictionary<short, string>()
-                : (await _uow.Warehouses.ToListAsync(
+                : (_uow.Warehouses.ToList(
                         w => distinctWarehouseIds.Contains(w.Id),
-                        null, ct, true))
+                        null, true))
                     .ToDictionary(w => w.Id, w => w.Name);
 
             var today = DateTime.Today;

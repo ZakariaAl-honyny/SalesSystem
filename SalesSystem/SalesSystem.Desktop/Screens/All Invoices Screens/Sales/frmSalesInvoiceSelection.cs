@@ -18,7 +18,7 @@ namespace SalesSystem.Desktop.Screens.Sales.Forms;
 /// </para>
 /// <para>
 /// <b>لا مسار بيانات جديد</b>: العقد القائم <see cref="ISalesInvoiceDesktopService"/> وحده
-/// (<c>GetAllAsync</c> للقائمة · <c>GetByIdAsync</c> للفاتورة الكاملة) — ولا حساب مبالغ هنا:
+/// (<c>GetAll</c> للقائمة · <c>GetById</c> للفاتورة الكاملة) — ولا حساب مبالغ هنا:
 /// كل الأرقام تُعرض من الـ DTO عبر <see cref="clsFormat"/> (RULE-N111).
 /// </para>
 /// </summary>
@@ -43,15 +43,13 @@ public partial class frmSalesInvoiceSelection : Form
     /// <summary>الفواتير المعروضة الآن بترتيب الخدمة (يُعرض كما وصل — لا إعادة ترتيب في الشاشة).</summary>
     private List<SalesInvoiceDto> _invoices = new();
 
-    /// <summary>الفاتورة الكاملة (بالسطور) المحمَّلة للسطر المحدد عبر <c>GetByIdAsync</c>.</summary>
+    /// <summary>الفاتورة الكاملة (بالسطور) المحمَّلة للسطر المحدد عبر <c>GetById</c>.</summary>
     private SalesInvoiceDto? _selectedInvoice;
 
     private int? _selectedInvoiceId;
 
     /// <summary>تسلسل طلب التفاصيل — يُبطل نتيجة طلب قديم تغيّر التحديد بعده.</summary>
     private int _detailsRequestId;
-
-    private CancellationTokenSource? _loadCts;
 
     /// <summary>يمنع تحميلاً من داخل المنشئ قبل اكتمال تهيئة أدوات التصفية.</summary>
     private bool _isInitializing = true;
@@ -66,7 +64,7 @@ public partial class frmSalesInvoiceSelection : Form
     // G6-F4 (B-10): لا تتكرّر نافذة الخطأ لنفس السبب مع كل ضغطة حرف.
     private string? _lastListError;
 
-    // G6-F4: حارس انشغال حول await الاختيار — يمنع النداء المزدوج بالنقر المتكرر.
+    // G6-F4: حارس انشغال حول الاختيار — يمنع النداء المزدوج بالنقر المتكرر.
     private bool _isBusy;
 
     // ── وضع «اختيار فاتورة للتحصيل» (T1 — سند قبض العميل في frmCashDocumentsMaster) ──
@@ -201,19 +199,16 @@ public partial class frmSalesInvoiceSelection : Form
             _searchDebounceTimer.Tick -= _SearchDebounceTimer_Tick;
         }
 
-        _loadCts?.Cancel();
-        _loadCts?.Dispose();
-        _loadCts = null;
         base.OnFormClosed(e);
     }
 
-    // ── تحميل القائمة (GetAllAsync) ─────────────────────────────────────────────
+    // ── تحميل القائمة (GetAll) ──────────────────────────────────────────────────
 
     /// <summary>
     /// يقرأ القائمة من الخدمة بمعايير التصفية الحالية (تصفية على الخدمة لا على العميل —
     /// مهمة مالية). النطاق الزمني يُرسَل بقيمة <c>.Date</c> و«إلى» شامل حسب العقد.
     /// </summary>
-    private async void _LoadInvoices()
+    private void _LoadInvoices()
     {
         if (_serviceProvider is null || _isInitializing)
             return;
@@ -230,20 +225,15 @@ public partial class frmSalesInvoiceSelection : Form
             return;
         }
 
-        _loadCts?.Cancel();
-        _loadCts?.Dispose();
-        _loadCts = new CancellationTokenSource();
-        CancellationToken ct = _loadCts.Token;
-
         Cursor = Cursors.WaitCursor;
 
         try
         {
             byte? status = cbStatus.SelectedValue as byte?;
 
-            var result = await Service.GetAllAsync(txtSearch.Text.Trim(), from, to, status, ct);
+            var result = Service.GetAll(txtSearch.Text.Trim(), from, to, status);
 
-            if (ct.IsCancellationRequested || IsDisposed)
+            if (IsDisposed)
                 return;
 
             if (!result.IsSuccess || result.Value is null)
@@ -262,10 +252,6 @@ public partial class frmSalesInvoiceSelection : Form
 
             _PopulateInvoices();
         }
-        catch (OperationCanceledException)
-        {
-            // طلب أُلغي لأن أحدث منه انطلق — لا رسالة ولا تحميل.
-        }
         catch (Exception ex)
         {
             Log.Error(ex, "فشل تحميل قائمة فواتير البيع في شاشة اختيار الفاتورة");
@@ -275,7 +261,7 @@ public partial class frmSalesInvoiceSelection : Form
         }
         finally
         {
-            if (!IsDisposed && _loadCts is not null && _loadCts.Token == ct)
+            if (!IsDisposed)
             {
                 Cursor = Cursors.Default;
                 _UpdateButtonsState();
@@ -390,7 +376,7 @@ public partial class frmSalesInvoiceSelection : Form
     private void _UpdateRecordsCount()
         => lblRecordsCount.Text = $"النتائج: {clsFormat.Number(dgvInvoices.Rows.Count)}";
 
-    // ── تفاصيل الفاتورة (GetByIdAsync) ─────────────────────────────────────────
+    // ── تفاصيل الفاتورة (GetById) ──────────────────────────────────────────────
 
     private void dgvInvoices_SelectionChanged(object? sender, EventArgs e)
     {
@@ -405,10 +391,10 @@ public partial class frmSalesInvoiceSelection : Form
     }
 
     /// <summary>
-    /// يحمّل الفاتورة الكاملة (بالسطور) من <c>GetByIdAsync</c> ويعرض رأسها وسطورها.
+    /// يحمّل الفاتورة الكاملة (بالسطور) من <c>GetById</c> ويعرض رأسها وسطورها.
     /// فشل القراءة يُبقي القائمة كما هي ويُظهر رسالة عربية (لا نجاح كاذب).
     /// </summary>
-    private async void _StartDetailsLoad(int invoiceId)
+    private void _StartDetailsLoad(int invoiceId)
     {
         if (_serviceProvider is null)
             return;
@@ -418,7 +404,7 @@ public partial class frmSalesInvoiceSelection : Form
 
         try
         {
-            var result = await Service.GetByIdAsync(invoiceId);
+            var result = Service.GetById(invoiceId);
 
             // تغيّر التحديد أثناء الانتظار ⇒ نتيجة هذا الطلب قديمة ولا تُعرض.
             if (IsDisposed || requestId != _detailsRequestId)
@@ -614,7 +600,7 @@ public partial class frmSalesInvoiceSelection : Form
     }
 
     /// <summary>حدّ الخطأ الوحيد لمسار الاختيار (RULE-N205) — لا <c>catch</c> ثانٍ داخل المنطق.</summary>
-    private async void btnSelect_Click(object? sender, EventArgs e)
+    private void btnSelect_Click(object? sender, EventArgs e)
     {
         if (_isBusy)
             return;
@@ -622,7 +608,7 @@ public partial class frmSalesInvoiceSelection : Form
         _isBusy = true;
         try
         {
-            await _SelectCurrentAsync();
+            _SelectCurrent();
         }
         catch (Exception ex)
         {
@@ -647,7 +633,7 @@ public partial class frmSalesInvoiceSelection : Form
     /// يُرجع الفاتورة المحددة **بسطورها** إلى المستدعي. الفاتورة الملغاة تُرفض برسالة
     /// عربية صريحة ولا تُغلق الشاشة — لا مرتجع من فاتورة ملغاة (RULE-N167 · RULE-019).
     /// </summary>
-    private async Task _SelectCurrentAsync()
+    private void _SelectCurrent()
     {
         if (_serviceProvider is null || _isInitializing)
             return;
@@ -658,7 +644,7 @@ public partial class frmSalesInvoiceSelection : Form
             return;
         }
 
-        // الفاتورة الكاملة: المحمَّلة إن كانت لنفس السطر، وإلا نجلبها من العقد (GetByIdAsync).
+        // الفاتورة الكاملة: المحمَّلة إن كانت لنفس السطر، وإلا نجلبها من العقد (GetById).
         SalesInvoiceDto? invoice = _selectedInvoice is not null && _selectedInvoice.Id == invoiceId
             ? _selectedInvoice
             : null;
@@ -669,7 +655,7 @@ public partial class frmSalesInvoiceSelection : Form
 
             try
             {
-                var result = await Service.GetByIdAsync(invoiceId);
+                var result = Service.GetById(invoiceId);
 
                 if (IsDisposed)
                     return;

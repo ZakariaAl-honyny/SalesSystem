@@ -117,7 +117,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
     }
 
     /// <summary>تحميل بطاقة مورد بمعرّفه (مع مزامنة صندوق البحث إن كان السجل في القائمة).</summary>
-    public async Task LoadSupplierAsync(int id, CancellationToken ct = default)
+    public void LoadSupplier(int id)
     {
         if (!_EnsureAttached()) return;
 
@@ -132,10 +132,10 @@ public partial class ctrlSupplierCardWithFilter : UserControl
         _isSearching = true;
         try
         {
-            await _EnsureListAsync(ct);   // تملك مؤشر الانتظار الخاص بها
+            _EnsureList();   // تملك مؤشر الانتظار الخاص بها
 
             Cursor = Cursors.WaitCursor;
-            var result = await Service.GetByIdAsync(id, ct);
+            var result = Service.GetById(id);
 
             if (!result.IsSuccess || result.Value is null)
             {
@@ -159,9 +159,9 @@ public partial class ctrlSupplierCardWithFilter : UserControl
 
     /// <summary>
     /// البحث داخل القائمة المحمّلة بالاسم أو الهاتف (بلا طلب قائمة جديد)، ثم طلب واحد
-    /// للسجل عبر <c>GetByIdAsync</c> — فالبيانات المعروضة هي بيانات الخدمة لا نص القائمة.
+    /// للسجل عبر <c>GetById</c> — فالبيانات المعروضة هي بيانات الخدمة لا نص القائمة.
     /// </summary>
-    public async Task LoadSupplierAsync(string name, CancellationToken ct = default)
+    public void LoadSupplier(string name)
     {
         string typed = name?.Trim() ?? string.Empty;
 
@@ -175,7 +175,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
         {
             if (!_EnsureAttached()) return;
 
-            if (!await _EnsureListAsync(ct))
+            if (!_EnsureList())
             {
                 _ClearSelection(ListLoadFailedMessage);
                 return;
@@ -188,7 +188,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
                 return;
             }
 
-            await LoadSupplierAsync(pick.Id, ct);
+            LoadSupplier(pick.Id);
         }
         catch (Exception ex)
         {
@@ -223,7 +223,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
     /// تحميل القائمة مرة واحدة (كسول). تُعيد <c>false</c> عند فشل القراءة — والمتصل هو من
     /// يُظهر الرسالة العربية، فالدالة نفسها بلا <c>catch</c> (RULE-N205: الحدّ عند المستدعي).
     /// </summary>
-    private async Task<bool> _EnsureListAsync(CancellationToken ct)
+    private bool _EnsureList()
     {
         if (_listLoaded) return true;
         if (_serviceProvider is null) return false;
@@ -231,7 +231,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
         Cursor = Cursors.WaitCursor;
         try
         {
-            var result = await Service.GetAllAsync(search: null, includeInactive: true, ct);
+            var result = Service.GetAll(search: null, includeInactive: true);
 
             if (!result.IsSuccess || result.Value is null) return false;
 
@@ -356,8 +356,8 @@ public partial class ctrlSupplierCardWithFilter : UserControl
         if (_syncingCombo || _isSearching) return;
         if (cbSupplier.SelectedItem is not SupplierPick pick) return;
 
-        // حدّ الخطأ موجود داخل LoadSupplierAsync (RULE-N205) ⇒ لا حارس ثانٍ هنا.
-        _ = LoadSupplierAsync(pick.Id);
+        // حدّ الخطأ موجود داخل LoadSupplier (RULE-N205) ⇒ لا حارس ثانٍ هنا.
+        LoadSupplier(pick.Id);
     }
 
     /// <summary>
@@ -371,11 +371,11 @@ public partial class ctrlSupplierCardWithFilter : UserControl
         e.Handled = true;
         e.SuppressKeyPress = true;
 
-        _ = _SearchTypedAsync();
+        _SearchTyped();
     }
 
     /// <summary>«تحديث القائمة»: يُفرّغ القائمة ويُعيد تحميلها ويُعيد تحديد المورد الحالي إن بقي.</summary>
-    private async void btnReload_Click(object? sender, EventArgs e)
+    private void btnReload_Click(object? sender, EventArgs e)
     {
         if (_isSearching) return;
         if (!_EnsureAttached()) return;
@@ -387,7 +387,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
             _listLoaded = false;
             _BindCombo(null);
 
-            if (!await _EnsureListAsync(CancellationToken.None))
+            if (!_EnsureList())
             {
                 clsDialogs.Error(ListLoadFailedMessage);
                 return;
@@ -448,7 +448,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
     /// بحث Enter على النص المكتوب — يُستدعى بلا انتظار من معالج متزامن ⇒ <b>هو</b> حدّ الخطأ
     /// (RULE-N205). نجاحه يُطلق مساراً واحداً: تحديد الاقتراح ⇒ <c>SelectedIndexChanged</c> ⇒ تحميل.
     /// </summary>
-    private async Task _SearchTypedAsync()
+    private void _SearchTyped()
     {
         try
         {
@@ -462,7 +462,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
                 return;
             }
 
-            if (!await _EnsureListAsync(CancellationToken.None))
+            if (!_EnsureList())
             {
                 _ClearSelection(ListLoadFailedMessage);
                 return;
@@ -477,7 +477,7 @@ public partial class ctrlSupplierCardWithFilter : UserControl
             }
 
             if (ReferenceEquals(cbSupplier.SelectedItem, pick))
-                await LoadSupplierAsync(pick.Id);   // مُحدَّد أصلاً ⇒ لا حدث تغيير ليُعتمد عليه
+                LoadSupplier(pick.Id);   // مُحدَّد أصلاً ⇒ لا حدث تغيير ليُعتمد عليه
             else
                 cbSupplier.SelectedItem = pick;     // يُطلق المسار الواحد
         }

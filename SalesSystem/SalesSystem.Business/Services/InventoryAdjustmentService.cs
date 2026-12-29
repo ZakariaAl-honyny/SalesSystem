@@ -35,7 +35,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         _logger = logger;
     }
 
-    public async Task<Result<List<InventoryAdjustmentDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<List<InventoryAdjustmentDto>> GetAll(bool includeInactive = false)
     {
         try
         {
@@ -43,10 +43,9 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
             // واستبعاد الملغاة يبقى صريحاً في المُصفّي عندما includeInactive = false.
             // G7-R1: ignoreQueryFilters: true مقصود (الفلاتر العامة: IsActive + Status != Cancelled) — فلا يُعوَّل على الفلتر العام
             // لإخفاء الملغاة؛ الاستبعاد يقع حصراً على المُصفّي الصريح أعلاه (a.Status != Cancelled) عندما includeInactive = false.
-            var adjustments = await _uow.InventoryAdjustments.ToListAsync(
+            var adjustments = _uow.InventoryAdjustments.ToList(
                 a => includeInactive || a.Status != InventoryCountStatus.Cancelled,
                 q => q.OrderByDescending(a => a.CreatedAt),
-                ct,
                 true,
                 "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
             var dtos = adjustments.Select(a => MapToDto(a)).ToList();
@@ -59,12 +58,12 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         }
     }
 
-    public async Task<Result<InventoryAdjustmentDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<InventoryAdjustmentDto> GetById(int id)
     {
         try
         {
-            var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultIgnoreFiltersAsync(
-                a => a.Id == id, ct, "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
+            var adjustment = _uow.InventoryAdjustments.FirstOrDefaultIgnoreFilters(
+                a => a.Id == id, "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
             if (adjustment == null)
                 return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -77,22 +76,22 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         }
     }
 
-    public async Task<Result<InventoryAdjustmentDto>> CreateAsync(CreateInventoryAdjustmentRequest request, int userId, CancellationToken ct)
+    public Result<InventoryAdjustmentDto> Create(CreateInventoryAdjustmentRequest request, int userId)
     {
-        return await _uow.ExecuteTransactionAsync<Result<InventoryAdjustmentDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<InventoryAdjustmentDto>>(() =>
         {
             try
             {
                 // D-08: reserve the adjustment number inside the transaction (plain integer)
-                var seqResult = await _sequenceService.ReserveAsync(
-                    DocumentSequenceKeys.InventoryAdjustment, request.AdjustmentNo, ct);
+                var seqResult = _sequenceService.Reserve(
+                    DocumentSequenceKeys.InventoryAdjustment, request.AdjustmentNo);
                 if (!seqResult.IsSuccess)
                     return Result<InventoryAdjustmentDto>.Failure(seqResult.Error!);
                 var adjustmentNo = seqResult.Value.ToString(CultureInfo.InvariantCulture);
 
                 // G6-F1: الفحص بـIgnoreFilters — الفهرس الفريد يشمل الملغاة فلا يُسمح برقم تسوية ملغاة سابقاً
-                var duplicateNo = await _uow.InventoryAdjustments.AnyIgnoreFiltersAsync(
-                    a => a.AdjustmentNo == adjustmentNo, ct);
+                var duplicateNo = _uow.InventoryAdjustments.AnyIgnoreFilters(
+                    a => a.AdjustmentNo == adjustmentNo);
                 if (duplicateNo)
                     return Result<InventoryAdjustmentDto>.Failure("رقم التسوية مستخدم بالفعل");
 
@@ -102,14 +101,14 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
                 // G7-F1 (بند 7): وجود المخزن قبل الحفظ — برسالة عربية
                 // G7-R1b: قراءة المخزن (لا Any) لتمرير اسمه إلى MapToDto — الطلب المُنشأ حديثاً بلا ملاحة محمَّلة
-                var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(
-                    w => w.Id == request.WarehouseId, ct);
+                var warehouse = _uow.Warehouses.FirstOrDefaultIgnoreFilters(
+                    w => w.Id == request.WarehouseId);
                 if (warehouse is null)
                     return Result<InventoryAdjustmentDto>.Failure("المخزن غير موجود");
 
                 // G7-F1 (بند 7): اسم المستخدم المنشئ يُمرَّر للكيان (InventoryAdjustment.Create يقبله)
                 var createdByUser = userId > 0
-                    ? await _uow.Users.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == userId, ct)
+                    ? _uow.Users.FirstOrDefaultIgnoreFilters(u => u.Id == userId)
                     : null;
                 var createdByUserName = createdByUser?.UserName
                     ?? (userId > 0 ? userId.ToString(CultureInfo.InvariantCulture) : null);
@@ -121,8 +120,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     reason: request.Reason,
                     createdByUserName: createdByUserName);
 
-                await _uow.InventoryAdjustments.AddAsync(adjustment, ct);
-                await _uow.SaveChangesAsync(ct);
+                _uow.InventoryAdjustments.Add(adjustment);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Inventory adjustment created (No: {AdjustmentNo}, ID: {Id}) by User {UserId}",
                     adjustment.AdjustmentNo, adjustment.Id, userId);
@@ -138,17 +137,17 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 _logger.LogError(ex, "Error creating inventory adjustment");
                 return Result<InventoryAdjustmentDto>.Failure("حدث خطأ أثناء إنشاء التسوية");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<InventoryAdjustmentDto>> AddLineAsync(int adjustmentId, AddInventoryAdjustmentLineRequest request, CancellationToken ct)
+    public Result<InventoryAdjustmentDto> AddLine(int adjustmentId, AddInventoryAdjustmentLineRequest request)
     {
         try
         {
             // G7-F1 (بند 3): قراءة بـIgnoreFilters حتى لا تُخفى التسوية الملغاة بحرس الفلتر العام (Status != Cancelled)
             // G7-R1: إضافة «Warehouse» — MapToDto يقرأ Warehouse?.Name فيعود اسم المخزن لا null
-            var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultIgnoreFiltersAsync(
-                a => a.Id == adjustmentId, ct, "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
+            var adjustment = _uow.InventoryAdjustments.FirstOrDefaultIgnoreFilters(
+                a => a.Id == adjustmentId, "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
             if (adjustment == null)
                 return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -165,12 +164,12 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 request.ExpiryDate);
 
             adjustment.AddLine(line);
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             // RULE-N254: «رقم الصنف» يُمرَّر من وحدة الصنف نفسها لسطر لم تُحمَّل علاقته بعد
             // G7-F1 (بند 8): IgnoreFilters حتى لا يُشوَّه اسم الصنف/الوحدة عندما يكون أحدهما معطَّلاً
-            var productUnit = await _uow.ProductUnits.FirstOrDefaultIgnoreFiltersAsync(
-                pu => pu.Id == request.ProductUnitId, ct, "Product", "Unit");
+            var productUnit = _uow.ProductUnits.FirstOrDefaultIgnoreFilters(
+                pu => pu.Id == request.ProductUnitId, "Product", "Unit");
             var productIdsByProductUnitId = productUnit is null
                 ? null
                 : new Dictionary<int, int> { [productUnit.Id] = productUnit.ProductId };
@@ -194,11 +193,11 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         }
     }
 
-    public async Task<Result<InventoryAdjustmentDto>> PostAsync(int id, int userId, CancellationToken ct)
+    public Result<InventoryAdjustmentDto> Post(int id, int userId)
     {
         // G7-F1 (بند 3): قراءة بـIgnoreFilters حتى لا تُخفى التسوية الملغاة بحرس الفلتر العام (Status != Cancelled)
-        var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultIgnoreFiltersAsync(
-            a => a.Id == id, ct, "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
+        var adjustment = _uow.InventoryAdjustments.FirstOrDefaultIgnoreFilters(
+            a => a.Id == id, "Warehouse", "Lines", "Lines.ProductUnit", "Lines.ProductUnit.Product", "Lines.ProductUnit.Unit");
         if (adjustment == null)
             return Result<InventoryAdjustmentDto>.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -215,7 +214,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
             return Result<InventoryAdjustmentDto>.Failure("الكمية الفعلية مساوية للمتوقعة — لا يوجد فرق يُسوّى");
 
         // M1 / RULE-N210 (خطوة 0): التحقق من كفاية المخزون لسطور الخصم (delta < 0) قبل فتح المعاملة — بلا أي كتابة.
-        // G7-F1 (بند 4): يُجمَّع المطلوب لكل ProductId أولاً ثم يُتحقق من المجموع عبر ValidateStockAsync (سطران لنفس الصنف)
+        // G7-F1 (بند 4): يُجمَّع المطلوب لكل ProductId أولاً ثم يُتحقق من المجموع عبر ValidateStock (سطران لنفس الصنف)
         var decreaseTotals = new Dictionary<int, decimal>();
         var decreaseProductNames = new Dictionary<int, string>();
         var decreaseProductOrder = new List<int>();
@@ -244,8 +243,8 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         foreach (var productId in decreaseProductOrder)
         {
             var productName = decreaseProductNames[productId];
-            var stockValidation = await _inventoryService.ValidateStockAsync(
-                productId, adjustment.WarehouseId, decreaseTotals[productId], allowNegativeStock: false, ct);
+            var stockValidation = _inventoryService.ValidateStock(
+                productId, adjustment.WarehouseId, decreaseTotals[productId], allowNegativeStock: false);
             if (!stockValidation.IsSuccess)
             {
                 _logger.LogWarning(
@@ -256,7 +255,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
             }
         }
 
-        return await _uow.ExecuteTransactionAsync<Result<InventoryAdjustmentDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<InventoryAdjustmentDto>>(() =>
         {
             try
             {
@@ -264,7 +263,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 var productUnits = new Dictionary<int, ProductUnit>();
                 foreach (var productUnitId in adjustment.Lines.Select(l => l.ProductUnitId).Distinct())
                 {
-                    var productUnit = await _uow.ProductUnits.GetByIdAsync(productUnitId, ct);
+                    var productUnit = _uow.ProductUnits.GetById(productUnitId);
                     if (productUnit == null)
                     {
                         _logger.LogWarning("ProductUnit {ProductUnitId} not found for adjustment post {Id}", productUnitId, id);
@@ -288,12 +287,12 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
                     foreach (var openingProductId in openingProductIds)
                     {
-                        var existingStock = await _uow.WarehouseStocks.FirstOrDefaultAsync(
-                            ws => ws.WarehouseId == adjustment.WarehouseId && ws.ProductId == openingProductId, ct);
+                        var existingStock = _uow.WarehouseStocks.FirstOrDefault(
+                            ws => ws.WarehouseId == adjustment.WarehouseId && ws.ProductId == openingProductId);
                         if (existingStock is { Quantity: > 0 })
                         {
-                            // G7-R1 (RULE-N167): صنف معطَّل لا يُسقط الرسالة إلى المعرّف — يُقرأ بـIgnoreFilters (نمط EnsureExpiryForIncreaseAsync:660)
-                            var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == openingProductId, ct);
+                            // G7-R1 (RULE-N167): صنف معطَّل لا يُسقط الرسالة إلى المعرّف — يُقرأ بـIgnoreFilters (نمط EnsureExpiryForIncrease:660)
+                            var product = _uow.Products.FirstOrDefaultIgnoreFilters(p => p.Id == openingProductId);
                             var productName = product?.Name ?? openingProductId.ToString(CultureInfo.InvariantCulture);
                             return Result<InventoryAdjustmentDto>.Failure(
                                 $"لا يمكن إضافة رصيد افتتاحي للصنف «{productName}» — له رصيد حالي في المخزن المختار");
@@ -324,13 +323,13 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     if (delta > 0)
                     {
                         // RULE-N217: صنف «ينتهي؟ = نعم» يستلزم تاريخ انتهاء قبل أي كتابة — لكل مسارات الزيادة
-                        var expiryCheck = await EnsureExpiryForIncreaseAsync(productId, line, ct);
+                        var expiryCheck = EnsureExpiryForIncrease(productId, line);
                         if (!expiryCheck.IsSuccess)
                             return Result<InventoryAdjustmentDto>.Failure(expiryCheck.Error!, expiryCheck.ErrorCode);
 
                         var baseQuantity = productUnit.ToBaseUnitQuantity(delta);
                         // TASK-077: بلا رقم دفعة نصي — الدفعة مرتبطة بسطر التسوية (InventoryAdjustmentLineId)
-                        var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
+                        var batchResult = _fifoAllocationService.AddPurchaseBatches(
                             productId: productId,
                             warehouseId: adjustment.WarehouseId,
                             quantity: baseQuantity,
@@ -338,8 +337,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                             expiryDate: line.ExpiryDate.ToDateOnlyOrNull(),
                             purchaseInvoiceId: null,
                             isOpeningBatch: isOpening,
-                            inventoryAdjustmentLineId: line.Id,
-                            ct: ct);
+                            inventoryAdjustmentLineId: line.Id);
                         if (!batchResult.IsSuccess)
                             return Result<InventoryAdjustmentDto>.Failure(batchResult.Error ?? "تعذر إنشاء دفعة المخزون", batchResult.ErrorCode);
 
@@ -348,15 +346,15 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     else if (delta < 0)
                     {
                         var baseQuantity = productUnit.ToBaseUnitQuantity(Math.Abs(delta));
-                        var decreaseResult = await _inventoryService.DecreaseStockAsync(
-                            productId, adjustment.WarehouseId, baseQuantity, baseUnitCost, userId, ct);
+                        var decreaseResult = _inventoryService.DecreaseStock(
+                            productId, adjustment.WarehouseId, baseQuantity, baseUnitCost, userId);
                         if (!decreaseResult.IsSuccess)
                             return Result<InventoryAdjustmentDto>.Failure(decreaseResult.Error ?? "تعذر خصم الكمية من المخزون", decreaseResult.ErrorCode);
 
                         // F-07-1 (RULE-N206/N210): خصم الدفعات FIFO/FEFO بنفس الكمية الأساسية داخل المعاملة
-                        var fifoResult = await _fifoAllocationService.DeductFromBatchesAsync(
+                        var fifoResult = _fifoAllocationService.DeductFromBatches(
                             productId, adjustment.WarehouseId, baseQuantity,
-                            SalesInvoiceLineId: null, createdByUserId: userId, ct: ct);
+                            SalesInvoiceLineId: null, createdByUserId: userId);
                         if (!fifoResult.IsSuccess)
                             return Result<InventoryAdjustmentDto>.Failure(
                                 fifoResult.Error ?? "تعذر خصم الكميات من دفعات المخزون", fifoResult.ErrorCode);
@@ -370,15 +368,15 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 // RULE-N207: رصيد المخزن بالوحدة الأساسية — مرة واحدة لكل (مخزن، صنف) بعد تجميع السطور
                 foreach (var (productId, totalBaseQuantity) in increaseTotals)
                 {
-                    var stockResult = await _inventoryService.IncreaseStockAsync(
-                        productId, adjustment.WarehouseId, totalBaseQuantity, unitCost: null, userId: userId, ct: ct);
+                    var stockResult = _inventoryService.IncreaseStock(
+                        productId, adjustment.WarehouseId, totalBaseQuantity, unitCost: null, userId: userId);
                     if (!stockResult.IsSuccess)
                         return Result<InventoryAdjustmentDto>.Failure(stockResult.Error ?? "تعذر تحديث رصيد المخزون", stockResult.ErrorCode);
                 }
 
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
-                var adjTxSeq = await _sequenceService.ReserveAsync(
-                    DocumentSequenceKeys.InventoryTransaction, null, ct);
+                var adjTxSeq = _sequenceService.Reserve(
+                    DocumentSequenceKeys.InventoryTransaction, null);
                 if (!adjTxSeq.IsSuccess)
                 {
                     _logger.LogWarning("Failed to reserve inventory transaction number for adjustment post {Id}: {Error}",
@@ -397,7 +395,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                         isOpening ? $"رصيد افتتاحي - رقم {adjustment.AdjustmentNo}" : $"تسوية مخزون - رقم {adjustment.AdjustmentNo}");
 
                     // RULE-N169: لا حفظ وسيط — السطر يُسنَد لأبيه في الذاكرة وEF يُصلح المفتاح عند الحفظ النهائي
-                    await _uow.InventoryTransactions.AddAsync(adjInvTx, ct);
+                    _uow.InventoryTransactions.Add(adjInvTx);
 
                     foreach (var line in adjustment.Lines)
                     {
@@ -426,7 +424,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                     }
                 }
 
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Inventory adjustment {Id} posted by User {UserId}", id, userId);
                 return Result<InventoryAdjustmentDto>.Success(MapToDto(adjustment));
@@ -441,13 +439,13 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 _logger.LogError(ex, "Error posting inventory adjustment {Id}", id);
                 return Result<InventoryAdjustmentDto>.Failure("حدث خطأ أثناء ترحيل التسوية");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result> CancelAsync(int id, CancellationToken ct)
+    public Result Cancel(int id)
     {
-        var adjustment = await _uow.InventoryAdjustments.FirstOrDefaultIgnoreFiltersAsync(
-            a => a.Id == id, ct, "Lines");
+        var adjustment = _uow.InventoryAdjustments.FirstOrDefaultIgnoreFilters(
+            a => a.Id == id, "Lines");
         if (adjustment == null)
             return Result.Failure("التسوية غير موجودة", ErrorCodes.NotFound);
 
@@ -455,7 +453,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
         if (adjustment.Status == InventoryCountStatus.Cancelled)
             return Result.Failure("التسوية ملغاة بالفعل");
 
-        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        return _uow.ExecuteTransaction<Result>(() =>
         {
             try
             {
@@ -463,7 +461,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 var productUnits = new Dictionary<int, ProductUnit>();
                 foreach (var productUnitId in adjustment.Lines.Select(l => l.ProductUnitId).Distinct())
                 {
-                    var productUnit = await _uow.ProductUnits.GetByIdAsync(productUnitId, ct);
+                    var productUnit = _uow.ProductUnits.GetById(productUnitId);
                     if (productUnit == null)
                     {
                         _logger.LogWarning("ProductUnit {ProductUnitId} not found for adjustment cancel {Id}", productUnitId, id);
@@ -487,9 +485,9 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
                     // TASK-077: توزيعات الدفعات المسجَّلة عند الترحيل تُقرأ من جدول الربط (Lines.BatchAllocations)
                     var postedAllocationsByKey = new Dictionary<(int ProductUnitId, decimal Quantity), Queue<IReadOnlyCollection<InventoryTransactionLineBatch>>>();
-                    var originalTxList = await _uow.InventoryTransactions.ToListAsync(
+                    var originalTxList = _uow.InventoryTransactions.ToList(
                         t => t.ReferenceType == InventoryReferenceType.Adjustment && t.ReferenceId == adjustment.Id,
-                        q => q.OrderBy(t => t.Id), ct, false, "Lines", "Lines.BatchAllocations");
+                        q => q.OrderBy(t => t.Id), false, "Lines", "Lines.BatchAllocations");
                     var originalInvTx = originalTxList.FirstOrDefault();
                     if (originalInvTx != null)
                     {
@@ -520,19 +518,19 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                         {
                             // Reverse: decrease what was added — and its batch (RULE-N206)
                             // TASK-077: الدفعة الأصلية تُطابق بربطها بسطر التسوية (InventoryAdjustmentLineId)
-                            var adjustmentBatch = await _uow.InventoryBatches.FirstOrDefaultAsync(
+                            var adjustmentBatch = _uow.InventoryBatches.FirstOrDefault(
                                 b => b.InventoryAdjustmentLineId == line.Id
                                      && b.ProductId == productId
-                                     && b.WarehouseId == adjustment.WarehouseId, ct);
+                                     && b.WarehouseId == adjustment.WarehouseId);
                             if (adjustmentBatch == null)
                             {
                                 _logger.LogWarning(
                                     "Original batch not found for adjustment {Id}, line {LineId}", adjustment.Id, line.Id);
                                 return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
                             }
-                            var reverseResult = await ReverseIncreaseAsync(
+                            var reverseResult = ReverseIncrease(
                                 productId, adjustment.WarehouseId, productUnit.ToBaseUnitQuantity(delta), baseUnitCost,
-                                adjustmentBatch.Id, ct);
+                                adjustmentBatch.Id);
                             if (!reverseResult.IsSuccess)
                                 return reverseResult;
                         }
@@ -551,7 +549,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                                 var batchesToRestore = new List<(InventoryBatch Batch, decimal Quantity)>(allocations.Count);
                                 foreach (var allocation in allocations)
                                 {
-                                    var batch = await _uow.InventoryBatches.GetByIdAsync(allocation.InventoryBatchId, ct);
+                                    var batch = _uow.InventoryBatches.GetById(allocation.InventoryBatchId);
                                     if (batch == null)
                                         return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
                                     batchesToRestore.Add((batch, allocation.Quantity));
@@ -562,13 +560,13 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                             else
                             {
                                 // RULE-N217: صنف «ينتهي؟ = نعم» يستلزم تاريخ انتهاء قبل إنشاء دفعة — نفس حكم مسار الزيادة
-                                var expiryCheck = await EnsureExpiryForIncreaseAsync(productId, line, ct);
+                                var expiryCheck = EnsureExpiryForIncrease(productId, line);
                                 if (!expiryCheck.IsSuccess)
                                     return expiryCheck;
 
                                 // مستند سُجّل قبل الإصلاح بلا توزيع دفعات — أنشئ دفعة مطابقة للكمية/التاريخ/التكلفة.
                                 // G7-F1 (بند 6): ربط الدفعة الاحتياطية بسطر التسوية ووسمها افتتاحية كما الترحيل
-                                var fallbackResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
+                                var fallbackResult = _fifoAllocationService.AddPurchaseBatches(
                                     productId: productId,
                                     warehouseId: adjustment.WarehouseId,
                                     quantity: baseQuantity,
@@ -576,8 +574,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                                     expiryDate: line.ExpiryDate.ToDateOnlyOrNull(),
                                     purchaseInvoiceId: null,
                                     isOpeningBatch: isOpening,
-                                    inventoryAdjustmentLineId: line.Id,
-                                    ct: ct);
+                                    inventoryAdjustmentLineId: line.Id);
                                 if (!fallbackResult.IsSuccess)
                                     return Result.Failure(fallbackResult.Error ?? "تعذر إنشاء دفعة المخزون", fallbackResult.ErrorCode);
                             }
@@ -586,15 +583,15 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
 
                     foreach (var (productId, totalBaseQuantity) in reverseIncreaseTotals)
                     {
-                        var stockResult = await _inventoryService.IncreaseStockAsync(
-                            productId, adjustment.WarehouseId, totalBaseQuantity, unitCost: null, userId: null, ct: ct);
+                        var stockResult = _inventoryService.IncreaseStock(
+                            productId, adjustment.WarehouseId, totalBaseQuantity, unitCost: null, userId: null);
                         if (!stockResult.IsSuccess)
                             return Result.Failure(stockResult.Error ?? "تعذر تحديث رصيد المخزون", stockResult.ErrorCode);
                     }
 
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
-                    var adjCancelTxSeq = await _sequenceService.ReserveAsync(
-                        DocumentSequenceKeys.InventoryTransaction, null, ct);
+                    var adjCancelTxSeq = _sequenceService.Reserve(
+                        DocumentSequenceKeys.InventoryTransaction, null);
                     if (!adjCancelTxSeq.IsSuccess)
                     {
                         _logger.LogWarning("Failed to reserve inventory transaction number for adjustment cancel {Id}: {Error}",
@@ -614,7 +611,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                             null);
 
                         // RULE-N169: لا حفظ وسيط — السطر يُسنَد لأبيه في الذاكرة وEF يُصلح المفتاح عند الحفظ النهائي
-                        await _uow.InventoryTransactions.AddAsync(adjCancelInvTx, ct);
+                        _uow.InventoryTransactions.Add(adjCancelInvTx);
 
                         foreach (var line in adjustment.Lines)
                         {
@@ -633,7 +630,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 }
 
                 adjustment.Cancel();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Inventory adjustment {Id} cancelled", id);
                 return Result.Success();
@@ -648,7 +645,7 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
                 _logger.LogError(ex, "Error cancelling inventory adjustment {Id}", id);
                 return Result.Failure("حدث خطأ أثناء إلغاء التسوية");
             }
-        }, ct);
+        });
     }
 
     // ─── Private Helpers ─────────────────────────────────
@@ -658,11 +655,11 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
     /// الصنف يُقرأ من <c>ProductUnits.ProductId</c> ← <c>Products</c> (لا تخمين)، ويُرفض الترحيل
     /// برسالة عربية عندما <c>TrackExpiry = true</c> بلا تاريخ. مسارات الخصم لا تُستدعي هذا الحكم.
     /// </summary>
-    private async Task<Result> EnsureExpiryForIncreaseAsync(
-        int productId, InventoryAdjustmentLine line, CancellationToken ct)
+    private Result EnsureExpiryForIncrease(
+        int productId, InventoryAdjustmentLine line)
     {
         // G7-F1 (بند 1): صنف معطَّل لا يُسقط حكم RULE-N217 — يُقرأ بـIgnoreFilters (نمط PurchaseService)
-        var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == productId, ct);
+        var product = _uow.Products.FirstOrDefaultIgnoreFilters(p => p.Id == productId);
         if (product is not { TrackExpiry: true } || line.ExpiryDate != null)
             return Result.Success();
 
@@ -675,16 +672,16 @@ public class InventoryAdjustmentService : IInventoryAdjustmentService
     /// يعكس زيادة مخزون (RULE-N206): تُبحث الدفعة **أولاً** وتُرفض إن غابت (فشل سريع قبل أي كتابة)،
     /// ثم يُخصم رصيد المخزن ثم تُخصم الدفعة. الدفعة المستهلكة جزئياً ترفض الإلغاء برسالة عربية.
     /// </summary>
-    private async Task<Result> ReverseIncreaseAsync(
+    private Result ReverseIncrease(
         int productId, short warehouseId, decimal baseQuantity, decimal baseUnitCost,
-        int batchId, CancellationToken ct)
+        int batchId)
     {
-        var batch = await _uow.InventoryBatches.GetByIdAsync(batchId, ct);
+        var batch = _uow.InventoryBatches.GetById(batchId);
         if (batch == null || batch.ProductId != productId || batch.WarehouseId != warehouseId)
             return Result.Failure("الدفعة الأصلية لهذا المستند غير موجودة — لا يمكن إلغاؤه بأمان");
 
-        var decreaseResult = await _inventoryService.DecreaseStockAsync(
-            productId, warehouseId, baseQuantity, baseUnitCost, null, ct);
+        var decreaseResult = _inventoryService.DecreaseStock(
+            productId, warehouseId, baseQuantity, baseUnitCost, null);
         if (!decreaseResult.IsSuccess)
             return Result.Failure(decreaseResult.Error ?? "تعذر خصم الكمية من المخزون", decreaseResult.ErrorCode);
 

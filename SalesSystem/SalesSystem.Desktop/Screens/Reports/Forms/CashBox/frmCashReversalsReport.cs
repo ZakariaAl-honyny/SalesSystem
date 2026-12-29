@@ -12,7 +12,7 @@ namespace SalesSystem.Desktop.Screens.Reports.Forms;
 /// <summary>
 /// تقرير سندات العكس (<c>TASK-088</c> · Stage A — محاكاة): قائمة سندات العكس المرحّلة/المسودة/الملغاة
 /// (T3 عكس سند قبض عميل · T4 عكس سند صرف مورد) من العقد القائم
-/// <see cref="ICashDocumentsDesktopService"/> (<c>GetAllAsync</c>) بلا عقد جديد.
+/// <see cref="ICashDocumentsDesktopService"/> (<c>GetAll</c>) بلا عقد جديد.
 /// <para>
 /// بحث مباشر + تصفية فورية (الاتجاه · الحالة · من/إلى تاريخ) عبر <see cref="RowFilterHelper"/>
 /// على أعمدة معروفة فقط (<c>RULE-N24</c>/<c>RULE-N60</c>) · عمود «الرقم» = المفتاح الأساسي
@@ -75,11 +75,11 @@ public partial class frmCashReversalsReport : Form, IExportableReport
 
     private void frmCashReversalsReport_Load(object sender, EventArgs e)
     {
-        // بلا async void: لا استثناء غير ملحوظ يصل إلى Application.ThreadException (نمط التقارير المرجعي).
-        _ = LoadReportAsync();
+        // بلا معالج غير متزامن: لا استثناء غير ملحوظ يصل إلى Application.ThreadException (نمط التقارير المرجعي).
+        LoadReport();
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         try
         {
@@ -92,14 +92,14 @@ public partial class frmCashReversalsReport : Form, IExportableReport
                 return;
             }
 
-            var receiptReversals = await service.GetAllAsync(CashDocumentKind.CustomerReceiptReversal);
+            var receiptReversals = service.GetAll(CashDocumentKind.CustomerReceiptReversal);
             if (!receiptReversals.IsSuccess)
             {
                 clsDialogs.Error(receiptReversals.Error ?? "تعذر تحميل سندات عكس القبض");
                 return;
             }
 
-            var paymentReversals = await service.GetAllAsync(CashDocumentKind.SupplierPaymentReversal);
+            var paymentReversals = service.GetAll(CashDocumentKind.SupplierPaymentReversal);
             if (!paymentReversals.IsSuccess)
             {
                 clsDialogs.Error(paymentReversals.Error ?? "تعذر تحميل سندات عكس الصرف");
@@ -372,28 +372,28 @@ public partial class frmCashReversalsReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void cmsRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
     private void cmsExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
     private void btnClose_Click(object sender, EventArgs e)
         => Close();
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0)
         {

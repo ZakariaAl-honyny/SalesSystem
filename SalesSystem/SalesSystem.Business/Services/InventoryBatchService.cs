@@ -22,14 +22,13 @@ public class InventoryBatchService : IInventoryBatchService
         _logger = logger;
     }
 
-    public async Task<Result<List<InventoryBatchDto>>> GetByProductAsync(int productId, int? warehouseId, CancellationToken ct)
+    public Result<List<InventoryBatchDto>> GetByProduct(int productId, int? warehouseId)
     {
         try
         {
-            var batches = await _uow.InventoryBatches.ToListAsync(
+            var batches = _uow.InventoryBatches.ToList(
                 b => b.ProductId == productId && (!warehouseId.HasValue || b.WarehouseId == warehouseId.Value),
                 q => q.OrderByDescending(b => b.CreatedAt),
-                ct,
                 includePaths: new[] { "Product", "Warehouse" });
 
             var dtos = batches.Select(MapToDto).ToList();
@@ -42,12 +41,12 @@ public class InventoryBatchService : IInventoryBatchService
         }
     }
 
-    public async Task<Result<InventoryBatchDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<InventoryBatchDto> GetById(int id)
     {
         try
         {
-            var batch = await _uow.InventoryBatches.FirstOrDefaultAsync(
-                b => b.Id == id, ct, "Product", "Warehouse");
+            var batch = _uow.InventoryBatches.FirstOrDefault(
+                b => b.Id == id, "Product", "Warehouse");
 
             if (batch == null)
                 return Result<InventoryBatchDto>.Failure("الدفعة غير موجودة", ErrorCodes.NotFound);
@@ -61,20 +60,20 @@ public class InventoryBatchService : IInventoryBatchService
         }
     }
 
-    public Task<Result<InventoryBatchDto>> CreateAsync(CreateInventoryBatchRequest request, int userId, CancellationToken ct)
+    public Result<InventoryBatchDto> Create(CreateInventoryBatchRequest request, int userId)
     {
         // R-3 (RULE-N209): batches are only created by posting a document (purchase / opening / adjustment)
         _logger.LogWarning("Direct inventory batch creation rejected (R-3/RULE-N209) by User {UserId}", userId);
-        return Task.FromResult(Result<InventoryBatchDto>.Failure(
-            "لا يمكن إنشاء دفعة مباشرة — استخدم فاتورة شراء أو رصيد افتتاحي/تسوية"));
+        return Result<InventoryBatchDto>.Failure(
+            "لا يمكن إنشاء دفعة مباشرة — استخدم فاتورة شراء أو رصيد افتتاحي/تسوية");
     }
 
-    public Task<Result> DeactivateAsync(int id, CancellationToken ct)
+    public Result Deactivate(int id)
     {
         // R-3 (RULE-N209): batches are tied to their documents and are never hard-deleted
         _logger.LogWarning("Inventory batch {Id} delete rejected (R-3/RULE-N209)", id);
-        return Task.FromResult(Result.Failure(
-            "لا يمكن حذف دفعة مخزون — الدفعات مرتبطة بمستنداتها ولا تُحذف"));
+        return Result.Failure(
+            "لا يمكن حذف دفعة مخزون — الدفعات مرتبطة بمستنداتها ولا تُحذف");
     }
 
     // ─── Mapping ─────────────────────────────────

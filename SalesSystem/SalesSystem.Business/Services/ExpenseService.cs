@@ -27,7 +27,7 @@ public class ExpenseService : IExpenseService
         _logger = logger;
     }
 
-    public async Task<Result<ExpenseDto>> CreateAsync(CreateExpenseRequest request, int userId, CancellationToken ct)
+    public Result<ExpenseDto> Create(CreateExpenseRequest request, int userId)
     {
         // حارس مبكر قبل المعاملة — وجود الصندوق، بنفس نص CustomerReceiptService (RULE-N167)
         try
@@ -35,7 +35,7 @@ public class ExpenseService : IExpenseService
             if (request.CashBoxId <= 0)
                 return Result<ExpenseDto>.Failure("الصندوق مطلوب.", ErrorCodes.ValidationError);
 
-            var cashBoxExists = await _uow.CashBoxes.AnyAsync(b => b.Id == request.CashBoxId, ct);
+            var cashBoxExists = _uow.CashBoxes.Any(b => b.Id == request.CashBoxId);
             if (!cashBoxExists)
                 return Result<ExpenseDto>.Failure("الصندوق غير موجود", ErrorCodes.NotFound);
         }
@@ -45,19 +45,19 @@ public class ExpenseService : IExpenseService
             return Result<ExpenseDto>.Failure("حدث خطأ أثناء إنشاء المصروف");
         }
 
-        return await _uow.ExecuteTransactionAsync<Result<ExpenseDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<ExpenseDto>>(() =>
         {
             try
             {
                 // D-08: reserve the document number inside the save transaction
-                var seqResult = await _sequenceService.ReserveAsync(
-                    DocumentSequenceKeys.Expense, request.ExpenseNo, ct);
+                var seqResult = _sequenceService.Reserve(
+                    DocumentSequenceKeys.Expense, request.ExpenseNo);
                 if (!seqResult.IsSuccess)
                     return Result<ExpenseDto>.Failure(seqResult.Error ?? "فشل في توليد رقم المصروف");
                 var expenseNo = seqResult.Value;
 
                 // G6-F1: الفحص بـIgnoreFilters — الفهرس الفريد يشمل الملغاة فلا يُسمح برقم مصروف ملغى سابقاً
-                var duplicateNo = await _uow.Expenses.AnyIgnoreFiltersAsync(e => e.ExpenseNo == expenseNo, ct);
+                var duplicateNo = _uow.Expenses.AnyIgnoreFilters(e => e.ExpenseNo == expenseNo);
                 if (duplicateNo)
                     return Result<ExpenseDto>.Failure("رقم المصروف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
@@ -70,15 +70,15 @@ public class ExpenseService : IExpenseService
                     thirdPartyId: request.ThirdPartyId,
                     thirdPartyKind: request.ThirdPartyKind);
 
-                await _uow.Expenses.AddAsync(expense, ct);
-                await _uow.SaveChangesAsync(ct);
+                _uow.Expenses.Add(expense);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Expense created (No: {ExpenseNo}, ID: {Id}) by User {UserId}",
                     expense.ExpenseNo, expense.Id, userId);
 
-                var created = await _uow.Expenses.FirstOrDefaultAsync(
-                    e => e.Id == expense.Id, ct, "CashBox");
-                return Result<ExpenseDto>.Success(await BuildDtoAsync(created ?? expense, ct));
+                var created = _uow.Expenses.FirstOrDefault(
+                    e => e.Id == expense.Id, "CashBox");
+                return Result<ExpenseDto>.Success(BuildDto(created ?? expense));
             }
             catch (DomainException ex)
             {
@@ -90,20 +90,20 @@ public class ExpenseService : IExpenseService
                 _logger.LogError(ex, "Error creating expense");
                 return Result<ExpenseDto>.Failure("حدث خطأ أثناء إنشاء المصروف");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<ExpenseDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<ExpenseDto> GetById(int id)
     {
         try
         {
             // G8-02-b: المصروف الملغى غير مرئي بفلتر الاستعلام العام — يُقرأ بـIgnoreFilters
-            var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
-                e => e.Id == id, ct, "CashBox");
+            var expense = _uow.Expenses.FirstOrDefaultIgnoreFilters(
+                e => e.Id == id, "CashBox");
             if (expense == null)
                 return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
-            return Result<ExpenseDto>.Success(await BuildDtoAsync(expense, ct));
+            return Result<ExpenseDto>.Success(BuildDto(expense));
         }
         catch (Exception ex)
         {
@@ -112,9 +112,9 @@ public class ExpenseService : IExpenseService
         }
     }
 
-    public async Task<Result<PagedResult<ExpenseDto>>> GetAllAsync(
+    public Result<PagedResult<ExpenseDto>> GetAll(
         string? search, DateTime? from, DateTime? to, int page, int pageSize,
-        bool includeInactive = false, CancellationToken ct = default)
+        bool includeInactive = false)
     {
         try
         {
@@ -130,17 +130,16 @@ public class ExpenseService : IExpenseService
                      (e.Notes != null && e.Notes.Contains(search)));
             }
 
-            var (items, totalCount) = await _uow.Expenses.GetPagedAsync(
+            var (items, totalCount) = _uow.Expenses.GetPaged(
                 predicate,
                 orderConfig: q => q.OrderByDescending(e => e.ExpenseDate).ThenByDescending(e => e.Id),
                 page,
                 pageSize,
-                ct,
                 ignoreQueryFilters: includeInactive,
                 includePaths: new[] { "CashBox" });
 
             // G8-F1a: أسماء الصناديق تُقرأ عبر IgnoreQueryFilters (الصندوق المعطّل يبقى باسمه)
-            var cashBoxNames = await GetCashBoxNamesAsync(items.Select(e => e.CashBoxId), ct);
+            var cashBoxNames = GetCashBoxNames(items.Select(e => e.CashBoxId));
             var dtos = items
                 .Select(e => MapToDto(e, ResolveName(cashBoxNames, e.CashBoxId, e.CashBox?.Name)))
                 .ToList();
@@ -155,13 +154,13 @@ public class ExpenseService : IExpenseService
         }
     }
 
-    public async Task<Result<ExpenseDto>> UpdateAsync(int id, UpdateExpenseRequest request, int userId, CancellationToken ct)
+    public Result<ExpenseDto> Update(int id, UpdateExpenseRequest request, int userId)
     {
         try
         {
             // G8-F1a: الإلغاء مُفلتر من الاستعلام العام — يُقرأ بـIgnoreQueryFilters ليُرفض بالحالة لا «غير موجود»
-            var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
-                e => e.Id == id, ct, "CashBox");
+            var expense = _uow.Expenses.FirstOrDefaultIgnoreFilters(
+                e => e.Id == id, "CashBox");
             if (expense == null)
                 return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
@@ -177,7 +176,7 @@ public class ExpenseService : IExpenseService
             // G8-F1a: تكافؤ مع الـMock — الصندوق يجب أن يكون موجوداً (نفس نمط ونص CreateAsync · RULE-N167)
             if (request.CashBoxId <= 0)
                 return Result<ExpenseDto>.Failure("الصندوق مطلوب.", ErrorCodes.ValidationError);
-            var cashBoxExists = await _uow.CashBoxes.AnyAsync(b => b.Id == request.CashBoxId, ct);
+            var cashBoxExists = _uow.CashBoxes.Any(b => b.Id == request.CashBoxId);
             if (!cashBoxExists)
                 return Result<ExpenseDto>.Failure("الصندوق غير موجود", ErrorCodes.NotFound);
 
@@ -189,13 +188,13 @@ public class ExpenseService : IExpenseService
                 request.ThirdPartyId,
                 request.ThirdPartyKind);
 
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Expense {Id} updated by User {UserId}", id, userId);
 
-            var updated = await _uow.Expenses.FirstOrDefaultAsync(
-                e => e.Id == id, ct, "CashBox");
-            return Result<ExpenseDto>.Success(await BuildDtoAsync(updated ?? expense, ct));
+            var updated = _uow.Expenses.FirstOrDefault(
+                e => e.Id == id, "CashBox");
+            return Result<ExpenseDto>.Success(BuildDto(updated ?? expense));
         }
         catch (DomainException ex)
         {
@@ -209,13 +208,13 @@ public class ExpenseService : IExpenseService
         }
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct)
+    public Result Delete(int id)
     {
         try
         {
             // G8-02-b: قراءة شاملة (بما فيها الملغى) — Find/الفلتر العام يخفي الملغى
-            var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
-                e => e.Id == id, ct);
+            var expense = _uow.Expenses.FirstOrDefaultIgnoreFilters(
+                e => e.Id == id);
             if (expense == null)
                 return Result.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
@@ -228,14 +227,14 @@ public class ExpenseService : IExpenseService
                 return Result.Failure("لا يمكن إلغاء مصروف مُرحَّل — يجب عكسه بمستند عكس", ErrorCodes.InvalidOperation);
 
             // G8-F1a: الإلغاء داخل معاملة (نمط CancelAsync) — الحفظ والتغيير ذرّيان (RULE-N213)
-            return await _uow.ExecuteTransactionAsync<Result>(async () =>
+            return _uow.ExecuteTransaction<Result>(() =>
             {
                 expense.Cancel();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Expense {Id} cancelled (deleted)", id);
                 return Result.Success();
-            }, ct);
+            });
         }
         catch (DomainException ex)
         {
@@ -249,15 +248,15 @@ public class ExpenseService : IExpenseService
         }
     }
 
-    public async Task<Result<ExpenseDto>> PostAsync(int id, int userId, CancellationToken ct)
+    public Result<ExpenseDto> Post(int id, int userId)
     {
-        return await _uow.ExecuteTransactionAsync<Result<ExpenseDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<ExpenseDto>>(() =>
         {
             try
             {
                 // G8-F1a: الإلغاء مُفلتر من الاستعلام العام — يُقرأ بـIgnoreQueryFilters ليُرفض بالحالة لا «غير موجود»
-                var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
-                    e => e.Id == id, ct, "CashBox");
+                var expense = _uow.Expenses.FirstOrDefaultIgnoreFilters(
+                    e => e.Id == id, "CashBox");
                 if (expense == null)
                     return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
@@ -267,13 +266,13 @@ public class ExpenseService : IExpenseService
 
                 // Post the expense entity
                 expense.Post();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Expense {Id} posted by User {UserId}", id, userId);
 
-                var posted = await _uow.Expenses.FirstOrDefaultAsync(
-                    e => e.Id == id, ct, "CashBox");
-                return Result<ExpenseDto>.Success(await BuildDtoAsync(posted ?? expense, ct));
+                var posted = _uow.Expenses.FirstOrDefault(
+                    e => e.Id == id, "CashBox");
+                return Result<ExpenseDto>.Success(BuildDto(posted ?? expense));
             }
             catch (DomainException ex)
             {
@@ -285,16 +284,16 @@ public class ExpenseService : IExpenseService
                 _logger.LogError(ex, "Error posting expense {Id}", id);
                 return Result<ExpenseDto>.Failure("حدث خطأ أثناء ترحيل المصروف");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<ExpenseDto>> CancelAsync(int id, CancellationToken ct)
+    public Result<ExpenseDto> Cancel(int id)
     {
         try
         {
             // G8-02: المصروف الملغى غير مرئي بفلتر الاستعلام العام (ExpenseConfiguration) — يُقرأ بـIgnoreFilters
-            var expense = await _uow.Expenses.FirstOrDefaultIgnoreFiltersAsync(
-                e => e.Id == id, ct, "CashBox");
+            var expense = _uow.Expenses.FirstOrDefaultIgnoreFilters(
+                e => e.Id == id, "CashBox");
             if (expense == null)
                 return Result<ExpenseDto>.Failure("المصروف غير موجود", ErrorCodes.NotFound);
 
@@ -306,16 +305,16 @@ public class ExpenseService : IExpenseService
             if (expense.Status == InvoiceStatus.Posted)
                 return Result<ExpenseDto>.Failure("لا يمكن إلغاء مصروف مُرحَّل — يجب عكسه بمستند عكس", ErrorCodes.InvalidOperation);
 
-            return await _uow.ExecuteTransactionAsync<Result<ExpenseDto>>(async () =>
+            return _uow.ExecuteTransaction<Result<ExpenseDto>>(() =>
             {
                 // الحفظ والـDTO من الكيان المتتبَّع نفسه — بلا إعادة قراءة تعيد null بعد الإلغاء (G8-02)
                 expense.Cancel();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Expense {Id} cancelled", id);
 
-                return Result<ExpenseDto>.Success(await BuildDtoAsync(expense, ct));
-            }, ct);
+                return Result<ExpenseDto>.Success(BuildDto(expense));
+            });
         }
         catch (DomainException ex)
         {
@@ -337,23 +336,23 @@ public class ExpenseService : IExpenseService
     /// أسماء الصناديق بمفاتيح المعرّفات عبر IgnoreQueryFilters — الصندوق المعطّل يبقى باسمه في
     /// المستندات التاريخية (لا Include مفلتر بـIsActive — RULE-N251).
     /// </summary>
-    private async Task<Dictionary<int, string>> GetCashBoxNamesAsync(IEnumerable<int> cashBoxIds, CancellationToken ct)
+    private Dictionary<int, string> GetCashBoxNames(IEnumerable<int> cashBoxIds)
     {
         var ids = cashBoxIds.Distinct().ToList();
         if (ids.Count == 0)
             return new Dictionary<int, string>();
 
-        return (await _uow.CashBoxes.ToListAsync(
-                b => ids.Contains(b.Id), null, ct, ignoreQueryFilters: true))
+        return _uow.CashBoxes.ToList(
+                b => ids.Contains(b.Id), null, ignoreQueryFilters: true)
             .ToDictionary(b => b.Id, b => b.Name);
     }
 
     private static string? ResolveName(Dictionary<int, string> names, int id, string? fallback)
         => names.TryGetValue(id, out var name) ? name : fallback;
 
-    private async Task<ExpenseDto> BuildDtoAsync(Expense expense, CancellationToken ct)
+    private ExpenseDto BuildDto(Expense expense)
     {
-        var names = await GetCashBoxNamesAsync(new[] { expense.CashBoxId }, ct);
+        var names = GetCashBoxNames(new[] { expense.CashBoxId });
         return MapToDto(expense, ResolveName(names, expense.CashBoxId, expense.CashBox?.Name));
     }
 

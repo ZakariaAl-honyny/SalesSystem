@@ -6,13 +6,13 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface ISalesService
 {
-    Task<Result<SalesInvoiceDto>> CreateAsync(CreateSalesInvoiceRequest request, int userId, CancellationToken ct);
-    Task<Result<SalesInvoiceDto>> PostAsync(int id, int userId, CancellationToken ct);
-    Task<Result<SalesInvoiceDto>> PostAsync(int id, PostSalesInvoiceRequest request, int userId, CancellationToken ct);
-    Task<Result<SalesInvoiceDto>> CancelAsync(int id, int userId, CancellationToken ct);
-    Task<Result<SalesInvoiceDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<SalesInvoiceDto>> UpdateAsync(int id, UpdateSalesInvoiceRequest request, int userId, CancellationToken ct);
-    Task<Result<PagedResult<SalesInvoiceDto>>> GetAllAsync(
+    Result<SalesInvoiceDto> Create(CreateSalesInvoiceRequest request, int userId);
+    Result<SalesInvoiceDto> Post(int id, int userId);
+    Result<SalesInvoiceDto> Post(int id, PostSalesInvoiceRequest request, int userId);
+    Result<SalesInvoiceDto> Cancel(int id, int userId);
+    Result<SalesInvoiceDto> GetById(int id);
+    Result<SalesInvoiceDto> Update(int id, UpdateSalesInvoiceRequest request, int userId);
+    Result<PagedResult<SalesInvoiceDto>> GetAll(
         int? customerId, 
         int? status, 
         string? search = null, 
@@ -20,6 +20,5 @@ public interface ISalesService
         DateTime? to = null, 
         int page = 1, 
         int pageSize = 10, 
-        bool includeInactive = false, 
-        CancellationToken ct = default);
+        bool includeInactive = false);
 }

@@ -39,11 +39,11 @@ public partial class frmProductMovementReport : Form, IExportableReport
     private void btnClose_Click(object sender, EventArgs e)
         => Close();
 
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -51,11 +51,11 @@ public partial class frmProductMovementReport : Form, IExportableReport
         }
     }
 
-    private async void btnExport_Click(object? sender, EventArgs e)
+    private void btnExport_Click(object? sender, EventArgs e)
     {
         try
         {
-            await ExportToExcelAsync();
+            ExportToExcel();
         }
         catch (Exception ex)
         {
@@ -88,7 +88,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
             _selectedProduct = product;
             _UpdateProductDisplay();
 
-            _ = LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -112,7 +112,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
                 : _selectedProduct.Name;
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         if (_selectedProduct is null)
         {
@@ -131,8 +131,8 @@ public partial class frmProductMovementReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            // نهاية اليوم شاملة: ReportRepository.GetProductMovementsReportAsync يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير (المحاكاة تقارن التاريخ <= to.Date فلا تتأثر).
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetMovementsAsync(productId, null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
+            // نهاية اليوم شاملة: ReportRepository.GetProductMovementsReport يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير (المحاكاة تقارن التاريخ <= to.Date فلا تتأثر).
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetMovements(productId, null, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess && result.Value is not null)
             {
                 // نوع الحركة يُعرض عربياً دائماً (RULE-N28): ما يصل عربياً (بيانات التجربة) يبقى كما هو،
@@ -245,7 +245,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
             colBefore.DisplayIndex = Math.Min(changeDisplayIndex + 1, dgvReport.Columns.Count - 1);
         }
 
-        // كميات: التغير · «قبل» (غير مرتبط بالبيانات، يملؤه LoadReportAsync) · بعد
+        // كميات: التغير · «قبل» (غير مرتبط بالبيانات، يملؤه LoadReport) · بعد
         GridFormatHelper.ApplyColumns(dgvReport, GridFormatKind.Quantity,
             "QuantityChange", "colBefore", "QuantityAfter");
 
@@ -253,7 +253,7 @@ public partial class frmProductMovementReport : Form, IExportableReport
         GridFormatHelper.ApplyColumn(dgvReport, "Date", GridFormatKind.DateDayMonthYear);
     }
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0)
         {

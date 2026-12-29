@@ -6,10 +6,10 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface IProductCategoryService
 {
-    Task<Result<List<ProductCategoryDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<ProductCategoryDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<ProductCategoryDto>> CreateAsync(CreateProductCategoryRequest request, CancellationToken ct);
-    Task<Result<ProductCategoryDto>> UpdateAsync(int id, UpdateProductCategoryRequest request, CancellationToken ct);
-    Task<Result> DeactivateAsync(int id, CancellationToken ct);
-    Task<Result> ReactivateAsync(int id, CancellationToken ct);
+    Result<List<ProductCategoryDto>> GetAll(bool includeInactive = false);
+    Result<ProductCategoryDto> GetById(int id);
+    Result<ProductCategoryDto> Create(CreateProductCategoryRequest request);
+    Result<ProductCategoryDto> Update(int id, UpdateProductCategoryRequest request);
+    Result Deactivate(int id);
+    Result Reactivate(int id);
 }

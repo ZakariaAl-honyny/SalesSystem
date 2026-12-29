@@ -17,7 +17,7 @@ public static class DocumentNumberHelper
 {
     /// <summary>
     /// رسالة رفض الرقم غير الصحيح أو الأقل من 1 — نص واحد لكل الشاشات والمحاكاة،
-    /// مطابق حرفياً لرسالة BLL في <c>DocumentSequenceService.ReserveAsync</c>.
+    /// مطابق حرفياً لرسالة BLL في <c>DocumentSequenceService.Reserve</c>.
     /// </summary>
     public const string InvalidNumberMessage = "رقم المستند يجب أن يكون أكبر من الصفر";
 
@@ -56,14 +56,13 @@ public static class DocumentNumberHelper
     }
 
     /// <summary>
-    /// يقرأ الرقم التالي للمفتاح المطلوب بلا استهلاك (<c>PeekNextAsync</c>) ويكتبه في الحقل.
+    /// يقرأ الرقم التالي للمفتاح المطلوب بلا استهلاك (<c>GetNextNumber</c>) ويكتبه في الحقل.
     /// آمن عند الفشل: لا يرمي استثناءً للشاشة، ويترك الحقل فارغاً عند تعذّر القراءة.
     /// </summary>
-    public static async Task LoadNextAsync(
+    public static void LoadNext(
         TextBox target,
         IDocumentSequenceDesktopService sequences,
-        string documentKey,
-        CancellationToken ct = default)
+        string documentKey)
     {
         if (target is null || target.IsDisposed || sequences is null) return;
 
@@ -71,12 +70,12 @@ public static class DocumentNumberHelper
         Cursor? previousCursor = form?.Cursor;
         if (form is not null && !form.IsDisposed) form.Cursor = Cursors.WaitCursor;
 
-        // لقطة النص قبل الانتظار: إن كتب المستخدم شيئاً أثناء القراءة لا يُدهس إدخاله.
+        // لقطة النص قبل القراءة: إن كتب المستخدم شيئاً أثناء القراءة لا يُدهس إدخاله.
         string initialText = target.Text;
 
         try
         {
-            Result<int> result = await sequences.GetNextNumberAsync(documentKey, ct);
+            Result<int> result = sequences.GetNextNumber(documentKey);
             if (target.IsDisposed) return;
             if (!string.Equals(target.Text, initialText, StringComparison.Ordinal)) return;
 

@@ -5,35 +5,35 @@ namespace SalesSystem.Business.Interfaces.Repositories;
 public interface IReportRepository
 {
     // Sales Reports
-    Task<IEnumerable<SalesReportDto>> GetSalesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct);
+    IEnumerable<SalesReportDto> GetSalesReport(int? warehouseId, DateTime from, DateTime to);
 
     // Purchase Reports
-    Task<IEnumerable<PurchaseReportDto>> GetPurchasesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct);
+    IEnumerable<PurchaseReportDto> GetPurchasesReport(int? warehouseId, DateTime from, DateTime to);
     // Stock Reports
-    Task<IEnumerable<StockReportDto>> GetStockReportAsync(int? warehouseId, CancellationToken ct);
-    Task<IEnumerable<LowStockReportDto>> GetLowStockReportAsync(int? warehouseId, CancellationToken ct);
+    IEnumerable<StockReportDto> GetStockReport(int? warehouseId);
+    IEnumerable<LowStockReportDto> GetLowStockReport(int? warehouseId);
     // Customer Balances
-    Task<IEnumerable<CustomerFinancialBalanceDto>> GetCustomerBalancesReportAsync(int? customerId, CancellationToken ct);
+    IEnumerable<CustomerFinancialBalanceDto> GetCustomerBalancesReport(int? customerId);
     // Supplier Balances
-    Task<IEnumerable<SupplierBalanceReportDto>> GetSupplierBalancesReportAsync(int? supplierId, CancellationToken ct);
+    IEnumerable<SupplierBalanceReportDto> GetSupplierBalancesReport(int? supplierId);
     // Product Movements
-    Task<IEnumerable<ProductMovementReportDto>> GetProductMovementsReportAsync(int? productId, DateTime? from, DateTime? to, CancellationToken ct);
+    IEnumerable<ProductMovementReportDto> GetProductMovementsReport(int? productId, DateTime? from, DateTime? to);
     // Stock Balance Report (v4.6.9+ Phase 26)
-    Task<List<StockBalanceReportDto>> GetStockBalanceReportAsync(int? warehouseId, CancellationToken ct);
+    List<StockBalanceReportDto> GetStockBalanceReport(int? warehouseId);
     // Warehouse Movement Report (v4.6.9+ Phase 26)
-    Task<List<WarehouseMovementReportDto>> GetWarehouseMovementsAsync(int? warehouseId, DateTime? from, DateTime? to, CancellationToken ct);
+    List<WarehouseMovementReportDto> GetWarehouseMovements(int? warehouseId, DateTime? from, DateTime? to);
     // Dashboard Summary
-    Task<DashboardSummaryDto> GetDashboardSummaryAsync(CancellationToken ct);
+    DashboardSummaryDto GetDashboardSummary();
 
     // ─── Detailed Stock Ledger ──────────────────────────────────────────
     /// <summary>
     /// Detailed stock ledger — full audit trail of inventory movements with running balances.
     /// </summary>
-    Task<List<DetailedStockLedgerDto>> GetDetailedStockLedgerAsync(int? productId, int? warehouseId, DateTime? from, DateTime? to, CancellationToken ct);
+    List<DetailedStockLedgerDto> GetDetailedStockLedger(int? productId, int? warehouseId, DateTime? from, DateTime? to);
 
     // ─── Returns Report ─────────────────────────────────────────────────
     /// <summary>
     /// Combined sales/purchase returns report.
     /// </summary>
-    Task<List<ReturnsReportDto>> GetReturnsReportAsync(string? returnType, DateTime? from, DateTime? to, int? productId, CancellationToken ct);
+    List<ReturnsReportDto> GetReturnsReport(string? returnType, DateTime? from, DateTime? to, int? productId);
 }

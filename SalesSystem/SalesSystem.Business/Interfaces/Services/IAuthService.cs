@@ -14,16 +14,14 @@ public interface IAuthService
     /// Authenticates a user and returns a JWT token.
     /// </summary>
     /// <param name="request">The login request details.</param>
-    /// <param name="ct">Cancellation token.</param>
     /// <returns>A result containing the login response with user info and token.</returns>
-    Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default);
+    Result<LoginResponse> Login(LoginRequest request);
 
     /// <summary>
     /// Changes the password for an authenticated user (requires current password).
     /// </summary>
     /// <param name="request">The change password request with current, new, and confirm passwords.</param>
     /// <param name="userId">The authenticated user's ID.</param>
-    /// <param name="ct">Cancellation token.</param>
     /// <returns>A result indicating success or failure.</returns>
-    Task<Result> ChangePasswordAsync(ChangePasswordRequest request, int userId, CancellationToken ct = default);
+    Result ChangePassword(ChangePasswordRequest request, int userId);
 }

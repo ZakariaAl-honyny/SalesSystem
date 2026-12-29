@@ -7,11 +7,10 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface ISupplierDesktopService
 {
-    Task<Result<IReadOnlyList<SupplierDto>>> GetAllAsync(string? search = null, bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<SupplierDto>> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<Result<SupplierDto>> CreateAsync(CreateSupplierRequest r, CancellationToken ct = default);
-    Task<Result<SupplierDto>> UpdateAsync(int id, UpdateSupplierRequest r, CancellationToken ct = default);
-    Task<Result> DeactivateAsync(int id, CancellationToken ct = default);
-    Task<Result> ReactivateAsync(int id, CancellationToken ct = default);
+    Result<IReadOnlyList<SupplierDto>> GetAll(string? search = null, bool includeInactive = false);
+    Result<SupplierDto> GetById(int id);
+    Result<SupplierDto> Create(CreateSupplierRequest r);
+    Result<SupplierDto> Update(int id, UpdateSupplierRequest r);
+    Result Deactivate(int id);
+    Result Reactivate(int id);
 }
-

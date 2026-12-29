@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -14,31 +12,27 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectCashBoxService : ICashBoxDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ICashBoxService _bll;
     private readonly ISessionService _session;
 
-    public DirectCashBoxService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectCashBoxService(BizInterfaces.ICashBoxService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<CashBoxDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashBoxDto>> GetAll(bool includeInactive = false)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
-                var result = await bll.GetAllAsync(includeInactive, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<CashBoxDto>>.Success(
-                        result.Value?.ToList() ?? new List<CashBoxDto>())
-                    : Result<IReadOnlyList<CashBoxDto>>.Failure(
-                        result.Error ?? "تعذر تحميل الصناديق.", result.ErrorCode);
-            });
+            var result = _bll.GetAll(includeInactive);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<CashBoxDto>>.Success(
+                    result.Value?.ToList() ?? new List<CashBoxDto>())
+                : Result<IReadOnlyList<CashBoxDto>>.Failure(
+                    result.Error ?? "تعذر تحميل الصناديق.", result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -47,15 +41,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
         }
     }
 
-    public async Task<Result<CashBoxDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<CashBoxDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
@@ -64,15 +54,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
         }
     }
 
-    public async Task<Result<CashBoxDto>> CreateAsync(CreateCashBoxRequest request, CancellationToken ct = default)
+    public Result<CashBoxDto> Create(CreateCashBoxRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
-                return await bll.CreateAsync(request, UserId, ct);
-            });
+            return _bll.Create(request, UserId);
         }
         catch (Exception ex)
         {
@@ -81,15 +67,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
         }
     }
 
-    public async Task<Result<CashBoxDto>> UpdateAsync(int id, UpdateCashBoxRequest request, CancellationToken ct = default)
+    public Result<CashBoxDto> Update(int id, UpdateCashBoxRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
-                return await bll.UpdateAsync(id, request, UserId, ct);
-            });
+            return _bll.Update(id, request, UserId);
         }
         catch (Exception ex)
         {
@@ -98,15 +80,11 @@ public class DirectCashBoxService : ICashBoxDesktopService
         }
     }
 
-    public async Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
-                return await bll.DeactivateAsync(id, ct);
-            });
+            return _bll.Deactivate(id);
         }
         catch (Exception ex)
         {
@@ -116,21 +94,17 @@ public class DirectCashBoxService : ICashBoxDesktopService
     }
 
     // التحويل بين الصناديق غير مدعوم في هذا الإصدار — الطلب يُرفض دائماً.
-    public Task<Result> TransferAsync(CashTransferRequest request, CancellationToken ct = default)
+    public Result Transfer(CashTransferRequest request)
     {
-        return Task.FromResult(Result.Failure(
-            "التحويل بين الصناديق غير مدعوم في هذا الإصدار — لا يوجد مستند تحويل نقدية بين صندوقين"));
+        return Result.Failure(
+            "التحويل بين الصناديق غير مدعوم في هذا الإصدار — لا يوجد مستند تحويل نقدية بين صندوقين");
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
-                return await bll.RestoreAsync(id, ct);
-            });
+            return _bll.Restore(id);
         }
         catch (Exception ex)
         {
@@ -140,16 +114,12 @@ public class DirectCashBoxService : ICashBoxDesktopService
     }
 
     // G8-N2 — الحركات التفصيلية من نفس مصدر الرصيد في الـBLL (لا منطق في الغلاف — RULE-N11)
-    public async Task<Result<IReadOnlyList<CashBoxMovementDto>>> GetMovementsAsync(
-        int cashBoxId, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashBoxMovementDto>> GetMovements(
+        int cashBoxId, DateTime? from = null, DateTime? to = null)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICashBoxService>();
-                return await bll.GetMovementsAsync(cashBoxId, from, to, ct);
-            });
+            return _bll.GetMovements(cashBoxId, from, to);
         }
         catch (Exception ex)
         {

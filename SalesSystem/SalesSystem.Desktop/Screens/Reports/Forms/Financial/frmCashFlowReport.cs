@@ -48,12 +48,12 @@ public partial class frmCashFlowReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frm_Load(object? sender, EventArgs e)
+    private void frm_Load(object? sender, EventArgs e)
     {
         try
         {
-            await LoadCashBoxesAsync();
-            await LoadReportAsync();
+            LoadCashBoxes();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -67,19 +67,19 @@ public partial class frmCashFlowReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
-    private async Task LoadCashBoxesAsync()
+    private void LoadCashBoxes()
     {
         try
         {
-            var cbResult = await _serviceProvider.GetRequiredService<ICashBoxDesktopService>().GetAllAsync(true);
+            var cbResult = _serviceProvider.GetRequiredService<ICashBoxDesktopService>().GetAll(true);
             if (cbResult.IsSuccess)
             {
                 _cashBoxes = cbResult.Value ?? Array.Empty<CashBoxDto>();
@@ -114,7 +114,7 @@ public partial class frmCashFlowReport : Form, IExportableReport
     private void cmbCashBox_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressCashBoxReload) return;
-        _ = LoadReportAsync();   // LoadReportAsync يحمي نفسه بـ try/catch/finally
+        LoadReport();   // LoadReport يحمي نفسه بـ try/catch/finally
     }
 
     private int? GetSelectedCashBoxId()
@@ -131,7 +131,7 @@ public partial class frmCashFlowReport : Form, IExportableReport
         return null;
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -144,7 +144,7 @@ public partial class frmCashFlowReport : Form, IExportableReport
         {
             ShowLoading(true);
             int? cashBoxId = GetSelectedCashBoxId();
-            var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetCashFlowReportAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), cashBoxId, default);
+            var result = _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetCashFlowReport(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), cashBoxId);
             if (result.IsSuccess && result.Value != null)
             {
                 var allItems = new List<CashFlowRow>();
@@ -181,7 +181,7 @@ public partial class frmCashFlowReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try

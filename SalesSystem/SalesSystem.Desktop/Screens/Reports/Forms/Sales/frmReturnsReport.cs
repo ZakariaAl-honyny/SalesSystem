@@ -38,24 +38,24 @@ public partial class frmReturnsReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frmReturnsReport_Load(object sender, EventArgs e)
+    private void frmReturnsReport_Load(object sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
-            // LoadReportAsync يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
+            // LoadReport يلتقط الأخطاء ويعرضها — الحارس هنا للسجل فقط منعاً لتكرار الرسالة (D-8).
             Log.Error(ex, "خطأ في تحميل تقرير المرتجعات");
         }
     }
 
-    private async void cmbReturnType_SelectedIndexChanged(object? sender, EventArgs e)
+    private void cmbReturnType_SelectedIndexChanged(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -63,7 +63,7 @@ public partial class frmReturnsReport : Form, IExportableReport
         }
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -75,9 +75,11 @@ public partial class frmReturnsReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            string? returnType = cmbReturnType.SelectedIndex switch { 1 => "Sales", 2 => "Purchases", _ => null };
+            string? returnType = null;
+            if (cmbReturnType.SelectedIndex == 1) returnType = "Sales";
+            else if (cmbReturnType.SelectedIndex == 2) returnType = "Purchases";
             int? productId = _selectedProduct?.Id;
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetReturnsReportAsync(returnType, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), productId, default);
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetReturnsReport(returnType, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), productId);
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();
@@ -119,7 +121,7 @@ public partial class frmReturnsReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -161,7 +163,7 @@ public partial class frmReturnsReport : Form, IExportableReport
             _selectedProduct = product;
             _UpdateProductDisplay();
 
-            _ = LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -176,7 +178,7 @@ public partial class frmReturnsReport : Form, IExportableReport
     }
 
     /// <summary>«عرض الكل» — يلغي تصفية الصنف ويعيد تحميل التقرير لكل الأصناف.</summary>
-    private async void btnShowAllProducts_Click(object? sender, EventArgs e)
+    private void btnShowAllProducts_Click(object? sender, EventArgs e)
     {
         if (_selectedProduct is null) return;
 
@@ -184,7 +186,7 @@ public partial class frmReturnsReport : Form, IExportableReport
         _UpdateProductDisplay();
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -202,11 +204,11 @@ public partial class frmReturnsReport : Form, IExportableReport
                 : _selectedProduct.Name;
     }
 
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -214,11 +216,11 @@ public partial class frmReturnsReport : Form, IExportableReport
         }
     }
 
-    private async void btnExport_Click(object? sender, EventArgs e)
+    private void btnExport_Click(object? sender, EventArgs e)
     {
         try
         {
-            await ExportToExcelAsync();
+            ExportToExcel();
         }
         catch (Exception ex)
         {

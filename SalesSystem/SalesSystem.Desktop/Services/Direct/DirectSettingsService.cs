@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,29 +11,25 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectSettingsService : ISettingsDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IStoreSettingsService _storeSettings;
     private readonly ISessionService _session;
 
-    public DirectSettingsService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectSettingsService(BizInterfaces.IStoreSettingsService storeSettings, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _storeSettings = storeSettings;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<dynamic>> GetSettingsAsync(CancellationToken ct = default)
+    public Result<dynamic> GetSettings()
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
-                var result = await bll.GetSettingsAsync(ct);
-                return result.IsSuccess
-                    ? Result<dynamic>.Success(result.Value!)
-                    : Result<dynamic>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _storeSettings.GetSettings();
+            return result.IsSuccess
+                ? Result<dynamic>.Success(result.Value!)
+                : Result<dynamic>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception)
         {
@@ -43,7 +37,7 @@ public class DirectSettingsService : ISettingsDesktopService
         }
     }
 
-    public async Task<Result> UpdateSettingsAsync(object settings, CancellationToken ct = default)
+    public Result UpdateSettings(object settings)
     {
         try
         {
@@ -51,11 +45,7 @@ public class DirectSettingsService : ISettingsDesktopService
             if (request is null)
                 return Result.Failure("بيانات الإعدادات غير صالحة.");
 
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
-                return await bll.UpdateSettingsAsync(request, UserId, ct);
-            });
+            return _storeSettings.UpdateSettings(request, UserId);
         }
         catch (Exception)
         {
@@ -63,15 +53,11 @@ public class DirectSettingsService : ISettingsDesktopService
         }
     }
 
-    public async Task<Result<Dictionary<string, string>>> GetAllSystemSettingsAsync(CancellationToken ct = default)
+    public Result<Dictionary<string, string>> GetAllSystemSettings()
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
-                return await bll.GetAllSystemSettingsAsync(ct);
-            });
+            return _storeSettings.GetAllSystemSettings();
         }
         catch (Exception)
         {
@@ -79,15 +65,11 @@ public class DirectSettingsService : ISettingsDesktopService
         }
     }
 
-    public async Task<Result> UpdateSystemSettingsAsync(Dictionary<string, string> settings, CancellationToken ct = default)
+    public Result UpdateSystemSettings(Dictionary<string, string> settings)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IStoreSettingsService>();
-                return await bll.UpdateSystemSettingsAsync(settings, ct);
-            });
+            return _storeSettings.UpdateSystemSettings(settings);
         }
         catch (Exception)
         {

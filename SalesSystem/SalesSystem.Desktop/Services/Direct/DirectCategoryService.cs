@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -15,106 +13,86 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectCategoryService : ICategoryDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IProductCategoryService _bll;
 
-    public DirectCategoryService(IServiceScopeFactory scopeFactory)
+    public DirectCategoryService(BizInterfaces.IProductCategoryService bll)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
     }
 
-    public async Task<Result<IReadOnlyList<CategoryDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<CategoryDto>> GetAll(bool includeInactive = false)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
-                var r = await bll.GetAllAsync(includeInactive, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<CategoryDto>>.Success(r.Value!.Select(MapToDto).ToList())
-                    : Result<IReadOnlyList<CategoryDto>>.Failure(r.Error ?? "تعذر تحميل قائمة التصنيفات", r.ErrorCode);
-            });
+            var r = _bll.GetAll(includeInactive);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<CategoryDto>>.Success(r.Value!.Select(MapToDto).ToList())
+                : Result<IReadOnlyList<CategoryDto>>.Failure(r.Error ?? "تعذر تحميل قائمة التصنيفات", r.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCategoryService.GetAllAsync failed");
+            Serilog.Log.Error(ex, "DirectCategoryService.GetAll failed");
             return Result<IReadOnlyList<CategoryDto>>.Failure("تعذر تحميل قائمة التصنيفات", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<CategoryDto>> CreateAsync(CreateCategoryRequest r, CancellationToken ct = default)
+    public Result<CategoryDto> Create(CreateCategoryRequest r)
     {
         try
         {
             var bllRequest = new CreateProductCategoryRequest(r.Name, r.Description);
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
-                var result = await bll.CreateAsync(bllRequest, ct);
-                return result.IsSuccess
-                    ? Result<CategoryDto>.Success(MapToDto(result.Value!))
-                    : Result<CategoryDto>.Failure(result.Error ?? "تعذر إضافة التصنيف", result.ErrorCode);
-            });
+            var result = _bll.Create(bllRequest);
+            return result.IsSuccess
+                ? Result<CategoryDto>.Success(MapToDto(result.Value!))
+                : Result<CategoryDto>.Failure(result.Error ?? "تعذر إضافة التصنيف", result.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCategoryService.CreateAsync failed");
+            Serilog.Log.Error(ex, "DirectCategoryService.Create failed");
             return Result<CategoryDto>.Failure("تعذر إضافة التصنيف", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<CategoryDto>> UpdateAsync(int id, UpdateCategoryRequest r, CancellationToken ct = default)
+    public Result<CategoryDto> Update(int id, UpdateCategoryRequest r)
     {
         try
         {
             var bllRequest = new UpdateProductCategoryRequest(r.Name, r.Description, r.IsActive);
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
-                var result = await bll.UpdateAsync(id, bllRequest, ct);
-                if (!result.IsSuccess)
-                    return Result<CategoryDto>.Failure(result.Error ?? "تعذر تحديث التصنيف", result.ErrorCode);
+            var result = _bll.Update(id, bllRequest);
+            if (!result.IsSuccess)
+                return Result<CategoryDto>.Failure(result.Error ?? "تعذر تحديث التصنيف", result.ErrorCode);
 
-                return Result<CategoryDto>.Success(MapToDto(result.Value!));
-            });
+            return Result<CategoryDto>.Success(MapToDto(result.Value!));
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCategoryService.UpdateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectCategoryService.Update failed for Id={Id}", id);
             return Result<CategoryDto>.Failure("تعذر تحديث التصنيف", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct = default)
+    public Result Delete(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
-                return await bll.DeactivateAsync(id, ct);
-            });
+            return _bll.Deactivate(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCategoryService.DeleteAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectCategoryService.Delete failed for Id={Id}", id);
             return Result.Failure("تعذر حذف التصنيف", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IProductCategoryService>();
-                return await bll.ReactivateAsync(id, ct);
-            });
+            return _bll.Reactivate(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectCategoryService.ReactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectCategoryService.Reactivate failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تنشيط التصنيف", ErrorCodes.InvalidOperation);
         }
     }

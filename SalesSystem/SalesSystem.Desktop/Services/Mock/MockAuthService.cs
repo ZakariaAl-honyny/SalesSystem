@@ -11,7 +11,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </summary>
 public class MockAuthService : IAuthService
 {
-    public Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    public Result<LoginResponse> Login(LoginRequest request)
     {
         var response = new LoginResponse(
             UserId: 1,
@@ -22,11 +22,11 @@ public class MockAuthService : IAuthService
             MustChangePassword: false,
             IsPasswordless: false);
 
-        return Task.FromResult(Result<LoginResponse>.Success(response));
+        return Result<LoginResponse>.Success(response);
     }
 
-    public Task<Result> ChangePasswordAsync(ChangePasswordRequest request, int userId, CancellationToken ct = default)
+    public Result ChangePassword(ChangePasswordRequest request, int userId)
     {
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 }

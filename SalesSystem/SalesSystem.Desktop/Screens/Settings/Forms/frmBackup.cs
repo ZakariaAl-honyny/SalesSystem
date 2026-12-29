@@ -278,14 +278,14 @@ public partial class frmBackup : Form
 
     // ── مسار التحميل ──────────────────────────────────────────────────────────
 
-    private async void frmBackup_Load(object? sender, EventArgs e)
+    private void frmBackup_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
 
         try
         {
-            await _LoadBackupFolderPathAsync();
-            await _LoadBackupListAsync();
+            _LoadBackupFolderPath();
+            _LoadBackupList();
         }
         catch (Exception ex)
         {
@@ -304,14 +304,14 @@ public partial class frmBackup : Form
     /// إعادة قراءة القائمة من الخدمة وبناء جدول العرض، ثم إعادة التصفية والملخّص
     /// والفراغ **دائماً** (حتى عند الخطأ) كي لا تبقى الشاشة على بيانات قديمة.
     /// </summary>
-    private async Task _LoadBackupListAsync()
+    private void _LoadBackupList()
     {
         var table = _BuildTable();
         string? errorMessage = null;
 
         try
         {
-            var result = await BackupService.GetBackupListAsync();
+            var result = BackupService.GetBackupList();
 
             if (result.IsSuccess && result.Value is not null)
             {
@@ -348,11 +348,11 @@ public partial class frmBackup : Form
     /// يقرأ مجلد النسخ الاحتياطي الحالي من الخدمة ويعرضه في الحقل المخصص
     /// (المصدر الأول: إعداد محفوظ ← appsettings ← قرص غير قرص النظام — داخل الخدمة وحدها).
     /// </summary>
-    private async Task _LoadBackupFolderPathAsync()
+    private void _LoadBackupFolderPath()
     {
         try
         {
-            var result = await BackupService.GetBackupFolderPathAsync();
+            var result = BackupService.GetBackupFolderPath();
 
             if (result.IsSuccess && !string.IsNullOrWhiteSpace(result.Value))
             {
@@ -735,7 +735,7 @@ public partial class frmBackup : Form
     // ── الإجراءات ─────────────────────────────────────────────────────────────
 
     /// <summary>إنشاء نسخة احتياطية الآن (F2) — ثم إعادة تحميل وتحديد الصف الأول.</summary>
-    private async void btnCreateBackup_Click(object? sender, EventArgs e)
+    private void btnCreateBackup_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -746,7 +746,7 @@ public partial class frmBackup : Form
 
         try
         {
-            var result = await BackupService.CreateBackupAsync();
+            var result = BackupService.CreateBackup();
 
             if (result.IsSuccess)
             {
@@ -772,13 +772,13 @@ public partial class frmBackup : Form
 
         if (!created) return;
 
-        // إعادة القراءة أيضاً عملية مُعلَنة: فجوة الـawait لا تُترك والأزرار مفعّلة (RULE-N43).
+        // إعادة القراءة أيضاً عملية مُعلَنة: الأزرار معطّلة طوال التحديث (RULE-N43).
         _SetBusy(true, BusyRefreshText);
         Cursor = Cursors.WaitCursor;
 
         try
         {
-            await _LoadBackupListAsync();
+            _LoadBackupList();
             _SelectFirstRow();
         }
         catch (Exception ex)
@@ -794,7 +794,7 @@ public partial class frmBackup : Form
     }
 
     /// <summary>استعادة النسخة المحددة (F4) — تأكيد صريح افتراضه «لا».</summary>
-    private async void btnRestoreBackup_Click(object? sender, EventArgs e)
+    private void btnRestoreBackup_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -819,7 +819,7 @@ public partial class frmBackup : Form
 
         try
         {
-            var result = await BackupService.RestoreBackupAsync(fileName);
+            var result = BackupService.RestoreBackup(fileName);
 
             if (result.IsSuccess)
             {
@@ -847,11 +847,11 @@ public partial class frmBackup : Form
     /// الافتراضي. وليس بديلاً عن «مسح التصفية» (RULE-N148).
     /// <para>
     /// التشغيل نفسه صار عملية مُعلَنة (<c>_SetBusy</c>) مثل الإنشاء والاستعادة: كانت الزر الوحيد
-    /// الذي لا يدخل حالة انشغال، فيبقى كل شيء مفعّلاً أثناء <c>await</c> فتتزامن عمليتان على
+    /// الذي لا يدخل حالة انشغال، فيبقى كل شيء مفعّلاً أثناء التحديث فتتزامن عمليتان على
     /// القائمة نفسها (ضغطتان على F5، أو «إنشاء نسخة» فوق تحديث جارٍ) — RULE-N43.
     /// </para>
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -861,8 +861,8 @@ public partial class frmBackup : Form
         try
         {
             _ClearFilterInputs();
-            await _LoadBackupFolderPathAsync();
-            await _LoadBackupListAsync();
+            _LoadBackupFolderPath();
+            _LoadBackupList();
         }
         catch (Exception ex)
         {
@@ -914,7 +914,7 @@ public partial class frmBackup : Form
     /// تغيير مجلد النسخ الاحتياطي: اختيار مجلد ثم حفظه عبر الخدمة (التحقق من القرص والصلاحيات
     /// داخل الخدمة) ثم تحديث المسار والقائمة.
     /// </summary>
-    private async void btnChangeBackupFolder_Click(object? sender, EventArgs e)
+    private void btnChangeBackupFolder_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -935,7 +935,7 @@ public partial class frmBackup : Form
 
         try
         {
-            var result = await BackupService.SetBackupFolderPathAsync(dialog.SelectedPath);
+            var result = BackupService.SetBackupFolderPath(dialog.SelectedPath);
 
             if (!result.IsSuccess)
             {
@@ -943,8 +943,8 @@ public partial class frmBackup : Form
                 return;
             }
 
-            await _LoadBackupFolderPathAsync();
-            await _LoadBackupListAsync();
+            _LoadBackupFolderPath();
+            _LoadBackupList();
             clsDialogs.Success("تم تغيير مجلد النسخ الاحتياطي بنجاح.");
         }
         catch (Exception ex)
@@ -963,7 +963,7 @@ public partial class frmBackup : Form
     /// استيراد ملف نسخة احتياطية (.bak) من فلاشة/قرص: تنسخه الخدمة إلى مجلد النسخ الحالي،
     /// ثم تُحدَّث القائمة ويُحدَّد الملف المستورد.
     /// </summary>
-    private async void btnImportBackup_Click(object? sender, EventArgs e)
+    private void btnImportBackup_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -983,7 +983,7 @@ public partial class frmBackup : Form
 
         try
         {
-            var result = await BackupService.ImportBackupFileAsync(dialog.FileName);
+            var result = BackupService.ImportBackupFile(dialog.FileName);
 
             if (!result.IsSuccess)
             {
@@ -994,7 +994,7 @@ public partial class frmBackup : Form
             var importedFileName = Path.GetFileName(result.Value);
             clsDialogs.Success("تم استيراد النسخة الاحتياطية بنجاح.");
 
-            await _LoadBackupListAsync();
+            _LoadBackupList();
             _SelectRowByFileName(importedFileName);
         }
         catch (Exception ex)

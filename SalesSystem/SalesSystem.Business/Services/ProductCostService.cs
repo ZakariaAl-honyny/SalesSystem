@@ -23,17 +23,16 @@ public class ProductCostService : IProductCostService
     }
 
     /// <inheritdoc />
-    public async Task<Result<decimal>> GetAverageCostAsync(int productId, CancellationToken ct = default)
+    public Result<decimal> GetAverageCost(int productId)
     {
         try
         {
             if (productId <= 0)
                 return Result<decimal>.Failure("معرف المنتج مطلوب");
 
-            var batches = await _uow.InventoryBatches.ToListAsync(
+            var batches = _uow.InventoryBatches.ToList(
                 b => b.ProductId == productId && b.QuantityRemaining > 0,
-                q => q.OrderBy(b => b.CreatedAt),
-                ct);
+                q => q.OrderBy(b => b.CreatedAt));
 
             if (batches.Count == 0)
             {
@@ -64,7 +63,7 @@ public class ProductCostService : IProductCostService
     }
 
     /// <inheritdoc />
-    public async Task<Result<List<FifoLayerDto>>> GetFifoLayersAsync(int productId, decimal quantity, CancellationToken ct = default)
+    public Result<List<FifoLayerDto>> GetFifoLayers(int productId, decimal quantity)
     {
         try
         {
@@ -74,10 +73,9 @@ public class ProductCostService : IProductCostService
             if (quantity <= 0)
                 return Result<List<FifoLayerDto>>.Failure("الكمية يجب أن تكون أكبر من الصفر");
 
-            var batches = await _uow.InventoryBatches.ToListAsync(
+            var batches = _uow.InventoryBatches.ToList(
                 b => b.ProductId == productId && b.QuantityRemaining > 0,
-                q => q.OrderBy(b => b.CreatedAt),
-                ct);
+                q => q.OrderBy(b => b.CreatedAt));
 
             if (batches.Count == 0)
             {
@@ -130,16 +128,16 @@ public class ProductCostService : IProductCostService
     }
 
     /// <inheritdoc />
-    public async Task<Result<decimal>> GetLatestCostAsync(int productId, CancellationToken ct = default)
+    public Result<decimal> GetLatestCost(int productId)
     {
         try
         {
             if (productId <= 0)
                 return Result<decimal>.Failure("معرف المنتج مطلوب");
 
-            // Check if we have filtered queries on Id order — use AnyAsync first for fast check
-            var hasBatches = await _uow.InventoryBatches.AnyAsync(
-                b => b.ProductId == productId && b.QuantityRemaining > 0, ct);
+            // Check if we have filtered queries on Id order — use Any first for fast check
+            var hasBatches = _uow.InventoryBatches.Any(
+                b => b.ProductId == productId && b.QuantityRemaining > 0);
 
             if (!hasBatches)
             {
@@ -148,10 +146,9 @@ public class ProductCostService : IProductCostService
             }
 
             // Get the most recent batch (by CreatedAt DESC) with non-zero quantity
-            var latestBatches = await _uow.InventoryBatches.ToListAsync(
+            var latestBatches = _uow.InventoryBatches.ToList(
                 b => b.ProductId == productId && b.QuantityRemaining > 0,
-                q => q.OrderByDescending(b => b.CreatedAt).Take(1),
-                ct);
+                q => q.OrderByDescending(b => b.CreatedAt).Take(1));
 
             var latest = latestBatches.FirstOrDefault();
 

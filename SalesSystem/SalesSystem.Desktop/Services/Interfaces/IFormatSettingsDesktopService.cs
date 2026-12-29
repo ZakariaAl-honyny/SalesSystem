@@ -9,11 +9,11 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 public interface IFormatSettingsDesktopService
 {
     /// <summary>قراءة إعدادات التنسيق الحالية (المفاتيح من تعريفات <c>clsFormat</c>).</summary>
-    Task<Result<FormatSettings>> GetAsync(CancellationToken ct = default);
+    Result<FormatSettings> Get();
 
     /// <summary>حفظ مجموعة إعدادات كاملة بعد التحقق منها (كل المفاتيح أو لا شيء).</summary>
-    Task<Result> SaveAsync(FormatSettings settings, CancellationToken ct = default);
+    Result Save(FormatSettings settings);
 
     /// <summary>إرجاع كل إعدادات التنسيق إلى قيمها الافتراضية.</summary>
-    Task<Result> ResetToDefaultsAsync(CancellationToken ct = default);
+    Result ResetToDefaults();
 }

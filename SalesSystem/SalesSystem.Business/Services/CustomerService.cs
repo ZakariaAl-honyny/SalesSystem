@@ -25,18 +25,18 @@ public class CustomerService : ICustomerService
         _logger = logger;
     }
 
-    public async Task<Result<CustomerDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<CustomerDto> GetById(int id)
     {
-        var customer = await _uow.Customers.FirstOrDefaultIgnoreFiltersAsync(
-            c => c.Id == id, ct);
+        var customer = _uow.Customers.FirstOrDefaultIgnoreFilters(
+            c => c.Id == id);
         if (customer == null)
             return Result<CustomerDto>.Failure("العميل غير موجود", ErrorCodes.NotFound);
 
-        var balances = await PartyBalanceCalculator.GetCustomerBalancesAsync(_uow, new[] { customer.Id }, ct);
+        var balances = PartyBalanceCalculator.GetCustomerBalances(_uow, new[] { customer.Id });
         return Result<CustomerDto>.Success(MapToDto(customer, balances.GetValueOrDefault(customer.Id, 0m)));
     }
 
-    public async Task<Result<PagedResult<CustomerDto>>> GetAllAsync(string? search, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default)
+    public Result<PagedResult<CustomerDto>> GetAll(string? search, int page, int pageSize, bool includeInactive = false)
     {
         Expression<Func<Customer, bool>>? predicate = null;
 
@@ -46,23 +46,23 @@ public class CustomerService : ICustomerService
             predicate = c => c.Name.Contains(s) || (c.Phone != null && c.Phone.Contains(s));
         }
 
-        var (items, total) = await _uow.Customers.GetPagedAsync(
-            predicate, q => q.OrderByDescending(c => c.Id), page, pageSize, ct, includeInactive);
+        var (items, total) = _uow.Customers.GetPaged(
+            predicate, q => q.OrderByDescending(c => c.Id), page, pageSize, includeInactive);
 
-        var balances = await PartyBalanceCalculator.GetCustomerBalancesAsync(
-            _uow, items.Select(c => c.Id).ToList(), ct);
+        var balances = PartyBalanceCalculator.GetCustomerBalances(
+            _uow, items.Select(c => c.Id).ToList());
         var dtos = items.Select(c => MapToDto(c, balances.GetValueOrDefault(c.Id, 0m))).ToList();
         return Result<PagedResult<CustomerDto>>.Success(PagedResult<CustomerDto>.Create(dtos, total, page, pageSize));
     }
 
-    public async Task<Result<CustomerDto>> CreateAsync(CreateCustomerRequest request, int userId, CancellationToken ct)
+    public Result<CustomerDto> Create(CreateCustomerRequest request, int userId)
     {
-        return await _uow.ExecuteTransactionAsync<Result<CustomerDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<CustomerDto>>(() =>
         {
             try
             {
                 var nameToCheck = request.Name.Trim();
-                if (await _uow.Customers.AnyAsync(c => c.Name == nameToCheck, ct))
+                if (_uow.Customers.Any(c => c.Name == nameToCheck))
                     return Result<CustomerDto>.Failure("اسم العميل مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
                 // Create Customer record with direct contact fields
@@ -73,8 +73,8 @@ public class CustomerService : ICustomerService
                     address: request.Address,
                     notes: request.Notes,
                     creditLimit: request.CreditLimit);
-                await _uow.Customers.AddAsync(customer, ct);
-                await _uow.SaveChangesAsync(ct);
+                _uow.Customers.Add(customer);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Customer created: {CustomerName} (ID: {CustomerId})", customer.Name, customer.Id);
 
@@ -89,25 +89,25 @@ public class CustomerService : ICustomerService
                 _logger.LogError(ex, "Error occurred while creating customer");
                 return Result<CustomerDto>.Failure("حدث خطأ أثناء إضافة العميل.");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<CustomerDto>> UpdateAsync(int id, UpdateCustomerRequest request, int userId, CancellationToken ct)
+    public Result<CustomerDto> Update(int id, UpdateCustomerRequest request, int userId)
     {
-        var customer = await _uow.Customers.FirstOrDefaultIgnoreFiltersAsync(
-            c => c.Id == id, ct);
+        var customer = _uow.Customers.FirstOrDefaultIgnoreFilters(
+            c => c.Id == id);
         if (customer == null)
             return Result<CustomerDto>.Failure("العميل غير موجود", ErrorCodes.NotFound);
 
         // التقاط الحالة السابقة لمزامنة الإيقاف/التنشيط قبل المعاملة
         var oldIsActive = customer.IsActive;
 
-        return await _uow.ExecuteTransactionAsync<Result<CustomerDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<CustomerDto>>(() =>
         {
             try
             {
                 var nameToCheck = request.Name.Trim();
-                if (await _uow.Customers.AnyAsync(c => c.Name == nameToCheck && c.Id != id, ct))
+                if (_uow.Customers.Any(c => c.Name == nameToCheck && c.Id != id))
                     return Result<CustomerDto>.Failure("اسم العميل مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
                 // Update customer fields including contact information
@@ -125,12 +125,12 @@ public class CustomerService : ICustomerService
                     else customer.MarkAsDeleted();
                 }
 
-                await _uow.Customers.UpdateAsync(customer, ct);
-                await _uow.SaveChangesAsync(ct);
+                _uow.Customers.Update(customer);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Customer updated: {CustomerName} (ID: {CustomerId})", customer.Name, customer.Id);
 
-                var balances = await PartyBalanceCalculator.GetCustomerBalancesAsync(_uow, new[] { customer.Id }, ct);
+                var balances = PartyBalanceCalculator.GetCustomerBalances(_uow, new[] { customer.Id });
                 return Result<CustomerDto>.Success(MapToDto(customer, balances.GetValueOrDefault(customer.Id, 0m)));
             }
             catch (DomainException ex)
@@ -142,21 +142,21 @@ public class CustomerService : ICustomerService
                 _logger.LogError(ex, "Error occurred while updating customer {Id}", id);
                 return Result<CustomerDto>.Failure("حدث خطأ أثناء تحديث بيانات العميل.");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result> DeleteAsync(int id, int userId, CancellationToken ct)
+    public Result Delete(int id, int userId)
     {
-        var customer = await _uow.Customers.FirstOrDefaultIgnoreFiltersAsync(c => c.Id == id, ct);
+        var customer = _uow.Customers.FirstOrDefaultIgnoreFilters(c => c.Id == id);
         if (customer == null)
             return Result.Failure("العميل غير موجود", ErrorCodes.NotFound);
 
-        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        return _uow.ExecuteTransaction<Result>(() =>
         {
             try
             {
                 customer.MarkAsDeleted();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Customer soft-deleted: {CustomerId} by user {UserId}", id, userId);
                 return Result.Success();
@@ -166,24 +166,24 @@ public class CustomerService : ICustomerService
                 _logger.LogError(ex, "Error occurred while deleting customer {Id}", id);
                 return Result.Failure("تعذر حذف العميل. يرجى إعادة المحاولة.");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result> PermanentDeleteAsync(int id, int userId, CancellationToken ct)
+    public Result PermanentDelete(int id, int userId)
     {
-        var customer = await _uow.Customers.FirstOrDefaultIgnoreFiltersAsync(c => c.Id == id, ct);
+        var customer = _uow.Customers.FirstOrDefaultIgnoreFilters(c => c.Id == id);
         if (customer == null)
             return Result.Failure("العميل غير موجود", ErrorCodes.NotFound);
 
-        if (await _uow.SalesInvoices.AnyAsync(si => si.CustomerId == id, ct))
+        if (_uow.SalesInvoices.Any(si => si.CustomerId == id))
             return Result.Failure("لا يمكن حذف العميل نهائياً لأنه مرتبط بفواتير بيع");
 
-        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        return _uow.ExecuteTransaction<Result>(() =>
         {
             try
             {
                 _uow.Customers.DeleteRange(new[] { customer });
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Customer permanently deleted: {CustomerId} by user {UserId}", id, userId);
                 return Result.Success();
@@ -198,24 +198,24 @@ public class CustomerService : ICustomerService
                 _logger.LogError(ex, "Error occurred while permanently deleting customer {CustomerId}", id);
                 return Result.Failure("حدث خطأ أثناء الحذف النهائي للعميل.");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
-        var customer = await _uow.Customers.FirstOrDefaultIgnoreFiltersAsync(c => c.Id == id, ct);
+        var customer = _uow.Customers.FirstOrDefaultIgnoreFilters(c => c.Id == id);
         if (customer == null)
             return Result.Failure("العميل غير موجود", ErrorCodes.NotFound);
 
         if (customer.IsActive)
             return Result.Failure("العميل نشط بالفعل");
 
-        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        return _uow.ExecuteTransaction<Result>(() =>
         {
             try
             {
                 customer.Restore();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Customer reactivated: {CustomerName} (ID: {CustomerId})", customer.Name, customer.Id);
                 return Result.Success();
@@ -229,10 +229,10 @@ public class CustomerService : ICustomerService
                 _logger.LogError(ex, "Error occurred while reactivating customer {Id}", id);
                 return Result.Failure("حدث خطأ أثناء إعادة تنشيط العميل.");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<PagedResult<CustomerBalanceReportDto>>> GetCustomerBalanceReportAsync(int page, int pageSize, string? search = null, CancellationToken ct = default)
+    public Result<PagedResult<CustomerBalanceReportDto>> GetCustomerBalanceReport(int page, int pageSize, string? search = null)
     {
         try
         {
@@ -240,14 +240,14 @@ public class CustomerService : ICustomerService
             if (!string.IsNullOrWhiteSpace(search))
                 predicate = c => c.Name.Contains(search);
 
-            var (items, total) = await _uow.Customers.GetPagedAsync(
+            var (items, total) = _uow.Customers.GetPaged(
                 predicate,
                 q => q.OrderByDescending(c => c.Id),
-                page, pageSize, ct);
+                page, pageSize);
 
             // F-06 (D-07-3): الرصيد الحقيقي من المستندات المرحّلة عبر البيت الواحد PartyBalanceCalculator
-            var balances = await PartyBalanceCalculator.GetCustomerBalancesAsync(
-                _uow, items.Select(c => c.Id).ToList(), ct);
+            var balances = PartyBalanceCalculator.GetCustomerBalances(
+                _uow, items.Select(c => c.Id).ToList());
 
             var dtos = items.Select(c =>
             {
@@ -273,19 +273,19 @@ public class CustomerService : ICustomerService
         }
     }
 
-    public async Task<Result<PagedResult<CustomerAgingReportDto>>> GetCustomerAgingReportAsync(int page, int pageSize, CancellationToken ct = default)
+    public Result<PagedResult<CustomerAgingReportDto>> GetCustomerAgingReport(int page, int pageSize)
     {
         try
         {
-            var (items, total) = await _uow.Customers.GetPagedAsync(
+            var (items, total) = _uow.Customers.GetPaged(
                 null,
                 q => q.OrderByDescending(c => c.Id),
-                page, pageSize, ct, false);
+                page, pageSize, false);
 
             // F-06 (D-07-3): الرصيد الحقيقي وشريحة التقادم من الفواتير المرحّلة غير المسددة — بلا قيم 0 ثابتة
             var today = DateTime.Today;
-            var aging = await PartyBalanceCalculator.GetCustomerAgingAsync(
-                _uow, items.Select(c => c.Id).ToList(), today, ct);
+            var aging = PartyBalanceCalculator.GetCustomerAging(
+                _uow, items.Select(c => c.Id).ToList(), today);
 
             var dtos = items.Select(c =>
             {

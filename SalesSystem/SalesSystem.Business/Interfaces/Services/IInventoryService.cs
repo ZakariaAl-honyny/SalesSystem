@@ -12,22 +12,22 @@ namespace SalesSystem.Business.Interfaces.Services;
 public interface IInventoryService
 {
     // ─── Stock Level Operations ────────────────────────
-    Task<Result<decimal>> GetStockAsync(int productId, int warehouseId, CancellationToken ct);
-    Task<Result> IncreaseStockAsync(int productId, int warehouseId, decimal quantity, decimal? unitCost = null, int? userId = null, CancellationToken ct = default);
-    Task<Result> DecreaseStockAsync(int productId, int warehouseId, decimal quantity, decimal? unitCost = null, int? userId = null, CancellationToken ct = default);
-    Task<Result> ValidateStockAsync(int productId, int warehouseId, decimal requiredQty, bool allowNegativeStock = false, CancellationToken ct = default);
+    Result<decimal> GetStock(int productId, int warehouseId);
+    Result IncreaseStock(int productId, int warehouseId, decimal quantity, decimal? unitCost = null, int? userId = null);
+    Result DecreaseStock(int productId, int warehouseId, decimal quantity, decimal? unitCost = null, int? userId = null);
+    Result ValidateStock(int productId, int warehouseId, decimal requiredQty, bool allowNegativeStock = false);
 
     // ─── Warehouse Stock Query ────────────────────────
-    Task<Result<IEnumerable<WarehouseStockDto>>> GetWarehouseStockAsync(int warehouseId, string? search, CancellationToken ct);
-    Task<Result<PagedResult<WarehouseStockDto>>> GetWarehouseStocksAsync(int? warehouseId, int? productId, int page, int pageSize, CancellationToken ct);
+    Result<IEnumerable<WarehouseStockDto>> GetWarehouseStock(int warehouseId, string? search);
+    Result<PagedResult<WarehouseStockDto>> GetWarehouseStocks(int? warehouseId, int? productId, int page, int pageSize);
 
     // ─── Inventory Transaction ────────────────────────
-    Task<Result<InventoryTransactionDto>> CreateTransactionAsync(CreateInventoryTransactionRequest request, int userId, CancellationToken ct);
-    Task<Result<InventoryTransactionDto>> PostTransactionAsync(int transactionId, int userId, CancellationToken ct);
-    Task<Result<InventoryTransactionDto>> CancelTransactionAsync(int transactionId, int userId, CancellationToken ct);
-    Task<Result<InventoryTransactionDto>> GetTransactionByIdAsync(int id, CancellationToken ct);
-    Task<Result<PagedResult<InventoryTransactionDto>>> GetAllTransactionsAsync(int? warehouseId, int? transactionType, int page, int pageSize, CancellationToken ct);
+    Result<InventoryTransactionDto> CreateTransaction(CreateInventoryTransactionRequest request, int userId);
+    Result<InventoryTransactionDto> PostTransaction(int transactionId, int userId);
+    Result<InventoryTransactionDto> CancelTransaction(int transactionId, int userId);
+    Result<InventoryTransactionDto> GetTransactionById(int id);
+    Result<PagedResult<InventoryTransactionDto>> GetAllTransactions(int? warehouseId, int? transactionType, int page, int pageSize);
 
     // ─── Movement History ────────────────────────────
-    Task<Result<PagedResult<InventoryTransactionDto>>> GetMovementsAsync(int? productId, int? warehouseId, int? transactionType, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct);
+    Result<PagedResult<InventoryTransactionDto>> GetMovements(int? productId, int? warehouseId, int? transactionType, DateTime? from, DateTime? to, int page, int pageSize);
 }

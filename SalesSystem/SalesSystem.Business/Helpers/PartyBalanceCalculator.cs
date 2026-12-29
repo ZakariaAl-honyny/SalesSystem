@@ -31,31 +31,31 @@ public static class PartyBalanceCalculator
         => FinancialRounding.Money(purchaseReturn.TotalAmount - purchaseReturn.ReturnedDiscountAmount + purchaseReturn.ReturnedChargeAmount);
 
     /// <summary>رصيد عميل واحد من المستندات المرحّلة (D-04/D-07).</summary>
-    public static async Task<decimal> GetCustomerBalanceAsync(IUnitOfWork uow, int customerId, CancellationToken ct = default)
+    public static decimal GetCustomerBalance(IUnitOfWork uow, int customerId)
     {
-        var balances = await GetCustomerBalancesAsync(uow, new[] { customerId }, ct);
+        var balances = GetCustomerBalances(uow, new[] { customerId });
         return balances.GetValueOrDefault(customerId, 0m);
     }
 
     /// <summary>أرصدة مجموعة عملاء بثلاث استعلامات فقط — لصفحات التقارير (CustomerService / D-04).</summary>
-    public static async Task<Dictionary<int, decimal>> GetCustomerBalancesAsync(
-        IUnitOfWork uow, IReadOnlyCollection<int> customerIds, CancellationToken ct = default)
+    public static Dictionary<int, decimal> GetCustomerBalances(
+        IUnitOfWork uow, IReadOnlyCollection<int> customerIds)
     {
         var ids = customerIds?.Distinct().ToList() ?? new List<int>();
         var result = ids.ToDictionary(id => id, _ => 0m);
         if (ids.Count == 0)
             return result;
 
-        var invoices = await uow.SalesInvoices.ToListAsync(
-            i => ids.Contains(i.CustomerId) && i.Status == InvoiceStatus.Posted, null, ct);
-        var returns = await uow.SalesReturns.ToListAsync(
-            r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
-        var receipts = await uow.CustomerReceipts.ToListAsync(
-            r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
-        var reversals = await uow.CashReversals.ToListAsync(
+        var invoices = uow.SalesInvoices.ToList(
+            i => ids.Contains(i.CustomerId) && i.Status == InvoiceStatus.Posted, null);
+        var returns = uow.SalesReturns.ToList(
+            r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null);
+        var receipts = uow.CustomerReceipts.ToList(
+            r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null);
+        var reversals = uow.CashReversals.ToList(
             r => ids.Contains(r.PartyId)
                  && r.Direction == CashReversalDirection.CustomerReceiptReversal
-                 && r.Status == InvoiceStatus.Posted, null, ct);
+                 && r.Status == InvoiceStatus.Posted, null);
 
         foreach (var invoice in invoices)
             result[invoice.CustomerId] = result.GetValueOrDefault(invoice.CustomerId) + (invoice.NetTotal - invoice.PaidAmount);
@@ -71,31 +71,31 @@ public static class PartyBalanceCalculator
     }
 
     /// <summary>رصيد مورد واحد من المستندات المرحّلة (D-04/D-07).</summary>
-    public static async Task<decimal> GetSupplierBalanceAsync(IUnitOfWork uow, int supplierId, CancellationToken ct = default)
+    public static decimal GetSupplierBalance(IUnitOfWork uow, int supplierId)
     {
-        var balances = await GetSupplierBalancesAsync(uow, new[] { supplierId }, ct);
+        var balances = GetSupplierBalances(uow, new[] { supplierId });
         return balances.GetValueOrDefault(supplierId, 0m);
     }
 
     /// <summary>أرصدة مجموعة موردين بثلاث استعلامات فقط — مصدر الرصيد الموحّد لشاشات الموردين (D-04).</summary>
-    public static async Task<Dictionary<int, decimal>> GetSupplierBalancesAsync(
-        IUnitOfWork uow, IReadOnlyCollection<int> supplierIds, CancellationToken ct = default)
+    public static Dictionary<int, decimal> GetSupplierBalances(
+        IUnitOfWork uow, IReadOnlyCollection<int> supplierIds)
     {
         var ids = supplierIds?.Distinct().ToList() ?? new List<int>();
         var result = ids.ToDictionary(id => id, _ => 0m);
         if (ids.Count == 0)
             return result;
 
-        var invoices = await uow.PurchaseInvoices.ToListAsync(
-            i => ids.Contains(i.SupplierId) && i.Status == InvoiceStatus.Posted, null, ct);
-        var returns = await uow.PurchaseReturns.ToListAsync(
-            r => ids.Contains(r.SupplierId) && r.Status == InvoiceStatus.Posted, null, ct);
-        var payments = await uow.SupplierPayments.ToListAsync(
-            p => ids.Contains(p.SupplierId) && p.Status == InvoiceStatus.Posted, null, ct);
-        var reversals = await uow.CashReversals.ToListAsync(
+        var invoices = uow.PurchaseInvoices.ToList(
+            i => ids.Contains(i.SupplierId) && i.Status == InvoiceStatus.Posted, null);
+        var returns = uow.PurchaseReturns.ToList(
+            r => ids.Contains(r.SupplierId) && r.Status == InvoiceStatus.Posted, null);
+        var payments = uow.SupplierPayments.ToList(
+            p => ids.Contains(p.SupplierId) && p.Status == InvoiceStatus.Posted, null);
+        var reversals = uow.CashReversals.ToList(
             r => ids.Contains(r.PartyId)
                  && r.Direction == CashReversalDirection.SupplierPaymentReversal
-                 && r.Status == InvoiceStatus.Posted, null, ct);
+                 && r.Status == InvoiceStatus.Posted, null);
 
         foreach (var invoice in invoices)
             result[invoice.SupplierId] = result.GetValueOrDefault(invoice.SupplierId) + (invoice.NetTotal - invoice.PaidAmount);
@@ -115,8 +115,8 @@ public static class PartyBalanceCalculator
     /// يستخدم نفس معادلة الرصيد الموحّدة ويوزّع الرصيد الحقيقي على الفواتير المرحّلة من الأقدم إلى الأحدث
     /// بخصم السندات/المرتجعات/الدفعات من الأقدم أولاً (FIFO) فيساوي مجموع الشرائح الرصيد الحقيقي.
     /// </summary>
-    public static async Task<List<AgingReportDto>> BuildAgingReportAsync(
-        IUnitOfWork uow, string partyType, int? partyId, CancellationToken ct = default)
+    public static List<AgingReportDto> BuildAgingReport(
+        IUnitOfWork uow, string partyType, int? partyId)
     {
         ArgumentNullException.ThrowIfNull(uow);
 
@@ -132,24 +132,24 @@ public static class PartyBalanceCalculator
         {
             // G8-F2: كل العملاء بلا فلتر IsActive — الطرف المعطَّل له مستندات قديمة فيظهر في التقادم
             // (نفس مجموعة «أرصدة العملاء» ونفس المعادلة؛ مصدر واحد لكل الأطراف).
-            var customers = await uow.Customers.ToListAsync(
+            var customers = uow.Customers.ToList(
                 c => !partyId.HasValue || c.Id == partyId.Value,
-                null, ct, ignoreQueryFilters: true);
+                null, ignoreQueryFilters: true);
 
             if (customers.Count == 0)
                 return rows;
 
             var ids = customers.Select(c => c.Id).ToList();
-            var invoices = await uow.SalesInvoices.ToListAsync(
-                i => ids.Contains(i.CustomerId) && i.Status == InvoiceStatus.Posted, null, ct);
-            var returns = await uow.SalesReturns.ToListAsync(
-                r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
-            var receipts = await uow.CustomerReceipts.ToListAsync(
-                r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
-            var reversals = await uow.CashReversals.ToListAsync(
+            var invoices = uow.SalesInvoices.ToList(
+                i => ids.Contains(i.CustomerId) && i.Status == InvoiceStatus.Posted, null);
+            var returns = uow.SalesReturns.ToList(
+                r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null);
+            var receipts = uow.CustomerReceipts.ToList(
+                r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null);
+            var reversals = uow.CashReversals.ToList(
                 r => ids.Contains(r.PartyId)
                      && r.Direction == CashReversalDirection.CustomerReceiptReversal
-                     && r.Status == InvoiceStatus.Posted, null, ct);
+                     && r.Status == InvoiceStatus.Posted, null);
 
             foreach (var customer in customers)
             {
@@ -171,24 +171,24 @@ public static class PartyBalanceCalculator
         {
             // G8-F2: كل الموردين بلا فلتر IsActive — الطرف المعطَّل له مستندات قديمة فيظهر في التقادم
             // (نفس مجموعة «أرصدة الموردين» ونفس المعادلة؛ مصدر واحد لكل الأطراف).
-            var suppliers = await uow.Suppliers.ToListAsync(
+            var suppliers = uow.Suppliers.ToList(
                 s => !partyId.HasValue || s.Id == partyId.Value,
-                null, ct, ignoreQueryFilters: true);
+                null, ignoreQueryFilters: true);
 
             if (suppliers.Count == 0)
                 return rows;
 
             var ids = suppliers.Select(s => s.Id).ToList();
-            var invoices = await uow.PurchaseInvoices.ToListAsync(
-                i => ids.Contains(i.SupplierId) && i.Status == InvoiceStatus.Posted, null, ct);
-            var returns = await uow.PurchaseReturns.ToListAsync(
-                r => ids.Contains(r.SupplierId) && r.Status == InvoiceStatus.Posted, null, ct);
-            var payments = await uow.SupplierPayments.ToListAsync(
-                p => ids.Contains(p.SupplierId) && p.Status == InvoiceStatus.Posted, null, ct);
-            var reversals = await uow.CashReversals.ToListAsync(
+            var invoices = uow.PurchaseInvoices.ToList(
+                i => ids.Contains(i.SupplierId) && i.Status == InvoiceStatus.Posted, null);
+            var returns = uow.PurchaseReturns.ToList(
+                r => ids.Contains(r.SupplierId) && r.Status == InvoiceStatus.Posted, null);
+            var payments = uow.SupplierPayments.ToList(
+                p => ids.Contains(p.SupplierId) && p.Status == InvoiceStatus.Posted, null);
+            var reversals = uow.CashReversals.ToList(
                 r => ids.Contains(r.PartyId)
                      && r.Direction == CashReversalDirection.SupplierPaymentReversal
-                     && r.Status == InvoiceStatus.Posted, null, ct);
+                     && r.Status == InvoiceStatus.Posted, null);
 
             foreach (var supplier in suppliers)
             {
@@ -276,27 +276,27 @@ public static class PartyBalanceCalculator
     }
 
     /// <summary>
-    /// رصيد العملاء مع شريحة التقادم — يستهلك نفس قاعدة <see cref="BuildAgingReportAsync"/> الموحّدة:
+    /// رصيد العملاء مع شريحة التقادم — يستهلك نفس قاعدة <see cref="BuildAgingReport"/> الموحّدة:
     /// توزيع FIFO للسندات/المرتجعات على الفواتير من الأقدم، والشريحة من شريحة أقدم رصيد قائم.
     /// </summary>
-    public static async Task<Dictionary<int, CustomerAgingInfo>> GetCustomerAgingAsync(
-        IUnitOfWork uow, IReadOnlyCollection<int> customerIds, DateTime asOfDate, CancellationToken ct = default)
+    public static Dictionary<int, CustomerAgingInfo> GetCustomerAging(
+        IUnitOfWork uow, IReadOnlyCollection<int> customerIds, DateTime asOfDate)
     {
         var ids = customerIds?.Distinct().ToList() ?? new List<int>();
         var result = new Dictionary<int, CustomerAgingInfo>();
         if (ids.Count == 0)
             return result;
 
-        var invoices = await uow.SalesInvoices.ToListAsync(
-            i => ids.Contains(i.CustomerId) && i.Status == InvoiceStatus.Posted, null, ct);
-        var returns = await uow.SalesReturns.ToListAsync(
-            r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
-        var receipts = await uow.CustomerReceipts.ToListAsync(
-            r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null, ct);
-        var reversals = await uow.CashReversals.ToListAsync(
+        var invoices = uow.SalesInvoices.ToList(
+            i => ids.Contains(i.CustomerId) && i.Status == InvoiceStatus.Posted, null);
+        var returns = uow.SalesReturns.ToList(
+            r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null);
+        var receipts = uow.CustomerReceipts.ToList(
+            r => ids.Contains(r.CustomerId) && r.Status == InvoiceStatus.Posted, null);
+        var reversals = uow.CashReversals.ToList(
             r => ids.Contains(r.PartyId)
                  && r.Direction == CashReversalDirection.CustomerReceiptReversal
-                 && r.Status == InvoiceStatus.Posted, null, ct);
+                 && r.Status == InvoiceStatus.Posted, null);
 
         var today = asOfDate.Date;
 
@@ -326,8 +326,8 @@ public static class PartyBalanceCalculator
     }
 
     /// <summary>كشف حساب العميل (D-07-3): فاتورة بيع ← مدفوع مع الفاتورة ← مرتجع بيع ← سند قبض + رصيد افتتاحي.</summary>
-    public static async Task<List<AccountStatementDto>> BuildCustomerStatementAsync(
-        IUnitOfWork uow, int customerId, DateTime from, DateTime to, CancellationToken ct = default)
+    public static List<AccountStatementDto> BuildCustomerStatement(
+        IUnitOfWork uow, int customerId, DateTime from, DateTime to)
     {
         var fromDate = from.Date;
         var toDate = to.Date;
@@ -336,20 +336,20 @@ public static class PartyBalanceCalculator
         var toExclusive = ReportDateRange.EndExclusive(to);
         var toDay = DateOnly.FromDateTime(toDate);
 
-        var invoices = await uow.SalesInvoices.ToListAsync(
+        var invoices = uow.SalesInvoices.ToList(
             i => i.CustomerId == customerId && i.Status == InvoiceStatus.Posted
-                 && i.InvoiceDate < toExclusive, null, ct);
-        var returns = await uow.SalesReturns.ToListAsync(
+                 && i.InvoiceDate < toExclusive, null);
+        var returns = uow.SalesReturns.ToList(
             r => r.CustomerId == customerId && r.Status == InvoiceStatus.Posted
-                 && r.ReturnDate < toExclusive, null, ct);
-        var receipts = await uow.CustomerReceipts.ToListAsync(
+                 && r.ReturnDate < toExclusive, null);
+        var receipts = uow.CustomerReceipts.ToList(
             r => r.CustomerId == customerId && r.Status == InvoiceStatus.Posted
-                 && r.ReceiptDate < toExclusive, null, ct);
-        var reversals = await uow.CashReversals.ToListAsync(
+                 && r.ReceiptDate < toExclusive, null);
+        var reversals = uow.CashReversals.ToList(
             r => r.PartyId == customerId
                  && r.Direction == CashReversalDirection.CustomerReceiptReversal
                  && r.Status == InvoiceStatus.Posted
-                 && r.ReversalDate <= toDay, null, ct);
+                 && r.ReversalDate <= toDay, null);
 
         var opening = 0m;
         foreach (var invoice in invoices.Where(i => i.InvoiceDate.Date < fromDate))
@@ -399,8 +399,8 @@ public static class PartyBalanceCalculator
     }
 
     /// <summary>كشف حساب المورد (D-07-3): فاتورة شراء ← مدفوع مع الفاتورة ← مرتجع شراء ← دفعة مورد مرحّلة + رصيد افتتاحي.</summary>
-    public static async Task<List<AccountStatementDto>> BuildSupplierStatementAsync(
-        IUnitOfWork uow, int supplierId, DateTime from, DateTime to, CancellationToken ct = default)
+    public static List<AccountStatementDto> BuildSupplierStatement(
+        IUnitOfWork uow, int supplierId, DateTime from, DateTime to)
     {
         var fromDate = from.Date;
         var toDate = to.Date;
@@ -409,20 +409,20 @@ public static class PartyBalanceCalculator
 
         // G9-F1 (أداء): حدّ أعلى في الاستعلام (يشمل اليوم الأخير) بدل جلب كل مستندات الطرف؛
         // تجميع ما قبل fromDay يبقى كما هو، والنتائج لا تتغيّر.
-        var invoices = await uow.PurchaseInvoices.ToListAsync(
+        var invoices = uow.PurchaseInvoices.ToList(
             i => i.SupplierId == supplierId && i.Status == InvoiceStatus.Posted
-                 && i.InvoiceDate <= toDay, null, ct);
-        var returns = await uow.PurchaseReturns.ToListAsync(
+                 && i.InvoiceDate <= toDay, null);
+        var returns = uow.PurchaseReturns.ToList(
             r => r.SupplierId == supplierId && r.Status == InvoiceStatus.Posted
-                 && r.ReturnDate <= toDay, null, ct);
-        var payments = await uow.SupplierPayments.ToListAsync(
+                 && r.ReturnDate <= toDay, null);
+        var payments = uow.SupplierPayments.ToList(
             p => p.SupplierId == supplierId && p.Status == InvoiceStatus.Posted
-                 && p.PaymentDate <= toDay, null, ct);
-        var reversals = await uow.CashReversals.ToListAsync(
+                 && p.PaymentDate <= toDay, null);
+        var reversals = uow.CashReversals.ToList(
             r => r.PartyId == supplierId
                  && r.Direction == CashReversalDirection.SupplierPaymentReversal
                  && r.Status == InvoiceStatus.Posted
-                 && r.ReversalDate <= toDay, null, ct);
+                 && r.ReversalDate <= toDay, null);
 
         var opening = 0m;
         foreach (var invoice in invoices.Where(i => i.InvoiceDate < fromDay))

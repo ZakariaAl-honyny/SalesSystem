@@ -228,18 +228,18 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
     /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>).
     /// تُستدعى من الشل ضمن تحميل/تحديث الشاشة (نفس سلوك الشل القائم).
     /// </summary>
-    public override async Task InitializeAsync(CancellationToken ct = default)
+    public override void Initialize()
     {
         if (ServiceProvider is null) return;
 
-        var cashBoxes = await CashBoxService.GetAllAsync(ct: ct);
+        var cashBoxes = CashBoxService.GetAll();
 
         if (cashBoxes.IsSuccess && cashBoxes.Value is not null)
         {
             _cashBoxes.Clear();
             _cashBoxes.AddRange(cashBoxes.Value.Where(b => b.IsActive));
-            await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
-                ServiceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true, ct: ct);
+            DefaultSelectionHelper.BindCashBoxDefaultToggle(
+                ServiceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true);
         }
         else
         {
@@ -253,7 +253,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
     /// <c>null</c> ⇒ إعادة ضبط الحقول إلى حالة العرض الافتراضية.
     /// مستند ⇒ تعبئة حقول T3/T4 + المستند الأصلي وفاتورة التخصيص المحفوظة (قراءة الخدمة كما في الشل).
     /// </summary>
-    public override async Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default)
+    public override void LoadDocument(CashDocumentDto? document)
     {
         BeginSuppressDirtyNotify();
         BeginSuppressAutoNotes();
@@ -294,13 +294,13 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
             DocumentTextHelper.SelectPaymentMethod(cmbPaymentMethod, document.PaymentMethod);
             ClearOriginal();
 
-            // المستند الأصلي (T3/T4) — نفس ترتيب فرع T3/T4 من _ApplyDocumentToEditorAsync في الشل.
+            // المستند الأصلي (T3/T4) — نفس ترتيب فرع T3/T4 من _ApplyDocumentToEditor في الشل.
             if (document.OriginalDocumentId is int originalId)
             {
                 // G8-F4 — استثناء سند العكس المحمَّل نفسه من المحجوز (مسودةً كان أو مُرحَّلاً/ملغى):
                 // بدونه يخصم السند المعروض نفسه من المتبقي فيُعرض العكس المُرحَّل الكامل بمبلغ 0.00
                 // وتُعرض فاتورته «مستنفدة» (الخدمة تُرشِّح x.Id != excludeReversalId — RULE-N167).
-                var sourceRes = await CashDocumentsService.GetReversalSourceAsync(_kind, originalId,
+                var sourceRes = CashDocumentsService.GetReversalSource(_kind, originalId,
                     excludeReversalId: document.Id);
 
                 if (token != _loadToken) return;
@@ -309,7 +309,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
                 {
                     // R-20 — مسودة العكس الجاري تعديلها تُستثنى من المحجوز عند حساب القابل للعكس على الفاتورة.
                     // Minor #3 — عند التحميل لا تُختار فاتورة تلقائياً (ولا بديل صامت عن الفاتورة المحفوظة).
-                    await ApplyOriginalAsync(sourceRes.Value, applyAmount: false,
+                    ApplyOriginal(sourceRes.Value, applyAmount: false,
                         excludeReversalId: document.Id,
                         autoSelectSingleInvoice: false);
 
@@ -427,11 +427,11 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
     }
 
     /// <summary>رقم السند التالي المقترح في وضع الإضافة (نفس منطق الشل — ترقيم مستقل لنوع العكس).</summary>
-    public override async Task LoadNextNumberAsync(CancellationToken ct = default)
+    public override void LoadNextNumber()
     {
         if (ServiceProvider is null) return;
 
-        var result = await CashDocumentsService.GetNextNumberAsync(_kind, ct);
+        var result = CashDocumentsService.GetNextNumber(_kind);
 
         if (result.IsSuccess && result.Value > 0
             && !txtDocumentNo.IsDisposed && string.IsNullOrWhiteSpace(txtDocumentNo.Text))
@@ -463,7 +463,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         txtNotes.Enabled = _editable;
 
         // Minor #2 — سند العكس المحفوظ: الصندوق والمستند الأصلي مقفولان في التعديل (نفس قيد BLL
-        // CashReversalService.UpdateAsync والـMock، وبنفس نصوص الرفض — RULE-N167) مع تلميح موجز.
+        // CashReversalService.Update والـMock، وبنفس نصوص الرفض — RULE-N167) مع تلميح موجز.
         bool reversalSourceLocked = editing;
         string reversalLockedHint = _loadedStatus == (byte)InvoiceStatus.Draft
             ? ReversalSourceLockedDraftHint
@@ -728,7 +728,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
     /// فاتورة واحدة ⇒ تُملأ تلقائياً · أكثر من تخصيص ⇒ الصف ظاهر فارغ + زر «📄 اختيار الفاتورة» ·
     /// بلا تخصيص (مبلغ مفتوح / تخصيص مستنفد) ⇒ الصف مخفي («إخفاء لا تعطيل» — §6.5).
     /// </summary>
-    private async Task ApplyOriginalAsync(
+    private void ApplyOriginal(
         CashReversalSourceDto source, bool applyAmount = true, int? excludeReversalId = null,
         bool autoSelectSingleInvoice = true)
     {
@@ -765,7 +765,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         UpdateAmountValue();
         errorProvider.SetError(btnPickOriginal, string.Empty);
 
-        var invoiceResult = await CashDocumentsService.GetReversalInvoicesAsync(
+        var invoiceResult = CashDocumentsService.GetReversalInvoices(
             _kind, source.OriginalId, excludeReversalId);
 
         if (invoiceResult.IsSuccess && invoiceResult.Value is { Count: > 0 })
@@ -793,10 +793,10 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
     /// تطبيق المستند الأصلي المختار من قائمة السياق «↩ عكس السند» في الشل (T3/T4): يختار الطرف
     /// ثم يطبّق الأصل (وسقف المبلغ) ثم يركّز الخطوة التالية (<c>cmsReverse_Click</c> — المرحلة 2‑ج).
     /// </summary>
-    public override async Task ApplyReversalSourceAsync(int partyId, string? partyName, CashReversalSourceDto source)
+    public override void ApplyReversalSource(int partyId, string? partyName, CashReversalSourceDto source)
     {
         SetSelectedParty(partyId, partyName);
-        await ApplyOriginalAsync(source);
+        ApplyOriginal(source);
         ApplyEditorEnabled();
 
         // تعدد تخصيصات الأصل ⇒ الخطوة التالية الإلزامية هي اختيار الفاتورة (§6.3.1 حدث 2).
@@ -948,7 +948,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         }
     }
 
-    private async void btnPickOriginal_Click(object? sender, EventArgs e)
+    private void btnPickOriginal_Click(object? sender, EventArgs e)
     {
         if (!_editable || _isLoadedDocument) return;
 
@@ -964,7 +964,7 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
         if (owner is not null && !owner.IsDisposed) owner.Cursor = Cursors.WaitCursor;
         try
         {
-            var result = await CashDocumentsService.GetReversalSourcesAsync(_kind, _selectedPartyId);
+            var result = CashDocumentsService.GetReversalSources(_kind, _selectedPartyId);
 
             if (IsDisposed) return;
 
@@ -1014,13 +1014,13 @@ public partial class ctrlReversalEditor : CashDocumentEditorBase
             cmsOriginal.Show(btnPickOriginal, new Point(0, btnPickOriginal.Height));
     }
 
-    private async void cmsOriginalItem_Click(object? sender, EventArgs e)
+    private void cmsOriginalItem_Click(object? sender, EventArgs e)
     {
         if (sender is not ToolStripMenuItem { Tag: CashReversalSourceDto source }) return;
 
         try
         {
-            await ApplyOriginalAsync(source);
+            ApplyOriginal(source);
             ApplyEditorEnabled();
 
             // تعدد تخصيصات الأصل ⇒ الخطوة التالية الإلزامية هي اختيار الفاتورة (§6.3.1 حدث 2).

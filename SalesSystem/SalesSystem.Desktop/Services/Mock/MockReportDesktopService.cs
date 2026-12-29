@@ -60,23 +60,23 @@ public class MockReportDesktopService : IReportDesktopService
     private const string DetailedLedgerError = "حدث خطأ أثناء جلب دفتر حركة المخزون التفصيلي";
     private const string ReturnsError = "حدث خطأ أثناء جلب تقرير المرتجعات";
     private const string AgingError = "حدث خطأ أثناء جلب تقرير الأعمار";
-    // G8-F2 (F2) — نفس نص رفض ReportService.GetAgingReportAsync:243 حرفياً (RULE-N167)
+    // G8-F2 (F2) — نفس نص رفض ReportService.GetAgingReport:243 حرفياً (RULE-N167)
     private const string UnknownPartyTypeError = "نوع الطرف غير معروف — القيم المقبولة: العملاء (Customers) أو الموردون (Suppliers)";
     private const string ThresholdDaysError = "عدد الأيام يجب أن تكون صفراً أو أكثر";
 
     // ═══════════════════════════════════════════════
     // 1) تقرير المبيعات
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<SalesReportDto>>> GetSalesAsync(
-        DateTime? from = null, DateTime? to = null, int? customerId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<SalesReportDto>> GetSales(
+        DateTime? from = null, DateTime? to = null, int? customerId = null)
     {
         // F-14 (Minor #5): نفس رفض DirectReportService — التصفية حسب العميل غير مدعومة في العقد الحقيقي
         if (customerId.HasValue)
-            return Task.FromResult(Result<IReadOnlyList<SalesReportDto>>.Failure(
-                "تصفية تقرير المبيعات حسب العميل غير مدعومة حالياً"));
+            return Result<IReadOnlyList<SalesReportDto>>.Failure(
+                "تصفية تقرير المبيعات حسب العميل غير مدعومة حالياً");
 
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
-            return Task.FromResult(Result<IReadOnlyList<SalesReportDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<SalesReportDto>>.Failure(DateRangeError);
 
         try
         {
@@ -97,32 +97,32 @@ public class MockReportDesktopService : IReportDesktopService
                     PaidAmount: Money(MockCustomerReceiptsData.EffectivePaid(i)),
                     DueAmount: Money(MockCustomerReceiptsData.EffectiveRemaining(i)))
                 {
-                    // G6-F2 — نظير ReportRepository.GetSalesReportAsync:127: رقم العميل الحقيقي (RULE-N254)
+                    // G6-F2 — نظير ReportRepository.GetSalesReport:127: رقم العميل الحقيقي (RULE-N254)
                     CustomerId = i.CustomerId
                 })
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<SalesReportDto>>.Success(rows));
+            return Result<IReadOnlyList<SalesReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<SalesReportDto>>.Failure(SalesError));
+            return Result<IReadOnlyList<SalesReportDto>>.Failure(SalesError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 2) تقرير المشتريات
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<PurchaseReportDto>>> GetPurchasesAsync(
-        DateTime? from = null, DateTime? to = null, int? supplierId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<PurchaseReportDto>> GetPurchases(
+        DateTime? from = null, DateTime? to = null, int? supplierId = null)
     {
         // F-14 (Minor #5): نفس رفض DirectReportService — التصفية حسب المورد غير مدعومة في العقد الحقيقي
         if (supplierId.HasValue)
-            return Task.FromResult(Result<IReadOnlyList<PurchaseReportDto>>.Failure(
-                "تصفية تقرير المشتريات حسب المورد غير مدعومة حالياً"));
+            return Result<IReadOnlyList<PurchaseReportDto>>.Failure(
+                "تصفية تقرير المشتريات حسب المورد غير مدعومة حالياً");
 
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
-            return Task.FromResult(Result<IReadOnlyList<PurchaseReportDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<PurchaseReportDto>>.Failure(DateRangeError);
 
         try
         {
@@ -146,24 +146,24 @@ public class MockReportDesktopService : IReportDesktopService
                     PaidAmount: Money(MockSupplierPaymentsData.EffectivePaid(x.Purchase)),
                     DueAmount: Money(MockSupplierPaymentsData.EffectiveRemaining(x.Purchase)))
                 {
-                    // G5-R5b (D-5): رقم المورد الحقيقي كما في ReportRepository.GetPurchasesReportAsync (RULE-N254)
+                    // G5-R5b (D-5): رقم المورد الحقيقي كما في ReportRepository.GetPurchasesReport (RULE-N254)
                     SupplierId = x.Purchase.SupplierId
                 })
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<PurchaseReportDto>>.Success(rows));
+            return Result<IReadOnlyList<PurchaseReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<PurchaseReportDto>>.Failure(PurchasesError));
+            return Result<IReadOnlyList<PurchaseReportDto>>.Failure(PurchasesError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 3) تقرير المخزون
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<StockReportDto>>> GetStockReportAsync(
-        int? warehouseId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<StockReportDto>> GetStockReport(
+        int? warehouseId = null)
     {
         try
         {
@@ -183,19 +183,19 @@ public class MockReportDesktopService : IReportDesktopService
                     TotalValue: r.TotalValue))
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<StockReportDto>>.Success(rows));
+            return Result<IReadOnlyList<StockReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<StockReportDto>>.Failure(StockError));
+            return Result<IReadOnlyList<StockReportDto>>.Failure(StockError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 4) أرصدة العملاء — نفس معادلة ReportRepository/PartyBalanceCalculator (D-07 / F-28)
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<CustomerBalanceReportDto>>> GetCustomerBalancesAsync(
-        int? customerId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CustomerBalanceReportDto>> GetCustomerBalances(
+        int? customerId = null)
     {
         try
         {
@@ -234,19 +234,19 @@ public class MockReportDesktopService : IReportDesktopService
                 })
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<CustomerBalanceReportDto>>.Success(rows));
+            return Result<IReadOnlyList<CustomerBalanceReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<CustomerBalanceReportDto>>.Failure(CustomerBalancesError));
+            return Result<IReadOnlyList<CustomerBalanceReportDto>>.Failure(CustomerBalancesError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 5) أرصدة الموردين — نفس معادلة ReportRepository/PartyBalanceCalculator (D-07 / F-28)
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<SupplierBalanceReportDto>>> GetSupplierBalancesAsync(
-        int? supplierId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<SupplierBalanceReportDto>> GetSupplierBalances(
+        int? supplierId = null)
     {
         try
         {
@@ -290,32 +290,31 @@ public class MockReportDesktopService : IReportDesktopService
                 })
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<SupplierBalanceReportDto>>.Success(rows));
+            return Result<IReadOnlyList<SupplierBalanceReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<SupplierBalanceReportDto>>.Failure(SupplierBalancesError));
+            return Result<IReadOnlyList<SupplierBalanceReportDto>>.Failure(SupplierBalancesError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 6) حركة المنتجات
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<ProductMovementReportDto>>> GetMovementsAsync(
-        int? productId = null, int? warehouseId = null, DateTime? from = null, DateTime? to = null,
-        CancellationToken ct = default)
+    public Result<IReadOnlyList<ProductMovementReportDto>> GetMovements(
+        int? productId = null, int? warehouseId = null, DateTime? from = null, DateTime? to = null)
     {
         // F-14 (Minor #5): نفس رفض DirectReportService — التصفية حسب المستودع غير مدعومة في العقد الحقيقي
         if (warehouseId.HasValue)
-            return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Failure(
-                "تصفية تقرير حركة المنتج حسب المستودع غير مدعومة حالياً"));
+            return Result<IReadOnlyList<ProductMovementReportDto>>.Failure(
+                "تصفية تقرير حركة المنتج حسب المستودع غير مدعومة حالياً");
 
-        // F-15 (Minor #4): نفس رفض ReportService.GetProductMovementsReportAsync — null = كل الأصناف والقيمة <= 0 مرفوضة
+        // F-15 (Minor #4): نفس رفض ReportService.GetProductMovementsReport — null = كل الأصناف والقيمة <= 0 مرفوضة
         if (productId.HasValue && productId.Value <= 0)
-            return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Failure("معرف المنتج غير صالح"));
+            return Result<IReadOnlyList<ProductMovementReportDto>>.Failure("معرف المنتج غير صالح");
 
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
-            return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<ProductMovementReportDto>>.Failure(DateRangeError);
 
         try
         {
@@ -323,7 +322,7 @@ public class MockReportDesktopService : IReportDesktopService
                 .Where(x => !productId.HasValue || x.Movement.ProductId == productId.Value)
                 .Where(x => !from.HasValue || x.Movement.Date >= from.Value.Date)
                 .Where(x => !to.HasValue || x.Movement.Date <= to.Value.Date)
-                // G7-R1b (RULE-N167): نظير ReportRepository.GetProductMovementsReportAsync:661-664 —
+                // G7-R1b (RULE-N167): نظير ReportRepository.GetProductMovementsReport:661-664 —
                 // العرض تنازلي بالتاريخ، والتعادل يبقى على ترتيب السلسلة الأصلي تصاعدياً (OrderByDescending مستقر):
                 // CreatedAt ← TransactionId ← LineId (لا بنص ReferenceNo العربي)
                 .OrderByDescending(x => x.Movement.Date)
@@ -340,19 +339,19 @@ public class MockReportDesktopService : IReportDesktopService
                     ReferenceId: x.Movement.ReferenceId ?? 0))
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Success(rows));
+            return Result<IReadOnlyList<ProductMovementReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<ProductMovementReportDto>>.Failure(MovementsError));
+            return Result<IReadOnlyList<ProductMovementReportDto>>.Failure(MovementsError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 7) المخزون المنخفض
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<LowStockReportDto>>> GetLowStockAsync(
-        int? warehouseId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<LowStockReportDto>> GetLowStock(
+        int? warehouseId = null)
     {
         try
         {
@@ -389,11 +388,11 @@ public class MockReportDesktopService : IReportDesktopService
                 })
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<LowStockReportDto>>.Success(rows));
+            return Result<IReadOnlyList<LowStockReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<LowStockReportDto>>.Failure(LowStockError));
+            return Result<IReadOnlyList<LowStockReportDto>>.Failure(LowStockError);
         }
     }
 
@@ -402,17 +401,17 @@ public class MockReportDesktopService : IReportDesktopService
     // ═══════════════════════════════════════════════
     /// <summary>
     /// G7-F3 (قرار المالك 2026-12-28 — «سطر لكل دفعة منتهية بمستودعها») — نظير
-    /// <c>ReportService.GetExpiredProductsReportAsync</c>: سطر لكل <b>دفعة</b> منتهية (QuantityRemaining &gt; 0)
+    /// <c>ReportService.GetExpiredProductsReport</c>: سطر لكل <b>دفعة</b> منتهية (QuantityRemaining &gt; 0)
     /// بمستودعها: <c>WarehouseName</c> حقيقي (لا null) · <c>CurrentStock</c> = QuantityRemaining للدفعة ·
     /// <c>DaysExpired</c> بإشارة دلالية (موجب منتهي · 0 اليوم · سالب ينتهي خلال |N| يوماً) ·
     /// و<c>WarehouseId</c> (<c>short</c>) و<c>BatchId</c> (<c>int</c>) من الدفعة نفسها (RULE-N254).
     /// </summary>
-    public Task<Result<IReadOnlyList<ExpiredProductDto>>> GetExpiredProductsAsync(
-        int thresholdDays = 0, CancellationToken ct = default)
+    public Result<IReadOnlyList<ExpiredProductDto>> GetExpiredProducts(
+        int thresholdDays = 0)
     {
         // تكافؤ الرفض (RULE-N167): نفس رفض طبقة الأعمال — لا كتم للقيمة السالبة بـ Math.Max
         if (thresholdDays < 0)
-            return Task.FromResult(Result<IReadOnlyList<ExpiredProductDto>>.Failure(ThresholdDaysError));
+            return Result<IReadOnlyList<ExpiredProductDto>>.Failure(ThresholdDaysError);
 
         try
         {
@@ -443,19 +442,19 @@ public class MockReportDesktopService : IReportDesktopService
                 })
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<ExpiredProductDto>>.Success(rows));
+            return Result<IReadOnlyList<ExpiredProductDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<ExpiredProductDto>>.Failure(ExpiredError));
+            return Result<IReadOnlyList<ExpiredProductDto>>.Failure(ExpiredError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 9) أرصدة المخزون
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<StockBalanceReportDto>>> GetStockBalanceAsync(
-        int? warehouseId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<StockBalanceReportDto>> GetStockBalance(
+        int? warehouseId = null)
     {
         try
         {
@@ -475,22 +474,22 @@ public class MockReportDesktopService : IReportDesktopService
                     TotalValue: r.TotalValue))
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<StockBalanceReportDto>>.Success(rows));
+            return Result<IReadOnlyList<StockBalanceReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<StockBalanceReportDto>>.Failure(StockBalanceError));
+            return Result<IReadOnlyList<StockBalanceReportDto>>.Failure(StockBalanceError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 10) حركة المستودعات
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<WarehouseMovementReportDto>>> GetWarehouseMovementsAsync(
-        int? warehouseId = null, DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<WarehouseMovementReportDto>> GetWarehouseMovements(
+        int? warehouseId = null, DateTime? from = null, DateTime? to = null)
     {
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
-            return Task.FromResult(Result<IReadOnlyList<WarehouseMovementReportDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<WarehouseMovementReportDto>>.Failure(DateRangeError);
 
         try
         {
@@ -513,23 +512,22 @@ public class MockReportDesktopService : IReportDesktopService
                     ReferenceId: x.Movement.ReferenceId))
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<WarehouseMovementReportDto>>.Success(rows));
+            return Result<IReadOnlyList<WarehouseMovementReportDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<WarehouseMovementReportDto>>.Failure(WarehouseMovementsError));
+            return Result<IReadOnlyList<WarehouseMovementReportDto>>.Failure(WarehouseMovementsError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 11) دفتر حركة المخزون التفصيلي
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<DetailedStockLedgerDto>>> GetDetailedStockLedgerAsync(
-        int? productId = null, int? warehouseId = null, DateTime? from = null, DateTime? to = null,
-        CancellationToken ct = default)
+    public Result<IReadOnlyList<DetailedStockLedgerDto>> GetDetailedStockLedger(
+        int? productId = null, int? warehouseId = null, DateTime? from = null, DateTime? to = null)
     {
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
-            return Task.FromResult(Result<IReadOnlyList<DetailedStockLedgerDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<DetailedStockLedgerDto>>.Failure(DateRangeError);
 
         try
         {
@@ -539,15 +537,15 @@ public class MockReportDesktopService : IReportDesktopService
                 .Where(x => !from.HasValue || x.Movement.Date >= from.Value.Date)
                 .Where(x => !to.HasValue || x.Movement.Date <= to.Value.Date)
                 .OrderBy(x => x.Movement.Date)
-                // G7-R1 (RULE-N167): نظير ReportRepository.GetDetailedStockLedgerAsync:855-857 — التعادل بالترتيب
+                // G7-R1 (RULE-N167): نظير ReportRepository.GetDetailedStockLedger:855-857 — التعادل بالترتيب
                 // CreatedAt ← TransactionId ← LineId (لا بنص ReferenceNo العربي الذي تغيّرت دلالته)
                 .ThenBy(x => x.Movement.TransactionId)
                 .ThenBy(x => x.Movement.LineId)
                 .Select(x => new DetailedStockLedgerDto(
                     Date: x.Movement.Date,
-                    // G7-F3 — نظير ReportRepository.GetDetailedStockLedgerAsync:910: رقم الحركة هو ReferenceNo
+                    // G7-F3 — نظير ReportRepository.GetDetailedStockLedger:910: رقم الحركة هو ReferenceNo
                     ReferenceNo: x.Movement.TransactionNo,
-                    // G7-F3 — نظير ReportRepository.GetDetailedStockLedgerAsync:912-913: نص عربي مع السقوط لنوع الحركة العربي
+                    // G7-F3 — نظير ReportRepository.GetDetailedStockLedger:912-913: نص عربي مع السقوط لنوع الحركة العربي
                     ReferenceType: x.Movement.ReferenceType ?? x.Movement.MovementType,
                     MovementType: x.Movement.MovementType,
                     QuantityBefore: Qty(x.QuantityBefore),
@@ -562,23 +560,22 @@ public class MockReportDesktopService : IReportDesktopService
                     ProductName: x.Movement.ProductName))
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<DetailedStockLedgerDto>>.Success(rows));
+            return Result<IReadOnlyList<DetailedStockLedgerDto>>.Success(rows);
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<DetailedStockLedgerDto>>.Failure(DetailedLedgerError));
+            return Result<IReadOnlyList<DetailedStockLedgerDto>>.Failure(DetailedLedgerError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 12) تقرير المرتجعات
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<ReturnsReportDto>>> GetReturnsReportAsync(
-        string? returnType = null, DateTime? from = null, DateTime? to = null, int? productId = null,
-        CancellationToken ct = default)
+    public Result<IReadOnlyList<ReturnsReportDto>> GetReturnsReport(
+        string? returnType = null, DateTime? from = null, DateTime? to = null, int? productId = null)
     {
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
-            return Task.FromResult(Result<IReadOnlyList<ReturnsReportDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<ReturnsReportDto>>.Failure(DateRangeError);
 
         try
         {
@@ -642,36 +639,36 @@ public class MockReportDesktopService : IReportDesktopService
                 }
             }
 
-            return Task.FromResult(Result<IReadOnlyList<ReturnsReportDto>>.Success(
-                rows.OrderByDescending(r => r.Date).ToList()));
+            return Result<IReadOnlyList<ReturnsReportDto>>.Success(
+                rows.OrderByDescending(r => r.Date).ToList());
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<ReturnsReportDto>>.Failure(ReturnsError));
+            return Result<IReadOnlyList<ReturnsReportDto>>.Failure(ReturnsError);
         }
     }
 
     // ═══════════════════════════════════════════════
     // 13) تقرير الأعمار
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<AgingReportDto>>> GetAgingReportAsync(
-        string partyType = "Customers", int? partyId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<AgingReportDto>> GetAgingReport(
+        string partyType = "Customers", int? partyId = null)
     {
         try
         {
-            // G8-F2: نفس حارس ReportService.GetAgingReportAsync:238-244 — رفض عربي صريح للنوع غير المعروف (بلا فارغ/عربي)
+            // G8-F2: نفس حارس ReportService.GetAgingReport:238-244 — رفض عربي صريح للنوع غير المعروف (بلا فارغ/عربي)
             var isCustomers = string.Equals(partyType, "Customers", StringComparison.OrdinalIgnoreCase);
             var isSuppliers = string.Equals(partyType, "Suppliers", StringComparison.OrdinalIgnoreCase);
 
             if (!isCustomers && !isSuppliers)
-                return Task.FromResult(Result<IReadOnlyList<AgingReportDto>>.Failure(UnknownPartyTypeError));
+                return Result<IReadOnlyList<AgingReportDto>>.Failure(UnknownPartyTypeError);
 
             var today = DateTime.Today;
             var rows = new List<AgingReportDto>();
 
             if (isCustomers)
             {
-                // S-2 (Major #2 / D-07-4): نفس قاعدة PartyBalanceCalculator.BuildAgingReportAsync —
+                // S-2 (Major #2 / D-07-4): نفس قاعدة PartyBalanceCalculator.BuildAgingReport —
                 // الفواتير المرحّلة فقط، والائتمانات (مرتجعات net + سندات قبض) توزَّع FIFO من الأقدم.
                 var postedInvoices = MockData.Invoices.Where(i => i.Status == Posted).ToList();
                 var postedReturns = MockReturnsData.SalesReturns.Where(r => r.Status == Posted).ToList();
@@ -725,12 +722,12 @@ public class MockReportDesktopService : IReportDesktopService
                 }
             }
 
-            return Task.FromResult(Result<IReadOnlyList<AgingReportDto>>.Success(
-                rows.OrderByDescending(r => r.TotalDue).ToList()));
+            return Result<IReadOnlyList<AgingReportDto>>.Success(
+                rows.OrderByDescending(r => r.TotalDue).ToList());
         }
         catch
         {
-            return Task.FromResult(Result<IReadOnlyList<AgingReportDto>>.Failure(AgingError));
+            return Result<IReadOnlyList<AgingReportDto>>.Failure(AgingError);
         }
     }
 
@@ -870,7 +867,7 @@ public class MockReportDesktopService : IReportDesktopService
                     TransactionId: transaction.Id,
                     LineId: line.Id,
                     TransactionNo: transaction.TransactionNo,
-                    // G7-F3 — نظير ReportRepository.GetProductMovementsReportAsync:653: «<النص العربي> #<ReferenceId>»
+                    // G7-F3 — نظير ReportRepository.GetProductMovementsReport:653: «<النص العربي> #<ReferenceId>»
                     ReferenceNo: $"{referenceTypeName ?? movementTypeName} #{transaction.ReferenceId?.ToString(CultureInfo.InvariantCulture)}",
                     ReferenceType: referenceTypeName,
                     ReferenceId: transaction.ReferenceId,
@@ -942,7 +939,7 @@ public class MockReportDesktopService : IReportDesktopService
     }
 
     /// <summary>
-    /// صف تقادم واحد — نظير PartyBalanceCalculator.BuildAgingReportAsync (S-2 / Major #2 — D-07-4):
+    /// صف تقادم واحد — نظير PartyBalanceCalculator.BuildAgingReport (S-2 / Major #2 — D-07-4):
     /// الائتمانات (سندات/مرتجعات/دفعات) توزَّع FIFO على الفواتير المرحّلة من الأقدم (InvoiceDate ثم Id)،
     /// وشريحة أقدم رصيد قائم بعد التوزيع تحدد عمره، وفائض الائتمان السالب يُسجَّل في «حالي»،
     /// ومجموع الشرائح الخمس = الرصيد الموحّد = <c>TotalBalance</c> = <c>TotalDue</c>.
@@ -1084,7 +1081,7 @@ public class MockReportDesktopService : IReportDesktopService
 
     /// <summary>
     /// وحدة التفكيك الهرمي للنقص (RULE-N208): أكبر وحدة مشتقة (Factor &gt; 1) — نفس ترتيب
-    /// ReportRepository.GetLowStockReportAsync (<c>OrderByDescending(u =&gt; u.Factor)</c>) — والباقي بالوحدة الأساسية.
+    /// ReportRepository.GetLowStockReport (<c>OrderByDescending(u =&gt; u.Factor)</c>) — والباقي بالوحدة الأساسية.
     /// </summary>
     private static (string Retail, string Wholesale, decimal Factor) UnitsOf(int productId)
     {

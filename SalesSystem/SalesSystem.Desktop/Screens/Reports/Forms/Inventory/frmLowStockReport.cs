@@ -42,13 +42,13 @@ public partial class frmLowStockReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
         try
         {
-            await LoadWarehousesAsync();
-            await LoadReportAsync();
+            LoadWarehouses();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -57,11 +57,11 @@ public partial class frmLowStockReport : Form, IExportableReport
         }
     }
 
-    private async Task LoadWarehousesAsync()
+    private void LoadWarehouses()
     {
         try
         {
-            var whResult = await _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAllAsync(true);
+            var whResult = _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAll(true);
             if (whResult.IsSuccess)
             {
                 _warehouses = whResult.Value;
@@ -93,12 +93,12 @@ public partial class frmLowStockReport : Form, IExportableReport
         }
     }
 
-    private async void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressWarehouseReload) return;
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -123,11 +123,11 @@ public partial class frmLowStockReport : Form, IExportableReport
 
     private void btnClose_Click(object sender, EventArgs e) => Close();
 
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -135,11 +135,11 @@ public partial class frmLowStockReport : Form, IExportableReport
         }
     }
 
-    private async void btnExport_Click(object? sender, EventArgs e)
+    private void btnExport_Click(object? sender, EventArgs e)
     {
         try
         {
-            await ExportToExcelAsync();
+            ExportToExcel();
         }
         catch (Exception ex)
         {
@@ -147,12 +147,12 @@ public partial class frmLowStockReport : Form, IExportableReport
         }
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetLowStockAsync(GetSelectedWarehouseId());
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetLowStock(GetSelectedWarehouseId());
 
             if (result.IsSuccess)
             {
@@ -227,7 +227,7 @@ public partial class frmLowStockReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (_bindingSource.DataSource is not List<LowStockReportDto> data || data.Count == 0)
         {

@@ -11,30 +11,27 @@ public interface IReportExportService
     /// <summary>
     /// Exports a list of report data to Excel using ClosedXML.
     /// </summary>
-    Task<Result<ReportExportResult>> ExportToExcelAsync<T>(
+    Result<ReportExportResult> ExportToExcel<T>(
         string reportName,
         List<T> data,
-        Dictionary<string, string>? columnHeaders = null,
-        CancellationToken ct = default);
+        Dictionary<string, string>? columnHeaders = null);
 
     /// <summary>
     /// Exports report data to PDF using QuestPDF.
     /// </summary>
-    Task<Result<ReportExportResult>> ExportToPdfAsync(
+    Result<ReportExportResult> ExportToPdf(
         string reportName,
         System.Data.DataTable data,
-        string title,
-        CancellationToken ct = default);
+        string title);
 
     /// <summary>
     /// Unified export endpoint that routes by report type.
     /// Accepts a report type identifier, target format, and optional filters.
     /// Delegates to the appropriate data-fetching service and export method.
     /// </summary>
-    Task<Result<ReportExportResult>> ExportAsync(
+    Result<ReportExportResult> Export(
         string reportType,
         string format,
         Dictionary<string, string>? filters = null,
-        string? reportName = null,
-        CancellationToken ct = default);
+        string? reportName = null);
 }

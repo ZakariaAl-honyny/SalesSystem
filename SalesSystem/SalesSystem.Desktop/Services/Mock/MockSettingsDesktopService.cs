@@ -26,7 +26,7 @@ public class MockSettingsDesktopService : ISettingsDesktopService
         ["DefaultCashSupplierId"] = "1"
     };
 
-    public Task<Result<dynamic>> GetSettingsAsync(CancellationToken ct = default)
+    public Result<dynamic> GetSettings()
     {
         dynamic settings = new System.Dynamic.ExpandoObject();
         settings.storeName = "محل التجريبي";
@@ -43,22 +43,22 @@ public class MockSettingsDesktopService : ISettingsDesktopService
         settings.updateServerUrl = (string?)null;
         settings.signaturePath = (string?)null;
 
-        return Task.FromResult(Result<dynamic>.Success(settings));
+        return Result<dynamic>.Success(settings);
     }
 
-    public Task<Result> UpdateSettingsAsync(object settings, CancellationToken ct = default)
+    public Result UpdateSettings(object settings)
     {
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
-    public Task<Result<Dictionary<string, string>>> GetAllSystemSettingsAsync(CancellationToken ct = default)
+    public Result<Dictionary<string, string>> GetAllSystemSettings()
     {
         // نسخة منفصلة حتى لا يعدّل المستدعي المخزن المشترك.
         var dict = new Dictionary<string, string>(SystemSettings, StringComparer.OrdinalIgnoreCase);
-        return Task.FromResult(Result<Dictionary<string, string>>.Success(dict));
+        return Result<Dictionary<string, string>>.Success(dict);
     }
 
-    public Task<Result> UpdateSystemSettingsAsync(Dictionary<string, string> settings, CancellationToken ct = default)
+    public Result UpdateSystemSettings(Dictionary<string, string> settings)
     {
         if (settings is not null)
         {
@@ -68,30 +68,30 @@ public class MockSettingsDesktopService : ISettingsDesktopService
                 if (string.Equals(kvp.Key, "DefaultWarehouse", StringComparison.OrdinalIgnoreCase)
                     && (!int.TryParse(kvp.Value, out var warehouseVal) || warehouseVal < 1))
                 {
-                    return Task.FromResult(Result.Failure(
-                        "المستودع الافتراضي يجب أن يكون رقماً موجباً أكبر من 0"));
+                    return Result.Failure(
+                        "المستودع الافتراضي يجب أن يكون رقماً موجباً أكبر من 0");
                 }
 
                 if (string.Equals(kvp.Key, "DefaultCashBox", StringComparison.OrdinalIgnoreCase)
                     && (!int.TryParse(kvp.Value, out var cashBoxVal) || cashBoxVal < 1))
                 {
-                    return Task.FromResult(Result.Failure(
-                        "الصندوق الافتراضي يجب أن يكون رقماً موجباً أكبر من 0"));
+                    return Result.Failure(
+                        "الصندوق الافتراضي يجب أن يكون رقماً موجباً أكبر من 0");
                 }
 
                 // نظير StoreSettingsService.ValidateSystemSettings:175-182 — يقبل ≥ 0.
                 if (string.Equals(kvp.Key, "DefaultCashCustomerId", StringComparison.OrdinalIgnoreCase)
                     && (!int.TryParse(kvp.Value, out var cashCustomerVal) || cashCustomerVal < 0))
                 {
-                    return Task.FromResult(Result.Failure(
-                        $"قيمة '{kvp.Key}' يجب أن تكون رقماً صحيحاً موجباً"));
+                    return Result.Failure(
+                        $"قيمة '{kvp.Key}' يجب أن تكون رقماً صحيحاً موجباً");
                 }
 
                 if (string.Equals(kvp.Key, "DefaultCashSupplierId", StringComparison.OrdinalIgnoreCase)
                     && (!int.TryParse(kvp.Value, out var cashSupplierVal) || cashSupplierVal < 0))
                 {
-                    return Task.FromResult(Result.Failure(
-                        $"قيمة '{kvp.Key}' يجب أن تكون رقماً صحيحاً موجباً"));
+                    return Result.Failure(
+                        $"قيمة '{kvp.Key}' يجب أن تكون رقماً صحيحاً موجباً");
                 }
             }
 
@@ -99,7 +99,7 @@ public class MockSettingsDesktopService : ISettingsDesktopService
                 SystemSettings[kvp.Key] = kvp.Value;
         }
 
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
     public void RefreshCache()

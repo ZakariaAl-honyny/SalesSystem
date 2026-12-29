@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
@@ -13,30 +11,26 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectInventoryBatchService : IInventoryBatchDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IInventoryBatchService _bll;
     private readonly ISessionService _session;
 
-    public DirectInventoryBatchService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectInventoryBatchService(BizInterfaces.IInventoryBatchService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<InventoryBatchDto>>> GetByProductAsync(
-        int productId, int? warehouseId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<InventoryBatchDto>> GetByProduct(
+        int productId, int? warehouseId = null)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryBatchService>();
-                var result = await bll.GetByProductAsync(productId, warehouseId, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<InventoryBatchDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<InventoryBatchDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _bll.GetByProduct(productId, warehouseId);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<InventoryBatchDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<InventoryBatchDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -45,15 +39,11 @@ public class DirectInventoryBatchService : IInventoryBatchDesktopService
         }
     }
 
-    public async Task<Result<InventoryBatchDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<InventoryBatchDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryBatchService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
@@ -62,16 +52,12 @@ public class DirectInventoryBatchService : IInventoryBatchDesktopService
         }
     }
 
-    public async Task<Result<InventoryBatchDto>> CreateAsync(
-        CreateInventoryBatchRequest request, CancellationToken ct = default)
+    public Result<InventoryBatchDto> Create(
+        CreateInventoryBatchRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryBatchService>();
-                return await bll.CreateAsync(request, UserId, ct);
-            });
+            return _bll.Create(request, UserId);
         }
         catch (Exception ex)
         {
@@ -80,15 +66,11 @@ public class DirectInventoryBatchService : IInventoryBatchDesktopService
         }
     }
 
-    public async Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryBatchService>();
-                return await bll.DeactivateAsync(id, ct);
-            });
+            return _bll.Deactivate(id);
         }
         catch (Exception ex)
         {

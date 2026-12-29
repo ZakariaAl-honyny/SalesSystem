@@ -290,7 +290,7 @@ public partial class frmListInventoryBatches : Form
 
     // ── Data Loading ───────────────────────────────────────────────────────────────
 
-    private async void frmListInventoryBatches_Load(object sender, EventArgs e)
+    private void frmListInventoryBatches_Load(object sender, EventArgs e)
     {
         try
         {
@@ -308,7 +308,7 @@ public partial class frmListInventoryBatches : Form
                 _isInitializing = false;
             }
 
-            await _ReloadFormAsync();
+            _ReloadForm();
             _UpdateClearFiltersState();
         }
         catch (Exception ex)
@@ -318,7 +318,7 @@ public partial class frmListInventoryBatches : Form
         }
     }
 
-    private async Task _ReloadFormAsync()
+    private void _ReloadForm()
     {
         bool previous = _isInitializing;
         _isInitializing = true;
@@ -331,10 +331,10 @@ public partial class frmListInventoryBatches : Form
             _isInitializing = previous;
         }
 
-        await _RefreshListAsync();
+        _RefreshList();
     }
 
-    private async Task _RefreshListAsync()
+    private void _RefreshList()
     {
         if (_isLoading)
         {
@@ -357,7 +357,7 @@ public partial class frmListInventoryBatches : Form
 
             if (filterProductId.HasValue)
             {
-                var result = await api.GetByProductAsync(filterProductId.Value);
+                var result = api.GetByProduct(filterProductId.Value);
                 if (result.IsSuccess && result.Value is not null)
                     allBatches.AddRange(result.Value);
                 else if (!result.IsSuccess)
@@ -370,7 +370,7 @@ public partial class frmListInventoryBatches : Form
             else
             {
                 // تحميل دفعات كل الأصناف من خلال قائمة الأصناف (حد أقصى MaxProductsPerLoad صنفاً لتفادي البطء).
-                var productsResult = await productApi.GetAllAsync();
+                var productsResult = productApi.GetAll();
 
                 if (!productsResult.IsSuccess || productsResult.Value is not { Count: > 0 })
                 {
@@ -384,7 +384,7 @@ public partial class frmListInventoryBatches : Form
 
                     foreach (var prod in products.Take(MaxProductsPerLoad))
                     {
-                        var result = await api.GetByProductAsync(prod.Id);
+                        var result = api.GetByProduct(prod.Id);
                         if (result.IsSuccess && result.Value is not null)
                         {
                             allBatches.AddRange(result.Value);
@@ -423,7 +423,7 @@ public partial class frmListInventoryBatches : Form
                 allBatches, b => b.ExpiryDate, b => b.Id);
 
             // RULE-N208 — وحدات الأصناف تُقرأ مرة واحدة لكل صنف في هذه الدورة ثم تُبنى بها الكميات هرمياً.
-            await _CacheProductUnitsAsync(productApi, orderedBatches);
+            _CacheProductUnits(productApi, orderedBatches);
 
             _BuildBatchesTable(orderedBatches);
             _batchesView = new DataView(_batchesTable);
@@ -445,7 +445,7 @@ public partial class frmListInventoryBatches : Form
             if (_pendingReload && !IsDisposed)
             {
                 _pendingReload = false;
-                _ = _RefreshListAsync();
+                _RefreshList();
             }
         }
     }
@@ -495,7 +495,7 @@ public partial class frmListInventoryBatches : Form
     /// فلا يتكرر النداء لنفس الصنف (RULE-N266/N208) — وفشل القراءة (نتيجة فاشلة أو استثناء)
     /// يُسجَّل تحذيراً ويُترك الصنف بلا وحدات فيُرجع الـHelper رقماً خاماً بلا إسقاط التحميل.
     /// </summary>
-    private async Task _CacheProductUnitsAsync(IProductDesktopService productApi, List<InventoryBatchDto> batches)
+    private void _CacheProductUnits(IProductDesktopService productApi, List<InventoryBatchDto> batches)
     {
         foreach (int productId in batches.Select(b => b.ProductId).Distinct())
         {
@@ -506,7 +506,7 @@ public partial class frmListInventoryBatches : Form
 
             try
             {
-                var unitsResult = await productApi.GetProductUnitsAsync(productId);
+                var unitsResult = productApi.GetProductUnits(productId);
 
                 if (unitsResult.IsSuccess && unitsResult.Value is not null)
                 {
@@ -744,7 +744,7 @@ public partial class frmListInventoryBatches : Form
         _ClearFilterInputs();
 
         if (hadProduct)
-            _ = _RefreshListAsync();
+            _RefreshList();
         else
             _ApplyFilter();
     }
@@ -898,13 +898,13 @@ public partial class frmListInventoryBatches : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← الدلائل (الأصناف) ← الشبكة ← الملخص والتحديد.
     /// </summary>
-    private async void btnRefresh_Click(object sender, EventArgs e)
+    private void btnRefresh_Click(object sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي — بلا تحميل
-            await _ReloadFormAsync();      // الدلائل + الشبكة + الملخص
+            _ReloadForm();      // الدلائل + الشبكة + الملخص
             dgvBatches.ClearSelection();
             _UpdateClearFiltersState();
         }
@@ -926,7 +926,7 @@ public partial class frmListInventoryBatches : Form
     /// «اختيار صنف» (F4) — يفتح منتقي الأصناف القائم <see cref="frmProductSelection"/> بالبحث.
     /// الإلغاء يترك الاختيار الحالي كما هو. الاختيار يعيد تحميل دفعات الصنف المحدد فقط.
     /// </summary>
-    private async void btnPickProduct_Click(object sender, EventArgs e)
+    private void btnPickProduct_Click(object sender, EventArgs e)
     {
         try
         {
@@ -948,7 +948,7 @@ public partial class frmListInventoryBatches : Form
             _selectedProductName = product.Name ?? string.Empty;
             _UpdateProductDisplay();
 
-            await _RefreshListAsync();
+            _RefreshList();
         }
         catch (Exception ex)
         {

@@ -131,7 +131,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
     /// <summary>
     /// هل بيانات المستند قابلة للتحرير؟ فاتورة الشراء: جديدة أو مسودة (السلوك القائم حرفياً).
-    /// مرتجع الشراء: جديد فقط — العقد <see cref="IPurchaseReturnDesktopService"/> بلا <c>UpdateAsync</c>
+    /// مرتجع الشراء: جديد فقط — العقد <see cref="IPurchaseReturnDesktopService"/> بلا <c>Update</c>
     /// فتحرير مستند محفوظ لا يُرسَل (D-5).
     /// </summary>
     private bool IsEditable => _documentMode == PurchaseDocumentMode.PurchaseReturn
@@ -230,10 +230,10 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         txtNotes.TextChanged += txtNotes_TextChanged;
 
         // RULE-N42 · RULE-N169…N172 — البيت الواحد لسلوك حقل الباركود (ProductEntryHelper):
-        // Enter على حقل فارغ أو باركود غير مسجّل ⇒ منتقي الأصناف (PickAndApplyEntryAsync)، وباركود مسجّل
-        // ⇒ حلّ الباركود ثم نفس مسار الإدخال القائم مع وحدة المسح (OnBarcodeProductFoundAsync).
+        // Enter على حقل فارغ أو باركود غير مسجّل ⇒ منتقي الأصناف (PickAndApplyEntry)، وباركود مسجّل
+        // ⇒ حلّ الباركود ثم نفس مسار الإدخال القائم مع وحدة المسح (OnBarcodeProductFound).
         // يُوصَّل قبل معالج التنقل العام، وRULE-N193 مضمون بأن Entry_PreviewKeyDown يُعلن Enter مفتاحَ إدخال على txtBarcode.
-        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, PickAndApplyEntryAsync, OnBarcodeProductFoundAsync, toolTip);
+        ProductEntryHelper.Attach(txtBarcode, _serviceProvider, PickAndApplyEntry, OnBarcodeProductFound, toolTip);
 
         // RULE-N40…N46 — تنقل وتحديد وتظليل الحقل النشط (4 من 6).
         // RULE-N191 — Enter داخل رأس الفاتورة (gbInvoiceInfo) يمشي بترتيب العرض حقلاً بحقل ثم «يُركِّز»
@@ -264,7 +264,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F2, () => btnNew.PerformClick()),            // جديد = مستند جديد فارغ
             (Keys.F3, () => btnSaveDraft.PerformClick()),      // حفظ/عرض المسودة
-            (Keys.F5, _RefreshAsync),                          // تحديث
+            (Keys.F5, _Refresh),                          // تحديث
             (Keys.Delete, _GlobalDelete),                      // حذف السطر المحدد
             (Keys.Escape, _GlobalEscape));                     // خروج
 
@@ -301,7 +301,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// يفتح الشاشة في وضع «مرتجع شراء» على المستند المطلوب (أو على مرتجع جديد حين يكون <c>null</c>).
     /// يُستدعى قبل إظهار النموذج — والربط يحدث في <see cref="OnLoad"/> بعد تحميل القوائم.
     /// <para>
-    /// <c>PurchaseReturnDto</c> يحمل سطوره (<c>Items</c>) فلا حاجة إلى نداء <c>GetByIdAsync</c>
+    /// <c>PurchaseReturnDto</c> يحمل سطوره (<c>Items</c>) فلا حاجة إلى نداء <c>GetById</c>
     /// على خدمة الفواتير.
     /// </para>
     /// </summary>
@@ -493,7 +493,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     }
 
     /// <summary>F5: إعادة تحميل القوائم وإعادة حساب الإجماليات (RULE-N47).</summary>
-    private async void _RefreshAsync()
+    private void _Refresh()
     {
         try
         {
@@ -505,7 +505,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             // TASK-075 — هل كان «افتراضي» مقفولاً قبل التحديث؟ (مستند جديد: القفل يبقى كما هو بعد التحديث).
             bool wasDefaultLocked = chkDefaultWarehouse.Checked;
 
-            await LoadLookups();
+            LoadLookups();
 
             if (_invoice != null || _returnDoc != null)
             {
@@ -635,21 +635,21 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         try
         {
             base.OnLoad(e);
             Cursor = Cursors.WaitCursor;
-            await LoadLookups();
+            LoadLookups();
 
-            _defaultCashSupplierId = await DefaultSelectionHelper.ReadDefaultCashSupplierIdAsync(_serviceProvider) ?? 0;
+            _defaultCashSupplierId = DefaultSelectionHelper.ReadDefaultCashSupplierId(_serviceProvider) ?? 0;
             if (_defaultCashSupplierId > 0)
             {
                 // اسم المورد الافتراضي من بيانات الموردين بالمعرّف؛ وإن تعذّر يبقى النص الحرفي المزروع.
-                var defaultSupplierRes = await _serviceProvider
+                var defaultSupplierRes = _serviceProvider
                     .GetRequiredService<ISupplierDesktopService>()
-                    .GetByIdAsync(_defaultCashSupplierId);
+                    .GetById(_defaultCashSupplierId);
                 if (defaultSupplierRes.IsSuccess && defaultSupplierRes.Value is { } defaultSupplier
                     && !string.IsNullOrWhiteSpace(defaultSupplier.Name))
                 {
@@ -659,7 +659,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
             if (_documentMode == PurchaseDocumentMode.PurchaseReturn)
             {
-                // وضع المرتجع: الـDTO يحمل سطوره، فيُربط هنا مباشرة — لا نداء GetByIdAsync على
+                // وضع المرتجع: الـDTO يحمل سطوره، فيُربط هنا مباشرة — لا نداء GetById على
                 // خدمة الفواتير ولا ربط قبل اكتمال القوائم (وإلا أُسند المورد/المستودع الخطأ).
                 if (_returnDoc is not null) BindReturn();
                 else ResetForm(loadNextNumber: false);   // فتح الشاشة ليس ضغط «جديد» — لا يُولَّد رقم
@@ -669,7 +669,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 // المستند الكامل يُقرأ بالمعرّف: شاشة القائمة قد تُمرّر رأس الفاتورة بلا سطور، وفتح مسودة
                 // بلا سطور يجعل إعادة الحفظ تُسقط أصنافها (فقد بيانات)، وكذلك تُقرأ الحالة الحقيقية
                 // فلا يُعدَّل مستند رُحّل من شاشة أخرى.
-                var full = await _purchaseApi.GetByIdAsync(_invoice.Id);
+                var full = _purchaseApi.GetById(_invoice.Id);
                 if (!full.IsSuccess || full.Value is null)
                 {
                     // لا نكمل برأس وحده: ذلك يُظهر حقولاً ناقصة ويسمح بحفظ يُسقط سطور الفاتورة.
@@ -683,9 +683,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 BindInvoice();
 
                 // RULE-N217 — مسودة محفوظة: «هل الصنف ينتهي؟» لسطورها يُقرأ مرة واحدة لكل صنف (نداء
-                // واحد لكل معرّف، تتابعاً بلا Task.WhenAll) حتى يُعدَّل السطر وتاريخه ظاهر ومطالَب به.
+                // واحد لكل معرّف، تتابعاً بلا تفرّع) حتى يُعدَّل السطر وتاريخه ظاهر ومطالَب به.
                 foreach (int productId in _lines.Select(l => l.ProductId).Distinct())
-                    await CacheTrackExpiryAsync(productId);
+                    CacheTrackExpiry(productId);
             }
             else ResetForm(loadNextNumber: false);   // فتح الشاشة ليس ضغط «جديد» — لا يُولَّد رقم
 
@@ -717,17 +717,17 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
     }
 
-    private async Task LoadLookups()
+    private void LoadLookups()
     {
         try
         {
             // المورد لا يُحمَّل كقائمة منسدلة: اختياره من منتقي الموردين القائم (زر «اختيار مورد»).
-            var warehouseRes = await _warehouseApi.GetAllAsync();
+            var warehouseRes = _warehouseApi.GetAll();
             if (warehouseRes.IsSuccess && warehouseRes.Value is not null)
             {
                 // TASK-075 — الاختيار الافتراضي ومربع «افتراضي» في البيت الواحد DefaultSelectionHelper (RULE-N169):
                 // «الاسم (الرقم) — افتراضي» + قفل القائمة على الافتراضي في المستند الجديد، وأول نشط عند غيابه.
-                await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+                DefaultSelectionHelper.BindWarehouseDefaultToggle(
                     _serviceProvider, chkDefaultWarehouse, cmbWarehouse,
                     warehouseRes.Value.ToList(), isNewDocument: _invoice == null && _returnDoc == null);
             }
@@ -737,13 +737,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             }
 
             // الصناديق (نشطة فقط) — R-2: ربط فاتورة الشراء بصندوق (يُخفى في وضع المرتجع).
-            var cashBoxRes = await _cashBoxApi.GetAllAsync();
+            var cashBoxRes = _cashBoxApi.GetAll();
             if (cashBoxRes.IsSuccess && cashBoxRes.Value is not null)
             {
                 var cashBoxes = cashBoxRes.Value.Where(c => c.IsActive).ToList();
                 // TASK-075 — الافتراضي ببيت واحد DefaultSelectionHelper (RULE-N169): «الاسم (الرقم) — افتراضي»
                 // + قفل القائمة على الافتراضي بمربع chkDefaultCashBox في المستند الجديد، وأول نشط عند غيابه.
-                await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
+                DefaultSelectionHelper.BindCashBoxDefaultToggle(
                     _serviceProvider, chkDefaultCashBox, cmbCashBox,
                     cashBoxes, isNewDocument: _invoice == null && _returnDoc == null);
             }
@@ -755,7 +755,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
             // الأصناف لم تعد مصدر باركود: باركود السطر من وحدته (ProductUnits.Barcode — TASK-031)،
             // والنداء يبقى فحصاً لتوفّر الخدمة وتغذية رسالتها العربية عند تعذّره.
-            var productRes = await _productApi.GetAllAsync();
+            var productRes = _productApi.GetAll();
             if (!productRes.IsSuccess || productRes.Value is null)
                 clsDialogs.Error(productRes.Error ?? "تعذر تحميل قائمة الأصناف.");
         }
@@ -918,7 +918,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         ClearReturnSource();
 
         // مستند جديد ⇒ كاش «هل الصنف ينتهي؟» يبدأ فارغاً فلا تُقرأ قيمة قديمة إن تغيّر الصنف في شاشة أخرى
-        // (يُعاد ملؤه عبر CacheTrackExpiryAsync عند تحميل مسودة أو عند إضافة صنف).
+        // (يُعاد ملؤه عبر CacheTrackExpiry عند تحميل مسودة أو عند إضافة صنف).
         _trackExpiryByProduct.Clear();
         _unknownTrackExpiry.Clear();
 
@@ -927,7 +927,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         txtInvoiceNo.Clear();
         DocumentNumberHelper.SetEditable(txtInvoiceNo, true);
         if (loadNextNumber)
-            _ = DocumentNumberHelper.LoadNextAsync(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
+            DocumentNumberHelper.LoadNext(txtInvoiceNo, _documentSequenceApi, CurrentSequenceKey);
 
         dtpDate.Value = DateTime.Now;
 
@@ -1087,29 +1087,29 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// السعر لا يأتي من هنا — <c>ProductDto</c> يحمل سعري بيع/شراء مرميّين على <c>0m</c> (مقيس)،
     /// والسعر من <see cref="ProductUnitDto.CostPrice"/>.
     /// </summary>
-    private async Task<BarcodeResolutionDto?> ResolveBarcodeAsync(string barcode)
+    private BarcodeResolutionDto? ResolveBarcode(string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode)) return null;
 
-        var result = await _productApi.ResolveBarcodeAsync(barcode.Trim());
+        var result = _productApi.ResolveBarcode(barcode.Trim());
         if (!result.IsSuccess || result.Value is null) return null;
 
         // RULE-N217 — حلّ الباركود لا يحمل TrackExpiry، فيُقرأ الصنف مرة واحدة لكل معرّف (ولا مرة
         // لكل سطر) قبل أن تسأل اللوحة عن إظهار حقل «الانتهاء» والمطالبة به.
-        await CacheTrackExpiryAsync(result.Value.ProductId);
+        CacheTrackExpiry(result.Value.ProductId);
 
         return result.Value;
     }
 
     /// <summary>
     /// يحفظ «هل الصنف ينتهي؟» لمعرّف صنف **مرة واحدة** — لا نداء متكرّر لنفس الصنف ولا
-    /// <c>Task.WhenAll</c>. يُستهلك من مسار الباركود ومسار تحميل المسودة (RULE-N169: بيت واحد للحكم).
+    /// تفرّع متوازٍ. يُستهلك من مسار الباركود ومسار تحميل المسودة (RULE-N169: بيت واحد للحكم).
     /// </summary>
-    private async Task CacheTrackExpiryAsync(int productId)
+    private void CacheTrackExpiry(int productId)
     {
         if (productId <= 0 || _trackExpiryByProduct.ContainsKey(productId) || _unknownTrackExpiry.Contains(productId)) return;
 
-        var result = await _productApi.GetByIdAsync(productId);
+        var result = _productApi.GetById(productId);
         if (result.IsSuccess && result.Value is not null)
         {
             _trackExpiryByProduct[productId] = result.Value.TrackExpiry;
@@ -1126,11 +1126,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// منتقي الأصناف (F4 أو باركود غير مسجّل) — <see cref="frmProductSelection"/> القائم (RULE-N169)،
     /// ويُمرَّر المستودع المختار فيُظهر أرصدة ذلك المخزن. الإلغاء يعود <c>null</c> بلا أي تغيير.
     /// </summary>
-    private Task<PickedProduct?> PickProductAsync()
+    private PickedProduct? PickProduct()
     {
         // TASK-075 — الحارس الثاني: لا يُفتح منتقي الأصناف بلا مخزن محدد (إشعار عربي + تركيز على المخزن).
         if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse))
-            return Task.FromResult<PickedProduct?>(null);
+            return null;
 
         using var dialog = _serviceProvider.GetRequiredService<frmProductSelection>();
         if (_SelectedWarehouseId > 0) dialog.WarehouseId = Convert.ToInt16(_SelectedWarehouseId);
@@ -1141,14 +1141,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         dialog.DataBack += (_, d) => { picked = d.Product; pickedUnit = d.Unit; };
 
         if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
-            return Task.FromResult<PickedProduct?>(null);
+            return null;
 
         // RULE-N217 — المنتقي يُعيد ProductDto كاملاً ⇒ «هل الصنف ينتهي؟» يُحفظ مباشرة بلا نداء إضافي.
         _trackExpiryByProduct[picked.Id] = picked.TrackExpiry;
         _unknownTrackExpiry.Remove(picked.Id);   // صارت القيمة معروفة — تزول حالة «غير معروفة»
 
-        return Task.FromResult<PickedProduct?>(
-            new PickedProduct(picked, pickedUnit));
+        return new PickedProduct(picked, pickedUnit);
     }
 
     // ── لوحة إدخال السطر (مدمجة في الشاشة) ─────────────────────────────────
@@ -1232,7 +1231,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         txtQuantity.SelectAll();
 
         // الوحدات تُحمَّل بلا حجب الواجهة؛ وقائمة الوحدات لا تمسّ سعر السطر المحمَّل (_entrySuppressUnitPrice).
-        _ = LoadUnitsForEditAsync(line);
+        LoadUnitsForEdit(line);
     }
 
     /// <summary>يُلغي التعديل ويُفرّغ اللوحة ويعيد المؤشر إلى الباركود.</summary>
@@ -1273,11 +1272,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// نقطة الدخول العامة للحفظ — يستدعيها زر «إضافة» في صف أوامر الأصناف
     /// (نفس ما كان يفعله زر الإضافة داخل اللوحة سابقاً · <c>RULE-N205</c>).
     /// </summary>
-    private async Task SubmitEntryLineAsync()
+    private void SubmitEntryLine()
     {
         try
         {
-            await AddOrUpdateEntryLineAsync();
+            AddOrUpdateEntryLine();
         }
         catch (Exception)
         {
@@ -1289,7 +1288,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// الحفظ الوحيد: تحقق ⇒ قصّ الخصم على قيمة السطر ⇒ <b>سطر مرشَّح</b> ⇒ <b>دمج كمية</b>
     /// لسطر بنفس (الصنف + الوحدة) ⇒ إضافة/تحديث ⇒ تفريغ اللوحة ⇒ إعادة المجاميع ⇒ باركود.
     /// </summary>
-    private async Task AddOrUpdateEntryLineAsync()
+    private void AddOrUpdateEntryLine()
     {
         if (!IsEditable) return;
         if (_entryBusy) return;
@@ -1297,7 +1296,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         _entryBusy = true;
         try
         {
-            await CommitEntryLine();
+            CommitEntryLine();
         }
         finally
         {
@@ -1305,7 +1304,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
     }
 
-    private async Task CommitEntryLine()
+    private void CommitEntryLine()
     {
         var lines = _lines;
 
@@ -1333,7 +1332,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                               && !string.Equals(typedBarcode, identityBarcode, StringComparison.OrdinalIgnoreCase)
                               && (editingLine is not null || identityBarcode.Length > 0);
 
-        if (barcodeChanged && !await ResolveTypedBarcodeEntryAsync(typedBarcode)) return;
+        if (barcodeChanged && !ResolveTypedBarcodeEntry(typedBarcode)) return;
 
         if (!EnsureUnitSelected()) return;
         if (!EnsureExpiry()) return;
@@ -1342,9 +1341,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         if (!EnsureDiscount()) return;
 
         // الحكم وقع في Ensure* أعلاه — والقراءة هنا من نفس بيت التحقق (RULE-N169).
-        _ = clsValidation.TryParseDecimal(txtQuantity.Text, out decimal quantity);
-        _ = clsValidation.TryParseDecimal(cmbPrice.Text, out decimal price);
-        _ = clsValidation.TryParseDecimal(txtDiscount.Text, out decimal discount);
+        clsValidation.TryParseDecimal(txtQuantity.Text, out decimal quantity);
+        clsValidation.TryParseDecimal(cmbPrice.Text, out decimal price);
+        clsValidation.TryParseDecimal(txtDiscount.Text, out decimal discount);
 
         var unit = (ProductUnitDto)cmbUnit.SelectedItem!;
         int productId = _entryProductId > 0 ? _entryProductId : editingLine!.ProductId;
@@ -1429,9 +1428,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// يحلّ باركوداً مكتوباً في اللوحة **وقت الحفظ** (لم يمرّ على <c>Enter</c>) ويطبّق وحدة صنفه على اللوحة.
     /// <c>false</c> = الباركود غير مسجّل ⇒ لا يُغيَّر شيء ويبقى التركيز في حقل الباركود.
     /// </summary>
-    private async Task<bool> ResolveTypedBarcodeEntryAsync(string typedBarcode)
+    private bool ResolveTypedBarcodeEntry(string typedBarcode)
     {
-        var resolution = await ResolveBarcodeAsync(typedBarcode);
+        var resolution = ResolveBarcode(typedBarcode);
         if (resolution is null)
         {
             clsDialogs.Warning("الباركود المكتوب غير مسجّل — امسح الباركود ثم اضغط Enter لتأكيد الصنف.");
@@ -1440,7 +1439,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             return false;
         }
 
-        var units = await LoadUnitsForEntryAsync(resolution.ProductId);
+        var units = LoadUnitsForEntry(resolution.ProductId);
         if (txtBarcode.IsDisposed) return false;
 
         // لا مسار سريع هنا: تعبئة لتأكيد هوية السطر قبل تثبيته نفسه، والكمية تبقى كما كتبها المستخدم.
@@ -1468,26 +1467,26 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         UpdateLineActions();
     }
 
-    private async Task PickAndApplyEntryAsync()
+    private void PickAndApplyEntry()
     {
-        var picked = await PickProductAsync();
+        var picked = PickProduct();
         if (picked is null) return;
 
-        await ApplyResolvedProductEntryAsync(picked.Product.Id, picked.Product.Name, picked.Unit, null, null);
+        ApplyResolvedProductEntry(picked.Product.Id, picked.Product.Name, picked.Unit, null, null);
     }
 
     /// <summary>
     /// البيت الواحد <see cref="ProductEntryHelper"/>: باركود مسجّل ⇒ الصنف ووحدة المسح (<c>ProductUnits.Barcode</c> — <c>TASK-031</c>).
-    /// يمرّ على نفس <see cref="ApplyResolvedProductEntryAsync"/> الذي يمرّ عليه المنتقي (مسار إدخال واحد)،
+    /// يمرّ على نفس <see cref="ApplyResolvedProductEntry"/> الذي يمرّ عليه المنتقي (مسار إدخال واحد)،
     /// وإبقاء/تفريغ حقل الباركود مسؤولية تلك الدالة وحدها (<c>RULE-N172</c> — لا تفريغ مزدوج).
     /// </summary>
-    private async Task OnBarcodeProductFoundAsync(ProductDto product, ProductUnitDto? scannedUnit)
+    private void OnBarcodeProductFound(ProductDto product, ProductUnitDto? scannedUnit)
     {
         // RULE-N217 — «هل الصنف ينتهي؟» من نفس نداء الصنف الذي جلبه الـHelper (بلا نداء إضافي).
         _trackExpiryByProduct[product.Id] = product.TrackExpiry;
         _unknownTrackExpiry.Remove(product.Id);   // صارت القيمة معروفة — تزول حالة «غير معروفة»
 
-        await ApplyResolvedProductEntryAsync(
+        ApplyResolvedProductEntry(
             product.Id,
             product.Name,
             scannedUnit,
@@ -1499,14 +1498,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// طريق الإدخال الواحد بعد حلّ الصنف (باركود أو منتقي): تُحمَّل الوحدات **مرة واحدة**،
     /// ثم إما <b>المسار السريع</b> (+1 لسطر بنفس الصنف والوحدة) أو تعبئة اللوحة للمسار الكامل.
     /// </summary>
-    private async Task ApplyResolvedProductEntryAsync(
+    private void ApplyResolvedProductEntry(
         int productId,
         string productName,
         ProductUnitDto? preferredUnit,
         int? preferredUnitId,
         string? typedBarcode)
     {
-        var units = await LoadUnitsForEntryAsync(productId);
+        var units = LoadUnitsForEntry(productId);
         if (txtBarcode.IsDisposed) return;
 
         var unitToSelect = PickUnit(units, preferredUnit, preferredUnitId);
@@ -1555,14 +1554,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
            ?? units.FirstOrDefault();
 
     /// <summary>تحميل وحدات الصنف مع مؤشر انتظار — نقطة واحدة، فلا وحدة تُطلب مرتين في إدخال واحد.</summary>
-    private async Task<IReadOnlyList<ProductUnitDto>> LoadUnitsForEntryAsync(int productId)
+    private IReadOnlyList<ProductUnitDto> LoadUnitsForEntry(int productId)
     {
         IReadOnlyList<ProductUnitDto> units = Array.Empty<ProductUnitDto>();
 
         Cursor = Cursors.WaitCursor;
         try
         {
-            var result = await _productApi.GetProductUnitsAsync(productId);
+            var result = _productApi.GetProductUnits(productId);
             units = result.Value ?? Array.Empty<ProductUnitDto>();
         }
         finally
@@ -1679,11 +1678,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     }
 
     /// <summary>تحميل وحدات سطر محمَّل للتعديل — بلا حجب الواجهة وبلا مسّ السعر/الكمية.</summary>
-    private async Task LoadUnitsForEditAsync(InvoiceLineItem line)
+    private void LoadUnitsForEdit(InvoiceLineItem line)
     {
         try
         {
-            var result = await _productApi.GetProductUnitsAsync(line.ProductId);
+            var result = _productApi.GetProductUnits(line.ProductId);
             if (cmbUnit.IsDisposed) return;
             if (_entryEditingLineKey != line.LineKey) return;   // أُلغي التعديل أو تغيّر السطر أثناء التحميل
 
@@ -1727,7 +1726,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// (<c>RULE-N42</c> · <c>RULE-N169</c>…<c>N172</c>)، و<c>Esc</c> يملكه اختصار الشاشة العام
     /// <see cref="_GlobalEscape"/> (يعمل بـ<c>KeyPreview</c> فيسبق <c>KeyDown</c> الحقل).
     /// </summary>
-    private async void txtBarcode_KeyDown(object? sender, KeyEventArgs e)
+    private void txtBarcode_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.F4) return;
         if (cmbUnit.DroppedDown) return;
@@ -1737,7 +1736,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
         try
         {
-            await PickAndApplyEntryAsync();
+            PickAndApplyEntry();
         }
         catch (Exception)
         {
@@ -1749,7 +1748,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// سلسلة <c>Enter</c>: وحدة ⇒ كمية ⇒ سعر ⇒ خصم ⇒ (الانتهاء إن ظهر) ⇒ إضافة السطر.
     /// و<c>Esc</c> يُلغي.
     /// </summary>
-    private async void Entry_KeyDown(object? sender, KeyEventArgs e)
+    private void Entry_KeyDown(object? sender, KeyEventArgs e)
     {
         if (cmbUnit.DroppedDown) return;
         if (ReferenceEquals(sender, cmbPrice) && cmbPrice.DroppedDown) return;
@@ -1819,13 +1818,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                     return;
                 }
 
-                await AddOrUpdateEntryLineAsync();
+                AddOrUpdateEntryLine();
                 return;
             }
 
             if (ReferenceEquals(sender, dtpExpiry))
             {
-                await AddOrUpdateEntryLineAsync();
+                AddOrUpdateEntryLine();
             }
         }
         catch (Exception)
@@ -1929,9 +1928,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// <summary>معاينة إجمالي السطر: (كمية × سعر) − خصم، وما لا يُقرأ يُحسب صفراً.</summary>
     private void Entry_Amount_TextChanged(object? sender, EventArgs e)
     {
-        _ = clsValidation.TryParseDecimal(txtQuantity.Text, out decimal quantity);
-        _ = clsValidation.TryParseDecimal(cmbPrice.Text, out decimal price);
-        _ = clsValidation.TryParseDecimal(txtDiscount.Text, out decimal discount);
+        clsValidation.TryParseDecimal(txtQuantity.Text, out decimal quantity);
+        clsValidation.TryParseDecimal(cmbPrice.Text, out decimal price);
+        clsValidation.TryParseDecimal(txtDiscount.Text, out decimal discount);
 
         lblLineTotal.Text = clsFormat.Money((quantity * price) - discount);
     }
@@ -2246,11 +2245,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     }
 
     /// <summary>زر «إضافة»: يفد إلى لوحة الإدخال — نفس مسار <c>Enter</c> الأخير (الحفظ الواحد في اللوحة).</summary>
-    private async void btnAddLine_Click(object? sender, EventArgs e)
+    private void btnAddLine_Click(object? sender, EventArgs e)
     {
         try
         {
-            await SubmitEntryLineAsync();
+            SubmitEntryLine();
         }
         catch (Exception ex)
         {
@@ -2291,11 +2290,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     /// <summary>زر «إلغاء التعديل» وبند القائمة: يُلغي تحميل السطر في اللوحة ويعيد المؤشر للباركود.</summary>
     private void btnCancelLine_Click(object? sender, EventArgs e) => CancelEntryEdit();
 
-    private async void btnSaveDraft_Click(object? sender, EventArgs e)
+    private void btnSaveDraft_Click(object? sender, EventArgs e)
     {
         try
         {
-            await SaveInvoiceAsync(false);
+            SaveInvoice(false);
         }
         catch (Exception ex)
         {
@@ -2304,11 +2303,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
     }
 
-    private async void btnPost_Click(object? sender, EventArgs e)
+    private void btnPost_Click(object? sender, EventArgs e)
     {
         try
         {
-            await SaveInvoiceAsync(true);
+            SaveInvoice(true);
         }
         catch (Exception ex)
         {
@@ -2453,17 +2452,17 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         return null;
     }
 
-    private async Task SaveInvoiceAsync(bool post)
+    private void SaveInvoice(bool post)
     {
         // حارس «وضع العرض» (RULE-N149): لا حفظ/ترحيل قبل بدء المستند بزر «🆕 جديد» أو تحميل مستند محفوظ —
         // اختصارات مثل F3 تستدعي الدالة مباشرة رغم تعطيل الزرّين.
         if (!_documentStarted) return;
 
-        // TASK-018 — الشاشة تحمل وضعين: عقد المرتجعات بلا UpdateAsync وله تحققه وطلبه وإشعاراته،
+        // TASK-018 — الشاشة تحمل وضعين: عقد المرتجعات بلا Update وله تحققه وطلبه وإشعاراته،
         // فالحفظ يتفرّع من سطر واحد هنا (لا نسخة ثانية من آلة الحالة).
         if (_documentMode == PurchaseDocumentMode.PurchaseReturn)
         {
-            await SaveReturnAsync(post);
+            SaveReturn(post);
             return;
         }
 
@@ -2544,9 +2543,9 @@ public partial class frmAddUpdatePurchaseInvoice : Form
             int? existingId = _invoice?.Id;
             Result<PurchaseInvoiceDto> result;
             if (existingId.HasValue)
-                result = await _purchaseApi.UpdateAsync(existingId.Value, request);
+                result = _purchaseApi.Update(existingId.Value, request);
             else
-                result = await _purchaseApi.CreateAsync(request);
+                result = _purchaseApi.Create(request);
 
             if (result.IsSuccess)
             {
@@ -2554,7 +2553,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                 int invoiceId = existingId ?? result.Value?.Id ?? 0;
 
                 // AutoPost (PurchaseAutoPost) قد يكون رحّل الفاتورة أثناء الإنشاء — نحدّث نسخة المحرر
-                // من قيمة الخدمة فلا نكرّر PostAsync على فاتورة مرحّلة (RULE-N167).
+                // من قيمة الخدمة فلا نكرّر Post على فاتورة مرحّلة (RULE-N167).
                 // ومسار المسودة (SaveAsDraft = true ⇒ post = false) لا يُرحَّل تلقائياً في الخدمة أبداً.
                 if (result.Value is not null)
                     _invoice = result.Value;
@@ -2572,13 +2571,13 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                     }
                     else
                     {
-                        var postRes = await _purchaseApi.PostAsync(invoiceId);
+                        var postRes = _purchaseApi.Post(invoiceId);
                         if (postRes.IsSuccess)
                         {
                             clsDialogs.Success("تم الترحيل بنجاح");
                             foreach (var item in items) _eventBus.Publish(new StockChangedMessage(item.ProductId));
 
-                            var fresh = await _purchaseApi.GetByIdAsync(invoiceId);
+                            var fresh = _purchaseApi.GetById(invoiceId);
                             if (fresh.IsSuccess && fresh.Value is not null) _invoice = fresh.Value;
                         }
                         else
@@ -2621,14 +2620,14 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
     }
 
-    private async void btnCancelInvoice_Click(object? sender, EventArgs e)
+    private void btnCancelInvoice_Click(object? sender, EventArgs e)
     {
         try
         {
-            // TASK-018 — الإلغاء يتبع وضع المستند: المرتجع بعقده (_returnApi.CancelAsync).
+            // TASK-018 — الإلغاء يتبع وضع المستند: المرتجع بعقده (_returnApi.Cancel).
             if (_documentMode == PurchaseDocumentMode.PurchaseReturn)
             {
-                await CancelReturnAsync();
+                CancelReturn();
                 return;
             }
 
@@ -2643,7 +2642,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
     }
 
-    private async void btnPrintA4_Click(object? sender, EventArgs e)
+    private void btnPrintA4_Click(object? sender, EventArgs e)
     {
         if (_invoice == null)
         {
@@ -2654,7 +2653,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         try
         {
             Cursor = Cursors.WaitCursor;
-            var settingsRes = await _settingsApi.GetSettingsAsync();
+            var settingsRes = _settingsApi.GetSettings();
             if (!settingsRes.IsSuccess)
             {
                 clsDialogs.Error("فشل تحميل إعدادات المتجر: " + (settingsRes.Error ?? "خطأ غير معروف"));
@@ -2725,11 +2724,11 @@ public partial class frmAddUpdatePurchaseInvoice : Form
     // ═════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// حفظ/ترحيل مرتجع الشراء. لا <c>UpdateAsync</c> في العقد ⇒ المرتجع يُنشأ مرة واحدة ويُرحَّل بمعرّفه
+    /// حفظ/ترحيل مرتجع الشراء. لا <c>Update</c> في العقد ⇒ المرتجع يُنشأ مرة واحدة ويُرحَّل بمعرّفه
     /// (<see cref="_createdReturnId"/> يمنع مستنداً ثانياً عند إعادة محاولة الترحيل)، ثم تُغلق الشاشة
     /// بـ<see cref="DialogResult.OK"/> كما كانت شاشة المرتجع القديمة تفعل.
     /// </summary>
-    private async Task SaveReturnAsync(bool post)
+    private void SaveReturn(bool post)
     {
         // حارس «وضع العرض» (RULE-N149): لا حفظ/ترحيل قبل بدء المرتجع بزر «🆕 جديد» أو تحميل مرتجع محفوظ.
         if (!_documentStarted) return;
@@ -2824,7 +2823,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
                     items,
                     enteredReturnNo);
 
-                var result = await _returnApi.CreateAsync(request);
+                var result = _returnApi.Create(request);
                 if (!result.IsSuccess || result.Value is not { } created)
                 {
                     clsDialogs.Error(result.Error ?? "تعذر حفظ مرتجع الشراء.");
@@ -2842,7 +2841,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
 
             if (post)
             {
-                var postResult = await _returnApi.PostAsync(documentId);
+                var postResult = _returnApi.Post(documentId);
                 if (!postResult.IsSuccess)
                 {
                     // لا إغلاق عند فشل الترحيل: المرتجع محفوظ كمسودة، وإعادة المحاولة تُرحّل نفسه.
@@ -2882,8 +2881,8 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         }
     }
 
-    /// <summary>إلغاء مرتجع شراء مرحَّل — بالعقد الخاص بالمرتجعات (<c>_returnApi.CancelAsync</c>).</summary>
-    private async Task CancelReturnAsync()
+    /// <summary>إلغاء مرتجع شراء مرحَّل — بالعقد الخاص بالمرتجعات (<c>_returnApi.Cancel</c>).</summary>
+    private void CancelReturn()
     {
         if (_returnDoc is null) return;
         if (!clsDialogs.Confirm("هل أنت متأكد من إلغاء المرتجع؟")) return;
@@ -2891,7 +2890,7 @@ public partial class frmAddUpdatePurchaseInvoice : Form
         try
         {
             Cursor = Cursors.WaitCursor;
-            var result = await _returnApi.CancelAsync(_returnDoc.Id);
+            var result = _returnApi.Cancel(_returnDoc.Id);
             if (!result.IsSuccess)
             {
                 // لا نجاح وهمي — المرتجع لم يُلغَ فعلاً، تبقى الشاشة مفتوحة برسالة الخدمة العربية.

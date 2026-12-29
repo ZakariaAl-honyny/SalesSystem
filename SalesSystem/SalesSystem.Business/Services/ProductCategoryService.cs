@@ -20,14 +20,13 @@ public class ProductCategoryService : IProductCategoryService
         _logger = logger;
     }
 
-    public async Task<Result<List<ProductCategoryDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<List<ProductCategoryDto>> GetAll(bool includeInactive = false)
     {
         try
         {
-            var categories = await _uow.ProductCategories.ToListAsync(
+            var categories = _uow.ProductCategories.ToList(
                 predicate: null,
                 queryConfig: null,
-                ct: ct,
                 ignoreQueryFilters: includeInactive);
             var dtos = categories.Select(MapToDto).ToList();
             return Result<List<ProductCategoryDto>>.Success(dtos);
@@ -39,11 +38,11 @@ public class ProductCategoryService : IProductCategoryService
         }
     }
 
-    public async Task<Result<ProductCategoryDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<ProductCategoryDto> GetById(int id)
     {
         try
         {
-            var category = await _uow.ProductCategories.FirstOrDefaultIgnoreFiltersAsync(c => c.Id == id, ct);
+            var category = _uow.ProductCategories.FirstOrDefaultIgnoreFilters(c => c.Id == id);
             if (category == null)
                 return Result<ProductCategoryDto>.Failure("التصنيف غير موجود", ErrorCodes.NotFound);
 
@@ -56,19 +55,19 @@ public class ProductCategoryService : IProductCategoryService
         }
     }
 
-    public async Task<Result<ProductCategoryDto>> CreateAsync(CreateProductCategoryRequest request, CancellationToken ct)
+    public Result<ProductCategoryDto> Create(CreateProductCategoryRequest request)
     {
         try
         {
             // Check for duplicate name
-            var duplicateName = await _uow.ProductCategories.AnyAsync(c => c.Name == request.Name, ct);
+            var duplicateName = _uow.ProductCategories.Any(c => c.Name == request.Name);
             if (duplicateName)
                 return Result<ProductCategoryDto>.Failure("اسم التصنيف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
             var category = ProductCategory.Create(request.Name, request.Description);
 
-            await _uow.ProductCategories.AddAsync(category, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.ProductCategories.Add(category);
+            _uow.SaveChanges();
 
             _logger.LogInformation(
                 "Product category created: {Name} (ID: {Id})",
@@ -88,21 +87,21 @@ public class ProductCategoryService : IProductCategoryService
         }
     }
 
-    public async Task<Result<ProductCategoryDto>> UpdateAsync(int id, UpdateProductCategoryRequest request, CancellationToken ct)
+    public Result<ProductCategoryDto> Update(int id, UpdateProductCategoryRequest request)
     {
         try
         {
-            var category = await _uow.ProductCategories.FirstOrDefaultIgnoreFiltersAsync(c => c.Id == id, ct);
+            var category = _uow.ProductCategories.FirstOrDefaultIgnoreFilters(c => c.Id == id);
             if (category == null)
                 return Result<ProductCategoryDto>.Failure("التصنيف غير موجود", ErrorCodes.NotFound);
 
             // Check for duplicate name (excluding current)
-            var duplicateName = await _uow.ProductCategories.AnyAsync(c => c.Name == request.Name && c.Id != id, ct);
+            var duplicateName = _uow.ProductCategories.Any(c => c.Name == request.Name && c.Id != id);
             if (duplicateName)
                 return Result<ProductCategoryDto>.Failure("اسم التصنيف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
             if (!request.IsActive && category.IsActive &&
-                await _uow.Products.AnyAsync(p => p.CategoryId == id, ct))
+                _uow.Products.Any(p => p.CategoryId == id))
                 return Result<ProductCategoryDto>.Failure("لا يمكن تعطيل التصنيف لأنه مرتبط بأصناف");
 
             category.Update(request.Name, request.Description);
@@ -112,7 +111,7 @@ public class ProductCategoryService : IProductCategoryService
             else if (!request.IsActive && category.IsActive)
                 category.MarkAsDeleted();
 
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Product category updated: {Name} (ID: {Id})", category.Name, id);
 
@@ -130,19 +129,19 @@ public class ProductCategoryService : IProductCategoryService
         }
     }
 
-    public async Task<Result> DeactivateAsync(int id, CancellationToken ct)
+    public Result Deactivate(int id)
     {
         try
         {
-            var category = await _uow.ProductCategories.GetByIdAsync(id, ct);
+            var category = _uow.ProductCategories.GetById(id);
             if (category == null)
                 return Result.Failure("التصنيف غير موجود", ErrorCodes.NotFound);
 
-            if (await _uow.Products.AnyAsync(p => p.CategoryId == id, ct))
+            if (_uow.Products.Any(p => p.CategoryId == id))
                 return Result.Failure("لا يمكن تعطيل التصنيف لأنه مرتبط بأصناف");
 
             category.MarkAsDeleted();
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Product category deactivated: {Name} (ID: {Id})", category.Name, id);
             return Result.Success();
@@ -159,16 +158,16 @@ public class ProductCategoryService : IProductCategoryService
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct)
+    public Result Reactivate(int id)
     {
         try
         {
-            var category = await _uow.ProductCategories.FirstOrDefaultIgnoreFiltersAsync(c => c.Id == id, ct);
+            var category = _uow.ProductCategories.FirstOrDefaultIgnoreFilters(c => c.Id == id);
             if (category == null)
                 return Result.Failure("التصنيف غير موجود", ErrorCodes.NotFound);
 
             category.Restore();
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Product category reactivated: {Name} (ID: {Id})", category.Name, id);
             return Result.Success();

@@ -14,13 +14,13 @@ public interface IProductImportService
     /// Validates the imported rows without making any database changes.
     /// Returns preview results including per-row errors.
     /// </summary>
-    Task<Result<ProductImportResultDto>> PreviewAsync(List<ProductImportRowDto> rows, CancellationToken ct);
+    Result<ProductImportResultDto> Preview(List<ProductImportRowDto> rows);
 
     /// <summary>
     /// Executes the import by persisting valid rows inside a transaction.
     /// Creates categories (if they don't exist), products, and base product units.
     /// </summary>
-    Task<Result<ProductImportResultDto>> ExecuteAsync(List<ProductImportRowDto> rows, int userId, CancellationToken ct);
+    Result<ProductImportResultDto> Execute(List<ProductImportRowDto> rows, int userId);
 
     /// <summary>
     /// Generates a CSV template file with headers for product import.

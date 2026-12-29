@@ -37,11 +37,11 @@ public sealed class StoreSettingsService : IStoreSettingsService
         _logger = logger;
     }
 
-    public async Task<Result<StoreSettingsDto>> GetSettingsAsync(CancellationToken ct = default)
+    public Result<StoreSettingsDto> GetSettings()
     {
         try
         {
-            var dto = await LoadSettingsFromSystemAsync(ct);
+            var dto = LoadSettingsFromSystem();
             return Result<StoreSettingsDto>.Success(dto);
         }
         catch (Exception ex)
@@ -51,33 +51,33 @@ public sealed class StoreSettingsService : IStoreSettingsService
         }
     }
 
-    public async Task<Result<StoreSettingsDto>> UpdateSettingsAsync(UpdateSettingsRequest request, int userId, CancellationToken ct = default)
+    public Result<StoreSettingsDto> UpdateSettings(UpdateSettingsRequest request, int userId)
     {
         try
         {
-            await _uow.ExecuteTransactionAsync(async () =>
+            _uow.ExecuteTransaction(() =>
             {
                 // Persist individual SystemSetting key-value pairs
-                await _systemSettingsRepo.SetStringAsync(KeyStoreName, request.StoreName ?? "متجر المبيعات", category: "Store", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync(KeyPhone, request.Phone ?? "", category: "Store", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync(KeyAddress, request.Address ?? "", category: "Store", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync(KeyLogoPath, request.LogoUrl ?? "", category: "Store", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync(KeyEmail, request.Email ?? "", category: "Store", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync(KeyEnableStockAlerts, request.EnableStockAlerts.ToString().ToLower(), category: "Store", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync(KeyAllowNegativeStock, request.AllowNegativeStock.ToString().ToLower(), category: "Store", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync(KeySignaturePath, request.SignatureUrl ?? "", category: "Store", userId: userId, ct: ct);
+                _systemSettingsRepo.SetString(KeyStoreName, request.StoreName ?? "متجر المبيعات", category: "Store", userId: userId);
+                _systemSettingsRepo.SetString(KeyPhone, request.Phone ?? "", category: "Store", userId: userId);
+                _systemSettingsRepo.SetString(KeyAddress, request.Address ?? "", category: "Store", userId: userId);
+                _systemSettingsRepo.SetString(KeyLogoPath, request.LogoUrl ?? "", category: "Store", userId: userId);
+                _systemSettingsRepo.SetString(KeyEmail, request.Email ?? "", category: "Store", userId: userId);
+                _systemSettingsRepo.SetString(KeyEnableStockAlerts, request.EnableStockAlerts.ToString().ToLower(), category: "Store", userId: userId);
+                _systemSettingsRepo.SetString(KeyAllowNegativeStock, request.AllowNegativeStock.ToString().ToLower(), category: "Store", userId: userId);
+                _systemSettingsRepo.SetString(KeySignaturePath, request.SignatureUrl ?? "", category: "Store", userId: userId);
 
-                await _systemSettingsRepo.SetStringAsync("Backup.BackupPath", request.BackupPath ?? "", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync("Backup.ScheduleTime", request.BackupScheduleTime ?? "02:00", userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync("Backup.RetentionDays", request.BackupRetentionDays.ToString(), userId: userId, ct: ct);
-                await _systemSettingsRepo.SetStringAsync("Update.ServerUrl", request.UpdateServerUrl ?? "", userId: userId, ct: ct);
+                _systemSettingsRepo.SetString("Backup.BackupPath", request.BackupPath ?? "", userId: userId);
+                _systemSettingsRepo.SetString("Backup.ScheduleTime", request.BackupScheduleTime ?? "02:00", userId: userId);
+                _systemSettingsRepo.SetString("Backup.RetentionDays", request.BackupRetentionDays.ToString(), userId: userId);
+                _systemSettingsRepo.SetString("Update.ServerUrl", request.UpdateServerUrl ?? "", userId: userId);
 
-                await _uow.SaveChangesAsync(ct);
-            }, ct);
+                _uow.SaveChanges();
+            });
 
             _logger.LogInformation("Store settings updated by user {UserId}", userId);
 
-            var dto = await LoadSettingsFromSystemAsync(ct);
+            var dto = LoadSettingsFromSystem();
             return Result<StoreSettingsDto>.Success(dto);
         }
         catch (DomainException ex)
@@ -91,11 +91,11 @@ public sealed class StoreSettingsService : IStoreSettingsService
         }
     }
 
-    public async Task<Result<Dictionary<string, string>>> GetAllSystemSettingsAsync(CancellationToken ct = default)
+    public Result<Dictionary<string, string>> GetAllSystemSettings()
     {
         try
         {
-            var settings = await _systemSettingsRepo.GetAllSystemSettingsAsync(ct);
+            var settings = _systemSettingsRepo.GetAllSystemSettings();
             return Result<Dictionary<string, string>>.Success(settings);
         }
         catch (Exception ex)
@@ -105,7 +105,7 @@ public sealed class StoreSettingsService : IStoreSettingsService
         }
     }
 
-    public async Task<Result> UpdateSystemSettingsAsync(Dictionary<string, string> settings, CancellationToken ct = default)
+    public Result UpdateSystemSettings(Dictionary<string, string> settings)
     {
         try
         {
@@ -113,8 +113,8 @@ public sealed class StoreSettingsService : IStoreSettingsService
             if (validationError != null)
                 return Result.Failure(validationError);
 
-            await _systemSettingsRepo.SetBatchSystemSettingsAsync(settings, ct);
-            await _uow.SaveChangesAsync(ct);
+            _systemSettingsRepo.SetBatchSystemSettings(settings);
+            _uow.SaveChanges();
             _logger.LogInformation("System settings updated in batch ({Count} keys)", settings.Count);
             return Result.Success();
         }
@@ -125,23 +125,23 @@ public sealed class StoreSettingsService : IStoreSettingsService
         }
     }
 
-    private async Task<StoreSettingsDto> LoadSettingsFromSystemAsync(CancellationToken ct)
+    private StoreSettingsDto LoadSettingsFromSystem()
     {
-        var backupPath = await _systemSettingsRepo.GetStringAsync("Backup.BackupPath", "", ct);
-        var scheduleTime = await _systemSettingsRepo.GetStringAsync("Backup.ScheduleTime", "02:00", ct);
-        var retentionStr = await _systemSettingsRepo.GetStringAsync("Backup.RetentionDays", "30", ct);
+        var backupPath = _systemSettingsRepo.GetString("Backup.BackupPath", "");
+        var scheduleTime = _systemSettingsRepo.GetString("Backup.ScheduleTime", "02:00");
+        var retentionStr = _systemSettingsRepo.GetString("Backup.RetentionDays", "30");
         _ = int.TryParse(retentionStr, out var retentionDays);
-        var updateServerUrl = await _systemSettingsRepo.GetStringAsync("Update.ServerUrl", "", ct);
+        var updateServerUrl = _systemSettingsRepo.GetString("Update.ServerUrl", "");
 
-        var storeName = await _systemSettingsRepo.GetStringAsync(KeyStoreName, "متجر المبيعات", ct);
-        var phone = await _systemSettingsRepo.GetStringAsync(KeyPhone, "", ct);
-        var address = await _systemSettingsRepo.GetStringAsync(KeyAddress, "", ct);
-        var logoPath = await _systemSettingsRepo.GetStringAsync(KeyLogoPath, "", ct);
-        var email = await _systemSettingsRepo.GetStringAsync(KeyEmail, "", ct);
-        var signaturePath = await _systemSettingsRepo.GetStringAsync(KeySignaturePath, "", ct);
+        var storeName = _systemSettingsRepo.GetString(KeyStoreName, "متجر المبيعات");
+        var phone = _systemSettingsRepo.GetString(KeyPhone, "");
+        var address = _systemSettingsRepo.GetString(KeyAddress, "");
+        var logoPath = _systemSettingsRepo.GetString(KeyLogoPath, "");
+        var email = _systemSettingsRepo.GetString(KeyEmail, "");
+        var signaturePath = _systemSettingsRepo.GetString(KeySignaturePath, "");
 
-        _ = bool.TryParse(await _systemSettingsRepo.GetStringAsync(KeyEnableStockAlerts, "false", ct), out var enableStockAlerts);
-        _ = bool.TryParse(await _systemSettingsRepo.GetStringAsync(KeyAllowNegativeStock, "false", ct), out var allowNegativeStock);
+        _ = bool.TryParse(_systemSettingsRepo.GetString(KeyEnableStockAlerts, "false"), out var enableStockAlerts);
+        _ = bool.TryParse(_systemSettingsRepo.GetString(KeyAllowNegativeStock, "false"), out var allowNegativeStock);
 
         return new StoreSettingsDto(
             1,                          // Virtual Id

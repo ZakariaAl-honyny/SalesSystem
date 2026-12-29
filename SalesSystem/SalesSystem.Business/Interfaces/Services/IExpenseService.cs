@@ -6,11 +6,11 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface IExpenseService
 {
-    Task<Result<ExpenseDto>> CreateAsync(CreateExpenseRequest request, int userId, CancellationToken ct);
-    Task<Result<ExpenseDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<PagedResult<ExpenseDto>>> GetAllAsync(string? search, DateTime? from, DateTime? to, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<ExpenseDto>> UpdateAsync(int id, UpdateExpenseRequest request, int userId, CancellationToken ct);
-    Task<Result> DeleteAsync(int id, CancellationToken ct);
-    Task<Result<ExpenseDto>> PostAsync(int id, int userId, CancellationToken ct);
-    Task<Result<ExpenseDto>> CancelAsync(int id, CancellationToken ct);
+    Result<ExpenseDto> Create(CreateExpenseRequest request, int userId);
+    Result<ExpenseDto> GetById(int id);
+    Result<PagedResult<ExpenseDto>> GetAll(string? search, DateTime? from, DateTime? to, int page, int pageSize, bool includeInactive = false);
+    Result<ExpenseDto> Update(int id, UpdateExpenseRequest request, int userId);
+    Result Delete(int id);
+    Result<ExpenseDto> Post(int id, int userId);
+    Result<ExpenseDto> Cancel(int id);
 }

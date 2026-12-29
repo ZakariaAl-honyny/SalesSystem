@@ -18,7 +18,6 @@ public partial class frmListInventoryTransactions : Form
     private static Color FocusColor => ThemePalette.DefaultFor(ThemePalette.SelectionRowColor);
 
     private readonly IServiceProvider _serviceProvider;
-    private readonly CancellationTokenSource _loadCts = new();
 
     private DataTable _transactionsTable = new();
     private DataView _transactionsView = new();
@@ -79,14 +78,6 @@ public partial class frmListInventoryTransactions : Form
         // ويُعاد عند مغادرتها (نفس نمط frmListInventoryBatches؛ والحكم نفسه في _PrimaryActionButton).
         dgvTransactions.Enter += (_, _) => AcceptButton = null;
         dgvTransactions.Leave += (_, _) => AcceptButton = btnRefresh;
-
-        FormClosing += (s, e) =>
-        {
-            // الإلغاء قد يرمي ObjectDisposedException إن أُتلف المصدر للتوّ — التقاط مُضيَّق بلا ابتلاع صامت (RULE-N205).
-            try { _loadCts.Cancel(); }
-            catch (ObjectDisposedException) { }
-        };
-        FormClosed += (s, e) => _loadCts.Dispose();
 
         _SetupToolTips();
         ApplyUiTheme();
@@ -229,8 +220,8 @@ public partial class frmListInventoryTransactions : Form
     //  تحميل البيانات (F5)
     // ═════════════════════════════════════════════════════════════════
 
-    /// <summary>RULE-N25/N26: تحميل غير متزامن مع Cursor.WaitCursor واستعادته في finally.</summary>
-    private async Task _RefreshListAsync()
+    /// <summary>RULE-N25/N26: تحميل متزامن مع Cursor.WaitCursor واستعادته في finally.</summary>
+    private void _RefreshList()
     {
         Cursor = Cursors.WaitCursor;
         dgvTransactions.Cursor = Cursors.WaitCursor;
@@ -258,11 +249,10 @@ public partial class frmListInventoryTransactions : Form
             DateTime from = dtpFrom.Value.Date;
             DateTime to = dtpTo.Value.Date;
 
-            var result = await DesktopService.GetMovementsAsync(
+            var result = DesktopService.GetMovements(
                 from: from,
                 to: to,
-                pageSize: PageSize,
-                ct: _loadCts.Token);
+                pageSize: PageSize);
 
             // m-4: عند فشل التحميل تُعرض الرسالة وتبقى البيانات السابقة كما هي (بلا استبدالها بجدول فارغ).
             if (!result.IsSuccess)
@@ -315,10 +305,6 @@ public partial class frmListInventoryTransactions : Form
 
             _ApplyFilter();
         }
-        catch (OperationCanceledException)
-        {
-            // أُغلقت الشاشة أثناء التحميل — لا رسالة.
-        }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "فشل تحميل قائمة حركات المخزون في الشاشة");
@@ -335,13 +321,13 @@ public partial class frmListInventoryTransactions : Form
         }
     }
 
-    private Task _ReloadFormAsync() => _RequestReloadAsync(rebuildColumns: true);
+    private void _ReloadForm() => _RequestReload(rebuildColumns: true);
 
     /// <summary>
     /// M5: حارس إعادة الدخول — تغيير النطاق الزمني أثناء تحميل جارٍ لا يُطلق نداءً متوازياً،
     /// بل يرفع <c>_pendingReload</c> فيُعاد التحميل مرة واحدة بعده بأحدث قيم الأدوات.
     /// </summary>
-    private async Task _RequestReloadAsync(bool rebuildColumns = false)
+    private void _RequestReload(bool rebuildColumns = false)
     {
         if (_isLoading)
         {
@@ -362,7 +348,7 @@ public partial class frmListInventoryTransactions : Form
                     rebuildColumns = false;
                 }
 
-                await _RefreshListAsync();
+                _RefreshList();
 
                 // إعادة ضبط الاختيار بعد كل تحميل (RULE-N148: «تحديث» يُرجع الاختيار للافتراضي).
                 if (!IsDisposed)
@@ -542,7 +528,7 @@ public partial class frmListInventoryTransactions : Form
     }
 
     /// <summary>M5: ضبط النطاق الزمني من أزرار النطاق السريع ثم إعادة التحميل من الخدمة (لا تصفية محلية وحدها).</summary>
-    private async Task _SetDateRangeAsync(DateTime from, DateTime to)
+    private void _SetDateRange(DateTime from, DateTime to)
     {
         // m-3: ترميم القيمة السابقة لحارس التهيئة (كما في _ClearFilterInputs) بدل تصفيره مطلقاً.
         bool wasInitializing = _isInitializing;
@@ -558,7 +544,7 @@ public partial class frmListInventoryTransactions : Form
             _isInitializing = wasInitializing;
         }
 
-        await _RequestDateReloadAsync();
+        _RequestDateReload();
     }
 
     /// <summary>
@@ -596,12 +582,12 @@ public partial class frmListInventoryTransactions : Form
     /// RULE-N148 / M5: يمسح أدوات التصفية ثم يعيد التحميل بالنطاق الافتراضي (النطاق الزمني في الخدمة)،
     /// ويعيد التركيز إلى حقل التصفية.
     /// </summary>
-    private async void _ClearAllFilters()
+    private void _ClearAllFilters()
     {
         try
         {
             _ClearFilterInputs();
-            await _RequestReloadAsync();
+            _RequestReload();
 
             if (!IsDisposed)
                 txtFilterValue.Focus();
@@ -629,11 +615,11 @@ public partial class frmListInventoryTransactions : Form
     // ═════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// عرض تفاصيل الحركة المحددة — async (RULE-N25/N26/N29): انتظار غير متزامن بلا
-    /// <c>GetAwaiter().GetResult()</c>، مع مؤشر انتظار واستعادته في <c>finally</c>،
+    /// عرض تفاصيل الحركة المحددة — متزامن (RULE-N25/N26/N29):
+    /// مع مؤشر انتظار واستعادته في <c>finally</c>،
     /// وحارس ضد التنفيذ المزدوج، ورسالة عربية عند الفشل (بلا <c>ex.Message</c>).
     /// </summary>
-    private async void _ViewDetails()
+    private void _ViewDetails()
     {
         if (_isViewingDetails) return;   // حارس: لا تنفيذ مزدوج أثناء الانتظار
         if (dgvTransactions.SelectedRows.Count == 0) return;
@@ -648,7 +634,7 @@ public partial class frmListInventoryTransactions : Form
 
         try
         {
-            var result = await DesktopService.GetInventoryTransactionByIdAsync(id, _loadCts.Token);
+            var result = DesktopService.GetInventoryTransactionById(id);
 
             if (!result.IsSuccess || result.Value is null)
             {
@@ -697,7 +683,7 @@ public partial class frmListInventoryTransactions : Form
     //  Form Events
     // ═════════════════════════════════════════════════════════════════
 
-    private async void frmListInventoryTransactions_Load(object sender, EventArgs e)
+    private void frmListInventoryTransactions_Load(object sender, EventArgs e)
     {
         // الشاشة تفتح على الوضع الافتراضي لأدوات التصفية (RULE-N148) — بلا لفّ كتلة متزامنة في catch (RULE-N205).
         _isInitializing = true;
@@ -712,7 +698,7 @@ public partial class frmListInventoryTransactions : Form
 
         try
         {
-            await _ReloadFormAsync();
+            _ReloadForm();
             _UpdateClearFiltersState();   // RULE-N148: حالة الزر بعد التحميل مباشرة
         }
         catch (Exception ex)
@@ -728,12 +714,12 @@ public partial class frmListInventoryTransactions : Form
     /// ← الشبكة من الخدمة (بالنطاق الزمني الافتراضي — M5) ← الملخص والاختيار.
     /// «مسح التصفية» يمسح أدوات التصفية ثم يعيد التحميل بالنطاق الافتراضي أيضاً (لأن النطاق في الخدمة).
     /// </summary>
-    private async void btnRefresh_Click(object sender, EventArgs e)
+    private void btnRefresh_Click(object sender, EventArgs e)
     {
         try
         {
             _ClearFilterInputs();
-            await _ReloadFormAsync();
+            _ReloadForm();
             _UpdateClearFiltersState();
         }
         catch (Exception ex)
@@ -758,26 +744,26 @@ public partial class frmListInventoryTransactions : Form
     }
 
     // M5: النطاق الزمني جزء من نداء الخدمة ⇒ تغييره يعيد التحميل (نداء جديد) لا تصفية محلية وحدها.
-    private async void dtpFrom_ValueChanged(object sender, EventArgs e)
+    private void dtpFrom_ValueChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
 
-        await _RequestDateReloadAsync();
+        _RequestDateReload();
     }
 
-    private async void dtpTo_ValueChanged(object sender, EventArgs e)
+    private void dtpTo_ValueChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
 
-        await _RequestDateReloadAsync();
+        _RequestDateReload();
     }
 
     /// <summary>M5: إعادة تحميل بعد تغيير النطاق الزمني — بحدّ try/catch عند الحد (RULE-N25).</summary>
-    private async Task _RequestDateReloadAsync()
+    private void _RequestDateReload()
     {
         try
         {
-            await _RequestReloadAsync();
+            _RequestReload();
         }
         catch (Exception ex)
         {
@@ -793,12 +779,12 @@ public partial class frmListInventoryTransactions : Form
         _ApplyFilter();
     }
 
-    // m-3: معالجو أزرار النطاق async void — لكل منهم حدّ try/catch خاص (RULE-N25).
-    private async void btnRangeToday_Click(object sender, EventArgs e)
+    // m-3: معالجو أزرار النطاق — لكل منهم حدّ try/catch خاص (RULE-N25).
+    private void btnRangeToday_Click(object sender, EventArgs e)
     {
         try
         {
-            await _SetDateRangeAsync(DateTime.Today, DateTime.Today);
+            _SetDateRange(DateTime.Today, DateTime.Today);
         }
         catch (Exception ex)
         {
@@ -807,11 +793,11 @@ public partial class frmListInventoryTransactions : Form
         }
     }
 
-    private async void btnRangeMonth_Click(object sender, EventArgs e)
+    private void btnRangeMonth_Click(object sender, EventArgs e)
     {
         try
         {
-            await _SetDateRangeAsync(_defaultFrom, _defaultTo);
+            _SetDateRange(_defaultFrom, _defaultTo);
         }
         catch (Exception ex)
         {
@@ -820,11 +806,11 @@ public partial class frmListInventoryTransactions : Form
         }
     }
 
-    private async void btnRange30_Click(object sender, EventArgs e)
+    private void btnRange30_Click(object sender, EventArgs e)
     {
         try
         {
-            await _SetDateRangeAsync(DateTime.Today.AddDays(-29), DateTime.Today);
+            _SetDateRange(DateTime.Today.AddDays(-29), DateTime.Today);
         }
         catch (Exception ex)
         {

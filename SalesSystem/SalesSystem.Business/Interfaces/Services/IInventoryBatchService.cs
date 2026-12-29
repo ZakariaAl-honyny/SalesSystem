@@ -12,20 +12,20 @@ public interface IInventoryBatchService
     /// <summary>
     /// Gets all active batches for a product, optionally filtered by warehouse.
     /// </summary>
-    Task<Result<List<InventoryBatchDto>>> GetByProductAsync(int productId, int? warehouseId, CancellationToken ct);
+    Result<List<InventoryBatchDto>> GetByProduct(int productId, int? warehouseId);
 
     /// <summary>
     /// Gets a single inventory batch by ID.
     /// </summary>
-    Task<Result<InventoryBatchDto>> GetByIdAsync(int id, CancellationToken ct);
+    Result<InventoryBatchDto> GetById(int id);
 
     /// <summary>
     /// Creates a new inventory batch (opening stock or manual entry).
     /// </summary>
-    Task<Result<InventoryBatchDto>> CreateAsync(CreateInventoryBatchRequest request, int userId, CancellationToken ct);
+    Result<InventoryBatchDto> Create(CreateInventoryBatchRequest request, int userId);
 
     /// <summary>
     /// Soft-deletes (deactivates) an inventory batch.
     /// </summary>
-    Task<Result> DeactivateAsync(int id, CancellationToken ct);
+    Result Deactivate(int id);
 }

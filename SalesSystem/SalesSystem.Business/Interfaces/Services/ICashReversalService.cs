@@ -13,28 +13,27 @@ namespace SalesSystem.Business.Interfaces.Services;
 public interface ICashReversalService
 {
     /// <summary>قائمة سندات العكس مع تصفية اختيارية (الاتجاه · الحالة · الفترة · بحث).</summary>
-    Task<Result<List<CashReversalDto>>> GetAllAsync(
+    Result<List<CashReversalDto>> GetAll(
         byte? direction = null,
         byte? status = null,
         DateTime? from = null,
         DateTime? to = null,
-        string? search = null,
-        CancellationToken ct = default);
+        string? search = null);
 
-    Task<Result<CashReversalDto>> GetByIdAsync(int id, CancellationToken ct = default);
+    Result<CashReversalDto> GetById(int id);
 
     /// <summary>الرقم التالي المقترح من تسلسل <c>CashReversal</c> المشترك للاتجاهين (بلا استهلاك).</summary>
-    Task<Result<int>> GetNextNumberAsync(CancellationToken ct = default);
+    Result<int> GetNextNumber();
 
     /// <summary>إنشاء سند عكس مسودة (R-04/R-20 — التحقق الكامل قبل المعاملة ثم ترقيم داخلها).</summary>
-    Task<Result<CashReversalDto>> CreateAsync(CreateCashReversalRequest request, int userId, CancellationToken ct = default);
+    Result<CashReversalDto> Create(CreateCashReversalRequest request, int userId);
 
     /// <summary>تعديل مسودة سند عكس فقط مع إعادة التحقق الكامل.</summary>
-    Task<Result<CashReversalDto>> UpdateAsync(int id, UpdateCashReversalRequest request, int userId, CancellationToken ct = default);
+    Result<CashReversalDto> Update(int id, UpdateCashReversalRequest request, int userId);
 
     /// <summary>ترحيل المسودة (تحقق أخير من المتبقي القابل للعكس والمخصّص على الفاتورة قبل الترحيل).</summary>
-    Task<Result> PostAsync(int id, int userId, CancellationToken ct = default);
+    Result Post(int id, int userId);
 
     /// <summary>إلغاء المسودة فقط — المُرحَّل لا يُلغى (RULE-N263).</summary>
-    Task<Result> CancelAsync(int id, int userId, CancellationToken ct = default);
+    Result Cancel(int id, int userId);
 }

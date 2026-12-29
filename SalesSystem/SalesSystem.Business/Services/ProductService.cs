@@ -32,10 +32,10 @@ public class ProductService : IProductService
         _logger = logger;
     }
 
-    public async Task<Result<ProductDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<ProductDto> GetById(int id)
     {
-        var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(
-            p => p.Id == id, ct, "ProductCategory", "Units", "WarehouseStocks");
+        var product = _uow.Products.FirstOrDefaultIgnoreFilters(
+            p => p.Id == id, "ProductCategory", "Units", "WarehouseStocks");
 
         if (product == null)
             return Result<ProductDto>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
@@ -43,9 +43,9 @@ public class ProductService : IProductService
         return Result<ProductDto>.Success(MapToDto(product));
     }
 
-    public async Task<Result<PagedResult<ProductDto>>> GetAllAsync(
+    public Result<PagedResult<ProductDto>> GetAll(
         string? search, int? categoryId, int page, int pageSize,
-        bool includeInactive = false, CancellationToken ct = default)
+        bool includeInactive = false)
     {
         Expression<Func<Product, bool>> predicate = p =>
             (string.IsNullOrWhiteSpace(search) || p.Name.Contains(search)) &&
@@ -53,19 +53,19 @@ public class ProductService : IProductService
 
         var includes = new[] { "ProductCategory", "Units", "WarehouseStocks" };
 
-        var (items, total) = await _uow.Products.GetPagedAsync(
-            predicate, q => q.OrderBy(p => p.Name), page, pageSize, ct, includeInactive, includes);
+        var (items, total) = _uow.Products.GetPaged(
+            predicate, q => q.OrderBy(p => p.Name), page, pageSize, includeInactive, includes);
 
         var dtos = items.Select(MapToDto).ToList();
         return Result<PagedResult<ProductDto>>.Success(
             PagedResult<ProductDto>.Create(dtos, total, page, pageSize));
     }
 
-    public async Task<Result<ProductDto>> CreateAsync(CreateProductRequest request, CancellationToken ct)
+    public Result<ProductDto> Create(CreateProductRequest request)
     {
         try
         {
-            if (await _uow.Products.AnyAsync(p => p.Name == request.Name, ct))
+            if (_uow.Products.Any(p => p.Name == request.Name))
                 return Result<ProductDto>.Failure("اسم الصنف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
             // ─── Create product entity ────────────────────────────────────
@@ -81,12 +81,12 @@ public class ProductService : IProductService
                 expiryAlertDays: request.ExpiryAlertDays
             );
 
-            await _uow.Products.AddAsync(product, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Products.Add(product);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Product created: {ProductName} (ID: {ProductId})", product.Name, product.Id);
 
-            return await GetByIdAsync(product.Id, ct);
+            return GetById(product.Id);
         }
         catch (DomainException ex)
         {
@@ -105,15 +105,15 @@ public class ProductService : IProductService
         }
     }
 
-    public async Task<Result<ProductDto>> UpdateAsync(int id, UpdateProductRequest request, CancellationToken ct)
+    public Result<ProductDto> Update(int id, UpdateProductRequest request)
     {
         try
         {
-            var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == id, ct);
+            var product = _uow.Products.FirstOrDefaultIgnoreFilters(p => p.Id == id);
             if (product == null)
                 return Result<ProductDto>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
-            if (await _uow.Products.AnyAsync(p => p.Name == request.Name && p.Id != id, ct))
+            if (_uow.Products.Any(p => p.Name == request.Name && p.Id != id))
                 return Result<ProductDto>.Failure("اسم الصنف مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
             product.Update(
@@ -134,11 +134,11 @@ public class ProductService : IProductService
                 else product.MarkAsDeleted();
             }
 
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Product updated: {ProductName} (ID: {ProductId})", product.Name, product.Id);
 
-            return await GetByIdAsync(product.Id, ct);
+            return GetById(product.Id);
         }
         catch (DomainException ex)
         {
@@ -157,37 +157,37 @@ public class ProductService : IProductService
         }
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct)
+    public Result Delete(int id)
     {
-        var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == id, ct);
+        var product = _uow.Products.FirstOrDefaultIgnoreFilters(p => p.Id == id);
         if (product == null)
             return Result.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
-        await _uow.Products.SoftDeleteAsync(id, ct);
-        await _uow.SaveChangesAsync(ct);
+        _uow.Products.SoftDelete(id);
+        _uow.SaveChanges();
 
         _logger.LogInformation("Product soft-deleted: {ProductId}", id);
         return Result.Success();
     }
 
-    public async Task<Result> PermanentDeleteAsync(int id, CancellationToken ct)
+    public Result PermanentDelete(int id)
     {
-        var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == id, ct);
+        var product = _uow.Products.FirstOrDefaultIgnoreFilters(p => p.Id == id);
         if (product == null)
             return Result.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
-        var hasSalesItems = await _uow.SalesInvoiceLines.AnyAsync(i => i.ProductId == id, ct);
+        var hasSalesItems = _uow.SalesInvoiceLines.Any(i => i.ProductId == id);
         if (hasSalesItems)
             return Result.Failure("لا يمكن حذف المنتج نهائياً لأنه مرتبط بعمليات بيع");
 
-        var hasPurchaseItems = await _uow.PurchaseInvoiceLines.AnyAsync(i => i.ProductId == id, ct);
+        var hasPurchaseItems = _uow.PurchaseInvoiceLines.Any(i => i.ProductId == id);
         if (hasPurchaseItems)
             return Result.Failure("لا يمكن حذف المنتج نهائياً لأنه مرتبط بعمليات شراء");
 
         try
         {
-            await _uow.Products.HardDeleteAsync(id, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Products.HardDelete(id);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Product permanently deleted: {ProductId}", id);
             return Result.Success();
@@ -199,21 +199,21 @@ public class ProductService : IProductService
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
-        var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == id, ct);
+        var product = _uow.Products.FirstOrDefaultIgnoreFilters(p => p.Id == id);
         if (product == null)
             return Result.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
         if (product.IsActive)
             return Result.Failure("المنتج نشط بالفعل");
 
-        return await _uow.ExecuteTransactionAsync<Result>(async () =>
+        return _uow.ExecuteTransaction<Result>(() =>
         {
             try
             {
                 product.Restore();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("Product reactivated: {ProductId}", id);
                 return Result.Success();
@@ -227,16 +227,16 @@ public class ProductService : IProductService
                 _logger.LogError(ex, "Error reactivating product {Id}", id);
                 return Result.Failure("حدث خطأ أثناء إعادة تنشيط المنتج.");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<ProductDto>> GetByBarcodeAsync(string barcode, CancellationToken ct)
+    public Result<ProductDto> GetByBarcode(string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode))
             return Result<ProductDto>.Failure("الباركود مطلوب", ErrorCodes.ValidationError);
 
-        var unit = await _uow.ProductUnits.FirstOrDefaultAsync(
-            u => u.Barcode != null && u.Barcode == barcode.Trim(), ct, "Product", "Unit");
+        var unit = _uow.ProductUnits.FirstOrDefault(
+            u => u.Barcode != null && u.Barcode == barcode.Trim(), "Product", "Unit");
 
         if (unit == null)
         {
@@ -246,7 +246,7 @@ public class ProductService : IProductService
 
         _logger.LogInformation("Barcode resolved via ProductUnit: {Barcode} → ProductId: {ProductId}",
             barcode, unit.ProductId);
-        return await GetByIdAsync(unit.ProductId, ct);
+        return GetById(unit.ProductId);
     }
 
     private static ProductDto MapToDto(Product p)

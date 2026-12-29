@@ -131,13 +131,13 @@ public partial class frmCRUDCategoryMaster : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← قائمة المجموعات ← المحرر ووضع العرض.
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي
-            await _LoadCategoriesAsync();  // إعادة قراءة المجموعات (يعيد تطبيق التصفية والملخّص)
+            _LoadCategories();  // إعادة قراءة المجموعات (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                  // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -153,12 +153,12 @@ public partial class frmCRUDCategoryMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmCategoryMaster_Load(object? sender, EventArgs e)
+    private void frmCategoryMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadCategoriesAsync();
+            _LoadCategories();
             _ResetForm();      // الشاشة تفتح في وضع العرض (RULE-N149)
             ApplyGreenTheme(); // RULE-N50 — آخر خطوة في مسار التحميل
         }
@@ -191,7 +191,7 @@ public partial class frmCRUDCategoryMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadCategoriesAsync()
+    private void _LoadCategories()
     {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
@@ -201,7 +201,7 @@ public partial class frmCRUDCategoryMaster : Form
 
         try
         {
-            var result = await CategoryService.GetAllAsync(includeInactive: true);
+            var result = CategoryService.GetAll(includeInactive: true);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -590,15 +590,15 @@ public partial class frmCRUDCategoryMaster : Form
     private void btnClose_Click(object? sender, EventArgs e) => Close();
 
     /// <summary>زر الإضافة: يُضيف مجموعة جديدة دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveCategoryAsync(edit: false);
+    private void btnSave_Click(object? sender, EventArgs e) => _SaveCategory(edit: false);
 
     /// <summary>زر التعديل: يُحدّث المجموعة المحددة فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveCategoryAsync(edit: true);
+    private void btnEdit_Click(object? sender, EventArgs e) => _SaveCategory(edit: true);
 
     /// <summary>
     /// حفظ المجموعة: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// </summary>
-    private async Task _SaveCategoryAsync(bool edit)
+    private void _SaveCategory(bool edit)
     {
         if (_busy) return;
 
@@ -672,12 +672,12 @@ public partial class frmCRUDCategoryMaster : Form
                 bool isActive = _categoriesById.TryGetValue(id, out var current) && current.IsActive;
 
                 var request = new UpdateCategoryRequest(name, description, isActive);
-                result = await CategoryService.UpdateAsync(id, request);
+                result = CategoryService.Update(id, request);
             }
             else
             {
                 var request = new CreateCategoryRequest(name, description);
-                result = await CategoryService.CreateAsync(request);
+                result = CategoryService.Create(request);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -691,7 +691,7 @@ public partial class frmCRUDCategoryMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadCategoriesAsync();
+                _LoadCategories();
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
@@ -720,7 +720,7 @@ public partial class frmCRUDCategoryMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -741,7 +741,7 @@ public partial class frmCRUDCategoryMaster : Form
 
         try
         {
-            var result = await CategoryService.DeleteAsync(id);
+            var result = CategoryService.Delete(id);
 
             if (result.IsSuccess)
             {
@@ -751,7 +751,7 @@ public partial class frmCRUDCategoryMaster : Form
 
                 // بعد الحذف: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث القائمة تلقائياً.
                 _ResetForm();
-                await _LoadCategoriesAsync();
+                _LoadCategories();
                 _ApplyModeState();   // يضمن بقاء الحقول معطّلة بعد إعادة التحميل
             }
             else
@@ -777,7 +777,7 @@ public partial class frmCRUDCategoryMaster : Form
     /// إعادة تنشيط المجموعة المعطَّلة (RULE-N90…RULE-N94):
     /// الزر مفعّل فقط على سطر غير نشط، والتنفيذ داخل الخدمة (BLL) داخل معاملة.
     /// </summary>
-    private async void btnReactivate_Click(object? sender, EventArgs e)
+    private void btnReactivate_Click(object? sender, EventArgs e)
     {
         if (_editId is not int id)
         {
@@ -810,7 +810,7 @@ public partial class frmCRUDCategoryMaster : Form
 
         try
         {
-            var result = await CategoryService.ReactivateAsync(id);
+            var result = CategoryService.Reactivate(id);
 
             if (result.IsSuccess)
             {
@@ -819,7 +819,7 @@ public partial class frmCRUDCategoryMaster : Form
 
                 EventBus.Publish(new CategoryChangedMessage(id));
 
-                await _LoadCategoriesAsync();   // تحديث تلقائي للشبكة والملخّص
+                _LoadCategories();   // تحديث تلقائي للشبكة والملخّص
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً، وتُعاد تعبئة المحرّر
                 // من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي بلا إعادة فتح الشاشة).

@@ -6,11 +6,11 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface ISupplierPaymentService
 {
-    Task<Result<SupplierPaymentDto>> CreateAsync(CreateSupplierPaymentRequest request, int userId, CancellationToken ct);
-    Task<Result<PagedResult<SupplierPaymentDto>>> GetAllAsync(string? search, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken ct);
-    Task<Result<SupplierPaymentDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<SupplierPaymentDto>> UpdateAsync(int id, UpdateSupplierPaymentRequest request, int userId, CancellationToken ct);
-    Task<Result> PostAsync(int id, int userId, CancellationToken ct);
-    Task<Result> CancelAsync(int id, int userId, CancellationToken ct);
-    Task<Result> DeleteAsync(int id, int userId, CancellationToken ct);
+    Result<SupplierPaymentDto> Create(CreateSupplierPaymentRequest request, int userId);
+    Result<PagedResult<SupplierPaymentDto>> GetAll(string? search, DateTime? from, DateTime? to, int page, int pageSize);
+    Result<SupplierPaymentDto> GetById(int id);
+    Result<SupplierPaymentDto> Update(int id, UpdateSupplierPaymentRequest request, int userId);
+    Result Post(int id, int userId);
+    Result Cancel(int id, int userId);
+    Result Delete(int id, int userId);
 }

@@ -24,13 +24,13 @@ namespace SalesSystem.Desktop.Screens.Inventory.Forms;
 /// </para>
 /// <para>
 /// ⚠️ منطق التسوية نفسه لم يُمَس: حساب الفرق لكل سطر، تعديل <c>WarehouseStocks</c>،
-/// تسجيل <c>InventoryTransactions</c>، والترحيل داخل <c>BeginTransactionAsync</c>
+/// تسجيل <c>InventoryTransactions</c>، والترحيل داخل <c>BeginTransaction</c>
 /// كلها في طبقة الخدمة — الشاشة تستدعي <see cref="IInventoryAdjustmentDesktopService"/> فقط.
 /// </para>
 /// <para>
 /// <b>مسار إضافة الصنف (بند الإغلاق):</b> حقل باركود الصنف (Enter فارغ أو غير مسجّل) ⇒ <c>frmProductSelection</c> (منتقي الأصناف القائم)
 /// ⇒ «إضافة صنف» يقرأ الكميتين بـ<c>clsFormat.TryParseQuantity</c> ويضيف السطر إلى جدول البنود، ثم
-/// تُرسل السطور عند الحفظ عبر <c>AddLineAsync</c> — وهو المسار الوحيد للبنود في العقد القائم
+/// تُرسل السطور عند الحفظ عبر <c>AddLine</c> — وهو المسار الوحيد للبنود في العقد القائم
 /// (نفس نمط <c>frmOpeningStock</c>) لأن <c>CreateInventoryAdjustmentRequest</c> لا يحمل بنوداً.
 /// </para>
 /// <para>
@@ -161,7 +161,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         // KeyboardHelper (RULE-N193/RULE-N171) — لا جسر محلي ولا استدعاء لحكم حجب Enter من الشاشة (RULE-N194).
         // قرار المالك 2026-12-27: Enter من مجموعة النوع يركّز حقل الباركود.
         // البيت الواحد لسلوك الباركود (RULE-N42/RULE-N169) يُوصَّل **قبل** WireEnterAsTab حتى يسبق معالج التنقل العام.
-        ProductEntryHelper.Attach(txtBarcodeEntry, _serviceProvider, OpenProductSelectionAsync, ApplyPickedProductAsync, toolTip1);
+        ProductEntryHelper.Attach(txtBarcodeEntry, _serviceProvider, OpenProductSelection, ApplyPickedProduct, toolTip1);
         KeyboardHelper.WireEnterStop(btnAddLine);
         KeyboardHelper.WireEnterAsTab(pnlContent, _PrimaryActionButton);
         KeyboardHelper.WireSelectAllOnFocus(this);
@@ -170,7 +170,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         // RULE-N180…N183 — تغذية الحقول المطلوبة حيّاً (أيقونة ✗ + الرسالة العربية + ومضة الرفض) من البيت
         // الواحد RequiredFieldHelper. موضع الاستدعاء إلزامي: **بعد** WireFocusHighlight (RULE-N183) لأن ترتيب
-        // اشتراك Leave هو ما يحسم مَن يرسم الخلفية أخيراً. الرأس يُطلب على مستند جديد فقط (لا UpdateAsync في العقد).
+        // اشتراك Leave هو ما يحسم مَن يرسم الخلفية أخيراً. الرأس يُطلب على مستند جديد فقط (لا Update في العقد).
         // مجموعة أزرار النوع (RadioButton) لا يدعمها الـHelper ⇒ حكمها الموحد الواحد في _ValidateAdjustmentTypeSelected.
         // RULE-N191 (Minor 4): «السبب» يُطلب بعد اختيار النوع فقط — النوع يملأ السبب تلقائياً، فتكون الومضة
         // الواحدة على أول ناقص في ترتيب العرض (المستودع ← النوع ← السبب) وعلى نفس الحقل الذي ينتقل إليه التركيز
@@ -298,15 +298,15 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         lblMode.Text = "تعديل تسوية مخزون";
 
         if (IsHandleCreated)
-            _ = _LoadAdjustmentDataSafelyAsync();
+            _LoadAdjustmentDataSafely();
     }
 
-    /// <summary>غلاف آمن لنداء التحميل غير المنتظَر — يمسك الاستثناء فلا يصبح غير مُلاحَظ (RULE-N205).</summary>
-    private async Task _LoadAdjustmentDataSafelyAsync()
+    /// <summary>غلاف آمن لنداء التحميل — يمسك الاستثناء فلا يصبح غير مُلاحَظ (RULE-N205).</summary>
+    private void _LoadAdjustmentDataSafely()
     {
         try
         {
-            await _LoadAdjustmentDataAsync();
+            _LoadAdjustmentData();
         }
         catch (Exception ex)
         {
@@ -336,7 +336,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// و<c>LineId</c> مفتاح البند من قاعدة البيانات ويبقى في الجدول للمنطق الداخلي فقط ولا يُعرض كعمود
     /// (قرار المالك 2026-12-27 — FU11)،
     /// و<c>ProductUnitId</c> مخفيّ عن الشبكة (لا عمود له و<c>AutoGenerateColumns = false</c>)
-    /// ويستهلكانه <c>_FlushPendingLinesAsync</c> وحارس التكرار.
+    /// ويستهلكانه <c>_FlushPendingLines</c> وحارس التكرار.
     /// </summary>
     private void _CreateLinesTable()
     {
@@ -430,12 +430,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     // ── Data Loading ───────────────────────────────────────────────────────────────
 
-    /// <summary>RULE-N25/N26: تحميل غير متزامن مع WaitCursor واستعادته في finally.</summary>
-    private async Task<bool> _LoadAdjustmentDataAsync()
+    /// <summary>RULE-N25/N26: تحميل مع WaitCursor واستعادته في finally.</summary>
+    private bool _LoadAdjustmentData()
     {
         if (_adjustmentId is null) return false;
 
-        var result = await AdjustmentService.GetByIdAsync(_adjustmentId.Value);
+        var result = AdjustmentService.GetById(_adjustmentId.Value);
 
         if (!result.IsSuccess || result.Value is null)
         {
@@ -506,12 +506,12 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         return true;
     }
 
-    private async Task _LoadWarehousesAsync()
+    private void _LoadWarehouses()
     {
         // مستند محفوظ قد يكون مخزنه معطَّلاً الآن ⇒ تُقرأ القائمة كاملة (includeInactive) ليُختار مخزن المستند بمعرّفه،
         // أما المستند الجديد فيبقى على النشط فقط (القرار 2026-12-27 · RULE-N264).
         bool isSavedDocument = _adjustmentId is not null;
-        var result = await WarehouseService.GetAllAsync(includeInactive: isSavedDocument);
+        var result = WarehouseService.GetAll(includeInactive: isSavedDocument);
 
         if (result.IsSuccess && result.Value is { Count: > 0 })
         {
@@ -521,8 +521,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
             // RULE-N169/N172 — البيت الواحد: عرض «الاسم (الرقم) — افتراضي» + ربط مربع «افتراضي»
             // (تحديد وقفل القائمة على الافتراضي في المستند الجديد فقط). الاختيار في مستند محفوظ
-            // تضبطه شاشة التحميل (_LoadAdjustmentDataAsync) من مخزن المستند نفسه.
-            await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+            // تضبطه شاشة التحميل (_LoadAdjustmentData) من مخزن المستند نفسه.
+            DefaultSelectionHelper.BindWarehouseDefaultToggle(
                 _serviceProvider, chkDefaultWarehouse, cmbWarehouse,
                 warehouses, isNewDocument: !isSavedDocument);
             return;
@@ -683,7 +683,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>
     /// إعادة توليد البيان التلقائي ما دام العلم فعّالاً (تغيّر نوع التسوية/المخزن/عدد الأصناف).
     /// لا توليد بعد إنشاء المستند (<c>_adjustmentId</c> موجود): رأس التسوية لا يُحدَّث في العقد بعد إنشائه
-    /// (<c>CreateAsync</c> وحده)، فتوليد نصٍّ جديد هنا لا يمكن حفظه ويكون عرضاً مضلِّلاً — النص المحفوظ هو المعروض.
+    /// (<c>Create</c> وحده)، فتوليد نصٍّ جديد هنا لا يمكن حفظه ويكون عرضاً مضلِّلاً — النص المحفوظ هو المعروض.
     /// </summary>
     private void _RefreshAutoNotes()
     {
@@ -758,7 +758,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// RULE-N43/RULE-N44/N150 — آلة حالة واحدة تُستدعى بعد كل انتقال (تحميل · إنشاء · حفظ · ترحيل · تحديث):
     /// قبل بدء المستند («وضع العرض») كل شيء معطّل عدا «🆕 جديد» (RULE-N149)، وبعده الحقول والبنود
     /// قابلة للتعديل على مستند جديد أو مسودة فقط، والرأس لا يُعدَّل بعد إنشائه
-    /// لأن العقد لا يعرّض <c>UpdateAsync</c> (تعديل الرأس بعد الحفظ لا يُحفظ ⇒ يُقفل بدل أن يُضيع صامتاً).
+    /// لأن العقد لا يعرّض <c>Update</c> (تعديل الرأس بعد الحفظ لا يُحفظ ⇒ يُقفل بدل أن يُضيع صامتاً).
     /// </summary>
     private bool _CanEditLines()
         => _documentStarted && (_adjustmentId is null || _isDraft);
@@ -1021,7 +1021,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
             // D-08 — الرقم التالي بلا استهلاك (PeekNext) في حقل قابل للتعديل.
             DocumentNumberHelper.SetEditable(txtAdjustmentNo, true);
-            _ = DocumentNumberHelper.LoadNextAsync(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
+            DocumentNumberHelper.LoadNext(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
 
             _ApplyDocumentState();
             txtAdjustmentNo.Focus();
@@ -1042,7 +1042,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// البيت الواحد <see cref="ProductEntryHelper"/> عند Enter على حقل باركود فارغ أو باركود غير مسجّل.
     /// لا يُضاف السطر هنا: يُملأ الصنف والوحدة والتكلفة الافتراضية، ثم «إضافة صنف» يقرأ الكميات ويضيف السطر.
     /// </summary>
-    private async Task OpenProductSelectionAsync()
+    private void OpenProductSelection()
     {
         // الحارس الثاني (قرار المالك 2026-12-23): بلا مستودع محدد لا يُفتح منتقي الأصناف —
         // إشعار عربي واحد من البيت الواحد + التركيز يعود إلى cmbWarehouse.
@@ -1065,14 +1065,14 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         if (dialog.ShowDialog(this) != DialogResult.OK || picked is null)
             return;
 
-        await ApplyPickedProductAsync(picked, pickedUnit);
+        ApplyPickedProduct(picked, pickedUnit);
     }
 
     /// <summary>
     /// تجهيز الصنف المختار — المسار الواحد لكلٍّ من منتقي الأصناف والباركود الممسوح (RULE-N169/N172):
     /// الوحدة المختارة (أو الأساسية) + التكلفة + الكمية المتوقعة من الرصيد + «هل ينتهي؟» ثم التركيز على الفعلية.
     /// </summary>
-    private async Task ApplyPickedProductAsync(ProductDto product, ProductUnitDto? pickedUnit)
+    private void ApplyPickedProduct(ProductDto product, ProductUnitDto? pickedUnit)
     {
         Cursor = Cursors.WaitCursor;
 
@@ -1080,7 +1080,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         {
             // وحدات الصنف تُقرأ مرة واحدة لملء cmbEntryUnit (اختيار الوحدة — قرار المالك 2026-12-27)؛
             // إن تعذّرت القراءة ومعنا وحدة مختارة/ممسوحة من المنتقي نُكمل بها وحدها (لا نُسقط اختيار المستخدم).
-            var units = await _GetProductUnitsAsync(product.Id);
+            var units = _GetProductUnits(product.Id);
             if (units.Count == 0)
             {
                 if (pickedUnit is null)
@@ -1113,7 +1113,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             _ApplyPickedUnit(unit);                             // الوحدة + نص العرض + رقم الصنف + باركود الوحدة (FU12 — لا يُفرَّغ الباركود بعده)
 
             txtEntryUnitCost.Text = PriceOptionHelper.FormatPrice(unit.CostPrice);
-            await _FillExpectedQuantityAsync(product.Id, unit);   // RULE-N225 — «المتوقع» = الرصيد المسجّل في المخزن المختار
+            _FillExpectedQuantity(product.Id, unit);   // RULE-N225 — «المتوقع» = الرصيد المسجّل في المخزن المختار
             _SetExpiryChoice(false);                             // RULE-N217 — يبدأ «لا» لكل صنف جديد (لا يبقى «نعم» من صنف سابق)
             dtpExpiry.Value = DateTime.Today;                   // RULE-N217 — لا يورث تاريخ صنف/سطر سابق
             // قرار المالك 2026-12-27: بعد اختيار الصنف ينتقل التركيز مباشرةً إلى «الكمية الفعلية» — «المتوقعة»
@@ -1174,7 +1174,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// حقلي الانتهاء كما هي (اختيار «هل ينتهي؟» لا يتغير بتغيير الوحدة لنفس الصنف).
     /// «منع التكرار» يبقى في <c>btnAddLine_Click</c> وحده (<c>_HasLineFor</c>) — لا قاعدة جديدة هنا.
     /// </summary>
-    private async void cmbEntryUnit_SelectedIndexChanged(object? sender, EventArgs e)
+    private void cmbEntryUnit_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressUnitChanged) return;
         if (cmbEntryUnit.SelectedItem is not ProductUnitDto unit) return;
@@ -1183,7 +1183,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         {
             _ApplyPickedUnit(unit);
             txtEntryUnitCost.Text = PriceOptionHelper.FormatPrice(unit.CostPrice);
-            await _FillExpectedQuantityAsync(unit.ProductId, unit);
+            _FillExpectedQuantity(unit.ProductId, unit);
             _ApplyExpiryFieldState();
         }
         catch (Exception ex)
@@ -1196,11 +1196,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// <summary>
     /// RULE-N225 — «الكمية المتوقعة» هي الرصيد المسجّل للصنف في المستودع المختار <b>قبل</b> التسوية
     /// (لا صفر مُخترع ولا إدخال يدوي أعمى): تُقرأ من أرصدة المخزن بنفس عقد المخزون الذي يعرضه منتقي الأصناف
-    /// (<see cref="IInventoryDesktopService.GetStockByWarehouseAsync"/>) وتُحوَّل من الوحدة الأساسية إلى وحدة
+    /// (<see cref="IInventoryDesktopService.GetStockByWarehouse"/>) وتُحوَّل من الوحدة الأساسية إلى وحدة
     /// السطر المختارة بـ<see cref="ProductUnitDto.ConversionFactor"/> (<c>RULE-N207</c> — الرصيد مخزَّن بالأساسية).
     /// عند تعذّر القراءة يبقى الحقلان على الصفر المحايد (لا فارغَين — قرار المالك 2026-12-27) بلا حجب ويُسجَّل السبب فقط.
     /// </summary>
-    private async Task _FillExpectedQuantityAsync(int productId, ProductUnitDto unit)
+    private void _FillExpectedQuantity(int productId, ProductUnitDto unit)
     {
         // قرار المالك 2026-12-27: حقول الكمية لا تُترك فارغة أبداً — صفر محايد حتى يُقرأ الرصيد (يُستبدل أدناه).
         // الكتابة بمنسّق الإدخال 0.### (ثلاث منازل — RULE-002) فلا يُقرَّب الرصيد المخزَّن decimal(18,3) عند الحفظ.
@@ -1210,7 +1210,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         if (cmbWarehouse.SelectedValue is not short warehouseId || warehouseId <= 0) return;
 
-        var result = await InventoryService.GetStockByWarehouseAsync(warehouseId);
+        var result = InventoryService.GetStockByWarehouse(warehouseId);
 
         if (!result.IsSuccess || result.Value is null)
         {
@@ -1418,9 +1418,9 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     /// وحدات الصنف — تُقرأ من عقد الأصناف القائم (لا حساب محلي — <c>RULE-N169</c>) لملء <c>cmbEntryUnit</c>:
     /// سلّم كامل (كل وحدة بمعامل تحويلها وسعر تكلفتها وباركودها)؛ فشل القراءة ⇒ قائمة فارغة ويُسجَّل السبب.
     /// </summary>
-    private async Task<List<ProductUnitDto>> _GetProductUnitsAsync(int productId)
+    private List<ProductUnitDto> _GetProductUnits(int productId)
     {
-        var result = await ProductService.GetProductUnitsAsync(productId);
+        var result = ProductService.GetProductUnits(productId);
 
         if (!result.IsSuccess || result.Value is not { Count: > 0 } units)
         {
@@ -1433,8 +1433,8 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     // ── Save / Post ───────────────────────────────────────────────────────────────
 
-    /// <summary>RULE-N25/N26: حفظ المسودة — معالج async مع try/catch و WaitCursor.</summary>
-    private async Task _SaveDraftAsync()
+    /// <summary>RULE-N25/N26: حفظ المسودة — معالج مع try/catch و WaitCursor.</summary>
+    private void _SaveDraft()
     {
         if (!_documentStarted) return;   // RULE-N149 — لا حفظ قبل بدء المستند من «🆕 جديد»
         if (!_ValidateBeforeSave()) return;
@@ -1445,7 +1445,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         try
         {
-            await _EnsureSavedAsync(showSuccess: true);
+            _EnsureSaved(showSuccess: true);
         }
         catch (Exception ex)
         {
@@ -1463,11 +1463,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>
-    /// ينشئ رأس المستند مرة واحدة (لا <c>UpdateAsync</c> في العقد) ثم يُرسل **كل سطر معلّق** عبر
-    /// <c>AddLineAsync</c> — وهو المسار الوحيد للبنود — وأخيراً يُعيد تحميل المستند من الخدمة
+    /// ينشئ رأس المستند مرة واحدة (لا <c>Update</c> في العقد) ثم يُرسل **كل سطر معلّق** عبر
+    /// <c>AddLine</c> — وهو المسار الوحيد للبنود — وأخيراً يُعيد تحميل المستند من الخدمة
     /// لتُثبَّت معرّفات البنود فلا يُرسل السطر مرتين عند حفظ متكرر (RULE-N167).
     /// </summary>
-    private async Task<bool> _EnsureSavedAsync(bool showSuccess)
+    private bool _EnsureSaved(bool showSuccess)
     {
         if (!_documentStarted) return false;   // RULE-N149 — لا إنشاء مستند قبل بدئه من «🆕 جديد»
 
@@ -1499,7 +1499,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                 Reason: txtReason.Text.Trim(),
                 AdjustmentNo: enteredAdjustmentNo);
 
-            var created = await AdjustmentService.CreateAsync(request);
+            var created = AdjustmentService.Create(request);
 
             if (!created.IsSuccess || created.Value is null)
             {
@@ -1515,25 +1515,25 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             DocumentNumberHelper.ShowStored(txtAdjustmentNo, created.Value.AdjustmentNo);
         }
 
-        if (!await _FlushPendingLinesAsync())
+        if (!_FlushPendingLines())
         {
             // تعويض: رأس أُنشئ في هذه المحاولة ولم تُحفظ بنوده ⇒ يُلغى حتى لا تبقى مسودة فارغة في القائمة.
             // (سبب الرفض يظهر للمستخدم من رسالة الخدمة العربية أعلاه.)
             // ولا يُفرَّغ المعرّف إلا إذا نجح الإلغاء فعلاً — وإلا لحُذف من الشاشة وبقي في القائمة
             // فأنشأ الحفظ التالي رأساً ثانياً مكرراً.
             if (headerCreatedNow && _adjustmentId is int orphanId &&
-                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentService, orphanId))
+                InventoryAdjustmentDraftHelper.CancelDraftQuietly(AdjustmentService, orphanId))
             {
                 _adjustmentId = null;
                 _isDraft = false;
                 // R2: الرأس اليتيم أُلغي فعلاً ⇒ تُصفَّر معرّفات البنود على الصفوف أيضاً، وإلا بقيت LineId > 0
-                // فيتخطّاها _FlushPendingLinesAsync في الحفظ التالي ويُنشأ رأس جديد ببنود ناقصة صامتة.
+                // فيتخطّاها _FlushPendingLines في الحفظ التالي ويُنشأ رأس جديد ببنود ناقصة صامتة.
                 foreach (DataRow orphanRow in _linesTable.Rows)
                     if (orphanRow.RowState != DataRowState.Deleted)
                         orphanRow["LineId"] = 0;
                 txtAdjustmentNo.Clear();
                 DocumentNumberHelper.SetEditable(txtAdjustmentNo, true);
-                _ = DocumentNumberHelper.LoadNextAsync(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
+                DocumentNumberHelper.LoadNext(txtAdjustmentNo, DocumentSequenceService, DocumentSequenceKeys.InventoryAdjustment);
             }
             else
             {
@@ -1541,7 +1541,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                 // فلا يبقى صف محفوظ بـ LineId=0 فيُرسل ثانية عند الحفظ التالي (RULE-N167 — سلامة المخزون).
                 // R2: إعادة التحميل تُستبدل بها البنود من الخدمة ⇒ السطور المعلّقة غير المحفوظة تُسقط — يُبلَّغ المستخدم صراحةً.
                 bool hadPendingLines = _HasPendingLines();
-                bool reloadedDraft = await _LoadAdjustmentDataAsync();
+                bool reloadedDraft = _LoadAdjustmentData();
                 if (reloadedDraft && hadPendingLines)
                     clsDialogs.Warning("تمت إعادة تحميل بنود المسودة المحفوظة — السطور غير المحفوظة أُسقطت، أعد إدخالها.");
             }
@@ -1550,7 +1550,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
             return false;
         }
 
-        bool reloaded = await _LoadAdjustmentDataAsync();   // إعادة تحميل موثوقة: معرّفات البنود تأتي من الخدمة
+        bool reloaded = _LoadAdjustmentData();   // إعادة تحميل موثوقة: معرّفات البنود تأتي من الخدمة
 
         // حفظ ناجح ⇒ خطّ أساس جديد فلا يسأل الإغلاق عن فقدان محفوظ (RULE-N25 · L-30).
         if (reloaded) CaptureSavedSignature();
@@ -1564,7 +1564,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>يُرسل السطور المعلّقة (<c>LineId = 0</c>) إلى الخدمة، ويُظهر رسالة الرفض العربية عند أول فشل.</summary>
-    private async Task<bool> _FlushPendingLinesAsync()
+    private bool _FlushPendingLines()
     {
         if (_adjustmentId is not int adjustmentId) return false;
 
@@ -1591,7 +1591,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
                 UnitCost: row["UnitCost"] is decimal unitCost ? unitCost : 0m,
                 ExpiryDate: expiryDate);
 
-            var result = await AdjustmentService.AddLineAsync(adjustmentId, request);
+            var result = AdjustmentService.AddLine(adjustmentId, request);
 
             if (!result.IsSuccess)
             {
@@ -1611,7 +1611,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>RULE-N25/N26: ترحيل التسوية — الخدمة تُنفّذه داخل معاملة (RULE-N03).</summary>
-    private async Task _PostAdjustmentAsync()
+    private void _PostAdjustment()
     {
         if (!_documentStarted) return;   // RULE-N149 — لا ترحيل قبل بدء المستند من «🆕 جديد»
         if (!_ValidateBeforeSave()) return;
@@ -1623,11 +1623,11 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         try
         {
             // الترحيل يشمل السطور المعلّقة: تُحفظ أولاً ثم يُرحَّل المستند كاملاً.
-            if (!await _EnsureSavedAsync(showSuccess: false)) return;
+            if (!_EnsureSaved(showSuccess: false)) return;
 
             if (_adjustmentId is not int adjustmentId) return;
 
-            var result = await AdjustmentService.PostAsync(adjustmentId);
+            var result = AdjustmentService.Post(adjustmentId);
 
             if (result.IsSuccess)
             {
@@ -1708,7 +1708,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
     }
 
     /// <summary>تحديث بيانات المستند من الخدمة (F5).</summary>
-    private async void _Reload()
+    private void _Reload()
     {
         if (!IsHandleCreated) return;
 
@@ -1723,7 +1723,7 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
         try
         {
-            await _LoadAdjustmentDataAsync();
+            _LoadAdjustmentData();
         }
         catch (Exception ex)
         {
@@ -1739,20 +1739,20 @@ public partial class frmAddUpdateInventoryAdjustment : Form
 
     // ── Form Events ────────────────────────────────────────────────────────────────
 
-    /// <summary>RULE-N25/N26: تحميل الشاشة غير متزامن مع try/catch و WaitCursor.</summary>
-    private async void frmInventoryAdjustmentEditor_Load(object sender, EventArgs e)
+    /// <summary>RULE-N25/N26: تحميل الشاشة مع try/catch و WaitCursor.</summary>
+    private void frmInventoryAdjustmentEditor_Load(object sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
 
         try
         {
-            await _LoadWarehousesAsync();
+            _LoadWarehouses();
             _LoadAdjustmentTypes();
             _SetupLinesGrid();
 
             if (_adjustmentId.HasValue)
             {
-                await _LoadAdjustmentDataAsync();
+                _LoadAdjustmentData();
             }
             else
             {
@@ -1780,17 +1780,17 @@ public partial class frmAddUpdateInventoryAdjustment : Form
         }
     }
 
-    private async void btnSaveDraft_Click(object sender, EventArgs e)
+    private void btnSaveDraft_Click(object sender, EventArgs e)
     {
-        await _SaveDraftAsync();
+        _SaveDraft();
     }
 
-    private async void btnPost_Click(object sender, EventArgs e)
+    private void btnPost_Click(object sender, EventArgs e)
     {
         if (!clsDialogs.Confirm("هل أنت متأكد من ترحيل التسوية؟"))
             return;
 
-        await _PostAdjustmentAsync();
+        _PostAdjustment();
     }
 
     private void btnClose_Click(object sender, EventArgs e)

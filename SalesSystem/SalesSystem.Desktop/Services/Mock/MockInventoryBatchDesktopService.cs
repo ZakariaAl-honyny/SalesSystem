@@ -14,7 +14,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// </remarks>
 public class MockInventoryBatchDesktopService : IInventoryBatchDesktopService
 {
-    public Task<Result<IReadOnlyList<InventoryBatchDto>>> GetByProductAsync(int productId, int? warehouseId = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<InventoryBatchDto>> GetByProduct(int productId, int? warehouseId = null)
     {
         IEnumerable<InventoryBatchDto> query = MockInventoryData.Batches
             .Where(b => b.ProductId == productId);
@@ -22,31 +22,31 @@ public class MockInventoryBatchDesktopService : IInventoryBatchDesktopService
         if (warehouseId.HasValue)
             query = query.Where(b => b.WarehouseId == warehouseId.Value);
 
-        return Task.FromResult(Result<IReadOnlyList<InventoryBatchDto>>.Success(query.ToList().AsReadOnly()));
+        return Result<IReadOnlyList<InventoryBatchDto>>.Success(query.ToList().AsReadOnly());
     }
 
-    public Task<Result<InventoryBatchDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<InventoryBatchDto> GetById(int id)
     {
         var batch = MockInventoryData.Batches.FirstOrDefault(b => b.Id == id);
         return batch is null
-            ? Task.FromResult(Result<InventoryBatchDto>.Failure("الدفعة غير موجودة"))
-            : Task.FromResult(Result<InventoryBatchDto>.Success(batch));
+            ? Result<InventoryBatchDto>.Failure("الدفعة غير موجودة")
+            : Result<InventoryBatchDto>.Success(batch);
     }
 
-    public Task<Result<InventoryBatchDto>> CreateAsync(CreateInventoryBatchRequest request, CancellationToken ct = default)
+    public Result<InventoryBatchDto> Create(CreateInventoryBatchRequest request)
     {
         try
         {
             // RULE-N167 — الحقول الإلزامية.
             if (request.ProductId <= 0)
-                return Task.FromResult(Result<InventoryBatchDto>.Failure("الصنف مطلوب"));
+                return Result<InventoryBatchDto>.Failure("الصنف مطلوب");
 
             if (request.WarehouseId <= 0)
-                return Task.FromResult(Result<InventoryBatchDto>.Failure("المخزن مطلوب"));
+                return Result<InventoryBatchDto>.Failure("المخزن مطلوب");
 
             // RULE-N167 — كمية الدفعة أكبر من صفر.
             if (request.QuantityReceived <= 0m)
-                return Task.FromResult(Result<InventoryBatchDto>.Failure("الكمية يجب أن تكون أكبر من صفر"));
+                return Result<InventoryBatchDto>.Failure("الكمية يجب أن تكون أكبر من صفر");
 
             var nextId = MockInventoryData.Batches.Select(b => b.Id).DefaultIfEmpty(0).Max() + 1;
             var product = MockData.Products.FirstOrDefault(p => p.Id == request.ProductId);
@@ -66,21 +66,21 @@ public class MockInventoryBatchDesktopService : IInventoryBatchDesktopService
                 ExpiryDate: request.ExpiryDate);
 
             MockInventoryData.Batches.Add(batch);
-            return Task.FromResult(Result<InventoryBatchDto>.Success(batch));
+            return Result<InventoryBatchDto>.Success(batch);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<InventoryBatchDto>.Failure("تعذر حفظ الدفعة"));
+            return Result<InventoryBatchDto>.Failure("تعذر حفظ الدفعة");
         }
     }
 
-    public Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         try
         {
             var existing = MockInventoryData.Batches.FirstOrDefault(b => b.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure("الدفعة غير موجودة"));
+                return Result.Failure("الدفعة غير موجودة");
 
             // In mock mode, "deactivate" means setting QuantityRemaining to 0
             var index = MockInventoryData.Batches.IndexOf(existing);
@@ -88,11 +88,11 @@ public class MockInventoryBatchDesktopService : IInventoryBatchDesktopService
             {
                 QuantityRemaining = 0m
             };
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception)
         {
-            return Task.FromResult(Result.Failure("تعذر تعطيل الدفعة"));
+            return Result.Failure("تعذر تعطيل الدفعة");
         }
     }
 }

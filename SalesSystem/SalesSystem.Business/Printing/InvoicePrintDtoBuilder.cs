@@ -18,13 +18,12 @@ public class InvoicePrintDtoBuilder
         _logger = logger;
     }
 
-    public Task<InvoicePrintDto> BuildFromSalesAsync(
+    public InvoicePrintDto BuildFromSales(
         SalesInvoice invoice,
         string storeName,
         string storePhone,
         string storeAddress,
-        byte[]? logoBytes,
-        CancellationToken ct = default)
+        byte[]? logoBytes)
     {
         var dto = new InvoicePrintDto
         {
@@ -65,16 +64,15 @@ public class InvoicePrintDtoBuilder
             ChangeAmount = Math.Max(0, invoice.PaidAmount - invoice.NetTotal),
             Notes = invoice.Notes
         };
-        return Task.FromResult(dto);
+        return dto;
     }
 
-    public Task<InvoicePrintDto> BuildFromPurchaseAsync(
+    public InvoicePrintDto BuildFromPurchase(
         PurchaseInvoice invoice,
         string storeName,
         string storePhone,
         string storeAddress,
-        byte[]? logoBytes,
-        CancellationToken ct = default)
+        byte[]? logoBytes)
     {
         var dto = new InvoicePrintDto
         {
@@ -115,16 +113,15 @@ public class InvoicePrintDtoBuilder
             ChangeAmount = Math.Max(0, invoice.PaidAmount - invoice.NetTotal),
             Notes = invoice.Notes
         };
-        return Task.FromResult(dto);
+        return dto;
     }
 
-    public Task<InvoicePrintDto> BuildFromSalesReturnAsync(
+    public InvoicePrintDto BuildFromSalesReturn(
         SalesReturn returnEntity,
         string storeName,
         string storePhone,
         string storeAddress,
-        byte[]? logoBytes,
-        CancellationToken ct = default)
+        byte[]? logoBytes)
     {
         var dto = new InvoicePrintDto
         {
@@ -157,16 +154,15 @@ public class InvoicePrintDtoBuilder
             ChangeAmount = 0,
             Notes = returnEntity.Notes
         };
-        return Task.FromResult(dto);
+        return dto;
     }
 
-    public Task<InvoicePrintDto> BuildFromPurchaseReturnAsync(
+    public InvoicePrintDto BuildFromPurchaseReturn(
         PurchaseReturn returnEntity,
         string storeName,
         string storePhone,
         string storeAddress,
-        byte[]? logoBytes,
-        CancellationToken ct = default)
+        byte[]? logoBytes)
     {
         var dto = new InvoicePrintDto
         {
@@ -198,7 +194,7 @@ public class InvoicePrintDtoBuilder
             ChangeAmount = 0,
             Notes = returnEntity.Notes
         };
-        return Task.FromResult(dto);
+        return dto;
     }
 
 }

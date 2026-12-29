@@ -93,7 +93,7 @@ public partial class frmSupplierSelection : Form
 
     // ── التحميل ───────────────────────────────────────────────────────────────
 
-    private async void _LoadSuppliers()
+    private void _LoadSuppliers()
     {
         if (_serviceProvider is null || _loadingBusy) return;
         _loadingBusy = true;
@@ -101,7 +101,7 @@ public partial class frmSupplierSelection : Form
         try
         {
             Cursor = dgvSuppliers.Cursor = Cursors.WaitCursor;
-            var result = await Service.GetAllAsync();
+            var result = Service.GetAll();
 
             if (!result.IsSuccess || result.Value is null)
             {

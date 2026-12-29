@@ -6,8 +6,8 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface ISalesReportDesktopService
 {
-    Task<Result<IReadOnlyList<SalesByCustomerDto>>> GetSalesByCustomerAsync(DateTime from, DateTime to, CancellationToken ct = default);
-    Task<Result<IReadOnlyList<SalesByProductDto>>> GetSalesByProductAsync(DateTime from, DateTime to, CancellationToken ct = default);
-    Task<Result<IReadOnlyList<SalesByCategoryDto>>> GetSalesByCategoryAsync(DateTime from, DateTime to, CancellationToken ct = default);
-    Task<Result<IReadOnlyList<DailySalesSummaryDto>>> GetDailySalesSummaryAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<IReadOnlyList<SalesByCustomerDto>> GetSalesByCustomer(DateTime from, DateTime to);
+    Result<IReadOnlyList<SalesByProductDto>> GetSalesByProduct(DateTime from, DateTime to);
+    Result<IReadOnlyList<SalesByCategoryDto>> GetSalesByCategory(DateTime from, DateTime to);
+    Result<IReadOnlyList<DailySalesSummaryDto>> GetDailySalesSummary(DateTime from, DateTime to);
 }

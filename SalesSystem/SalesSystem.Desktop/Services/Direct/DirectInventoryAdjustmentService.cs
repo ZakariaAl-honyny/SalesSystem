@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO.Common;
 using SalesSystem.DTO.Requests;
@@ -13,31 +11,27 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectInventoryAdjustmentService : IInventoryAdjustmentDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IInventoryAdjustmentService _bll;
     private readonly ISessionService _session;
 
-    public DirectInventoryAdjustmentService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectInventoryAdjustmentService(BizInterfaces.IInventoryAdjustmentService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<InventoryAdjustmentDto>>> GetAllAsync(
-        bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<InventoryAdjustmentDto>> GetAll(
+        bool includeInactive = false)
     {
         try
         {
             // ملاحظة: خدمة الأعمال تُصفّي الملغاة ما لم يُطلب includeInactive.
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryAdjustmentService>();
-                var result = await bll.GetAllAsync(includeInactive, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<InventoryAdjustmentDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<InventoryAdjustmentDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _bll.GetAll(includeInactive);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<InventoryAdjustmentDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<InventoryAdjustmentDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -46,15 +40,11 @@ public class DirectInventoryAdjustmentService : IInventoryAdjustmentDesktopServi
         }
     }
 
-    public async Task<Result<InventoryAdjustmentDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<InventoryAdjustmentDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryAdjustmentService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
@@ -63,16 +53,12 @@ public class DirectInventoryAdjustmentService : IInventoryAdjustmentDesktopServi
         }
     }
 
-    public async Task<Result<InventoryAdjustmentDto>> CreateAsync(
-        CreateInventoryAdjustmentRequest request, CancellationToken ct = default)
+    public Result<InventoryAdjustmentDto> Create(
+        CreateInventoryAdjustmentRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryAdjustmentService>();
-                return await bll.CreateAsync(request, UserId, ct);
-            });
+            return _bll.Create(request, UserId);
         }
         catch (Exception ex)
         {
@@ -81,15 +67,11 @@ public class DirectInventoryAdjustmentService : IInventoryAdjustmentDesktopServi
         }
     }
 
-    public async Task<Result<InventoryAdjustmentDto>> PostAsync(int id, CancellationToken ct = default)
+    public Result<InventoryAdjustmentDto> Post(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryAdjustmentService>();
-                return await bll.PostAsync(id, UserId, ct);
-            });
+            return _bll.Post(id, UserId);
         }
         catch (Exception ex)
         {
@@ -98,15 +80,11 @@ public class DirectInventoryAdjustmentService : IInventoryAdjustmentDesktopServi
         }
     }
 
-    public async Task<Result> CancelAsync(int id, CancellationToken ct = default)
+    public Result Cancel(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryAdjustmentService>();
-                return await bll.CancelAsync(id, ct);
-            });
+            return _bll.Cancel(id);
         }
         catch (Exception ex)
         {
@@ -115,16 +93,12 @@ public class DirectInventoryAdjustmentService : IInventoryAdjustmentDesktopServi
         }
     }
 
-    public async Task<Result<InventoryAdjustmentDto>> AddLineAsync(
-        int id, AddInventoryAdjustmentLineRequest request, CancellationToken ct = default)
+    public Result<InventoryAdjustmentDto> AddLine(
+        int id, AddInventoryAdjustmentLineRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IInventoryAdjustmentService>();
-                return await bll.AddLineAsync(adjustmentId: id, request, ct);
-            });
+            return _bll.AddLine(adjustmentId: id, request);
         }
         catch (Exception ex)
         {

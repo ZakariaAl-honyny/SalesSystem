@@ -6,7 +6,7 @@ namespace SalesSystem.Models;
 /// <summary>
 /// Per-document-type auto-increment sequence tracker.
 /// Schema: DocumentType (unique), NextNumber (int). No Prefix/Year.
-/// Thread-safe service layer (SemaphoreSlim) handles concurrency.
+/// Concurrency-safe service layer (SemaphoreSlim) handles concurrency.
 /// </summary>
 public class DocumentSequence : AuditableEntity
 {
@@ -41,7 +41,7 @@ public class DocumentSequence : AuditableEntity
 
     /// <summary>
     /// Returns the current NextNumber and advances it by 1.
-    /// Thread-safe operations are handled by the service-layer SemaphoreSlim.
+    /// Concurrency-safe operations are handled by the service-layer SemaphoreSlim.
     /// </summary>
     public int GetNext()
     {

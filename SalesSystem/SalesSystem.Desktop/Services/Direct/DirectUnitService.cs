@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -13,115 +11,91 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectUnitService : IUnitDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IUnitService _bll;
 
-    public DirectUnitService(IServiceScopeFactory scopeFactory)
+    public DirectUnitService(BizInterfaces.IUnitService bll)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
     }
 
-    public async Task<Result<IReadOnlyList<UnitDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<UnitDto>> GetAll(bool includeInactive = false)
     {
         try
         {
             // PagedResult<UnitDto> → IReadOnlyList<UnitDto>
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
-                var r = await bll.GetAllAsync(null, 1, int.MaxValue, includeInactive, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<UnitDto>>.Success(r.Value!.Items.ToList())
-                    : Result<IReadOnlyList<UnitDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الوحدات", r.ErrorCode);
-            });
+            var r = _bll.GetAll(null, 1, int.MaxValue, includeInactive);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<UnitDto>>.Success(r.Value!.Items.ToList())
+                : Result<IReadOnlyList<UnitDto>>.Failure(r.Error ?? "تعذر تحميل قائمة الوحدات", r.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectUnitService.GetAllAsync failed");
+            Serilog.Log.Error(ex, "DirectUnitService.GetAll failed");
             return Result<IReadOnlyList<UnitDto>>.Failure("تعذر تحميل قائمة الوحدات", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<UnitDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<UnitDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectUnitService.GetByIdAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectUnitService.GetById failed for Id={Id}", id);
             return Result<UnitDto>.Failure("تعذر تحميل بيانات الوحدة", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<UnitDto>> CreateAsync(CreateUnitRequest r, CancellationToken ct = default)
+    public Result<UnitDto> Create(CreateUnitRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
-                return await bll.CreateAsync(r, ct);
-            });
+            return _bll.Create(r);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectUnitService.CreateAsync failed");
+            Serilog.Log.Error(ex, "DirectUnitService.Create failed");
             return Result<UnitDto>.Failure("تعذر إضافة الوحدة", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<UnitDto>> UpdateAsync(int id, UpdateUnitRequest r, CancellationToken ct = default)
+    public Result<UnitDto> Update(int id, UpdateUnitRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
-                return await bll.UpdateAsync(id, r, ct);
-            });
+            return _bll.Update(id, r);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectUnitService.UpdateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectUnitService.Update failed for Id={Id}", id);
             return Result<UnitDto>.Failure("تعذر تحديث بيانات الوحدة", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct = default)
+    public Result Delete(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
-                return await bll.DeleteAsync(id, ct);
-            });
+            return _bll.Delete(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectUnitService.DeleteAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectUnitService.Delete failed for Id={Id}", id);
             return Result.Failure("تعذر حذف الوحدة", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IUnitService>();
-                return await bll.ReactivateAsync(id, ct);
-            });
+            return _bll.Reactivate(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectUnitService.ReactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectUnitService.Reactivate failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تنشيط الوحدة", ErrorCodes.InvalidOperation);
         }
     }

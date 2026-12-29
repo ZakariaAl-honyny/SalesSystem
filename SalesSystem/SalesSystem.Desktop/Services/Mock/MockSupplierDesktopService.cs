@@ -27,7 +27,7 @@ public class MockSupplierDesktopService : ISupplierDesktopService
         _currentUser = currentUser;
     }
 
-    public Task<Result<IReadOnlyList<SupplierDto>>> GetAllAsync(string? search = null, bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<SupplierDto>> GetAll(string? search = null, bool includeInactive = false)
     {
         IEnumerable<SupplierDto> query = MockSuppliersData.Suppliers;
 
@@ -49,16 +49,16 @@ public class MockSupplierDesktopService : ISupplierDesktopService
             .ToList()
             .AsReadOnly();
 
-        return Task.FromResult(Result<IReadOnlyList<SupplierDto>>.Success(rows));
+        return Result<IReadOnlyList<SupplierDto>>.Success(rows);
     }
 
-    public Task<Result<SupplierDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<SupplierDto> GetById(int id)
     {
         var supplier = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == id);
         return supplier is null
-            ? Task.FromResult(Result<SupplierDto>.Failure("المورد غير موجود"))
-            : Task.FromResult(Result<SupplierDto>.Success(
-                supplier with { CurrentBalance = _CurrentBalanceOf(supplier.Id) }));
+            ? Result<SupplierDto>.Failure("المورد غير موجود")
+            : Result<SupplierDto>.Success(
+                supplier with { CurrentBalance = _CurrentBalanceOf(supplier.Id) });
     }
 
     /// <summary>
@@ -93,13 +93,13 @@ public class MockSupplierDesktopService : ISupplierDesktopService
            MockSuppliersData.Suppliers.Any(s => s.Id != exceptId &&
                s.Name.SameText(name));
 
-    public Task<Result<SupplierDto>> CreateAsync(CreateSupplierRequest r, CancellationToken ct = default)
+    public Result<SupplierDto> Create(CreateSupplierRequest r)
     {
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<SupplierDto>.Failure("اسم المورد مطلوب"));
+            return Result<SupplierDto>.Failure("اسم المورد مطلوب");
 
         if (_NameExists(r.Name, null))
-            return Task.FromResult(Result<SupplierDto>.Failure("اسم المورد مستخدم بالفعل"));
+            return Result<SupplierDto>.Failure("اسم المورد مستخدم بالفعل");
 
         var nextId = MockSuppliersData.Suppliers.Count > 0 ? MockSuppliersData.Suppliers.Max(s => s.Id) + 1 : 1;
 
@@ -111,20 +111,20 @@ public class MockSupplierDesktopService : ISupplierDesktopService
             CreatedByUserName: _currentUser.UserName);
 
         MockSuppliersData.Suppliers.Add(supplier);
-        return Task.FromResult(Result<SupplierDto>.Success(supplier));
+        return Result<SupplierDto>.Success(supplier);
     }
 
-    public Task<Result<SupplierDto>> UpdateAsync(int id, UpdateSupplierRequest r, CancellationToken ct = default)
+    public Result<SupplierDto> Update(int id, UpdateSupplierRequest r)
     {
         var existing = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == id);
         if (existing is null)
-            return Task.FromResult(Result<SupplierDto>.Failure("المورد غير موجود"));
+            return Result<SupplierDto>.Failure("المورد غير موجود");
 
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<SupplierDto>.Failure("اسم المورد مطلوب"));
+            return Result<SupplierDto>.Failure("اسم المورد مطلوب");
 
         if (_NameExists(r.Name, id))
-            return Task.FromResult(Result<SupplierDto>.Failure("اسم المورد مستخدم بالفعل"));
+            return Result<SupplierDto>.Failure("اسم المورد مستخدم بالفعل");
 
         var updated = existing with
         {
@@ -143,28 +143,28 @@ public class MockSupplierDesktopService : ISupplierDesktopService
 
         var index = MockSuppliersData.Suppliers.IndexOf(existing);
         MockSuppliersData.Suppliers[index] = updated;
-        return Task.FromResult(Result<SupplierDto>.Success(updated));
+        return Result<SupplierDto>.Success(updated);
     }
 
-    public Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         var existing = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("المورد غير موجود"));
+            return Result.Failure("المورد غير موجود");
 
         var index = MockSuppliersData.Suppliers.IndexOf(existing);
         MockSuppliersData.Suppliers[index] = existing with { IsActive = false };
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
-    public Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         var existing = MockSuppliersData.Suppliers.FirstOrDefault(s => s.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("المورد غير موجود"));
+            return Result.Failure("المورد غير موجود");
 
         var index = MockSuppliersData.Suppliers.IndexOf(existing);
         MockSuppliersData.Suppliers[index] = existing with { IsActive = true };
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 }

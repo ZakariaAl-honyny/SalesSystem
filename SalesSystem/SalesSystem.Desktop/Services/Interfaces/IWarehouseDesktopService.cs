@@ -7,12 +7,11 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 
 public interface IWarehouseDesktopService
 {
-    Task<Result<IReadOnlyList<WarehouseDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<WarehouseDto>> GetByIdAsync(int id, CancellationToken ct = default);
-    Task<Result<IReadOnlyList<WarehouseStockDto>>> GetStockAsync(int warehouseId, CancellationToken ct = default);
-    Task<Result<WarehouseDto>> CreateAsync(CreateWarehouseRequest r, CancellationToken ct = default);
-    Task<Result<WarehouseDto>> UpdateAsync(int id, UpdateWarehouseRequest r, CancellationToken ct = default);
-    Task<Result> SetDefaultAsync(int id, CancellationToken ct = default);
-    Task<Result> ReactivateAsync(int id, CancellationToken ct = default);
+    Result<IReadOnlyList<WarehouseDto>> GetAll(bool includeInactive = false);
+    Result<WarehouseDto> GetById(int id);
+    Result<IReadOnlyList<WarehouseStockDto>> GetStock(int warehouseId);
+    Result<WarehouseDto> Create(CreateWarehouseRequest r);
+    Result<WarehouseDto> Update(int id, UpdateWarehouseRequest r);
+    Result SetDefault(int id);
+    Result Reactivate(int id);
 }
-

@@ -22,16 +22,16 @@ public class WarehouseService : IWarehouseService
         _logger = logger;
     }
 
-    public async Task<Result<WarehouseDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<WarehouseDto> GetById(int id)
     {
-        var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(w => w.Id == id, ct);
+        var warehouse = _uow.Warehouses.FirstOrDefaultIgnoreFilters(w => w.Id == id);
         if (warehouse == null)
             return Result<WarehouseDto>.Failure("المخزن غير موجود", ErrorCodes.NotFound);
 
         return Result<WarehouseDto>.Success(MapToDto(warehouse));
     }
 
-    public async Task<Result<PagedResult<WarehouseDto>>> GetAllAsync(string? search, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default)
+    public Result<PagedResult<WarehouseDto>> GetAll(string? search, int page, int pageSize, bool includeInactive = false)
     {
         System.Linq.Expressions.Expression<System.Func<Warehouse, bool>>? predicate = null;
 
@@ -41,16 +41,16 @@ public class WarehouseService : IWarehouseService
             predicate = w => w.Name.Contains(s);
         }
 
-        var (items, total) = await _uow.Warehouses.GetPagedAsync(
-            predicate, q => q.OrderBy(w => w.Name), page, pageSize, ct, includeInactive);
+        var (items, total) = _uow.Warehouses.GetPaged(
+            predicate, q => q.OrderBy(w => w.Name), page, pageSize, includeInactive);
 
         var dtos = items.Select(MapToDto).ToList();
         return Result<PagedResult<WarehouseDto>>.Success(PagedResult<WarehouseDto>.Create(dtos, total, page, pageSize));
     }
 
-    public async Task<Result<WarehouseDto>> CreateAsync(CreateWarehouseRequest request, CancellationToken ct)
+    public Result<WarehouseDto> Create(CreateWarehouseRequest request)
     {
-        if (await _uow.Warehouses.AnyAsync(w => w.Name == request.Name, ct))
+        if (_uow.Warehouses.Any(w => w.Name == request.Name))
             return Result<WarehouseDto>.Failure("اسم المخزن مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
         var warehouse = Warehouse.Create(
@@ -60,28 +60,28 @@ public class WarehouseService : IWarehouseService
             request.Notes
         );
 
-        await _uow.Warehouses.AddAsync(warehouse, ct);
-        await _uow.SaveChangesAsync(ct);
+        _uow.Warehouses.Add(warehouse);
+        _uow.SaveChanges();
 
         _logger.LogInformation("Warehouse created: {Name} (ID: {Id})", warehouse.Name, warehouse.Id);
         return Result<WarehouseDto>.Success(MapToDto(warehouse));
     }
 
-    public async Task<Result<WarehouseDto>> UpdateAsync(int id, UpdateWarehouseRequest request, CancellationToken ct)
+    public Result<WarehouseDto> Update(int id, UpdateWarehouseRequest request)
     {
-        var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(w => w.Id == id, ct);
+        var warehouse = _uow.Warehouses.FirstOrDefaultIgnoreFilters(w => w.Id == id);
         if (warehouse == null)
             return Result<WarehouseDto>.Failure("المخزن غير موجود", ErrorCodes.NotFound);
 
-        if (await _uow.Warehouses.AnyAsync(w => w.Name == request.Name && w.Id != id, ct))
+        if (_uow.Warehouses.Any(w => w.Name == request.Name && w.Id != id))
             return Result<WarehouseDto>.Failure("اسم المخزن مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
         if (!request.IsActive && warehouse.IsActive)
         {
-            if (await _uow.WarehouseStocks.AnyAsync(ws => ws.WarehouseId == id, ct))
+            if (_uow.WarehouseStocks.Any(ws => ws.WarehouseId == id))
                 return Result<WarehouseDto>.Failure("لا يمكن تعطيل المخزن لوجود مخزون مسجل عليه");
 
-            var defaultSetting = await _uow.SystemSettings.FirstOrDefaultAsync(s => s.SettingKey == DefaultWarehouseKey, ct);
+            var defaultSetting = _uow.SystemSettings.FirstOrDefault(s => s.SettingKey == DefaultWarehouseKey);
             if (defaultSetting != null && defaultSetting.SettingValue == id.ToString())
                 return Result<WarehouseDto>.Failure("لا يمكن تعطيل المخزن لأنه المخزن الافتراضي");
         }
@@ -99,50 +99,50 @@ public class WarehouseService : IWarehouseService
             else warehouse.MarkAsDeleted();
         }
 
-        await _uow.Warehouses.UpdateAsync(warehouse, ct);
-        await _uow.SaveChangesAsync(ct);
+        _uow.Warehouses.Update(warehouse);
+        _uow.SaveChanges();
 
         _logger.LogInformation("Warehouse updated: {Name} (ID: {Id})", warehouse.Name, warehouse.Id);
         return Result<WarehouseDto>.Success(MapToDto(warehouse));
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct)
+    public Result Delete(int id)
     {
-        var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(w => w.Id == id, ct);
+        var warehouse = _uow.Warehouses.FirstOrDefaultIgnoreFilters(w => w.Id == id);
         if (warehouse == null)
             return Result.Failure("المخزن غير موجود", ErrorCodes.NotFound);
 
-        if (await _uow.WarehouseStocks.AnyAsync(ws => ws.WarehouseId == id, ct))
+        if (_uow.WarehouseStocks.Any(ws => ws.WarehouseId == id))
             return Result.Failure("لا يمكن تعطيل المخزن لوجود مخزون مسجل عليه");
 
-        var defaultSetting = await _uow.SystemSettings.FirstOrDefaultAsync(s => s.SettingKey == DefaultWarehouseKey, ct);
+        var defaultSetting = _uow.SystemSettings.FirstOrDefault(s => s.SettingKey == DefaultWarehouseKey);
         if (defaultSetting != null && defaultSetting.SettingValue == id.ToString())
             return Result.Failure("لا يمكن تعطيل المخزن لأنه المخزن الافتراضي");
 
-        await _uow.Warehouses.SoftDeleteAsync(id, ct);
-        await _uow.SaveChangesAsync(ct);
+        _uow.Warehouses.SoftDelete(id);
+        _uow.SaveChanges();
 
         _logger.LogInformation("Warehouse soft-deleted: {Id}", id);
         return Result.Success();
     }
 
-    public async Task<Result> PermanentDeleteAsync(int id, CancellationToken ct)
+    public Result PermanentDelete(int id)
     {
-        var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(w => w.Id == id, ct);
+        var warehouse = _uow.Warehouses.FirstOrDefaultIgnoreFilters(w => w.Id == id);
         if (warehouse == null)
             return Result.Failure("المخزن غير موجود", ErrorCodes.NotFound);
 
-        if (await _uow.WarehouseStocks.AnyAsync(ws => ws.WarehouseId == id, ct))
+        if (_uow.WarehouseStocks.Any(ws => ws.WarehouseId == id))
             return Result.Failure("لا يمكن حذف المخزن نهائياً لأنه يحتوي على مخزون");
 
-        var defaultSetting = await _uow.SystemSettings.FirstOrDefaultAsync(s => s.SettingKey == DefaultWarehouseKey, ct);
+        var defaultSetting = _uow.SystemSettings.FirstOrDefault(s => s.SettingKey == DefaultWarehouseKey);
         if (defaultSetting != null && defaultSetting.SettingValue == id.ToString())
             return Result.Failure("لا يمكن حذف المخزن نهائياً لأنه المخزن الافتراضي");
 
         try
         {
-            await _uow.Warehouses.HardDeleteAsync(id, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Warehouses.HardDelete(id);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Warehouse permanently deleted: {Id}", id);
             return Result.Success();
@@ -154,9 +154,9 @@ public class WarehouseService : IWarehouseService
         }
     }
 
-    public async Task<Result> SetDefaultAsync(int id, CancellationToken ct = default)
+    public Result SetDefault(int id)
     {
-        var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(w => w.Id == id, ct);
+        var warehouse = _uow.Warehouses.FirstOrDefaultIgnoreFilters(w => w.Id == id);
         if (warehouse == null)
             return Result.Failure("المخزن غير موجود", ErrorCodes.NotFound);
 
@@ -165,13 +165,13 @@ public class WarehouseService : IWarehouseService
 
         // The "default warehouse" is stored in the SystemSettings table (key "DefaultWarehouse"),
         // not as an IsDefault column on the Warehouse entity. Match that existing concept.
-        var setting = await _uow.SystemSettings.FirstOrDefaultAsync(
-            s => s.SettingKey == DefaultWarehouseKey, ct);
+        var setting = _uow.SystemSettings.FirstOrDefault(
+            s => s.SettingKey == DefaultWarehouseKey);
 
         if (setting != null)
         {
             setting.UpdateValue(id.ToString());
-            await _uow.SystemSettings.UpdateAsync(setting, ct);
+            _uow.SystemSettings.Update(setting);
         }
         else
         {
@@ -179,25 +179,25 @@ public class WarehouseService : IWarehouseService
                 DefaultWarehouseKey,
                 id.ToString(),
                 category: "General");
-            await _uow.SystemSettings.AddAsync(newSetting, ct);
+            _uow.SystemSettings.Add(newSetting);
         }
 
-        await _uow.SaveChangesAsync(ct);
+        _uow.SaveChanges();
 
         _logger.LogInformation("Warehouse {WarehouseId} set as default", id);
         return Result.Success();
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct)
+    public Result Reactivate(int id)
     {
         try
         {
-            var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(w => w.Id == id, ct);
+            var warehouse = _uow.Warehouses.FirstOrDefaultIgnoreFilters(w => w.Id == id);
             if (warehouse == null)
                 return Result.Failure("المخزن غير موجود", ErrorCodes.NotFound);
 
             warehouse.Restore();
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Warehouse reactivated: {Name} (ID: {Id})", warehouse.Name, id);
             return Result.Success();

@@ -26,7 +26,7 @@ public class ProductImportService : IProductImportService
     }
 
     /// <inheritdoc/>
-    public async Task<Result<ProductImportResultDto>> PreviewAsync(List<ProductImportRowDto> rows, CancellationToken ct)
+    public Result<ProductImportResultDto> Preview(List<ProductImportRowDto> rows)
     {
         if (rows == null || rows.Count == 0)
             return Result<ProductImportResultDto>.Failure("لا توجد بيانات للاستيراد. يرجى رفع ملفExcel يحتوي على بيانات.");
@@ -65,7 +65,7 @@ public class ProductImportService : IProductImportService
             // Validate BaseUnitId references an existing Unit
             if (row.BaseUnitId.HasValue && row.BaseUnitId.Value > 0)
             {
-                var unitExists = await _uow.Units.AnyAsync(u => u.Id == row.BaseUnitId.Value, ct);
+                var unitExists = _uow.Units.Any(u => u.Id == row.BaseUnitId.Value);
                 if (!unitExists)
                     rowErrors.Add($"الوحدة ذات المعرف {row.BaseUnitId.Value} غير موجودة في النظام");
             }
@@ -87,22 +87,22 @@ public class ProductImportService : IProductImportService
     }
 
     /// <inheritdoc/>
-    public async Task<Result<ProductImportResultDto>> ExecuteAsync(List<ProductImportRowDto> rows, int userId, CancellationToken ct)
+    public Result<ProductImportResultDto> Execute(List<ProductImportRowDto> rows, int userId)
     {
         if (rows == null || rows.Count == 0)
             return Result<ProductImportResultDto>.Failure("لا توجد بيانات للاستيراد");
 
         // Run preview first to catch basic validation errors
-        var previewResult = await PreviewAsync(rows, ct);
+        var previewResult = Preview(rows);
         if (!previewResult.IsSuccess || previewResult.Value == null)
             return previewResult;
 
         var errors = new List<ProductImportErrorDto>(previewResult.Value.Errors);
         var successCount = 0;
 
-        // Use ExecuteTransactionAsync for atomicity per RULE-275
-        // (SqlServerRetryingExecutionStrategy is configured, so we cannot use BeginTransactionAsync directly)
-        return await _uow.ExecuteTransactionAsync(async () =>
+        // Use ExecuteTransaction for atomicity per RULE-275
+        // (SqlServerRetryingExecutionStrategy is configured, so we cannot use BeginTransaction directly)
+        return _uow.ExecuteTransaction<Result<ProductImportResultDto>>(() =>
         {
             for (int i = 0; i < rows.Count; i++)
             {
@@ -120,13 +120,13 @@ public class ProductImportService : IProductImportService
                     if (!string.IsNullOrWhiteSpace(row.CategoryName))
                     {
                         var categoryName = row.CategoryName.Trim();
-                        var category = await _uow.ProductCategories.FirstOrDefaultAsync(
-                            c => c.Name == categoryName, ct);
+                        var category = _uow.ProductCategories.FirstOrDefault(
+                            c => c.Name == categoryName);
                         if (category == null)
                         {
                             category = ProductCategory.Create(categoryName);
-                            await _uow.ProductCategories.AddAsync(category, ct);
-                            await _uow.SaveChangesAsync(ct);
+                            _uow.ProductCategories.Add(category);
+                            _uow.SaveChanges();
                             categoryId = category.Id;
                         }
                         else
@@ -143,8 +143,8 @@ public class ProductImportService : IProductImportService
                         reorderLevel: row.MinStockLevel ?? 0,
                         trackExpiry: false
                     );
-                    await _uow.Products.AddAsync(product, ct);
-                    await _uow.SaveChangesAsync(ct);
+                    _uow.Products.Add(product);
+                    _uow.SaveChanges();
 
                     // Create the base product unit (required per RULE-067)
                     // Phase 25: UnitId replaces UnitName, cost managed via InventoryBatches
@@ -163,7 +163,7 @@ public class ProductImportService : IProductImportService
                             costPrice: 0m,
                             maxDiscountAmount: null);
 
-                    await _uow.ProductUnits.AddAsync(baseUnit, ct);
+                    _uow.ProductUnits.Add(baseUnit);
                     // Add the unit to the product's in-memory collection for consistency
                     product.AddUnit(baseUnit);
 
@@ -184,7 +184,7 @@ public class ProductImportService : IProductImportService
                 }
             }
 
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation(
                 "Product import completed: {Success} succeeded, {Failed} failed out of {Total}",
@@ -196,7 +196,7 @@ public class ProductImportService : IProductImportService
                 FailureCount: errors.Count,
                 Errors: errors
             ));
-        }, ct);
+        });
     }
 
     /// <inheritdoc/>

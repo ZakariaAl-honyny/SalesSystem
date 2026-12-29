@@ -204,18 +204,18 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
     /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>).
     /// تُستدعى من الشل ضمن تحميل/تحديث الشاشة (نفس سلوك الشل القائم).
     /// </summary>
-    public override async Task InitializeAsync(CancellationToken ct = default)
+    public override void Initialize()
     {
         if (ServiceProvider is null) return;
 
-        var cashBoxes = await CashBoxService.GetAllAsync(ct: ct);
+        var cashBoxes = CashBoxService.GetAll();
 
         if (cashBoxes.IsSuccess && cashBoxes.Value is not null)
         {
             _cashBoxes.Clear();
             _cashBoxes.AddRange(cashBoxes.Value.Where(b => b.IsActive));
-            await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
-                ServiceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true, ct: ct);
+            DefaultSelectionHelper.BindCashBoxDefaultToggle(
+                ServiceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true);
         }
         else
         {
@@ -229,7 +229,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
     /// <c>null</c> ⇒ إعادة ضبط الحقول إلى حالة العرض الافتراضية.
     /// مستند ⇒ تعبئة حقول T2 + ربط فاتورة الشراء المحفوظة (قراءة الخدمة كما في الشل) + نوع الربط المحفوظ.
     /// </summary>
-    public override async Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default)
+    public override void LoadDocument(CashDocumentDto? document)
     {
         BeginSuppressDirtyNotify();
         BeginSuppressAutoNotes();
@@ -273,7 +273,7 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
             // T2 — الفاتورة المرتبطة (فاتورة شراء · عرض فقط كما في الشل).
             if (linkedPurchaseInvoiceId is int purchaseInvoiceId)
             {
-                var invRes = await PurchaseInvoiceService.GetByIdAsync(purchaseInvoiceId, ct);
+                var invRes = PurchaseInvoiceService.GetById(purchaseInvoiceId);
 
                 if (token != _loadToken) return;
 
@@ -358,11 +358,11 @@ public partial class ctrlSupplierPaymentEditor : CashDocumentEditorBase
     }
 
     /// <summary>رقم السند التالي المقترح في وضع الإضافة (نفس منطق الشل).</summary>
-    public override async Task LoadNextNumberAsync(CancellationToken ct = default)
+    public override void LoadNextNumber()
     {
         if (ServiceProvider is null) return;
 
-        var result = await CashDocumentsService.GetNextNumberAsync(CashDocumentKind.SupplierPayment, ct);
+        var result = CashDocumentsService.GetNextNumber(CashDocumentKind.SupplierPayment);
 
         if (result.IsSuccess && result.Value > 0
             && !txtDocumentNo.IsDisposed && string.IsNullOrWhiteSpace(txtDocumentNo.Text))

@@ -8,7 +8,7 @@ namespace SalesSystem.Desktop.Suppliers.Forms;
 
 /// <summary>
 /// نموذج عرض بطاقة المورد (F-002) — غلاف <b>رقيق</b> حول <c>ctrlSupplierCard</c>:
-/// يجلب السجل عبر <c>ISupplierDesktopService.GetByIdAsync</c> ويمرّره للبطاقة،
+/// يجلب السجل عبر <c>ISupplierDesktopService.GetById</c> ويمرّره للبطاقة،
 /// ويُغلقه/يفتح شاشة الدليل عبر البيت الواحد <see cref="clsGlobal._OpenForm"/> (RULE-N132).
 /// </summary>
 public partial class frmShowSupplierCard : Form
@@ -52,7 +52,7 @@ public partial class frmShowSupplierCard : Form
     /// يحمّل بطاقة المورد بمعرّفه. عند فشل القراءة: رسالة عربية عبر <see cref="clsDialogs"/> + تصفير
     /// البطاقة (لا يُعرض نصف سجل ولا يُسرَّب نص استثناء للمستخدم).
     /// </summary>
-    public async Task LoadSupplierAsync(int id, CancellationToken ct = default)
+    public void LoadSupplier(int id)
     {
         if (_serviceProvider is null) return;
 
@@ -67,7 +67,7 @@ public partial class frmShowSupplierCard : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            var result = await Service.GetByIdAsync(id, ct);
+            var result = Service.GetById(id);
 
             if (!result.IsSuccess || result.Value is null)
             {

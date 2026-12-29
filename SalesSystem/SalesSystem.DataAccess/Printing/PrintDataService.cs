@@ -1,8 +1,6 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
@@ -39,19 +37,19 @@ public class PrintDataService : IPrintDataService
         _systemSettingsRepo = systemSettingsRepo;
     }
 
-    public async Task<Result<InvoicePrintDto>> GetSalesInvoicePrintDataAsync(int invoiceId, CancellationToken ct = default)
+    public Result<InvoicePrintDto> GetSalesInvoicePrintData(int invoiceId)
     {
-        var invoice = await _uow.SalesInvoices.Query()
+        var invoice = _uow.SalesInvoices.Query()
             .Include(i => i.Customer)
             .Include(i => i.Items).ThenInclude(it => it.Product)
             .Include(i => i.Items).ThenInclude(it => it.ProductUnit).ThenInclude(pu => pu.Unit)
-            .FirstOrDefaultAsync(i => i.Id == invoiceId, ct);
+            .FirstOrDefault(i => i.Id == invoiceId);
 
         if (invoice == null)
             return Result<InvoicePrintDto>.Failure("الفاتورة غير موجودة");
 
-        var (storeName, storePhone, storeAddress, logoBytes, footerNote, showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress) = await LoadAllStoreInfoAsync(ct);
-        var dto = await _builder.BuildFromSalesAsync(invoice, storeName, storePhone, storeAddress, logoBytes, ct);
+        var (storeName, storePhone, storeAddress, logoBytes, footerNote, showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress) = LoadAllStoreInfo();
+        var dto = _builder.BuildFromSales(invoice, storeName, storePhone, storeAddress, logoBytes);
         if (!string.IsNullOrWhiteSpace(footerNote))
             dto.FooterNote = footerNote;
         dto.ShowBalanceOnPrint = showBalanceOnPrint;
@@ -65,19 +63,19 @@ public class PrintDataService : IPrintDataService
         return Result<InvoicePrintDto>.Success(dto);
     }
 
-    public async Task<Result<InvoicePrintDto>> GetPurchaseInvoicePrintDataAsync(int invoiceId, CancellationToken ct = default)
+    public Result<InvoicePrintDto> GetPurchaseInvoicePrintData(int invoiceId)
     {
-        var invoice = await _uow.PurchaseInvoices.Query()
+        var invoice = _uow.PurchaseInvoices.Query()
             .Include(i => i.Supplier)
             .Include(i => i.Items).ThenInclude(it => it.Product)
             .Include(i => i.Items).ThenInclude(it => it.ProductUnit).ThenInclude(pu => pu.Unit)
-            .FirstOrDefaultAsync(i => i.Id == invoiceId, ct);
+            .FirstOrDefault(i => i.Id == invoiceId);
 
         if (invoice == null)
             return Result<InvoicePrintDto>.Failure("الفاتورة غير موجودة");
 
-        var (storeName, storePhone, storeAddress, logoBytes, footerNote, showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress) = await LoadAllStoreInfoAsync(ct);
-        var dto = await _builder.BuildFromPurchaseAsync(invoice, storeName, storePhone, storeAddress, logoBytes, ct);
+        var (storeName, storePhone, storeAddress, logoBytes, footerNote, showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress) = LoadAllStoreInfo();
+        var dto = _builder.BuildFromPurchase(invoice, storeName, storePhone, storeAddress, logoBytes);
         if (!string.IsNullOrWhiteSpace(footerNote))
             dto.FooterNote = footerNote;
         dto.ShowBalanceOnPrint = showBalanceOnPrint;
@@ -91,18 +89,18 @@ public class PrintDataService : IPrintDataService
         return Result<InvoicePrintDto>.Success(dto);
     }
 
-    public async Task<Result<InvoicePrintDto>> GetSalesReturnPrintDataAsync(int returnId, CancellationToken ct = default)
+    public Result<InvoicePrintDto> GetSalesReturnPrintData(int returnId)
     {
-        var returnEntity = await _uow.SalesReturns.Query()
+        var returnEntity = _uow.SalesReturns.Query()
             .Include(r => r.Customer)
             .Include(r => r.Lines)
-            .FirstOrDefaultAsync(r => r.Id == returnId, ct);
+            .FirstOrDefault(r => r.Id == returnId);
 
         if (returnEntity == null)
             return Result<InvoicePrintDto>.Failure("مرتجع المبيعات غير موجود");
 
-        var (storeName, storePhone, storeAddress, logoBytes, footerNote, showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress) = await LoadAllStoreInfoAsync(ct);
-        var dto = await _builder.BuildFromSalesReturnAsync(returnEntity, storeName, storePhone, storeAddress, logoBytes, ct);
+        var (storeName, storePhone, storeAddress, logoBytes, footerNote, showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress) = LoadAllStoreInfo();
+        var dto = _builder.BuildFromSalesReturn(returnEntity, storeName, storePhone, storeAddress, logoBytes);
         if (!string.IsNullOrWhiteSpace(footerNote))
             dto.FooterNote = footerNote;
         dto.ShowBalanceOnPrint = showBalanceOnPrint;
@@ -116,18 +114,18 @@ public class PrintDataService : IPrintDataService
         return Result<InvoicePrintDto>.Success(dto);
     }
 
-    public async Task<Result<InvoicePrintDto>> GetPurchaseReturnPrintDataAsync(int returnId, CancellationToken ct = default)
+    public Result<InvoicePrintDto> GetPurchaseReturnPrintData(int returnId)
     {
-        var returnEntity = await _uow.PurchaseReturns.Query()
+        var returnEntity = _uow.PurchaseReturns.Query()
             .Include(r => r.Supplier)
             .Include(r => r.Lines)
-            .FirstOrDefaultAsync(r => r.Id == returnId, ct);
+            .FirstOrDefault(r => r.Id == returnId);
 
         if (returnEntity == null)
             return Result<InvoicePrintDto>.Failure("مرتجع المشتريات غير موجود");
 
-        var (storeName, storePhone, storeAddress, logoBytes, footerNote, showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress) = await LoadAllStoreInfoAsync(ct);
-        var dto = await _builder.BuildFromPurchaseReturnAsync(returnEntity, storeName, storePhone, storeAddress, logoBytes, ct);
+        var (storeName, storePhone, storeAddress, logoBytes, footerNote, showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress) = LoadAllStoreInfo();
+        var dto = _builder.BuildFromPurchaseReturn(returnEntity, storeName, storePhone, storeAddress, logoBytes);
         if (!string.IsNullOrWhiteSpace(footerNote))
             dto.FooterNote = footerNote;
         dto.ShowBalanceOnPrint = showBalanceOnPrint;
@@ -147,12 +145,12 @@ public class PrintDataService : IPrintDataService
     /// showBalanceOnPrint, printSignature, showExpiryInInvoices, paperSize, signaturePath,
     /// printBarcode, printQRCode, printCompanyAddress.
     /// </summary>
-    private async Task<(string name, string phone, string address,
+    private (string name, string phone, string address,
         byte[]? logoBytes, string? footerNote, bool showBalanceOnPrint, bool printSignature,
         bool showExpiryInInvoices, string paperSize, string? signaturePath,
-        bool printBarcode, bool printQRCode, bool printCompanyAddress)> LoadAllStoreInfoAsync(CancellationToken ct)
+        bool printBarcode, bool printQRCode, bool printCompanyAddress) LoadAllStoreInfo()
     {
-        var (name, phone, address, logoBytes) = await LoadStoreInfoAsync(ct);
+        var (name, phone, address, logoBytes) = LoadStoreInfo();
         var footerNote = string.Empty;
         bool showBalanceOnPrint = true;
         bool printSignature = false;
@@ -162,7 +160,7 @@ public class PrintDataService : IPrintDataService
         bool printBarcode = false;
         bool printQRCode = false;
         bool printCompanyAddress = true;
-        var sysSettingsResult = await GetPrintSystemSettingsAsync(ct);
+        var sysSettingsResult = GetPrintSystemSettings();
         if (sysSettingsResult.IsSuccess && sysSettingsResult.Value != null)
         {
             footerNote = sysSettingsResult.Value
@@ -190,7 +188,7 @@ public class PrintDataService : IPrintDataService
             paperSize = string.IsNullOrWhiteSpace(paperSizeStr) ? "A4" : paperSizeStr;
         }
 
-        var storeSettingsResult = await GetStoreSettingsAsync(ct);
+        var storeSettingsResult = GetStoreSettings();
         if (storeSettingsResult.IsSuccess && storeSettingsResult.Value != null)
             signaturePath = storeSettingsResult.Value.SignaturePath;
 
@@ -198,11 +196,11 @@ public class PrintDataService : IPrintDataService
             showExpiryInInvoices, paperSize, signaturePath, printBarcode, printQRCode, printCompanyAddress);
     }
 
-    private async Task<(string name, string phone, string address,
-        byte[]? logoBytes)> LoadStoreInfoAsync(CancellationToken ct)
+    private (string name, string phone, string address,
+        byte[]? logoBytes) LoadStoreInfo()
     {
-        var settingsResult = await GetStoreSettingsAsync(ct);
-        var sysSettingsResult = await GetPrintSystemSettingsAsync(ct);
+        var settingsResult = GetStoreSettings();
+        var sysSettingsResult = GetPrintSystemSettings();
 
         var settings = settingsResult.IsSuccess && settingsResult.Value != null ? settingsResult.Value : null;
         var sysSettings = sysSettingsResult.IsSuccess && sysSettingsResult.Value != null
@@ -218,11 +216,11 @@ public class PrintDataService : IPrintDataService
         byte[]? logoBytes = null;
         if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
         {
-            try { logoBytes = await File.ReadAllBytesAsync(logoPath, ct); }
+            try { logoBytes = File.ReadAllBytes(logoPath); }
             catch { _logger.LogWarning("Could not load logo from {Path}", logoPath); }
         }
 
-        var showLogo = await _systemSettingsRepo.GetBoolAsync("ShowLogo", true, ct);
+        var showLogo = _systemSettingsRepo.GetBool("ShowLogo", true);
         if (!showLogo)
         {
             logoBytes = null;
@@ -232,18 +230,18 @@ public class PrintDataService : IPrintDataService
         return (storeName, storePhone, storeAddress, logoBytes);
     }
 
-    public async Task<Result<StoreSettingsDto>> GetStoreSettingsAsync(CancellationToken ct = default)
+    public Result<StoreSettingsDto> GetStoreSettings()
     {
         try
         {
-            var storeName = await _systemSettingsRepo.GetStringAsync("Store.Name", "متجري", ct);
-            var phone = await _systemSettingsRepo.GetStringAsync("Store.Phone", "", ct);
-            var address = await _systemSettingsRepo.GetStringAsync("Store.Address", "", ct);
-            var logoPath = await _systemSettingsRepo.GetStringAsync("Store.LogoPath", "", ct);
-            var email = await _systemSettingsRepo.GetStringAsync("Store.Email", "", ct);
-            _ = bool.TryParse(await _systemSettingsRepo.GetStringAsync("Store.EnableStockAlerts", "false", ct), out var enableStockAlerts);
-            _ = bool.TryParse(await _systemSettingsRepo.GetStringAsync("Store.AllowNegativeStock", "false", ct), out var allowNegativeStock);
-            var signaturePath = await _systemSettingsRepo.GetStringAsync("Store.SignaturePath", "", ct);
+            var storeName = _systemSettingsRepo.GetString("Store.Name", "متجري");
+            var phone = _systemSettingsRepo.GetString("Store.Phone", "");
+            var address = _systemSettingsRepo.GetString("Store.Address", "");
+            var logoPath = _systemSettingsRepo.GetString("Store.LogoPath", "");
+            var email = _systemSettingsRepo.GetString("Store.Email", "");
+            _ = bool.TryParse(_systemSettingsRepo.GetString("Store.EnableStockAlerts", "false"), out var enableStockAlerts);
+            _ = bool.TryParse(_systemSettingsRepo.GetString("Store.AllowNegativeStock", "false"), out var allowNegativeStock);
+            var signaturePath = _systemSettingsRepo.GetString("Store.SignaturePath", "");
 
             var dto = new StoreSettingsDto(
                 1,
@@ -267,13 +265,13 @@ public class PrintDataService : IPrintDataService
         }
     }
 
-    public async Task<Result<List<SystemSetting>>> GetPrintSystemSettingsAsync(CancellationToken ct = default)
+    public Result<List<SystemSetting>> GetPrintSystemSettings()
     {
         try
         {
-            var settings = await _uow.SystemSettings.Query()
+            var settings = _uow.SystemSettings.Query()
                 .Where(s => s.Category == "Print")
-                .ToListAsync(ct);
+                .ToList();
             return Result<List<SystemSetting>>.Success(settings);
         }
         catch (Exception ex)
@@ -285,11 +283,11 @@ public class PrintDataService : IPrintDataService
 
     // ─── Print Settings Management ────────────────────────────────────────
 
-    public async Task<Result<PrintSettingsDto>> GetPrintSettingsAsync(CancellationToken ct = default)
+    public Result<PrintSettingsDto> GetPrintSettings()
     {
         try
         {
-            var sysSettingsResult = await GetPrintSystemSettingsAsync(ct);
+            var sysSettingsResult = GetPrintSystemSettings();
             var sysSettings = sysSettingsResult.IsSuccess && sysSettingsResult.Value != null
                 ? sysSettingsResult.Value
                 : new List<SystemSetting>();
@@ -349,28 +347,28 @@ public class PrintDataService : IPrintDataService
         }
     }
 
-    public async Task<Result> UpdatePrintSettingsAsync(UpdatePrintSettingsRequest request, CancellationToken ct = default)
+    public Result UpdatePrintSettings(UpdatePrintSettingsRequest request)
     {
         try
         {
-            await _systemSettingsRepo.SetStringAsync("ThermalPrinterName", request.ThermalPrinterName ?? "", ct: ct);
-            await _systemSettingsRepo.SetStringAsync("A4PrinterName", request.A4PrinterName ?? "", ct: ct);
-            await _systemSettingsRepo.SetStringAsync("LogoPath", request.LogoPath ?? "", ct: ct);
-            await _systemSettingsRepo.SetStringAsync("AutoPrintOnPost", request.AutoPrintOnPost.ToString().ToLower(), ct: ct);
-            await _systemSettingsRepo.SetStringAsync("ReceiptHeader", request.ReceiptHeader ?? "", ct: ct);
-            await _systemSettingsRepo.SetStringAsync("ReceiptFooter", request.ReceiptFooter ?? "", ct: ct);
-            await _systemSettingsRepo.SetStringAsync("EscPosCodePage", request.EscPosCodePage.ToString(), ct: ct);
-            await _systemSettingsRepo.SetStringAsync("PaperSize", request.PaperSize ?? "A4", ct: ct);
-            await _systemSettingsRepo.SetStringAsync("PrintCopies", request.PrintCopies.ToString(), ct: ct);
-            await _systemSettingsRepo.SetStringAsync("ShowBalanceOnPrint", request.ShowBalanceOnPrint.ToString().ToLower(), ct: ct);
-            await _systemSettingsRepo.SetStringAsync("PrintSignature", request.PrintSignature.ToString().ToLower(), ct: ct);
-            await _systemSettingsRepo.SetStringAsync("ShowLogo", request.ShowLogo.ToString().ToLower(), ct: ct);
-            await _systemSettingsRepo.SetStringAsync("FooterNote", request.FooterNote ?? "", ct: ct);
-            await _systemSettingsRepo.SetStringAsync("PrintBarcode", request.PrintBarcode.ToString().ToLower(), ct: ct);
-            await _systemSettingsRepo.SetStringAsync("PrintQRCode", request.PrintQRCode.ToString().ToLower(), ct: ct);
-            await _systemSettingsRepo.SetStringAsync("PrintCompanyAddress", request.PrintCompanyAddress.ToString().ToLower(), ct: ct);
+            _systemSettingsRepo.SetString("ThermalPrinterName", request.ThermalPrinterName ?? "");
+            _systemSettingsRepo.SetString("A4PrinterName", request.A4PrinterName ?? "");
+            _systemSettingsRepo.SetString("LogoPath", request.LogoPath ?? "");
+            _systemSettingsRepo.SetString("AutoPrintOnPost", request.AutoPrintOnPost.ToString().ToLower());
+            _systemSettingsRepo.SetString("ReceiptHeader", request.ReceiptHeader ?? "");
+            _systemSettingsRepo.SetString("ReceiptFooter", request.ReceiptFooter ?? "");
+            _systemSettingsRepo.SetString("EscPosCodePage", request.EscPosCodePage.ToString());
+            _systemSettingsRepo.SetString("PaperSize", request.PaperSize ?? "A4");
+            _systemSettingsRepo.SetString("PrintCopies", request.PrintCopies.ToString());
+            _systemSettingsRepo.SetString("ShowBalanceOnPrint", request.ShowBalanceOnPrint.ToString().ToLower());
+            _systemSettingsRepo.SetString("PrintSignature", request.PrintSignature.ToString().ToLower());
+            _systemSettingsRepo.SetString("ShowLogo", request.ShowLogo.ToString().ToLower());
+            _systemSettingsRepo.SetString("FooterNote", request.FooterNote ?? "");
+            _systemSettingsRepo.SetString("PrintBarcode", request.PrintBarcode.ToString().ToLower());
+            _systemSettingsRepo.SetString("PrintQRCode", request.PrintQRCode.ToString().ToLower());
+            _systemSettingsRepo.SetString("PrintCompanyAddress", request.PrintCompanyAddress.ToString().ToLower());
 
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
             return Result.Success();
         }
         catch (Exception ex)

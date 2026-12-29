@@ -28,9 +28,8 @@ public class CashBoxReportService : ICashBoxReportService
     /// Gets cash box summary showing balance information per cash box.
     /// Computed from operational documents as of the specified date.
     /// </summary>
-    public async Task<Result<List<CashBoxSummaryDto>>> GetCashBoxSummaryAsync(
-        DateTime? asOfDate = null,
-        CancellationToken ct = default)
+    public Result<List<CashBoxSummaryDto>> GetCashBoxSummary(
+        DateTime? asOfDate = null)
     {
         try
         {
@@ -39,10 +38,9 @@ public class CashBoxReportService : ICashBoxReportService
 
             // G8-F2: كل الصناديق بما فيها المعطَّلة — قراءة بلا فلتر IsActive العام (ignoreQueryFilters: true)
             // لأن الصندوق المعطّل قد تكون له حركات تاريخية ينبغي أن تظهر في الملخص/الإقفال.
-            var cashBoxes = await _uow.CashBoxes.ToListAsync(
+            var cashBoxes = _uow.CashBoxes.ToList(
                 predicate: null,
                 queryConfig: null,
-                ct: ct,
                 ignoreQueryFilters: true);
             if (cashBoxes.Count == 0)
             {
@@ -57,8 +55,8 @@ public class CashBoxReportService : ICashBoxReportService
                 var boxId = box.Id;
 
                 // D-07-2 (F-03): مصدر حركة نقدية موحّد — كل الحركات حتى نهاية asOfDate (حد اليوم كامل)
-                var summary = await CashMovementCalculator.ComputeAsync(
-                    _uow, boxId, from: null, to: effectiveDate, ct: ct);
+                var summary = CashMovementCalculator.Compute(
+                    _uow, boxId, from: null, to: effectiveDate);
 
                 results.Add(new CashBoxSummaryDto(
                     CashBoxId: boxId,

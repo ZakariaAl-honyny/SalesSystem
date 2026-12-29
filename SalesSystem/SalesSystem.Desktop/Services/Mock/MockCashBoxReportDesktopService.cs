@@ -75,8 +75,8 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
     // ═══════════════════════════════════════════════
     // ملخص الصناديق النقدية حتى تاريخ محدد
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<CashBoxSummaryDto>>> GetCashBoxSummaryAsync(
-        DateTime? asOfDate = null, CancellationToken ct = default)
+    public Result<IReadOnlyList<CashBoxSummaryDto>> GetCashBoxSummary(
+        DateTime? asOfDate = null)
     {
         try
         {
@@ -84,8 +84,8 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
 
             var cashBoxes = MockData.CashBoxes;
             if (cashBoxes.Count == 0)
-                return Task.FromResult(Result<IReadOnlyList<CashBoxSummaryDto>>.Success(
-                    new List<CashBoxSummaryDto>()));
+                return Result<IReadOnlyList<CashBoxSummaryDto>>.Success(
+                    new List<CashBoxSummaryDto>());
 
             // D-07-2 (F-03/F-27): ملخص كل صندوق من نفس مصدر حركة النقد الموحّد — يشمل المبيعات النقدية والمختلط
             var list = cashBoxes
@@ -102,11 +102,11 @@ public class MockCashBoxReportDesktopService : ICashBoxReportDesktopService
                 .OrderByDescending(d => d.NetBalance)
                 .ToList();
 
-            return Task.FromResult(Result<IReadOnlyList<CashBoxSummaryDto>>.Success(list));
+            return Result<IReadOnlyList<CashBoxSummaryDto>>.Success(list);
         }
         catch (Exception)
         {
-            return Task.FromResult(Result<IReadOnlyList<CashBoxSummaryDto>>.Failure(SummaryError));
+            return Result<IReadOnlyList<CashBoxSummaryDto>>.Failure(SummaryError);
         }
     }
 

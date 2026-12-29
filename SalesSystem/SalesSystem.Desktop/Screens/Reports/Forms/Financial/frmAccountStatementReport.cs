@@ -57,12 +57,12 @@ public partial class frmAccountStatementReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
     /// <summary>
@@ -103,7 +103,7 @@ public partial class frmAccountStatementReport : Form, IExportableReport
 
             _UpdatePartyDisplay();
             _errorProvider.SetError(btnPickParty, string.Empty);
-            _ = LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -149,7 +149,7 @@ public partial class frmAccountStatementReport : Form, IExportableReport
         lblRecordsCount.Text = "عدد الحركات: 0";
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -173,14 +173,14 @@ public partial class frmAccountStatementReport : Form, IExportableReport
             if (cmbPartyType.SelectedIndex == 0)
             {
                 // نهاية اليوم شاملة: PartyBalanceCalculator (كشف العميل) يقارن date.Date بـ to.Date (شامل اليوم) — وReportDateRange.EndExclusive يحوّل نهاية اليوم إلى بداية اليوم التالي حصراً في المسارات الأخرى.
-                var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetAccountStatementAsync(partyId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
+                var result = _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetAccountStatement(partyId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
                 if (result.IsSuccess && result.Value is not null) list = result.Value;
                 else { clsDialogs.Error(result.Error ?? "تعذر تحميل التقرير."); return; }
             }
             else
             {
                 // نهاية اليوم شاملة: PartyBalanceCalculator (كشف المورد) يحوّل to.Date إلى DateOnly ويقارن DateOnly شاملاً اليوم — وReportDateRange.EndExclusive في المسارات الأخرى.
-                var result = await _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetSupplierStatementAsync(partyId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
+                var result = _serviceProvider.GetRequiredService<IFinancialReportDesktopService>().GetSupplierStatement(partyId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
                 if (result.IsSuccess && result.Value is not null) list = result.Value;
                 else { clsDialogs.Error(result.Error ?? "تعذر تحميل التقرير."); return; }
             }
@@ -236,9 +236,9 @@ public partial class frmAccountStatementReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
-        if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return Task.CompletedTask; }
+        if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
         {
             using var dlg = new SaveFileDialog { Filter = "Excel Files (*.xlsx)|*.xlsx", FileName = $"كشف_حساب_{DateTime.Now:yyyyMMdd}.xlsx" };
@@ -249,7 +249,6 @@ public partial class frmAccountStatementReport : Form, IExportableReport
             }
         }
         catch (Exception ex) { Log.Error(ex, "خطأ في تصدير كشف حساب"); clsDialogs.Error("حدث خطأ أثناء التصدير."); }
-        return Task.CompletedTask;
     }
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);

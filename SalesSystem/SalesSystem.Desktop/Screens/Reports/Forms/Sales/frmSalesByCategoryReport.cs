@@ -32,10 +32,10 @@ public partial class frmSalesByCategoryReport : Form, IExportableReport
 
     private void frmSalesByCategoryReport_Load(object sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -47,7 +47,7 @@ public partial class frmSalesByCategoryReport : Form, IExportableReport
         try
         {
             ShowLoading(true);
-            var result = await _serviceProvider.GetRequiredService<ISalesReportDesktopService>().GetSalesByCategoryAsync(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
+            var result = _serviceProvider.GetRequiredService<ISalesReportDesktopService>().GetSalesByCategory(dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess && result.Value != null)
             {
                 _bindingSource.DataSource = result.Value.ToList();
@@ -83,7 +83,7 @@ public partial class frmSalesByCategoryReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -102,12 +102,12 @@ public partial class frmSalesByCategoryReport : Form, IExportableReport
 
     private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        _ = LoadReportAsync();
+        LoadReport();
     }
 
     private void btnExport_Click(object? sender, EventArgs e)
     {
-        _ = ExportToExcelAsync();
+        ExportToExcel();
     }
 
     private void btnClose_Click(object sender, EventArgs e)

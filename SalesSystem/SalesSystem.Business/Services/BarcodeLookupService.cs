@@ -16,16 +16,15 @@ public class BarcodeLookupService : IBarcodeLookupService
         _logger = logger;
     }
 
-    public async Task<Result<BarcodeSearchResult>> LookupByBarcodeAsync(
-        string barcode,
-        CancellationToken ct = default)
+    public Result<BarcodeSearchResult> LookupByBarcode(
+        string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode))
             return Result<BarcodeSearchResult>.Failure("الباركود مطلوب", ErrorCodes.ValidationError);
 
         // Look up by ProductUnit.Barcode (barcode is per-unit, not on product entity)
-        var unit = await _uow.ProductUnits.FirstOrDefaultAsync(
-            u => u.Barcode != null && u.Barcode == barcode.Trim(), ct, "Product", "Unit");
+        var unit = _uow.ProductUnits.FirstOrDefault(
+            u => u.Barcode != null && u.Barcode == barcode.Trim(), "Product", "Unit");
 
         if (unit == null)
         {

@@ -12,9 +12,9 @@ public interface IFifoAllocationService
     /// <summary>
     /// Adds purchase batches when stock is received.
     /// Creates one or more InventoryBatch records that are tracked by EF Core
-    /// but NOT saved — the caller is responsible for SaveChangesAsync within their transaction.
+    /// but NOT saved — the caller is responsible for SaveChanges within their transaction.
     /// </summary>
-    Task<Result<List<InventoryBatch>>> AddPurchaseBatchesAsync(
+    Result<List<InventoryBatch>> AddPurchaseBatches(
         int productId,
         short warehouseId,
         decimal quantity,
@@ -24,47 +24,44 @@ public interface IFifoAllocationService
         bool isOpeningBatch,
         int? purchaseInvoiceLineId = null,
         int? inventoryAdjustmentLineId = null,
-        int? salesReturnLineId = null,
-        CancellationToken ct = default);
+        int? salesReturnLineId = null);
 
     /// <summary>
     /// Deducts quantity from the earliest batches using FIFO (or FEFO if any batch has an ExpiryDate).
     /// Returns the list of allocations created with their unit costs.
     /// Modifies InventoryBatch entities in the change tracker — caller must save.
     /// </summary>
-    Task<Result<List<InventoryBatchAllocation>>> DeductFromBatchesAsync(
+    Result<List<InventoryBatchAllocation>> DeductFromBatches(
         int productId,
         short warehouseId,
         decimal quantityNeeded,
         int? SalesInvoiceLineId,
-        int? createdByUserId,
-        CancellationToken ct);
+        int? createdByUserId);
 
     /// <summary>
     /// Returns quantity back to the original batch (for sales returns).
     /// Creates a new return InventoryBatch since allocations are consumed.
     /// The new batch is tracked by EF Core but NOT saved — caller must save.
     /// </summary>
-    Task<Result> ReturnToBatchAsync(
+    Result ReturnToBatch(
         int batchId,
         decimal quantityReturned,
         int? salesReturnLineId,
-        int? createdByUserId,
-        CancellationToken ct);
+        int? createdByUserId);
 
     /// <summary>
     /// Gets the current stock breakdown by batch for a product+warehouse.
     /// Returns all active (non-zero quantity) batches sorted by FIFO/FEFO order.
     /// </summary>
-    Task<Result<List<BatchStockInfo>>> GetBatchBreakdownAsync(
-        int productId, short warehouseId, CancellationToken ct);
+    Result<List<BatchStockInfo>> GetBatchBreakdown(
+        int productId, short warehouseId);
 
     /// <summary>
     /// Gets the current weighted average cost from all active batches with remaining quantity.
     /// Returns 0 if no stock exists.
     /// </summary>
-    Task<Result<decimal>> GetCurrentStockCostAsync(
-        int productId, short warehouseId, CancellationToken ct);
+    Result<decimal> GetCurrentStockCost(
+        int productId, short warehouseId);
 }
 
 /// <summary>

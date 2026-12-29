@@ -13,10 +13,10 @@ public interface ICompanySettingsService
     /// <summary>
     /// Gets the current company settings.
     /// </summary>
-    Task<Result<CompanySettingsDto>> GetAsync(CancellationToken ct = default);
+    Result<CompanySettingsDto> Get();
 
     /// <summary>
     /// Updates the company settings.
     /// </summary>
-    Task<Result<CompanySettingsDto>> UpdateAsync(UpdateCompanySettingsRequest request, int? userId = null, CancellationToken ct = default);
+    Result<CompanySettingsDto> Update(UpdateCompanySettingsRequest request, int? userId = null);
 }

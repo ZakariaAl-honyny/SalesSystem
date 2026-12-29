@@ -15,8 +15,8 @@ namespace SalesSystem.Business.Services;
 /// allocation strategies for inventory batch management.
 ///
 /// This service modifies entities in the EF Core change tracker but does NOT
-/// call SaveChangesAsync — the caller is responsible for persistence within
-/// their own transaction scope (typically via ExecuteTransactionAsync).
+/// call SaveChanges — the caller is responsible for persistence within
+/// their own transaction scope (typically via ExecuteTransaction).
 /// </summary>
 public class FifoAllocationService : IFifoAllocationService
 {
@@ -33,7 +33,7 @@ public class FifoAllocationService : IFifoAllocationService
 
     // ─── Add Purchase Batches ──────────────────────────────────────────
 
-    public async Task<Result<List<InventoryBatch>>> AddPurchaseBatchesAsync(
+    public Result<List<InventoryBatch>> AddPurchaseBatches(
         int productId,
         short warehouseId,
         decimal quantity,
@@ -43,8 +43,7 @@ public class FifoAllocationService : IFifoAllocationService
         bool isOpeningBatch,
         int? purchaseInvoiceLineId = null,
         int? inventoryAdjustmentLineId = null,
-        int? salesReturnLineId = null,
-        CancellationToken ct = default)
+        int? salesReturnLineId = null)
     {
         if (quantity <= 0)
             return Result<List<InventoryBatch>>.Failure("الكمية يجب أن تكون أكبر من الصفر");
@@ -55,7 +54,7 @@ public class FifoAllocationService : IFifoAllocationService
         try
         {
             // TASK-077: بلا رقم دفعة نصي — InventoryBatches.Id هو رقم الدفعة الوحيد.
-            // No SaveChangesAsync here — the caller saves inside its transaction.
+            // No SaveChanges here — the caller saves inside its transaction.
             var batch = InventoryBatch.Create(
                 productId: productId,
                 warehouseId: warehouseId,
@@ -67,7 +66,7 @@ public class FifoAllocationService : IFifoAllocationService
                 inventoryAdjustmentLineId: inventoryAdjustmentLineId,
                 salesReturnLineId: salesReturnLineId);
 
-            await _uow.InventoryBatches.AddAsync(batch, ct);
+            _uow.InventoryBatches.Add(batch);
 
             _logger.LogInformation(
                 "InventoryBatch created: Product {ProductId}, Qty {Quantity}, Cost {UnitCost}, Warehouse {WarehouseId}",
@@ -89,37 +88,35 @@ public class FifoAllocationService : IFifoAllocationService
 
     // ─── Deduct From Batches (FIFO / FEFO) ────────────────────────────
 
-    public async Task<Result<List<InventoryBatchAllocation>>> DeductFromBatchesAsync(
+    public Result<List<InventoryBatchAllocation>> DeductFromBatches(
         int productId,
         short warehouseId,
         decimal quantityNeeded,
         int? SalesInvoiceLineId,
-        int? createdByUserId,
-        CancellationToken ct)
+        int? createdByUserId)
     {
         if (quantityNeeded <= 0)
             return Result<List<InventoryBatchAllocation>>.Failure(
                 "الكمية المطلوبة يجب أن تكون أكبر من الصفر");
 
         // Validate product exists — G7-F1 (بند 9): IgnoreFilters حتى لا يفشل الخصم لصنف عُطِّل
-        var product = await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == productId, ct);
+        var product = _uow.Products.FirstOrDefaultIgnoreFilters(p => p.Id == productId);
         if (product == null)
             return Result<List<InventoryBatchAllocation>>.Failure("المنتج غير موجود", ErrorCodes.NotFound);
 
         // Validate warehouse exists — G7-F1 (بند 9): IgnoreFilters حتى لا يفشل الخصم لمخزن عُطِّل
-        var warehouse = await _uow.Warehouses.FirstOrDefaultIgnoreFiltersAsync(w => w.Id == warehouseId, ct);
+        var warehouse = _uow.Warehouses.FirstOrDefaultIgnoreFilters(w => w.Id == warehouseId);
         if (warehouse == null)
             return Result<List<InventoryBatchAllocation>>.Failure("المستودع غير موجود", ErrorCodes.NotFound);
 
         try
         {
             // Get all active batches with remaining quantity
-            var batches = await _uow.InventoryBatches.ToListAsync(
+            var batches = _uow.InventoryBatches.ToList(
                 b => b.ProductId == productId
                      && b.WarehouseId == warehouseId
                      && b.QuantityRemaining > 0,
-                queryConfig: null,
-                ct: ct);
+                queryConfig: null);
 
             if (batches.Count == 0)
                 return Result<List<InventoryBatchAllocation>>.Failure(
@@ -198,19 +195,18 @@ public class FifoAllocationService : IFifoAllocationService
 
     // ─── Return to Batch (Sales Returns) ──────────────────────────────
 
-    public async Task<Result> ReturnToBatchAsync(
+    public Result ReturnToBatch(
         int batchId,
         decimal quantityReturned,
         int? salesReturnLineId,
-        int? createdByUserId,
-        CancellationToken ct)
+        int? createdByUserId)
     {
         if (quantityReturned <= 0)
             return Result.Failure("الكمية المرتجعة يجب أن تكون أكبر من الصفر");
 
         try
         {
-            var batch = await _uow.InventoryBatches.GetByIdAsync(batchId, ct);
+            var batch = _uow.InventoryBatches.GetById(batchId);
             if (batch == null)
                 return Result.Failure("الدفعة غير موجودة", ErrorCodes.NotFound);
 
@@ -226,7 +222,7 @@ public class FifoAllocationService : IFifoAllocationService
                 inventoryAdjustmentLineId: null,
                 salesReturnLineId: salesReturnLineId);
 
-            await _uow.InventoryBatches.AddAsync(newBatch, ct);
+            _uow.InventoryBatches.Add(newBatch);
 
             _logger.LogInformation(
                 "Return stock: {Quantity} units returned to Batch {BatchId} " +
@@ -249,15 +245,14 @@ public class FifoAllocationService : IFifoAllocationService
 
     // ─── Get Batch Breakdown ──────────────────────────────────────────
 
-    public async Task<Result<List<BatchStockInfo>>> GetBatchBreakdownAsync(
-        int productId, short warehouseId, CancellationToken ct)
+    public Result<List<BatchStockInfo>> GetBatchBreakdown(
+        int productId, short warehouseId)
     {
         try
         {
-            var batches = await _uow.InventoryBatches.ToListAsync(
+            var batches = _uow.InventoryBatches.ToList(
                 b => b.ProductId == productId && b.WarehouseId == warehouseId,
-                q => q.OrderBy(b => b.Id),
-                ct: ct);
+                q => q.OrderBy(b => b.Id));
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -283,16 +278,15 @@ public class FifoAllocationService : IFifoAllocationService
 
     // ─── Get Current Stock Cost (Weighted Average) ────────────────────
 
-    public async Task<Result<decimal>> GetCurrentStockCostAsync(
-        int productId, short warehouseId, CancellationToken ct)
+    public Result<decimal> GetCurrentStockCost(
+        int productId, short warehouseId)
     {
         try
         {
-            var batches = await _uow.InventoryBatches.ToListAsync(
+            var batches = _uow.InventoryBatches.ToList(
                 b => b.ProductId == productId
                      && b.WarehouseId == warehouseId
-                     && b.QuantityRemaining > 0,
-                ct: ct);
+                     && b.QuantityRemaining > 0);
 
             if (batches.Count == 0)
                 return Result<decimal>.Success(0m);

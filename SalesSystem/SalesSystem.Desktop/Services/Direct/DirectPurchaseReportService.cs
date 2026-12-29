@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -12,26 +10,22 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectPurchaseReportService : IPurchaseReportDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IPurchaseReportService _bll;
 
-    public DirectPurchaseReportService(IServiceScopeFactory scopeFactory)
+    public DirectPurchaseReportService(BizInterfaces.IPurchaseReportService bll)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
     }
 
-    public async Task<Result<IReadOnlyList<PurchasesBySupplierDto>>> GetPurchasesBySupplierAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<PurchasesBySupplierDto>> GetPurchasesBySupplier(
+        DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReportService>();
-                var result = await bll.GetPurchasesBySupplierAsync(from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<PurchasesBySupplierDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<PurchasesBySupplierDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _bll.GetPurchasesBySupplier(from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<PurchasesBySupplierDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<PurchasesBySupplierDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -40,19 +34,15 @@ public class DirectPurchaseReportService : IPurchaseReportDesktopService
         }
     }
 
-    public async Task<Result<IReadOnlyList<PurchasesByProductDto>>> GetPurchasesByProductAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<PurchasesByProductDto>> GetPurchasesByProduct(
+        DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IPurchaseReportService>();
-                var result = await bll.GetPurchasesByProductAsync(from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<PurchasesByProductDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<PurchasesByProductDto>>.Failure(result.Error!, result.ErrorCode);
-            });
+            var result = _bll.GetPurchasesByProduct(from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<PurchasesByProductDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<PurchasesByProductDto>>.Failure(result.Error!, result.ErrorCode);
         }
         catch (Exception ex)
         {

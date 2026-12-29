@@ -17,7 +17,7 @@ partial class frmCashBoxSummaryReport
     // فيعود BuildReportShell فوراً عند وجود pnlReportRoot وتبقى بقية الأدوات تجد
     // عناصرها بالاسم ⇒ المصمّم = وقت التشغيل (RULE-N134 + §2.34).
     // هذا التقرير يحمل صفّ تصفية واحداً بإعداد واحد: «حتى تاريخ» (dtpAsOfDate) يُمرَّر
-    // إلى GetCashBoxSummaryAsync(asOfDate).
+    // إلى GetCashBoxSummary(asOfDate).
     // ولا يُشير أي سطر هنا إلى Helpers (RULE-N128).
     private TableLayoutPanel pnlReportRoot;
     private Panel pnlHeader;

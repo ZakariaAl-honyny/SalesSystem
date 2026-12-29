@@ -19,16 +19,16 @@ public class UnitService : IUnitService
         _logger = logger;
     }
 
-    public async Task<Result<UnitDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<UnitDto> GetById(int id)
     {
-        var unit = await _uow.Units.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+        var unit = _uow.Units.FirstOrDefaultIgnoreFilters(u => u.Id == id);
         if (unit == null)
             return Result<UnitDto>.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
         return Result<UnitDto>.Success(MapToDto(unit));
     }
 
-    public async Task<Result<PagedResult<UnitDto>>> GetAllAsync(string? search, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default)
+    public Result<PagedResult<UnitDto>> GetAll(string? search, int page, int pageSize, bool includeInactive = false)
     {
         System.Linq.Expressions.Expression<System.Func<Unit, bool>>? predicate = null;
 
@@ -38,25 +38,25 @@ public class UnitService : IUnitService
             predicate = u => u.Name.Contains(s) || (u.Symbol != null && u.Symbol.Contains(s));
         }
 
-        var (items, total) = await _uow.Units.GetPagedAsync(
-            predicate, q => q.OrderBy(u => u.Name), page, pageSize, ct, includeInactive);
+        var (items, total) = _uow.Units.GetPaged(
+            predicate, q => q.OrderBy(u => u.Name), page, pageSize, includeInactive);
 
         var dtos = items.Select(MapToDto).ToList();
         return Result<PagedResult<UnitDto>>.Success(PagedResult<UnitDto>.Create(dtos, total, page, pageSize));
     }
 
-    public async Task<Result<UnitDto>> CreateAsync(CreateUnitRequest request, CancellationToken ct)
+    public Result<UnitDto> Create(CreateUnitRequest request)
     {
         try
         {
-            if (await _uow.Units.AnyAsync(u => u.Name == request.Name, ct))
+            if (_uow.Units.Any(u => u.Name == request.Name))
                 return Result<UnitDto>.Failure("اسم الوحدة مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
             // Unit.Create expects (name, nameEn?, symbol?, isSystem)
             var unit = Unit.Create(name: request.Name, symbol: request.Symbol);
 
-            await _uow.Units.AddAsync(unit, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Units.Add(unit);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Unit created: {UnitName} (ID: {UnitId})", unit.Name, unit.Id);
 
@@ -73,19 +73,19 @@ public class UnitService : IUnitService
         }
     }
 
-    public async Task<Result<UnitDto>> UpdateAsync(int id, UpdateUnitRequest request, CancellationToken ct)
+    public Result<UnitDto> Update(int id, UpdateUnitRequest request)
     {
         try
         {
-            var unit = await _uow.Units.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+            var unit = _uow.Units.FirstOrDefaultIgnoreFilters(u => u.Id == id);
             if (unit == null)
                 return Result<UnitDto>.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
-            if (await _uow.Units.AnyAsync(u => u.Name == request.Name && u.Id != id, ct))
+            if (_uow.Units.Any(u => u.Name == request.Name && u.Id != id))
                 return Result<UnitDto>.Failure("اسم الوحدة مستخدم بالفعل", ErrorCodes.DuplicateEntry);
 
             if (!request.IsActive && unit.IsActive &&
-                await _uow.ProductUnits.AnyAsync(pu => pu.UnitId == id, ct))
+                _uow.ProductUnits.Any(pu => pu.UnitId == id))
                 return Result<UnitDto>.Failure("لا يمكن تعطيل الوحدة لأنها مرتبطة بمنتجات");
 
             // Unit.Update expects (name, nameEn?, symbol?)
@@ -94,8 +94,8 @@ public class UnitService : IUnitService
             if (request.IsActive && !unit.IsActive) unit.Restore();
             else if (!request.IsActive && unit.IsActive) unit.MarkAsDeleted();
 
-            await _uow.Units.UpdateAsync(unit, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Units.Update(unit);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Unit updated: {UnitName} (ID: {UnitId})", unit.Name, unit.Id);
 
@@ -112,19 +112,19 @@ public class UnitService : IUnitService
         }
     }
 
-    public async Task<Result> DeleteAsync(int id, CancellationToken ct)
+    public Result Delete(int id)
     {
         try
         {
-            var unit = await _uow.Units.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+            var unit = _uow.Units.FirstOrDefaultIgnoreFilters(u => u.Id == id);
             if (unit == null)
                 return Result.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
-            if (await _uow.ProductUnits.AnyAsync(pu => pu.UnitId == id, ct))
+            if (_uow.ProductUnits.Any(pu => pu.UnitId == id))
                 return Result.Failure("لا يمكن حذف الوحدة لأنها مرتبطة بمنتجات");
 
-            await _uow.Units.SoftDeleteAsync(id, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Units.SoftDelete(id);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Unit soft-deleted: {UnitId}", id);
             return Result.Success();
@@ -141,19 +141,19 @@ public class UnitService : IUnitService
         }
     }
 
-    public async Task<Result> PermanentDeleteAsync(int id, CancellationToken ct)
+    public Result PermanentDelete(int id)
     {
-        var unit = await _uow.Units.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+        var unit = _uow.Units.FirstOrDefaultIgnoreFilters(u => u.Id == id);
         if (unit == null)
             return Result.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
-        if (await _uow.ProductUnits.AnyAsync(pu => pu.UnitId == id, ct))
+        if (_uow.ProductUnits.Any(pu => pu.UnitId == id))
             return Result.Failure("لا يمكن حذف الوحدة نهائياً لأنها مرتبطة بمنتجات");
 
         try
         {
-            await _uow.Units.HardDeleteAsync(id, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.Units.HardDelete(id);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Unit permanently deleted: {UnitId}", id);
             return Result.Success();
@@ -165,16 +165,16 @@ public class UnitService : IUnitService
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct)
+    public Result Reactivate(int id)
     {
         try
         {
-            var unit = await _uow.Units.FirstOrDefaultIgnoreFiltersAsync(u => u.Id == id, ct);
+            var unit = _uow.Units.FirstOrDefaultIgnoreFilters(u => u.Id == id);
             if (unit == null)
                 return Result.Failure("الوحدة غير موجودة", ErrorCodes.NotFound);
 
             unit.Restore();
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Unit reactivated: {Name} (ID: {Id})", unit.Name, id);
             return Result.Success();

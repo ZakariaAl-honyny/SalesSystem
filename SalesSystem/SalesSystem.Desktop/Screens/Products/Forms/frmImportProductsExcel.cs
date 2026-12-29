@@ -310,7 +310,7 @@ public partial class frmImportProductsExcel : Form
 
     // ── اختيار الملف والقراءة ──────────────────────────────────────────────────
 
-    private async void btnSelectFile_Click(object sender, EventArgs e)
+    private void btnSelectFile_Click(object sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -321,7 +321,7 @@ public partial class frmImportProductsExcel : Form
         try
         {
             // الدلائل إلزامية قبل التحقق: التصنيف والوحدة والصنف الموجود بالنظام.
-            if (!await _LoadLookupsAsync())
+            if (!_LoadLookups())
             {
                 _ClearPreview(clearPath: true);
                 clsDialogs.Error("تعذر تحميل دليل التصنيفات والوحدات والأصناف، فلا يمكن التحقق من الملف الآن. يرجى إعادة المحاولة.");
@@ -337,7 +337,7 @@ public partial class frmImportProductsExcel : Form
             }
 
             // مسار «المعاينة»: حكم الباركود من البيت الواحد بعد قراءة الملف.
-            await _ValidateBarcodesAsync();
+            _ValidateBarcodes();
 
             errorProvider.Clear();
             RequiredFieldHelper.Clear(this);
@@ -378,11 +378,11 @@ public partial class frmImportProductsExcel : Form
     /// تحميل دلائل التصنيفات والوحدات وقائمة الأصناف القائمة (بما فيها المعطّلة)
     /// عبر العقود المكتبية فقط. يُرجع <c>false</c> إذا تعذر تحميل أي دليل — فلا يُتحقق من الملف بقائمة فارغة.
     /// </summary>
-    private async Task<bool> _LoadLookupsAsync()
+    private bool _LoadLookups()
     {
-        var categoryRes = await _serviceProvider.GetRequiredService<ICategoryDesktopService>().GetAllAsync();
-        var unitRes = await _serviceProvider.GetRequiredService<IUnitDesktopService>().GetAllAsync();
-        var productRes = await _serviceProvider.GetRequiredService<IProductDesktopService>().GetAllAsync(includeInactive: true);
+        var categoryRes = _serviceProvider.GetRequiredService<ICategoryDesktopService>().GetAll();
+        var unitRes = _serviceProvider.GetRequiredService<IUnitDesktopService>().GetAll();
+        var productRes = _serviceProvider.GetRequiredService<IProductDesktopService>().GetAll(includeInactive: true);
 
         if (!categoryRes.IsSuccess || categoryRes.Value is null ||
             !unitRes.IsSuccess || unitRes.Value is null ||
@@ -463,7 +463,7 @@ public partial class frmImportProductsExcel : Form
                     return false;
                 }
 
-                _ = ExcelCellReadHelper.ReadHeaderMap(
+                ExcelCellReadHelper.ReadHeaderMap(
                     ws, usedRows[0].RowNumber(), lastCol, HeaderAliases, RequiredHeaders, out var missingHeaders);
                 clsDialogs.Warning(
                     $"الملف لا يحتوي على الأعمدة الإلزامية التالية: {string.Join("، ", missingHeaders)}.\nيرجى استخدام قالب الاستيراد الصحيح.",
@@ -731,8 +731,8 @@ public partial class frmImportProductsExcel : Form
     /// يضع حالة الصف وسببه: أخطاء القراءة، الاسم (مطلوب · مكرر في الملف · موجود بالنظام)،
     /// الباركود المكرر في الملف، التصنيف والوحدة من الدلائل النشطة.
     /// <para>
-    /// تكرار الباركود مع سجل مسجّل <b>ليس هنا</b>: حكمه في البيت الواحد <see cref="_BarcodeRefusalAsync"/>
-    /// ويُطبّق عبر <see cref="_ValidateBarcodesAsync"/>.
+    /// تكرار الباركود مع سجل مسجّل <b>ليس هنا</b>: حكمه في البيت الواحد <see cref="_BarcodeRefusal"/>
+    /// ويُطبّق عبر <see cref="_ValidateBarcodes"/>.
     /// </para>
     /// </summary>
     private void _ValidatePreviewRow(DataRow dr)
@@ -812,7 +812,7 @@ public partial class frmImportProductsExcel : Form
     // ── حكم الباركود (البيت الواحد — الباركود ملكُ الوحدة لا الصنف) ─────────────
 
     /// <summary>
-    /// الحكم الوحيد على باركود الصف: يُسأل <see cref="IProductDesktopService.ResolveBarcodeAsync"/>؛
+    /// الحكم الوحيد على باركود الصف: يُسأل <see cref="IProductDesktopService.ResolveBarcode"/>؛
     /// النجاح يعني أن **وحدة ما** تملكه فيُرفض الصف، وفشلٌ رمزه <see cref="ErrorCodes.NotFound"/> وحده
     /// يعني أنه حرّ فيمضي. أي فشل آخر عطلُ خدمة لا حرّية باركود.
     /// </summary>
@@ -821,12 +821,12 @@ public partial class frmImportProductsExcel : Form
     /// <c>null</c> إذا كان الباركود حرّاً (<see cref="ErrorCodes.NotFound"/>) أو فارغاً،
     /// أو رسالة الرفض العربية إذا كان مملوكاً لوحدة أخرى أو تعذر التحقق منه (عطل خدمة).
     /// </returns>
-    private async Task<string?> _BarcodeRefusalAsync(string barcode)
+    private string? _BarcodeRefusal(string barcode)
     {
         if (string.IsNullOrWhiteSpace(barcode)) return null;
 
-        var resolved = await _serviceProvider.GetRequiredService<IProductDesktopService>()
-            .ResolveBarcodeAsync(barcode.Trim());
+        var resolved = _serviceProvider.GetRequiredService<IProductDesktopService>()
+            .ResolveBarcode(barcode.Trim());
 
         if (!resolved.IsSuccess)
         {
@@ -847,11 +847,11 @@ public partial class frmImportProductsExcel : Form
     }
 
     /// <summary>
-    /// مرور واحد على صفوف المعاينة يطبّق حكم الباركود من البيت الواحد <see cref="_BarcodeRefusalAsync"/>
+    /// مرور واحد على صفوف المعاينة يطبّق حكم الباركود من البيت الواحد <see cref="_BarcodeRefusal"/>
     /// مع كاش لكل كود (يُسأل كل باركود مرة واحدة في المرور). يُستهلك في مسارين فقط:
     /// بعد قراءة الملف (المعاينة) وفي بداية الاعتماد (الحفظ).
     /// </summary>
-    private async Task _ValidateBarcodesAsync()
+    private void _ValidateBarcodes()
     {
         var refusalCache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
@@ -864,7 +864,7 @@ public partial class frmImportProductsExcel : Form
 
             if (!refusalCache.TryGetValue(barcode, out string? refusal))
             {
-                refusal = await _BarcodeRefusalAsync(barcode);
+                refusal = _BarcodeRefusal(barcode);
                 refusalCache[barcode] = refusal;
             }
 
@@ -989,9 +989,9 @@ public partial class frmImportProductsExcel : Form
 
     /// <summary>
     /// «توليد باركود للأصناف الفارغة»: يمنح كل صف بلا باركود باركوداً للوحدة الأساسية،
-    /// مع سؤال البيت الواحد <see cref="_BarcodeRefusalAsync"/> قبل الإسناد وحدّ محدود للمحاولات.
+    /// مع سؤال البيت الواحد <see cref="_BarcodeRefusal"/> قبل الإسناد وحدّ محدود للمحاولات.
     /// </summary>
-    private async void btnGenerateBarcodes_Click(object sender, EventArgs e)
+    private void btnGenerateBarcodes_Click(object sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -1012,7 +1012,7 @@ public partial class frmImportProductsExcel : Form
                     // لا يُسند كود يتصادم مع باركود صف آخر في المعاينة نفسها.
                     if (_CountPreviewMatches("Barcode", candidate) > 0) continue;
 
-                    if (await _BarcodeRefusalAsync(candidate) is null)
+                    if (_BarcodeRefusal(candidate) is null)
                     {
                         freeCode = candidate;
                         break;
@@ -1053,7 +1053,7 @@ public partial class frmImportProductsExcel : Form
         }
     }
 
-    private async void btnSave_Click(object sender, EventArgs e)
+    private void btnSave_Click(object sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -1069,7 +1069,7 @@ public partial class frmImportProductsExcel : Form
         try
         {
             // إعادة قراءة الدلائل قبل الاعتماد: قد يكون أُنشئ تصنيف/وحدة بعد اختيار الملف فلا يُرفض الصف بلا سبب.
-            if (!await _LoadLookupsAsync())
+            if (!_LoadLookups())
             {
                 clsDialogs.Error("تعذر تحميل دليل التصنيفات والوحدات والأصناف، فلا يمكن اعتماد الأصناف الآن. يرجى إعادة المحاولة.");
                 return;
@@ -1080,7 +1080,7 @@ public partial class frmImportProductsExcel : Form
                 _ValidatePreviewRow(row);
 
             // مسار «الاعتماد»: نفس حكم الباركود من البيت الواحد قبل أي إنشاء.
-            await _ValidateBarcodesAsync();
+            _ValidateBarcodes();
             _ApplyGridColors();
             _ApplyPreviewFilter();
 
@@ -1164,7 +1164,7 @@ public partial class frmImportProductsExcel : Form
                     LocationInStore: location,
                     ExpiryAlertDays: expiryAlertDays);
 
-                var res = await productService.CreateAsync(req);
+                var res = productService.Create(req);
                 if (!res.IsSuccess || res.Value is not { } product)
                 {
                     string reason = res.Error ?? "تعذر الاعتماد";
@@ -1177,7 +1177,7 @@ public partial class frmImportProductsExcel : Form
                 createdRows.Add(r);
 
                 // (4) الوحدة الأساسية بأسعارها وباركودها وخصمها.
-                var unitRes = await productService.AddProductUnitAsync(product.Id, new AddProductUnitRequest(
+                var unitRes = productService.AddProductUnit(product.Id, new AddProductUnitRequest(
                     UnitId: (short)unit.Id,
                     Factor: 1m,
                     IsBaseUnit: true,
@@ -1196,7 +1196,7 @@ public partial class frmImportProductsExcel : Form
                     bool deactivated = false;
                     try
                     {
-                        var deactivateResult = await productService.DeactivateAsync(product.Id);
+                        var deactivateResult = productService.Deactivate(product.Id);
                         deactivated = deactivateResult.IsSuccess;
                         if (!deactivated)
                             Log.Warning("تعذر تعطيل الصنف {ProductId} بعد فشل تسجيل وحدته: {Error}", product.Id, deactivateResult.Error);
@@ -1303,7 +1303,7 @@ public partial class frmImportProductsExcel : Form
     /// تنزيل قالب Excel: صف شرح مدموج + صف مثال جاهز للنسخ واللصق + رأس أعمدة أخضر مُجمَّد
     /// + منطقة بيانات منسّقة + ورقة «تعليمات». التنسيق كله من البيت الواحد <see cref="ExcelTemplateStyleHelper"/>.
     /// </summary>
-    private async void btnDownloadTemplate_Click(object sender, EventArgs e)
+    private void btnDownloadTemplate_Click(object sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -1320,7 +1320,7 @@ public partial class frmImportProductsExcel : Form
         {
             // أول تصنيف/وحدة نشطين لصف المثال + قائمتا التصنيفات والوحدات لورقة «القيم المتاحة» —
             // من نفس النداءين، وعند فشل التحميل تبقى القيم الاحتياطية ولا يفشل القالب.
-            var lookups = await _LoadExampleLookupNamesAsync();
+            var lookups = _LoadExampleLookupNames();
 
             using var wb = new XLWorkbook();
 
@@ -1447,7 +1447,7 @@ public partial class frmImportProductsExcel : Form
     /// والوحدات النشطة لورقة «القيم المتاحة» — من نفس نداءي الخدمتين بلا نداءات إضافية.
     /// عند فشل التحميل أو القائمة الفارغة تُستخدم القيم الاحتياطية «عام»/«قطعة» والقائمة الفارغة ولا يفشل تنزيل القالب بسبب ذلك.
     /// </summary>
-    private async Task<(string ExampleCategory, string ExampleUnit, IReadOnlyList<string> CategoryNames, IReadOnlyList<string> UnitNames)> _LoadExampleLookupNamesAsync()
+    private (string ExampleCategory, string ExampleUnit, IReadOnlyList<string> CategoryNames, IReadOnlyList<string> UnitNames) _LoadExampleLookupNames()
     {
         string categoryName = FallbackCategoryName;
         string unitName = FallbackUnitName;
@@ -1456,13 +1456,13 @@ public partial class frmImportProductsExcel : Form
 
         try
         {
-            var categoryRes = await _serviceProvider.GetRequiredService<ICategoryDesktopService>().GetAllAsync();
+            var categoryRes = _serviceProvider.GetRequiredService<ICategoryDesktopService>().GetAll();
             categoryNames = ExcelTemplateStyleHelper.DistinctLookupNames(categoryRes.IsSuccess && categoryRes.Value is not null
                 ? categoryRes.Value.Select(c => c.Name)
                 : null);
             if (categoryNames.Count > 0) categoryName = categoryNames[0];
 
-            var unitRes = await _serviceProvider.GetRequiredService<IUnitDesktopService>().GetAllAsync();
+            var unitRes = _serviceProvider.GetRequiredService<IUnitDesktopService>().GetAll();
 
             // Minor #4 — المستورد يقبل اسم الوحدة أو رمزها، فتُبنى القائمة المنسدلة (والقيم المتاحة) من الاثنين معاً.
             unitNames = ExcelTemplateStyleHelper.DistinctLookupNames(unitRes.IsSuccess && unitRes.Value is not null

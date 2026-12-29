@@ -18,7 +18,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 /// <para>
 /// <b>أثر المخزون:</b> الثابت الملزم — رصيد بيانات التجربة يعكس المرتجعات
 /// <b>المرحّلة وغير الملغاة</b> فقط: حفظ المرتجع كمسودة (<c>Status = 1</c>) لا يعيد أي بضاعة،
-/// و<see cref="PostAsync"/> هو ما يُعيد الكميات إلى المخزن، و<see cref="CancelAsync"/> يخصمها
+/// و<see cref="Post"/> هو ما يُعيد الكميات إلى المخزن، و<see cref="Cancel"/> يخصمها
 /// مرة أخرى فقط إن كان المرتجع مرحّلاً.
 /// </para>
 /// </summary>
@@ -42,9 +42,9 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
 
     private const string UnexpectedErrorMessage = "تعذر إتمام العملية في وضع التجربة. يرجى إعادة المحاولة.";
 
-    public Task<Result<IReadOnlyList<SalesReturnDto>>> GetAllAsync(
+    public Result<IReadOnlyList<SalesReturnDto>> GetAll(
         string? search = null, DateTime? from = null, DateTime? to = null,
-        int? customerId = null, bool includeInactive = false, CancellationToken ct = default)
+        int? customerId = null, bool includeInactive = false)
     {
         IEnumerable<SalesReturnDto> query = MockReturnsData.SalesReturns;
 
@@ -72,34 +72,34 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
                 (r.Notes != null && r.Notes.Contains(s, StringComparison.OrdinalIgnoreCase)));
         }
 
-        return Task.FromResult(Result<IReadOnlyList<SalesReturnDto>>.Success(
-            query.OrderByDescending(r => r.ReturnDate).ThenByDescending(r => r.ReturnNo).ToList().AsReadOnly()));
+        return Result<IReadOnlyList<SalesReturnDto>>.Success(
+            query.OrderByDescending(r => r.ReturnDate).ThenByDescending(r => r.ReturnNo).ToList().AsReadOnly());
     }
 
-    public Task<Result<SalesReturnDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<SalesReturnDto> GetById(int id)
     {
         var item = MockReturnsData.SalesReturns.FirstOrDefault(r => r.Id == id);
         return item is null
-            ? Task.FromResult(Result<SalesReturnDto>.Failure("مرتجع المبيعات غير موجود"))
-            : Task.FromResult(Result<SalesReturnDto>.Success(item));
+            ? Result<SalesReturnDto>.Failure("مرتجع المبيعات غير موجود")
+            : Result<SalesReturnDto>.Success(item);
     }
 
-    public Task<Result<SalesReturnDto>> CreateAsync(CreateSalesReturnRequest r, CancellationToken ct = default)
+    public Result<SalesReturnDto> Create(CreateSalesReturnRequest r)
     {
         try
         {
             // ── تكافؤ المحاكاة: كل رفض طبقة الأعمال قبل أي كتابة (RULE-N167) ──
             string? validationError = ValidateReturn(r, out SalesInvoiceDto? invoice, out int customerId);
             if (validationError is not null || invoice is null)
-                return Task.FromResult(Result<SalesReturnDto>.Failure(validationError ?? InvoiceNotFoundMessage));
+                return Result<SalesReturnDto>.Failure(validationError ?? InvoiceNotFoundMessage);
 
             // D-08 — رقم المرتجع المُدخل من الشاشة (قابل للتعديل عند الإنشاء): > 0 وبلا تكرار (RULE-N167).
             if (r.ReturnNo is int requestedReturnNo)
             {
                 if (requestedReturnNo <= 0)
-                    return Task.FromResult(Result<SalesReturnDto>.Failure(DocumentNumberHelper.InvalidNumberMessage));
+                    return Result<SalesReturnDto>.Failure(DocumentNumberHelper.InvalidNumberMessage);
                 if (MockReturnsData.SalesReturns.Any(x => x.ReturnNo == requestedReturnNo))
-                    return Task.FromResult(Result<SalesReturnDto>.Failure("رقم المرتجع مستخدم بالفعل"));
+                    return Result<SalesReturnDto>.Failure("رقم المرتجع مستخدم بالفعل");
             }
 
             var invoiceLines = invoice.Items ?? Array.Empty<SalesInvoiceLineDto>();
@@ -172,29 +172,29 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
                 Items: items.AsReadOnly());
 
             MockReturnsData.SalesReturns.Add(salesReturn);
-            return Task.FromResult(Result<SalesReturnDto>.Success(salesReturn));
+            return Result<SalesReturnDto>.Success(salesReturn);
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر حفظ مرتجع المبيعات (محاكاة)");
-            return Task.FromResult(Result<SalesReturnDto>.Failure(UnexpectedErrorMessage));
+            return Result<SalesReturnDto>.Failure(UnexpectedErrorMessage);
         }
     }
 
-    public Task<Result> PostAsync(int id, CancellationToken ct = default)
+    public Result Post(int id)
     {
         try
         {
             var existing = MockReturnsData.SalesReturns.FirstOrDefault(r => r.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure("مرتجع المبيعات غير موجود"));
+                return Result.Failure("مرتجع المبيعات غير موجود");
 
             if (existing.Status == 2)
-                return Task.FromResult(Result.Failure("المرتجع مرحّل بالفعل"));
+                return Result.Failure("المرتجع مرحّل بالفعل");
 
             // G6-F1 — نص SalesReturnService.PostCoreAsync حرفياً (RULE-N167) بعد قراءة الملغى بـIgnoreFilters
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure("مرتجع المبيعات ملغى بالفعل — لا يمكن ترحيله"));
+                return Result.Failure("مرتجع المبيعات ملغى بالفعل — لا يمكن ترحيله");
 
             // G6-F1 — نظير SalesReturnService.PostCoreAsync:231-239: الفاتورة الأصلية تُقرأ بلا فلتر
             // (غير موجودة · ملغاة · غير مرحّلة) فيُرفض الترحيل بالنص الحرفي
@@ -202,21 +202,21 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
             {
                 var originalInvoice = MockData.Invoices.FirstOrDefault(i => i.Id == originalInvoiceId);
                 if (originalInvoice is null)
-                    return Task.FromResult(Result.Failure("فاتورة المبيعات الأصلية غير موجودة"));
+                    return Result.Failure("فاتورة المبيعات الأصلية غير موجودة");
 
                 if (originalInvoice.Status == 3)
-                    return Task.FromResult(Result.Failure(CancelledOriginalInvoiceMessage));
+                    return Result.Failure(CancelledOriginalInvoiceMessage);
 
                 // S-2 (Major #3) — نظير SalesReturnService.PostCoreAsync:246-249
                 if (originalInvoice.Status != 2)
-                    return Task.FromResult(Result.Failure(
-                        "لا يمكن ترحيل مرتجع على فاتورة بيع أصلية غير مرحّلة — يجب ترحيل الفاتورة الأصلية أولاً"));
+                    return Result.Failure(
+                        "لا يمكن ترحيل مرتجع على فاتورة بيع أصلية غير مرحّلة — يجب ترحيل الفاتورة الأصلية أولاً");
             }
 
             // RULE-N167 + RULE-N217 — نفس حارس BLL: صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في سطر الفاتورة
             // الأصلية يُرفض ترحيله بنص الرفض الحرفي قبل أي كتابة على المخزون.
             if (!_TryValidateReturnExpiry(existing, out var expiryError))
-                return Task.FromResult(Result.Failure(expiryError));
+                return Result.Failure(expiryError);
 
             var index = MockReturnsData.SalesReturns.IndexOf(existing);
 
@@ -254,31 +254,31 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
                 ReturnedChargeAmount = returnedCharge,
                 RefundAmount = refundAmount
             };
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر ترحيل مرتجع المبيعات (محاكاة)");
-            return Task.FromResult(Result.Failure(UnexpectedErrorMessage));
+            return Result.Failure(UnexpectedErrorMessage);
         }
     }
 
-    public Task<Result> CancelAsync(int id, CancellationToken ct = default)
+    public Result Cancel(int id)
     {
         try
         {
             var existing = MockReturnsData.SalesReturns.FirstOrDefault(r => r.Id == id);
             if (existing is null)
-                return Task.FromResult(Result.Failure("مرتجع المبيعات غير موجود"));
+                return Result.Failure("مرتجع المبيعات غير موجود");
 
             // G6-F1 — نص SalesReturnService.CancelAsync حرفياً (RULE-N167)
             if (existing.Status == 3)
-                return Task.FromResult(Result.Failure("مرتجع المبيعات ملغى بالفعل"));
+                return Result.Failure("مرتجع المبيعات ملغى بالفعل");
 
             // RULE-N167 + RULE-N217 — الحارس نفسه في الإلغاء (المرتجع المُرحَّل فقط — نظير isPosted في الحقيقي):
             // استعادة دفعة المرتجع المرحّل/خصم المخزون تتطلّب تاريخ انتهاء سطر الفاتورة الأصلية لصنف «ينتهي؟ = نعم».
             if (existing.Status == 2 && !_TryValidateReturnExpiry(existing, out var expiryError))
-                return Task.FromResult(Result.Failure(expiryError));
+                return Result.Failure(expiryError);
 
             var index = MockReturnsData.SalesReturns.IndexOf(existing);
 
@@ -290,7 +290,7 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
 
                 // تكافؤ الرفض: لا رصيد سالباً (CHECK (Quantity >= 0)) — يُفحص قبل أي حركة
                 if (!MockStockLedger.HasSufficientStock(quantities))
-                    return Task.FromResult(Result.Failure(InsufficientStockMessage));
+                    return Result.Failure(InsufficientStockMessage);
 
                 // G6-F1 — تكافؤ النوع مع الحقيقي (SalesReturnService.CancelAsync:577): Sale — مع رقم المرتجع ومخزنه
                 MockStockLedger.Apply(quantities,
@@ -302,12 +302,12 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
             }
 
             MockReturnsData.SalesReturns[index] = existing with { Status = 3 };
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "تعذر إلغاء مرتجع المبيعات (محاكاة)");
-            return Task.FromResult(Result.Failure(UnexpectedErrorMessage));
+            return Result.Failure(UnexpectedErrorMessage);
         }
     }
 
@@ -415,7 +415,7 @@ public class MockSalesReturnDesktopService : ISalesReturnDesktopService
                 .Select(i => (i.ProductId, i.Quantity)));
 
     /// <summary>
-    /// RULE-N167 + RULE-N217 — الحارس الواحد للملف (يستهلكه <see cref="PostAsync"/> و<see cref="CancelAsync"/> معاً):
+    /// RULE-N167 + RULE-N217 — الحارس الواحد للملف (يستهلكه <see cref="Post"/> و<see cref="Cancel"/> معاً):
     /// صنف <c>TrackExpiry = true</c> بلا تاريخ انتهاء في سطر الفاتورة الأصلية يُرفض بنص BLL الحرفي
     /// (<c>SalesReturnService.ResolveLineExpiryAsync</c>) قبل أي كتابة. صنف «ينتهي؟ = لا» لا يُرفض.
     /// </summary>

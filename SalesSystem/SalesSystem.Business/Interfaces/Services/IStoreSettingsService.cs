@@ -6,16 +6,16 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface IStoreSettingsService
 {
-    Task<Result<StoreSettingsDto>> GetSettingsAsync(CancellationToken ct = default);
-    Task<Result<StoreSettingsDto>> UpdateSettingsAsync(UpdateSettingsRequest request, int userId, CancellationToken ct = default);
+    Result<StoreSettingsDto> GetSettings();
+    Result<StoreSettingsDto> UpdateSettings(UpdateSettingsRequest request, int userId);
 
     /// <summary>
     /// Returns ALL system settings as a flat key-value dictionary.
     /// </summary>
-    Task<Result<Dictionary<string, string>>> GetAllSystemSettingsAsync(CancellationToken ct = default);
+    Result<Dictionary<string, string>> GetAllSystemSettings();
 
     /// <summary>
     /// Batch-updates multiple system settings and persists changes.
     /// </summary>
-    Task<Result> UpdateSystemSettingsAsync(Dictionary<string, string> settings, CancellationToken ct = default);
+    Result UpdateSystemSettings(Dictionary<string, string> settings);
 }

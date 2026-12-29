@@ -19,7 +19,7 @@ public class MockDashboardDesktopService : IDashboardDesktopService
 
     private const string DashboardError = "حدث خطأ أثناء إنشاء ملخص لوحة التحكم";
 
-    public Task<Result<DashboardSummaryDto>> GetSummaryAsync(CancellationToken ct = default)
+    public Result<DashboardSummaryDto> GetSummary()
     {
         try
         {
@@ -121,12 +121,12 @@ public class MockDashboardDesktopService : IDashboardDesktopService
                 TotalSalesMonth: totalSalesMonth,
                 TotalPurchasesMonth: totalPurchasesMonth);
 
-            return Task.FromResult(Result<DashboardSummaryDto>.Success(summary));
+            return Result<DashboardSummaryDto>.Success(summary);
         }
         catch (Exception)
         {
             // F-29: لا قيم احتياطية مفبركة — فشل عربي صريح
-            return Task.FromResult(Result<DashboardSummaryDto>.Failure(DashboardError));
+            return Result<DashboardSummaryDto>.Failure(DashboardError);
         }
     }
 

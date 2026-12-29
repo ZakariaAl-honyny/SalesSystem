@@ -8,8 +8,8 @@ namespace SalesSystem.Business.Helpers;
 
 /// <summary>
 /// البيت الواحد لحركة النقد الموحّدة (D-07-2 — TASK-061، F-02/F-03، RULE-N169/N172).
-/// يُستهلك من <c>CashBoxService.GetBalanceAsync</c> و<c>CashBoxService.GetMovementsAsync</c>
-/// و<c>CashBoxReportService.GetCashBoxSummaryAsync</c> و<c>FinancialReportService.GetCashFlowReportAsync</c>.
+/// يُستهلك من <c>CashBoxService.GetBalance</c> و<c>CashBoxService.GetMovements</c>
+/// و<c>CashBoxReportService.GetCashBoxSummary</c> و<c>FinancialReportService.GetCashFlowReport</c>.
 /// <para>الحركات كلها تنتمي إلى صندوق (<c>CashBoxId != null</c>) — وعند عدم تمرير صندوق تُجمع كل الصناديق (فتتطابق النتائج مع مجموع ملخص الصناديق).</para>
 /// <list type="bullet">
 /// <item>داخل: فواتير بيع مرحّلة بـ<c>PaidAmount &gt; 0</c> · سندات قبض مرحّلة · استرداد مرتجع شراء نقدي (فاتورة الشراء نقدية فقط — Credit/Mixed مستثنيان — ومرتبطة بصندوق) · عكس سند صرف مورد مرحّل (T4 — قبض من المورد).</item>
@@ -56,13 +56,13 @@ public static class CashMovementCalculator
     /// يحسب الرصيد الافتتاحي (صافي الحركات قبل <paramref name="from"/>) وحركة الفترة والرصيد الختامي
     /// للصندوق المحدد أو لكل الصناديق عند <paramref name="cashBoxId = null"/>.
     /// </summary>
-    public static async Task<CashMovementSummary> ComputeAsync(
-        IUnitOfWork uow, int? cashBoxId, DateTime? from, DateTime? to, CancellationToken ct = default)
+    public static CashMovementSummary Compute(
+        IUnitOfWork uow, int? cashBoxId, DateTime? from, DateTime? to)
     {
         ArgumentNullException.ThrowIfNull(uow);
 
         var fromDate = from?.Date;
-        var movements = await BuildMovementsAsync(uow, cashBoxId, to, ct);
+        var movements = BuildMovements(uow, cashBoxId, to);
 
         // ─── تجميع: ما قبل from = رصيد افتتاحي · من from حتى to = حركة الفترة ───
         var incomeByGroup = IncomeGroupOrder.ToDictionary(g => g, _ => 0m);
@@ -116,17 +116,17 @@ public static class CashMovementCalculator
 
     /// <summary>
     /// G8-N2: قائمة حركات النقد **التفصيلية** للصندوق (أو كل الصناديق) للفترة [<paramref name="from"/>،
-    /// <paramref name="to"/>] — تُبنى من <see cref="BuildMovementsAsync"/> نفسه الذي يبني منه
-    /// <see cref="ComputeAsync"/>، فلا نسخة ثانية من المعادلات (RULE-N172). مجموع صافي القائمة حتى
-    /// تاريخ اليوم = <c>CashBoxService.GetBalanceAsync</c>.
+    /// <paramref name="to"/>] — تُبنى من <see cref="BuildMovements"/> نفسه الذي يبني منه
+    /// <see cref="Compute"/>، فلا نسخة ثانية من المعادلات (RULE-N172). مجموع صافي القائمة حتى
+    /// تاريخ اليوم = <c>CashBoxService.GetBalance</c>.
     /// </summary>
-    public static async Task<IReadOnlyList<CashBoxMovementDto>> GetMovementsAsync(
-        IUnitOfWork uow, int? cashBoxId, DateTime? from, DateTime? to, CancellationToken ct = default)
+    public static IReadOnlyList<CashBoxMovementDto> GetMovements(
+        IUnitOfWork uow, int? cashBoxId, DateTime? from, DateTime? to)
     {
         ArgumentNullException.ThrowIfNull(uow);
 
         var fromDate = from?.Date;
-        var movements = await BuildMovementsAsync(uow, cashBoxId, to, ct);
+        var movements = BuildMovements(uow, cashBoxId, to);
 
         return movements
             .Where(m => !fromDate.HasValue || m.Date >= fromDate.Value)
@@ -147,73 +147,73 @@ public static class CashMovementCalculator
     }
 
     /// <summary>
-    /// البيت الواحد لبناء الحركات من المصادر الثمانية (بعد إضافة سندات العكس — TASK-084) — يستهلكه <see cref="ComputeAsync"/> و
-    /// <see cref="GetMovementsAsync"/> معاً (RULE-N169/N172).
+    /// البيت الواحد لبناء الحركات من المصادر الثمانية (بعد إضافة سندات العكس — TASK-084) — يستهلكه <see cref="Compute"/> و
+    /// <see cref="GetMovements"/> معاً (RULE-N169/N172).
     /// </summary>
-    private static async Task<List<CashMovement>> BuildMovementsAsync(
-        IUnitOfWork uow, int? cashBoxId, DateTime? to, CancellationToken ct)
+    private static List<CashMovement> BuildMovements(
+        IUnitOfWork uow, int? cashBoxId, DateTime? to)
     {
         DateTime? toExclusive = to.HasValue ? ReportDateRange.EndExclusive(to.Value) : null;
         DateOnly? toDateOnly = to.HasValue ? ReportDateRange.ToDateOnly(to.Value) : null;
 
         // ─── 1) داخل: فواتير بيع مرحّلة فيها PaidAmount > 0 و CashBoxId != null ───
-        var salesInvoices = await uow.SalesInvoices.ToListAsync(
+        var salesInvoices = uow.SalesInvoices.ToList(
             si => si.Status == InvoiceStatus.Posted
                && si.PaidAmount > 0m
                && si.CashBoxId != null
                && (!cashBoxId.HasValue || si.CashBoxId == cashBoxId.Value)
                && (!toExclusive.HasValue || si.InvoiceDate < toExclusive.Value),
-            null, ct);
+            null);
 
         // ─── 2) داخل: سندات قبض العملاء المرحّلة ───
-        var customerReceipts = await uow.CustomerReceipts.ToListAsync(
+        var customerReceipts = uow.CustomerReceipts.ToList(
             r => r.Status == InvoiceStatus.Posted
               && (!cashBoxId.HasValue || r.CashBoxId == cashBoxId.Value)
               && (!toExclusive.HasValue || r.ReceiptDate < toExclusive.Value),
-            null, ct);
+            null);
 
         // ─── 3) خارج: سندات الصرف/دفعات الموردين المرحّلة ───
-        var supplierPayments = await uow.SupplierPayments.ToListAsync(
+        var supplierPayments = uow.SupplierPayments.ToList(
             p => p.Status == InvoiceStatus.Posted
               && p.CashBoxId != null
               && (!cashBoxId.HasValue || p.CashBoxId == cashBoxId.Value)
               && (!toDateOnly.HasValue || p.PaymentDate <= toDateOnly.Value),
-            null, ct);
+            null);
 
         // ─── 4) خارج: المصروفات المرحّلة ───
-        var expenses = await uow.Expenses.ToListAsync(
+        var expenses = uow.Expenses.ToList(
             e => e.Status == InvoiceStatus.Posted
               && (!cashBoxId.HasValue || e.CashBoxId == cashBoxId.Value)
               && (!toExclusive.HasValue || e.ExpenseDate < toExclusive.Value),
-            null, ct);
+            null);
 
         // ─── 5) خارج: فواتير شراء مرحّلة فيها PaidAmount > 0 و CashBoxId != null ───
-        var purchaseInvoices = await uow.PurchaseInvoices.ToListAsync(
+        var purchaseInvoices = uow.PurchaseInvoices.ToList(
             pi => pi.Status == InvoiceStatus.Posted
                && pi.PaidAmount > 0m
                && pi.CashBoxId != null
                && (!cashBoxId.HasValue || pi.CashBoxId == cashBoxId.Value)
                && (!toDateOnly.HasValue || pi.InvoiceDate <= toDateOnly.Value),
-            null, ct);
+            null);
 
         // ─── 6) مردودات مرتجعات البيع المرحّلة — الصندوق من الفاتورة الأصلية ───
-        var salesReturns = await uow.SalesReturns.ToListAsync(
+        var salesReturns = uow.SalesReturns.ToList(
             r => r.Status == InvoiceStatus.Posted
               && (!toExclusive.HasValue || r.ReturnDate < toExclusive.Value),
-            null, ct, false, "SalesInvoice");
+            null, false, "SalesInvoice");
 
         // ─── 7) استرداد مرتجعات الشراء المرحّلة (اختياري متماثل) — الصندوق من الفاتورة الأصلية ───
-        var purchaseReturns = await uow.PurchaseReturns.ToListAsync(
+        var purchaseReturns = uow.PurchaseReturns.ToList(
             r => r.Status == InvoiceStatus.Posted
               && (!toDateOnly.HasValue || r.ReturnDate <= toDateOnly.Value),
-            null, ct, false, "PurchaseInvoice");
+            null, false, "PurchaseInvoice");
 
         // ─── 8) سندات العكس النقدي المرحّلة (TASK-084 — T3 صرف للعميل · T4 قبض من المورد) ───
-        var cashReversals = await uow.CashReversals.ToListAsync(
+        var cashReversals = uow.CashReversals.ToList(
             r => r.Status == InvoiceStatus.Posted
               && (!cashBoxId.HasValue || r.CashBoxId == cashBoxId.Value)
               && (!toDateOnly.HasValue || r.ReversalDate <= toDateOnly.Value),
-            null, ct);
+            null);
 
         var movements = new List<CashMovement>();
 

@@ -24,11 +24,10 @@ public class ReportExportService : IReportExportService
         _logger = logger;
     }
 
-    public async Task<Result<ReportExportResult>> ExportToExcelAsync<T>(
+    public Result<ReportExportResult> ExportToExcel<T>(
         string reportName,
         List<T> data,
-        Dictionary<string, string>? columnHeaders = null,
-        CancellationToken ct = default)
+        Dictionary<string, string>? columnHeaders = null)
     {
         try
         {
@@ -36,8 +35,6 @@ public class ReportExportService : IReportExportService
 
             if (data == null || data.Count == 0)
                 return Result<ReportExportResult>.Failure("لا توجد بيانات للتصدير");
-
-            ct.ThrowIfCancellationRequested();
 
             var dataTable = BuildExcelDataTable(data, columnHeaders);
 
@@ -88,11 +85,6 @@ public class ReportExportService : IReportExportService
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             ));
         }
-        catch (OperationCanceledException)
-        {
-            _logger.LogWarning("Excel export cancelled for {ReportName}", reportName);
-            return Result<ReportExportResult>.Failure("تم إلغاء عملية التصدير");
-        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error exporting report {ReportName} to Excel", reportName);
@@ -100,11 +92,10 @@ public class ReportExportService : IReportExportService
         }
     }
 
-    public async Task<Result<ReportExportResult>> ExportToPdfAsync(
+    public Result<ReportExportResult> ExportToPdf(
         string reportName,
         DataTable data,
-        string title,
-        CancellationToken ct = default)
+        string title)
     {
         try
         {
@@ -112,8 +103,6 @@ public class ReportExportService : IReportExportService
 
             if (data == null || data.Rows.Count == 0)
                 return Result<ReportExportResult>.Failure("لا توجد بيانات للتصدير");
-
-            ct.ThrowIfCancellationRequested();
 
             var document = BuildPdfDocument(reportName, data, title);
 
@@ -130,11 +119,6 @@ public class ReportExportService : IReportExportService
                 fileName,
                 "application/pdf"
             ));
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogWarning("PDF export cancelled for {ReportName}", reportName);
-            return Result<ReportExportResult>.Failure("تم إلغاء عملية التصدير");
         }
         catch (Exception ex)
         {
@@ -205,22 +189,18 @@ public class ReportExportService : IReportExportService
     /// طبقة DataAccess لا تستدعي Business، فيُرفض الطلب برسالة عربية واضحة بدل توليد ملف فارغ/مضلل.
     /// (لا مستدعٍ لـ ExportAsync في المستودع — الشاشات تُصدّر شبكتها من شاشة التقرير عبر ExportHelper.)
     /// </summary>
-    public Task<Result<ReportExportResult>> ExportAsync(
+    public Result<ReportExportResult> Export(
         string reportType,
         string format,
         Dictionary<string, string>? filters = null,
-        string? reportName = null,
-        CancellationToken ct = default)
+        string? reportName = null)
     {
-        if (ct.IsCancellationRequested)
-            return Task.FromResult(Result<ReportExportResult>.Failure("تم إلغاء عملية التصدير"));
-
         _logger.LogWarning(
             "Unified export rejected: report type '{ReportType}' has no bound data source (format: {Format})",
             reportType, format);
 
-        return Task.FromResult(Result<ReportExportResult>.Failure(
-            "تصدير هذا التقرير غير متاح — استخدم شاشة التقرير"));
+        return Result<ReportExportResult>.Failure(
+            "تصدير هذا التقرير غير متاح — استخدم شاشة التقرير");
     }
 
     // ══════════════════════════════════════════════════════

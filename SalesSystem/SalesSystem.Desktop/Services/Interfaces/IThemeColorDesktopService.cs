@@ -9,11 +9,11 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 public interface IThemeColorDesktopService
 {
     /// <summary>قراءة الألوان الحالية (23 مفتاحاً بصيغة <c>#RRGGBB</c>).</summary>
-    Task<Result<ThemeColorSettings>> GetAsync(CancellationToken ct = default);
+    Result<ThemeColorSettings> Get();
 
     /// <summary>حفظ مجموعة ألوان كاملة بعد التحقق منها (كل المفاتيح أو لا شيء).</summary>
-    Task<Result> SaveAsync(ThemeColorSettings settings, CancellationToken ct = default);
+    Result Save(ThemeColorSettings settings);
 
     /// <summary>إرجاع كل الألوان إلى قيمها الافتراضية.</summary>
-    Task<Result> ResetToDefaultsAsync(CancellationToken ct = default);
+    Result ResetToDefaults();
 }

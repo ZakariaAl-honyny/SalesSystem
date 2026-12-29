@@ -45,24 +45,23 @@ public class PurchaseReturnService : IPurchaseReturnService
         _logger = logger;
     }
 
-    public async Task<Result<PurchaseReturnDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<PurchaseReturnDto> GetById(int id)
     {
-        // G5-R5a (RULE-N251): أسماء المورد/المخزن/الصنف/الوحدة تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync
+        // G5-R5a (RULE-N251): أسماء المورد/المخزن/الصنف/الوحدة تُقرأ بـIgnoreQueryFilters في BuildNameLookup
         // (المعطَّل كان يسقط من Include فيظهر «غير معروف») — فلا تُحمَّل نويات الأسماء هنا.
-        var pr = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
-            r => r.Id == id, ct, "Lines");
+        var pr = _uow.PurchaseReturns.FirstOrDefaultIgnoreFilters(
+            r => r.Id == id, "Lines");
 
         if (pr == null)
             return Result<PurchaseReturnDto>.Failure("مرتجع المشتريات غير موجود", ErrorCodes.NotFound);
 
-        var names = await BuildNameLookupAsync(new[] { pr! }, ct);
+        var names = BuildNameLookup(new[] { pr! });
         return Result<PurchaseReturnDto>.Success(MapToDto(pr, names));
     }
 
-    public async Task<Result<PagedResult<PurchaseReturnDto>>> GetAllAsync(
+    public Result<PagedResult<PurchaseReturnDto>> GetAll(
         int? supplierId, int page, int pageSize, bool includeInactive = false,
-        string? search = null, DateTime? from = null, DateTime? to = null,
-        CancellationToken ct = default)
+        string? search = null, DateTime? from = null, DateTime? to = null)
     {
         // G5 — تكافؤ البحث/التاريخ مع MockPurchaseReturnDesktopService (RULE-N167): الرقم أو اسم المورد أو الملاحظات · نطاق ReturnDate
         var searchTerm = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
@@ -71,12 +70,12 @@ public class PurchaseReturnService : IPurchaseReturnService
         DateOnly? toDate = to.HasValue ? DateOnly.FromDateTime(to.Value) : null;
 
         // G7-F2 (Minor #4): مطابقة اسم المورد عبر IgnoreQueryFilters — المورد المعطَّل يُطابق بالبحث أيضاً
-        // (BuildNameLookupAsync يعرض اسمه بـIgnoreQueryFilters؛ فلتر IsActive في النواة كان يُسقطه من المطابقة)
+        // (BuildNameLookup يعرض اسمه بـIgnoreQueryFilters؛ فلتر IsActive في النواة كان يُسقطه من المطابقة)
         int[] matchingSupplierIds = Array.Empty<int>();
         if (searchTerm != null)
         {
-            var matchingSuppliers = await _uow.Suppliers.ToListAsync(
-                s => s.Name.ToLower().Contains(searchLower), null, ct, ignoreQueryFilters: true);
+            var matchingSuppliers = _uow.Suppliers.ToList(
+                s => s.Name.ToLower().Contains(searchLower), null, ignoreQueryFilters: true);
             matchingSupplierIds = matchingSuppliers.Select(s => s.Id).ToArray();
         }
 
@@ -91,23 +90,22 @@ public class PurchaseReturnService : IPurchaseReturnService
              (r.Notes != null && r.Notes.ToLower().Contains(searchLower)));
 
         var totalItems = includeInactive
-            ? await _uow.PurchaseReturns.CountIgnoreFiltersAsync(predicate, ct)
-            : await _uow.PurchaseReturns.CountAsync(predicate, ct);
-        // G5-R5a (RULE-N251): نويات الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync (صف الصفحة فقط) — لا Include لها
-        var items = await _uow.PurchaseReturns.ToListAsync(
+            ? _uow.PurchaseReturns.CountIgnoreFilters(predicate)
+            : _uow.PurchaseReturns.Count(predicate);
+        // G5-R5a (RULE-N251): نويات الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookup (صف الصفحة فقط) — لا Include لها
+        var items = _uow.PurchaseReturns.ToList(
             predicate,
             q => q.OrderByDescending(r => r.ReturnDate).Skip((page - 1) * pageSize).Take(pageSize),
-            ct,
             includeInactive,
             "Lines");
 
-        var names = await BuildNameLookupAsync(items, ct);
+        var names = BuildNameLookup(items);
         var dtos = items.Select(r => MapToDto(r, names)).ToList();
 
         return Result<PagedResult<PurchaseReturnDto>>.Success(PagedResult<PurchaseReturnDto>.Create(dtos, totalItems, page, pageSize));
     }
 
-    public async Task<Result<PurchaseReturnDto>> CreateAsync(CreatePurchaseReturnRequest request, int userId, CancellationToken ct)
+    public Result<PurchaseReturnDto> Create(CreatePurchaseReturnRequest request, int userId)
     {
         if (request.Items == null || request.Items.Count == 0)
             return Result<PurchaseReturnDto>.Failure("يجب إضافة أصناف للمرتجع");
@@ -120,8 +118,8 @@ public class PurchaseReturnService : IPurchaseReturnService
         if (request.PurchaseInvoiceId.HasValue)
         {
             // G7-F2 (Major #2): القراءة بـIgnoreFilters — الفلتر العام (Status != Cancelled) كان يجعل الفاتورة الملغاة «غير موجودة»
-            invoice = await _uow.PurchaseInvoices.FirstOrDefaultIgnoreFiltersAsync(
-                i => i.Id == request.PurchaseInvoiceId.Value, ct, "Items");
+            invoice = _uow.PurchaseInvoices.FirstOrDefaultIgnoreFilters(
+                i => i.Id == request.PurchaseInvoiceId.Value, "Items");
 
             if (invoice == null)
                 return Result<PurchaseReturnDto>.Failure("الفاتورة الأصلية غير موجودة");
@@ -137,7 +135,7 @@ public class PurchaseReturnService : IPurchaseReturnService
             if (request.SupplierId > 0 && request.SupplierId != invoice.SupplierId)
                 return Result<PurchaseReturnDto>.Failure("المورد المرسل لا يطابق مورد الفاتورة الأصلية");
 
-            alreadyReturned = await GetReturnedQuantitiesPerLineAsync(invoice.Id, null, ct);
+            alreadyReturned = GetReturnedQuantitiesPerLine(invoice.Id, null);
         }
 
         var itemsCount = request.Items.Count;
@@ -170,13 +168,12 @@ public class PurchaseReturnService : IPurchaseReturnService
 
             // Major #4: مع فاتورة أصلية تُشتق ProductId/ProductUnitId من السطر الأصلي ويُرفض اختلاف الطلب؛
             // والمسار المستقل يتحقق من وجود الوحدة وتطابق صنفها.
-            var identity = await ResolveLineIdentityAsync(
+            var identity = ResolveLineIdentity(
                 originalLine != null ? (int?)item.PurchaseInvoiceLineId : null,
                 originalLine,
                 item.ProductId,
                 item.ProductUnitId,
-                rejectMismatch: true,
-                ct: ct);
+                rejectMismatch: true);
             if (!identity.Success)
                 return Result<PurchaseReturnDto>.Failure(identity.Error!);
 
@@ -189,18 +186,18 @@ public class PurchaseReturnService : IPurchaseReturnService
         }
 
         // ─── Transaction ─────────────────────────────────────────────────────
-        return await _uow.ExecuteTransactionAsync<Result<PurchaseReturnDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<PurchaseReturnDto>>(() =>
         {
             try
             {
-                var returnNoResult = await _sequenceService.ReserveAsync(
-                    DocumentSequenceKeys.PurchaseReturn, request.ReturnNo, ct);
+                var returnNoResult = _sequenceService.Reserve(
+                    DocumentSequenceKeys.PurchaseReturn, request.ReturnNo);
                 if (!returnNoResult.IsSuccess)
                     return Result<PurchaseReturnDto>.Failure(returnNoResult.Error!);
 
                 var returnNo = returnNoResult.Value;
                 // G6-F1: الفحص بـIgnoreFilters — الفهرس الفريد يشمل الملغاة فلا يُسمح برقم مرتجع ملغى سابقاً
-                var duplicateReturnNo = await _uow.PurchaseReturns.AnyIgnoreFiltersAsync(r => r.ReturnNo == returnNo, ct);
+                var duplicateReturnNo = _uow.PurchaseReturns.AnyIgnoreFilters(r => r.ReturnNo == returnNo);
                 if (duplicateReturnNo)
                     return Result<PurchaseReturnDto>.Failure("رقم المرتجع مستخدم بالفعل");
 
@@ -233,13 +230,13 @@ public class PurchaseReturnService : IPurchaseReturnService
                     purchaseReturn.AddLine(line);
                 }
 
-                await _uow.PurchaseReturns.AddAsync(purchaseReturn, ct);
-                await _uow.SaveChangesAsync(ct);
+                _uow.PurchaseReturns.Add(purchaseReturn);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("تم إنشاء مرتجع مشتريات كمسودة: {ReturnNo} (المعرف {Id})",
                     purchaseReturn.ReturnNo, purchaseReturn.Id);
 
-                return await GetByIdAsync(purchaseReturn.Id, ct);
+                return GetById(purchaseReturn.Id);
             }
             catch (DomainException ex)
             {
@@ -251,15 +248,15 @@ public class PurchaseReturnService : IPurchaseReturnService
                 _logger.LogError(ex, "حدث خطأ أثناء إنشاء مرتجع المشتريات");
                 return Result<PurchaseReturnDto>.Failure("حدث خطأ أثناء حفظ مرتجع المشتريات");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<PurchaseReturnDto>> PostAsync(int id, int userId, CancellationToken ct)
+    public Result<PurchaseReturnDto> Post(int id, int userId)
     {
         // G7-F2 (Major #2): القراءة بـIgnoreFilters — الفلتر العام (Status != Cancelled) كان يجعل المرتجع الملغى «غير موجود»
         // G7-F2 (Minor #3): تقليص التضمينات لما يُستهلك فعلاً — لا Lines.ProductUnit ولا Supplier
-        var pr = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
-            r => r.Id == id, ct, "Lines.PurchaseInvoiceLine.Product", "PurchaseInvoice");
+        var pr = _uow.PurchaseReturns.FirstOrDefaultIgnoreFilters(
+            r => r.Id == id, "Lines.PurchaseInvoiceLine.Product", "PurchaseInvoice");
 
         if (pr == null)
             return Result<PurchaseReturnDto>.Failure("مرتجع المشتريات غير موجود");
@@ -276,8 +273,8 @@ public class PurchaseReturnService : IPurchaseReturnService
         if (pr.PurchaseInvoiceId.HasValue)
         {
             // G7-F2 (Major #2): القراءة بـIgnoreFilters — الفلتر العام (Status != Cancelled) كان يجعل الفاتورة الملغاة «غير موجودة»
-            var originalInvoice = await _uow.PurchaseInvoices.FirstOrDefaultIgnoreFiltersAsync(
-                i => i.Id == pr.PurchaseInvoiceId.Value, ct, "Items");
+            var originalInvoice = _uow.PurchaseInvoices.FirstOrDefaultIgnoreFilters(
+                i => i.Id == pr.PurchaseInvoiceId.Value, "Items");
             if (originalInvoice == null)
                 return Result<PurchaseReturnDto>.Failure("الفاتورة الأصلية غير موجودة");
             if (originalInvoice.Status == InvoiceStatus.Cancelled)
@@ -288,7 +285,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                 return Result<PurchaseReturnDto>.Failure(
                     "لا يمكن ترحيل مرتجع على فاتورة شراء أصلية غير مرحّلة — يجب ترحيل الفاتورة الأصلية أولاً");
 
-            var alreadyReturned = await GetReturnedQuantitiesPerLineAsync(originalInvoice.Id, pr.Id, ct);
+            var alreadyReturned = GetReturnedQuantitiesPerLine(originalInvoice.Id, pr.Id);
             // Minor #10: تجميع كميات السطور التي تشير لنفس PurchaseInvoiceLineId داخل نفس المستند
             var requestedPerLine = new Dictionary<int, decimal>();
             foreach (var line in pr.Lines)
@@ -323,13 +320,12 @@ public class PurchaseReturnService : IPurchaseReturnService
                 : null;
             var originalLine = linkedLineId != null ? line.PurchaseInvoiceLine : null;
 
-            var identity = await ResolveLineIdentityAsync(
+            var identity = ResolveLineIdentity(
                 linkedLineId,
                 originalLine,
                 line.ProductId,
                 line.ProductUnitId,
-                rejectMismatch: false,
-                ct: ct);
+                rejectMismatch: false);
             if (!identity.Success)
                 return Result<PurchaseReturnDto>.Failure(identity.Error!);
 
@@ -344,17 +340,17 @@ public class PurchaseReturnService : IPurchaseReturnService
             lineBaseCosts[i] = unit.ToBaseUnitCost(enteredUnitCost);
 
             // G5-05 (RULE-N217) + G5-28b + G5-29: تاريخ الانتهاء الفعلي لسطر الحركة من سطر الأصل —
-            // الحارس موحَّد مع CancelAsync عبر البيت الواحد ResolveLineExpiryAsync: صنف «ينتهي؟ = نعم»
+            // الحارس موحَّد مع Cancel عبر البيت الواحد ResolveLineExpiry: صنف «ينتهي؟ = نعم»
             // بلا تاريخ انتهاء في سطر الفاتورة الأصلية يُرفض ترحيله قبل أي كتابة (RULE-N217)
-            var expiry = await ResolveLineExpiryAsync(originalLine?.Product, originalLine, identity.ProductId, ct);
+            var expiry = ResolveLineExpiry(originalLine?.Product, originalLine, identity.ProductId);
             if (!expiry.Success)
                 return Result<PurchaseReturnDto>.Failure(expiry.Error!);
             lineExpiries[i] = expiry.Expiry;
         }
 
-        var allowNegativeStock = await _systemSettingsRepo.GetBoolAsync("AllowNegativeStock", false, ct);
+        var allowNegativeStock = _systemSettingsRepo.GetBool("AllowNegativeStock", false);
 
-        // G7-F2 (Minor #6): تجميع كميات نفس الصنف قبل ValidateStockAsync (نداء واحد لكل ProductId)
+        // G7-F2 (Minor #6): تجميع كميات نفس الصنف قبل ValidateStock (نداء واحد لكل ProductId)
         var stockCheckTotals = new Dictionary<int, decimal>();
         for (int i = 0; i < linesList.Count; i++)
         {
@@ -364,13 +360,13 @@ public class PurchaseReturnService : IPurchaseReturnService
         }
         foreach (var (productId, quantity) in stockCheckTotals)
         {
-            var stockValidation = await _inventoryService.ValidateStockAsync(
-                productId, pr.WarehouseId, quantity, allowNegativeStock, ct);
+            var stockValidation = _inventoryService.ValidateStock(
+                productId, pr.WarehouseId, quantity, allowNegativeStock);
             if (!stockValidation.IsSuccess)
                 return Result<PurchaseReturnDto>.Failure(stockValidation.Error!);
         }
 
-        return await _uow.ExecuteTransactionAsync<Result<PurchaseReturnDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<PurchaseReturnDto>>(() =>
         {
             try
             {
@@ -385,7 +381,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                 }
 
                 pr.Post();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 // Update Stock — decrease from warehouse (بالوحدة الأساسية)
                 for (int i = 0; i < linesList.Count; i++)
@@ -393,13 +389,12 @@ public class PurchaseReturnService : IPurchaseReturnService
                     var productId = lineProductIds[i];
                     if (productId <= 0 || lineBaseQuantities[i] <= 0) continue;
 
-                    var stockResult = await _inventoryService.DecreaseStockAsync(
+                    var stockResult = _inventoryService.DecreaseStock(
                         productId,
                         pr.WarehouseId,
                         lineBaseQuantities[i],
                         unitCost: lineBaseCosts[i],
-                        userId: userId,
-                        ct: ct);
+                        userId: userId);
 
                     if (!stockResult.IsSuccess)
                     {
@@ -409,7 +404,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                     }
                 }
 
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 // ─── FIFO Batch Deduction (بالوحدة الأساسية) ─────────────────────
                 // TASK-077: تخصيصات الدفعات (BatchId, Quantity) تُسجَّل صفوفاً في جدول الربط — بلا عمود نصي
@@ -419,13 +414,12 @@ public class PurchaseReturnService : IPurchaseReturnService
                     var productId = lineProductIds[i];
                     if (productId <= 0 || lineBaseQuantities[i] <= 0) continue;
 
-                    var fifoResult = await _fifoAllocationService.DeductFromBatchesAsync(
+                    var fifoResult = _fifoAllocationService.DeductFromBatches(
                         productId,
                         pr.WarehouseId,
                         lineBaseQuantities[i],
                         SalesInvoiceLineId: null,   // purchase return — not linked to a sales line
-                        createdByUserId: userId,
-                        ct: ct);
+                        createdByUserId: userId);
 
                     if (!fifoResult.IsSuccess)
                     {
@@ -440,8 +434,8 @@ public class PurchaseReturnService : IPurchaseReturnService
                 }
 
                 // ─── InventoryTransaction Audit Trail ────────────────────────────
-                var prTxSeq = await _sequenceService.ReserveAsync(
-                    DocumentSequenceKeys.InventoryTransaction, null, ct);
+                var prTxSeq = _sequenceService.Reserve(
+                    DocumentSequenceKeys.InventoryTransaction, null);
                 if (!prTxSeq.IsSuccess)
                 {
                     _logger.LogWarning("Failed to reserve inventory transaction number for purchase return post {Id}: {Error}",
@@ -481,15 +475,15 @@ public class PurchaseReturnService : IPurchaseReturnService
 
                         prInvTx.AddLine(invLine);
                     }
-                    await _uow.InventoryTransactions.AddAsync(prInvTx, ct);
+                    _uow.InventoryTransactions.Add(prInvTx);
                 }
 
                 // Major #1: حفظ الدفعات والحركة ورفع تسلسل InventoryTransaction داخل المعاملة نفسها
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("تم ترحيل مرتجع المشتريات: {ReturnNo} (المعرف {Id})",
                     pr.ReturnNo, pr.Id);
-                return await GetByIdAsync(pr.Id, ct);
+                return GetById(pr.Id);
             }
             catch (DomainException ex)
             {
@@ -501,14 +495,14 @@ public class PurchaseReturnService : IPurchaseReturnService
                 _logger.LogError(ex, "حدث خطأ أثناء ترحيل مرتجع المشتريات {Id}", id);
                 return Result<PurchaseReturnDto>.Failure("حدث خطأ أثناء ترحيل مرتجع المشتريات");
             }
-        }, ct);
+        });
     }
 
-    public async Task<Result<PurchaseReturnDto>> CancelAsync(int id, int userId, CancellationToken ct)
+    public Result<PurchaseReturnDto> Cancel(int id, int userId)
     {
         // G7-F2 (Minor #3): تقليص التضمينات لما يُستهلك فعلاً — لا Lines.ProductUnit ولا Supplier
-        var pr = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
-            r => r.Id == id, ct, "Lines.PurchaseInvoiceLine.Product");
+        var pr = _uow.PurchaseReturns.FirstOrDefaultIgnoreFilters(
+            r => r.Id == id, "Lines.PurchaseInvoiceLine.Product");
 
         if (pr == null)
             return Result<PurchaseReturnDto>.Failure("مرتجع المشتريات غير موجود");
@@ -533,13 +527,12 @@ public class PurchaseReturnService : IPurchaseReturnService
                 : null;
             var originalLine = linkedLineId != null ? line.PurchaseInvoiceLine : null;
 
-            var identity = await ResolveLineIdentityAsync(
+            var identity = ResolveLineIdentity(
                 linkedLineId,
                 originalLine,
                 line.ProductId,
                 line.ProductUnitId,
-                rejectMismatch: false,
-                ct: ct);
+                rejectMismatch: false);
             if (!identity.Success)
                 return Result<PurchaseReturnDto>.Failure(identity.Error!);
 
@@ -555,27 +548,27 @@ public class PurchaseReturnService : IPurchaseReturnService
             lineBaseCosts[i] = unit.ToBaseUnitCost(enteredUnitCost);
 
             // G7-F2 (Major #1): حارس الانتهاء يخصّ المرتجع المُرحَّل فقط — إلغاء المسودة لا يستهلك/يعيد دفعة
-            // (وإلا فمسودة مرتجع شراء لصنف ينتهي بلا تاريخ أصل تتعذّر إلغاؤها — كما SalesReturnService.CancelAsync)
+            // (وإلا فمسودة مرتجع شراء لصنف ينتهي بلا تاريخ أصل تتعذّر إلغاؤها — كما SalesReturnService.Cancel)
             if (isPosted)
             {
                 // F-07-5 + G5-05 (RULE-N217) + G5-29: تاريخ الدفعة يعود إلى تاريخ سطر فاتورة الشراء الأصل —
                 // إلزامي لصنف «ينتهي؟ = نعم»، ويُصفَّر (null) لصنف «ينتهي؟ = لا» (البيت الواحد EffectiveExpiryDate).
-                // الحارس نفسه في PostAsync عبر ResolveLineExpiryAsync — رسالة واحدة ومنطق واحد في الاتجاهين
-                var expiry = await ResolveLineExpiryAsync(originalLine?.Product, originalLine, productId, ct);
+                // الحارس نفسه في Post عبر ResolveLineExpiry — رسالة واحدة ومنطق واحد في الاتجاهين
+                var expiry = ResolveLineExpiry(originalLine?.Product, originalLine, productId);
                 if (!expiry.Success)
                     return Result<PurchaseReturnDto>.Failure(expiry.Error!);
                 lineExpiries[i] = expiry.Expiry;
             }
         }
 
-        return await _uow.ExecuteTransactionAsync<Result<PurchaseReturnDto>>(async () =>
+        return _uow.ExecuteTransaction<Result<PurchaseReturnDto>>(() =>
         {
             try
             {
                 if (pr.Status == InvoiceStatus.Posted)
                 {
                     // Reverse Stock — increase back (بالوحدة الأساسية) + فحص النتيجة (F-07-5)
-                    // R-4: تجميع كميات نفس الصنف قبل IncreaseStockAsync (نداء واحد لكل productId)
+                    // R-4: تجميع كميات نفس الصنف قبل IncreaseStock (نداء واحد لكل productId)
                     // G5-27 (RULE-N172): حساب المتوسط المرجّح في البيت الواحد WeightedAverageCostAccumulator
                     var stockIncreaseTotals = new Dictionary<int, (decimal Quantity, decimal CostSum)>();
                     for (int i = 0; i < linesList.Count; i++)
@@ -586,13 +579,12 @@ public class PurchaseReturnService : IPurchaseReturnService
                     foreach (var (productId, total) in stockIncreaseTotals)
                     {
                         var weightedUnitCost = WeightedAverageCostAccumulator.WeightedUnitCost(total.Quantity, total.CostSum);
-                        var increaseResult = await _inventoryService.IncreaseStockAsync(
+                        var increaseResult = _inventoryService.IncreaseStock(
                             productId,
                             pr.WarehouseId,
                             total.Quantity,
                             unitCost: weightedUnitCost,
-                            userId: userId,
-                            ct: ct);
+                            userId: userId);
 
                         if (!increaseResult.IsSuccess)
                         {
@@ -616,7 +608,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                         var linkedLineId = pr.PurchaseInvoiceId.HasValue && line.PurchaseInvoiceLineId is > 0
                             ? line.PurchaseInvoiceLineId
                             : null;
-                        var batchResult = await _fifoAllocationService.AddPurchaseBatchesAsync(
+                        var batchResult = _fifoAllocationService.AddPurchaseBatches(
                             productId: productId,
                             warehouseId: pr.WarehouseId,
                             quantity: lineBaseQuantities[i],
@@ -624,8 +616,7 @@ public class PurchaseReturnService : IPurchaseReturnService
                             expiryDate: lineExpiries[i],
                             purchaseInvoiceId: linkedLineId != null ? pr.PurchaseInvoiceId : null,
                             isOpeningBatch: false,
-                            purchaseInvoiceLineId: linkedLineId,
-                            ct: ct);
+                            purchaseInvoiceLineId: linkedLineId);
 
                         if (!batchResult.IsSuccess)
                         {
@@ -638,11 +629,11 @@ public class PurchaseReturnService : IPurchaseReturnService
                     }
 
                     // G5-28: حفظ الدفعات المستعادة أولاً لتثبيت معرّفاتها (InventoryBatches.Id) قبل ربطها بسطر الحركة
-                    await _uow.SaveChangesAsync(ct);
+                    _uow.SaveChanges();
 
                     // ─── InventoryTransaction Reversal Audit Trail ────────────────
-                    var prCancelTxSeq = await _sequenceService.ReserveAsync(
-                        DocumentSequenceKeys.InventoryTransaction, null, ct);
+                    var prCancelTxSeq = _sequenceService.Reserve(
+                        DocumentSequenceKeys.InventoryTransaction, null);
                     if (!prCancelTxSeq.IsSuccess)
                     {
                         _logger.LogWarning("Failed to reserve inventory transaction number for purchase return cancel {Id}: {Error}",
@@ -682,24 +673,24 @@ public class PurchaseReturnService : IPurchaseReturnService
 
                             prCancelInvTx.AddLine(invLine);
                         }
-                        await _uow.InventoryTransactions.AddAsync(prCancelInvTx, ct);
+                        _uow.InventoryTransactions.Add(prCancelInvTx);
                     }
                 }
 
                 pr.Cancel();
-                await _uow.SaveChangesAsync(ct);
+                _uow.SaveChanges();
 
                 _logger.LogInformation("تم إلغاء مرتجع المشتريات: {ReturnNo} (المعرف {Id})", pr.ReturnNo, pr.Id);
 
                 // G5-01 (RULE-N213): الفلتر العام (Status != Cancelled) يحجب المرتجع الملغى بعد الحفظ،
-                // فكانت GetByIdAsync تُعيد null فيتراجع الإلغاء بالكامل. نقرأ بـIgnoreQueryFilters ونعيد DTO للمرتجع الملغى.
-                // G5-R5a (RULE-N251): "Lines" فقط — الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookupAsync
-                var cancelled = await _uow.PurchaseReturns.FirstOrDefaultIgnoreFiltersAsync(
-                    r => r.Id == pr.Id, ct, "Lines");
+                // فكانت GetById تُعيد null فيتراجع الإلغاء بالكامل. نقرأ بـIgnoreQueryFilters ونعيد DTO للمرتجع الملغى.
+                // G5-R5a (RULE-N251): "Lines" فقط — الأسماء تُقرأ بـIgnoreQueryFilters في BuildNameLookup
+                var cancelled = _uow.PurchaseReturns.FirstOrDefaultIgnoreFilters(
+                    r => r.Id == pr.Id, "Lines");
                 if (cancelled == null)
                     return Result<PurchaseReturnDto>.Failure("مرتجع المشتريات غير موجود", ErrorCodes.NotFound);
 
-                var names = await BuildNameLookupAsync(new[] { cancelled! }, ct);
+                var names = BuildNameLookup(new[] { cancelled! });
                 return Result<PurchaseReturnDto>.Success(MapToDto(cancelled, names));
             }
             catch (DomainException ex)
@@ -712,25 +703,24 @@ public class PurchaseReturnService : IPurchaseReturnService
                 _logger.LogError(ex, "حدث خطأ أثناء إلغاء مرتجع المشتريات {Id}", id);
                 return Result<PurchaseReturnDto>.Failure("حدث خطأ أثناء إلغاء مرتجع المشتريات");
             }
-        }, ct);
+        });
     }
 
     /// <summary>
-    /// G5-29 (RULE-N217): البيت الواحد لحكم تاريخ الانتهاء في مرتجع المشتريات — يستهلكه PostAsync وCancelAsync
+    /// G5-29 (RULE-N217): البيت الواحد لحكم تاريخ الانتهاء في مرتجع المشتريات — يستهلكه Post وCancel
     /// معاً حتى لا يفترق الحارسان (سطر المرتجع لا يحمل تاريخ انتهاء، فالمصدر الوحيد سطر الفاتورة الأصلية).
     /// صنف «ينتهي؟ = نعم» بلا تاريخ انتهاء في السطر الأصل (أو مرتجع مستقل بلا فاتورة أصل) ⇒ رفض عربي قبل أي كتابة،
     /// لأن إلغاء المرتجع المرحَّل يستعيد دفعة مخزون وتاريخ الانتهاء إلزامي لها (RULE-N217).
     /// صنف «ينتهي؟ = لا» ⇒ null (البيت الواحد EffectiveExpiryDate).
     /// </summary>
-    private async Task<(bool Success, DateOnly? Expiry, string? Error)> ResolveLineExpiryAsync(
+    private (bool Success, DateOnly? Expiry, string? Error) ResolveLineExpiry(
         Product? product,
         PurchaseInvoiceLine? originalLine,
-        int productId,
-        CancellationToken ct)
+        int productId)
     {
         // m-1: القراءة بـIgnoreFilters حتى لا يُسقط فلتر IsActive صنفاً معطّلاً فيُقرأ TrackExpiry = false صامتاً
         var resolvedProduct = product
-            ?? await _uow.Products.FirstOrDefaultIgnoreFiltersAsync(p => p.Id == productId, ct);
+            ?? _uow.Products.FirstOrDefaultIgnoreFilters(p => p.Id == productId);
         var trackExpiry = resolvedProduct?.TrackExpiry == true;
         var originalExpiry = originalLine?.ExpiryDate.ToDateOnlyOrNull();
         if (trackExpiry && originalExpiry == null)
@@ -750,13 +740,12 @@ public class PurchaseReturnService : IPurchaseReturnService
     /// Major #4: هوية بند المرتجع — مع فاتورة أصلية تُشتق ProductId/ProductUnitId من السطر الأصلي
     /// ويُرفض اختلاف ما أرسله الطلب (Create)؛ والمسار المستقل يتحقق من وجود الوحدة وتطابق صنفها.
     /// </summary>
-    private async Task<(bool Success, int ProductId, int ProductUnitId, ProductUnit? Unit, string? Error)> ResolveLineIdentityAsync(
+    private (bool Success, int ProductId, int ProductUnitId, ProductUnit? Unit, string? Error) ResolveLineIdentity(
         int? purchaseInvoiceLineId,
         PurchaseInvoiceLine? originalLine,
         int requestedProductId,
         int requestedProductUnitId,
-        bool rejectMismatch,
-        CancellationToken ct)
+        bool rejectMismatch)
     {
         if (purchaseInvoiceLineId is > 0)
         {
@@ -769,7 +758,7 @@ public class PurchaseReturnService : IPurchaseReturnService
             if (rejectMismatch && requestedProductUnitId != originalLine.ProductUnitId)
                 return (false, 0, 0, null, "وحدة القياس المرسلة لا تطابق وحدة بند فاتورة الشراء الأصلية");
 
-            var originalUnit = await _uow.ProductUnits.GetByIdAsync(originalLine.ProductUnitId, ct);
+            var originalUnit = _uow.ProductUnits.GetById(originalLine.ProductUnitId);
             if (originalUnit == null)
                 return (false, 0, 0, null, "وحدة الصنف في بند فاتورة الشراء الأصلي غير موجودة");
             if (originalUnit.ProductId != originalLine.ProductId)
@@ -784,7 +773,7 @@ public class PurchaseReturnService : IPurchaseReturnService
         if (requestedProductUnitId <= 0)
             return (false, 0, 0, null, "وحدة القياس مطلوبة في بند المرتجع");
 
-        var unit = await _uow.ProductUnits.GetByIdAsync(requestedProductUnitId, ct);
+        var unit = _uow.ProductUnits.GetById(requestedProductUnitId);
         if (unit == null)
             return (false, 0, 0, null, "وحدة الصنف في بند المرتجع غير موجودة");
         if (unit.ProductId != requestedProductId)
@@ -796,14 +785,14 @@ public class PurchaseReturnService : IPurchaseReturnService
     /// <summary>
     /// F-10-2/D-06: مجموع كميات المرتجعات (غير الملغاة) لكل سطر فاتورة شراء أصلية.
     /// </summary>
-    private async Task<Dictionary<int, decimal>> GetReturnedQuantitiesPerLineAsync(
-        int purchaseInvoiceId, int? excludeReturnId, CancellationToken ct)
+    private Dictionary<int, decimal> GetReturnedQuantitiesPerLine(
+        int purchaseInvoiceId, int? excludeReturnId)
     {
-        var returns = await _uow.PurchaseReturns.ToListAsync(
+        var returns = _uow.PurchaseReturns.ToList(
             r => r.PurchaseInvoiceId == purchaseInvoiceId
                  && r.Status != InvoiceStatus.Cancelled
                  && (!excludeReturnId.HasValue || r.Id != excludeReturnId.Value),
-            null, ct, false, "Lines");
+            null, false, "Lines");
 
         var totals = new Dictionary<int, decimal>();
         foreach (var purchaseReturn in returns)
@@ -833,8 +822,8 @@ public class PurchaseReturnService : IPurchaseReturnService
     /// G5-R5a (RULE-N251): استعلام واحد لكل نوع اسم — للمعرّفات الموجودة في الصفحة/المرتجع فقط.
     /// وحدة الإدخال من ProductUnit←Unit في استعلام واحد (IgnoreQueryFilters يسري على الـInclude أيضاً).
     /// </summary>
-    private async Task<PurchaseReturnNameLookup> BuildNameLookupAsync(
-        IReadOnlyCollection<PurchaseReturn> purchaseReturns, CancellationToken ct)
+    private PurchaseReturnNameLookup BuildNameLookup(
+        IReadOnlyCollection<PurchaseReturn> purchaseReturns)
     {
         var warehouseIds = purchaseReturns.Select(r => (int)r.WarehouseId).ToHashSet();
         var supplierIds = purchaseReturns.Select(r => r.SupplierId).ToHashSet();
@@ -843,29 +832,28 @@ public class PurchaseReturnService : IPurchaseReturnService
 
         var warehouseNames = warehouseIds.Count == 0
             ? new Dictionary<int, string>()
-            : (await _uow.Warehouses.ToListAsync(
-                    w => warehouseIds.Contains(w.Id), null, ct, ignoreQueryFilters: true))
+            : (_uow.Warehouses.ToList(
+                    w => warehouseIds.Contains(w.Id), null, ignoreQueryFilters: true))
                 .ToDictionary(w => (int)w.Id, w => w.Name); // Warehouse.Id = new short ⇒ المفتاح int موحَّد مع الفرع الفارغ
 
         var supplierNames = supplierIds.Count == 0
             ? new Dictionary<int, string>()
-            : (await _uow.Suppliers.ToListAsync(
-                    s => supplierIds.Contains(s.Id), null, ct, ignoreQueryFilters: true))
+            : (_uow.Suppliers.ToList(
+                    s => supplierIds.Contains(s.Id), null, ignoreQueryFilters: true))
                 .ToDictionary(s => s.Id, s => s.Name);
 
         var productNames = productIds.Count == 0
             ? new Dictionary<int, string>()
-            : (await _uow.Products.ToListAsync(
-                    p => productIds.Contains(p.Id), null, ct, ignoreQueryFilters: true))
+            : (_uow.Products.ToList(
+                    p => productIds.Contains(p.Id), null, ignoreQueryFilters: true))
                 .ToDictionary(p => p.Id, p => p.Name);
 
         var unitNamesByProductUnitId = new Dictionary<int, string>();
         if (productUnitIds.Count > 0)
         {
-            var productUnits = await _uow.ProductUnits.ToListAsync(
+            var productUnits = _uow.ProductUnits.ToList(
                 pu => productUnitIds.Contains(pu.Id),
                 q => q.Include(pu => pu.Unit),
-                ct,
                 ignoreQueryFilters: true);
             foreach (var pu in productUnits)
                 if (!string.IsNullOrWhiteSpace(pu.Unit?.Name))

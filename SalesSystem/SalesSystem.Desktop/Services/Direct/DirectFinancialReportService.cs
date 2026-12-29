@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -17,30 +15,26 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </remarks>
 public class DirectFinancialReportService : IFinancialReportDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IFinancialReportService _bll;
 
-    public DirectFinancialReportService(IServiceScopeFactory scopeFactory)
+    public DirectFinancialReportService(BizInterfaces.IFinancialReportService bll)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
     }
 
-    public async Task<Result<IReadOnlyList<IncomeStatementDto>>> GetIncomeStatementAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<IncomeStatementDto>> GetIncomeStatement(
+        DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IFinancialReportService>();
-                var result = await bll.GetIncomeStatementAsync(from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<IncomeStatementDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<IncomeStatementDto>>.Failure(
-                        string.IsNullOrWhiteSpace(result.Error)
-                            ? "تعذر تحميل قائمة الدخل. حاول مرة أخرى."
-                            : result.Error,
-                        result.ErrorCode);
-            });
+            var result = _bll.GetIncomeStatement(from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<IncomeStatementDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<IncomeStatementDto>>.Failure(
+                    string.IsNullOrWhiteSpace(result.Error)
+                        ? "تعذر تحميل قائمة الدخل. حاول مرة أخرى."
+                        : result.Error,
+                    result.ErrorCode);
         }
         catch (Exception)
         {
@@ -48,16 +42,12 @@ public class DirectFinancialReportService : IFinancialReportDesktopService
         }
     }
 
-    public async Task<Result<CashFlowReportDto>> GetCashFlowReportAsync(
-        DateTime from, DateTime to, int? cashBoxId = null, CancellationToken ct = default)
+    public Result<CashFlowReportDto> GetCashFlowReport(
+        DateTime from, DateTime to, int? cashBoxId = null)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IFinancialReportService>();
-                return await bll.GetCashFlowReportAsync(from, to, cashBoxId, ct);
-            });
+            return _bll.GetCashFlowReport(from, to, cashBoxId);
         }
         catch (Exception)
         {
@@ -65,23 +55,19 @@ public class DirectFinancialReportService : IFinancialReportDesktopService
         }
     }
 
-    public async Task<Result<IReadOnlyList<AccountStatementDto>>> GetAccountStatementAsync(
-        int customerId, DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<AccountStatementDto>> GetAccountStatement(
+        int customerId, DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IFinancialReportService>();
-                var result = await bll.GetAccountStatementAsync(customerId, from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<AccountStatementDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<AccountStatementDto>>.Failure(
-                        string.IsNullOrWhiteSpace(result.Error)
-                            ? "تعذر تحميل كشف حساب العميل. حاول مرة أخرى."
-                            : result.Error,
-                        result.ErrorCode);
-            });
+            var result = _bll.GetAccountStatement(customerId, from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<AccountStatementDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<AccountStatementDto>>.Failure(
+                    string.IsNullOrWhiteSpace(result.Error)
+                        ? "تعذر تحميل كشف حساب العميل. حاول مرة أخرى."
+                        : result.Error,
+                    result.ErrorCode);
         }
         catch (Exception)
         {
@@ -89,23 +75,19 @@ public class DirectFinancialReportService : IFinancialReportDesktopService
         }
     }
 
-    public async Task<Result<IReadOnlyList<AccountStatementDto>>> GetSupplierStatementAsync(
-        int supplierId, DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<AccountStatementDto>> GetSupplierStatement(
+        int supplierId, DateTime from, DateTime to)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IFinancialReportService>();
-                var result = await bll.GetSupplierStatementAsync(supplierId, from, to, ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<AccountStatementDto>>.Success(result.Value!)
-                    : Result<IReadOnlyList<AccountStatementDto>>.Failure(
-                        string.IsNullOrWhiteSpace(result.Error)
-                            ? "تعذر تحميل كشف حساب المورد. حاول مرة أخرى."
-                            : result.Error,
-                        result.ErrorCode);
-            });
+            var result = _bll.GetSupplierStatement(supplierId, from, to);
+            return result.IsSuccess
+                ? Result<IReadOnlyList<AccountStatementDto>>.Success(result.Value!)
+                : Result<IReadOnlyList<AccountStatementDto>>.Failure(
+                    string.IsNullOrWhiteSpace(result.Error)
+                        ? "تعذر تحميل كشف حساب المورد. حاول مرة أخرى."
+                        : result.Error,
+                    result.ErrorCode);
         }
         catch (Exception)
         {

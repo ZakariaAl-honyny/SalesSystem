@@ -39,7 +39,7 @@ public interface ICashDocumentEditor
 
     // ── الحقن والتهيئة ────────────────────────────────────────────────────────
     void Attach(IServiceProvider serviceProvider);
-    Task InitializeAsync(CancellationToken ct = default);
+    void Initialize();
 
     /// <summary>
     /// تهيئة اتجاه العنصر (T3 عميل+صرف · T4 مورد+قبض) — يُطبَّق على <c>ctrlReversalEditor</c> فقط
@@ -52,12 +52,12 @@ public interface ICashDocumentEditor
     /// تطبيق المستند الأصلي المختار من قائمة السياق «↩ عكس السند» (T3/T4): يختار الطرف ثم يطبّق الأصل
     /// ويركّز الخطوة التالية؛ لا-op لبقية العناصر (<c>cmsReverse_Click</c> — TASK-089 المرحلة 2‑ج).
     /// </summary>
-    Task ApplyReversalSourceAsync(int partyId, string? partyName, CashReversalSourceDto source);
+    void ApplyReversalSource(int partyId, string? partyName, CashReversalSourceDto source);
 
     // ── التحميل والوضع ───────────────────────────────────────────────────────
-    Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default);
+    void LoadDocument(CashDocumentDto? document);
     void ResetNew();
-    Task LoadNextNumberAsync(CancellationToken ct = default);
+    void LoadNextNumber();
     void SetEditable(bool enabled);
     void SetLinkMode(bool invoiceMode);
     void BeginEdit();

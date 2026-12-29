@@ -24,25 +24,25 @@ public class MockCategoryDesktopService : ICategoryDesktopService
         _currentUser = currentUser;
     }
 
-    public Task<Result<IReadOnlyList<CategoryDto>>> GetAllAsync(bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<CategoryDto>> GetAll(bool includeInactive = false)
     {
         IEnumerable<CategoryDto> query = MockLookupsData.Categories;
 
         if (!includeInactive)
             query = query.Where(c => c.IsActive);
 
-        return Task.FromResult(Result<IReadOnlyList<CategoryDto>>.Success(query.ToList().AsReadOnly()));
+        return Result<IReadOnlyList<CategoryDto>>.Success(query.ToList().AsReadOnly());
     }
 
-    public Task<Result<CategoryDto>> CreateAsync(CreateCategoryRequest r, CancellationToken ct = default)
+    public Result<CategoryDto> Create(CreateCategoryRequest r)
     {
         // تكافؤ الرفض مع الـBLL (RULE-N167): الاسم مطلوب
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<CategoryDto>.Failure("اسم التصنيف مطلوب"));
+            return Result<CategoryDto>.Failure("اسم التصنيف مطلوب");
 
         // التحقق من عدم تكرار الاسم — المقارنة في البيت الواحد StringExtensions.SameText (RULE-N169)
         if (MockLookupsData.Categories.Any(c => c.Name.SameText(r.Name)))
-            return Task.FromResult(Result<CategoryDto>.Failure("اسم التصنيف مستخدم بالفعل"));
+            return Result<CategoryDto>.Failure("اسم التصنيف مستخدم بالفعل");
 
         var nextId = MockLookupsData.Categories.Count > 0
             ? MockLookupsData.Categories.Max(c => c.Id) + 1
@@ -52,22 +52,22 @@ public class MockCategoryDesktopService : ICategoryDesktopService
             CreatedByUserName: _currentUser.UserName);
         MockLookupsData.Categories.Add(category);
 
-        return Task.FromResult(Result<CategoryDto>.Success(category));
+        return Result<CategoryDto>.Success(category);
     }
 
-    public Task<Result<CategoryDto>> UpdateAsync(int id, UpdateCategoryRequest r, CancellationToken ct = default)
+    public Result<CategoryDto> Update(int id, UpdateCategoryRequest r)
     {
         var existing = MockLookupsData.Categories.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result<CategoryDto>.Failure("التصنيف غير موجود"));
+            return Result<CategoryDto>.Failure("التصنيف غير موجود");
 
         // تكافؤ الرفض مع الـBLL (RULE-N167): الاسم مطلوب
         if (string.IsNullOrWhiteSpace(r.Name))
-            return Task.FromResult(Result<CategoryDto>.Failure("اسم التصنيف مطلوب"));
+            return Result<CategoryDto>.Failure("اسم التصنيف مطلوب");
 
         // التحقق من عدم تكرار الاسم (باستثناء السجل الحالي) — المقارنة في البيت الواحد StringExtensions.SameText
         if (MockLookupsData.Categories.Any(c => c.Id != id && c.Name.SameText(r.Name)))
-            return Task.FromResult(Result<CategoryDto>.Failure("اسم التصنيف مستخدم بالفعل"));
+            return Result<CategoryDto>.Failure("اسم التصنيف مستخدم بالفعل");
 
         var updated = existing with
         {
@@ -81,30 +81,30 @@ public class MockCategoryDesktopService : ICategoryDesktopService
         var index = MockLookupsData.Categories.IndexOf(existing);
         MockLookupsData.Categories[index] = updated;
 
-        return Task.FromResult(Result<CategoryDto>.Success(updated));
+        return Result<CategoryDto>.Success(updated);
     }
 
-    public Task<Result> DeleteAsync(int id, CancellationToken ct = default)
+    public Result Delete(int id)
     {
         var existing = MockLookupsData.Categories.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("التصنيف غير موجود"));
+            return Result.Failure("التصنيف غير موجود");
 
         var index = MockLookupsData.Categories.IndexOf(existing);
         MockLookupsData.Categories[index] = existing with { IsActive = false };
 
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 
-    public Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         var existing = MockLookupsData.Categories.FirstOrDefault(c => c.Id == id);
         if (existing is null)
-            return Task.FromResult(Result.Failure("التصنيف غير موجود"));
+            return Result.Failure("التصنيف غير موجود");
 
         var index = MockLookupsData.Categories.IndexOf(existing);
         MockLookupsData.Categories[index] = existing with { IsActive = true };
 
-        return Task.FromResult(Result.Success());
+        return Result.Success();
     }
 }

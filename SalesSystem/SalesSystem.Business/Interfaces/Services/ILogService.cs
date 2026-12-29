@@ -1,6 +1,4 @@
-﻿using System.Threading;
-using System.Threading.Tasks;
-using SalesSystem.DTO.Common;
+﻿using SalesSystem.DTO.Common;
 using SalesSystem.DTO;
 
 namespace SalesSystem.Business.Interfaces.Services;
@@ -22,8 +20,7 @@ public interface ILogService
     /// <param name="context">Context (method/screen name)</param>
     /// <param name="userId">User ID if available</param>
     /// <param name="machineName">Machine name</param>
-    /// <param name="ct">Cancellation token</param>
-    Task<Result> CreateLogAsync(
+    Result CreateLog(
         string logLevel,
         string message,
         string? exception,
@@ -31,14 +28,13 @@ public interface ILogService
         string? source,
         string? context,
         int? userId,
-        string? machineName,
-        CancellationToken ct = default);
+        string? machineName);
 
     /// <summary>
     /// Queries system logs with filtering and pagination.
     /// </summary>
-    Task<Result<PagedResult<SystemLogDto>>> QueryLogsAsync(
+    Result<PagedResult<SystemLogDto>> QueryLogs(
         int? level, string? source, string? search,
         DateTime? from, DateTime? to,
-        int page, int pageSize, CancellationToken ct = default);
+        int page, int pageSize);
 }

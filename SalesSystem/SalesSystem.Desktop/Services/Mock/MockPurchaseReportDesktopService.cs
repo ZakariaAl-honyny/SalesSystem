@@ -19,17 +19,17 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
     private const string DateRangeError = "تاريخ البداية يجب أن يكون قبل تاريخ النهاية";
     private const string UnknownProduct = "غير معروف";
     private const string UnknownSupplier = "مورد";
-    // G5-R5b (D-1) — نص PurchaseReportService.GetPurchasesByProductAsync:132 حرفياً عند فقد اسم الوحدة.
+    // G5-R5b (D-1) — نص PurchaseReportService.GetPurchasesByProduct:132 حرفياً عند فقد اسم الوحدة.
     private const string UnknownUnit = "غير معروف";
 
     // ═══════════════════════════════════════════════
     // 1) المشتريات حسب المورد
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<PurchasesBySupplierDto>>> GetPurchasesBySupplierAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<PurchasesBySupplierDto>> GetPurchasesBySupplier(
+        DateTime from, DateTime to)
     {
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<PurchasesBySupplierDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<PurchasesBySupplierDto>>.Failure(DateRangeError);
 
         var invoices = PostedPurchases(from, to);
 
@@ -48,21 +48,21 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<PurchasesBySupplierDto>>.Success(list));
+        return Result<IReadOnlyList<PurchasesBySupplierDto>>.Success(list);
     }
 
     // ═══════════════════════════════════════════════
     // 2) المشتريات حسب الصنف
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<PurchasesByProductDto>>> GetPurchasesByProductAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<PurchasesByProductDto>> GetPurchasesByProduct(
+        DateTime from, DateTime to)
     {
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<PurchasesByProductDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<PurchasesByProductDto>>.Failure(DateRangeError);
 
         var lines = PostedPurchases(from, to).SelectMany(i => i.Items);
 
-        // G5-R5b (D-1) — نظير PurchaseReportService.GetPurchasesByProductAsync:123-143: التجميع بمفتاح
+        // G5-R5b (D-1) — نظير PurchaseReportService.GetPurchasesByProduct:123-143: التجميع بمفتاح
         // (ProductId + ProductUnitId) فلا تُخلط كميات وحدات إدخال مختلفة، واسم الوحدة من بذور ProductUnits.
         var list = lines
             .GroupBy(l => new { l.ProductId, l.ProductUnitId })
@@ -78,7 +78,7 @@ public class MockPurchaseReportDesktopService : IPurchaseReportDesktopService
             .OrderByDescending(d => d.TotalCost)
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<PurchasesByProductDto>>.Success(list));
+        return Result<IReadOnlyList<PurchasesByProductDto>>.Success(list);
     }
 
     // ═══════════════════════════════════════════════

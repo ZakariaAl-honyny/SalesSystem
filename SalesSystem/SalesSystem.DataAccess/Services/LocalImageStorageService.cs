@@ -31,7 +31,7 @@ public class LocalImageStorageService : ILocalImageStorageService
         Directory.CreateDirectory(_basePath);
     }
 
-    public async Task<Result<string>> SaveImageAsync(byte[] imageBytes, string fileName, int productId)
+    public Result<string> SaveImage(byte[] imageBytes, string fileName, int productId)
     {
         // Validate bytes
         if (imageBytes is null || imageBytes.Length == 0)
@@ -72,7 +72,7 @@ public class LocalImageStorageService : ILocalImageStorageService
 
         try
         {
-            await File.WriteAllBytesAsync(fullPath, imageBytes);
+            File.WriteAllBytes(fullPath, imageBytes);
 
             _logger.LogInformation(
                 "Image saved for product {ProductId}: {RelativePath} ({Size} bytes)",
@@ -89,11 +89,11 @@ public class LocalImageStorageService : ILocalImageStorageService
         }
     }
 
-    public Task<Result> DeleteImageAsync(string? imagePath)
+    public Result DeleteImage(string? imagePath)
     {
         if (string.IsNullOrWhiteSpace(imagePath))
         {
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
 
         var fullPath = GetAbsolutePath(imagePath);
@@ -110,12 +110,12 @@ public class LocalImageStorageService : ILocalImageStorageService
                 _logger.LogWarning("Image not found for deletion: {ImagePath}", imagePath);
             }
 
-            return Task.FromResult(Result.Success());
+            return Result.Success();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to delete image at {FullPath}", fullPath);
-            return Task.FromResult(Result.Failure("فشل في حذف الصورة"));
+            return Result.Failure("فشل في حذف الصورة");
         }
     }
 

@@ -16,11 +16,11 @@ public sealed class DatabaseInitializer : IApplicationInitializer
         _logger = logger;
     }
 
-    public async Task<Result> InitializeAsync(CancellationToken ct = default)
+    public Result Initialize()
     {
         try
         {
-            var pending = (await _db.Database.GetPendingMigrationsAsync(ct)).ToList();
+            var pending = _db.Database.GetPendingMigrations().ToList();
 
             if (pending.Count > 0)
             {
@@ -35,12 +35,12 @@ public sealed class DatabaseInitializer : IApplicationInitializer
                 }
             }
 
-            await _db.Database.MigrateAsync(ct);
+            _db.Database.Migrate();
 
-            await DbSeeder.SeedAsync(_db, _logger, ct);
+            DbSeeder.Seed(_db, _logger);
 
             // D-08 — مزامنة NextNumber مع أقصى رقم موجود في كل جدول مستندات (idempotent · رفع فقط · في كل إقلاع)
-            await DbSeeder.SyncDocumentSequencesAsync(_db, _logger, ct);
+            DbSeeder.SyncDocumentSequences(_db, _logger);
 
             _logger.LogInformation("Database initialization completed successfully");
             return Result.Success();

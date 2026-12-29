@@ -200,7 +200,7 @@ public partial class frmListPurchases : Form
 
     // ── تحميل البيانات ─────────────────────────────────────────────────────────
 
-    private async void _RefreshPurchasesList()
+    private void _RefreshPurchasesList()
     {
         if (_isInitializing)
             return;
@@ -229,7 +229,7 @@ public partial class frmListPurchases : Form
 
             // «إلى» حدّ شامل في العقد والتنفيذين (`InvoiceDate <= to`) — فلا يُزاد يوماً،
             // وإلا ظهرت فواتير تاريخها بعد «إلى» ودخلت في إجماليات الملخص.
-            var result = await _purchaseApi.GetAllAsync(
+            var result = _purchaseApi.GetAll(
                 null, from, to, status);
 
             if (result.IsSuccess && result.Value != null)
@@ -552,7 +552,7 @@ public partial class frmListPurchases : Form
             _ReloadForm();
     }
 
-    private async void _PostSelectedAsync()
+    private void _PostSelected()
     {
         var inv = _GetSelectedInvoice();
         if (inv == null) return;
@@ -569,7 +569,7 @@ public partial class frmListPurchases : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            var res = await _purchaseApi.PostAsync(inv.Id);
+            var res = _purchaseApi.Post(inv.Id);
             if (res.IsSuccess)
             {
                 clsDialogs.Success("تم الترحيل بنجاح");
@@ -593,7 +593,7 @@ public partial class frmListPurchases : Form
         }
     }
 
-    private async void _CancelSelectedAsync()
+    private void _CancelSelected()
     {
         var inv = _GetSelectedInvoice();
         if (inv == null) return;
@@ -618,7 +618,7 @@ public partial class frmListPurchases : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            var res = await _purchaseApi.CancelAsync(inv.Id);
+            var res = _purchaseApi.Cancel(inv.Id);
             if (res.IsSuccess)
             {
                 clsDialogs.Success("تم الإلغاء بنجاح");
@@ -842,8 +842,8 @@ public partial class frmListPurchases : Form
     }
 
     private void btnPost_Click(object sender, EventArgs e)
-        => _PostSelectedAsync();
+        => _PostSelected();
 
     private void btnCancel_Click(object sender, EventArgs e)
-        => _CancelSelectedAsync();
+        => _CancelSelected();
 }

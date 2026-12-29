@@ -20,7 +20,7 @@ public class SalesReportService : ISalesReportService
         _logger = logger;
     }
 
-    public async Task<Result<List<SalesByCustomerDto>>> GetSalesByCustomerAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<SalesByCustomerDto>> GetSalesByCustomer(DateTime from, DateTime to)
     {
         try
         {
@@ -35,20 +35,19 @@ public class SalesReportService : ISalesReportService
             // G6-F2 (M2) · القيد المعلن: لا تخصم هذه المبيعات مرتجعات البيع (نفس قيد GetProfitByCustomerAsync).
             // العميل بفلتر HasQueryFilter(IsActive) ⇒ المعطَّل كان يسقط من Include فيظهر «عميل نقدي»/«غير معروف».
             // نقرأ الفواتير (نفس فلتر الحالة والتاريخ) ثم نجلب أسماء العملاء بـIgnoreQueryFilters — معرّفات النتيجة فقط.
-            var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
-                ct: ct);
+            var invoices = _uow.SalesInvoices.ToList(
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive);
 
             var neededCustomerIds = invoices.Select(si => si.CustomerId).ToHashSet();
             var customerNames = neededCustomerIds.Count == 0
                 ? new Dictionary<int, string>()
-                : (await _uow.Customers.ToListAsync(
-                        c => neededCustomerIds.Contains(c.Id), null, ct, ignoreQueryFilters: true))
+                : (_uow.Customers.ToList(
+                        c => neededCustomerIds.Contains(c.Id), null, ignoreQueryFilters: true))
                     .ToDictionary(c => c.Id, c => c.Name);
 
             // TASK-086 §16: المدفوع/المتبقي الفعليان = المخزَّن + تخصيصات سندات القبض المرحّلة (نظير المشتريات).
-            var postedAppliedByInvoice = await CustomerReceiptApplicationCalculator
-                .GetPostedAppliedByInvoiceAsync(_uow, invoices.Select(si => si.Id).ToList(), ct);
+            var postedAppliedByInvoice = CustomerReceiptApplicationCalculator
+                .GetPostedAppliedByInvoice(_uow, invoices.Select(si => si.Id).ToList());
 
             var rows = invoices.Select(si =>
             {
@@ -90,7 +89,7 @@ public class SalesReportService : ISalesReportService
 
     // TASK-092 Stage B — تقرير «الربح حسب العميل» (نفس مجموعة GetSalesByCustomerAsync حرفياً:
     // فواتير بيع Posted فقط خلال [from.Date, EndExclusive(to)) — بلا خصم مرتجعات، مطابقةً للمبيعات حسب العميل).
-    public async Task<Result<List<ProfitByCustomerDto>>> GetProfitByCustomerAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<ProfitByCustomerDto>> GetProfitByCustomer(DateTime from, DateTime to)
     {
         try
         {
@@ -103,15 +102,14 @@ public class SalesReportService : ISalesReportService
             var toExclusive = ReportDateRange.EndExclusive(to);
 
             // G6-F2 (M2): اسم العميل بـIgnoreQueryFilters — المعطَّل كان يسقط من Include فيظهر «عميل نقدي»/«غير معروف».
-            var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
-                ct: ct);
+            var invoices = _uow.SalesInvoices.ToList(
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive);
 
             var neededCustomerIds = invoices.Select(si => si.CustomerId).ToHashSet();
             var customerNames = neededCustomerIds.Count == 0
                 ? new Dictionary<int, string>()
-                : (await _uow.Customers.ToListAsync(
-                        c => neededCustomerIds.Contains(c.Id), null, ct, ignoreQueryFilters: true))
+                : (_uow.Customers.ToList(
+                        c => neededCustomerIds.Contains(c.Id), null, ignoreQueryFilters: true))
                     .ToDictionary(c => c.Id, c => c.Name);
 
             // التكلفة = Σ(الكمية × UnitCost) لسطور فواتير نفس المجموعة — UnitCost يكتبه SalesService.PostAsync
@@ -120,9 +118,8 @@ public class SalesReportService : ISalesReportService
             var costByInvoice = new Dictionary<int, decimal>();
             if (invoiceIds.Count > 0)
             {
-                var invoiceLines = await _uow.SalesInvoiceLines.ToListAsync(
-                    item => invoiceIds.Contains(item.SalesInvoiceId),
-                    ct: ct);
+                var invoiceLines = _uow.SalesInvoiceLines.ToList(
+                    item => invoiceIds.Contains(item.SalesInvoiceId));
                 costByInvoice = invoiceLines
                     .GroupBy(item => item.SalesInvoiceId)
                     .ToDictionary(
@@ -180,7 +177,7 @@ public class SalesReportService : ISalesReportService
             ? Math.Round(totalProfit / totalSales * 100, 2, MidpointRounding.AwayFromZero)
             : 0m;
 
-    public async Task<Result<List<SalesByProductDto>>> GetSalesByProductAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<SalesByProductDto>> GetSalesByProduct(DateTime from, DateTime to)
     {
         try
         {
@@ -193,12 +190,11 @@ public class SalesReportService : ISalesReportService
             var toExclusive = ReportDateRange.EndExclusive(to);
 
             // G6-F2 (M2/M3) · القيد المعلن: لا تخصم هذه المبيعات مرتجعات البيع (نفس قيد GetProfitByCustomerAsync) — بلا تغيير سلوك.
-            var invoiceItems = await _uow.SalesInvoiceLines.ToListAsync(
+            var invoiceItems = _uow.SalesInvoiceLines.ToList(
                 item => item.SalesInvoice!.Status == InvoiceStatus.Posted
                      && item.SalesInvoice!.InvoiceDate >= fromDate
                      && item.SalesInvoice!.InvoiceDate < toExclusive,
-                q => q.Include(item => item.SalesInvoice!),
-                ct);
+                q => q.Include(item => item.SalesInvoice!));
 
             var grouped = new List<SalesByProductDto>();
             if (invoiceItems.Count > 0)
@@ -207,17 +203,15 @@ public class SalesReportService : ISalesReportService
                 // ونقرأ Units بـIgnoreFilters حتى لا تسقط وحدة معطّلة فيظهر «غير معروف» (نمط PurchaseReportService:113-125).
                 // G9-F1 (أداء): قراءة الوحدات المطلوبة فقط بدل تحميل ProductUnits وUnits بالكامل (مع ignoreQueryFilters).
                 var neededProductUnitIds = invoiceItems.Select(item => item.ProductUnitId).ToHashSet();
-                var productUnits = await _uow.ProductUnits.ToListAsync(
+                var productUnits = _uow.ProductUnits.ToList(
                     pu => neededProductUnitIds.Contains(pu.Id),
-                    ignoreQueryFilters: true,
-                    ct: ct);
+                    ignoreQueryFilters: true);
                 var neededUnitIds = productUnits.Select(pu => pu.UnitId).ToHashSet();
                 var unitNames = neededUnitIds.Count == 0
                     ? new Dictionary<short, string>()
-                    : (await _uow.Units.ToListAsync(
+                    : (_uow.Units.ToList(
                             u => neededUnitIds.Contains(u.Id),
-                            ignoreQueryFilters: true,
-                            ct: ct))
+                            ignoreQueryFilters: true))
                         .ToDictionary(u => u.Id, u => u.Name);
                 var unitNameByProductUnitId = productUnits
                     .ToDictionary(
@@ -228,10 +222,9 @@ public class SalesReportService : ISalesReportService
 
                 // G6-F2 (M2): اسم الصنف بـIgnoreFilters (صنف معطّل كان يسقط من Include فيظهر «غير معروف») — استعلام واحد للأصناف المطلوبة فقط
                 var neededProductIds = invoiceItems.Select(item => item.ProductId).ToHashSet();
-                var productNames = (await _uow.Products.ToListAsync(
+                var productNames = (_uow.Products.ToList(
                         p => neededProductIds.Contains(p.Id),
-                        ignoreQueryFilters: true,
-                        ct: ct))
+                        ignoreQueryFilters: true))
                     .ToDictionary(p => p.Id, p => p.Name);
 
                 // G6-F2 (M3 — قرار المالك في G5 «تجميع بالصنف + الوحدة»): التجميع بمفتاح (ProductId + ProductUnitId)
@@ -283,7 +276,7 @@ public class SalesReportService : ISalesReportService
         }
     }
 
-    public async Task<Result<List<SalesByCategoryDto>>> GetSalesByCategoryAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<SalesByCategoryDto>> GetSalesByCategory(DateTime from, DateTime to)
     {
         try
         {
@@ -299,30 +292,27 @@ public class SalesReportService : ISalesReportService
             // فيظهر كل سطر لصنف/تصنيف معطَّل «غير مصنف» (CategoryId = 0) ⇒ إجماليات تصنيف خاطئة.
             // النمط المعتمد في هذا الملف: Include(SalesInvoice) فقط + قواميس بالمعرّفات المطلوبة عبر ignoreQueryFilters
             // (نفس GetSalesByCustomerAsync و GetSalesByProductAsync).
-            var invoiceItems = await _uow.SalesInvoiceLines.ToListAsync(
+            var invoiceItems = _uow.SalesInvoiceLines.ToList(
                 item => item.SalesInvoice!.Status == InvoiceStatus.Posted
                      && item.SalesInvoice!.InvoiceDate >= fromDate
                      && item.SalesInvoice!.InvoiceDate < toExclusive,
-                q => q.Include(item => item.SalesInvoice!),
-                ct);
+                q => q.Include(item => item.SalesInvoice!));
 
             var grouped = new List<SalesByCategoryDto>();
             if (invoiceItems.Count > 0)
             {
                 var neededProductIds = invoiceItems.Select(item => item.ProductId).ToHashSet();
-                var categoryIdByProductId = (await _uow.Products.ToListAsync(
+                var categoryIdByProductId = (_uow.Products.ToList(
                         p => neededProductIds.Contains(p.Id),
-                        ignoreQueryFilters: true,
-                        ct: ct))
+                        ignoreQueryFilters: true))
                     .ToDictionary(p => p.Id, p => p.CategoryId);
 
                 var neededCategoryIds = categoryIdByProductId.Values.ToHashSet();
                 var categoryNames = neededCategoryIds.Count == 0
                     ? new Dictionary<int, string>()
-                    : (await _uow.ProductCategories.ToListAsync(
+                    : (_uow.ProductCategories.ToList(
                             c => neededCategoryIds.Contains(c.Id),
-                            ignoreQueryFilters: true,
-                            ct: ct))
+                            ignoreQueryFilters: true))
                         .ToDictionary(c => c.Id, c => c.Name);
 
                 var categorized = invoiceItems
@@ -371,7 +361,7 @@ public class SalesReportService : ISalesReportService
         }
     }
 
-    public async Task<Result<List<DailySalesSummaryDto>>> GetDailySalesSummaryAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<DailySalesSummaryDto>> GetDailySalesSummary(DateTime from, DateTime to)
     {
         try
         {
@@ -383,9 +373,8 @@ public class SalesReportService : ISalesReportService
             var fromDate = ReportDateRange.StartDate(from);
             var toExclusive = ReportDateRange.EndExclusive(to);
 
-            var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
-                ct: ct);
+            var invoices = _uow.SalesInvoices.ToList(
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive);
 
             // F-19 (D-07-4): الخصم يُطرح مرة واحدة — الإجمالي قبل الخصم = NetTotal + DiscountAmount، الصافي = NetTotal
             var grouped = invoices
@@ -409,7 +398,7 @@ public class SalesReportService : ISalesReportService
         }
     }
 
-    public async Task<Result<List<SalesTrendDto>>> GetSalesTrendsAsync(DateTime from, DateTime to, string groupBy, CancellationToken ct)
+    public Result<List<SalesTrendDto>> GetSalesTrends(DateTime from, DateTime to, string groupBy)
     {
         try
         {
@@ -421,15 +410,13 @@ public class SalesReportService : ISalesReportService
             var fromDate = ReportDateRange.StartDate(from);
             var toExclusive = ReportDateRange.EndExclusive(to);
 
-            var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
-                ct: ct);
+            var invoices = _uow.SalesInvoices.ToList(
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive);
 
             // Get items for cost calculation — F-18: التكلفة الفعلية من السطور (الكمية × UnitCost) بدل 0 ثابت
             var invoiceIds = invoices.Select(i => i.Id).ToList();
-            var items = await _uow.SalesInvoiceLines.ToListAsync(
-                item => invoiceIds.Contains(item.SalesInvoiceId),
-                ct: ct);
+            var items = _uow.SalesInvoiceLines.ToList(
+                item => invoiceIds.Contains(item.SalesInvoiceId));
             var itemCostsByInvoice = items
                 .GroupBy(item => item.SalesInvoiceId)
                 .ToDictionary(
@@ -467,7 +454,7 @@ public class SalesReportService : ISalesReportService
         }
     }
 
-    public async Task<Result<List<SalesByUserDto>>> GetSalesByUserAsync(DateTime from, DateTime to, CancellationToken ct)
+    public Result<List<SalesByUserDto>> GetSalesByUser(DateTime from, DateTime to)
     {
         try
         {
@@ -479,9 +466,8 @@ public class SalesReportService : ISalesReportService
             var fromDate = ReportDateRange.StartDate(from);
             var toExclusive = ReportDateRange.EndExclusive(to);
 
-            var invoices = await _uow.SalesInvoices.ToListAsync(
-                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive,
-                ct: ct);
+            var invoices = _uow.SalesInvoices.ToList(
+                si => si.Status == InvoiceStatus.Posted && si.InvoiceDate >= fromDate && si.InvoiceDate < toExclusive);
 
             var grouped = invoices
                 .Where(si => !string.IsNullOrEmpty(si.CreatedByUserName))

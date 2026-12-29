@@ -133,13 +133,13 @@ public partial class frmCRUDCashBoxMaster : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← قائمة الصناديق ← المحرر ووضع العرض.
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي
-            await _LoadCashBoxesAsync();   // إعادة قراءة الصناديق (يعيد تطبيق التصفية والملخّص)
+            _LoadCashBoxes();              // إعادة قراءة الصناديق (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                  // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -158,12 +158,12 @@ public partial class frmCRUDCashBoxMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmCRUDCashBoxMaster_Load(object? sender, EventArgs e)
+    private void frmCRUDCashBoxMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadCashBoxesAsync();
+            _LoadCashBoxes();
             _ResetForm();
             ApplyGreenTheme(); // RULE-N50 — آخر خطوة في مسار التحميل
             _isInitializing = false;   // من هنا تصبح التصفية حيّة (G8-N3)
@@ -199,7 +199,7 @@ public partial class frmCRUDCashBoxMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadCashBoxesAsync()
+    private void _LoadCashBoxes()
     {
         // includeInactive يُمرَّر من الخدمة وفق «إظهار غير النشط» أو تصفية «معطّل» (حتى لا تُفرغ الشبكة).
         bool includeInactive = chkShowInactive.Checked || cbStatus.SelectedIndex == 2;
@@ -212,7 +212,7 @@ public partial class frmCRUDCashBoxMaster : Form
 
         try
         {
-            var result = await CashBoxService.GetAllAsync(includeInactive);
+            var result = CashBoxService.GetAll(includeInactive);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -280,13 +280,13 @@ public partial class frmCRUDCashBoxMaster : Form
 
     private void txtSearch_TextChanged(object? sender, EventArgs e) => _ApplyFilter();
 
-    private async void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
+    private void chkShowInactive_CheckedChanged(object? sender, EventArgs e)
     {
         if (_isInitializing) return;
 
         try
         {
-            await _ApplyFilterWithInactiveReloadAsync();
+            _ApplyFilterWithInactiveReload();
         }
         catch (Exception ex)
         {
@@ -295,13 +295,13 @@ public partial class frmCRUDCashBoxMaster : Form
         }
     }
 
-    private async void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
+    private void cbStatus_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_isInitializing) return;
 
         try
         {
-            await _ApplyFilterWithInactiveReloadAsync();
+            _ApplyFilterWithInactiveReload();
         }
         catch (Exception ex)
         {
@@ -314,12 +314,12 @@ public partial class frmCRUDCashBoxMaster : Form
     /// إن طلبت أدوات التصفية السجلات المعطّلة ولم تكن محمَّلة تُعاد القراءة من الخدمة
     /// بـ<c>includeInactive</c>، وإلا تُطبَّق التصفية الفورية على المحمَّل (RULE-N59).
     /// </summary>
-    private async Task _ApplyFilterWithInactiveReloadAsync()
+    private void _ApplyFilterWithInactiveReload()
     {
         bool needsInactive = chkShowInactive.Checked || cbStatus.SelectedIndex == 2;
 
         if (needsInactive && !_loadedIncludeInactive)
-            await _LoadCashBoxesAsync();
+            _LoadCashBoxes();
         else
             _ApplyFilter();
     }
@@ -642,15 +642,15 @@ public partial class frmCRUDCashBoxMaster : Form
     private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
 
     /// <summary>زر الإضافة: يُضيف صندوقاً جديداً دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: false);
+    private void btnSave_Click(object? sender, EventArgs e) => _Save(edit: false);
 
     /// <summary>زر التعديل: يُحدّث الصندوق المحدد فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: true);
+    private void btnEdit_Click(object? sender, EventArgs e) => _Save(edit: true);
 
     /// <summary>
     /// حفظ الصندوق: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// </summary>
-    private async Task _SaveAsync(bool edit)
+    private void _Save(bool edit)
     {
         if (_busy) return;
 
@@ -689,12 +689,12 @@ public partial class frmCRUDCashBoxMaster : Form
             if (edit)
             {
                 var request = new UpdateCashBoxRequest(name, description);
-                result = await CashBoxService.UpdateAsync(_editId!.Value, request);
+                result = CashBoxService.Update(_editId!.Value, request);
             }
             else
             {
                 var request = new CreateCashBoxRequest(name, Description: description);
-                result = await CashBoxService.CreateAsync(request);
+                result = CashBoxService.Create(request);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -706,7 +706,7 @@ public partial class frmCRUDCashBoxMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadCashBoxesAsync();
+                _LoadCashBoxes();
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
@@ -730,7 +730,7 @@ public partial class frmCRUDCashBoxMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -751,7 +751,7 @@ public partial class frmCRUDCashBoxMaster : Form
 
         try
         {
-            var result = await CashBoxService.DeactivateAsync(id);
+            var result = CashBoxService.Deactivate(id);
 
             if (result.IsSuccess)
             {
@@ -759,7 +759,7 @@ public partial class frmCRUDCashBoxMaster : Form
 
                 // بعد الحذف: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث القائمة تلقائياً.
                 _ResetForm();
-                await _LoadCashBoxesAsync();
+                _LoadCashBoxes();
                 _ApplyModeState();   // يضمن بقاء الحقول معطّلة بعد إعادة التحميل
             }
             else
@@ -785,7 +785,7 @@ public partial class frmCRUDCashBoxMaster : Form
     /// إعادة تنشيط صندوق معطَّل (RULE-N90…RULE-N94): الزر مفعّل فقط على سطر غير نشط،
     /// والخدمة تُنفِّذ الدورة كاملة داخل معاملة واحدة.
     /// </summary>
-    private async void btnReactivate_Click(object? sender, EventArgs e)
+    private void btnReactivate_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -820,7 +820,7 @@ public partial class frmCRUDCashBoxMaster : Form
 
         try
         {
-            var result = await CashBoxService.ReactivateAsync(id);
+            var result = CashBoxService.Reactivate(id);
 
             if (result.IsSuccess)
             {
@@ -832,7 +832,7 @@ public partial class frmCRUDCashBoxMaster : Form
                 // كي يبقى السطر محدَّداً بعد إعادة التحميل (RULE-N94).
                 if (cbStatus.SelectedIndex == 2) cbStatus.SelectedIndex = 0;
 
-                await _LoadCashBoxesAsync();
+                _LoadCashBoxes();
 
                 // تحديث تلقائي: إعادة تعبئة المحرر + إبقاء السطر محدَّداً + ضبط الأزرار (RULE-N151).
                 _editId = id;

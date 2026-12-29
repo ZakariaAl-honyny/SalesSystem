@@ -18,8 +18,8 @@ namespace SalesSystem.Desktop.Screens.CashBoxes.Forms;
 /// التصفية كاملة داخل <c>gbFilter</c> وفورية (RULE-N56…N63)، والبحث النصي عبر
 /// <see cref="RowFilterHelper"/> على أعمدة معروفة فقط (RULE-N24/N60).
 /// <para>
-/// G8-N2: الحركات تُقرأ من المصدر الموحّد <c>ICashBoxDesktopService.GetMovementsAsync</c>
-/// (نفس <c>CashMovementCalculator</c> الذي يحسب منه <c>CashBoxService.GetBalanceAsync</c>) —
+/// G8-N2: الحركات تُقرأ من المصدر الموحّد <c>ICashBoxDesktopService.GetMovements</c>
+/// (نفس <c>CashMovementCalculator</c> الذي يحسب منه <c>CashBoxService.GetBalance</c>) —
 /// والرصيد الجاري يُحسب على تسلسل المجموعة الكاملة حتى اليوم قبل أي تصفية، و«الرصيد» في
 /// شريط الملخص = رصيد المجموعة الكاملة (لا المُصفَّاة).
 /// </para>
@@ -224,13 +224,13 @@ public partial class frmCashBoxTransactions : Form
 
     // ── التحميل ────────────────────────────────────────────────────────────────
 
-    private async void frmCashBoxTransactions_Load(object sender, EventArgs e)
+    private void frmCashBoxTransactions_Load(object sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             ApplyUiTheme();   // RULE-N50 — الأخير في مسار التحميل
-            await _LoadCashBoxesAsync();
+            _LoadCashBoxes();
             _UpdateClearFiltersState();   // RULE-N148 — حالة زر «مسح التصفية» بعد التحميل
         }
         catch (Exception ex)
@@ -244,7 +244,7 @@ public partial class frmCashBoxTransactions : Form
         }
     }
 
-    private async Task _LoadCashBoxesAsync()
+    private void _LoadCashBoxes()
     {
         if (_isBusy) return;
         _isBusy = true;
@@ -258,7 +258,7 @@ public partial class frmCashBoxTransactions : Form
             // الصندوق المعروض يُحفظ قبل إعادة بناء القائمة ليعود بعد التحديث (RULE-N148).
             int previousCashBoxId = cmbCashBox.SelectedValue is int previous ? previous : 0;
 
-            var result = await CashBoxService.GetAllAsync();
+            var result = CashBoxService.GetAll();
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -269,7 +269,7 @@ public partial class frmCashBoxTransactions : Form
                 {
                     // RULE-N169: البيت الواحد للاختيار الافتراضي + مربع «افتراضي» — الفتح الأول (بلا اختيار
                     // سابق) يختار الصندوق الافتراضي ويقفل القائمة بالمربع؛ ومع اختيار سابق يُحترم الاختيار (RULE-N148).
-                    await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
+                    DefaultSelectionHelper.BindCashBoxDefaultToggle(
                         _serviceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes,
                         isNewDocument: previousCashBoxId <= 0);
 
@@ -305,18 +305,18 @@ public partial class frmCashBoxTransactions : Form
 
         // تحميل الحركات مرة واحدة بعد تحرير الحارس (يمنع النداء المتوازي مع حدث تبديل الصندوق).
         if (cashBoxIdToLoad > 0)
-            await _LoadMovementsAsync(cashBoxIdToLoad);
+            _LoadMovements(cashBoxIdToLoad);
         else if (emptyState)
             _ShowEmptyState();
     }
 
     /// <summary>
-    /// G8-N2: يحمّل حركات الصندوق من المصدر الموحّد <see cref="ICashBoxDesktopService.GetMovementsAsync"/>
-    /// (نفس حركات <c>CashMovementCalculator</c> التي يحسب منها <c>CashBoxService.GetBalanceAsync</c>) —
+    /// G8-N2: يحمّل حركات الصندوق من المصدر الموحّد <see cref="ICashBoxDesktopService.GetMovements"/>
+    /// (نفس حركات <c>CashMovementCalculator</c> التي يحسب منها <c>CashBoxService.GetBalance</c>) —
     /// المجموعة الكاملة حتى اليوم (<c>to = DateTime.Today</c>) مرة واحدة، ثم يُحسب الرصيد الجاري على
     /// تسلسلها الزمني قبل أي تصفية، وتُطبَّق التصفية للعرض فقط.
     /// </summary>
-    private async Task _LoadMovementsAsync(int cashBoxId)
+    private void _LoadMovements(int cashBoxId)
     {
         if (_isBusy) return;
         _isBusy = true;
@@ -325,7 +325,7 @@ public partial class frmCashBoxTransactions : Form
 
         try
         {
-            var result = await CashBoxService.GetMovementsAsync(cashBoxId, from: null, to: DateTime.Today);
+            var result = CashBoxService.GetMovements(cashBoxId, from: null, to: DateTime.Today);
 
             if (!result.IsSuccess || result.Value is null)
             {
@@ -369,7 +369,7 @@ public partial class frmCashBoxTransactions : Form
                     _DocumentSortSequence(movement.DocumentKind, movement.DocumentId));
             }
 
-            // رصيد المجموعة الكاملة حتى اليوم = رصيد CashBoxService.GetBalanceAsync لنفس الصندوق.
+            // رصيد المجموعة الكاملة حتى اليوم = رصيد CashBoxService.GetBalance لنفس الصندوق.
             _groupBalance = running;
             _movements = table;
             _ApplyFilter();
@@ -421,12 +421,12 @@ public partial class frmCashBoxTransactions : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى الافتراضي (RULE-N148):
     /// أدوات التصفية ← قائمة الصناديق ← الحركات ← الملخص والتحديد. ليس مسحاً للتصفية وحدها.
     /// </summary>
-    private async Task _RefreshAsync()
+    private void _Refresh()
     {
         if (IsDisposed) return;
 
         _ClearFilterInputs();          // التصفية تعود للافتراضي
-        await _LoadCashBoxesAsync();   // قائمة الصناديق + الحركات (ويعيد التصفية والملخص من البيانات المُعاد تحميلها)
+        _LoadCashBoxes();              // قائمة الصناديق + الحركات (ويعيد التصفية والملخص من البيانات المُعاد تحميلها)
         _UpdateClearFiltersState();
     }
 
@@ -509,7 +509,7 @@ public partial class frmCashBoxTransactions : Form
         }
 
         // الأعداد والمبالغ من البيت الواحد clsFormat — لا ToString() ولا صيغة مكرّرة (RULE-N169).
-        // «الرصيد» = رصيد المجموعة الكاملة (لا المُصفَّاة) — يطابق CashBoxService.GetBalanceAsync (G8-N2).
+        // «الرصيد» = رصيد المجموعة الكاملة (لا المُصفَّاة) — يطابق CashBoxService.GetBalance (G8-N2).
         lblRecordsCount.Text = clsFormat.Number(view.Count);
         lblSummary.Text =
             $"المعروض: {clsFormat.Number(view.Count)} من {clsFormat.Number(table.Rows.Count)} — "
@@ -650,7 +650,7 @@ public partial class frmCashBoxTransactions : Form
 
     // ── الأحداث ────────────────────────────────────────────────────────────────
 
-    private async void cmbCashBox_SelectedIndexChanged(object sender, EventArgs e)
+    private void cmbCashBox_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (_isInitializing) return;
 
@@ -658,7 +658,7 @@ public partial class frmCashBoxTransactions : Form
         {
             if (cmbCashBox.SelectedValue is int cashBoxId && cashBoxId > 0)
             {
-                await _LoadMovementsAsync(cashBoxId);
+                _LoadMovements(cashBoxId);
                 return;
             }
 
@@ -678,12 +678,12 @@ public partial class frmCashBoxTransactions : Form
     /// <summary>
     /// «تحديث» (F5) — إعادة تحميل كاملة لبيانات الشاشة، لا مسحٌ للتصفية وحدها (RULE-N148).
     /// </summary>
-    private async void btnRefresh_Click(object sender, EventArgs e)
+    private void btnRefresh_Click(object sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _RefreshAsync();
+            _Refresh();
         }
         catch (Exception ex)
         {
@@ -784,7 +784,7 @@ public partial class frmCashBoxTransactions : Form
     /// RULE-N60) عبر <c>clsGlobal._OpenForm</c> (RULE-N132): شاشات المستندات المدمجة تُحدَّد بسجلها،
     /// ومحرّرات الفواتير/المرتجعات تُحمَّل ببياناتها ثم تُفتح.
     /// </summary>
-    private async void _OpenSelectedDocument()
+    private void _OpenSelectedDocument()
     {
         DataRowView? selected = _GetSelectedRow();
         if (selected is null) return;
@@ -803,7 +803,7 @@ public partial class frmCashBoxTransactions : Form
             {
                 case CashMovementDocumentKind.SalesInvoice:
                 {
-                    var result = await SalesInvoiceService.GetByIdAsync(docId);
+                    var result = SalesInvoiceService.GetById(docId);
                     if (!result.IsSuccess || result.Value is null)
                     {
                         clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات فاتورة البيع.");
@@ -826,7 +826,7 @@ public partial class frmCashBoxTransactions : Form
                     break;
                 case CashMovementDocumentKind.PurchaseInvoice:
                 {
-                    var result = await PurchaseInvoiceService.GetByIdAsync(docId);
+                    var result = PurchaseInvoiceService.GetById(docId);
                     if (!result.IsSuccess || result.Value is null)
                     {
                         clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات فاتورة الشراء.");
@@ -840,7 +840,7 @@ public partial class frmCashBoxTransactions : Form
                 }
                 case CashMovementDocumentKind.SalesReturn:
                 {
-                    var result = await SalesReturnService.GetByIdAsync(docId);
+                    var result = SalesReturnService.GetById(docId);
                     if (!result.IsSuccess || result.Value is null)
                     {
                         clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات مرتجع البيع.");
@@ -854,7 +854,7 @@ public partial class frmCashBoxTransactions : Form
                 }
                 case CashMovementDocumentKind.PurchaseReturn:
                 {
-                    var result = await PurchaseReturnService.GetByIdAsync(docId);
+                    var result = PurchaseReturnService.GetById(docId);
                     if (!result.IsSuccess || result.Value is null)
                     {
                         clsDialogs.Error(result.Error ?? "تعذر تحميل بيانات مرتجع الشراء.");
@@ -889,7 +889,7 @@ public partial class frmCashBoxTransactions : Form
             return;
         }
 
-        _ = _RefreshMovementsAsync();   // المستند قد تغيّر — تُعاد الحركات (بلا مسح تصفية ولا إعادة تحميل كامل)
+        _RefreshMovements();   // المستند قد تغيّر — تُعاد الحركات (بلا مسح تصفية ولا إعادة تحميل كامل)
     }
 
     /// <summary>
@@ -922,12 +922,12 @@ public partial class frmCashBoxTransactions : Form
     }
 
     /// <summary>إعادة قراءة حركات الصندوق المعروض فقط — تُستخدم بعد إغلاق مستند، بلا لمس أدوات التصفية.</summary>
-    private async Task _RefreshMovementsAsync()
+    private void _RefreshMovements()
     {
         if (IsDisposed) return;
 
         if (cmbCashBox.SelectedValue is int cashBoxId && cashBoxId > 0)
-            await _LoadMovementsAsync(cashBoxId);
+            _LoadMovements(cashBoxId);
         else
             _ShowEmptyState();
     }

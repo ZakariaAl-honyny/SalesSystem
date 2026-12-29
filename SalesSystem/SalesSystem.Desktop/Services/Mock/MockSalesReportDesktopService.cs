@@ -24,11 +24,11 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
     // ═══════════════════════════════════════════════
     // 1) المبيعات حسب العميل
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<SalesByCustomerDto>>> GetSalesByCustomerAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<SalesByCustomerDto>> GetSalesByCustomer(
+        DateTime from, DateTime to)
     {
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<SalesByCustomerDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<SalesByCustomerDto>>.Failure(DateRangeError);
 
         var invoices = PostedInvoices(from, to);
 
@@ -46,21 +46,21 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<SalesByCustomerDto>>.Success(list));
+        return Result<IReadOnlyList<SalesByCustomerDto>>.Success(list);
     }
 
     // ═══════════════════════════════════════════════
     // 2) المبيعات حسب الصنف (مع التكلفة والربح)
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<SalesByProductDto>>> GetSalesByProductAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<SalesByProductDto>> GetSalesByProduct(
+        DateTime from, DateTime to)
     {
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<SalesByProductDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<SalesByProductDto>>.Failure(DateRangeError);
 
         var lines = PostedInvoices(from, to).SelectMany(i => i.Items);
 
-        // G6-F2 — نظير SalesReportService.GetSalesByProductAsync:228-262: التجميع بمفتاح (ProductId + ProductUnitId)
+        // G6-F2 — نظير SalesReportService.GetSalesByProduct:228-262: التجميع بمفتاح (ProductId + ProductUnitId)
         // فلا تُخلط كميات وحدات إدخال مختلفة، واسم الوحدة من ProductUnits/Units («غير معروف» عند الفقد)
         var list = lines
             .GroupBy(l => new { l.ProductId, l.ProductUnitId })
@@ -91,17 +91,17 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<SalesByProductDto>>.Success(list));
+        return Result<IReadOnlyList<SalesByProductDto>>.Success(list);
     }
 
     // ═══════════════════════════════════════════════
     // 3) المبيعات حسب التصنيف
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<SalesByCategoryDto>>> GetSalesByCategoryAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<SalesByCategoryDto>> GetSalesByCategory(
+        DateTime from, DateTime to)
     {
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<SalesByCategoryDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<SalesByCategoryDto>>.Failure(DateRangeError);
 
         var invoices = PostedInvoices(from, to);
 
@@ -119,17 +119,17 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
             .OrderByDescending(d => d.TotalAmount)
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<SalesByCategoryDto>>.Success(list));
+        return Result<IReadOnlyList<SalesByCategoryDto>>.Success(list);
     }
 
     // ═══════════════════════════════════════════════
     // 4) الملخص اليومي للمبيعات
     // ═══════════════════════════════════════════════
-    public Task<Result<IReadOnlyList<DailySalesSummaryDto>>> GetDailySalesSummaryAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<DailySalesSummaryDto>> GetDailySalesSummary(
+        DateTime from, DateTime to)
     {
         if (from.Date > to.Date)
-            return Task.FromResult(Result<IReadOnlyList<DailySalesSummaryDto>>.Failure(DateRangeError));
+            return Result<IReadOnlyList<DailySalesSummaryDto>>.Failure(DateRangeError);
 
         var invoices = PostedInvoices(from, to);
 
@@ -147,7 +147,7 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
             .OrderBy(d => d.Date)
             .ToList();
 
-        return Task.FromResult(Result<IReadOnlyList<DailySalesSummaryDto>>.Success(list));
+        return Result<IReadOnlyList<DailySalesSummaryDto>>.Success(list);
     }
 
     // ═══════════════════════════════════════════════
@@ -181,7 +181,7 @@ public class MockSalesReportDesktopService : ISalesReportDesktopService
 
     /// <summary>
     /// G6-F2 — اسم وحدة الإدخال من بذور <c>ProductUnits</c> (اسمها يعكس جدول <c>Units</c>)؛
-    /// «غير معروف» عند فقد الوحدة — نظير <c>SalesReportService.GetSalesByProductAsync:212-218</c>.
+    /// «غير معروف» عند فقد الوحدة — نظير <c>SalesReportService.GetSalesByProduct:212-218</c>.
     /// </summary>
     private static string UnitNameOf(int productUnitId)
     {

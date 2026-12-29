@@ -19,7 +19,7 @@ public class ReportRepository : IReportRepository
         _logger = logger;
     }
 
-    public async Task<IEnumerable<SalesReportDto>> GetSalesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct)
+    public IEnumerable<SalesReportDto> GetSalesReport(int? warehouseId, DateTime from, DateTime to)
     {
         var startDate = from.Date;
         // F-15/F-16: حد أعلى آمن عند DateTime.MaxValue — يشمل اليوم الأخير كاملاً (>= from و < بداية اليوم التالي)
@@ -29,8 +29,8 @@ public class ReportRepository : IReportRepository
         // عند سندات القبض — فالقيم الفعلية = المخزَّن + تخصيصات سندات القبض المرحّلة (CustomerReceiptApplications)
         // − العكوس المُرحَّلة المرتبطة بالفاتورة (CashReversals · R-20-4 · TASK-084).
         // نفس دلالة CustomerReceiptApplicationCalculator.EffectivePaid/EffectiveRemaining في Business (لا يمكن لـDataAccess استدعاؤه)
-        // ونظير GetPurchasesReportAsync في هذا المستودع (تخصيصات سندات الصرف المرحّلة وعكوسها).
-        var invoices = await _context.SalesInvoices
+        // ونظير GetPurchasesReport في هذا المستودع (تخصيصات سندات الصرف المرحّلة وعكوسها).
+        var invoices = _context.SalesInvoices
             .Where(i => i.Status == InvoiceStatus.Posted &&
                         i.InvoiceDate >= startDate &&
                         i.InvoiceDate < endExclusive &&
@@ -47,7 +47,7 @@ public class ReportRepository : IReportRepository
                 i.NetTotal,
                 i.PaidAmount
             })
-            .ToListAsync(ct);
+            .ToList();
 
         if (invoices.Count == 0)
             return new List<SalesReportDto>();
@@ -55,16 +55,16 @@ public class ReportRepository : IReportRepository
         var invoiceIds = invoices.Select(i => i.Id).ToList();
 
         // G6-F2 (M1): اسم العميل بـIgnoreQueryFilters — العميل المعطّل كان يسقط من Include فيظهر «عميل نقدي».
-        // استعلام واحد لأسماء العملاء الموجودين في النتيجة فقط (نفس نمط GetPurchasesReportAsync:149-157).
+        // استعلام واحد لأسماء العملاء الموجودين في النتيجة فقط (نفس نمط GetPurchasesReport:149-157).
         var customerIds = invoices.Select(i => i.CustomerId).Distinct().ToList();
-        var customerNames = await _context.Customers
+        var customerNames = _context.Customers
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Where(c => customerIds.Contains(c.Id))
             .Select(c => new { c.Id, c.Name })
-            .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+            .ToDictionary(c => c.Id, c => c.Name);
 
-        var appliedAmounts = await _context.CustomerReceiptApplications
+        var appliedAmounts = _context.CustomerReceiptApplications
             .Where(a => invoiceIds.Contains(a.SalesInvoiceId) &&
                         a.CustomerReceipt != null &&
                         a.CustomerReceipt.Status == InvoiceStatus.Posted)
@@ -74,14 +74,14 @@ public class ReportRepository : IReportRepository
                 InvoiceId = g.Key,
                 Amount = g.Sum(a => a.AppliedAmount)
             })
-            .ToListAsync(ct);
+            .ToList();
 
         var postedAppliedByInvoice = appliedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
 
         // TASK-084 (R-20-4): العكوس المُرحَّلة المرتبطة بالفاتورة (اتجاه عكس سند قبض عميل) تُطرح من المخصص
         // المُرحَّل — المسودة/الملغاة لا تُطرح. نفس دلالة CustomerReceiptApplicationCalculator.GetPostedReversedByInvoiceAsync
         // وNetApplied (بحد أدنى صفر) وMockCustomerReceiptsData.EffectivePaid.
-        var reversedAmounts = await _context.CashReversals
+        var reversedAmounts = _context.CashReversals
             .AsNoTracking()
             .Where(r => r.Direction == CashReversalDirection.CustomerReceiptReversal &&
                         r.Status == InvoiceStatus.Posted &&
@@ -93,7 +93,7 @@ public class ReportRepository : IReportRepository
                 InvoiceId = g.Key,
                 Amount = g.Sum(r => r.Amount)
             })
-            .ToListAsync(ct);
+            .ToList();
 
         var postedReversedByInvoice = reversedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
 
@@ -129,7 +129,7 @@ public class ReportRepository : IReportRepository
         }).ToList();
     }
 
-    public async Task<IEnumerable<PurchaseReportDto>> GetPurchasesReportAsync(int? warehouseId, DateTime from, DateTime to, CancellationToken ct)
+    public IEnumerable<PurchaseReportDto> GetPurchasesReport(int? warehouseId, DateTime from, DateTime to)
     {
         var startDate = from.Date;
         // F-15/F-16: مقارنة DateOnly بالتاريخ وحده — شاملة لليوم الأخير وبلا AddDays تنفجر عند DateTime.MaxValue
@@ -139,7 +139,7 @@ public class ReportRepository : IReportRepository
         // TASK-081: المخزَّن في PurchaseInvoices.PaidAmount/RemainingAmount هو المدفوع عند إنشاء الفاتورة فقط ولا يُعدَّل
         // عند سندات الصرف — فالقيم الفعلية = المخزَّن + تخصيصات سندات الصرف المرحّلة (SupplierPaymentApplications)
         // − العكوس المُرحَّلة المرتبطة بالفاتورة (CashReversals · عكس سند صرف مورّد · R-20-4 · TASK-084).
-        var invoices = await _context.PurchaseInvoices
+        var invoices = _context.PurchaseInvoices
             .Where(i => i.Status == InvoiceStatus.Posted &&
                         i.InvoiceDate >= fromDateOnly &&
                         i.InvoiceDate <= toDateOnly &&
@@ -156,7 +156,7 @@ public class ReportRepository : IReportRepository
                 i.NetTotal,
                 i.PaidAmount
             })
-            .ToListAsync(ct);
+            .ToList();
 
         if (invoices.Count == 0)
             return new List<PurchaseReportDto>();
@@ -166,14 +166,14 @@ public class ReportRepository : IReportRepository
         // G5-R5b (M-1): اسم المورد بـIgnoreQueryFilters — المورد المعطّل كان يسقط من Include فيظهر «غير معروف».
         // استعلام واحد لأسماء الموردين الموجودين في النتيجة فقط (نفس نمط PurchaseReportService:115-121).
         var supplierIds = invoices.Select(i => i.SupplierId).Distinct().ToList();
-        var supplierNames = await _context.Suppliers
+        var supplierNames = _context.Suppliers
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Where(s => supplierIds.Contains(s.Id))
             .Select(s => new { s.Id, s.Name })
-            .ToDictionaryAsync(s => s.Id, s => s.Name, ct);
+            .ToDictionary(s => s.Id, s => s.Name);
 
-        var appliedAmounts = await _context.SupplierPaymentApplications
+        var appliedAmounts = _context.SupplierPaymentApplications
             .Where(a => invoiceIds.Contains(a.PurchaseInvoiceId) &&
                         a.SupplierPayment != null &&
                         a.SupplierPayment.Status == InvoiceStatus.Posted)
@@ -183,14 +183,14 @@ public class ReportRepository : IReportRepository
                 InvoiceId = g.Key,
                 Amount = g.Sum(a => a.AppliedAmount)
             })
-            .ToListAsync(ct);
+            .ToList();
 
         var postedAppliedByInvoice = appliedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
 
         // TASK-084 (R-20-4): العكوس المُرحَّلة المرتبطة بفاتورة الشراء (اتجاه عكس سند صرف مورّد) تُطرح من
         // المخصص المُرحَّل — المسودة/الملغاة لا تُطرح. نفس دلالة SupplierPaymentApplicationCalculator.GetPostedReversedByInvoiceAsync
         // وNetApplied (بحد أدنى صفر) وMockSupplierPaymentsData.EffectivePaid.
-        var reversedAmounts = await _context.CashReversals
+        var reversedAmounts = _context.CashReversals
             .AsNoTracking()
             .Where(r => r.Direction == CashReversalDirection.SupplierPaymentReversal &&
                         r.Status == InvoiceStatus.Posted &&
@@ -202,7 +202,7 @@ public class ReportRepository : IReportRepository
                 InvoiceId = g.Key,
                 Amount = g.Sum(r => r.Amount)
             })
-            .ToListAsync(ct);
+            .ToList();
 
         var postedReversedByInvoice = reversedAmounts.ToDictionary(x => x.InvoiceId, x => x.Amount);
 
@@ -238,7 +238,7 @@ public class ReportRepository : IReportRepository
         }).ToList();
     }
 
-    public async Task<IEnumerable<StockReportDto>> GetStockReportAsync(int? warehouseId, CancellationToken ct)
+    public IEnumerable<StockReportDto> GetStockReport(int? warehouseId)
     {
         // G7-F3 (RULE-N251): لا Include على ملاحة مفلترة (Product/Warehouse بفلتر IsActive) —
         // تُقرأ الصفوف ثم تُقرأ الأسماء/التصنيفات بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا سقوط صامت لمعطّل).
@@ -251,9 +251,9 @@ public class ReportRepository : IReportRepository
             query = query.Where(s => s.WarehouseId == warehouseId.Value);
         }
 
-        var stocks = await query
+        var stocks = query
             .Select(s => new { s.ProductId, s.WarehouseId, s.Quantity })
-            .ToListAsync(ct);
+            .ToList();
 
         if (stocks.Count == 0)
             return new List<StockReportDto>();
@@ -261,13 +261,13 @@ public class ReportRepository : IReportRepository
         var productIds = stocks.Select(s => s.ProductId).Distinct().ToList();
         var warehouseIds = stocks.Select(s => s.WarehouseId).Distinct().ToList();
 
-        var productsById = await GetProductLookupsAsync(productIds, ct);
-        var categoryNames = await GetCategoryNamesAsync(
-            productsById.Values.Select(p => p.CategoryId).Distinct().ToList(), ct);
-        var warehouseNames = await GetWarehouseNamesAsync(warehouseIds, ct);
+        var productsById = GetProductLookups(productIds);
+        var categoryNames = GetCategoryNames(
+            productsById.Values.Select(p => p.CategoryId).Distinct().ToList());
+        var warehouseNames = GetWarehouseNames(warehouseIds);
 
-        var unitsByProduct = await GetProductUnitsAsync(productIds, ct);
-        var batchValues = await GetWeightedBatchValuesAsync(productIds, ct);
+        var unitsByProduct = GetProductUnits(productIds);
+        var batchValues = GetWeightedBatchValues(productIds);
 
         return stocks
             .Select(s =>
@@ -314,7 +314,7 @@ public class ReportRepository : IReportRepository
             .ToList();
     }
 
-    public async Task<IEnumerable<LowStockReportDto>> GetLowStockReportAsync(int? warehouseId, CancellationToken ct)
+    public IEnumerable<LowStockReportDto> GetLowStockReport(int? warehouseId)
     {
         // G7-F3 (RULE-N251): شرط Quantity <= Product.ReorderLevel كان على وصلة مفلترة (Product.IsActive)
         // فيُسقط الأصناف المعطّلة صامتاً — صار صريحاً بعد قراءة ReorderLevel عبر IgnoreQueryFilters.
@@ -326,19 +326,19 @@ public class ReportRepository : IReportRepository
         if (warehouseId.HasValue)
             query = query.Where(s => s.WarehouseId == warehouseId.Value);
 
-        var allStocks = await query
+        var allStocks = query
             .Select(s => new { s.ProductId, s.WarehouseId, s.Quantity })
-            .ToListAsync(ct);
+            .ToList();
 
         if (allStocks.Count == 0)
             return new List<LowStockReportDto>();
 
         var productIds = allStocks.Select(s => s.ProductId).Distinct().ToList();
-        var productsById = await GetProductLookupsAsync(productIds, ct);
-        var categoryNames = await GetCategoryNamesAsync(
-            productsById.Values.Select(p => p.CategoryId).Distinct().ToList(), ct);
-        var warehouseNames = await GetWarehouseNamesAsync(
-            allStocks.Select(s => s.WarehouseId).Distinct().ToList(), ct);
+        var productsById = GetProductLookups(productIds);
+        var categoryNames = GetCategoryNames(
+            productsById.Values.Select(p => p.CategoryId).Distinct().ToList());
+        var warehouseNames = GetWarehouseNames(
+            allStocks.Select(s => s.WarehouseId).Distinct().ToList());
 
         var stocks = allStocks
             .Where(s => productsById.TryGetValue(s.ProductId, out var lookupProduct)
@@ -350,7 +350,7 @@ public class ReportRepository : IReportRepository
             return new List<LowStockReportDto>();
 
         var lowProductIds = stocks.Select(s => s.ProductId).Distinct().ToList();
-        var unitsByProduct = await GetProductUnitsAsync(lowProductIds, ct);
+        var unitsByProduct = GetProductUnits(lowProductIds);
 
         return stocks.Select(s =>
         {
@@ -390,7 +390,7 @@ public class ReportRepository : IReportRepository
         }).ToList();
     }
 
-    public async Task<IEnumerable<CustomerFinancialBalanceDto>> GetCustomerBalancesReportAsync(int? customerId, CancellationToken ct)
+    public IEnumerable<CustomerFinancialBalanceDto> GetCustomerBalancesReport(int? customerId)
     {
         // G8-F2 (M): العميل المعطَّل لا يسقط من «أرصدة العملاء» — قراءة بلا فلتر IsActive العام (IgnoreQueryFilters)
         // مطابقةً لكشف الحساب/الأعمار؛ الحركات تبقى من المستندات المرحّلة فقط.
@@ -402,9 +402,9 @@ public class ReportRepository : IReportRepository
         if (customerId.HasValue)
             query = query.Where(c => c.Id == customerId.Value);
 
-        var customers = await query
+        var customers = query
             .OrderBy(c => c.Name)
-            .ToListAsync(ct);
+            .ToList();
 
         if (customers.Count == 0)
             return new List<CustomerFinancialBalanceDto>();
@@ -412,7 +412,7 @@ public class ReportRepository : IReportRepository
         var customerIds = customers.Select(c => c.Id).ToList();
 
         // F-07: كل الأرصدة من المستندات المرحّلة فقط (Status == Posted)
-        var salesByCustomer = await _context.SalesInvoices
+        var salesByCustomer = _context.SalesInvoices
             .AsNoTracking()
             .Where(i => i.Status == InvoiceStatus.Posted && customerIds.Contains(i.CustomerId))
             .GroupBy(i => i.CustomerId)
@@ -422,9 +422,9 @@ public class ReportRepository : IReportRepository
                 TotalSales = g.Sum(i => i.NetTotal),
                 TotalCredit = g.Sum(i => i.NetTotal - i.PaidAmount)
             })
-            .ToDictionaryAsync(x => x.CustomerId, ct);
+            .ToDictionary(x => x.CustomerId);
 
-        var returnsByCustomer = await _context.SalesReturns
+        var returnsByCustomer = _context.SalesReturns
             .AsNoTracking()
             .Where(r => r.Status == InvoiceStatus.Posted && customerIds.Contains(r.CustomerId))
             .GroupBy(r => r.CustomerId)
@@ -433,9 +433,9 @@ public class ReportRepository : IReportRepository
                 CustomerId = g.Key,
                 TotalReturns = g.Sum(r => r.TotalAmount - r.ReturnedDiscountAmount + r.ReturnedChargeAmount)
             })
-            .ToDictionaryAsync(x => x.CustomerId, ct);
+            .ToDictionary(x => x.CustomerId);
 
-        var receiptsByCustomer = await _context.CustomerReceipts
+        var receiptsByCustomer = _context.CustomerReceipts
             .AsNoTracking()
             .Where(r => r.Status == InvoiceStatus.Posted && customerIds.Contains(r.CustomerId))
             .GroupBy(r => r.CustomerId)
@@ -444,10 +444,10 @@ public class ReportRepository : IReportRepository
                 CustomerId = g.Key,
                 TotalPayments = g.Sum(r => r.Amount)
             })
-            .ToDictionaryAsync(x => x.CustomerId, ct);
+            .ToDictionary(x => x.CustomerId);
 
         // TASK-088 (T3): العكوس المرحّلة المرتبطة بالعميل — صرف للعميل فيعكس أثر سند القبض (يُضاف للرصيد المدين).
-        var reversalsByCustomer = await _context.CashReversals
+        var reversalsByCustomer = _context.CashReversals
             .AsNoTracking()
             .Where(r => r.Status == InvoiceStatus.Posted
                      && r.Direction == CashReversalDirection.CustomerReceiptReversal
@@ -458,7 +458,7 @@ public class ReportRepository : IReportRepository
                 CustomerId = g.Key,
                 TotalReversals = g.Sum(r => r.Amount)
             })
-            .ToDictionaryAsync(x => x.CustomerId, ct);
+            .ToDictionary(x => x.CustomerId);
 
         return customers.Select(c =>
         {
@@ -494,7 +494,7 @@ public class ReportRepository : IReportRepository
         }).ToList();
     }
 
-    public async Task<IEnumerable<SupplierBalanceReportDto>> GetSupplierBalancesReportAsync(int? supplierId, CancellationToken ct)
+    public IEnumerable<SupplierBalanceReportDto> GetSupplierBalancesReport(int? supplierId)
     {
         // G8-F2 (M): المورّد المعطَّل لا يسقط من «أرصدة الموردين» — قراءة بلا فلتر IsActive العام (IgnoreQueryFilters)
         var query = _context.Suppliers
@@ -505,16 +505,16 @@ public class ReportRepository : IReportRepository
         if (supplierId.HasValue)
             query = query.Where(s => s.Id == supplierId.Value);
 
-        var suppliers = await query
+        var suppliers = query
             .OrderBy(s => s.Name)
-            .ToListAsync(ct);
+            .ToList();
 
         if (suppliers.Count == 0)
             return new List<SupplierBalanceReportDto>();
 
         var supplierIds = suppliers.Select(s => s.Id).ToList();
 
-        var purchasesBySupplier = await _context.PurchaseInvoices
+        var purchasesBySupplier = _context.PurchaseInvoices
             .AsNoTracking()
             .Where(i => i.Status == InvoiceStatus.Posted && supplierIds.Contains(i.SupplierId))
             .GroupBy(i => i.SupplierId)
@@ -524,9 +524,9 @@ public class ReportRepository : IReportRepository
                 TotalPurchases = g.Sum(i => i.NetTotal),
                 UnpaidTotal = g.Sum(i => i.NetTotal - i.PaidAmount)
             })
-            .ToDictionaryAsync(x => x.SupplierId, ct);
+            .ToDictionary(x => x.SupplierId);
 
-        var returnsBySupplier = await _context.PurchaseReturns
+        var returnsBySupplier = _context.PurchaseReturns
             .AsNoTracking()
             .Where(r => r.Status == InvoiceStatus.Posted && supplierIds.Contains(r.SupplierId))
             .GroupBy(r => r.SupplierId)
@@ -535,10 +535,10 @@ public class ReportRepository : IReportRepository
                 SupplierId = g.Key,
                 TotalReturns = g.Sum(r => r.TotalAmount - r.ReturnedDiscountAmount + r.ReturnedChargeAmount)
             })
-            .ToDictionaryAsync(x => x.SupplierId, ct);
+            .ToDictionary(x => x.SupplierId);
 
         // F-07: سندات الصرف المرحّلة فقط (كان الفلتر Status == Posted مفقوداً)
-        var paymentsBySupplier = await _context.SupplierPayments
+        var paymentsBySupplier = _context.SupplierPayments
             .AsNoTracking()
             .Where(p => p.Status == InvoiceStatus.Posted && supplierIds.Contains(p.SupplierId))
             .GroupBy(p => p.SupplierId)
@@ -547,10 +547,10 @@ public class ReportRepository : IReportRepository
                 SupplierId = g.Key,
                 TotalPayments = g.Sum(p => p.Amount)
             })
-            .ToDictionaryAsync(x => x.SupplierId, ct);
+            .ToDictionary(x => x.SupplierId);
 
         // TASK-088 (T4): العكوس المرحّلة المرتبطة بالمورّد — قبض من المورّد فيخصم من صافي المدفوعات (يزيد المستحق).
-        var reversalsBySupplier = await _context.CashReversals
+        var reversalsBySupplier = _context.CashReversals
             .AsNoTracking()
             .Where(r => r.Status == InvoiceStatus.Posted
                      && r.Direction == CashReversalDirection.SupplierPaymentReversal
@@ -561,7 +561,7 @@ public class ReportRepository : IReportRepository
                 SupplierId = g.Key,
                 TotalReversals = g.Sum(r => r.Amount)
             })
-            .ToDictionaryAsync(x => x.SupplierId, ct);
+            .ToDictionary(x => x.SupplierId);
 
         return suppliers.Select(s =>
         {
@@ -592,7 +592,7 @@ public class ReportRepository : IReportRepository
         }).ToList();
     }
 
-    public async Task<IEnumerable<ProductMovementReportDto>> GetProductMovementsReportAsync(int? productId, DateTime? from, DateTime? to, CancellationToken ct)
+    public IEnumerable<ProductMovementReportDto> GetProductMovementsReport(int? productId, DateTime? from, DateTime? to)
     {
         var query = _context.InventoryTransactionLines
             .AsNoTracking()
@@ -602,7 +602,7 @@ public class ReportRepository : IReportRepository
         if (productId.HasValue)
             query = query.Where(tl => tl.ProductUnit!.ProductId == productId.Value);
 
-        var rawData = await query
+        var rawData = query
             .OrderBy(tl => tl.InventoryTransaction!.CreatedAt)
             .ThenBy(tl => tl.InventoryTransaction!.Id)
             .ThenBy(tl => tl.Id)
@@ -621,19 +621,19 @@ public class ReportRepository : IReportRepository
                 ReferenceId = tl.InventoryTransaction.ReferenceId,
                 tl.Quantity
             })
-            .ToListAsync(ct);
+            .ToList();
 
-        var warehouseNames = await GetWarehouseNamesAsync(
-            rawData.Select(x => x.WarehouseId).Distinct().ToList(), ct);
+        var warehouseNames = GetWarehouseNames(
+            rawData.Select(x => x.WarehouseId).Distinct().ToList());
 
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
 
         // RULE-N225: إشارة حركة التسوية/الرصيد الافتتاحي تُشتق من فرق سطر التسوية (الأصل مقابل الإلغاء)
-        var adjustmentSigns = await GetAdjustmentSignsAsync(
+        var adjustmentSigns = GetAdjustmentSigns(
             rawData.Select(x => new AdjustmentSignProbe(
                 x.TransactionId, x.LineId, x.MovementType, x.ReferenceType, x.ReferenceId,
-                x.ProductUnitId, x.Quantity)).ToList(), ct);
+                x.ProductUnitId, x.Quantity)).ToList());
 
         // F-23: الرصيد الجاري يُحسب على كل التاريخ تصاعدياً (لكل صنف) ثم يُرشَّح للعرض فقط
         // (كان يُحسب داخل الفلتر ثم يُعرض تنازلياً فتنقلب القيم) — العرض تنازلي بلا قلب للحساب
@@ -672,7 +672,7 @@ public class ReportRepository : IReportRepository
             .ToList();
     }
 
-    public async Task<List<StockBalanceReportDto>> GetStockBalanceReportAsync(int? warehouseId, CancellationToken ct)
+    public List<StockBalanceReportDto> GetStockBalanceReport(int? warehouseId)
     {
         _logger.LogInformation("Fetching stock balance report for warehouse: {WarehouseId}", warehouseId);
 
@@ -685,23 +685,23 @@ public class ReportRepository : IReportRepository
         if (warehouseId.HasValue)
             query = query.Where(ws => ws.WarehouseId == warehouseId.Value);
 
-        var stocks = await query
+        var stocks = query
             .Select(ws => new { ws.ProductId, ws.WarehouseId, ws.Quantity })
-            .ToListAsync(ct);
+            .ToList();
 
         if (stocks.Count == 0)
             return new List<StockBalanceReportDto>();
 
         var productIds = stocks.Select(ws => ws.ProductId).Distinct().ToList();
-        var productsById = await GetProductLookupsAsync(productIds, ct);
-        var categoryNames = await GetCategoryNamesAsync(
-            productsById.Values.Select(p => p.CategoryId).Distinct().ToList(), ct);
-        var warehouseNames = await GetWarehouseNamesAsync(
-            stocks.Select(ws => ws.WarehouseId).Distinct().ToList(), ct);
+        var productsById = GetProductLookups(productIds);
+        var categoryNames = GetCategoryNames(
+            productsById.Values.Select(p => p.CategoryId).Distinct().ToList());
+        var warehouseNames = GetWarehouseNames(
+            stocks.Select(ws => ws.WarehouseId).Distinct().ToList());
 
-        var batchValues = await GetWeightedBatchValuesAsync(productIds, ct);
+        var batchValues = GetWeightedBatchValues(productIds);
         // G4: وحدات الأصناف مع أسماء الوحدات (تُقرأ من ProductUnits لا من ملاحة مفلترة)
-        var unitsByProduct = await GetProductUnitsAsync(productIds, ct);
+        var unitsByProduct = GetProductUnits(productIds);
 
         return stocks
             .Select(ws =>
@@ -748,8 +748,8 @@ public class ReportRepository : IReportRepository
             .ToList();
     }
 
-    public async Task<List<WarehouseMovementReportDto>> GetWarehouseMovementsAsync(
-        int? warehouseId, DateTime? from, DateTime? to, CancellationToken ct)
+    public List<WarehouseMovementReportDto> GetWarehouseMovements(
+        int? warehouseId, DateTime? from, DateTime? to)
     {
         _logger.LogInformation("Fetching warehouse movements — warehouseId: {Id}, from: {From}, to: {To}",
             warehouseId, from, to);
@@ -762,7 +762,7 @@ public class ReportRepository : IReportRepository
             query = query.Where(tl => tl.InventoryTransaction!.WarehouseId == warehouseId.Value);
 
         // F-21: تُجلب كل حركات المستودع (بلا فلتر تاريخ في الاستعلام) لأن رصيد ما قبل from جزء من الحساب
-        var items = await query
+        var items = query
             .OrderBy(tl => tl.InventoryTransaction!.CreatedAt)
             .ThenBy(tl => tl.InventoryTransaction!.Id)
             .ThenBy(tl => tl.Id)
@@ -782,21 +782,21 @@ public class ReportRepository : IReportRepository
                 ReferenceId = tl.InventoryTransaction.ReferenceId,
                 WarehouseId = tl.InventoryTransaction.WarehouseId
             })
-            .ToListAsync(ct);
+            .ToList();
 
-        var productLookups = await GetProductLookupsAsync(
-            items.Select(x => x.ProductId).Distinct().ToList(), ct);
-        var warehouseNames = await GetWarehouseNamesAsync(
-            items.Select(x => x.WarehouseId).Distinct().ToList(), ct);
+        var productLookups = GetProductLookups(
+            items.Select(x => x.ProductId).Distinct().ToList());
+        var warehouseNames = GetWarehouseNames(
+            items.Select(x => x.WarehouseId).Distinct().ToList());
 
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
 
         // RULE-N225: إشارة حركة التسوية/الرصيد الافتتاحي تُشتق من فرق سطر التسوية (الأصل مقابل الإلغاء)
-        var adjustmentSigns = await GetAdjustmentSignsAsync(
+        var adjustmentSigns = GetAdjustmentSigns(
             items.Select(x => new AdjustmentSignProbe(
                 x.TransactionId, x.LineId, x.MovementType, x.ReferenceType, x.ReferenceId,
-                x.ProductUnitId, x.Quantity)).ToList(), ct);
+                x.ProductUnitId, x.Quantity)).ToList());
 
         // F-21: الرصيد قبل/بعد يُحسب تصاعدياً على كل التاريخ (بما فيه ما قبل from كرصيد افتتاحي)،
         // ثم يُرشَّح نطاق العرض؛ والعرض تنازلياً بعده بلا قلب للقيم المحسوبة
@@ -842,8 +842,8 @@ public class ReportRepository : IReportRepository
     // ─────────────────────────────────────────────────────────────────────
     // Detailed Stock Ledger
     // ─────────────────────────────────────────────────────────────────────
-    public async Task<List<DetailedStockLedgerDto>> GetDetailedStockLedgerAsync(
-        int? productId, int? warehouseId, DateTime? from, DateTime? to, CancellationToken ct)
+    public List<DetailedStockLedgerDto> GetDetailedStockLedger(
+        int? productId, int? warehouseId, DateTime? from, DateTime? to)
     {
         _logger.LogInformation("Fetching detailed stock ledger — productId: {ProductId}, warehouseId: {WhId}, from: {From}, to: {To}",
             productId, warehouseId, from, to);
@@ -859,7 +859,7 @@ public class ReportRepository : IReportRepository
             query = query.Where(tl => tl.InventoryTransaction!.WarehouseId == warehouseId.Value);
 
         // F-22: لا فلتر تاريخ في الاستعلام — الرصيد الجاري يُحسب على كل التاريخ ثم يُرشَّح نطاق العرض
-        var rawData = await query
+        var rawData = query
             .OrderBy(tl => tl.InventoryTransaction!.CreatedAt)
             .ThenBy(tl => tl.InventoryTransaction!.Id)
             .ThenBy(tl => tl.Id)
@@ -880,20 +880,20 @@ public class ReportRepository : IReportRepository
                 tl.UnitCost,
                 tl.InventoryTransaction.CreatedByUserName
             })
-            .ToListAsync(ct);
+            .ToList();
 
         // G7-F3 / E-M5: اسم الصنف يُقرأ بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا ملاحة مفلترة — RULE-N251)
-        var productLookups = await GetProductLookupsAsync(
-            rawData.Select(r => r.ProductId).Distinct().ToList(), ct);
+        var productLookups = GetProductLookups(
+            rawData.Select(r => r.ProductId).Distinct().ToList());
 
         var fromDate = from?.Date;
         var toExclusive = to.HasValue ? EndOfDayExclusive(to.Value) : (DateTime?)null;
 
         // RULE-N225: إشارة حركة التسوية/الرصيد الافتتاحي تُشتق من فرق سطر التسوية (الأصل مقابل الإلغاء)
-        var adjustmentSigns = await GetAdjustmentSignsAsync(
+        var adjustmentSigns = GetAdjustmentSigns(
             rawData.Select(x => new AdjustmentSignProbe(
                 x.TransactionId, x.LineId, x.MovementType, x.ReferenceType, x.ReferenceId,
-                x.ProductUnitId, x.Quantity)).ToList(), ct);
+                x.ProductUnitId, x.Quantity)).ToList());
 
         // Compute running balance per (ProductId, WarehouseId) — تصاعدياً على كل التاريخ
         // RULE-N207: الكميات بالوحدة الأساسية (Quantity × Factor)، والتكلفة تُعرض بتكلفة وحدة الأساس
@@ -945,8 +945,8 @@ public class ReportRepository : IReportRepository
     // ─────────────────────────────────────────────────────────────────────
     // Returns Report
     // ─────────────────────────────────────────────────────────────────────
-    public async Task<List<ReturnsReportDto>> GetReturnsReportAsync(
-        string? returnType, DateTime? from, DateTime? to, int? productId, CancellationToken ct)
+    public List<ReturnsReportDto> GetReturnsReport(
+        string? returnType, DateTime? from, DateTime? to, int? productId)
     {
         _logger.LogInformation("Fetching returns report — returnType: {Type}, from: {From}, to: {To}, productId: {ProductId}",
             returnType, from, to, productId);
@@ -976,7 +976,7 @@ public class ReportRepository : IReportRepository
             if (productId.HasValue)
                 salesQuery = salesQuery.Where(srl => srl.SalesInvoiceLine!.ProductId == productId.Value);
 
-            var salesData = await salesQuery
+            var salesData = salesQuery
                 .Select(srl => new
                 {
                     ReturnId = srl.SalesReturn!.Id,
@@ -990,20 +990,20 @@ public class ReportRepository : IReportRepository
                     srl.SalesReturn.ReturnReason,
                     srl.SalesReturn.Notes
                 })
-                .ToListAsync(ct);
+                .ToList();
 
             var salesCustomerIds = salesData.Select(s => s.CustomerId).Distinct().ToList();
             var salesCustomerNames = salesCustomerIds.Count == 0
                 ? new Dictionary<int, string>()
-                : await _context.Customers
+                : _context.Customers
                     .AsNoTracking()
                     .IgnoreQueryFilters()
                     .Where(c => salesCustomerIds.Contains(c.Id))
                     .Select(c => new { c.Id, c.Name })
-                    .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+                    .ToDictionary(c => c.Id, c => c.Name);
 
-            var salesProductLookups = await GetProductLookupsAsync(
-                salesData.Select(s => s.ProductId).Distinct().ToList(), ct);
+            var salesProductLookups = GetProductLookups(
+                salesData.Select(s => s.ProductId).Distinct().ToList());
 
             // RULE-N207: الكمية المعروضة بوحدة الأساس (Quantity × Factor) — التحويل في الذاكرة
             foreach (var s in salesData)
@@ -1052,7 +1052,7 @@ public class ReportRepository : IReportRepository
             if (productId.HasValue)
                 purchaseQuery = purchaseQuery.Where(prl => prl.PurchaseInvoiceLine!.ProductId == productId.Value);
 
-            var purchaseData = await purchaseQuery
+            var purchaseData = purchaseQuery
                 .Select(prl => new
                 {
                     ReturnId = prl.PurchaseReturn!.Id,
@@ -1065,20 +1065,20 @@ public class ReportRepository : IReportRepository
                     prl.Amount,
                     prl.PurchaseReturn.Notes
                 })
-                .ToListAsync(ct);
+                .ToList();
 
             var purchaseSupplierIds = purchaseData.Select(p => p.SupplierId).Distinct().ToList();
             var purchaseSupplierNames = purchaseSupplierIds.Count == 0
                 ? new Dictionary<int, string>()
-                : await _context.Suppliers
+                : _context.Suppliers
                     .AsNoTracking()
                     .IgnoreQueryFilters()
                     .Where(s => purchaseSupplierIds.Contains(s.Id))
                     .Select(s => new { s.Id, s.Name })
-                    .ToDictionaryAsync(s => s.Id, s => s.Name, ct);
+                    .ToDictionary(s => s.Id, s => s.Name);
 
-            var purchaseProductLookups = await GetProductLookupsAsync(
-                purchaseData.Select(p => p.ProductId).Distinct().ToList(), ct);
+            var purchaseProductLookups = GetProductLookups(
+                purchaseData.Select(p => p.ProductId).Distinct().ToList());
 
             // RULE-N207: الكمية المعروضة بوحدة الأساس (Quantity × Factor) — التحويل في الذاكرة
             foreach (var p in purchaseData)
@@ -1147,15 +1147,15 @@ public class ReportRepository : IReportRepository
         string? UnitName);
 
     /// <summary>وحدات الأصناف مع اسم الوحدة وسعر التكلفة (ProductUnits JOIN Units) — تُستخدم في تقارير المخزون (F-07).</summary>
-    private async Task<Dictionary<int, List<ProductUnitInfo>>> GetProductUnitsAsync(
-        List<int> productIds, CancellationToken ct)
+    private Dictionary<int, List<ProductUnitInfo>> GetProductUnits(
+        List<int> productIds)
     {
         if (productIds.Count == 0)
             return new Dictionary<int, List<ProductUnitInfo>>();
 
         // G7-R1 (RULE-N251): لا Include/ملاحة على Unit (مفلترة بـIsActive) — وحدتها المعطَّلة كانت تُرجع
         // Unit.Name = null فتظهر «-» في تقارير المخزون؛ الأسماء تُقرأ بمفاتيح المعرّفات عبر IgnoreQueryFilters.
-        var units = await _context.ProductUnits
+        var units = _context.ProductUnits
             .AsNoTracking()
             .Where(pu => productIds.Contains(pu.ProductId))
             .Select(pu => new
@@ -1166,13 +1166,13 @@ public class ReportRepository : IReportRepository
                 pu.CostPrice,
                 pu.UnitId
             })
-            .ToListAsync(ct);
+            .ToList();
 
         if (units.Count == 0)
             return new Dictionary<int, List<ProductUnitInfo>>();
 
         var unitIds = units.Select(u => u.UnitId).Distinct().ToList();
-        var unitNames = await GetUnitNamesAsync(unitIds, ct);
+        var unitNames = GetUnitNames(unitIds);
 
         return units
             .GroupBy(u => u.ProductId)
@@ -1216,8 +1216,8 @@ public class ReportRepository : IReportRepository
     /// قيمة ومتوسط تكلفة الوحدة الأساسية المرجّح لدفعات المخزون المتبقية لكل (صنف، مستودع) — F-07.
     /// القيمة تُحسب من مجموع (الكمية المتبقية × تكلفة الوحدة) قبل تقريب سعر الوحدة (RULE-N207).
     /// </summary>
-    private async Task<Dictionary<(int ProductId, short WarehouseId), WeightedBatchValue>> GetWeightedBatchValuesAsync(
-        List<int>? productIds, CancellationToken ct)
+    private Dictionary<(int ProductId, short WarehouseId), WeightedBatchValue> GetWeightedBatchValues(
+        List<int>? productIds)
     {
         if (productIds is { Count: 0 })
             return new Dictionary<(int ProductId, short WarehouseId), WeightedBatchValue>();
@@ -1232,7 +1232,7 @@ public class ReportRepository : IReportRepository
             query = query.Where(b => ids.Contains(b.ProductId));
         }
 
-        var rows = await query
+        var rows = query
             .GroupBy(b => new { b.ProductId, b.WarehouseId })
             .Select(g => new
             {
@@ -1241,7 +1241,7 @@ public class ReportRepository : IReportRepository
                 Quantity = g.Sum(b => b.QuantityRemaining),
                 Value = g.Sum(b => b.QuantityRemaining * b.UnitCost)
             })
-            .ToListAsync(ct);
+            .ToList();
 
         return rows
             .Where(r => r.Quantity > 0m)
@@ -1280,8 +1280,8 @@ public class ReportRepository : IReportRepository
     /// حركة لأن الإلغاء يعكس نفس سطور المستند). أي سطر بلا سطر تسوية صالح يُترك بلا إشارة فيرجع
     /// المستدعي للسلوك القديم (SignedQuantityChange).
     /// </summary>
-    private async Task<Dictionary<(int TransactionId, int LineId), decimal>> GetAdjustmentSignsAsync(
-        IReadOnlyList<AdjustmentSignProbe> lines, CancellationToken ct)
+    private Dictionary<(int TransactionId, int LineId), decimal> GetAdjustmentSigns(
+        IReadOnlyList<AdjustmentSignProbe> lines)
     {
         var signs = new Dictionary<(int TransactionId, int LineId), decimal>();
 
@@ -1298,25 +1298,25 @@ public class ReportRepository : IReportRepository
         var referenceIds = candidates.Select(l => l.ReferenceId!.Value).Distinct().ToList();
 
         // الأصل = أصغر Id لكل مستند مرجعي؛ وأي حركة أخرى لنفس المرجع = حركة إلغاء (عكس)
-        var transactions = await _context.InventoryTransactions
+        var transactions = _context.InventoryTransactions
             .AsNoTracking()
             .Where(t => t.ReferenceType == InventoryReferenceType.Adjustment
                         && t.ReferenceId.HasValue
                         && referenceIds.Contains(t.ReferenceId.Value))
             .Select(t => new { t.Id, t.ReferenceId })
-            .ToListAsync(ct);
+            .ToList();
 
         var originalTxByReference = transactions
             .GroupBy(t => t.ReferenceId!.Value)
             .ToDictionary(g => g.Key, g => g.Min(t => t.Id));
 
         // تُقرأ السطور مباشرة (بلا الفلتر العام على رأس التسوية) لأن التسوية الملغاة تحتاج سطورها لاشتقاق إشارة الإلغاء
-        var adjustmentLines = await _context.InventoryAdjustmentLines
+        var adjustmentLines = _context.InventoryAdjustmentLines
             .AsNoTracking()
             .Where(l => referenceIds.Contains(l.InventoryAdjustmentId))
             .Select(l => new AdjustmentLineProbe(
                 l.Id, l.InventoryAdjustmentId, l.ProductUnitId, l.ExpectedQuantity, l.ActualQuantity))
-            .ToListAsync(ct);
+            .ToList();
 
         // تُستبعد سطور delta == 0 نهائياً (لا تصلح هدفاً للمطابقة ولا للـfallback)، والسطور مرتّبة بـId
         var validLinesByAdjustment = adjustmentLines
@@ -1379,20 +1379,20 @@ public class ReportRepository : IReportRepository
     /// G7-F3 (RULE-N251): قراءة الأصناف بمفاتيح المعرّفات عبر IgnoreQueryFilters
     /// (لا سقوط صامت لصنف معطّل عند قراءة الاسم/التصنيف/حد إعادة الطلب).
     /// </summary>
-    private async Task<Dictionary<int, ProductLookup>> GetProductLookupsAsync(
-        IReadOnlyCollection<int> productIds, CancellationToken ct)
+    private Dictionary<int, ProductLookup> GetProductLookups(
+        IReadOnlyCollection<int> productIds)
     {
         if (productIds.Count == 0)
             return new Dictionary<int, ProductLookup>();
 
         var ids = productIds.Distinct().ToList();
 
-        var rows = await _context.Products
+        var rows = _context.Products
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Where(p => ids.Contains(p.Id))
             .Select(p => new { p.Id, p.Name, p.CategoryId, p.ReorderLevel })
-            .ToListAsync(ct);
+            .ToList();
 
         return rows.ToDictionary(
             p => p.Id,
@@ -1400,54 +1400,54 @@ public class ReportRepository : IReportRepository
     }
 
     /// <summary>أسماء المستودعات بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا سقوط صامت لمستودع معطّل).</summary>
-    private async Task<Dictionary<short, string>> GetWarehouseNamesAsync(
-        IReadOnlyCollection<short> warehouseIds, CancellationToken ct)
+    private Dictionary<short, string> GetWarehouseNames(
+        IReadOnlyCollection<short> warehouseIds)
     {
         if (warehouseIds.Count == 0)
             return new Dictionary<short, string>();
 
         var ids = warehouseIds.Distinct().ToList();
 
-        return await _context.Warehouses
+        return _context.Warehouses
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Where(w => ids.Contains(w.Id))
             .Select(w => new { w.Id, w.Name })
-            .ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+            .ToDictionary(w => w.Id, w => w.Name);
     }
 
     /// <summary>أسماء الوحدات بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا سقوط صامت لوحدة معطّلة).</summary>
-    private async Task<Dictionary<short, string>> GetUnitNamesAsync(
-        IReadOnlyCollection<short> unitIds, CancellationToken ct)
+    private Dictionary<short, string> GetUnitNames(
+        IReadOnlyCollection<short> unitIds)
     {
         if (unitIds.Count == 0)
             return new Dictionary<short, string>();
 
         var ids = unitIds.Distinct().ToList();
 
-        return await _context.Units
+        return _context.Units
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Where(u => ids.Contains(u.Id))
             .Select(u => new { u.Id, u.Name })
-            .ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+            .ToDictionary(u => u.Id, u => u.Name);
     }
 
     /// <summary>أسماء التصنيفات بمفاتيح المعرّفات عبر IgnoreQueryFilters (لا سقوط صامت لتصنيف معطّل).</summary>
-    private async Task<Dictionary<int, string>> GetCategoryNamesAsync(
-        IReadOnlyCollection<int> categoryIds, CancellationToken ct)
+    private Dictionary<int, string> GetCategoryNames(
+        IReadOnlyCollection<int> categoryIds)
     {
         if (categoryIds.Count == 0)
             return new Dictionary<int, string>();
 
         var ids = categoryIds.Distinct().ToList();
 
-        return await _context.ProductCategories
+        return _context.ProductCategories
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Where(c => ids.Contains(c.Id))
             .Select(c => new { c.Id, c.Name })
-            .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+            .ToDictionary(c => c.Id, c => c.Name);
     }
 
     private static string GetInventoryTransactionTypeArabic(InventoryTransactionType type) => type switch
@@ -1484,7 +1484,7 @@ public class ReportRepository : IReportRepository
         _ => type.Value.ToString()
     };
 
-    public async Task<DashboardSummaryDto> GetDashboardSummaryAsync(CancellationToken ct)
+    public DashboardSummaryDto GetDashboardSummary()
     {
         var today = DateTime.Today;
         var tomorrow = today.AddDays(1);
@@ -1493,86 +1493,86 @@ public class ReportRepository : IReportRepository
         var tomorrowDateOnly = DateOnly.FromDateTime(tomorrow);
         var monthStartDateOnly = DateOnly.FromDateTime(monthStart);
 
-        var salesToday = await _context.SalesInvoices
+        var salesToday = _context.SalesInvoices
             .Where(i => i.Status == InvoiceStatus.Posted && i.InvoiceDate >= today && i.InvoiceDate < tomorrow)
-            .ToListAsync(ct);
+            .ToList();
 
-        var purchasesToday = await _context.PurchaseInvoices
+        var purchasesToday = _context.PurchaseInvoices
             .Where(i => i.Status == InvoiceStatus.Posted && i.InvoiceDate >= todayDateOnly && i.InvoiceDate < tomorrowDateOnly)
-            .SumAsync(i => i.NetTotal, ct);
+            .Sum(i => i.NetTotal);
 
-        var salesMonth = await _context.SalesInvoices
+        var salesMonth = _context.SalesInvoices
             .Where(i => i.Status == InvoiceStatus.Posted && i.InvoiceDate >= monthStart && i.InvoiceDate < tomorrow)
-            .SumAsync(i => i.NetTotal, ct);
+            .Sum(i => i.NetTotal);
 
-        var purchasesMonth = await _context.PurchaseInvoices
+        var purchasesMonth = _context.PurchaseInvoices
             .Where(i => i.Status == InvoiceStatus.Posted && i.InvoiceDate >= monthStartDateOnly && i.InvoiceDate < tomorrowDateOnly)
-            .SumAsync(i => i.NetTotal, ct);
+            .Sum(i => i.NetTotal);
 
         // G7-F3 (RULE-N251): كان العدّ على وصلة Product المفلترة (IsActive) فيُسقط الأصناف المعطّلة صامتاً —
         // صار صريحاً بعد قراءة ReorderLevel عبر IgnoreQueryFilters (نفس دلالة تقرير النواقص بعد الإصلاح).
-        var stockProbe = await _context.WarehouseStocks
+        var stockProbe = _context.WarehouseStocks
             .AsNoTracking()
             .Select(s => new { s.ProductId, s.Quantity })
-            .ToListAsync(ct);
+            .ToList();
         var stockProductIds = stockProbe.Select(s => s.ProductId).Distinct().ToList();
         var reorderByProduct = stockProductIds.Count == 0
             ? new Dictionary<int, decimal>()
-            : await _context.Products
+            : _context.Products
                 .AsNoTracking()
                 .IgnoreQueryFilters()
                 .Where(p => stockProductIds.Contains(p.Id))
                 .Select(p => new { p.Id, p.ReorderLevel })
-                .ToDictionaryAsync(p => p.Id, p => p.ReorderLevel, ct);
+                .ToDictionary(p => p.Id, p => p.ReorderLevel);
         var lowStockCount = stockProbe.Count(s =>
             reorderByProduct.TryGetValue(s.ProductId, out var reorderLevel)
             && reorderLevel > 0m
             && s.Quantity <= reorderLevel);
 
-        var activeCustomersCount = await _context.Customers
-            .CountAsync(c => c.IsActive, ct);
+        var activeCustomersCount = _context.Customers
+            .Count(c => c.IsActive);
 
-        var activeSuppliersCount = await _context.Suppliers
-            .CountAsync(s => s.IsActive, ct);
+        var activeSuppliersCount = _context.Suppliers
+            .Count(s => s.IsActive);
 
-        var totalProductsCount = await _context.Products
-            .CountAsync(p => p.IsActive, ct);
+        var totalProductsCount = _context.Products
+            .Count(p => p.IsActive);
 
         // F-07: الذمم تُحسب فعلياً من المستندات المرحّلة فقط — بنفس معادلة تقريري أرصدة العملاء والموردين
         // ومطابقة لـ PartyBalanceCalculator في Business (لا يمكن لـDataAccess استدعاؤه):
         // ذمم العملاء = Σ فواتير البيع المرحّلة (NetTotal − PaidAmount) − مرتجعات البيع المرحّلة net − سندات القبض المرحّلة
-        var receivablesSales = await _context.SalesInvoices
+        var receivablesSales = _context.SalesInvoices
             .Where(i => i.Status == InvoiceStatus.Posted)
-            .SumAsync(i => i.NetTotal - i.PaidAmount, ct);
-        var receivablesReturns = await _context.SalesReturns
+            .Sum(i => i.NetTotal - i.PaidAmount);
+        var receivablesReturns = _context.SalesReturns
             .Where(r => r.Status == InvoiceStatus.Posted)
-            .SumAsync(r => r.TotalAmount - r.ReturnedDiscountAmount + r.ReturnedChargeAmount, ct);
-        var receivablesReceipts = await _context.CustomerReceipts
+            .Sum(r => r.TotalAmount - r.ReturnedDiscountAmount + r.ReturnedChargeAmount);
+        var receivablesReceipts = _context.CustomerReceipts
             .Where(r => r.Status == InvoiceStatus.Posted)
-            .SumAsync(r => r.Amount, ct);
+            .Sum(r => r.Amount);
         // TASK-088 (T3): العكوس المرحّلة تعكس أثر سندات القبض (صرف للعميل) ⇒ تُضاف للمستحق على العملاء.
-        var receivablesReversals = await _context.CashReversals
+        var receivablesReversals = _context.CashReversals
             .Where(r => r.Status == InvoiceStatus.Posted
                      && r.Direction == CashReversalDirection.CustomerReceiptReversal)
-            .SumAsync(r => r.Amount, ct);
+            .Sum(r => r.Amount);
         var totalReceivables = RoundMoney(
             receivablesSales - receivablesReturns - receivablesReceipts + receivablesReversals);
 
         // ذمم الموردين = Σ فواتير الشراء المرحّلة (NetTotal − PaidAmount) − مرتجعات الشراء المرحّلة net − سندات الصرف المرحّلة
-        var payablesPurchases = await _context.PurchaseInvoices
+        var payablesPurchases = _context.PurchaseInvoices
             .Where(i => i.Status == InvoiceStatus.Posted)
-            .SumAsync(i => i.NetTotal - i.PaidAmount, ct);
-        var payablesReturns = await _context.PurchaseReturns
+            .Sum(i => i.NetTotal - i.PaidAmount);
+        var payablesReturns = _context.PurchaseReturns
             .Where(r => r.Status == InvoiceStatus.Posted)
-            .SumAsync(r => r.TotalAmount - r.ReturnedDiscountAmount + r.ReturnedChargeAmount, ct);
-        var payablesPayments = await _context.SupplierPayments
+            .Sum(r => r.TotalAmount - r.ReturnedDiscountAmount + r.ReturnedChargeAmount);
+        var payablesPayments = _context.SupplierPayments
             .Where(p => p.Status == InvoiceStatus.Posted)
-            .SumAsync(p => p.Amount, ct);
+            .Sum(p => p.Amount);
         // TASK-088 (T4): عكس سند الصرف المرحّل (قبض من المورّد) يعكس أثر الدفعة ⇒ يُضاف لما للموردين.
-        var payablesReversals = await _context.CashReversals
+        var payablesReversals = _context.CashReversals
             .Where(r => r.Status == InvoiceStatus.Posted
                      && r.Direction == CashReversalDirection.SupplierPaymentReversal)
-            .SumAsync(r => r.Amount, ct);
+            .Sum(r => r.Amount);
         var totalPayables = RoundMoney(
             payablesPurchases - payablesReturns - payablesPayments + payablesReversals);
 

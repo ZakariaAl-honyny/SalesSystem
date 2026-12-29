@@ -6,11 +6,11 @@ namespace SalesSystem.Business.Interfaces.Services;
 
 public interface ISupplierService
 {
-    Task<Result<SupplierDto>> GetByIdAsync(int id, CancellationToken ct);
-    Task<Result<PagedResult<SupplierDto>>> GetAllAsync(string? search, int page, int pageSize, bool includeInactive = false, CancellationToken ct = default);
-    Task<Result<SupplierDto>> CreateAsync(CreateSupplierRequest request, int userId, CancellationToken ct);
-    Task<Result<SupplierDto>> UpdateAsync(int id, UpdateSupplierRequest request, int userId, CancellationToken ct);
-    Task<Result> DeleteAsync(int id, int userId, CancellationToken ct);
-    Task<Result> PermanentDeleteAsync(int id, int userId, CancellationToken ct);
-    Task<Result> ReactivateAsync(int id, CancellationToken ct = default);
+    Result<SupplierDto> GetById(int id);
+    Result<PagedResult<SupplierDto>> GetAll(string? search, int page, int pageSize, bool includeInactive = false);
+    Result<SupplierDto> Create(CreateSupplierRequest request, int userId);
+    Result<SupplierDto> Update(int id, UpdateSupplierRequest request, int userId);
+    Result Delete(int id, int userId);
+    Result PermanentDelete(int id, int userId);
+    Result Reactivate(int id);
 }

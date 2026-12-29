@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -14,31 +12,27 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.ICustomerReceiptService _bll;
     private readonly ISessionService _session;
 
-    public DirectCustomerReceiptService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectCustomerReceiptService(BizInterfaces.ICustomerReceiptService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<IReadOnlyList<CustomerReceiptDto>>> GetAllAsync(CancellationToken ct = default)
+    public Result<IReadOnlyList<CustomerReceiptDto>> GetAll()
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                var result = await bll.GetAllAsync(ct);
-                return result.IsSuccess
-                    ? Result<IReadOnlyList<CustomerReceiptDto>>.Success(
-                        result.Value?.ToList() ?? new List<CustomerReceiptDto>())
-                    : Result<IReadOnlyList<CustomerReceiptDto>>.Failure(
-                        result.Error ?? "تعذر تحميل سندات القبض.", result.ErrorCode);
-            });
+            var result = _bll.GetAll();
+            return result.IsSuccess
+                ? Result<IReadOnlyList<CustomerReceiptDto>>.Success(
+                    result.Value?.ToList() ?? new List<CustomerReceiptDto>())
+                : Result<IReadOnlyList<CustomerReceiptDto>>.Failure(
+                    result.Error ?? "تعذر تحميل سندات القبض.", result.ErrorCode);
         }
         catch (Exception ex)
         {
@@ -48,15 +42,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
         }
     }
 
-    public async Task<Result<CustomerReceiptDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<CustomerReceiptDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                return await bll.GetByIdAsync(id, ct);
-            });
+            return _bll.GetById(id);
         }
         catch (Exception ex)
         {
@@ -65,15 +55,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
         }
     }
 
-    public async Task<Result<CustomerReceiptDto>> CreateAsync(CreateCustomerReceiptRequest request, CancellationToken ct = default)
+    public Result<CustomerReceiptDto> Create(CreateCustomerReceiptRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                return await bll.CreateAsync(request, UserId, ct);
-            });
+            return _bll.Create(request, UserId);
         }
         catch (Exception ex)
         {
@@ -82,15 +68,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
         }
     }
 
-    public async Task<Result<CustomerReceiptDto>> UpdateAsync(int id, UpdateCustomerReceiptRequest request, CancellationToken ct = default)
+    public Result<CustomerReceiptDto> Update(int id, UpdateCustomerReceiptRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                return await bll.UpdateAsync(id, request, UserId, ct);
-            });
+            return _bll.Update(id, request, UserId);
         }
         catch (Exception ex)
         {
@@ -99,15 +81,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
         }
     }
 
-    public async Task<Result> PostAsync(int id, CancellationToken ct = default)
+    public Result Post(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                return await bll.PostAsync(id, UserId, ct);
-            });
+            return _bll.Post(id, UserId);
         }
         catch (Exception ex)
         {
@@ -116,16 +94,12 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
         }
     }
 
-    public async Task<Result<CustomerReceiptDto>> AddApplicationAsync(
-        int receiptId, AddReceiptApplicationRequest request, CancellationToken ct = default)
+    public Result<CustomerReceiptDto> AddApplication(
+        int receiptId, AddReceiptApplicationRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                return await bll.AddApplicationAsync(receiptId, request, ct);
-            });
+            return _bll.AddApplication(receiptId, request);
         }
         catch (Exception ex)
         {
@@ -134,15 +108,11 @@ public class DirectCustomerReceiptService : ICustomerReceiptDesktopService
         }
     }
 
-    public async Task<Result> CancelAsync(int id, CancellationToken ct = default)
+    public Result Cancel(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.ICustomerReceiptService>();
-                return await bll.CancelAsync(id, UserId, ct);
-            });
+            return _bll.Cancel(id, UserId);
         }
         catch (Exception ex)
         {

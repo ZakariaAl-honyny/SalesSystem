@@ -37,6 +37,7 @@ public sealed class BackupService : IBackupService
     private readonly ILogger<BackupService> _logger;
     private readonly ISystemSettingsRepository _settings;
     private readonly IUnitOfWork _uow;
+    private readonly SalesDbContext _context;
     private readonly string _databaseName;
 
     public BackupService(
@@ -44,13 +45,15 @@ public sealed class BackupService : IBackupService
         IConfiguration configuration,
         ILogger<BackupService> logger,
         ISystemSettingsRepository settings,
-        IUnitOfWork uow)
+        IUnitOfWork uow,
+        SalesDbContext context)
     {
         _protector = protector;
         _configuration = configuration;
         _logger = logger;
         _settings = settings;
         _uow = uow;
+        _context = context;
 
         var connectionString = ConnectionString;
         var builder = new SqlConnectionStringBuilder(connectionString);
@@ -69,11 +72,11 @@ public sealed class BackupService : IBackupService
     //    (د) احتياط أخير: <BaseDirectory>\Backups مع تسجيل تحذير — لا مسار ثابت على C
     // ─────────────────────────────────────────────────────────────────────────
 
-    public async Task<Result<string>> GetBackupFolderPathAsync(CancellationToken ct = default)
+    public Result<string> GetBackupFolderPath()
     {
         try
         {
-            var folder = await ResolveBackupFolderAsync(ct);
+            var folder = ResolveBackupFolder();
             EnsureFolderQuietly(folder);
             return Result<string>.Success(folder);
         }
@@ -84,7 +87,7 @@ public sealed class BackupService : IBackupService
         }
     }
 
-    public async Task<Result> SetBackupFolderPathAsync(string folderPath, CancellationToken ct = default)
+    public Result SetBackupFolderPath(string folderPath)
     {
         try
         {
@@ -126,13 +129,13 @@ public sealed class BackupService : IBackupService
 
             try
             {
-                await _uow.ExecuteTransactionAsync(async () =>
+                _uow.ExecuteTransaction(() =>
                 {
-                    await _settings.SetStringAsync(BackupFolderSettingKey, fullPath, "Backup", null, ct);
-                    await _uow.SaveChangesAsync(ct);
-                }, ct);
+                    _settings.SetString(BackupFolderSettingKey, fullPath, "Backup", null);
+                    _uow.SaveChanges();
+                });
 
-                await _settings.InvalidateCache(BackupFolderSettingKey);
+                _settings.InvalidateCache(BackupFolderSettingKey);
             }
             catch
             {
@@ -144,10 +147,6 @@ public sealed class BackupService : IBackupService
             _logger.LogInformation("Backup folder changed to {Folder}", fullPath);
             return Result.Success();
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving backup folder path");
@@ -155,7 +154,7 @@ public sealed class BackupService : IBackupService
         }
     }
 
-    public async Task<Result<string>> ImportBackupFileAsync(string sourceFilePath, CancellationToken ct = default)
+    public Result<string> ImportBackupFile(string sourceFilePath)
     {
         try
         {
@@ -178,7 +177,7 @@ public sealed class BackupService : IBackupService
             if (!File.Exists(fullSource))
                 return Result<string>.Failure("ملف النسخة الاحتياطية غير موجود.");
 
-            var folder = await ResolveBackupFolderAsync(ct);
+            var folder = ResolveBackupFolder();
 
             try
             {
@@ -205,10 +204,6 @@ public sealed class BackupService : IBackupService
             _logger.LogInformation("Backup file imported from {Source} to {Destination}", fullSource, destinationPath);
             return Result<string>.Success(destinationPath);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (UnauthorizedAccessException ex)
         {
             _logger.LogError(ex, "No permission to import backup file {Source}", sourceFilePath);
@@ -226,12 +221,12 @@ public sealed class BackupService : IBackupService
         }
     }
 
-    private async Task<string> ResolveBackupFolderAsync(CancellationToken ct)
+    private string ResolveBackupFolder()
     {
         // (أ) إعداد محفوظ في SystemSettings — ويُرفض إن كان على قرص النظام (دفاع بعمق)
         try
         {
-            var stored = await _settings.GetStringAsync(BackupFolderSettingKey, null, ct);
+            var stored = _settings.GetString(BackupFolderSettingKey, null);
             if (!string.IsNullOrWhiteSpace(stored) && TryNormalizeAbsoluteFolder(stored, out var storedFull))
             {
                 if (IsOnSystemDrive(storedFull))
@@ -240,10 +235,6 @@ public sealed class BackupService : IBackupService
                 else
                     return storedFull;
             }
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
         }
         catch (Exception ex)
         {
@@ -411,13 +402,13 @@ public sealed class BackupService : IBackupService
     //  الإنشاء والاستعادة والقائمة والتنظيف
     // ─────────────────────────────────────────────────────────────────────────
 
-    public async Task<Result<string>> CreateBackupAsync(string? folderPath = null, CancellationToken ct = default)
+    public Result<string> CreateBackup(string? folderPath = null)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(folderPath))
             {
-                folderPath = await ResolveBackupFolderAsync(ct);
+                folderPath = ResolveBackupFolder();
             }
             else
             {
@@ -457,8 +448,8 @@ public sealed class BackupService : IBackupService
             var filePath = Path.Combine(folderPath, fileName);
 
             var connectionString = ConnectionString;
-            await using var connection = new SqlConnection(connectionString);
-            await connection.OpenAsync(ct);
+            using var connection = new SqlConnection(connectionString);
+            connection.Open();
 
             var backupSql = $"""
                 BACKUP DATABASE [{_databaseName}]
@@ -469,18 +460,14 @@ public sealed class BackupService : IBackupService
                      STATS = 10;
                 """;
 
-            await using var command = new SqlCommand(backupSql, connection);
+            using var command = new SqlCommand(backupSql, connection);
             command.CommandTimeout = 300;
             command.Parameters.AddWithValue("@path", filePath);
 
-            await command.ExecuteNonQueryAsync(ct);
+            command.ExecuteNonQuery();
 
             _logger.LogInformation("Database backup created successfully at {FilePath}", filePath);
             return Result<string>.Success(filePath);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
         }
         catch (Exception ex)
         {
@@ -494,14 +481,14 @@ public sealed class BackupService : IBackupService
         }
     }
 
-    public async Task<Result> RestoreBackupAsync(string filePath, CancellationToken ct = default)
+    public Result RestoreBackup(string filePath)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(filePath))
                 return Result.Failure("ملف النسخة الاحتياطية غير موجود");
 
-            var backupFolder = await ResolveBackupFolderAsync(ct);
+            var backupFolder = ResolveBackupFolder();
 
             // اسم مجرّد ⇒ يُحلّ داخل مجلد النسخ الحالي؛ والمسار الكامل يبقى كما هو ثم يمرّ بالحارس أدناه.
             var candidate = Path.IsPathRooted(filePath)
@@ -528,14 +515,14 @@ public sealed class BackupService : IBackupService
                 InitialCatalog = "master"
             };
 
-            await using var connection = new SqlConnection(builder.ConnectionString);
-            await connection.OpenAsync(ct);
+            using var connection = new SqlConnection(builder.ConnectionString);
+            connection.Open();
 
             var singleUserSql = $"ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK AFTER 30;";
-            await using (var cmd1 = new SqlCommand(singleUserSql, connection))
+            using (var cmd1 = new SqlCommand(singleUserSql, connection))
             {
                 cmd1.CommandTimeout = 60;
-                await cmd1.ExecuteNonQueryAsync(ct);
+                cmd1.ExecuteNonQuery();
             }
 
             var restoreSql = $"""
@@ -546,22 +533,23 @@ public sealed class BackupService : IBackupService
                      STATS = 10;
                 """;
 
-            await using (var cmd2 = new SqlCommand(restoreSql, connection))
+            using (var cmd2 = new SqlCommand(restoreSql, connection))
             {
                 cmd2.CommandTimeout = 600;
                 cmd2.Parameters.AddWithValue("@path", filePath);
-                await cmd2.ExecuteNonQueryAsync(ct);
+                cmd2.ExecuteNonQuery();
             }
 
             var multiUserSql = $"ALTER DATABASE [{_databaseName}] SET MULTI_USER;";
             try
             {
-                await using var cmd3 = new SqlCommand(multiUserSql, connection);
-                await cmd3.ExecuteNonQueryAsync(ct);
+                using var cmd3 = new SqlCommand(multiUserSql, connection);
+                cmd3.ExecuteNonQuery();
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Database restored from {FilePath} but setting MULTI_USER failed", filePath);
+                ClearTrackedEntities();
                 return Result.Failure(
                     "تمت استعادة النسخة الاحتياطية بنجاح، لكن تعذّر إعادة قاعدة البيانات إلى وضع MULTI_USER. " +
                     "أعد تشغيل التطبيق أو افتحه مجدداً، وإن استمرت المشكلة نفّذ الأمر: " +
@@ -569,18 +557,15 @@ public sealed class BackupService : IBackupService
             }
 
             _logger.LogInformation("Database restored successfully from {FilePath}", filePath);
+            ClearTrackedEntities();
             return Result.Success();
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            await TrySetMultiUserAsync(CancellationToken.None);
-            throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error restoring database");
 
-            await TrySetMultiUserAsync(CancellationToken.None);
+            TrySetMultiUser();
+            ClearTrackedEntities();
 
             if (IsAccessDenied(ex))
                 return Result.Failure(
@@ -590,11 +575,11 @@ public sealed class BackupService : IBackupService
         }
     }
 
-    public async Task<Result<List<string>>> GetBackupListAsync(CancellationToken ct = default)
+    public Result<List<string>> GetBackupList()
     {
         try
         {
-            var folder = await ResolveBackupFolderAsync(ct);
+            var folder = ResolveBackupFolder();
 
             if (!Directory.Exists(folder))
                 return Result<List<string>>.Success(new List<string>());
@@ -609,10 +594,6 @@ public sealed class BackupService : IBackupService
 
             return Result<List<string>>.Success(files);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting backup list");
@@ -620,11 +601,11 @@ public sealed class BackupService : IBackupService
         }
     }
 
-    public async Task<Result> DeleteOldBackupsAsync(int retentionDays, CancellationToken ct = default)
+    public Result DeleteOldBackups(int retentionDays)
     {
         try
         {
-            var folder = await ResolveBackupFolderAsync(ct);
+            var folder = ResolveBackupFolder();
 
             if (!Directory.Exists(folder))
                 return Result.Success();
@@ -652,7 +633,7 @@ public sealed class BackupService : IBackupService
         }
     }
 
-    private async Task TrySetMultiUserAsync(CancellationToken ct)
+    private void TrySetMultiUser()
     {
         try
         {
@@ -662,15 +643,21 @@ public sealed class BackupService : IBackupService
                 InitialCatalog = "master"
             };
 
-            await using var conn = new SqlConnection(builder.ConnectionString);
-            await conn.OpenAsync(ct);
-            await using var cmd = new SqlCommand(
+            using var conn = new SqlConnection(builder.ConnectionString);
+            conn.Open();
+            using var cmd = new SqlCommand(
                 $"ALTER DATABASE [{_databaseName}] SET MULTI_USER;", conn);
-            await cmd.ExecuteNonQueryAsync(ct);
+            cmd.ExecuteNonQuery();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to restore MULTI_USER mode — manual intervention required");
         }
+    }
+
+    private void ClearTrackedEntities()
+    {
+        try { _context.ChangeTracker.Clear(); }
+        catch { /* best-effort: لا يُفشل الاستعادة */ }
     }
 }

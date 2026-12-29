@@ -156,7 +156,7 @@ public partial class frmCRUDCSupplierMaster : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← الموردون ← المحرر ووضع العرض. لا يُستخدم لمسح التصفية وحده.
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         if (_actionButtonsBusy) return;
 
@@ -167,7 +167,7 @@ public partial class frmCRUDCSupplierMaster : Form
         try
         {
             _ClearFilterInputs();        // التصفية تعود للافتراضي
-            await _LoadSuppliersAsync(); // إعادة قراءة الموردين (يعيد تطبيق التصفية والملخّص)
+            _LoadSuppliers();            // إعادة قراءة الموردين (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -185,12 +185,12 @@ public partial class frmCRUDCSupplierMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmSupplierMaster_Load(object? sender, EventArgs e)
+    private void frmSupplierMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadSuppliersAsync();
+            _LoadSuppliers();
             _ResetForm();
             ApplyGreenTheme();
         }
@@ -207,7 +207,7 @@ public partial class frmCRUDCSupplierMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadSuppliersAsync()
+    private void _LoadSuppliers()
     {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
@@ -223,7 +223,7 @@ public partial class frmCRUDCSupplierMaster : Form
 
         try
         {
-            var result = await SupplierService.GetAllAsync(includeInactive: true);
+            var result = SupplierService.GetAll(includeInactive: true);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -476,7 +476,7 @@ public partial class frmCRUDCSupplierMaster : Form
 
     // ── Grid Selection ────────────────────────────────────────────────────────
 
-    private async void dgvSuppliers_CellClick(object? sender, DataGridViewCellEventArgs e)
+    private void dgvSuppliers_CellClick(object? sender, DataGridViewCellEventArgs e)
     {
         try
         {
@@ -484,7 +484,7 @@ public partial class frmCRUDCSupplierMaster : Form
             if (dgvSuppliers.Rows[e.RowIndex].DataBoundItem is not DataRowView row) return;
             if (row["Id"] is not int id || id <= 0) return;
 
-            await _FillFormAsync(id);
+            _FillForm(id);
         }
         catch (Exception ex)
         {
@@ -494,7 +494,7 @@ public partial class frmCRUDCSupplierMaster : Form
     }
 
     /// <summary>RULE-N23: يتم تحديد السطر بالنقر بالزر الأيمن قبل فتح قائمة السياق.</summary>
-    private async void dgvSuppliers_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
+    private void dgvSuppliers_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
     {
         if (e.Button != MouseButtons.Right || e.RowIndex < 0 || e.ColumnIndex < 0) return;
 
@@ -505,7 +505,7 @@ public partial class frmCRUDCSupplierMaster : Form
             if (dgvSuppliers.Rows[e.RowIndex].DataBoundItem is DataRowView row
                 && row["Id"] is int id && id > 0)
             {
-                await _FillFormAsync(id);
+                _FillForm(id);
             }
         }
         catch (Exception ex)
@@ -626,14 +626,14 @@ public partial class frmCRUDCSupplierMaster : Form
     /// تعبئة المحرر بالسجل المحدد وتحويل الشاشة إلى وضع التعديل (RULE-N151)،
     /// ثم ضبط الحقول والأزرار وشريط الوضع عبر <see cref="_ApplyModeState"/>.
     /// </summary>
-    private async Task _FillFormAsync(int supplierId)
+    private void _FillForm(int supplierId)
     {
         if (!_suppliersById.TryGetValue(supplierId, out var s)) return;
 
         // تحديث البيانات من الخدمة، مع الاعتماد على الذاكرة المحلية عند التعذر
         try
         {
-            var fresh = await SupplierService.GetByIdAsync(supplierId);
+            var fresh = SupplierService.GetById(supplierId);
             if (fresh.IsSuccess && fresh.Value != null)
                 s = fresh.Value;
         }
@@ -914,15 +914,15 @@ public partial class frmCRUDCSupplierMaster : Form
     private void btnClose_Click(object? sender, EventArgs e) => Close();
 
     /// <summary>زر الإضافة: يُضيف مورداً جديداً دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: false);
+    private void btnSave_Click(object? sender, EventArgs e) => _Save(edit: false);
 
     /// <summary>زر التعديل: يُحدّث المورد المحدد فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: true);
+    private void btnEdit_Click(object? sender, EventArgs e) => _Save(edit: true);
 
     /// <summary>
     /// حفظ المورد: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// </summary>
-    private async Task _SaveAsync(bool edit)
+    private void _Save(bool edit)
     {
         // حارس إعادة الدخول: لا تُنفَّذ عمليتان في وقت واحد.
         if (_actionButtonsBusy) return;
@@ -991,7 +991,7 @@ public partial class frmCRUDCSupplierMaster : Form
                     CategoryId: categoryId,
                     IsActive: isActive);
 
-                result = await SupplierService.UpdateAsync(id, request);
+                result = SupplierService.Update(id, request);
             }
             else
             {
@@ -1003,7 +1003,7 @@ public partial class frmCRUDCSupplierMaster : Form
                     Notes: notes,
                     CreditLimit: creditLimit);
 
-                result = await SupplierService.CreateAsync(request);
+                result = SupplierService.Create(request);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -1017,8 +1017,8 @@ public partial class frmCRUDCSupplierMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadSuppliersAsync();
-                await _FillFormAsync(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
+                _LoadSuppliers();
+                _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 if (!_SelectGridRow(result.Value.Id))
                     clsDialogs.Info("تم حفظ المورد، لكنه غير ظاهر في الشبكة بسبب التصفية الحالية.");
                 _ApplyModeState();                       // ضمان الحالة حتى لو لم يُعثر على السطر
@@ -1048,7 +1048,7 @@ public partial class frmCRUDCSupplierMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         // حارس إعادة الدخول: لا تُنفَّذ عمليتان في وقت واحد.
         if (_actionButtonsBusy) return;
@@ -1070,7 +1070,7 @@ public partial class frmCRUDCSupplierMaster : Form
 
         try
         {
-            var result = await SupplierService.DeactivateAsync(id);
+            var result = SupplierService.Deactivate(id);
 
             if (result.IsSuccess)
             {
@@ -1080,7 +1080,7 @@ public partial class frmCRUDCSupplierMaster : Form
 
                 // بعد الحذف: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث القائمة تلقائياً.
                 _ResetForm();
-                await _LoadSuppliersAsync();
+                _LoadSuppliers();
                 _ApplyModeState();
             }
             else
@@ -1106,7 +1106,7 @@ public partial class frmCRUDCSupplierMaster : Form
     /// إعادة تنشيط المورد المعطَّل (RULE-N90…RULE-N94):
     /// الزر مفعّل فقط على سطر غير نشط، والتنفيذ داخل الخدمة (BLL) داخل معاملة.
     /// </summary>
-    private async void btnReactivate_Click(object? sender, EventArgs e)
+    private void btnReactivate_Click(object? sender, EventArgs e)
     {
         // حارس إعادة الدخول: لا تُنفَّذ عمليتان في وقت واحد.
         if (_actionButtonsBusy) return;
@@ -1139,7 +1139,7 @@ public partial class frmCRUDCSupplierMaster : Form
 
         try
         {
-            var result = await SupplierService.ReactivateAsync(id);
+            var result = SupplierService.Reactivate(id);
 
             if (result.IsSuccess)
             {
@@ -1147,12 +1147,12 @@ public partial class frmCRUDCSupplierMaster : Form
 
                 EventBus.Publish(new SupplierChangedMessage(id));
 
-                await _LoadSuppliersAsync();
+                _LoadSuppliers();
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً، وتُعاد تعبئة الحقول
                 // من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي).
                 _editId = id;
-                await _FillFormAsync(id);
+                _FillForm(id);
                 if (!_SelectGridRow(id))
                 {
                     // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.
@@ -1215,7 +1215,7 @@ public partial class frmCRUDCSupplierMaster : Form
     /// النموذج يُحلّ من DI (RULE-N02) ويُفتح عبر البيت الواحد <see cref="clsGlobal._OpenForm"/>
     /// (RULE-N132) بعد تحميل بيانات المورد — فلا منطق عرض داخل شاشة الدليل.
     /// </summary>
-    private async void btnShowCard_Click(object? sender, EventArgs e)
+    private void btnShowCard_Click(object? sender, EventArgs e)
     {
         if (_editId is not int id) return;
 
@@ -1227,14 +1227,14 @@ public partial class frmCRUDCSupplierMaster : Form
             var existing = Application.OpenForms.OfType<frmShowSupplierCard>().FirstOrDefault();
             if (existing is { IsDisposed: false })
             {
-                await existing.LoadSupplierAsync(id);
+                existing.LoadSupplier(id);
                 existing.Activate();
                 existing.BringToFront();
                 return;
             }
 
             var card = _serviceProvider.GetRequiredService<frmShowSupplierCard>();
-            await card.LoadSupplierAsync(id);
+            card.LoadSupplier(id);
             clsGlobal._OpenForm(card);
         }
         catch (Exception ex)

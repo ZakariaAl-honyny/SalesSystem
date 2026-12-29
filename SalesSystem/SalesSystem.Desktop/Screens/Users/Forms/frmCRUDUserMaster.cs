@@ -133,13 +133,13 @@ public partial class frmCRUDUserMaster : Form
     /// أدوات التصفية ← المستخدمون ← المحرر ووضع العرض.
     /// «مسح التصفية» وحده هو الذي يمسح التصفية دون إعادة تحميل.
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي
-            await _LoadUsersAsync();       // إعادة قراءة المستخدمين (يعيد تطبيق التصفية والملخّص)
+            _LoadUsers();                  // إعادة قراءة المستخدمين (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                  // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -158,12 +158,12 @@ public partial class frmCRUDUserMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmUserMaster_Load(object? sender, EventArgs e)
+    private void frmUserMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadUsersAsync();
+            _LoadUsers();
             _ResetForm();
             ApplyGreenTheme(); // RULE-N50 — آخر خطوة في مسار التحميل
         }
@@ -206,7 +206,7 @@ public partial class frmCRUDUserMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadUsersAsync()
+    private void _LoadUsers()
     {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
@@ -219,7 +219,7 @@ public partial class frmCRUDUserMaster : Form
 
         try
         {
-            var result = await UserService.GetAllAsync();
+            var result = UserService.GetAll();
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -695,15 +695,15 @@ public partial class frmCRUDUserMaster : Form
     private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
 
     /// <summary>زر الإضافة: يُضيف مستخدماً جديداً دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: false);
+    private void btnSave_Click(object? sender, EventArgs e) => _Save(edit: false);
 
     /// <summary>زر التعديل: يُحدّث المستخدم المحدد فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: true);
+    private void btnEdit_Click(object? sender, EventArgs e) => _Save(edit: true);
 
     /// <summary>
     /// حفظ المستخدم: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// </summary>
-    private async Task _SaveAsync(bool edit)
+    private void _Save(bool edit)
     {
         if (_busy) return;
 
@@ -758,7 +758,7 @@ public partial class frmCRUDUserMaster : Form
                     chkIsActive.Checked,
                     DefaultCashBoxId: defaultCashBoxId);
 
-                result = await UserService.UpdateAsync(_editId!.Value, request);
+                result = UserService.Update(_editId!.Value, request);
             }
             else
             {
@@ -768,7 +768,7 @@ public partial class frmCRUDUserMaster : Form
                     userName,
                     DefaultCashBoxId: null);
 
-                result = await UserService.CreateAsync(request);
+                result = UserService.Create(request);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -783,7 +783,7 @@ public partial class frmCRUDUserMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadUsersAsync();
+                _LoadUsers();
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
@@ -814,7 +814,7 @@ public partial class frmCRUDUserMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -842,7 +842,7 @@ public partial class frmCRUDUserMaster : Form
 
         try
         {
-            var result = await UserService.DeleteAsync(id);
+            var result = UserService.Delete(id);
 
             if (result.IsSuccess)
             {
@@ -850,7 +850,7 @@ public partial class frmCRUDUserMaster : Form
 
                 // بعد الحذف: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث القائمة تلقائياً،
                 // ويبقى السطر المعطّل محدداً إن كان معروضاً (RULE-N151).
-                await _LoadUsersAsync();
+                _LoadUsers();
                 _ResetForm();
                 _SelectGridRow(id);
             }
@@ -874,7 +874,7 @@ public partial class frmCRUDUserMaster : Form
         }
     }
 
-    private async void btnResetPassword_Click(object? sender, EventArgs e)
+    private void btnResetPassword_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -893,11 +893,11 @@ public partial class frmCRUDUserMaster : Form
 
         try
         {
-            var result = await UserService.ResetPasswordAsync(id);
+            var result = UserService.ResetPassword(id);
             if (result.IsSuccess)
             {
                 Log.Information("تمت إعادة تعيين كلمة المرور للمستخدم {UserId}", id);
-                await _LoadUsersAsync();
+                _LoadUsers();
                 _editId = id;
                 _mode = EntryMode.Editing;
                 _FillForm(id);
@@ -926,7 +926,7 @@ public partial class frmCRUDUserMaster : Form
     /// إعادة تنشيط المستخدم المعطَّل (RULE-N90…RULE-N94): الزر مفعّل فقط على سجل غير نشط،
     /// والتنفيذ داخل الخدمة (BLL) بحفظ واحد، ويُلغى قفل الحساب مع إعادة التنشيط.
     /// </summary>
-    private async void btnReactivate_Click(object? sender, EventArgs e)
+    private void btnReactivate_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -961,13 +961,13 @@ public partial class frmCRUDUserMaster : Form
 
         try
         {
-            var result = await UserService.ReactivateAsync(id);
+            var result = UserService.Reactivate(id);
 
             if (result.IsSuccess)
             {
                 Log.Information("أُعيد تنشيط المستخدم {UserId} بنجاح", id);
 
-                await _LoadUsersAsync();
+                _LoadUsers();
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً، وتُعاد تعبئة الحقول من البيانات
                 // المحدَّثة في وضع التعديل (تحديث تلقائي) — فتظهر حالة «نشط» والقفل ملغى.

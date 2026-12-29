@@ -65,35 +65,15 @@ public sealed class ToastForm : Form
         this.Controls.Add(lbl);
 
         _timer = new System.Windows.Forms.Timer { Interval = notification.Duration > 0 ? notification.Duration : 3000 };
-        _timer.Tick += (s, e) => { _timer.Stop(); FadeOut(); };
-    }
-
-    private async void FadeOut()
-    {
-        for (double i = 1.0; i >= 0; i -= 0.1)
-        {
-            this.Opacity = i;
-            await Task.Delay(20);
-        }
-        this.Close();
+        _timer.Tick += (s, e) => { _timer.Stop(); this.Close(); };
     }
 
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
         PositionToast();
-        this.Opacity = 0;
-        FadeIn();
-    }
-
-    private async void FadeIn()
-    {
+        this.Opacity = 1;
         _timer.Start();
-        for (double i = 0; i <= 1.0; i += 0.1)
-        {
-            this.Opacity = i;
-            await Task.Delay(20);
-        }
     }
 
     private void PositionToast()

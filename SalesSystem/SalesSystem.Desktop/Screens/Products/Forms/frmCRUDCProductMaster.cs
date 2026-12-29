@@ -155,15 +155,15 @@ public partial class frmCRUDCProductMaster : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← الدلائل (المجموعات/الوحدات) ← الأصناف ← المحرر ووضع العرض.
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();          // التصفية تعود للافتراضي
-            await _LoadCategoriesAsync();  // قد تتغيّر من شاشة المجموعات
-            await _LoadUnitLookupAsync();  // قد تتغيّر من شاشة الوحدات
-            await _LoadProductsAsync();    // إعادة قراءة الأصناف (يعيد تطبيق التصفية والملخّص)
+            _LoadCategories();             // قد تتغيّر من شاشة المجموعات
+            _LoadUnitLookup();             // قد تتغيّر من شاشة الوحدات
+            _LoadProducts();               // إعادة قراءة الأصناف (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                  // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -179,14 +179,14 @@ public partial class frmCRUDCProductMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmProductMaster_Load(object? sender, EventArgs e)
+    private void frmProductMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadCategoriesAsync();
-            await _LoadUnitLookupAsync();
-            await _LoadProductsAsync();
+            _LoadCategories();
+            _LoadUnitLookup();
+            _LoadProducts();
             _ResetForm();
 
             ApplyGreenTheme(); // الثيم الأخضر آخر خطوة في مسار التحميل (RULE-N50)
@@ -215,13 +215,13 @@ public partial class frmCRUDCProductMaster : Form
         GreenThemeHelper.Apply(this); // ← الأخير دائماً (ويستدعي ButtonAutoSizeHelper.Fit مركزيًا)
     }
 
-    private async Task _LoadCategoriesAsync()
+    private void _LoadCategories()
     {
         try
         {
             var selected = cmbCategory.SelectedValue as int?;
 
-            var result = await CategoryService.GetAllAsync(includeInactive: true);
+            var result = CategoryService.GetAll(includeInactive: true);
             if (result.IsSuccess && result.Value != null)
             {
                 var categories = result.Value.ToList();
@@ -249,11 +249,11 @@ public partial class frmCRUDCProductMaster : Form
     }
 
     /// <summary>تحميل قائمة الوحدات لاختيار الوحدة الرئيسية عند إضافة صنف جديد.</summary>
-    private async Task _LoadUnitLookupAsync()
+    private void _LoadUnitLookup()
     {
         try
         {
-            var result = await UnitService.GetAllAsync(includeInactive: false);
+            var result = UnitService.GetAll(includeInactive: false);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -275,7 +275,7 @@ public partial class frmCRUDCProductMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadProductsAsync()
+    private void _LoadProducts()
     {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int)).Caption = "الرقم";
@@ -294,7 +294,7 @@ public partial class frmCRUDCProductMaster : Form
 
         try
         {
-            var result = await ProductService.GetAllAsync(includeInactive: true);
+            var result = ProductService.GetAll(includeInactive: true);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -526,7 +526,7 @@ public partial class frmCRUDCProductMaster : Form
 
     // ── Grid Selection ────────────────────────────────────────────────────────
 
-    private async void dgvProducts_CellClick(object? sender, DataGridViewCellEventArgs e)
+    private void dgvProducts_CellClick(object? sender, DataGridViewCellEventArgs e)
     {
         try
         {
@@ -534,7 +534,7 @@ public partial class frmCRUDCProductMaster : Form
             if (dgvProducts.Rows[e.RowIndex].DataBoundItem is not DataRowView row) return;
             if (row["Id"] is not int id || id <= 0) return;
 
-            await _FillFormAsync(id);
+            _FillForm(id);
         }
         catch (Exception ex)
         {
@@ -543,7 +543,7 @@ public partial class frmCRUDCProductMaster : Form
         }
     }
 
-    private async Task _FillFormAsync(int productId)
+    private void _FillForm(int productId)
     {
         if (!_productsById.TryGetValue(productId, out var p)) return;
 
@@ -563,7 +563,7 @@ public partial class frmCRUDCProductMaster : Form
         _SelectCategory(p.CategoryId);
 
         // تحميل وحدات الصنف يجعل cmbMainUnit للقراءة فقط في وضع التعديل.
-        await _LoadMainUnitAsync(p.Id);
+        _LoadMainUnit(p.Id);
 
         // الباركود يُقرأ من **نفس المصدر الذي يُكتب إليه**: وحدة الصنف الأساسية (ProductUnits.Barcode)،
         // وإن غابت الوحدة الأساسية فمن القيمة المشتقة ProductDto.Barcode ثم فراغ.
@@ -581,7 +581,7 @@ public partial class frmCRUDCProductMaster : Form
     /// إنشاء الوحدة الأساسية (الرئيسية) لصنف جديد مع سعر بيعها.
     /// أي تعثر هنا لا يُفشل حفظ الصنف — يُسجَّل الخطأ ويُعاد <c>false</c> ليكفّ المستدعي عن إعلان «النجاح».
     /// </summary>
-    private async Task<bool> _CreateMainUnitAsync(int productId, int unitId)
+    private bool _CreateMainUnit(int productId, int unitId)
     {
         try
         {
@@ -600,7 +600,7 @@ public partial class frmCRUDCProductMaster : Form
                 ? numMainUnitMaxDiscount.Value
                 : null;
 
-            var addUnit = await ProductService.AddProductUnitAsync(
+            var addUnit = ProductService.AddProductUnit(
                 productId,
                 new AddProductUnitRequest(
                     UnitId: (short)unitId,
@@ -638,13 +638,13 @@ public partial class frmCRUDCProductMaster : Form
 
     /// <summary>
     /// حفظ <b>الباركود</b> · سعر البيع · سعر الجملة · سعر التكلفة · الخصم المسموح به على الوحدة الرئيسية للصنف
-    /// عبر <c>UpdateProductUnitAsync</c>.
+    /// عبر <c>UpdateProductUnit</c>.
     /// الباركود يُرسل إلى الوحدة وحدها لأنه يعيش على <c>ProductUnits.Barcode</c> فقط
     /// (لا يوجد عمود باركود على الصنف)، فيبقى مصدره الواحد هو الوحدة.
     /// أي تعثر هنا (خدمة أو استثناء أو غياب وحدة أساسية) لا يُفشل حفظ الصنف — يُسجَّل الخطأ ويُنبَّه المستخدم
-    /// ويُعاد <c>false</c> ليكفّ المستدعي عن إعلان «النجاح» (نفس دلالة <see cref="_CreateMainUnitAsync"/>).
+    /// ويُعاد <c>false</c> ليكفّ المستدعي عن إعلان «النجاح» (نفس دلالة <see cref="_CreateMainUnit"/>).
     /// </summary>
-    private async Task<bool> _SaveMainUnitPricesAsync(int productId, string? barcode)
+    private bool _SaveMainUnitPrices(int productId, string? barcode)
     {
         // الوحدة الرئيسية تُحدَّد صراحةً — لا ارتداد إلى أول وحدة في القائمة:
         // الارتداد كان يكتب الباركود/السعر/التكلفة/الخصم على وحدة **مشتقة** صامتاً عند غياب وحدة أساسية.
@@ -672,7 +672,7 @@ public partial class frmCRUDCProductMaster : Form
                     ? (decimal?)numMainUnitMaxDiscount.Value
                     : null);
 
-            var result = await ProductService.UpdateProductUnitAsync(productId, unit.Id, request);
+            var result = ProductService.UpdateProductUnit(productId, unit.Id, request);
 
             if (!result.IsSuccess)
             {
@@ -724,7 +724,7 @@ public partial class frmCRUDCProductMaster : Form
 
     // ── Main Unit / Price (read-only lookup) ──────────────────────────────────
 
-    private async Task _LoadMainUnitAsync(int productId)
+    private void _LoadMainUnit(int productId)
     {
         _isBindingMainUnit = true;
         try
@@ -732,7 +732,7 @@ public partial class frmCRUDCProductMaster : Form
             // لا تُحتفظ وحدات صنف سابق عند تعذّر التحميل: الباركود والأسعار تُقرأ من وحدات الصنف الحالي وحدها.
             _productUnits = Array.Empty<ProductUnitDto>();
 
-            var result = await ProductService.GetProductUnitsAsync(productId);
+            var result = ProductService.GetProductUnits(productId);
 
             if (result.IsSuccess && result.Value != null && result.Value.Count > 0)
             {
@@ -1022,11 +1022,11 @@ public partial class frmCRUDCProductMaster : Form
     private void btnClose_Click(object? sender, EventArgs e) => Close();
 
     /// <summary>زر الإضافة: يُضيف صنفاً جديداً دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         try
         {
-            await _SaveProductAsync(edit: false);
+            _SaveProduct(edit: false);
         }
         catch (Exception ex)
         {
@@ -1036,11 +1036,11 @@ public partial class frmCRUDCProductMaster : Form
     }
 
     /// <summary>زر التعديل: يُحدّث الصنف المحدد فقط.</summary>
-    private async void btnEdit_Click(object? sender, EventArgs e)
+    private void btnEdit_Click(object? sender, EventArgs e)
     {
         try
         {
-            await _SaveProductAsync(edit: true);
+            _SaveProduct(edit: true);
         }
         catch (Exception ex)
         {
@@ -1052,7 +1052,7 @@ public partial class frmCRUDCProductMaster : Form
     /// <summary>
     /// حفظ الصنف: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// </summary>
-    private async Task _SaveProductAsync(bool edit)
+    private void _SaveProduct(bool edit)
     {
         // التعديل بدون سجل محدد لا معنى له.
         if (edit && _editId is null) return;
@@ -1136,12 +1136,12 @@ public partial class frmCRUDCProductMaster : Form
                     ExpiryAlertDays: expiryAlertDays,
                     IsActive: isActive);
 
-                result = await ProductService.UpdateAsync(id, request);
+                result = ProductService.Update(id, request);
 
                 // إعادة إرسال أسعار الوحدة الرئيسية كما هي معروضة في الشاشة
                 // (الباركود · سعر البيع · التكلفة · الخصم المسموح به) حتى لا تُصفَّر عند كل حفظ.
                 if (result.IsSuccess)
-                    unitSaveFailed = !await _SaveMainUnitPricesAsync(id, barcode);
+                    unitSaveFailed = !_SaveMainUnitPrices(id, barcode);
             }
             else
             {
@@ -1161,11 +1161,11 @@ public partial class frmCRUDCProductMaster : Form
                     ? selectedUnitId
                     : null;
 
-                result = await ProductService.CreateAsync(request);
+                result = ProductService.Create(request);
 
                 // إنشاء الوحدة الأساسية للصنف الجديد مع سعر بيعها (لا يُفشل الحفظ عند تعثره).
                 if (result.IsSuccess && result.Value != null && mainUnitId is int unitId)
-                    unitSaveFailed = !await _CreateMainUnitAsync(result.Value.Id, unitId);
+                    unitSaveFailed = !_CreateMainUnit(result.Value.Id, unitId);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -1181,8 +1181,8 @@ public partial class frmCRUDCProductMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadProductsAsync();
-                await _FillFormAsync(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
+                _LoadProducts();
+                _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();                       // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
             }
@@ -1214,7 +1214,7 @@ public partial class frmCRUDCProductMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         if (_editId is not int id)
         {
@@ -1232,7 +1232,7 @@ public partial class frmCRUDCProductMaster : Form
 
         try
         {
-            var result = await ProductService.DeactivateAsync(id);
+            var result = ProductService.Deactivate(id);
 
             if (result.IsSuccess)
             {
@@ -1242,7 +1242,7 @@ public partial class frmCRUDCProductMaster : Form
 
                 // بعد الحذف: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث القائمة تلقائياً.
                 _ResetForm();
-                await _LoadProductsAsync();
+                _LoadProducts();
                 _ApplyModeState();   // يضمن بقاء الحقول معطّلة بعد إعادة التحميل
             }
             else
@@ -1267,7 +1267,7 @@ public partial class frmCRUDCProductMaster : Form
     /// إعادة تنشيط الصنف المعطَّل (RULE-N90…RULE-N94):
     /// الزر مفعّل فقط على سطر غير نشط، والتنفيذ داخل الخدمة (BLL) داخل معاملة.
     /// </summary>
-    private async void btnReactivate_Click(object? sender, EventArgs e)
+    private void btnReactivate_Click(object? sender, EventArgs e)
     {
         if (_editId is not int id)
         {
@@ -1299,7 +1299,7 @@ public partial class frmCRUDCProductMaster : Form
 
         try
         {
-            var result = await ProductService.ReactivateAsync(id);
+            var result = ProductService.Reactivate(id);
 
             if (result.IsSuccess)
             {
@@ -1307,12 +1307,12 @@ public partial class frmCRUDCProductMaster : Form
 
                 EventBus.Publish(new ProductChangedMessage(id));
 
-                await _LoadProductsAsync();
+                _LoadProducts();
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً، وتُعاد تعبئة الحقول
                 // من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي).
                 _editId = id;
-                await _FillFormAsync(id);
+                _FillForm(id);
                 if (!_SelectGridRow(id))
                 {
                     // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.
@@ -1344,7 +1344,7 @@ public partial class frmCRUDCProductMaster : Form
         }
     }
 
-    private async void btnManageUnits_Click(object? sender, EventArgs e)
+    private void btnManageUnits_Click(object? sender, EventArgs e)
     {
         if (_editId is not int id)
         {
@@ -1359,7 +1359,7 @@ public partial class frmCRUDCProductMaster : Form
             dialog.LoadData(id, txtName.Text.Trim());
 
             if (dialog.ShowDialog(this) == DialogResult.OK)
-                await _LoadMainUnitAsync(id);
+                _LoadMainUnit(id);
         }
         catch (Exception ex)
         {
@@ -1372,7 +1372,7 @@ public partial class frmCRUDCProductMaster : Form
         }
     }
 
-    private async void btnAddCategory_Click(object? sender, EventArgs e)
+    private void btnAddCategory_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
@@ -1380,7 +1380,7 @@ public partial class frmCRUDCProductMaster : Form
             var dialog = _serviceProvider.GetRequiredService<frmCRUDCategoryMaster>();
 
             if (dialog.ShowDialog(this) == DialogResult.OK)
-                await _LoadCategoriesAsync();
+                _LoadCategories();
         }
         catch (Exception ex)
         {
@@ -1455,7 +1455,7 @@ public partial class frmCRUDCProductMaster : Form
     /// فيُحلّ عبر خدمة الأصناف إلى الصنف المالك لهذا الباركود: إن كان مسجّلاً يُحمَّل الصنف للتعديل،
     /// وإن كان جديداً يبقى الباركود في الحقل وينتقل المؤشر إلى اسم الصنف (إضافة سريعة).
     /// </summary>
-    private async void txtMainUnitBarcode_KeyDown(object? sender, KeyEventArgs e)
+    private void txtMainUnitBarcode_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.Enter || e.Modifiers != Keys.None) return;
 
@@ -1472,12 +1472,12 @@ public partial class frmCRUDCProductMaster : Form
 
         try
         {
-            var resolved = await ProductService.ResolveBarcodeAsync(code);
+            var resolved = ProductService.ResolveBarcode(code);
 
             if (resolved.IsSuccess && resolved.Value is { } res)
             {
                 // الباركود يخص **الصنف المفتوح حالياً**: لا تُعاد تعبئة النموذج —
-                // _FillFormAsync كانت تُعيد قراءة المحفوظ فتمحو الباركود المكتوب للتوّ.
+                // _FillForm كانت تُعيد قراءة المحفوظ فتمحو الباركود المكتوب للتوّ.
                 if (_editId is int editId && res.ProductId == editId)
                 {
                     var currentBaseUnit = _productUnits.FirstOrDefault(u => u.IsBaseUnit);
@@ -1515,13 +1515,13 @@ public partial class frmCRUDCProductMaster : Form
                 }
 
                 Cursor = Cursors.WaitCursor;
-                await _FillFormAsync(res.ProductId);
+                _FillForm(res.ProductId);
                 _SelectGridRow(res.ProductId);
                 txtMainUnitBarcode.Focus();
                 return;
             }
 
-            // «الباركود غير موجود» هو الإشارة الوحيدة إلى أن الكود حرّ (ProductUnitService.ResolveBarcodeAsync).
+            // «الباركود غير موجود» هو الإشارة الوحيدة إلى أن الكود حرّ (ProductUnitService.ResolveBarcode).
             // أي رمز آخر (INVALID_OPERATION… إلخ) = عطل خدمة: لا يجوز تفسيره بحرّية الباركود —
             // تظهر رسالة الخدمة العربية ويبقى التركيز في حقل الباركود دون الانتقال لاسم الصنف.
             if (resolved.ErrorCode != ErrorCodes.NotFound)

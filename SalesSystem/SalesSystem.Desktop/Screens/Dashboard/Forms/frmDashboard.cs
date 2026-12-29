@@ -46,7 +46,7 @@ namespace SalesSystem.Desktop.Screens.Dashboard.Forms
             // قد يبقى الاختصار موصولاً لحظة بعد الإغلاق — لا نلمس مكوّناً مُنتهياً
             if (_dashboard.IsDisposed || _dashboard.Disposing) return;
 
-            _ = _dashboard.RefreshAsync();
+            _dashboard.Refresh();
         }
 
         private void ApplyUiTheme()

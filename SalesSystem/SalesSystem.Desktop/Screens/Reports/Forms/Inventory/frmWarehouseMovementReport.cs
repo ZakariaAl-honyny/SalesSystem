@@ -41,12 +41,12 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         ReportUiStandardizer.ApplyReferenceLook(this);
     }
 
-    private async void frmWarehouseMovementReport_Load(object sender, EventArgs e)
+    private void frmWarehouseMovementReport_Load(object sender, EventArgs e)
     {
         try
         {
-            await LoadWarehousesAsync();
-            await LoadReportAsync();
+            LoadWarehouses();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -55,11 +55,11 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         }
     }
 
-    private async Task LoadWarehousesAsync()
+    private void LoadWarehouses()
     {
         try
         {
-            var whResult = await _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAllAsync(true);
+            var whResult = _serviceProvider.GetRequiredService<IWarehouseDesktopService>().GetAll(true);
             if (whResult.IsSuccess)
             {
                 _warehouses = whResult.Value;
@@ -91,12 +91,12 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         }
     }
 
-    private async void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
+    private void cmbWarehouse_SelectedIndexChanged(object? sender, EventArgs e)
     {
         if (_suppressWarehouseReload) return;
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -119,7 +119,7 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         return null;
     }
 
-    private async Task LoadReportAsync()
+    private void LoadReport()
     {
         // RULE-N169 — حكم نطاق التاريخ من بيته الواحد clsValidation، والرفض بصيغة عربية واحدة.
         if (!clsValidation.IsDateRangeValid(dtpFrom.Value, dtpTo.Value))
@@ -132,8 +132,8 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         {
             ShowLoading(true);
             int? warehouseId = GetSelectedWarehouseId();
-            // نهاية اليوم شاملة: ReportRepository.GetWarehouseMovementsAsync يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير.
-            var result = await _serviceProvider.GetRequiredService<IReportDesktopService>().GetWarehouseMovementsAsync(warehouseId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value), default);
+            // نهاية اليوم شاملة: ReportRepository.GetWarehouseMovements يطبّع الحد الأعلى حصرياً عبر EndOfDayExclusive(to) = to.Date.AddDays(1) ويقارن CreatedAt < الحد، فقيمة EndOfDay تطابقه ولا تُسقط حركات اليوم الأخير.
+            var result = _serviceProvider.GetRequiredService<IReportDesktopService>().GetWarehouseMovements(warehouseId, dtpFrom.Value.Date, clsValidation.EndOfDay(dtpTo.Value));
             if (result.IsSuccess && result.Value != null)
             {
                 var list = result.Value.ToList();
@@ -171,7 +171,7 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
 
     private void SetHeader(string col, string text) => ReportUiStandardizer.SetHeader(dgvReport, col, text);
 
-    private async Task ExportToExcelAsync()
+    private void ExportToExcel()
     {
         if (dgvReport.Rows.Count == 0) { clsDialogs.Warning("لا توجد بيانات للتصدير"); return; }
         try
@@ -188,11 +188,11 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
 
     private void ShowLoading(bool show) => ReportUiStandardizer.ShowLoading(this, loadingPanel, show);
 
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         try
         {
-            await LoadReportAsync();
+            LoadReport();
         }
         catch (Exception ex)
         {
@@ -200,11 +200,11 @@ public partial class frmWarehouseMovementReport : Form, IExportableReport
         }
     }
 
-    private async void btnExport_Click(object? sender, EventArgs e)
+    private void btnExport_Click(object? sender, EventArgs e)
     {
         try
         {
-            await ExportToExcelAsync();
+            ExportToExcel();
         }
         catch (Exception ex)
         {

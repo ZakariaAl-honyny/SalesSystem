@@ -146,9 +146,9 @@ public static class FilterPanelHelper
 
             // (6) الحالة المحفوظة — بعد اكتمال بناء النموذج، لا في المُنشئ.
             if (form.IsHandleCreated)
-                form.BeginInvoke((Action)(() => _ = LoadSavedStateAsync(form, state, serviceProvider)));
+                form.BeginInvoke((Action)(() => LoadSavedState(form, state, serviceProvider)));
             else
-                form.Load += (_, _) => _ = LoadSavedStateAsync(form, state, serviceProvider);
+                form.Load += (_, _) => LoadSavedState(form, state, serviceProvider);
         }
         catch (Exception ex)
         {
@@ -256,7 +256,7 @@ public static class FilterPanelHelper
             var form = state.Host.FindForm();
 
             ApplyState(state, form, !state.Collapsed);
-            _ = SaveStateAsync(state, form, serviceProvider);
+            SaveState(state, form, serviceProvider);
         }
         catch (Exception ex)
         {
@@ -348,13 +348,13 @@ public static class FilterPanelHelper
     /// يقرأ <c>UI.FiltersCollapsed</c> ويطبّقها بعد اكتمال بناء النموذج.
     /// أي فشل يُسجَّل في Serilog ويُترك الشاشة موسّعة كما هي.
     /// </summary>
-    private static async Task LoadSavedStateAsync(Form form, FilterPanelState state, IServiceProvider? serviceProvider)
+    private static void LoadSavedState(Form form, FilterPanelState state, IServiceProvider? serviceProvider)
     {
         try
         {
             if (!TryResolveSettings(serviceProvider, out var settings)) return;
 
-            var result = await settings.GetAllSystemSettingsAsync();
+            var result = settings.GetAllSystemSettings();
             if (!result.IsSuccess || result.Value is null) return;
 
             if (!TryReadBool(result.Value, CollapsedSettingKey, out bool collapsed)) return;
@@ -373,11 +373,11 @@ public static class FilterPanelHelper
     }
 
     /// <summary>
-    /// يحفظ الحالة الجديدة. <c>SystemSettingsRepository.SetBatchSystemSettingsAsync</c>
+    /// يحفظ الحالة الجديدة. <c>SystemSettingsRepository.SetBatchSystemSettings</c>
     /// هو Upsert لكل مفتاح (يُحدِّث الموجود ويُضيف غير الموجود، ويترك بقية المفاتيح كما هي)،
     /// لذلك كتابة المفتاح الواحد آمنة ولا تحتاج قراءة القاموس كله أولاً.
     /// </summary>
-    private static async Task SaveStateAsync(FilterPanelState state, Form? form, IServiceProvider? serviceProvider)
+    private static void SaveState(FilterPanelState state, Form? form, IServiceProvider? serviceProvider)
     {
         try
         {
@@ -388,7 +388,7 @@ public static class FilterPanelHelper
                 [CollapsedSettingKey] = state.Collapsed ? "true" : "false"
             };
 
-            var result = await settings.UpdateSystemSettingsAsync(values);
+            var result = settings.UpdateSystemSettings(values);
             if (result.IsSuccess) return;
 
             Serilog.Log.Warning("تعذر حفظ حالة لوحة التصفية للشاشة {Form}: {Error}",

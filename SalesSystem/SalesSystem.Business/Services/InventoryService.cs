@@ -39,10 +39,10 @@ public class InventoryService : IInventoryService
 
     #region Foundational Stock Methods
 
-    public async Task<Result<decimal>> GetStockAsync(int productId, int warehouseId, CancellationToken ct)
+    public Result<decimal> GetStock(int productId, int warehouseId)
     {
-        var stock = await _uow.WarehouseStocks.FirstOrDefaultAsync(
-            ws => ws.WarehouseId == warehouseId && ws.ProductId == productId, ct);
+        var stock = _uow.WarehouseStocks.FirstOrDefault(
+            ws => ws.WarehouseId == warehouseId && ws.ProductId == productId);
 
         if (stock == null)
         {
@@ -53,12 +53,12 @@ public class InventoryService : IInventoryService
         return Result<decimal>.Success(stock.Quantity);
     }
 
-    public async Task<Result> ValidateStockAsync(int productId, int warehouseId, decimal requiredQty, bool allowNegativeStock = false, CancellationToken ct = default)
+    public Result ValidateStock(int productId, int warehouseId, decimal requiredQty, bool allowNegativeStock = false)
     {
         if (allowNegativeStock)
             return Result.Success();
 
-        var stockResult = await GetStockAsync(productId, warehouseId, ct);
+        var stockResult = GetStock(productId, warehouseId);
         if (!stockResult.IsSuccess) return stockResult;
 
         if (stockResult.Value < requiredQty)
@@ -71,18 +71,17 @@ public class InventoryService : IInventoryService
         return Result.Success();
     }
 
-    public async Task<Result> IncreaseStockAsync(
+    public Result IncreaseStock(
         int productId, int warehouseId, decimal quantity,
-        decimal? unitCost = null, int? userId = null,
-        CancellationToken ct = default)
+        decimal? unitCost = null, int? userId = null)
     {
-        var stock = await _uow.WarehouseStocks.FirstOrDefaultAsync(
-            ws => ws.WarehouseId == warehouseId && ws.ProductId == productId, ct);
+        var stock = _uow.WarehouseStocks.FirstOrDefault(
+            ws => ws.WarehouseId == warehouseId && ws.ProductId == productId);
 
         if (stock == null)
         {
             stock = WarehouseStock.Create((short)warehouseId, productId, quantity);
-            await _uow.WarehouseStocks.AddAsync(stock, ct);
+            _uow.WarehouseStocks.Add(stock);
         }
         else
         {
@@ -94,13 +93,12 @@ public class InventoryService : IInventoryService
         return Result.Success();
     }
 
-    public async Task<Result> DecreaseStockAsync(
+    public Result DecreaseStock(
         int productId, int warehouseId, decimal quantity,
-        decimal? unitCost = null, int? userId = null,
-        CancellationToken ct = default)
+        decimal? unitCost = null, int? userId = null)
     {
-        var stock = await _uow.WarehouseStocks.FirstOrDefaultAsync(
-            ws => ws.WarehouseId == warehouseId && ws.ProductId == productId, ct);
+        var stock = _uow.WarehouseStocks.FirstOrDefault(
+            ws => ws.WarehouseId == warehouseId && ws.ProductId == productId);
 
         if (stock == null)
         {
@@ -119,20 +117,20 @@ public class InventoryService : IInventoryService
 
     #region Warehouse Stock Query
 
-    public async Task<Result<IEnumerable<WarehouseStockDto>>> GetWarehouseStockAsync(
-        int warehouseId, string? search, CancellationToken ct)
+    public Result<IEnumerable<WarehouseStockDto>> GetWarehouseStock(
+        int warehouseId, string? search)
     {
         Expression<Func<WarehouseStock, bool>> predicate = s =>
             s.WarehouseId == warehouseId &&
             (string.IsNullOrWhiteSpace(search) || s.Product!.Name.Contains(search));
 
-        var items = await _uow.WarehouseStocks.ToListAsync(
-            predicate, null, ct, false, "Warehouse", "Product.Units.Unit");
+        var items = _uow.WarehouseStocks.ToList(
+            predicate, null, false, "Warehouse", "Product.Units.Unit");
 
         // F-08-8: تعبئة UnitName/AvgCost من البيانات الفعلية — الوحدة الأساسية للصنف
         // ومتوسط التكلفة المرجّح من دفعات نفس (المخزن، الصنف) ذات رصيد متبقٍ.
-        var avgCosts = await GetAverageCostsAsync(
-            items.Select(s => ((short)s.WarehouseId, s.ProductId)), ct);
+        var avgCosts = GetAverageCosts(
+            items.Select(s => ((short)s.WarehouseId, s.ProductId)));
 
         var dtos = items.Select(s => new WarehouseStockDto(
             s.WarehouseId,
@@ -147,23 +145,23 @@ public class InventoryService : IInventoryService
         return Result<IEnumerable<WarehouseStockDto>>.Success(dtos);
     }
 
-    public async Task<Result<PagedResult<WarehouseStockDto>>> GetWarehouseStocksAsync(
-        int? warehouseId, int? productId, int page, int pageSize, CancellationToken ct)
+    public Result<PagedResult<WarehouseStockDto>> GetWarehouseStocks(
+        int? warehouseId, int? productId, int page, int pageSize)
     {
         Expression<Func<WarehouseStock, bool>> predicate = s =>
             (!warehouseId.HasValue || s.WarehouseId == warehouseId.Value) &&
             (!productId.HasValue || s.ProductId == productId.Value);
 
-        var totalItems = await _uow.WarehouseStocks.CountAsync(predicate, ct);
-        var items = await _uow.WarehouseStocks.ToListAsync(
+        var totalItems = _uow.WarehouseStocks.Count(predicate);
+        var items = _uow.WarehouseStocks.ToList(
             predicate,
             q => q.OrderBy(s => s.Warehouse!.Name).ThenBy(s => s.Product!.Name)
                   .Skip((page - 1) * pageSize).Take(pageSize),
-            ct, false, "Warehouse", "Product.Units.Unit");
+            false, "Warehouse", "Product.Units.Unit");
 
         // F-08-8: تعبئة UnitName/AvgCost من البيانات الفعلية (دفعات نفس المخزن/الصنف).
-        var avgCosts = await GetAverageCostsAsync(
-            items.Select(s => ((short)s.WarehouseId, s.ProductId)), ct);
+        var avgCosts = GetAverageCosts(
+            items.Select(s => ((short)s.WarehouseId, s.ProductId)));
 
         var dtos = items.Select(s => new WarehouseStockDto(
             s.WarehouseId,
@@ -185,8 +183,8 @@ public class InventoryService : IInventoryService
     /// <summary>
     /// متوسط التكلفة المرجّح للوحدة الأساسية من دفعات كل (مخزن، صنف) ذات رصيد متبقٍ.
     /// </summary>
-    private async Task<Dictionary<(short WarehouseId, int ProductId), decimal>> GetAverageCostsAsync(
-        IEnumerable<(short WarehouseId, int ProductId)> keys, CancellationToken ct)
+    private Dictionary<(short WarehouseId, int ProductId), decimal> GetAverageCosts(
+        IEnumerable<(short WarehouseId, int ProductId)> keys)
     {
         var keyList = keys.Distinct().ToList();
         var result = new Dictionary<(short WarehouseId, int ProductId), decimal>();
@@ -194,8 +192,8 @@ public class InventoryService : IInventoryService
             return result;
 
         var productIds = keyList.Select(k => k.ProductId).Distinct().ToList();
-        var batches = await _uow.InventoryBatches.ToListAsync(
-            b => productIds.Contains(b.ProductId) && b.QuantityRemaining > 0, null, ct);
+        var batches = _uow.InventoryBatches.ToList(
+            b => productIds.Contains(b.ProductId) && b.QuantityRemaining > 0);
 
         foreach (var group in batches.GroupBy(b => (b.WarehouseId, b.ProductId)))
         {
@@ -212,40 +210,40 @@ public class InventoryService : IInventoryService
 
     #region Inventory Transaction (immutable — written once, no Status)
 
-    public Task<Result<InventoryTransactionDto>> CreateTransactionAsync(
-        CreateInventoryTransactionRequest request, int userId, CancellationToken ct)
+    public Result<InventoryTransactionDto> CreateTransaction(
+        CreateInventoryTransactionRequest request, int userId)
     {
         // F-11-3 — بقرار EMP-001 المؤقت (RULE-N209): المستند هو السبب الوحيد لحركة المخزون،
         // والحركة اليدوية المباشرة تُرفض بأمان قبل أي كتابة على WarehouseStocks/InventoryBatches.
         // المسارات المعتمدة بدلاً منها: تسوية/رصيد افتتاحي أو فاتورة بيع/شراء أو مرتجع.
         _logger.LogWarning(
             "Direct inventory transaction rejected (F-11-3/RULE-N209) by User {UserId}", userId);
-        return Task.FromResult(Result<InventoryTransactionDto>.Failure(
-            "الحركة المخزنية المباشرة غير مدعومة — استخدم مستند تسوية مخزون أو فاتورة/مرتجع"));
+        return Result<InventoryTransactionDto>.Failure(
+            "الحركة المخزنية المباشرة غير مدعومة — استخدم مستند تسوية مخزون أو فاتورة/مرتجع");
     }
 
     /// <summary>
     /// InventoryTransactions are immutable — creation IS posting. This is a no-op returning the existing transaction.
     /// </summary>
-    public async Task<Result<InventoryTransactionDto>> PostTransactionAsync(
-        int transactionId, int userId, CancellationToken ct)
+    public Result<InventoryTransactionDto> PostTransaction(
+        int transactionId, int userId)
     {
-        return await GetTransactionByIdAsync(transactionId, ct);
+        return GetTransactionById(transactionId);
     }
 
     /// <summary>
     /// InventoryTransactions are immutable and cannot be cancelled.
     /// </summary>
-    public async Task<Result<InventoryTransactionDto>> CancelTransactionAsync(
-        int transactionId, int userId, CancellationToken ct)
+    public Result<InventoryTransactionDto> CancelTransaction(
+        int transactionId, int userId)
     {
         return Result<InventoryTransactionDto>.Failure("المعاملة غير قابلة للإلغاء — المعاملات غير قابلة للتعديل");
     }
 
-    public async Task<Result<InventoryTransactionDto>> GetTransactionByIdAsync(int id, CancellationToken ct)
+    public Result<InventoryTransactionDto> GetTransactionById(int id)
     {
-        var tx = await _uow.InventoryTransactions.FirstOrDefaultAsync(
-            t => t.Id == id, ct, "Warehouse", "Lines.ProductUnit.Unit");
+        var tx = _uow.InventoryTransactions.FirstOrDefault(
+            t => t.Id == id, "Warehouse", "Lines.ProductUnit.Unit");
 
         if (tx == null)
             return Result<InventoryTransactionDto>.Failure("المعاملة غير موجودة", ErrorCodes.NotFound);
@@ -253,18 +251,18 @@ public class InventoryService : IInventoryService
         return Result<InventoryTransactionDto>.Success(MapTransactionToDto(tx));
     }
 
-    public async Task<Result<PagedResult<InventoryTransactionDto>>> GetAllTransactionsAsync(
-        int? warehouseId, int? movementType, int page, int pageSize, CancellationToken ct)
+    public Result<PagedResult<InventoryTransactionDto>> GetAllTransactions(
+        int? warehouseId, int? movementType, int page, int pageSize)
     {
         Expression<Func<InventoryTransaction, bool>> predicate = t =>
             (!warehouseId.HasValue || t.WarehouseId == warehouseId.Value) &&
             (!movementType.HasValue || (int)t.MovementType == movementType.Value);
 
-        var totalItems = await _uow.InventoryTransactions.CountAsync(predicate, ct);
-        var items = await _uow.InventoryTransactions.ToListAsync(
+        var totalItems = _uow.InventoryTransactions.Count(predicate);
+        var items = _uow.InventoryTransactions.ToList(
             predicate,
             q => q.OrderByDescending(t => t.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize),
-            ct, false, "Warehouse", "Lines.ProductUnit.Unit");
+            false, "Warehouse", "Lines.ProductUnit.Unit");
 
         var dtos = items.Select(MapTransactionToDto).ToList();
 
@@ -276,9 +274,9 @@ public class InventoryService : IInventoryService
 
     #region Movement History
 
-    public async Task<Result<PagedResult<InventoryTransactionDto>>> GetMovementsAsync(
+    public Result<PagedResult<InventoryTransactionDto>> GetMovements(
         int? productId, int? warehouseId, int? movementType, DateTime? from, DateTime? to,
-        int page, int pageSize, CancellationToken ct)
+        int page, int pageSize)
     {
         // from = بداية اليوم · to شاملة اليوم كاملاً (حد أعلى غير مشمول = اليوم التالي)
         var fromDate = from?.Date;
@@ -291,11 +289,11 @@ public class InventoryService : IInventoryService
             (!fromDate.HasValue || t.CreatedAt >= fromDate.Value) &&
             (!toExclusive.HasValue || t.CreatedAt < toExclusive.Value);
 
-        var totalItems = await _uow.InventoryTransactions.CountAsync(predicate, ct);
-        var items = await _uow.InventoryTransactions.ToListAsync(
+        var totalItems = _uow.InventoryTransactions.Count(predicate);
+        var items = _uow.InventoryTransactions.ToList(
             predicate,
             q => q.OrderByDescending(t => t.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize),
-            ct, false, "Warehouse", "Lines.ProductUnit.Unit");
+            false, "Warehouse", "Lines.ProductUnit.Unit");
 
         var dtos = items.Select(MapTransactionToDto).ToList();
 

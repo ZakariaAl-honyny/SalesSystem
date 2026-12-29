@@ -24,7 +24,7 @@ public class SupplierPaymentApplicationService : ISupplierPaymentApplicationServ
         _logger = logger;
     }
 
-    public async Task<Result<List<SupplierPaymentApplicationDto>>> GetAllAsync(int? supplierPaymentId, int? purchaseInvoiceId, CancellationToken ct)
+    public Result<List<SupplierPaymentApplicationDto>> GetAll(int? supplierPaymentId, int? purchaseInvoiceId)
     {
         try
         {
@@ -32,25 +32,24 @@ public class SupplierPaymentApplicationService : ISupplierPaymentApplicationServ
             if (supplierPaymentId.HasValue && purchaseInvoiceId.HasValue)
             {
                 // F-34: عند تمرير الشرطين يُفلتر بهما معاً بدل تجاهل purchaseInvoiceId صامتاً
-                applications = await _uow.SupplierPaymentApplications
-                    .ToListAsync(
+                applications = _uow.SupplierPaymentApplications
+                    .ToList(
                         a => a.SupplierPaymentId == supplierPaymentId.Value
-                          && a.PurchaseInvoiceId == purchaseInvoiceId.Value,
-                        ct: ct);
+                          && a.PurchaseInvoiceId == purchaseInvoiceId.Value);
             }
             else if (supplierPaymentId.HasValue)
             {
-                applications = await _uow.SupplierPaymentApplications
-                    .ToListAsync(a => a.SupplierPaymentId == supplierPaymentId.Value, ct: ct);
+                applications = _uow.SupplierPaymentApplications
+                    .ToList(a => a.SupplierPaymentId == supplierPaymentId.Value);
             }
             else if (purchaseInvoiceId.HasValue)
             {
-                applications = await _uow.SupplierPaymentApplications
-                    .ToListAsync(a => a.PurchaseInvoiceId == purchaseInvoiceId.Value, ct: ct);
+                applications = _uow.SupplierPaymentApplications
+                    .ToList(a => a.PurchaseInvoiceId == purchaseInvoiceId.Value);
             }
             else
             {
-                applications = await _uow.SupplierPaymentApplications.ToListAsync(ct);
+                applications = _uow.SupplierPaymentApplications.ToList();
             }
 
             var dtos = applications.Select(MapToDto).ToList();
@@ -63,11 +62,11 @@ public class SupplierPaymentApplicationService : ISupplierPaymentApplicationServ
         }
     }
 
-    public async Task<Result<SupplierPaymentApplicationDto>> GetByIdAsync(int id, CancellationToken ct)
+    public Result<SupplierPaymentApplicationDto> GetById(int id)
     {
         try
         {
-            var application = await _uow.SupplierPaymentApplications.GetByIdAsync(id, ct);
+            var application = _uow.SupplierPaymentApplications.GetById(id);
             if (application == null)
                 return Result<SupplierPaymentApplicationDto>.Failure("تخصيص الدفعة غير موجود", ErrorCodes.NotFound);
 
@@ -80,7 +79,7 @@ public class SupplierPaymentApplicationService : ISupplierPaymentApplicationServ
         }
     }
 
-    public async Task<Result<SupplierPaymentApplicationDto>> CreateAsync(CreateSupplierPaymentApplicationRequest request, CancellationToken ct)
+    public Result<SupplierPaymentApplicationDto> Create(CreateSupplierPaymentApplicationRequest request)
     {
         try
         {
@@ -89,8 +88,8 @@ public class SupplierPaymentApplicationService : ISupplierPaymentApplicationServ
                 request.PurchaseInvoiceId,
                 request.AppliedAmount);
 
-            await _uow.SupplierPaymentApplications.AddAsync(application, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.SupplierPaymentApplications.Add(application);
+            _uow.SaveChanges();
 
             _logger.LogInformation(
                 "Supplier payment application created: Payment {PaymentId} → Invoice {InvoiceId}, Amount: {Amount}",
@@ -111,13 +110,13 @@ public class SupplierPaymentApplicationService : ISupplierPaymentApplicationServ
     }
 
     // Minor #7 (TASK-081): التخصيص سجل تاريخي — لا حذف فعلي ولا كتابة على القاعدة
-    public Task<Result> DeleteAsync(int id, CancellationToken ct)
+    public Result Delete(int id)
     {
         _logger.LogInformation(
             "Supplier payment application delete refused (ID: {Id}) — allocation is a historical record", id);
-        return Task.FromResult(Result.Failure(
+        return Result.Failure(
             "لا يمكن حذف تخصيص الدفعة — التخصيص سجل تاريخي يُحفظ عند إلغاء السند.",
-            ErrorCodes.InvalidOperation));
+            ErrorCodes.InvalidOperation);
     }
 
     private static SupplierPaymentApplicationDto MapToDto(SupplierPaymentApplication application)

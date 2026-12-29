@@ -8,28 +8,28 @@ public interface IPrintService
     /// <summary>
     /// Generates PDF preview and opens WPF preview window.
     /// </summary>
-    Task<PrintResult> PreviewA4Async(InvoicePrintDto invoice);
+    PrintResult PreviewA4(InvoicePrintDto invoice);
 
     /// <summary>
     /// Generates PDF and sends directly to configured A4 printer.
     /// </summary>
-    Task<PrintResult> PrintA4Async(InvoicePrintDto invoice);
+    PrintResult PrintA4(InvoicePrintDto invoice);
 
     /// <summary>
     /// Sends condensed receipt to configured 80mm thermal printer via ESC/POS.
     /// </summary>
-    Task<PrintResult> PrintThermalAsync(InvoicePrintDto invoice);
+    PrintResult PrintThermal(InvoicePrintDto invoice);
 
     /// <summary>
     /// Saves PDF to user-chosen file path.
     /// </summary>
-    Task<PrintResult> SavePdfAsync(InvoicePrintDto invoice, string filePath);
+    PrintResult SavePdf(InvoicePrintDto invoice, string filePath);
 
     /// <summary>
     /// Generates raw A4 PDF bytes for the given invoice data.
     /// Returns Result with byte array for direct download or further processing.
     /// </summary>
-    Task<Result<byte[]>> GenerateA4PdfBytesAsync(InvoicePrintDto invoice);
+    Result<byte[]> GenerateA4PdfBytes(InvoicePrintDto invoice);
 }
 
 /// <summary>

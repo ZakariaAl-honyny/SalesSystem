@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -14,64 +12,52 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectAuthService : IAuthDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IAuthService _bll;
     private readonly ISessionService _session;
 
-    public DirectAuthService(IServiceScopeFactory scopeFactory, ISessionService session)
+    public DirectAuthService(BizInterfaces.IAuthService bll, ISessionService session)
     {
-        _scopeFactory = scopeFactory;
+        _bll = bll;
         _session = session;
     }
 
     private int UserId => _session.Current?.UserId ?? 0;
 
-    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    public Result<LoginResponse> Login(LoginRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IAuthService>();
-                return await bll.LoginAsync(request, ct);
-            });
+            return _bll.Login(request);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectAuthService.LoginAsync failed");
+            Serilog.Log.Error(ex, "DirectAuthService.Login failed");
             return Result<LoginResponse>.Failure("حدث خطأ غير متوقع أثناء تسجيل الدخول.");
         }
     }
 
-    public async Task<Result> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct = default)
+    public Result ChangePassword(ChangePasswordRequest request)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IAuthService>();
-                return await bll.ChangePasswordAsync(request, UserId, ct);
-            });
+            return _bll.ChangePassword(request, UserId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectAuthService.ChangePasswordAsync failed");
+            Serilog.Log.Error(ex, "DirectAuthService.ChangePassword failed");
             return Result.Failure("حدث خطأ غير متوقع أثناء تغيير كلمة المرور.");
         }
     }
 
-    public async Task<Result> ChangePasswordAsync(ChangePasswordRequest request, int userId, CancellationToken ct = default)
+    public Result ChangePassword(ChangePasswordRequest request, int userId)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var bll = sp.GetRequiredService<BizInterfaces.IAuthService>();
-                return await bll.ChangePasswordAsync(request, userId, ct);
-            });
+            return _bll.ChangePassword(request, userId);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectAuthService.ChangePasswordAsync(userId) failed for userId {UserId}", userId);
+            Serilog.Log.Error(ex, "DirectAuthService.ChangePassword(userId) failed for userId {UserId}", userId);
             return Result.Failure("حدث خطأ غير متوقع أثناء تغيير كلمة المرور.");
         }
     }

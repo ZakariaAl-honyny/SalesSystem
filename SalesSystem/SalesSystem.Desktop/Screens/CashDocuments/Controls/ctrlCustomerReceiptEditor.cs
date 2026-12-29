@@ -206,18 +206,18 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     /// تحميل الصناديق النشطة (مع «افتراضي» عبر <see cref="DefaultSelectionHelper"/>).
     /// تُستدعى من الشل ضمن تحميل/تحديث الشاشة (نفس سلوك الشل القائم).
     /// </summary>
-    public override async Task InitializeAsync(CancellationToken ct = default)
+    public override void Initialize()
     {
         if (ServiceProvider is null) return;
 
-        var cashBoxes = await CashBoxService.GetAllAsync(ct: ct);
+        var cashBoxes = CashBoxService.GetAll();
 
         if (cashBoxes.IsSuccess && cashBoxes.Value is not null)
         {
             _cashBoxes.Clear();
             _cashBoxes.AddRange(cashBoxes.Value.Where(b => b.IsActive));
-            await DefaultSelectionHelper.BindCashBoxDefaultToggleAsync(
-                ServiceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true, ct: ct);
+            DefaultSelectionHelper.BindCashBoxDefaultToggle(
+                ServiceProvider, chkDefaultCashBox, cmbCashBox, _cashBoxes, isNewDocument: true);
         }
         else
         {
@@ -231,7 +231,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     /// <c>null</c> ⇒ إعادة ضبط الحقول إلى حالة العرض الافتراضية.
     /// مستند ⇒ تعبئة حقول T1 + ربط الفاتورة المحفوظة (قراءة الخدمة كما في الشل) + نوع الربط المحفوظ.
     /// </summary>
-    public override async Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default)
+    public override void LoadDocument(CashDocumentDto? document)
     {
         BeginSuppressDirtyNotify();
         BeginSuppressAutoNotes();
@@ -284,7 +284,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
             // الفاتورة المرتبطة (T1 — فاتورة مبيعات · عرض مسودة قابلة للتحرير).
             if (linkedSalesInvoiceId is int salesInvoiceId)
             {
-                var invRes = await SalesInvoiceService.GetByIdAsync(salesInvoiceId, ct);
+                var invRes = SalesInvoiceService.GetById(salesInvoiceId);
 
                 if (token != _loadToken) return;
 
@@ -292,7 +292,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
                 {
                     // المتاح = المتبقي الفعّال القادم من القراءة (بعد خصم تخصيصات السندات المرحّلة)
                     // − تخصيصات سندات القبض المسودة الأخرى (تُستبعد تخصيصات السند الجاري تعديله).
-                    decimal draftApplied = await DraftAppliedToInvoiceAsync(salesInvoiceId, excludeReceiptId: document.Id, ct);
+                    decimal draftApplied = DraftAppliedToInvoice(salesInvoiceId, excludeReceiptId: document.Id);
                     if (token != _loadToken) return;
 
                     decimal available = invRes.Value.RemainingAmount - draftApplied;
@@ -379,11 +379,11 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     }
 
     /// <summary>رقم السند التالي المقترح في وضع الإضافة (نفس منطق الشل).</summary>
-    public override async Task LoadNextNumberAsync(CancellationToken ct = default)
+    public override void LoadNextNumber()
     {
         if (ServiceProvider is null) return;
 
-        var result = await CashDocumentsService.GetNextNumberAsync(CashDocumentKind.CustomerReceipt, ct);
+        var result = CashDocumentsService.GetNextNumber(CashDocumentKind.CustomerReceipt);
 
         if (result.IsSuccess && result.Value > 0
             && !txtDocumentNo.IsDisposed && string.IsNullOrWhiteSpace(txtDocumentNo.Text))
@@ -778,9 +778,9 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
     /// التخصيصات المرحّلة تُخصم أصلاً من «المتبقي الفعّال» القادم من قراءة الفاتورة (TASK-086 §16).
     /// تُقرأ المستندات من نفس خدمة الشل في لحظة الحساب (مكافئ لـ_allDocuments في الشل).
     /// </summary>
-    private async Task<decimal> DraftAppliedToInvoiceAsync(int invoiceId, int? excludeReceiptId = null, CancellationToken ct = default)
+    private decimal DraftAppliedToInvoice(int invoiceId, int? excludeReceiptId = null)
     {
-        var result = await CashDocumentsService.GetAllAsync(CashDocumentKind.CustomerReceipt, ct: ct);
+        var result = CashDocumentsService.GetAll(CashDocumentKind.CustomerReceipt);
         return result.IsSuccess && result.Value is not null
             ? DraftAppliedToInvoice(result.Value, invoiceId, excludeReceiptId)
             : 0m;
@@ -845,7 +845,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         }
     }
 
-    private async void btnPickInvoice_Click(object? sender, EventArgs e)
+    private void btnPickInvoice_Click(object? sender, EventArgs e)
     {
         if (!IsLinkInvoiceMode) return;
         if (!CanEditInvoiceLink) return;
@@ -863,7 +863,7 @@ public partial class ctrlCustomerReceiptEditor : CashDocumentEditorBase
         try
         {
             // لقطة تخصيصات المسودات كما يقرأها الشل من قائمته المحمَّلة.
-            var allDocuments = await CashDocumentsService.GetAllAsync(CashDocumentKind.CustomerReceipt);
+            var allDocuments = CashDocumentsService.GetAll(CashDocumentKind.CustomerReceipt);
             if (IsDisposed || ServiceProvider is null) return;
 
             // شاشة اختيار الفاتورة القائمة — تهيئة «تحصيل سند قبض» تقصر القائمة على عميل السند فقط.

@@ -169,7 +169,7 @@ public partial class frmPasswordChange : Form
 
     // ── الحفظ ─────────────────────────────────────────────────────────────────
 
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         if (_isBusy) return;
 
@@ -210,7 +210,7 @@ public partial class frmPasswordChange : Form
                 txtNewPassword.Text,
                 txtConfirmPassword.Text);
 
-            var result = await AuthService.ChangePasswordAsync(request, _UserId);
+            var result = AuthService.ChangePassword(request, _UserId);
 
             if (result.IsSuccess)
             {

@@ -30,7 +30,7 @@ public partial class frmListInventoryAdjustments : Form
     // يبدأ true حتى لا تنطلق تصفية من داخل المنشئ قبل اكتمال تهيئة أدوات التصفية.
     private bool _isInitializing = true;
 
-    // G7-F5: حارس انشغال حول await (تحميل · ترحيل · إلغاء) — يمنع النداء المزدوج/المتداخل.
+    // G7-F5: حارس انشغال (تحميل · ترحيل · إلغاء) — يمنع النداء المزدوج/المتداخل.
     private bool _isBusy;
 
     /// <summary>RULE-N148: المدى الزمني الافتراضي وقت الإنشاء («هذا الشهر») — يعيده «مسح التصفية» و«تحديث».</summary>
@@ -171,8 +171,8 @@ public partial class frmListInventoryAdjustments : Form
 
     // ── Data Loading ───────────────────────────────────────────────────────────────
 
-    /// <summary>RULE-N25/N26: معالج async void مع try/catch و WaitCursor واستعادته في finally.</summary>
-    private async void _RefreshList()
+    /// <summary>RULE-N25/N26: معالج مع try/catch و WaitCursor واستعادته في finally.</summary>
+    private void _RefreshList()
     {
         if (_isBusy)
             return;
@@ -185,7 +185,7 @@ public partial class frmListInventoryAdjustments : Form
         {
             // G7-F5: تُحمَّل الملغاة دائماً من الخدمة (includeInactive: true) وتُصفّى في الذاكرة —
             // الخدمة تستبعد الملغاة افتراضياً (Status == 3) فكانت «الملغاة فقط» تُعيد صفراً دائماً.
-            var result = await DesktopService.GetAllAsync(includeInactive: true);
+            var result = DesktopService.GetAll(includeInactive: true);
 
             if (!result.IsSuccess)
             {
@@ -455,7 +455,7 @@ public partial class frmListInventoryAdjustments : Form
 
     // ── Selection ──────────────────────────────────────────────────────────────────
 
-    private async Task _SelectAdjustmentAsync()
+    private void _SelectAdjustment()
     {
         _selectedAdjustment = null;
 
@@ -467,7 +467,7 @@ public partial class frmListInventoryAdjustments : Form
             return;
 
         int id = Convert.ToInt32(drv["Id"]);
-        var result = await DesktopService.GetByIdAsync(id);
+        var result = DesktopService.GetById(id);
         _selectedAdjustment = result.IsSuccess ? result.Value : null;
     }
 
@@ -479,7 +479,7 @@ public partial class frmListInventoryAdjustments : Form
         _OpenEditor(editor);
     }
 
-    private async void _ViewDetails()
+    private void _ViewDetails()
     {
         try
         {
@@ -487,7 +487,7 @@ public partial class frmListInventoryAdjustments : Form
                 return;
 
             Cursor = Cursors.WaitCursor;
-            await _SelectAdjustmentAsync();
+            _SelectAdjustment();
 
             if (_selectedAdjustment is null)
             {
@@ -539,7 +539,7 @@ public partial class frmListInventoryAdjustments : Form
             _ReloadForm();
     }
 
-    private async void _PostAdjustment()
+    private void _PostAdjustment()
     {
         if (_isBusy || dgvAdjustments.SelectedRows.Count == 0)
             return;
@@ -550,7 +550,7 @@ public partial class frmListInventoryAdjustments : Form
 
         try
         {
-            await _SelectAdjustmentAsync();
+            _SelectAdjustment();
 
             if (_selectedAdjustment is null)
             {
@@ -568,7 +568,7 @@ public partial class frmListInventoryAdjustments : Form
             if (!clsDialogs.Confirm("هل أنت متأكد من ترحيل تسوية المخزون؟"))
                 return;
 
-            var result = await DesktopService.PostAsync(_selectedAdjustment.Id);
+            var result = DesktopService.Post(_selectedAdjustment.Id);
 
             if (result.IsSuccess)
             {
@@ -597,7 +597,7 @@ public partial class frmListInventoryAdjustments : Form
             _ReloadForm();
     }
 
-    private async void _CancelAdjustment()
+    private void _CancelAdjustment()
     {
         if (_isBusy || dgvAdjustments.SelectedRows.Count == 0)
             return;
@@ -608,7 +608,7 @@ public partial class frmListInventoryAdjustments : Form
 
         try
         {
-            await _SelectAdjustmentAsync();
+            _SelectAdjustment();
 
             if (_selectedAdjustment is null)
             {
@@ -626,7 +626,7 @@ public partial class frmListInventoryAdjustments : Form
             if (!clsDialogs.Confirm("هل أنت متأكد من إلغاء تسوية المخزون؟ لا يمكن التراجع عن هذا الإجراء."))
                 return;
 
-            var result = await DesktopService.CancelAsync(_selectedAdjustment.Id);
+            var result = DesktopService.Cancel(_selectedAdjustment.Id);
 
             if (result.IsSuccess)
             {
@@ -657,9 +657,9 @@ public partial class frmListInventoryAdjustments : Form
 
     /// <summary>
     /// G7-F5 (قرار المالك 2026-12-28): «إلغاء المسودة» — للمسودة فقط (<see cref="AdjustmentDraft"/>).
-    /// <c>InventoryAdjustmentService.CancelAsync</c> يدعمها أصلاً (تعكس المخزون فقط إذا كانت مُرحَّلة).
+    /// <c>InventoryAdjustmentService.Cancel</c> يدعمها أصلاً (تعكس المخزون فقط إذا كانت مُرحَّلة).
     /// </summary>
-    private async void _CancelDraft()
+    private void _CancelDraft()
     {
         if (_isBusy || dgvAdjustments.SelectedRows.Count == 0)
             return;
@@ -670,7 +670,7 @@ public partial class frmListInventoryAdjustments : Form
 
         try
         {
-            await _SelectAdjustmentAsync();
+            _SelectAdjustment();
 
             if (_selectedAdjustment is null)
             {
@@ -688,7 +688,7 @@ public partial class frmListInventoryAdjustments : Form
             if (!clsDialogs.Confirm($"هل أنت متأكد من إلغاء المسودة رقم {_selectedAdjustment.AdjustmentNo}؟ لا يمكن التراجع عن هذا الإجراء."))
                 return;
 
-            var result = await DesktopService.CancelAsync(_selectedAdjustment.Id);
+            var result = DesktopService.Cancel(_selectedAdjustment.Id);
 
             if (result.IsSuccess)
             {

@@ -1,6 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
 using SalesSystem.Common.Enums;
-using SalesSystem.Desktop.Helpers;
 using SalesSystem.Desktop.Services.Interfaces;
 using SalesSystem.DTO;
 using SalesSystem.DTO.Common;
@@ -15,223 +13,179 @@ namespace SalesSystem.Desktop.Services.Direct;
 /// </summary>
 public class DirectProductService : IProductDesktopService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly BizInterfaces.IProductService _products;
+    private readonly BizInterfaces.IProductUnitService _productUnits;
 
-    public DirectProductService(IServiceScopeFactory scopeFactory)
+    public DirectProductService(
+        BizInterfaces.IProductService products,
+        BizInterfaces.IProductUnitService productUnits)
     {
-        _scopeFactory = scopeFactory;
+        _products = products;
+        _productUnits = productUnits;
     }
 
-    public async Task<Result<IReadOnlyList<ProductDto>>> GetAllAsync(
-        string? search = null, int? categoryId = null, bool includeInactive = false, CancellationToken ct = default)
+    public Result<IReadOnlyList<ProductDto>> GetAll(
+        string? search = null, int? categoryId = null, bool includeInactive = false)
     {
         try
         {
             // PagedResult<ProductDto> → IReadOnlyList<ProductDto>
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
-                var r = await products.GetAllAsync(search, categoryId, 1, int.MaxValue, includeInactive, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<ProductDto>>.Success(r.Value!.Items.ToList())
-                    : Result<IReadOnlyList<ProductDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المنتجات", r.ErrorCode);
-            });
+            var r = _products.GetAll(search, categoryId, 1, int.MaxValue, includeInactive);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<ProductDto>>.Success(r.Value!.Items.ToList())
+                : Result<IReadOnlyList<ProductDto>>.Failure(r.Error ?? "تعذر تحميل قائمة المنتجات", r.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.GetAllAsync failed");
+            Serilog.Log.Error(ex, "DirectProductService.GetAll failed");
             return Result<IReadOnlyList<ProductDto>>.Failure("تعذر تحميل قائمة المنتجات", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<ProductDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    public Result<ProductDto> GetById(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
-                return await products.GetByIdAsync(id, ct);
-            });
+            return _products.GetById(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.GetByIdAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectProductService.GetById failed for Id={Id}", id);
             return Result<ProductDto>.Failure("تعذر تحميل بيانات المنتج", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<ProductDto>> GetByBarcodeAsync(string barcode, CancellationToken ct = default)
+    public Result<ProductDto> GetByBarcode(string barcode)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
-                return await products.GetByBarcodeAsync(barcode, ct);
-            });
+            return _products.GetByBarcode(barcode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.GetByBarcodeAsync failed for Barcode={Barcode}", barcode);
+            Serilog.Log.Error(ex, "DirectProductService.GetByBarcode failed for Barcode={Barcode}", barcode);
             return Result<ProductDto>.Failure("تعذر تحميل المنتج بالباركود", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<BarcodeResolutionDto>> ResolveBarcodeAsync(string barcode, CancellationToken ct = default)
+    public Result<BarcodeResolutionDto> ResolveBarcode(string barcode)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
-                return await productUnits.ResolveBarcodeAsync(barcode, ct);
-            });
+            return _productUnits.ResolveBarcode(barcode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.ResolveBarcodeAsync failed for Barcode={Barcode}", barcode);
+            Serilog.Log.Error(ex, "DirectProductService.ResolveBarcode failed for Barcode={Barcode}", barcode);
             return Result<BarcodeResolutionDto>.Failure("تعذر البحث بالباركود", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<ProductDto>> CreateAsync(CreateProductRequest r, CancellationToken ct = default)
+    public Result<ProductDto> Create(CreateProductRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
-                return await products.CreateAsync(r, ct);
-            });
+            return _products.Create(r);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.CreateAsync failed");
+            Serilog.Log.Error(ex, "DirectProductService.Create failed");
             return Result<ProductDto>.Failure("تعذر إضافة المنتج", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<ProductDto>> UpdateAsync(int id, UpdateProductRequest r, CancellationToken ct = default)
+    public Result<ProductDto> Update(int id, UpdateProductRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
-                return await products.UpdateAsync(id, r, ct);
-            });
+            return _products.Update(id, r);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.UpdateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectProductService.Update failed for Id={Id}", id);
             return Result<ProductDto>.Failure("تعذر تحديث بيانات المنتج", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> DeactivateAsync(int id, CancellationToken ct = default)
+    public Result Deactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
-                return await products.DeleteAsync(id, ct);
-            });
+            return _products.Delete(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.DeactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectProductService.Deactivate failed for Id={Id}", id);
             return Result.Failure("تعذر تعطيل المنتج", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> ReactivateAsync(int id, CancellationToken ct = default)
+    public Result Reactivate(int id)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var products = sp.GetRequiredService<BizInterfaces.IProductService>();
-                return await products.ReactivateAsync(id, ct);
-            });
+            return _products.Reactivate(id);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.ReactivateAsync failed for Id={Id}", id);
+            Serilog.Log.Error(ex, "DirectProductService.Reactivate failed for Id={Id}", id);
             return Result.Failure("تعذر إعادة تفعيل المنتج", ErrorCodes.InvalidOperation);
         }
     }
 
     // ─── وحدات المنتج ────────────────────────────────────────────────────────
 
-    public async Task<Result<IReadOnlyList<ProductUnitDto>>> GetProductUnitsAsync(int productId, CancellationToken ct = default)
+    public Result<IReadOnlyList<ProductUnitDto>> GetProductUnits(int productId)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
-                var r = await productUnits.GetByProductIdAsync(productId, ct);
-                return r.IsSuccess
-                    ? Result<IReadOnlyList<ProductUnitDto>>.Success(r.Value!.ToList())
-                    : Result<IReadOnlyList<ProductUnitDto>>.Failure(r.Error ?? "تعذر تحميل وحدات المنتج", r.ErrorCode);
-            });
+            var r = _productUnits.GetByProductId(productId);
+            return r.IsSuccess
+                ? Result<IReadOnlyList<ProductUnitDto>>.Success(r.Value!.ToList())
+                : Result<IReadOnlyList<ProductUnitDto>>.Failure(r.Error ?? "تعذر تحميل وحدات المنتج", r.ErrorCode);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.GetProductUnitsAsync failed for ProductId={ProductId}", productId);
+            Serilog.Log.Error(ex, "DirectProductService.GetProductUnits failed for ProductId={ProductId}", productId);
             return Result<IReadOnlyList<ProductUnitDto>>.Failure("تعذر تحميل وحدات المنتج", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<ProductUnitDto>> AddProductUnitAsync(int productId, AddProductUnitRequest r, CancellationToken ct = default)
+    public Result<ProductUnitDto> AddProductUnit(int productId, AddProductUnitRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
-                return await productUnits.AddUnitAsync(productId, r, ct);
-            });
+            return _productUnits.AddUnit(productId, r);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.AddProductUnitAsync failed for ProductId={ProductId}", productId);
+            Serilog.Log.Error(ex, "DirectProductService.AddProductUnit failed for ProductId={ProductId}", productId);
             return Result<ProductUnitDto>.Failure("تعذر إضافة وحدة المنتج", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result<ProductUnitDto>> UpdateProductUnitAsync(int productId, int productUnitId, UpdateProductUnitRequest r, CancellationToken ct = default)
+    public Result<ProductUnitDto> UpdateProductUnit(int productId, int productUnitId, UpdateProductUnitRequest r)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
-                return await productUnits.UpdateUnitAsync(productId, productUnitId, r, ct);
-            });
+            return _productUnits.UpdateUnit(productId, productUnitId, r);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.UpdateProductUnitAsync failed for ProductId={ProductId}, ProductUnitId={ProductUnitId}", productId, productUnitId);
+            Serilog.Log.Error(ex, "DirectProductService.UpdateProductUnit failed for ProductId={ProductId}, ProductUnitId={ProductUnitId}", productId, productUnitId);
             return Result<ProductUnitDto>.Failure("تعذر تحديث وحدة المنتج", ErrorCodes.InvalidOperation);
         }
     }
 
-    public async Task<Result> DeleteProductUnitAsync(int productId, int productUnitId, DeleteStrategy strategy = DeleteStrategy.Permanent, CancellationToken ct = default)
+    public Result DeleteProductUnit(int productId, int productUnitId, DeleteStrategy strategy = DeleteStrategy.Permanent)
     {
         try
         {
-            return await ScopedServiceRunner.RunAsync(_scopeFactory, async sp =>
-            {
-                var productUnits = sp.GetRequiredService<BizInterfaces.IProductUnitService>();
-                return await productUnits.DeleteUnitAsync(productId, productUnitId, strategy, ct);
-            });
+            return _productUnits.DeleteUnit(productId, productUnitId, strategy);
         }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "DirectProductService.DeleteProductUnitAsync failed for ProductId={ProductId}, ProductUnitId={ProductUnitId}", productId, productUnitId);
+            Serilog.Log.Error(ex, "DirectProductService.DeleteProductUnit failed for ProductId={ProductId}, ProductUnitId={ProductUnitId}", productId, productUnitId);
             return Result.Failure("تعذر حذف وحدة المنتج", ErrorCodes.InvalidOperation);
         }
     }

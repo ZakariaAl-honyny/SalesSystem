@@ -124,13 +124,13 @@ public partial class frmCRUDUnitMaster : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← الشبكة ← المحرر ووضع العرض. وليس مسحاً للتصفية فقط.
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();        // التصفية تعود للافتراضي
-            await _LoadUnitsAsync();     // إعادة قراءة الوحدات (يعيد تطبيق التصفية والملخّص)
+            _LoadUnits();     // إعادة قراءة الوحدات (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -149,12 +149,12 @@ public partial class frmCRUDUnitMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmUnitMaster_Load(object? sender, EventArgs e)
+    private void frmUnitMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadUnitsAsync();
+            _LoadUnits();
             _ResetForm();
             ApplyGreenTheme(); // RULE-N50 — آخر خطوة في مسار التحميل
         }
@@ -187,7 +187,7 @@ public partial class frmCRUDUnitMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadUnitsAsync()
+    private void _LoadUnits()
     {
         var table = new DataTable();
         table.Columns.Add("Id", typeof(int));
@@ -199,7 +199,7 @@ public partial class frmCRUDUnitMaster : Form
 
         try
         {
-            var result = await UnitService.GetAllAsync(includeInactive: true);
+            var result = UnitService.GetAll(includeInactive: true);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -626,16 +626,16 @@ public partial class frmCRUDUnitMaster : Form
     private void btnNew_Click(object? sender, EventArgs e) => _StartNewEntry();
 
     /// <summary>زر الإضافة: يُضيف وحدة جديدة دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private void btnSave_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: false);
+    private void btnSave_Click(object? sender, EventArgs e) => _Save(edit: false);
 
     /// <summary>زر التعديل: يُحدّث الوحدة المحددة فقط.</summary>
-    private void btnEdit_Click(object? sender, EventArgs e) => _ = _SaveAsync(edit: true);
+    private void btnEdit_Click(object? sender, EventArgs e) => _Save(edit: true);
 
     /// <summary>
     /// حفظ الوحدة: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// بعد النجاح: تحديث تلقائي للشبكة والمحرر مع إبقاء السطر المحفوظ محدداً (RULE-N151).
     /// </summary>
-    private async Task _SaveAsync(bool edit)
+    private void _Save(bool edit)
     {
         if (_busy) return;
 
@@ -682,12 +682,12 @@ public partial class frmCRUDUnitMaster : Form
                 bool isActive = _unitsById.TryGetValue(id, out var current) && current.IsActive;
 
                 var request = new UpdateUnitRequest(name, symbol, isActive);
-                result = await UnitService.UpdateAsync(id, request);
+                result = UnitService.Update(id, request);
             }
             else
             {
                 var request = new CreateUnitRequest(name, symbol);
-                result = await UnitService.CreateAsync(request);
+                result = UnitService.Create(request);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -701,7 +701,7 @@ public partial class frmCRUDUnitMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadUnitsAsync();
+                _LoadUnits();
                 _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();            // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
@@ -729,7 +729,7 @@ public partial class frmCRUDUnitMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -750,7 +750,7 @@ public partial class frmCRUDUnitMaster : Form
 
         try
         {
-            var result = await UnitService.DeleteAsync(id);
+            var result = UnitService.Delete(id);
 
             if (result.IsSuccess)
             {
@@ -760,7 +760,7 @@ public partial class frmCRUDUnitMaster : Form
 
                 // بعد الحذف: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث القائمة تلقائياً.
                 _ResetForm();
-                await _LoadUnitsAsync();
+                _LoadUnits();
                 _ApplyModeState();
             }
             else
@@ -785,7 +785,7 @@ public partial class frmCRUDUnitMaster : Form
     /// إعادة تنشيط الوحدة المعطَّلة (RULE-N90…RULE-N94):
     /// الزر مفعّل فقط على سطر معطّل، والتنفيذ داخل الخدمة (BLL) داخل معاملة.
     /// </summary>
-    private async void btnReactivate_Click(object? sender, EventArgs e)
+    private void btnReactivate_Click(object? sender, EventArgs e)
     {
         if (_busy) return;
 
@@ -817,7 +817,7 @@ public partial class frmCRUDUnitMaster : Form
 
         try
         {
-            var result = await UnitService.ReactivateAsync(id);
+            var result = UnitService.Reactivate(id);
 
             if (result.IsSuccess)
             {
@@ -825,7 +825,7 @@ public partial class frmCRUDUnitMaster : Form
 
                 EventBus.Publish(new UnitChangedMessage(id));
 
-                await _LoadUnitsAsync();
+                _LoadUnits();
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً وتُعاد تعبئة المحرّر (تحديث تلقائي بلا إعادة فتح).
                 _FillForm(id);   // _FillForm تُسند _editId بنفسها

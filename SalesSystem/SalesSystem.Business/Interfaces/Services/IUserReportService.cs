@@ -11,15 +11,15 @@ public interface IUserReportService
     /// <summary>
     /// Gets user activity log within a date range.
     /// </summary>
-    Task<Result<List<UserActivityReportDto>>> GetUserActivityAsync(int? userId, DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<UserActivityReportDto>> GetUserActivity(int? userId, DateTime from, DateTime to);
 
     /// <summary>
     /// Gets login history within a date range.
     /// </summary>
-    Task<Result<List<LoginHistoryDto>>> GetLoginHistoryAsync(int? userId, DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<LoginHistoryDto>> GetLoginHistory(int? userId, DateTime from, DateTime to);
 
     /// <summary>
     /// Gets audit trail summary within a date range.
     /// </summary>
-    Task<Result<List<AuditTrailSummaryDto>>> GetAuditTrailSummaryAsync(DateTime from, DateTime to, CancellationToken ct = default);
+    Result<List<AuditTrailSummaryDto>> GetAuditTrailSummary(DateTime from, DateTime to);
 }

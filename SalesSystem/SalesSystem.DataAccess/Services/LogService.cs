@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using SalesSystem.Business.Interfaces;
 using SalesSystem.Business.Interfaces.Services;
@@ -26,7 +24,7 @@ public class LogService : ILogService
         _logger = logger;
     }
 
-    public async Task<Result> CreateLogAsync(
+    public Result CreateLog(
         string logLevel,
         string message,
         string? exception,
@@ -34,8 +32,7 @@ public class LogService : ILogService
         string? source,
         string? context,
         int? userId,
-        string? machineName,
-        CancellationToken ct = default)
+        string? machineName)
     {
         try
         {
@@ -50,8 +47,8 @@ public class LogService : ILogService
 
             var log = SystemLog.Create(level, message, source, exception,
                 actionName: context, ipAddress: null, userId: userId);
-            await _uow.SystemLogs.AddAsync(log, ct);
-            await _uow.SaveChangesAsync(ct);
+            _uow.SystemLogs.Add(log);
+            _uow.SaveChanges();
 
             // Also log to Serilog on server side for visibility
             if (logLevel == "Error" || logLevel == "Fatal")
@@ -74,14 +71,14 @@ public class LogService : ILogService
         }
     }
 
-    public async Task<Result<PagedResult<SystemLogDto>>> QueryLogsAsync(
+    public Result<PagedResult<SystemLogDto>> QueryLogs(
         int? level, string? source, string? search,
         DateTime? from, DateTime? to,
-        int page, int pageSize, CancellationToken ct = default)
+        int page, int pageSize)
     {
         try
         {
-            var (items, totalCount) = await _uow.SystemLogs.GetAllAsync(level, source, search, from, to, page, pageSize, ct);
+            var (items, totalCount) = _uow.SystemLogs.GetAll(level, source, search, from, to, page, pageSize);
             var dtos = items.Select(x => new SystemLogDto(
                 x.Id,
                 x.Level,

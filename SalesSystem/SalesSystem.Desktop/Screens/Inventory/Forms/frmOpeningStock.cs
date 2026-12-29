@@ -29,9 +29,9 @@ public partial class frmOpeningStock : Form
 {
     // ── الحالة ──────────────────────────────────────────────────────
 
-    private readonly IServiceScope _scope;
+    private readonly IServiceProvider _serviceProvider;
 
-    private IServiceProvider ServiceProvider => _scope.ServiceProvider;
+    private IServiceProvider ServiceProvider => _serviceProvider;
 
     private IProductDesktopService ProductApi => ServiceProvider.GetRequiredService<IProductDesktopService>();
     private IWarehouseDesktopService WarehouseApi => ServiceProvider.GetRequiredService<IWarehouseDesktopService>();
@@ -45,7 +45,7 @@ public partial class frmOpeningStock : Form
 
     /// <summary>
     /// كاش «الصنف ينتهي؟» (<c>ProductDto.TrackExpiry</c>) — استدعاء واحد لكل صنف في جلسة الشاشة،
-    /// فلا يتكرر <c>GetByIdAsync</c> عند إعادة تحميل السطر للتعديل (<c>RULE-N217</c>).
+    /// فلا يتكرر <c>GetById</c> عند إعادة تحميل السطر للتعديل (<c>RULE-N217</c>).
     /// </summary>
     private readonly Dictionary<int, bool> _productTracksExpiryCache = [];
 
@@ -99,10 +99,10 @@ public partial class frmOpeningStock : Form
     /// <summary>نص زر الإضافة في وضع تعديل سطر محمَّل.</summary>
     private const string UpdateLineText = "🔄 تحديث السطر";
 
-    public frmOpeningStock(IServiceScopeFactory scopeFactory)
+    public frmOpeningStock(IServiceProvider serviceProvider)
     {
+        _serviceProvider = serviceProvider;
         InitializeComponent();
-        _scope = scopeFactory.CreateScope();
         AutoValidate = AutoValidate.EnableAllowFocusChange;
         KeyPreview = true;
 
@@ -228,7 +228,7 @@ public partial class frmOpeningStock : Form
     /// <para>
     /// <b>قفل إعادة الدخول:</b> ما دام المستند قيد الحفظ/الترحيل (<see cref="_isSaving"/>) تُعطَّل
     /// <b>كل</b> الأزرار وعناصر قائمة السياق والحقول التي يمكن أن تُعدّل المستند أو تُغادره — كانت الحلقة
-    /// تنتظر <c>AddLineAsync</c> بينما <kbd>F2</kbd> يُفرّغ <c>_dtLines.Rows</c> و<kbd>Esc</kbd> يُغلق
+    /// تنتظر <c>AddLine</c> بينما <kbd>F2</kbd> يُفرّغ <c>_dtLines.Rows</c> و<kbd>Esc</kbd> يُغلق
     /// الشاشة فيُفسد التعداد المفتوح وتضيع رسالة العدد العربية الحقيقية.
     /// </para>
     /// </summary>
@@ -386,12 +386,12 @@ public partial class frmOpeningStock : Form
     //  التحميل
     // ═════════════════════════════════════════════════════════════════
 
-    private async void frmOpeningStock_Load(object? sender, EventArgs e)
+    private void frmOpeningStock_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadWarehousesAsync();
+            _LoadWarehouses();
 
             dtpDate.Value = DateTime.Today;
             _UpdateTotals();
@@ -412,9 +412,9 @@ public partial class frmOpeningStock : Form
         }
     }
 
-    private async Task _LoadWarehousesAsync()
+    private void _LoadWarehouses()
     {
-        var result = await WarehouseApi.GetAllAsync();
+        var result = WarehouseApi.GetAll();
 
         if (!result.IsSuccess || result.Value == null)
         {
@@ -425,7 +425,7 @@ public partial class frmOpeningStock : Form
         // القرار (2026-12-23): لا عنصر نائب — القائمة تعرض المخازن النشطة فقط بلا صفر،
         // والاختيار التلقائي للافتراضي وقفل المربع/القائمة عبر البيت الواحد
         // DefaultSelectionHelper (RULE-N169…RULE-N172).
-        await DefaultSelectionHelper.BindWarehouseDefaultToggleAsync(
+        DefaultSelectionHelper.BindWarehouseDefaultToggle(
             ServiceProvider, chkDefaultWarehouse, cmbWarehouse,
             result.Value.Where(w => w.IsActive).ToList(), isNewDocument: true);
     }
@@ -439,7 +439,7 @@ public partial class frmOpeningStock : Form
         // البيت الواحد لسلوك حقل الباركود (RULE-N42/RULE-N169) يُوصَّل **قبل** WireEnterAsTab
         // حتى يسبق معالج التنقل العام: Enter على الحقل الفارغ = منتقي الأصناف · باركود مكتوب = بحث فوري،
         // وEsc يُسأل أولاً في _HandleEscape عبر TryClearOnEscape.
-        ProductEntryHelper.Attach(txtBarcode, ServiceProvider, OpenProductSelectionAsync, ApplyPickedProductAsync, tooltip);
+        ProductEntryHelper.Attach(txtBarcode, ServiceProvider, OpenProductSelection, ApplyPickedProduct, tooltip);
         txtQuantity.KeyDown += txtQuantity_KeyDown;
         cmbUnitCost.KeyDown += cmbUnitCost_KeyDown;
 
@@ -573,7 +573,7 @@ public partial class frmOpeningStock : Form
     /// أو باركود غير مسجّل (RULE-N42)، ومن <c>F4</c> وقائمة السياق عبر <see cref="_OpenProductSelectionFromShortcut"/>.
     /// </para>
     /// </summary>
-    private async Task OpenProductSelectionAsync()
+    private void OpenProductSelection()
     {
         if (!DefaultSelectionHelper.EnsureWarehouseSelected(cmbWarehouse)) return;
 
@@ -601,7 +601,7 @@ public partial class frmOpeningStock : Form
             }
         }
 
-        await ApplyPickedProductAsync(picked!, pickedUnit);
+        ApplyPickedProduct(picked!, pickedUnit);
     }
 
     /// <summary>
@@ -609,21 +609,21 @@ public partial class frmOpeningStock : Form
     /// (<c>onProductFound</c> في البيت الواحد <see cref="ProductEntryHelper"/>) — <c>RULE-N169/N172</c>:
     /// لا نسخة ثانية. <paramref name="pickedUnit"/> = وحدة المسح/الاختيار (وإلا الأساسية).
     /// </summary>
-    private Task ApplyPickedProductAsync(ProductDto product, ProductUnitDto? pickedUnit)
-        => _LoadProductForEntryAsync(product, pickedUnit?.Id);
+    private void ApplyPickedProduct(ProductDto product, ProductUnitDto? pickedUnit)
+        => _LoadProductForEntry(product, pickedUnit?.Id);
 
     /// <summary>
     /// مدخل المنتقي من <c>F4</c> وقائمة السياق (زر «اختيار منتج» المرئي أُزيل — حقل الباركود يفتح
     /// المنتقي بـ<c>Enter</c> عبر البيت الواحد <see cref="ProductEntryHelper"/>). حارس الوضع وقفل
-    /// إعادة الدخول + حدّ <c>catch</c> واحد لمعالج <c>async void</c> (<c>RULE-N205</c>).
+    /// إعادة الدخول + حدّ <c>catch</c> واحد لمعالج الحدث (<c>RULE-N205</c>).
     /// </summary>
-    private async void _OpenProductSelectionFromShortcut()
+    private void _OpenProductSelectionFromShortcut()
     {
         if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
 
         try
         {
-            await OpenProductSelectionAsync();
+            OpenProductSelection();
         }
         catch (Exception ex)
         {
@@ -637,7 +637,7 @@ public partial class frmOpeningStock : Form
     /// لا دمج صامت ولا تكرار)؛ وإلا تُختار الوحدة (وحدة الباركود الممسوح، أو المختارة من المنتقي، أو
     /// الأساسية — <c>preferredUnitId</c>) ويُعبَّأ باركود تلك الوحدة والكمية = 1 ويستقر المؤشر على الكمية.
     /// </summary>
-    private async Task _LoadProductForEntryAsync(ProductDto product, int? preferredUnitId)
+    private void _LoadProductForEntry(ProductDto product, int? preferredUnitId)
     {
         // RULE-N217 — «الصنف ينتهي؟» يصل مع نفس ProductDto المحمَّل (بلا استدعاء خدمة إضافي):
         // يُكاش ليستهلكه تحميل السطر للتعديل، ويُحدَّد منه ظهور حقل الانتهاء وإلزامه.
@@ -658,7 +658,7 @@ public partial class frmOpeningStock : Form
                 return;
             }
 
-            await _LoadLineForEditingAsync(existing);
+            _LoadLineForEditing(existing);
             clsDialogs.Info("هذا الصنف مضاف مسبقاً — تم تحميل السطر للتعديل.");
             return;
         }
@@ -666,7 +666,7 @@ public partial class frmOpeningStock : Form
         // مسح صنف جديد أثناء تعديل سطر آخر ⇒ إنهاء التعديل أولاً (لا دمج ولا فقدان صامت)
         if (_editingProductId > 0) _EndLineEdit();
 
-        var units = await _GetUnitsAsync(product.Id);
+        var units = _GetUnits(product.Id);
         if (units.Count == 0)
         {
             // بلا وحدات لا يمكن تحديد الوحدة ⇒ سطر لا يُحفظ. كان يُضاف سطر بوحدة صفرية فيرفضه التحقق لاحقاً.
@@ -707,11 +707,11 @@ public partial class frmOpeningStock : Form
         txtQuantity.SelectAll();
     }
 
-    private async Task<List<ProductUnitDto>> _GetUnitsAsync(int productId)
+    private List<ProductUnitDto> _GetUnits(int productId)
     {
         if (_productUnitsCache.TryGetValue(productId, out var cached)) return cached;
 
-        var result = await ProductApi.GetProductUnitsAsync(productId);
+        var result = ProductApi.GetProductUnits(productId);
         if (!result.IsSuccess || result.Value == null)
         {
             Log.Warning("تعذر تحميل وحدات الصنف {ProductId}: {Error}", productId, result.Error);
@@ -731,11 +731,11 @@ public partial class frmOpeningStock : Form
     /// «الصنف ينتهي؟» بمعرّفه — من الكاش، فإن غاب يُسأل مرة واحدة ويُخزَّن
     /// (مسار تعديل سطر محفوظ لا يملك <see cref="ProductDto"/> جاهزاً).
     /// </summary>
-    private async Task<bool> _TracksExpiryOfAsync(int productId)
+    private bool _TracksExpiryOf(int productId)
     {
         if (_productTracksExpiryCache.TryGetValue(productId, out bool cached)) return cached;
 
-        var result = await ProductApi.GetByIdAsync(productId);
+        var result = ProductApi.GetById(productId);
         if (!result.IsSuccess || result.Value is null)
         {
             // فشل القراءة لا يُكاش: كاش «لا ينتهي» خاطئ يُسقط إلزام تاريخ الانتهاء طوال الجلسة (RULE-N217).
@@ -1104,7 +1104,7 @@ public partial class frmOpeningStock : Form
     private void miPickProduct_Click(object? sender, EventArgs e) => _OpenProductSelectionFromShortcut();
 
     /// <summary>حدّ واحد لمعالجة خطأ تحميل السطر (RULE-N205) — يُستهلك من النقر المزدوج وقائمة السياق.</summary>
-    private async void _EditSelectedLine()
+    private void _EditSelectedLine()
     {
         if (!_documentStarted || _isSaving) return;      // وضع العرض + قفل إعادة الدخول
         if (dgvLines.CurrentRow?.DataBoundItem is not DataRowView view) return;
@@ -1112,7 +1112,7 @@ public partial class frmOpeningStock : Form
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadLineForEditingAsync(view.Row);
+            _LoadLineForEditing(view.Row);
         }
         catch (Exception ex)
         {
@@ -1126,13 +1126,13 @@ public partial class frmOpeningStock : Form
     }
 
     /// <summary>تحميل سطر المستند في لوحة الإدخال (D1 — الشبكة للقراءة فقط).</summary>
-    private async Task _LoadLineForEditingAsync(DataRow row)
+    private void _LoadLineForEditing(DataRow row)
     {
         int productId = row.Field<int>("ProductId");
-        var units = await _GetUnitsAsync(productId);
+        var units = _GetUnits(productId);
 
         // RULE-N217 — إعادة تقييم «ينتهي؟» للصنف المحمَّل (من الكاش عادةً) قبل استعادة تاريخ السطر.
-        _productTracksExpiry = await _TracksExpiryOfAsync(productId);
+        _productTracksExpiry = _TracksExpiryOf(productId);
         _SetExpiryChoice(false);
 
         _editingProductId = productId;
@@ -1393,12 +1393,12 @@ public partial class frmOpeningStock : Form
     /// حارس الترحيل: يرفض حفظ المستند إذا كان أي صنف من سطوره له رصيد حالي أكبر من صفر في المخزن المختار —
     /// «بضاعة أول المدة» تُنشئ الرصيد الأول ولا تُضاف فوق رصيد قائم (<c>RULE-N206</c>).
     /// </summary>
-    private async Task<bool> _ValidateNoExistingStockAsync(short warehouseId)
+    private bool _ValidateNoExistingStock(short warehouseId)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            var stockResult = await WarehouseApi.GetStockAsync(warehouseId);
+            var stockResult = WarehouseApi.GetStock(warehouseId);
             if (!stockResult.IsSuccess || stockResult.Value == null)
             {
                 clsDialogs.Error(stockResult.Error ?? "تعذر التحقق من أرصدة المخزن المختار. يرجى إعادة المحاولة.");
@@ -1450,7 +1450,7 @@ public partial class frmOpeningStock : Form
     //  الحفظ والترحيل (المنطق محفوظ حرفياً + إعادة التهيئة D4)
     // ═════════════════════════════════════════════════════════════════
 
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         if (!_documentStarted || _isSaving) return;   // لا حفظ/ترحيل قبل بدء المستند ولا أثناءه
 
@@ -1473,14 +1473,14 @@ public partial class frmOpeningStock : Form
             // نوع القراءة فقط (WarehouseDto.Id = short) — بعد نجاح الحرس أعلاه.
             if (cmbWarehouse.SelectedValue is not short warehouseId) return;
 
-            if (!await _ValidateNoExistingStockAsync(warehouseId)) return;
+            if (!_ValidateNoExistingStock(warehouseId)) return;
             Cursor = Cursors.WaitCursor;
 
             var createRequest = new CreateInventoryAdjustmentRequest(
                 WarehouseId: warehouseId,
                 AdjustmentType: (byte)SalesSystem.Common.Enums.InventoryAdjustmentType.Opening);
 
-            var createResult = await AdjustmentApi.CreateAsync(createRequest);
+            var createResult = AdjustmentApi.Create(createRequest);
             if (!createResult.IsSuccess || createResult.Value == null)
             {
                 clsDialogs.Error(createResult.Error ?? "حدث خطأ أثناء إنشاء التسوية.");
@@ -1513,7 +1513,7 @@ public partial class frmOpeningStock : Form
                     UnitCost: unitCost,
                     ExpiryDate: row["ExpiryDate"] as DateTime?);   // RULE-N217 — DBNull ⇒ null
 
-                var lineResult = await AdjustmentApi.AddLineAsync(adjustmentId, lineRequest);
+                var lineResult = AdjustmentApi.AddLine(adjustmentId, lineRequest);
                 if (lineResult.IsSuccess)
                     successCount++;
                 else
@@ -1522,7 +1522,7 @@ public partial class frmOpeningStock : Form
 
             if (successCount == 0)
             {
-                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentApi, adjustmentId);
+                InventoryAdjustmentDraftHelper.CancelDraftQuietly(AdjustmentApi, adjustmentId);
                 clsDialogs.Error("فشل إضافة جميع المنتجات. تحقق من البيانات.");
                 return;
             }
@@ -1530,16 +1530,16 @@ public partial class frmOpeningStock : Form
             if (failedCount > 0)
             {
                 // لا ترحيل بمستند ناقص: تُلغى المسودة الفارغة/الناقصة ويُبلَّغ المستخدم بالعدد الحقيقي.
-                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentApi, adjustmentId);
+                InventoryAdjustmentDraftHelper.CancelDraftQuietly(AdjustmentApi, adjustmentId);
                 clsDialogs.Error(
                     $"تعذر إضافة {clsFormat.Number(failedCount)} من {clsFormat.Number(lineCount)} صنفاً، ولم يُرحَّل المستند. راجع بيانات الأصناف المتعذرة وأعد المحاولة.");
                 return;
             }
 
-            var postResult = await AdjustmentApi.PostAsync(adjustmentId);
+            var postResult = AdjustmentApi.Post(adjustmentId);
             if (!postResult.IsSuccess)
             {
-                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentApi, adjustmentId);
+                InventoryAdjustmentDraftHelper.CancelDraftQuietly(AdjustmentApi, adjustmentId);
                 clsDialogs.Error(postResult.Error ?? "حدث خطأ أثناء ترحيل التسوية.");
                 return;
             }
@@ -1564,7 +1564,7 @@ public partial class frmOpeningStock : Form
             if (createdAdjustmentId is int orphanId)
             {
                 createdAdjustmentId = null;
-                await InventoryAdjustmentDraftHelper.CancelDraftQuietlyAsync(AdjustmentApi, orphanId);
+                InventoryAdjustmentDraftHelper.CancelDraftQuietly(AdjustmentApi, orphanId);
             }
 
             clsDialogs.Error("حدث خطأ أثناء الحفظ. تم تسجيل التفاصيل.");

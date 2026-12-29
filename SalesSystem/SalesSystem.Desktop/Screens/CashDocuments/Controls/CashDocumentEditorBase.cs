@@ -60,8 +60,9 @@ public class CashDocumentEditorBase : UserControl, ICashDocumentEditor
     public virtual void Configure(CashDocumentKind kind) { }
 
     /// <summary>افتراضي: لا-op — يُنفّذه <c>ctrlReversalEditor</c> وحده (قائمة السياق «عكس السند» — T3/T4).</summary>
-    public virtual Task ApplyReversalSourceAsync(int partyId, string? partyName, CashReversalSourceDto source)
-        => Task.CompletedTask;
+    public virtual void ApplyReversalSource(int partyId, string? partyName, CashReversalSourceDto source)
+    {
+    }
 
     /// <summary>يحلّ خدمة من الحاوية الموصولة (بعد <see cref="Attach"/> فقط).</summary>
     protected T Resolve<T>() where T : notnull
@@ -143,10 +144,10 @@ public class CashDocumentEditorBase : UserControl, ICashDocumentEditor
     protected void RaisePartyChanged() => PartyChanged?.Invoke(this, EventArgs.Empty);
 
     // ── العقد (ينفّذه العنصر) ─────────────────────────────────────────────────
-    public virtual Task InitializeAsync(CancellationToken ct = default) => Task.CompletedTask;
-    public virtual Task LoadDocumentAsync(CashDocumentDto? document, CancellationToken ct = default) => Task.CompletedTask;
+    public virtual void Initialize() { }
+    public virtual void LoadDocument(CashDocumentDto? document) { }
     public virtual void ResetNew() { }
-    public virtual Task LoadNextNumberAsync(CancellationToken ct = default) => Task.CompletedTask;
+    public virtual void LoadNextNumber() { }
     public virtual void SetEditable(bool enabled) { }
 
     /// <summary>افتراضي: لا-op لغير T1/T2 (الربط خاص بهما — <c>SetLinkMode</c>).</summary>

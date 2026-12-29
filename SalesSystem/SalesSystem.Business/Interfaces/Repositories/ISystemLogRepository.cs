@@ -13,13 +13,13 @@ public interface ISystemLogRepository
     /// <summary>
     /// Adds a new system log entry.
     /// </summary>
-    Task<SystemLog> AddAsync(SystemLog entity, CancellationToken ct = default);
+    SystemLog Add(SystemLog entity);
 
     /// <summary>
     /// Queries system logs with filtering and pagination.
     /// </summary>
-    Task<(IReadOnlyList<SystemLog> Items, int TotalCount)> GetAllAsync(
+    (IReadOnlyList<SystemLog> Items, int TotalCount) GetAll(
         int? level, string? source, string? search,
         DateTime? from, DateTime? to,
-        int page, int pageSize, CancellationToken ct = default);
+        int page, int pageSize);
 }

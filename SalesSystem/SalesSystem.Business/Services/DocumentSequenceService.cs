@@ -8,7 +8,7 @@ using SalesSystem.Common.Exceptions;
 namespace SalesSystem.Business.Services;
 
 /// <summary>
-/// Thread-safe document sequence generator (D-08).
+/// Concurrency-safe document sequence generator (D-08).
 /// Schema: DocumentType (unique key) + NextNumber (int).
 /// Numbers are plain integers (1, 2, 3...) — no prefix/year formatting.
 /// </summary>
@@ -27,15 +27,15 @@ public class DocumentSequenceService : IDocumentSequenceService
     /// <summary>
     /// Reads the next sequence number without consuming it. Returns 1 when the row does not exist.
     /// </summary>
-    public async Task<Result<int>> PeekNextAsync(string key, CancellationToken ct = default)
+    public Result<int> PeekNext(string key)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(key))
                 return Result<int>.Failure("نوع المستند مطلوب");
 
-            var sequence = await _uow.DocumentSequences
-                .FirstOrDefaultAsync(s => s.DocumentType == key, ct);
+            var sequence = _uow.DocumentSequences
+                .FirstOrDefault(s => s.DocumentType == key);
 
             return Result<int>.Success(sequence?.NextNumber ?? 1);
         }
@@ -47,26 +47,26 @@ public class DocumentSequenceService : IDocumentSequenceService
     }
 
     /// <summary>
-    /// Reserves a document number for the given key. Does NOT call SaveChangesAsync —
+    /// Reserves a document number for the given key. Does NOT call SaveChanges —
     /// the caller saves the sequence with the document inside its own transaction (D-08).
     /// </summary>
-    public async Task<Result<int>> ReserveAsync(string key, int? requestedNumber, CancellationToken ct = default)
+    public Result<int> Reserve(string key, int? requestedNumber)
     {
         if (string.IsNullOrWhiteSpace(key))
             return Result<int>.Failure("نوع المستند مطلوب");
         if (requestedNumber.HasValue && requestedNumber.Value <= 0)
             return Result<int>.Failure("رقم المستند يجب أن يكون أكبر من الصفر");
 
-        await _lock.WaitAsync(ct);
+        _lock.Wait();
         try
         {
-            var sequence = await _uow.DocumentSequences
-                .FirstOrDefaultAsync(s => s.DocumentType == key, ct);
+            var sequence = _uow.DocumentSequences
+                .FirstOrDefault(s => s.DocumentType == key);
 
             if (sequence == null)
             {
                 sequence = DocumentSequence.Create(key);
-                await _uow.DocumentSequences.AddAsync(sequence, ct);
+                _uow.DocumentSequences.Add(sequence);
             }
 
             var chosen = requestedNumber ?? sequence.NextNumber;
@@ -97,11 +97,11 @@ public class DocumentSequenceService : IDocumentSequenceService
     /// <summary>
     /// Gets all document sequences for admin management.
     /// </summary>
-    public async Task<Result<List<DocumentSequenceDto>>> GetAllAsync(CancellationToken ct)
+    public Result<List<DocumentSequenceDto>> GetAll()
     {
         try
         {
-            var sequences = await _uow.DocumentSequences.ToListAsync(ct);
+            var sequences = _uow.DocumentSequences.ToList();
             var dtos = sequences
                 .OrderByDescending(s => s.Id)
                 .Select(s => new DocumentSequenceDto(s.Id, s.DocumentType, s.NextNumber))
@@ -117,19 +117,19 @@ public class DocumentSequenceService : IDocumentSequenceService
 
     /// <summary>
     /// Updates the next number for a document sequence (manual reset).
-    /// Thread-safe via SemaphoreSlim.
+    /// Concurrency-safe via SemaphoreSlim.
     /// </summary>
-    public async Task<Result<DocumentSequenceDto>> UpdateSequenceAsync(int id, int nextNumber, CancellationToken ct)
+    public Result<DocumentSequenceDto> UpdateSequence(int id, int nextNumber)
     {
-        await _lock.WaitAsync(ct);
+        _lock.Wait();
         try
         {
-            var sequence = await _uow.DocumentSequences.GetByIdAsync(id, ct);
+            var sequence = _uow.DocumentSequences.GetById(id);
             if (sequence == null)
                 return Result<DocumentSequenceDto>.Failure("تسلسل المستند غير موجود", ErrorCodes.NotFound);
 
             sequence.SetNextNumber(nextNumber);
-            await _uow.SaveChangesAsync(ct);
+            _uow.SaveChanges();
 
             _logger.LogInformation("Document sequence {Id} ({Type}) updated. New NextNumber: {Next}",
                 id, sequence.DocumentType, nextNumber);

@@ -9,8 +9,8 @@ namespace SalesSystem.Desktop.Screens.Customers.Forms;
 /// <summary>
 /// شاشة كشف حساب عميل — تعرض حركات العميل (فواتير بيع، مدفوع مع الفاتورة، مرتجعات، سندات قبض
 /// وسندات العكس) والرصيد الجاري وتحليل أعمار الديون.
-/// البيت الموحّد: الكشف من <see cref="IFinancialReportDesktopService.GetAccountStatementAsync"/>
-/// (PartyBalanceCalculator) والتقادم من <see cref="IReportDesktopService.GetAgingReportAsync"/> —
+/// البيت الموحّد: الكشف من <see cref="IFinancialReportDesktopService.GetAccountStatement"/>
+/// (PartyBalanceCalculator) والتقادم من <see cref="IReportDesktopService.GetAgingReport"/> —
 /// لا جمع محلي في الشاشة (RULE-N169/N172).
 /// </summary>
 public partial class frmCustomerStatement : Form
@@ -50,7 +50,7 @@ public partial class frmCustomerStatement : Form
         // RULE-N47: F4 اختيار العميل · F5 تحديث الكشف. Esc يُديره CancelButton (btnClose) — بلا تكرار ولا تنفيذ مزدوج.
         KeyboardHelper.WireGlobalShortcuts(this,
             (Keys.F4, () => { if (btnPickCustomer.Enabled) btnPickCustomer.PerformClick(); }),
-            (Keys.F5, () => _ = _RefreshStatementAsync()));
+            (Keys.F5, _RefreshStatement));
 
         // m-10: الثيم آخر خطوة في المُنشئ بعد InitializeComponent (لا داخل Load).
         ApplyGreenTheme();
@@ -91,7 +91,7 @@ public partial class frmCustomerStatement : Form
 
     // ── تحميل الشاشة ───────────────────────────────────────────────────────────
 
-    private async void frmCustomerStatement_Load(object sender, EventArgs e)
+    private void frmCustomerStatement_Load(object sender, EventArgs e)
     {
         try
         {
@@ -104,11 +104,11 @@ public partial class frmCustomerStatement : Form
             dtpTo.Value = DateTime.Today;
 
             _UpdateCustomerDisplay();
-            await _RefreshStatementAsync();
+            _RefreshStatement();
         }
         catch (Exception ex)
         {
-            // m-9 / RULE-N25 — حارس async void: التفاصيل تُسجَّل ولا تُعرض للمستخدم (RULE-N29).
+            // m-9 / RULE-N25 — حدّ الخطأ عند المعالج: التفاصيل تُسجَّل ولا تُعرض للمستخدم (RULE-N29).
             Serilog.Log.Error(ex, "خطأ أثناء تهيئة شاشة كشف الحساب");
             clsDialogs.Error("حدث خطأ أثناء تحميل الشاشة. يرجى إعادة المحاولة.");
         }
@@ -241,11 +241,11 @@ public partial class frmCustomerStatement : Form
     // ── تحديث الكشف ────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// يعيد قراءة الكشف من البيت الموحّد <see cref="IFinancialReportDesktopService.GetAccountStatementAsync"/>
+    /// يعيد قراءة الكشف من البيت الموحّد <see cref="IFinancialReportDesktopService.GetAccountStatement"/>
     /// (فواتير · مدفوع مع الفاتورة · مرتجعات · سندات قبض · سندات عكس · رصيد افتتاحي) والتقادم من
-    /// <see cref="IReportDesktopService.GetAgingReportAsync"/> — كل نداء يقرأ من الخدمة (لا لقطات قديمة).
+    /// <see cref="IReportDesktopService.GetAgingReport"/> — كل نداء يقرأ من الخدمة (لا لقطات قديمة).
     /// </summary>
-    private async Task _RefreshStatementAsync()
+    private void _RefreshStatement()
     {
         // حارس مزدوج: لا عميل محدد (تظهر رسالة الاختيار) · ولا إعادة دخول أثناء تنفيذ الكشف.
         if (_selectedCustomer is null)
@@ -277,9 +277,9 @@ public partial class frmCustomerStatement : Form
         {
             var customer = _selectedCustomer!;
 
-            var statementResult = await _serviceProvider
+            var statementResult = _serviceProvider
                 .GetRequiredService<IFinancialReportDesktopService>()
-                .GetAccountStatementAsync(customer.Id, from, to);
+                .GetAccountStatement(customer.Id, from, to);
 
             if (!statementResult.IsSuccess || statementResult.Value is null)
             {
@@ -348,9 +348,9 @@ public partial class frmCustomerStatement : Form
             if (lblNoData.Visible) lblNoData.BringToFront();
 
             // ── تحليل أعمار الديون من البيت الموحّد (نفس ما يعرضه frmAgingReport) ──
-            var agingResult = await _serviceProvider
+            var agingResult = _serviceProvider
                 .GetRequiredService<IReportDesktopService>()
-                .GetAgingReportAsync("Customers", customer.Id);
+                .GetAgingReport("Customers", customer.Id);
 
             AgingReportDto? aging = null;
             if (agingResult.IsSuccess && agingResult.Value is not null)
@@ -383,7 +383,7 @@ public partial class frmCustomerStatement : Form
             if (_refreshPending)
             {
                 _refreshPending = false;
-                _ = _RefreshStatementAsync();
+                _RefreshStatement();
             }
         }
     }
@@ -596,7 +596,7 @@ public partial class frmCustomerStatement : Form
 
             _selectedCustomer = customer;
             _UpdateCustomerDisplay();
-            _ = _RefreshStatementAsync();
+            _RefreshStatement();
         }
         catch (Exception ex)
         {
@@ -606,19 +606,19 @@ public partial class frmCustomerStatement : Form
     }
 
     private void dtpFrom_ValueChanged(object sender, EventArgs e)
-        => _ = _RefreshStatementAsync();
+        => _RefreshStatement();
 
     private void dtpTo_ValueChanged(object sender, EventArgs e)
-        => _ = _RefreshStatementAsync();
+        => _RefreshStatement();
 
     private void btnRefresh_Click(object sender, EventArgs e)
-        => _ = _RefreshStatementAsync();
+        => _RefreshStatement();
 
     // ── قائمة السياق + النقر المزدوج (عرض للقراءة فقط — RULE-N23) ───────────────
 
     private void dgvStatement_DoubleClick(object sender, EventArgs e) => _ShowMovementDetails();
 
-    private void cmsStatementRefresh_Click(object sender, EventArgs e) => _ = _RefreshStatementAsync();
+    private void cmsStatementRefresh_Click(object sender, EventArgs e) => _RefreshStatement();
 
     private void cmsStatementClose_Click(object sender, EventArgs e) => Close();
 

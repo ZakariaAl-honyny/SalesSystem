@@ -14,8 +14,8 @@ namespace SalesSystem.Desktop.Services.Interfaces;
 /// </remarks>
 public interface IFinancialReportDesktopService
 {
-    Task<Result<IReadOnlyList<IncomeStatementDto>>> GetIncomeStatementAsync(DateTime from, DateTime to, CancellationToken ct = default);
-    Task<Result<CashFlowReportDto>> GetCashFlowReportAsync(DateTime from, DateTime to, int? cashBoxId = null, CancellationToken ct = default);
-    Task<Result<IReadOnlyList<AccountStatementDto>>> GetAccountStatementAsync(int customerId, DateTime from, DateTime to, CancellationToken ct = default);
-    Task<Result<IReadOnlyList<AccountStatementDto>>> GetSupplierStatementAsync(int supplierId, DateTime from, DateTime to, CancellationToken ct = default);
+    Result<IReadOnlyList<IncomeStatementDto>> GetIncomeStatement(DateTime from, DateTime to);
+    Result<CashFlowReportDto> GetCashFlowReport(DateTime from, DateTime to, int? cashBoxId = null);
+    Result<IReadOnlyList<AccountStatementDto>> GetAccountStatement(int customerId, DateTime from, DateTime to);
+    Result<IReadOnlyList<AccountStatementDto>> GetSupplierStatement(int supplierId, DateTime from, DateTime to);
 }

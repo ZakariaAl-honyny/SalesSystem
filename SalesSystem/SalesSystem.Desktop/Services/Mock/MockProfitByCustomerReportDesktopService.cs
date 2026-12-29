@@ -6,7 +6,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// محاكاة تقرير «الربح حسب العميل» — TASK-092 (Stage A · محاكاة فقط):
-/// المبيعات وعدد الفواتير تُستهلك من العقد القائم <see cref="MockSalesReportDesktopService.GetSalesByCustomerAsync"/>
+/// المبيعات وعدد الفواتير تُستهلك من العقد القائم <see cref="MockSalesReportDesktopService.GetSalesByCustomer"/>
 /// (RULE-N169 — لا نسخة ثانية من التصفية الزمنية ولا التجميع)، والتكلفة = مجموع (كمية سطر البيع × تكلفته)
 /// لسطور فواتير البيع المُرحَّلة خلال النطاق (بذور <c>MockData</c> تحمل <c>UnitCost</c> من
 /// <c>ProductUnits.CostPrice</c> — R-14). الربح = إجمالي المبيعات − التكلفة، والهامش = الربح ÷ المبيعات × 100
@@ -20,14 +20,14 @@ public class MockProfitByCustomerReportDesktopService : IProfitByCustomerReportD
 
     private const string DateRangeError = "تاريخ البداية يجب أن يكون قبل تاريخ النهاية";
 
-    public async Task<Result<IReadOnlyList<ProfitByCustomerDto>>> GetProfitByCustomerAsync(
-        DateTime from, DateTime to, CancellationToken ct = default)
+    public Result<IReadOnlyList<ProfitByCustomerDto>> GetProfitByCustomer(
+        DateTime from, DateTime to)
     {
         if (from.Date > to.Date)
             return Result<IReadOnlyList<ProfitByCustomerDto>>.Failure(DateRangeError);
 
         // المبيعات وعدد الفواتير وأسماء العملاء من العقد القائم (RULE-N169 — مصدر واحد للتجميع والتصفية الزمنية).
-        var salesResult = await new MockSalesReportDesktopService().GetSalesByCustomerAsync(from, to, ct);
+        var salesResult = new MockSalesReportDesktopService().GetSalesByCustomer(from, to);
         if (!salesResult.IsSuccess || salesResult.Value is null)
             return Result<IReadOnlyList<ProfitByCustomerDto>>.Failure(
                 salesResult.Error ?? "تعذر تحميل تقرير الربح حسب العميل", salesResult.ErrorCode);

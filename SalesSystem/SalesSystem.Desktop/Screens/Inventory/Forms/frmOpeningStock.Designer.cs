@@ -9,7 +9,6 @@ partial class frmOpeningStock
         if (disposing)
         {
             components?.Dispose();
-            _scope?.Dispose();
         }
         base.Dispose(disposing);
     }

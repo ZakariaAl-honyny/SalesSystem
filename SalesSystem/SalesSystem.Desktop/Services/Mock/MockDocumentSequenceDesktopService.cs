@@ -6,7 +6,7 @@ namespace SalesSystem.Desktop.Services.Mock;
 
 /// <summary>
 /// محاكاة خدمة تسلسل أرقام المستندات (D-08): تقرأ الرقم التالي **بلا استهلاك** (Peek)
-/// مطابقةً لـ<c>DocumentSequenceService.PeekNextAsync</c>.
+/// مطابقةً لـ<c>DocumentSequenceService.PeekNext</c>.
 /// <para>
 /// القيمة الابتدائية لكل مفتاح في <see cref="StartNumbers"/> أعلى من أرقام بيانات المحاكاة المزروعة،
 /// ويُؤخذ بعدها أكبر رقم قائم فعلاً في قوائم المحاكاة + 1 — فبعد حفظ أول مستند برقم مقترح لا يُعاد
@@ -30,10 +30,10 @@ public class MockDocumentSequenceDesktopService : IDocumentSequenceDesktopServic
             [SalesSystem.Common.DocumentSequenceKeys.InventoryAdjustment] = 4
         };
 
-    public Task<Result<int>> GetNextNumberAsync(string documentKey, CancellationToken ct = default)
+    public Result<int> GetNextNumber(string documentKey)
     {
         if (string.IsNullOrWhiteSpace(documentKey))
-            return Task.FromResult(Result<int>.Failure("نوع المستند مطلوب"));
+            return Result<int>.Failure("نوع المستند مطلوب");
 
         try
         {
@@ -42,12 +42,12 @@ public class MockDocumentSequenceDesktopService : IDocumentSequenceDesktopServic
                 : DefaultStartNumber;
 
             int next = Math.Max(start, MaxInMemoryNumber(documentKey) + 1);
-            return Task.FromResult(Result<int>.Success(next));
+            return Result<int>.Success(next);
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "فشل قراءة الرقم التالي للمستند في وضع التجربة {DocumentKey}", documentKey);
-            return Task.FromResult(Result<int>.Failure("تعذر قراءة الرقم التالي للمستند"));
+            return Result<int>.Failure("تعذر قراءة الرقم التالي للمستند");
         }
     }
 

@@ -154,16 +154,16 @@ public partial class frmCRUDCustomerMaster : Form
     /// «تحديث» (F5) — إعادة تحميل **كل** بيانات الشاشة وإرجاعها إلى إعداداتها الافتراضية (RULE-N148):
     /// أدوات التصفية ← الدلائل (لا توجد قوائم مساندة في هذه الشاشة) ← العملاء ← المحرر ووضع العرض.
     /// </summary>
-    private async void btnRefresh_Click(object? sender, EventArgs e)
+    private void btnRefresh_Click(object? sender, EventArgs e)
     {
-        // حارس إعادة الدخول (F5): لا تحديث أثناء إجراء غير متزامن أو تحميل جارٍ — خروج صامت.
+        // حارس إعادة الدخول (F5): لا تحديث أثناء إجراء أو تحميل جارٍ — خروج صامت.
         if (_actionButtonsBusy || _isLoadingCustomers) return;
 
         Cursor = Cursors.WaitCursor;
         try
         {
             _ClearFilterInputs();        // التصفية تعود للافتراضي
-            await _LoadCustomersAsync(); // إعادة قراءة العملاء (يعيد تطبيق التصفية والملخّص)
+            _LoadCustomers();            // إعادة قراءة العملاء (يعيد تطبيق التصفية والملخّص)
             _ResetForm();                // تفريغ المحرر + وضع العرض + الحقول معطّلة
         }
         catch (Exception ex)
@@ -179,12 +179,12 @@ public partial class frmCRUDCustomerMaster : Form
 
     // ── Form Load ─────────────────────────────────────────────────────────────
 
-    private async void frmCustomerMaster_Load(object? sender, EventArgs e)
+    private void frmCustomerMaster_Load(object? sender, EventArgs e)
     {
         Cursor = Cursors.WaitCursor;
         try
         {
-            await _LoadCustomersAsync();
+            _LoadCustomers();
             _ResetForm();
             ApplyGreenTheme();
         }
@@ -201,7 +201,7 @@ public partial class frmCRUDCustomerMaster : Form
 
     // ── Data Loading ──────────────────────────────────────────────────────────
 
-    private async Task _LoadCustomersAsync()
+    private void _LoadCustomers()
     {
         _isLoadingCustomers = true;
 
@@ -218,7 +218,7 @@ public partial class frmCRUDCustomerMaster : Form
 
         try
         {
-            var result = await CustomerService.GetAllAsync(includeInactive: true);
+            var result = CustomerService.GetAll(includeInactive: true);
 
             if (result.IsSuccess && result.Value != null)
             {
@@ -485,7 +485,7 @@ public partial class frmCRUDCustomerMaster : Form
 
     // ── Grid Selection ────────────────────────────────────────────────────────
 
-    private async void dgvCustomers_CellClick(object? sender, DataGridViewCellEventArgs e)
+    private void dgvCustomers_CellClick(object? sender, DataGridViewCellEventArgs e)
     {
         try
         {
@@ -493,7 +493,7 @@ public partial class frmCRUDCustomerMaster : Form
             if (dgvCustomers.Rows[e.RowIndex].DataBoundItem is not DataRowView row) return;
             if (row["Id"] is not int id || id <= 0) return;
 
-            await _FillFormAsync(id);
+            _FillForm(id);
         }
         catch (Exception ex)
         {
@@ -504,7 +504,7 @@ public partial class frmCRUDCustomerMaster : Form
 
     /// <summary>
     /// RULE-N23: يتم تحديد السطر بالنقر بالزر الأيمن قبل فتح قائمة السياق.
-    /// تعبئة المحرر تتم مرة واحدة عبر <c>CellClick</c> (النقر الأيمن يرفعه أيضاً) فلا نداء مزدوج لـ <c>_FillFormAsync</c>.
+    /// تعبئة المحرر تتم مرة واحدة عبر <c>CellClick</c> (النقر الأيمن يرفعه أيضاً) فلا نداء مزدوج لـ <c>_FillForm</c>.
     /// </summary>
     private void dgvCustomers_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
     {
@@ -628,7 +628,7 @@ public partial class frmCRUDCustomerMaster : Form
         if (isEmpty) lblEmptyState.BringToFront();
     }
 
-    private async Task _FillFormAsync(int customerId)
+    private void _FillForm(int customerId)
     {
         bool inMemory = _customersById.TryGetValue(customerId, out var c);
         bool loadFailed = false;
@@ -638,7 +638,7 @@ public partial class frmCRUDCustomerMaster : Form
         // الحقيقية من الخدمة ونبني الحالة منها — لا عودة مبكرة تُترك المحرر على حالة قديمة.
         try
         {
-            var fresh = await CustomerService.GetByIdAsync(customerId);
+            var fresh = CustomerService.GetById(customerId);
             if (fresh.IsSuccess && fresh.Value != null)
                 c = fresh.Value;
             else
@@ -934,7 +934,7 @@ public partial class frmCRUDCustomerMaster : Form
     /// النموذج يُحلّ من DI (RULE-N02) ويُفتح عبر البيت الواحد <see cref="clsGlobal._OpenForm"/>
     /// (RULE-N132) بعد تحميل بيانات العميل — فلا منطق عرض داخل شاشة الدليل.
     /// </summary>
-    private async void btnShowCard_Click(object? sender, EventArgs e)
+    private void btnShowCard_Click(object? sender, EventArgs e)
     {
         if (_editId is not int id) return;
 
@@ -946,14 +946,14 @@ public partial class frmCRUDCustomerMaster : Form
             var existing = Application.OpenForms.OfType<frmShowCustomerCard>().FirstOrDefault();
             if (existing is { IsDisposed: false })
             {
-                await existing.LoadCustomerAsync(id);
+                existing.LoadCustomer(id);
                 existing.Activate();
                 existing.BringToFront();
                 return;
             }
 
             var card = _serviceProvider.GetRequiredService<frmShowCustomerCard>();
-            await card.LoadCustomerAsync(id);
+            card.LoadCustomer(id);
             clsGlobal._OpenForm(card);
         }
         catch (Exception ex)
@@ -1008,11 +1008,11 @@ public partial class frmCRUDCustomerMaster : Form
     private void btnClose_Click(object? sender, EventArgs e) => Close();
 
     /// <summary>زر الإضافة: يُضيف عميلاً جديداً دائماً (لا يعتمد على الاختيار في الشبكة).</summary>
-    private async void btnSave_Click(object? sender, EventArgs e)
+    private void btnSave_Click(object? sender, EventArgs e)
     {
         try
         {
-            await _SaveAsync(edit: false);
+            _Save(edit: false);
         }
         catch (Exception ex)
         {
@@ -1022,11 +1022,11 @@ public partial class frmCRUDCustomerMaster : Form
     }
 
     /// <summary>زر التعديل: يُحدّث العميل المحدد فقط.</summary>
-    private async void btnEdit_Click(object? sender, EventArgs e)
+    private void btnEdit_Click(object? sender, EventArgs e)
     {
         try
         {
-            await _SaveAsync(edit: true);
+            _Save(edit: true);
         }
         catch (Exception ex)
         {
@@ -1038,7 +1038,7 @@ public partial class frmCRUDCustomerMaster : Form
     /// <summary>
     /// حفظ العميل: <paramref name="edit"/> = false → إضافة جديدة، true → تعديل السجل المحدد (<c>_editId</c>).
     /// </summary>
-    private async Task _SaveAsync(bool edit)
+    private void _Save(bool edit)
     {
         if (_actionButtonsBusy) return;
 
@@ -1104,7 +1104,7 @@ public partial class frmCRUDCustomerMaster : Form
                     CreditLimit: creditLimit,
                     IsActive: isActive);
 
-                result = await CustomerService.UpdateAsync(id, request);
+                result = CustomerService.Update(id, request);
             }
             else
             {
@@ -1116,7 +1116,7 @@ public partial class frmCRUDCustomerMaster : Form
                     Notes: notes,
                     CreditLimit: creditLimit);
 
-                result = await CustomerService.CreateAsync(request);
+                result = CustomerService.Create(request);
             }
 
             if (result.IsSuccess && result.Value != null)
@@ -1130,8 +1130,8 @@ public partial class frmCRUDCustomerMaster : Form
                 _editId = result.Value.Id;
                 _mode = EntryMode.Editing;
 
-                await _LoadCustomersAsync();
-                await _FillFormAsync(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
+                _LoadCustomers();
+                _FillForm(result.Value.Id);   // يعبّئ الحقول ويضبط الأزرار وشريط الوضع
                 _ApplyModeState();                       // ضمان الحالة حتى لو لم يُعثر على السطر
                 _SelectGridRow(result.Value.Id);
             }
@@ -1159,7 +1159,7 @@ public partial class frmCRUDCustomerMaster : Form
         }
     }
 
-    private async void btnDelete_Click(object? sender, EventArgs e)
+    private void btnDelete_Click(object? sender, EventArgs e)
     {
         if (_actionButtonsBusy) return;
 
@@ -1180,7 +1180,7 @@ public partial class frmCRUDCustomerMaster : Form
             _actionButtonsBusy = true;
             _ApplyModeState();
 
-            var result = await CustomerService.DeactivateAsync(id);
+            var result = CustomerService.Deactivate(id);
 
             if (result.IsSuccess)
             {
@@ -1190,7 +1190,7 @@ public partial class frmCRUDCustomerMaster : Form
 
                 // بعد التعطيل: الرجوع إلى وضع العرض (الحقول معطّلة) ثم تحديث القائمة تلقائياً.
                 _ResetForm();
-                await _LoadCustomersAsync();
+                _LoadCustomers();
                 _ApplyModeState();   // يضمن بقاء الحقول معطّلة بعد إعادة التحميل
             }
             else
@@ -1216,7 +1216,7 @@ public partial class frmCRUDCustomerMaster : Form
     /// إعادة تنشيط العميل المعطَّل (RULE-N90…RULE-N94):
     /// الزر مفعّل فقط على سطر غير نشط، والتنفيذ داخل الخدمة (BLL) داخل معاملة.
     /// </summary>
-    private async void btnReactivate_Click(object? sender, EventArgs e)
+    private void btnReactivate_Click(object? sender, EventArgs e)
     {
         if (_editId is not int id)
         {
@@ -1248,7 +1248,7 @@ public partial class frmCRUDCustomerMaster : Form
             _actionButtonsBusy = true;
             _ApplyModeState();
 
-            var result = await CustomerService.ReactivateAsync(id);
+            var result = CustomerService.Reactivate(id);
 
             if (result.IsSuccess)
             {
@@ -1256,12 +1256,12 @@ public partial class frmCRUDCustomerMaster : Form
 
                 EventBus.Publish(new CustomerChangedMessage(id));
 
-                await _LoadCustomersAsync();
+                _LoadCustomers();
 
                 // RULE-N94: يبقى السطر المُعاد تنشيطه محدداً في الشبكة (يعود لونه أبيض ويُفعَّل زر التعطيل)
                 // مع إعادة تعبئة الحقول من البيانات المحدَّثة في وضع التعديل (تحديث تلقائي).
                 _editId = id;
-                await _FillFormAsync(id);
+                _FillForm(id);
                 if (!_SelectGridRow(id))
                 {
                     // التصفية الحالية تخفي السجل بعد إعادة تنشيطه → نوسّعها ليظهر السطر ويبقى محدداً.
