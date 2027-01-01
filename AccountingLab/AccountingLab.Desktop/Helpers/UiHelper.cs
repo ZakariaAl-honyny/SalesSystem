@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AccountingLab.Desktop.Helpers;
 
 /// <summary>
@@ -68,6 +70,11 @@ public static class UiHelper
     /// </summary>
     public static void StyleDangerButton(Button button)
         => StyleButton(button, Color.FromArgb(200, 50, 50), Color.White, Color.FromArgb(170, 42, 42));
+
+    /// <summary>
+    /// تنسيق موحّد لعرض المبالغ المالية بخانتين عشريتين.
+    /// </summary>
+    public static string FormatAmount(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     private static void StyleButton(Button button, Color backColor, Color foreColor, Color hoverColor)
     {

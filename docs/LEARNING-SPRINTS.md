@@ -3,7 +3,7 @@
 > **الهدف:** MVP صغير ونظيف للتعلّم خطوة بخطوة. كل سبرنت يضيف **جزءاً واحداً مفهوماً** من المحاسبة
 > (مع الكود المقابل له)، والباقي مجدول بالترتيب ولا يُبنى قبل دوره.
 >
-> هذا الملف مرجع **الجدولة والتعلّم**: ما هو منجَز اليوم (Sprint 0) · ما هو مؤجَّل ومتى يأتي · أين كوده المرجعي.
+> هذا الملف مرجع **الجدولة والتعلّم**: ما هو منجَز اليوم (Sprint 0 و Sprint 1) · ما هو مؤجَّل ومتى يأتي · أين كوده المرجعي.
 
 ---
 
@@ -44,7 +44,7 @@
 | سبرنت | الهدف | ما يُبنى (شاشات/خدمات/كيانات) | ما تتعلّمه محاسبياً | تغيير قاعدة البيانات؟ | الحالة |
 |---|---|---|---|---|---|
 | **0** | النواة المحاسبية: شجرة حسابات · قيود مزدوجة · ميزان مراجعة | `Account` · `JournalEntry` · `JournalEntryLine` · `AccountService` · `JournalEntryService` · `TrialBalanceService` · `frmAccounts` · `frmJournalEntries` · `frmTrialBalance` · `frmMain` | القيد المزدوج · دورة حياة القيد والإلغاء بالعكس · ميزان المراجعة من المرحّل فقط | ✅ نعم (Migration `InitialCreate`) | ✅ Done |
-| **1** | دفتر الأستاذ وكشف الحساب | `GeneralLedgerService` · `AccountStatementReportDto` · `IGeneralLedgerService` · `frmGeneralLedger` | كشف حساب واحد: حركاته ورصيده الجاري واتجاه الرصيد حسب طبيعته | لا | 🔜 Planned |
+| **1** | دفتر الأستاذ وكشف الحساب | `GeneralLedgerService` · `AccountStatementReportDto` · `IGeneralLedgerService` · `frmGeneralLedger` | كشف حساب واحد: حركاته ورصيده الجاري واتجاه الرصيد حسب طبيعته | لا | ✅ Done |
 | **2** | قائمة الدخل | `FinancialStatementService.GetIncomeStatementAsync` · `IncomeStatementDto` · `frmIncomeStatement` | الإيرادات − المصروفات = صافي الربح/الخسارة (من القيود المرحّلة) | لا | 🔜 Planned |
 | **3** | الميزانية العمومية | `FinancialStatementService.GetBalanceSheetAsync` · `BalanceSheetDto` · `frmBalanceSheet` | الأصول = الالتزامات + حقوق الملكية + الربح | لا | 🔜 Planned |
 | **4** | الفترة المالية وقيود الإقفال وقفل الفترة | `JournalEntryType.Closing` · حارس الإلغاء في `JournalEntry` · `PeriodLock` · `FiscalPeriodService` · `FiscalStatusDto` · `ClosePeriodRequest` · `frmFiscalClosing` · تعديلات `JournalEntryService`/`frmJournalEntries` | إقفال الإيرادات والمصروفات في الأرباح المحتجزة · قفل الفترة ومنع الترحيل/الإلغاء داخلها | لا — قفل الفترة مشتق من آخر قيد إقفال مرحّل (نوع Closing قيمة enum قائمة، بلا تغيير مخطط) | 🔜 Planned |
@@ -52,11 +52,14 @@
 | **6** | التجهيز للدمج (Integration readiness) | `AccountingCoreServiceCollectionExtensions` (`AddAccountingCore`) · الترقيم الآمن بـ`sp_getapplock` · ربط المستند بالمصدر · Idempotency · خريطة حسابات · تعديلات `Program.cs`/`frmMain` لربط الشاشات تدريجياً | لماذا يحتاج الترقيم المتسلسل قفلاً على مستوى القاعدة · Idempotency عند إعادة الاستدعاء · خريطة الحسابات عند الدمج | نعم (حقول ربط المستند ومفتاح Idempotency — تُثبَّت عند التنفيذ) | 🔜 Planned |
 | **7** | لاحقاً حسب المشروع | عملاء وموردون · مراكز تكلفة · ضريبة · أصول ثابتة · مخزون | حسب المشروع — خارج نطاق التعلّم الحالي | نعم (مؤجَّل) | 🔜 Planned |
 
-### تفاصيل السبرنتات المؤجَّلة
+### تفاصيل السبرنت 1 (منجَز) ✅ Done
 
-**Sprint 1 — دفتر الأستاذ وكشف الحساب**
+**Sprint 1 — دفتر الأستاذ وكشف الحساب ✅ Done**
+- الحالة: منجَز على `master` (الخدمة + الشاشة + زر الرئيسية + تسجيل DI) — بلا تغيير قاعدة بيانات. طُبِّقت تحسينات المراجعة: قائمة الحسابات الفرعية فقط · `UiHelper.FormatAmount` · التحميل بزر «عرض».
 - الهدف: متابعة حركة حساب واحد عبر الزمن مع رصيده الجاري (وليس مجاميع كل الحسابات كما في الميزان).
 - تتعلّم: كيف يُقرأ كشف الحساب، ولماذا يختلف اتجاه الرصيد باختلاف طبيعة الحساب، وأثر التاريخ في الفلترة.
+
+### تفاصيل السبرنتات المؤجَّلة
 
 **Sprint 2 — قائمة الدخل**
 - الهدف: الإيرادات − المصروفات = صافي الربح أو الخسارة، من القيود المرحّلة فقط.
@@ -89,11 +92,11 @@
 الكود المرجعي للسبرنتات **1 – 6** محفوظ في فرع Git محلي:
 
 > **الفرع:** `feature/accounting-core-reference` · **الكومِت:** `4c86054`
-> ⚠️ هذا الفرع **ليس** على `master` ومحتوياته **غير منجَزة** في MVP الحالي — يُستخدم كمرجع عند إعادة بناء كل سبرنت بدوره.
+> ⚠️ هذا الفرع **ليس** على `master` ومحتوياته غير منجَزة في الفرع الرئيسي — عدا Sprint 1 المنجَز — يُستخدم كمرجع عند إعادة بناء كل سبرنت بدوره.
 
 | السبرنت | الملفات/الرموز المرجعية |
 |---|---|
-| **1** | `GeneralLedgerService` · `AccountStatementReportDto` · `IGeneralLedgerService` · `frmGeneralLedger` |
+| **1** | `GeneralLedgerService` · `AccountStatementReportDto` · `IGeneralLedgerService` · `frmGeneralLedger` — (منجَز الآن على `master` — موجود أيضاً في الفرع المرجعي) |
 | **2** | `FinancialStatementService.GetIncomeStatementAsync` · `IncomeStatementDto` · `frmIncomeStatement` |
 | **3** | `FinancialStatementService.GetBalanceSheetAsync` · `BalanceSheetDto` · `frmBalanceSheet` |
 | **4** | `JournalEntryType.Closing` · حارس الإلغاء في `JournalEntry` · `PeriodLock` · `FiscalPeriodService` · `FiscalStatusDto` · `ClosePeriodRequest` · `frmFiscalClosing` · تعديلات `JournalEntryService`/`frmJournalEntries` |
@@ -130,4 +133,4 @@
 - **قائمة اختبار يدوي عربية** لكل سبرنت (مثل قائمة Sprint 0 أعلاه) — لا اختبارات آلية.
 - **لا Migration من وكيل:** الترحيلات (`Migrations/**`) للمالك وحده؛ الوكيل يسلّم جدول التغيير الحرفي والمالك يولّد الترحيل ويشغّله.
 - **الواجهة عربية RTL بخط Tahoma**، والتنسيق المشترك في `UiHelper`، والرسائل عربية عبر `Result<T>`.
-- **لا تذكر ميزة مؤجَّلة كمنجَزة** — الحالة تُكتب صريحة: Sprint 0 ✅ Done · الباقي 🔜 Planned.
+- **لا تذكر ميزة مؤجَّلة كمنجَزة** — الحالة تُكتب صريحة: Sprint 0 و Sprint 1 ✅ Done · الباقي 🔜 Planned.

@@ -16,12 +16,14 @@ public partial class frmMain : Form
         UiHelper.StylePrimaryButton(btnAccounts);
         UiHelper.StylePrimaryButton(btnEntries);
         UiHelper.StylePrimaryButton(btnTrial);
+        UiHelper.StylePrimaryButton(btnGeneralLedger);
 
         // الشاشة الرئيسية فيها أزرار كبيرة، فنجعل خطها أكبر من خط الأزرار العادية.
         var mainButtonFont = new Font("Tahoma", 12F, FontStyle.Bold);
         btnAccounts.Font = mainButtonFont;
         btnEntries.Font = mainButtonFont;
         btnTrial.Font = mainButtonFont;
+        btnGeneralLedger.Font = mainButtonFont;
     }
 
     private void btnAccounts_Click(object? sender, EventArgs e)
@@ -60,6 +62,19 @@ public partial class frmMain : Form
         catch (Exception)
         {
             MessageBox.Show("تعذر فتح شاشة ميزان المراجعة", "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void btnGeneralLedger_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            using var form = _serviceProvider.GetRequiredService<frmGeneralLedger>();
+            form.ShowDialog(this);
+        }
+        catch (Exception)
+        {
+            MessageBox.Show(this, "تعذر فتح شاشة دفتر الأستاذ", "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

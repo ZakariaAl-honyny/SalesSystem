@@ -33,11 +33,13 @@ internal static class Program
             services.AddTransient<IAccountService, AccountService>();
             services.AddTransient<IJournalEntryService, JournalEntryService>();
             services.AddTransient<ITrialBalanceService, TrialBalanceService>();
+            services.AddTransient<IGeneralLedgerService, GeneralLedgerService>();
 
             services.AddTransient<frmMain>();
             services.AddTransient<frmAccounts>();
             services.AddTransient<frmJournalEntries>();
             services.AddTransient<frmTrialBalance>();
+            services.AddTransient<frmGeneralLedger>();
 
             var provider = services.BuildServiceProvider();
 

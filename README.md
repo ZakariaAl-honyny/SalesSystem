@@ -31,10 +31,13 @@ The current release is a deliberately small **MVP** that covers the accounting c
 | Chart of Accounts | `frmAccounts` | Tree of accounts (parent / leaf), natures, activation |
 | Journal Entries | `frmJournalEntries` | Draft → post → cancel; lines with debit / credit |
 | Trial Balance | `frmTrialBalance` | Opening / period movement / closing columns |
-| Main | `frmMain` | Shell that opens the three screens |
+| General Ledger | `frmGeneralLedger` | Account statement for one leaf account: opening balance, period movements, running balance (posted entries only) |
+| Main | `frmMain` | Shell that opens the four screens |
 
-> **Trial Balance is the only report in the MVP.** General Ledger, Income Statement, Balance Sheet and
-> closing entries are planned in later sprints — see the [roadmap](#learning-roadmap--sprints).
+> **Two reports are available now:** **Trial Balance** and **General Ledger (Sprint 1)** — account
+> statement for one active leaf account (opening / period movement / running balance / closing balance,
+> posted entries only). Income Statement, Balance Sheet and closing entries are planned in later
+> sprints — see the [roadmap](#learning-roadmap--sprints).
 
 **Data:** 3 tables — `Accounts`, `JournalEntries`, `JournalEntryLines` — created by the migration
 `20270101145243_InitialCreate`, with a CHECK constraint on line amounts and unique indexes on
@@ -64,7 +67,7 @@ flowchart LR
 | Project | Responsibility |
 |---|---|
 | `AccountingLab.DataAccess` | Entities (`Entities/Account.cs`, `JournalEntry.cs`, `JournalEntryLine.cs`) + accounting rules + `DomainException` + `AccountingDbContext`, configurations, migration, seeder: 31 Arabic accounts + 7 entries |
-| `AccountingLab.Business` | `Result<T>`, DTOs, requests, interfaces, services: `AccountService`, `JournalEntryService`, `TrialBalanceService` |
+| `AccountingLab.Business` | `Result<T>`, DTOs, requests, interfaces, services: `AccountService`, `JournalEntryService`, `TrialBalanceService`, `GeneralLedgerService` |
 | `AccountingLab.Desktop` | WinForms screens, Arabic RTL, Tahoma, DI through `IServiceProvider` |
 
 > **Note:** the entities inside `DataAccess/Entities/` keep the `AccountingLab.Domain` namespace (and `AccountingLab.Data` remains for the DbContext/migrations) for compatibility with the existing migration — no database change is involved.
@@ -102,19 +105,22 @@ AccountingLab/
 ├── AccountingLab.Business/
 │   ├── Common/Result.cs
 │   ├── DTOs/                   # AccountDto · JournalEntryDto · JournalEntryLineDto ·
-│   │                           # JournalEntryListItemDto · TrialBalanceReportDto
+│   │                           # JournalEntryListItemDto · TrialBalanceReportDto ·
+│   │                           # AccountStatementReportDto
 │   ├── Requests/               # CreateAccountRequest · UpdateAccountRequest ·
 │   │                           # CreateJournalEntryRequest · UpdateJournalEntryRequest ·
 │   │                           # JournalEntryLineRequest
-│   ├── Interfaces/             # IAccountService · IJournalEntryService · ITrialBalanceService
+│   ├── Interfaces/             # IAccountService · IJournalEntryService · ITrialBalanceService ·
+│   │                           # IGeneralLedgerService
 │   └── Services/
 │       ├── AccountService.cs
 │       ├── JournalEntryService.cs
-│       └── TrialBalanceService.cs
+│       ├── TrialBalanceService.cs
+│       └── GeneralLedgerService.cs
 └── AccountingLab.Desktop/
     ├── Program.cs              # startup + DI + database creation + seeding
     ├── Helpers/UiHelper.cs
-    └── Screens/                # frmMain · frmAccounts · frmJournalEntries · frmTrialBalance
+    └── Screens/                # frmMain · frmAccounts · frmJournalEntries · frmTrialBalance · frmGeneralLedger
 ```
 
 ## File map — what each file does
@@ -142,23 +148,25 @@ AccountingLab/
 | File / folder | What it does |
 |---|---|
 | `Common/Result.cs` | `Result` / `Result<T>` — success or failure with an Arabic message; no exception reaches the screen. |
-| `DTOs/*` | `AccountDto` · `JournalEntryDto` · `JournalEntryLineDto` · `JournalEntryListItemDto` · `TrialBalanceReportDto`. |
+| `DTOs/*` | `AccountDto` · `JournalEntryDto` · `JournalEntryLineDto` · `JournalEntryListItemDto` · `TrialBalanceReportDto` · `AccountStatementReportDto`. |
 | `Requests/*` | `CreateAccountRequest` · `UpdateAccountRequest` · `CreateJournalEntryRequest` · `UpdateJournalEntryRequest` · `JournalEntryLineRequest`. |
-| `Interfaces/*` | `IAccountService` · `IJournalEntryService` · `ITrialBalanceService`. |
+| `Interfaces/*` | `IAccountService` · `IJournalEntryService` · `ITrialBalanceService` · `IGeneralLedgerService`. |
 | `Services/AccountService.cs` | Chart-of-accounts management: unique code, auto-parent (`MarkAsParent`), block deactivating an account with transactions or active children. |
 | `Services/JournalEntryService.cs` | Create · update · post · reverse-cancel (reversal entry inside one transaction) · delete draft. |
 | `Services/TrialBalanceService.cs` | Trial balance computed from **posted entries only**. |
+| `Services/GeneralLedgerService.cs` | Account statement for one leaf account — opening balance before the period, period movements ordered by date/entry, running balance, closing balance; posted entries only. |
 
 ### `AccountingLab.Desktop` — WinForms UI (code-behind)
 
 | File / folder | What it does |
 |---|---|
 | `Program.cs` | DI container (`IServiceProvider`) + `Migrate` + `Seed` + opens `frmMain`. |
-| `Helpers/UiHelper.cs` | Shared formatting, colours, `Tahoma` font and RTL helpers used by every screen. |
-| `Screens/frmMain.cs` | Shell that opens the three screens. |
+| `Helpers/UiHelper.cs` | Shared formatting (including `FormatAmount`), colours, `Tahoma` font and RTL helpers used by every screen. |
+| `Screens/frmMain.cs` | Shell that opens the four screens. |
 | `Screens/frmAccounts.cs` | Chart-of-accounts tree: add/edit, parent/leaf, activate/deactivate. |
 | `Screens/frmJournalEntries.cs` | Journal entries: Draft → Post → Cancel with the lines grid (debit / credit). |
 | `Screens/frmTrialBalance.cs` | Trial balance: opening / period movement / closing columns by date range. |
+| `Screens/frmGeneralLedger.cs` | General Ledger / account statement: pick an active leaf account + date range, view opening / period / running / closing balance. |
 
 ## Project data (seed)
 
@@ -223,13 +231,13 @@ On first run the migration creates the `AccountingLearnDb` database and the seed
 
 ## Learning roadmap — Sprints
 
-The project is built **one sprint at a time**. Only Sprint 0 is done today; everything else is planned.
+The project is built **one sprint at a time**. Sprint 0 (MVP) and Sprint 1 (General Ledger) are done today; everything else is planned.
 See the [full roadmap](docs/LEARNING-SPRINTS.md) for scope, what you learn and database impact.
 
 | Sprint | Focus | You learn | Status |
 |---|---|---|---|
 | **0** | **MVP:** chart of accounts · journal entries · trial balance | Double entry, entry lifecycle & reversal, trial balance from posted entries | ✅ Done |
-| 1 | General Ledger & account statement | Account statement, running balance, movement by account | 🔜 Planned |
+| 1 | General Ledger & account statement | Account statement, running balance, movement by account | ✅ Done |
 | 2 | Income Statement | Revenue − Expenses = Net profit, from posted entries | 🔜 Planned |
 | 3 | Balance Sheet | Assets = Liabilities + Equity + Profit | 🔜 Planned |
 | 4 | Fiscal period · closing entries · period lock | Closing revenue/expense into retained earnings, locking a period | 🔜 Planned |
@@ -258,9 +266,9 @@ trial balance, architecture, seed data — live in [`docs/LESSONS.md`](docs/LESS
 
 **LedgerLab — Accounting Core & Learning Lab** · .NET 10 · EF Core 10 · SQL Server · WinForms
 
-- Built a 3-layer WinForms accounting core from scratch: chart of accounts, double-entry journal entries (Draft → Posted → Reversed), and trial balance.
+- Built a 3-layer WinForms accounting core from scratch: chart of accounts, double-entry journal entries (Draft → Posted → Reversed), trial balance, and a general-ledger account statement with running balance.
 - Enforced accounting invariants in entity rules and database constraints (unique indexes, CHECK constraint on line amounts, restrictive deletes, immutable posted entries, reversal entries inside one transaction).
-- Delivered an EF Core migration + transactional Arabic chart-of-accounts/entries seeder, Arabic RTL UI, and a 7-lesson guide; current release is a deliberately small MVP with a documented sprint roadmap.
+- Delivered an EF Core migration + transactional Arabic chart-of-accounts/entries seeder, Arabic RTL UI, and a 7-lesson guide; current release covers the Sprint 0 MVP + Sprint 1 General Ledger with a documented sprint roadmap.
 
 ## Repository metadata
 
@@ -286,12 +294,12 @@ MIT — see [`LICENSE`](LICENSE).
 ## بالعربية
 
 **LedgerLab** تطبيق سطح مكتب صغير ونظيف للنواة المحاسبية، يُكتب من الصفر لتعلّم المحاسبة بالبرمجة:
-**شجرة الحسابات ← القيود اليومية (قيد مزدوج) ← ميزان المراجعة**.
+**شجرة الحسابات ← القيود اليومية (قيد مزدوج) ← ميزان المراجعة ← دفتر الأستاذ (كشف الحساب)**.
 
-- **MVP الحالي:** ثلاث شاشات — شجرة الحسابات (`frmAccounts`) · القيود اليومية (`frmJournalEntries`) · ميزان المراجعة (`frmTrialBalance`) — تُفتح من الشاشة الرئيسية (`frmMain`).
-- **التقرير الوحيد في MVP:** **ميزان المراجعة** (أرصدة افتتاحية / حركة الفترة / أرصدة ختامية — من القيود المرحّلة فقط).
+- **المنجَز حالياً (Sprint 0 + Sprint 1):** أربع شاشات — شجرة الحسابات (`frmAccounts`) · القيود اليومية (`frmJournalEntries`) · ميزان المراجعة (`frmTrialBalance`) · دفتر الأستاذ/كشف الحساب (`frmGeneralLedger`) — تُفتح من الشاشة الرئيسية (`frmMain`).
+- **التقارير المتاحة الآن:** **ميزان المراجعة** (أرصدة افتتاحية / حركة الفترة / أرصدة ختامية) + **دفتر الأستاذ/كشف الحساب** (لكل حساب فرعي نشط: رصيد افتتاحي · حركة الفترة · رصيد جارٍ مدين/دائن · رصيد ختامي — من القيود المرحّلة فقط).
 - **قاعدة البيانات:** `AccountingLearnDb` على SQL Server المحلي — أول تشغيل ينشئها (Migration) ويزرع **31 حساباً عربياً** و**7 قيود** (ستة مرحّلة وواحد مسودة).
-- **الباقي مؤجَّل ومجدول:** دفتر الأستاذ · قائمة الدخل · الميزانية العمومية · قفل الفترة وقيود الإقفال · الأرصدة الافتتاحية · التجهيز للدمج، ثم لاحقاً حسب المشروع (عملاء وموردون · مراكز تكلفة · ضريبة · أصول ثابتة · مخزون). التفاصيل في [`docs/LEARNING-SPRINTS.md`](docs/LEARNING-SPRINTS.md).
+- **الباقي مؤجَّل ومجدول:** قائمة الدخل · الميزانية العمومية · قفل الفترة وقيود الإقفال · الأرصدة الافتتاحية · التجهيز للدمج، ثم لاحقاً حسب المشروع (عملاء وموردون · مراكز تكلفة · ضريبة · أصول ثابتة · مخزون). التفاصيل في [`docs/LEARNING-SPRINTS.md`](docs/LEARNING-SPRINTS.md).
 - **الدروس:** سبعة دروس قصيرة في [`docs/LESSONS.md`](docs/LESSONS.md).
 - **خريطة الملفات (3 طبقات):** `AccountingLab.DataAccess` (الكيانات `Entities/` · `AccountingDbContext` · Configurations · Migration · Seeders) ← `AccountingLab.Business` (Result · DTOs · Requests · Interfaces · Services) ← `AccountingLab.Desktop` (WinForms · `Program.cs` للـDI · `UiHelper` · الشاشات). مسار البيانات: `الشاشة → خدمة Business (عبر IServiceProvider) → AccountingDbContext → SQL Server` — بلا HTTP/API ولا ViewModel. التفاصيل في قسم [File map](#file-map--what-each-file-does).
 - **البيانات (31 حساباً · 7 قيود):** 5 حسابات جذرية مستوى 1 · 14 مستوى 2 · 12 مستوى 3 · 22 حساباً فرعياً قابلاً للترحيل (مثل `111 النقدية بالصندوق` · `112 النقدية بالبنك` · `114 المخزون` · `211 الموردون` · `31 رأس المال` · `41 إيرادات المبيعات` · `53 إيجار المقر`). القيود: ستة مرحّلة (`JE-000001` – `JE-000006`) وواحد مسودة للتجربة (`JE-000007`) — والميزان يحسب المرحّلة فقط. التفاصيل في قسم [Project data (seed)](#project-data-seed).
