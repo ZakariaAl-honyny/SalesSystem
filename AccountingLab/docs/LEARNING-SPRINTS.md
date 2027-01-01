@@ -11,7 +11,7 @@
 
 ### النطاق الحالي
 
-- **المشاريع (4):** `AccountingLab.Domain` · `AccountingLab.Data` · `AccountingLab.Business` · `AccountingLab.Desktop` (.NET 10 · EF Core 10 · SQL Server · WinForms).
+- **المشاريع (3):** `AccountingLab.DataAccess` (تضم الكيانات في `DataAccess/Entities`) · `AccountingLab.Business` · `AccountingLab.Desktop` (.NET 10 · EF Core 10 · SQL Server · WinForms).
 - **الكيانات/الجداول (3 فقط):** `Account` · `JournalEntry` · `JournalEntryLine` — Migration `20270101145243_InitialCreate` مع CHECK constraint على مبالغ السطور وفهارس فريدة (كود الحساب · رقم القيد).
 - **الخدمات (3):** `AccountService` · `JournalEntryService` (`Create` / `Update` / `Post` / `Cancel` / `DeleteDraft`) · `TrialBalanceService`.
 - **الشاشات (3 + الرئيسية):** `frmAccounts` · `frmJournalEntries` · `frmTrialBalance` · `frmMain`.

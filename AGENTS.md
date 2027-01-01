@@ -3,17 +3,16 @@
 > مشروع تعليمي صغير للمحاسبة فقط: شجرة الحسابات · القيود اليومية (قيد مزدوج) · ميزان المراجعة.
 > النظام القديم (SalesSystem) مؤرشف في الوسم `archive/sales-system-v5` (والكومِت `49c5643`).
 
-## البنية (4 مشاريع · .NET 10)
+## البنية (3 مشاريع · .NET 10)
 
 ```
 AccountingLab/
-├── AccountingLab.Domain/    ← الكيانات + Enums + قواعد العمل داخل الكيان (DomainException)
-├── AccountingLab.Data/      ← EF Core + SQL Server + DbContext + Configurations + Migration + Seeder
-├── AccountingLab.Business/  ← Result<T> + DTOs + Interfaces + Services
-└── AccountingLab.Desktop/   ← WinForms (RTL · Tahoma · رسائل عربية)
+├── AccountingLab.DataAccess/ ← الكيانات (Entities) + Enums + DomainException + EF Core + Configurations + Migration + Seeder
+├── AccountingLab.Business/   ← Result<T> + DTOs + Interfaces + Services
+└── AccountingLab.Desktop/    ← WinForms (RTL · Tahoma · رسائل عربية)
 ```
 
-المسار: `Desktop → Business → Data (EF Core) → SQL Server` — الشاشة لا تلمس DbContext مباشرة.
+المسار: `Desktop → Business → DataAccess (EF Core) → SQL Server` — الشاشة لا تلمس DbContext مباشرة.
 
 ## القواعد الجوهرية
 - المال `decimal(18,2)` دائماً — لا `float`/`double`.
@@ -28,7 +27,7 @@ AccountingLab/
 ## قاعدة البيانات
 - الاتصال في `AccountingLab/AccountingLab.Desktop/appsettings.json` → قاعدة `AccountingLearnDb` على `Server=.;Trusted_Connection=True`.
 - الترحيل (Migration) يُنشئ الجداول عند أول تشغيل، ثم يعمل الـ Seeder إن كانت شجرة الحسابات فارغة.
-- **الترحيلات للمالك وحده:** لا وكيل ينشئ أو يعدّل أو يشغّل `AccountingLab.Data/Migrations/**` أو `dotnet ef`؛ الوكيل يسلّم جدول التغيير الحرفي والمالك يولّد الترحيل ويشغّله.
+- **الترحيلات للمالك وحده:** لا وكيل ينشئ أو يعدّل أو يشغّل `AccountingLab/AccountingLab.DataAccess/Migrations/**` أو `dotnet ef`؛ الوكيل يسلّم جدول التغيير الحرفي والمالك يولّد الترحيل ويشغّله.
 
 ## البناء
 ```powershell
@@ -52,7 +51,7 @@ dotnet build .\AccountingLab\AccountingLab.slnx
 | EMP-003 | `ui-ux-designer` | مصمم تجربة وواجهة المستخدم | subagent | `docs/design/**` |
 | EMP-004 | `ui-agent` | مطور WinForms (يبني ما كتبه) | subagent | `Desktop/{Screens,Controls,Helpers}/**` · `Desktop/Program.cs` |
 | EMP-005 | `backend-architect` | مهندس طبقة الأعمال (BLL/DTO/Interfaces) | subagent | `AccountingLab.Business/**` |
-| EMP-005 | `database-engineer` | مهندس قاعدة البيانات والكيانات (بلا Migrations) | subagent | `AccountingLab.Domain/**` · `AccountingLab.Data/**` عدا `Migrations/**` |
+| EMP-005 | `database-engineer` | مهندس قاعدة البيانات والكيانات (بلا Migrations) | subagent | `AccountingLab/AccountingLab.DataAccess/**` عدا `Migrations/**` |
 | EMP-006 | `code-reviewer` | مراجع الكود (قراءة فقط + Security Pass) | subagent | لا شيء |
 | EMP-007 | `archive-documentation-officer` | مسؤول الأرشيف والتوثيق | subagent | `docs/archive/**` · `docs/CHANGELOG.md` |
 | EMP-008 | `task-coordinator` | منسّق المهام والتقارير | subagent | `docs/TASKS/**` · `docs/reports/**` |
@@ -79,7 +78,7 @@ dotnet build .\AccountingLab\AccountingLab.slnx
 ### 2) بطاقة التوجيه والسؤال السريع
 - قبل أي تعديل يعرض `orchestrator` بطاقة التوجيه: الطبقة · الهدف/الشاشة · الملفات المسموحة (قائمة مغلقة) · الممنوع · المسؤوليات · معيار القبول · التحقق · الإغلاق.
 - الطلب الواضح 100% يبدأ بعد البطاقة. الغموض الجوهري ⇒ **سؤال واحد مُجمَّع** بخيارات (2–4 · الأول موصى به مع السبب · وخيار حر) مع رأي المدير. لا يُسأل المالك إلا في الحسّاس جداً؛ غير ذلك افتراض صريح في الخطة وامضِ.
-- **حدود الطبقات ملزمة:** UI = `Desktop/{Screens,Controls,Helpers}` · الخلفية = `AccountingLab.{Business,Domain,Data}`. لا قراءة/تعديل طبقة أخرى إلا بضرورة معلنة في البطاقة. أي توسيع نطاق وسط العمل ⇒ توقّف وأعد التصنيف.
+- **حدود الطبقات ملزمة:** UI = `Desktop/{Screens,Controls,Helpers}` · الخلفية = `AccountingLab.{Business,DataAccess}`. لا قراءة/تعديل طبقة أخرى إلا بضرورة معلنة في البطاقة. أي توسيع نطاق وسط العمل ⇒ توقّف وأعد التصنيف.
 - رؤوس أقلام الخطة إلزامية (8–15 سطراً) ويعتمدها المالك قبل التحويل للتنفيذ (إلا في الحسّاس جداً).
 
 ### 3) بطاقة المهمة والتوثيق

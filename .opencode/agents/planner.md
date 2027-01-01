@@ -49,7 +49,7 @@ permissions:
 | `EMP-002` | `product-analyst` | المتطلبات (`docs/product/**`) |
 | `EMP-003` | `ui-ux-designer` | التصميم (`docs/design/**`) |
 | `EMP-004` | `ui-agent` | `Desktop/{Screens,Controls,Helpers}/**` · `Program.cs` — **يبني بنفسه** |
-| `EMP-005` | `backend-architect` · `database-engineer` | `Business/**` · `Domain/**` · `Data/**` بلا `Migrations/**` — **لا shell** |
+| `EMP-005` | `backend-architect` · `database-engineer` | `Business/**` · `DataAccess/**` بلا `Migrations/**` — **لا shell** |
 | `EMP-006` | `code-reviewer` | مراجعة قراءة فقط (لا كتابة/بناء/اختبار) |
 | `EMP-007` | `archive-documentation-officer` | `docs/archive/**` · `docs/CHANGELOG.md` |
 | `EMP-008` | `task-coordinator` | `docs/TASKS/**` · `docs/reports/**` |

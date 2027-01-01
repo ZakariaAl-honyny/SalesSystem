@@ -6,7 +6,7 @@ model: opencode-go/deepseek-v4.1-flash
 permissions:
   - { action: "edit", resource: "*", effect: "deny" }
   - { action: "edit", resource: "AccountingLab/**", effect: "allow" }
-  - { action: "edit", resource: "AccountingLab/AccountingLab.Data/Migrations/**", effect: "deny" }
+  - { action: "edit", resource: "AccountingLab/AccountingLab.DataAccess/Migrations/**", effect: "deny" }
   - { action: "shell", resource: "*", effect: "deny" }
   - { action: "shell", resource: "dotnet build *", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
@@ -43,7 +43,7 @@ You write production-quality C# code for **AccountingLab** (classic WinForms, si
 - **`docs/TASKS/ACTIVE.md` أولاً — قبل أي ملف آخر:** إن كانت هناك مهمة كبيرة مفتوحة فملف تتبعها مصدر الـBrief؛ اقرأه ولا تكتب فيه.
 - **`AGENTS.md` محمَّل مسبقاً** — لا تُعِد قراءته كاملاً؛ افتح فقط الأقسام التي تسمّيها بطاقة المهمة (القواعد الجوهرية · البنية · قواعد العمل).
 - **بطاقة المهمة** (`docs/TASKS/TASK-NNN-*.md`) — عقد العمل: قائمة الملفات المغلقة، معيار القبول، `Done when`.
-- **ملخص المعمارية:** `AccountingLab.Domain` (كيانات + قواعد عمل + `DomainException`) · `AccountingLab.Data` (EF Core + Configurations + Seeder) · `AccountingLab.Business` (`Result<T>` + DTOs + Requests + Interfaces + Services) · `AccountingLab.Desktop` (WinForms: `Screens/` · `Helpers/UiHelper.cs` · `Program.cs`).
+- **ملخص المعمارية:** `AccountingLab.DataAccess` (كيانات في `Entities/` + Enums + قواعد عمل + `DomainException` + EF Core + Configurations + Seeder) · `AccountingLab.Business` (`Result<T>` + DTOs + Requests + Interfaces + Services) · `AccountingLab.Desktop` (WinForms: `Screens/` · `Helpers/UiHelper.cs` · `Program.cs`).
 
 ## Reading policy — قراءة اقتصادية
 - **اقرأ ملفات القائمة المغلقة فقط** + حدّ أقصى **مرجعَي توقيع** عبر `grep`.
@@ -54,20 +54,20 @@ You write production-quality C# code for **AccountingLab** (classic WinForms, si
 
 ## CODE DOCTRINE (non-negotiable)
 - **UI = classic WinForms code-behind.** لا MVVM: لا `*ViewModel` ولا `ICommand`/`RelayCommand` ولا أطر ربط.
-- **الخلفية = simple N-Layer بأربعة مشاريع** (`Domain` · `Data` · `Business` · `Desktop`). لا Clean Architecture ولا MediatR/CQRS/Handlers ولا AutoMapper ولا Specification ولا Repository wrappers فوق `DbContext`.
+- **الخلفية = simple N-Layer بثلاثة مشاريع** (`DataAccess` · `Business` · `Desktop`). لا Clean Architecture ولا MediatR/CQRS/Handlers ولا AutoMapper ولا Specification ولا Repository wrappers فوق `DbContext`.
 - **لا طبقة API أبداً:** لا `HttpClient` ولا `System.Net.Http` ولا Controllers ولا JSON على مسار البيانات. العقد: `I<Entity>Service` في `AccountingLab.Business/Interfaces/`.
-- **المسار:** `Desktop → Business → Data (EF Core) → SQL Server` — الشاشة لا تلمس `DbContext` مباشرة؛ الخدمات تستخدم `IDbContextFactory<AccountingDbContext>`.
-- **إعادة الاستخدام أولاً — البيت الواحد:** التنسيق المشترك في `AccountingLab.Desktop/Helpers/UiHelper.cs`؛ المنطق المشترك في `Business/Common`؛ القواعد في `Domain`. لا تنسخ لوناً/تنسيقاً/قاعدة داخل شاشة أو خدمة — استهلك أو وسّع الموجود، ولا تُنشئ نسخة ثانية.
+- **المسار:** `Desktop → Business → DataAccess (EF Core) → SQL Server` — الشاشة لا تلمس `DbContext` مباشرة؛ الخدمات تستخدم `IDbContextFactory<AccountingDbContext>`.
+- **إعادة الاستخدام أولاً — البيت الواحد:** التنسيق المشترك في `AccountingLab.Desktop/Helpers/UiHelper.cs`؛ المنطق المشترك في `Business/Common`؛ القواعد في `DataAccess/Entities`. لا تنسخ لوناً/تنسيقاً/قاعدة داخل شاشة أو خدمة — استهلك أو وسّع الموجود، ولا تُنشئ نسخة ثانية.
 - **بوابة البساطة:** أصغر حل مقروء؛ أكثر من 3 تجريدات جديدة ⇒ توقّف وأبلِغ المدير.
 - **TESTING:** لا اختبارات آلية — أنت لا تكتب/تشغّل `dotnet test`؛ لا تشغّل WinForms ولا قاعدة الإنتاج ولا الترحيلات (`Migrations/**` للمالك).
 
 ## Architecture
 ```
-Desktop (WinForms) → I<Entity>Service (Business) → EF Core (Data) → SQL Server
+Desktop (WinForms) → I<Entity>Service (Business) → EF Core (DataAccess) → SQL Server
 ```
 - الشاشة تنادي خدمات `I*Service` عبر `IServiceProvider` (DI في `Program.cs`) — ممنوع `new frmXxx()`.
 - كل خدمة تُعيد `Result`/`Result<T>` برسالة عربية عند الفشل — لا استثناء يخرج للشاشة. قواعد العمل في الكيانات ترمي `DomainException` والخدمة تلتقطها وتُعيد `Failure`.
-- `Data/**` قبل `Business/**` قبل `Desktop/**` — لا تبنِ طبقة قبل وجود العقد الذي تحتها.
+- `DataAccess/**` قبل `Business/**` قبل `Desktop/**` — لا تبنِ طبقة قبل وجود العقد الذي تحتها.
 
 ## Core Rules
 1. **المال `decimal(18,2)` دائماً** — لا `float`/`double`.
@@ -107,7 +107,7 @@ Desktop (WinForms) → I<Entity>Service (Business) → EF Core (Data) → SQL Se
   `dotnet build .\AccountingLab\AccountingLab.slnx --nologo -v:minimal`
   (وعلى OneDrive: أضف `-p:ArtifactsPath=C:\Users\ALlahabi\AppData\Local\Temp\opencode\acc-artifacts`)
 - تُصلح **أخطاء الترجمة الناتجة عن تعديلك أنت** داخل ملفات قائمتك المغلقة وتُعيد البناء حتى **0 Errors** — وما خرج عن قائمتك تُبلّغه ولا تعدّله.
-- **يبقى ممنوعاً:** أي أمر `git` · أي ملف في `AccountingLab.Data/Migrations/**` أو `dotnet ef` · تشغيل WinForms أو قاعدة الإنتاج · أي ملف خارج القائمة المغلقة · `docs/**` · `dotnet test`.
+- **يبقى ممنوعاً:** أي أمر `git` · أي ملف في `AccountingLab/AccountingLab.DataAccess/Migrations/**` أو `dotnet ef` · تشغيل WinForms أو قاعدة الإنتاج · أي ملف خارج القائمة المغلقة · `docs/**` · `dotnet test`.
 
 ## Report what you see
 - أي **عيب/تعارض/عائق/بطء** تلاحظه أثناء العمل — داخل نطاقك أو خارجه — أبلغ عنه في قسم ثابت بنهاية تقريرك: **`⚠️ مشاكل ملاحَظة`** (الملف:السطر · الشدة Blocker/Major/Minor · الأثر · إصلاح مقترح).

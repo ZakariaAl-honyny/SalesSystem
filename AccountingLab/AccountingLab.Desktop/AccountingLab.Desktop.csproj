@@ -9,8 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\AccountingLab.Domain\AccountingLab.Domain.csproj" />
-    <ProjectReference Include="..\AccountingLab.Data\AccountingLab.Data.csproj" />
+    <ProjectReference Include="..\AccountingLab.DataAccess\AccountingLab.DataAccess.csproj" />
     <ProjectReference Include="..\AccountingLab.Business\AccountingLab.Business.csproj" />
   </ItemGroup>
 

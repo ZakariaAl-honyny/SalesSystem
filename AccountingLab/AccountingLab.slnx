@@ -1,6 +1,5 @@
 <Solution>
-  <Project Path="AccountingLab.Domain/AccountingLab.Domain.csproj" />
-  <Project Path="AccountingLab.Data/AccountingLab.Data.csproj" />
+  <Project Path="AccountingLab.DataAccess/AccountingLab.DataAccess.csproj" />
   <Project Path="AccountingLab.Business/AccountingLab.Business.csproj" />
   <Project Path="AccountingLab.Desktop/AccountingLab.Desktop.csproj" />
 </Solution>

@@ -64,7 +64,7 @@ permissions:
 
 ## CODE DOCTRINE — معايير المراجعة (غير قابلة للتفاوض)
 - **UI = classic WinForms code-behind.** لا `*ViewModel` ولا `ICommand`/`RelayCommand` ولا أطر ربط (ReactiveUI/CommunityToolkit.Mvvm/Prism).
-- **الخلفية = simple N-Layer:** `Domain` · `Data` · `Business` · `Desktop`. لا Clean Architecture ولا MediatR/CQRS/Handlers ولا AutoMapper ولا Specification ولا Repository wrappers فوق `DbContext`.
+- **الخلفية = simple N-Layer:** `DataAccess` · `Business` · `Desktop`. لا Clean Architecture ولا MediatR/CQRS/Handlers ولا AutoMapper ولا Specification ولا Repository wrappers فوق `DbContext`.
 - **لا طبقة API أبداً:** لا `HttpClient` ولا `System.Net.Http` ولا Controllers ولا JSON على مسار البيانات.
 - **البيت الواحد:** التنسيق/الألوان/الخطوط في `AccountingLab/AccountingLab.Desktop/Helpers/UiHelper.cs` فقط — لا قيم لونية مكررة في شاشة، ولا Helper ثانٍ لنفس السلوك. أي سلوك مشترك يُضاف مرة واحدة ويُستهلك.
 - **بوابة البساطة:** أصغر حل مقروء؛ أكثر من 3 تجريدات جديدة ⇒ ملاحظة.

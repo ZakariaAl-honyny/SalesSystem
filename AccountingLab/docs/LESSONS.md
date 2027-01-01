@@ -20,7 +20,7 @@
 **مجموع المدين = مجموع الدائن دائماً**. وهذا ليس قاعدة نحفظها، بل نتيجة «ازدواج القيد».
 
 **أين في الكود:**
-- `AccountingLab.Domain/JournalEntry.cs` → الخاصية `IsBalanced`:
+- `AccountingLab.DataAccess/Entities/JournalEntry.cs` → الخاصية `IsBalanced`:
   ```csharp
   public bool IsBalanced => Math.Abs(TotalDebit - TotalCredit) < 0.005m;
   ```
@@ -46,7 +46,7 @@
 الحسابات تُرتَّب بأكواد هرمية: `1` الأصول ← `11` الأصول المتداولة ← `111` النقدية بالصندوق.
 
 **أين في الكود:**
-- الكيان `AccountingLab.Domain/Account.cs`:
+- الكيان `AccountingLab.DataAccess/Entities/Account.cs`:
   - `Nature` (الطبيعة) · `Level` (المستوى 1–10) · `IsLeaf` (فرعي؟) · `ParentId` (الأب).
   - `IsDebitNature => Nature == Asset || Nature == Expense` — قاعدة «الرصيد الطبيعي» في سطر واحد.
   - `Create(...)` ترفض: كود مكرر فارغ، طبيعة غير معروفة، مستوى خارج 1–10.
@@ -66,9 +66,9 @@
 الرقم يُولَّد تلقائياً `JE-000001`. **المسودة قد تكون غير متوازنة** — التوازن شرط **الترحيل** فقط.
 
 **أين في الكود:**
-- `AccountingLab.Domain/JournalEntryLine.cs` → `Create(...)`: يرفض السطر الذي فيه مدين ودائن معاً،
+- `AccountingLab.DataAccess/Entities/JournalEntryLine.cs` → `Create(...)`: يرفض السطر الذي فيه مدين ودائن معاً،
   ويرفض صفراً في الطرفين، ويرفض أكثر من منزلتين عشريتين (المال `decimal(18,2)`).
-- `AccountingLab.Domain/JournalEntry.cs` → `AddLine` (تنادي `Create`)، `ClearLines`، `UpdateHeader`.
+- `AccountingLab.DataAccess/Entities/JournalEntry.cs` → `AddLine` (تنادي `Create`)، `ClearLines`، `UpdateHeader`.
 - الخدمة `AccountingLab.Business/Services/JournalEntryService.cs` → `CreateAsync`:
   تتحقق أن الحساب **موجود ونشط وفرعي** قبل الحفظ (`ValidateLinesAsync`)، ثم تولّد الرقم (`GenerateEntryNumberAsync`).
 - قاعدة البيانات: `AccountingDbContext` → القيد `CK_JournalEntryLines_Amount` يمنع على مستوى SQL Server
@@ -133,13 +133,13 @@
 ## الدرس 6 — أين تعيش كل قاعدة؟ (المعمارية)
 
 ```
-Desktop (WinForms)  →  Business (Services)  →  Data (EF Core)  →  SQL Server
-     الشاشة               الخدمات + Result<T>     DbContext          الجداول
+Desktop (WinForms)  →  Business (Services)  →  DataAccess (EF Core)  →  SQL Server
+     الشاشة               الخدمات + Result<T>       DbContext             الجداول
 ```
 | الطبقة | مسؤوليتها | مثال |
 |---|---|---|
-| `AccountingLab.Domain` | قواعد العمل **المحاسبية** التي لا تحتاج قاعدة بيانات | «لا ترحيل لقيد غير متوازن» — `JournalEntry.Post()` |
-| `AccountingLab.Data` | الشكل والتخزين: EF Core + Configurations + Migration + Seeder | `CK_JournalEntryLines_Amount` · فهرس فريد على `AccountCode` |
+| `AccountingLab.DataAccess/Entities` | قواعد العمل **المحاسبية** التي لا تحتاج قاعدة بيانات | «لا ترحيل لقيد غير متوازن» — `JournalEntry.Post()` |
+| `AccountingLab.DataAccess` | الشكل والتخزين: EF Core + Configurations + Migration + Seeder | `CK_JournalEntryLines_Amount` · فهرس فريد على `AccountCode` |
 | `AccountingLab.Business` | تنسيق العمليات: التحقق من الحسابات، توليد الأرقام، المعاملات، إرجاع `Result` | `JournalEntryService.CancelAsync` |
 | `AccountingLab.Desktop` | العرض والتفاعل فقط — لا منطق أعمال | `frmJournalEntries` |
 
@@ -150,7 +150,7 @@ Desktop (WinForms)  →  Business (Services)  →  Data (EF Core)  →  SQL Serv
 
 ## الدرس 7 — بيانات البذور (لماذا هذه القيود؟)
 
-`AccountingLab.Data/Seeders/DbSeeder.cs` يزرع دورة كاملة صغيرة:
+`AccountingLab.DataAccess/Seeders/DbSeeder.cs` يزرع دورة كاملة صغيرة:
 1. **قيد افتتاحي:** نقدية 50,000 + مخزون 20,000 + أثاث 15,000 = رأس مال 70,000 + قرض 15,000.
 2. **شراء بضاعة** 10,000 من البنك (أصل يزيد، أصل ينقص — لا ربح ولا خسارة).
 3. **بيع بضاعة** 18,000 نقداً + تسجيل التكلفة 11,000 من المخزون ← الإيراد 18,000 والمصروف 11,000 ⇒ ربح 7,000.
@@ -183,13 +183,13 @@ Desktop (WinForms)  →  Business (Services)  →  Data (EF Core)  →  SQL Serv
 ## خريطة الملفات
 | الملف | الدور |
 |---|---|
-| `AccountingLab.Domain/Account.cs` | كيان الحساب + قواعده |
-| `AccountingLab.Domain/JournalEntry.cs` | كيان القيد + الترحيل والإلغاء |
-| `AccountingLab.Domain/JournalEntryLine.cs` | سطر القيد (مدين/دائن) |
-| `AccountingLab.Data/AccountingDbContext.cs` | جلسة EF Core + الجداول |
-| `AccountingLab.Data/Configurations/*.cs` | الفهارس والقيود (CHECK) |
-| `AccountingLab.Data/Migrations/*` | إنشاء الجداول على SQL Server |
-| `AccountingLab.Data/Seeders/DbSeeder.cs` | الحسابات والقيود الأولية |
+| `AccountingLab.DataAccess/Entities/Account.cs` | كيان الحساب + قواعده |
+| `AccountingLab.DataAccess/Entities/JournalEntry.cs` | كيان القيد + الترحيل والإلغاء |
+| `AccountingLab.DataAccess/Entities/JournalEntryLine.cs` | سطر القيد (مدين/دائن) |
+| `AccountingLab.DataAccess/AccountingDbContext.cs` | جلسة EF Core + الجداول |
+| `AccountingLab.DataAccess/Configurations/*.cs` | الفهارس والقيود (CHECK) |
+| `AccountingLab.DataAccess/Migrations/*` | إنشاء الجداول على SQL Server |
+| `AccountingLab.DataAccess/Seeders/DbSeeder.cs` | الحسابات والقيود الأولية |
 | `AccountingLab.Business/Services/AccountService.cs` | إدارة شجرة الحسابات |
 | `AccountingLab.Business/Services/JournalEntryService.cs` | إنشاء/تعديل/ترحيل/إلغاء القيود |
 | `AccountingLab.Business/Services/TrialBalanceService.cs` | حساب ميزان المراجعة |

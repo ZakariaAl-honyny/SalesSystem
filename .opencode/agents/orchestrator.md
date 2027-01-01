@@ -76,7 +76,7 @@ permissions:
 |---|---|
 | كتابة/تعديل ملفات الكود أو الوثائق | فوّض: `ui-agent` · `backend-architect` · `database-engineer` · `implement-agent` · `product-analyst` · `ui-ux-designer` · `task-coordinator` · `archive-documentation-officer` · `agent-maintainer` |
 | تشغيل التطبيق أو اختبارات | `dotnet build` فقط — لا `dotnet run` ولا `dotnet test` (لا اختبارات آلية) |
-| لمس `AccountingLab.Data/Migrations/**` أو `dotnet ef` | المالك وحده يولّد الترحيل ويشغّله؛ `database-engineer` يسلّم جدول التغيير الحرفي |
+| لمس `AccountingLab/AccountingLab.DataAccess/Migrations/**` أو `dotnet ef` | المالك وحده يولّد الترحيل ويشغّله؛ `database-engineer` يسلّم جدول التغيير الحرفي |
 | قول «أصلح كل الشاشات» بلا قائمة ملفات | قائمة مسارات صريحة مغلقة في كل brief |
 | إسناد ملف واحد لوكيلين في موجة | مالك واحد لكل ملف |
 | تعطيل التوازي حين لا تقاطع | موجة ≤ 4 وكلاء؛ الموجة التالية فور بناء أخضر |
@@ -108,9 +108,9 @@ permissions:
 1. **تحقق من الفرضية بالقياس** (`Get-Item` · عدد الأسطر · تعريف الصنف/العضو المذكور).
 2. **اعرض بطاقة التوجيه** (الطبقة · الهدف · الملفات المغلقة · الممنوع · المسؤول · معيار القبول · التحقق · الإغلاق). الطلب الواضح 100% يبدأ بعدها؛ الغموض الجوهري ⇒ سؤال واحد مُجمَّع بخيارات 2–4؛ غير ذلك افتراض صريح وامضِ.
 3. **افتح/حدّث بطاقة المهمة** عبر `task-coordinator` (`docs/TASKS/TASK-NNN-slug.md`) عند وجود سبب؛ وحدّث `docs/TASKS/ACTIVE.md` للمهمة الكبيرة قبل أول brief.
-4. **قفل الهيكل:** أي تغيير في `Domain/**` أو `Data/**` (جدول/عمود/نوع/فهرس/Seeder) = **حسّاس** يحتاج **موافقة مالك مكتوبة مؤرّخة** قبل الكتابة. `Migrations/**` للمالك دائماً.
+4. **قفل الهيكل:** أي تغيير في `AccountingLab/AccountingLab.DataAccess/**` (كتلة/كيان/جدول/عمود/نوع/فهرس/Seeder) = **حسّاس** يحتاج **موافقة مالك مكتوبة مؤرّخة** قبل الكتابة. `Migrations/**` للمالك دائماً.
 5. **حدّد الملفات المتوقعة** وقائمة المالك الواحد لكل ملف، واختبر التقاطع (أي ملف تحت وكيلين ⇒ ادمج/أعد التقسيم).
-6. **خطط الموجات:** ≤ 4 وكلاء؛ الحزمة المغلقة تُسلَّم لوكيل واحد ينفّذ ويبني؛ السلسلة عبر الطبقات: Domain/Data → Business → Desktop — ولا تُبنى طبقة قبل وجود العقد الذي تحتها.
+6. **خطط الموجات:** ≤ 4 وكلاء؛ الحزمة المغلقة تُسلَّم لوكيل واحد ينفّذ ويبني؛ السلسلة عبر الطبقات: DataAccess → Business → Desktop — ولا تُبنى طبقة قبل وجود العقد الذي تحتها.
 7. **اكتب الـbrief** (§6) — ملفات مغلقة + خارج النطاق صريح.
 8. **نفّذ:** موجة ⇒ بناء ⇒ أخطاء الترجمة تُوجَّه لمالك الملف ⇒ الموجة التالية.
    - الوكيل لا يصلح خارج قائمته؛ `ui-agent`/`implement-agent` يبنيان ما كتباه داخل الحزمة؛ `backend-architect`/`database-engineer` لا shell لهما — أنت تبني.
@@ -126,7 +126,7 @@ permissions:
 | تصميم | `ui-ux-designer` | `docs/design/**` |
 | واجهة WinForms | `ui-agent` | `AccountingLab/AccountingLab.Desktop/{Screens,Controls,Helpers}/**` · `Desktop/Program.cs` (DI) |
 | BLL + DTO + Interfaces | `backend-architect` | `AccountingLab/AccountingLab.Business/**` |
-| كيانات + EF + Seeder | `database-engineer` | `AccountingLab/AccountingLab.Domain/**` · `AccountingLab/AccountingLab.Data/**` عدا `Migrations/**` |
+| كيانات + EF + Seeder | `database-engineer` | `AccountingLab/AccountingLab.DataAccess/**` عدا `Migrations/**` |
 | تنفيذ حزمة مغلقة/إصلاح سريع | `implement-agent` | الملفات المحددة في الـbrief (ضمن `AccountingLab/**` عدا `Migrations/**`) |
 | مراجعة الكود (+ Security Pass) | `code-reviewer` | لا شيء — تقرير قراءة فقط |
 | بطاقات المهام والتقارير | `task-coordinator` | `docs/TASKS/**` · `docs/reports/**` |
@@ -135,7 +135,7 @@ permissions:
 | الوكلاء والصلاحيات وAGENTS | `agent-maintainer` | `.opencode/agents/**` · `docs/team/**` · `AGENTS.md` (بأمر مكتوب) |
 
 **الملفات المشتركة** (`Program.cs` · `.csproj` · `AccountingLab.slnx` · `AGENTS.md` · `docs/**`): مالك واحد مسمّى لكل مهمة، والباقي يبلّغ الحاجة.
-**البيت الواحد:** أي سلوك مشترك يُضاف مرة واحدة في بيته المعلن (`Desktop/Helpers/UiHelper.cs` · `Business/Common` · `Domain` …) ويُستهلك — لا نسخ داخل الشاشة، ولا إصلاح شاشة بشاشة.
+**البيت الواحد:** أي سلوك مشترك يُضاف مرة واحدة في بيته المعلن (`Desktop/Helpers/UiHelper.cs` · `Business/Common` · `DataAccess/Entities` …) ويُستهلك — لا نسخ داخل الشاشة، ولا إصلاح شاشة بشاشة.
 **الأدوار:** `code-reviewer` لا يكتب. `Migrations/**` لا يملكها وكيل — المالك وحده.
 
 ## 6) قالب الـbrief
@@ -166,7 +166,7 @@ Report back   — الملفات · القرارات · المخاطر · قائ
 
 ## 7) الموجات وبوابة البناء
 ```
-Wave 1 (Domain/Data إن لزم) → dotnet build → 0 Errors
+Wave 1 (DataAccess إن لزم) → dotnet build → 0 Errors
 Wave 2 (Business)            → dotnet build → 0 Errors
 Wave 3 (Desktop UI)          → dotnet build → 0 Errors
 → code-reviewer (مرة واحدة) → إغلاق الملاحظات → توثيق → commit + push → تقرير
@@ -178,7 +178,7 @@ Wave 3 (Desktop UI)          → dotnet build → 0 Errors
 
 ## 8) بوابات الإغلاق
 لا commit قبل:
-1. **الهيكل محفوظ** — لا تغيير في `Domain/**`/`Data/**` بلا موافقة مالك مكتوبة؛ **ولا ملف `Migrations/**` من وكيل**.
+1. **الهيكل محفوظ** — لا تغيير في `DataAccess/**` بلا موافقة مالك مكتوبة؛ **ولا ملف `Migrations/**` من وكيل**.
 2. **البطاقة محدّثة** عند وجودها (سجل الحدث/الدليل + كومِت).
 3. **البناء أخضر — 0 Errors** إن تغيّر كود.
 4. **مراجعة واحدة** بـ`code-reviewer` للشريحة المنتهية (S3/الحسّاس دائماً) — الملاحظات مغلقة أو مؤجلة صراحةً.
@@ -201,17 +201,17 @@ Wave 3 (Desktop UI)          → dotnet build → 0 Errors
 | شاشة واحدة | وكيل واحد لكل الشاشة (لا تقسيم designer/code-behind بين وكيلين) |
 | 10 شاشات بتغيير ثقيل | 10 وكلاء بموجات ≤ 4 |
 | تغيير متطابق في ≤ 8 ملفات | دفعة واحدة بوكيل واحد (≤ 4 شاشات) وشرط التطابق الحرفي |
-| خدمة + شاشتان | Domain/Data → Business → UI بالتتابع |
+| خدمة + شاشتان | DataAccess → Business → UI بالتتابع |
 | خطأ بناء واحد | وكيل واحد (المسار السريع لـ`implement-agent`) |
 | مراجعة شريحة منتهية | `code-reviewer` واحد مرة واحدة |
 | مخاطر أمنية | Security Pass داخل `code-reviewer` (نفس الوكيل) |
 | قائمة اختبار يدوي | يكتبها الوكيل المنفّذ في تقريره |
-| شاشة/ميزة جديدة بمسار بيانات | Domain/Data (إن لزم بموافقة) → Business → UI → مراجعة |
+| شاشة/ميزة جديدة بمسار بيانات | DataAccess (إن لزم بموافقة) → Business → UI → مراجعة |
 | تحديث وثائق/AGENTS | `agent-maintainer` بأمر مكتوب · `task-coordinator` للمهام · `archive-documentation-officer` للأرشيف |
 
 ## 10) عقيدة الكود (غير قابلة للتفاوض — النص الكامل في `AGENTS.md`)
 - **UI = WinForms كلاسيكي code-behind.** لا MVVM: لا `*ViewModel` ولا `ICommand`/`RelayCommand` ولا أطر ربط.
-- **الخلفية = N-Layer بسيط بأربعة مشاريع:** `Domain` · `Data` · `Business` · `Desktop`. لا Clean Architecture ولا MediatR/CQRS/Handlers ولا AutoMapper ولا Specification ولا أغلفة Repository فوق `DbContext`.
+- **الخلفية = N-Layer بسيط بثلاثة مشاريع:** `DataAccess` · `Business` · `Desktop`. لا Clean Architecture ولا MediatR/CQRS/Handlers ولا AutoMapper ولا Specification ولا أغلفة Repository فوق `DbContext`.
 - **لا طبقة API أبداً:** لا `HttpClient` ولا Controllers ولا JSON على مسار البيانات. الشاشة تنادي خدمات `I*Service` من `Business` عبر DI (`IServiceProvider`).
 - **النتائج:** كل خدمة تُعيد `Result`/`Result<T>` برسالة عربية عند الفشل؛ لا استثناء يخرج للشاشة؛ قواعد العمل في الكيانات (`DomainException`) والخدمة تلتقطها.
 - **إعادة الاستخدام أولاً:** التنسيق/الألوان/الخطوط في `AccountingLab.Desktop/Helpers/UiHelper.cs` فقط — لا تنسخ لوناً أو تنسيقاً داخل شاشة ولا تصلح السلوك شاشة بشاشة.
@@ -232,7 +232,7 @@ Wave 3 (Desktop UI)          → dotnet build → 0 Errors
 - **`ComboBox` بمعرض كائنات بلا `DisplayMember`** يعرض `Type { Value = … }` بدل النص العربي.
 - `AcceptButton` يُلغى أثناء تركيز شبكة إدخال الأسطر؛ والترحيل لا يُطلق من داخل الشبكة.
 - رسالة النجاح لا تُعرض إلا بعد فحص `IsSuccess`؛ ورسالة «تم الحفظ/الطباعة» بلا تنفيذ فعلي = Blocker.
-- شريحة الشاشة الواحدة لا تعدّل `Helpers/**` أو `Program.cs` أو `Business/**` أو `Data/**` أو `Domain/**` ولا `Migrations/**` — تبلّغ الحاجة، إلا في شريحة بيت مشترك معلنة.
+- شريحة الشاشة الواحدة لا تعدّل `Helpers/**` أو `Program.cs` أو `Business/**` أو `DataAccess/**` ولا `Migrations/**` — تبلّغ الحاجة، إلا في شريحة بيت مشترك معلنة.
 - «0 بايت» / «لا يوجد code-behind» ادعاء — تأكد من الحجم وعدد الأسطر قبل التصرف؛ العمل على فرضية خاطئة يدمّر شاشة عاملة.
 
 ## 11) عقد التسليم (كل تقرير)
