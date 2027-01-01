@@ -120,10 +120,10 @@ AccountingLab/
 
 **Requirement:** a local SQL Server instance (`Server=.`).
 
-Build:
+Build (from the repository root):
 
 ```powershell
-dotnet build .\AccountingLab.slnx
+dotnet build .\AccountingLab\AccountingLab.slnx
 ```
 
 Run: start the `AccountingLab.Desktop` project. On first run the migration creates the
