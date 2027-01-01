@@ -13,6 +13,10 @@ permissions:
   - { action: "shell", resource: "git add *", effect: "allow" }
   - { action: "shell", resource: "git commit *", effect: "allow" }
   - { action: "shell", resource: "git push *", effect: "allow" }
+  - { action: "shell", resource: "git fetch *", effect: "allow" }
+  - { action: "shell", resource: "git pull *", effect: "allow" }
+  - { action: "shell", resource: "git rebase *", effect: "allow" }
+  - { action: "shell", resource: "git merge *", effect: "allow" }
   - { action: "shell", resource: "dotnet build *", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "subagent", resource: "product-analyst", effect: "allow" }
