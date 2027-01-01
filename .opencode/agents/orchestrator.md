@@ -17,6 +17,13 @@ permissions:
   - { action: "shell", resource: "git pull *", effect: "allow" }
   - { action: "shell", resource: "git rebase *", effect: "allow" }
   - { action: "shell", resource: "git merge *", effect: "allow" }
+  - { action: "shell", resource: "git init *", effect: "allow" }
+  - { action: "shell", resource: "git remote *", effect: "allow" }
+  - { action: "shell", resource: "git branch *", effect: "allow" }
+  - { action: "shell", resource: "git checkout *", effect: "allow" }
+  - { action: "shell", resource: "Copy-Item *", effect: "allow" }
+  - { action: "shell", resource: "Get-ChildItem *", effect: "allow" }
+  - { action: "shell", resource: "Test-Path *", effect: "allow" }
   - { action: "shell", resource: "dotnet build *", effect: "allow" }
   - { action: "subagent", resource: "*", effect: "deny" }
   - { action: "subagent", resource: "product-analyst", effect: "allow" }
