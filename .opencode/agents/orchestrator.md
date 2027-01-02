@@ -23,6 +23,7 @@ permissions:
   - { action: "shell", resource: "git checkout *", effect: "allow" }
   - { action: "shell", resource: "Copy-Item *", effect: "allow" }
   - { action: "shell", resource: "Remove-Item *", effect: "allow" }
+  - { action: "shell", resource: "Move-Item *", effect: "allow" }
   - { action: "shell", resource: "Get-ChildItem *", effect: "allow" }
   - { action: "shell", resource: "Test-Path *", effect: "allow" }
   - { action: "shell", resource: "dotnet build *", effect: "allow" }

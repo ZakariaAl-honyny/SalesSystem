@@ -1,8 +1,8 @@
 <div align="center">
 
-# LedgerLab
+# AccountingLab
 
-**Learn accounting by building the core.**
+**Learn accounting with .NET.**
 
 A small, clean WinForms desktop application that teaches the **accounting core** by programming:
 **chart of accounts → double-entry journal entries → trial balance**.
@@ -264,7 +264,7 @@ trial balance, architecture, seed data — live in [`docs/LESSONS.md`](docs/LESS
 
 ## Portfolio / CV summary
 
-**LedgerLab — Accounting Core & Learning Lab** · .NET 10 · EF Core 10 · SQL Server · WinForms
+**AccountingLab — Accounting Core & Learning Lab** · .NET 10 · EF Core 10 · SQL Server · WinForms
 
 - Built a 3-layer WinForms accounting core from scratch: chart of accounts, double-entry journal entries (Draft → Posted → Reversed), trial balance, and a general-ledger account statement with running balance.
 - Enforced accounting invariants in entity rules and database constraints (unique indexes, CHECK constraint on line amounts, restrictive deletes, immutable posted entries, reversal entries inside one transaction).
@@ -277,8 +277,8 @@ trial balance, architecture, seed data — live in [`docs/LESSONS.md`](docs/LESS
 
 | Field | Value |
 |---|---|
-| Name | `ledgerlab` |
-| Tagline | Learn accounting by building the core. |
+| Name | `accountinglab` |
+| Tagline | Learn accounting with .NET. |
 | Description | Chart of accounts, double-entry journal entries and trial balance — a clean .NET 10 / EF Core 10 / SQL Server / WinForms accounting core built from scratch to learn accounting by coding. |
 | Topics | `accounting` · `double-entry-accounting` · `ledger` · `trial-balance` · `chart-of-accounts` · `dotnet` · `dotnet10` · `ef-core` · `sql-server` · `winforms` · `csharp` · `learning-project` · `portfolio-project` · `arabic` |
 | License | MIT (© 2027 Zakaria Al-Honyny) |
@@ -293,7 +293,7 @@ MIT — see [`LICENSE`](LICENSE).
 
 ## بالعربية
 
-**LedgerLab** تطبيق سطح مكتب صغير ونظيف للنواة المحاسبية، يُكتب من الصفر لتعلّم المحاسبة بالبرمجة:
+**AccountingLab** تطبيق سطح مكتب صغير ونظيف للنواة المحاسبية، يُكتب من الصفر لتعلّم المحاسبة بالبرمجة:
 **شجرة الحسابات ← القيود اليومية (قيد مزدوج) ← ميزان المراجعة ← دفتر الأستاذ (كشف الحساب)**.
 
 - **المنجَز حالياً (Sprint 0 + Sprint 1):** أربع شاشات — شجرة الحسابات (`frmAccounts`) · القيود اليومية (`frmJournalEntries`) · ميزان المراجعة (`frmTrialBalance`) · دفتر الأستاذ/كشف الحساب (`frmGeneralLedger`) — تُفتح من الشاشة الرئيسية (`frmMain`).
